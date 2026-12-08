@@ -45,7 +45,6 @@
   function priceText(ev) { return ev.kind === 'hosted' ? 'Hosted · guests register free' : isPaid(ev) ? 'Adults $' + ev.fee.Adult + ' · Youth $' + ev.fee.Youth : 'Free · email only'; }
   function dateText(ev) { return (ev.dow ? ev.dow + ', ' : '') + ev.md; }
   function going(ev) { return ev.booked.Adult + ev.booked.Youth; }
-  function pool(ev) { return isPaid(ev) ? (ev.booked.Adult * ev.fee.Adult + ev.booked.Youth * ev.fee.Youth) / 2 : 0; }
   function daysText(ev) {
     if (!ev.iso) return 'Date to be announced';
     var p = ev.iso.split('-'), t = new Date(), n = Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
@@ -64,7 +63,7 @@
       else if (k === 'regstate') v = S.reg ? 'You are registered · pass ' + S.reg.code : '';
       else if (k === 'spots') v = Math.max(0, ev.cap - going(ev)) + ' of ' + ev.cap + ' spots left';
       else if (k === 'going') v = String(going(ev));
-      else if (k === 'pool') v = money(pool(ev));
+      else if (k === 'prize') v = money(SC.prize);
       else if (k === 'start') v = ev.start;
       else if (k === 'checkin') v = ev.checkin;
       else if (k === 'volfilled') v = vc[0] + ' of ' + vc[1];
@@ -106,7 +105,7 @@
   var R = null, STEPS = ['Who is coming?', 'Where do we send your pass?', 'Sign the waiver', 'Check and finish'];
   function regOpen(id) {
     var ev = evById(id || FEAT);
-    R = { ev: ev, step: 0, people: [{ name: '', div: 'Adult' }], email: '', phone: '', news: false, media: '', agree: false, guardian: false, sig: '', pay: 'Card' };
+    R = { ev: ev, step: 0, people: [{ name: '', div: 'Adult' }], email: '', phone: '', news: false, photo: false, photoAsked: false, photoNote: '', agree: false, guardian: false, sig: '', pay: 'Card' };
     regDraw(); dlg('sc-reg', 'Register').showModal(); focusTitle();
   }
   function focusTitle() { var t = $('#sc-reg [data-title]'); if (t) t.focus(); }
@@ -120,7 +119,7 @@
     if (s === 0) R.people.forEach(function (p, i) { var n = $('#pn' + i, d), c = $('input[name="div' + i + '"]:checked', d); if (n) p.name = n.value.trim(); if (c) p.div = c.value; });
     if (s === 1) { R.email = $('#rg-em', d).value.trim(); R.phone = $('#rg-ph', d).value.trim(); R.news = $('#rg-news', d).checked; }
     if (s === 2) { R.agree = $('#rg-agree', d).checked; var g = $('#rg-guard', d); R.guardian = g ? g.checked : false; R.sig = $('#rg-sig', d).value.trim();
-      var m = $('input[name="rg-media"]:checked', d); R.media = m ? m.value : ''; }
+      var ph = $('#rg-photo', d); R.photo = ph ? ph.checked : false; }
     if (s === 3) { var py = $('input[name="rg-pay"]:checked', d); if (py) R.pay = py.value; }
   }
   function regCheck() {
@@ -161,8 +160,11 @@
         '<label class="chk"><input type="checkbox" id="rg-agree"' + (R.agree ? ' checked' : '') + '><span><b>I have read the waiver and agree to it for myself</b></span></label>' +
         (ys.length ? '<label class="chk"><input type="checkbox" id="rg-guard"' + (R.guardian ? ' checked' : '') + '><span><b>I am the parent or legal guardian of ' + esc(names(ys)) + '</b><small>and I sign the waiver on their behalf.</small></span></label>' : '') +
         (oa.length ? '<p class="note">' + esc(names(oa)) + ' will get a link to sign their own waiver before check-in.</p>' : '') +
-        field('rg-sig', 'Type your full name to sign', 'type="text" autocomplete="name"', '', R.sig) +
-        '<div class="fld"><span class="lbl" id="rg-ml">Photos <span class="opt">optional</span></span>' + seg('rg-media', ['Share mine', 'Blur my face', 'No photos'], R.media, 'rg-ml') + '<span class="hint">You can change this at check-in</span></div>';
+        /* Photo permission: its own acknowledgement, never pre-ticked. Unticked means no permission, and sign-up still goes ahead. */
+        '<div class="waiver photo"><h3>Photo permission</h3><p>[Photography advisory: how photos and video are taken at the event and where they are used. Sunset Circuit supplies the wording.]</p>' +
+        (ys.length ? '<p>[Message to parents and guardians about photos and video of children. Sunset Circuit supplies the wording.]</p>' : '') + '</div>' +
+        '<label class="chk"><input type="checkbox" id="rg-photo"' + (R.photo ? ' checked' : '') + '><span><b>I give permission for photos and video of ' + (ys.length ? 'me and ' + esc(names(ys)) : 'me') + ' taken at this event to be used on the Sunset Circuit website and social media</b><small>Leave this unticked and you are not giving permission. You can still take part.</small></span></label>' +
+        field('rg-sig', 'Type your full name to sign', 'type="text" autocomplete="name"', '', R.sig);
     } else if (s === 3) {
       var lines = (nA ? '<p class="ln"><span>' + nA + ' adult' + (nA > 1 ? 's' : '') + ' × $' + ev.fee.Adult + '</span><b class="num">' + money(nA * ev.fee.Adult) + '</b></p>' : '') +
         (nY ? '<p class="ln"><span>' + nY + ' youth × $' + ev.fee.Youth + '</span><b class="num">' + money(nY * ev.fee.Youth) + '</b></p>' : '');
@@ -170,8 +172,9 @@
         '<div><dt>Event</dt><dd>' + esc(ev.name) + ' · ' + esc(dateText(ev)) + (ev.start ? ' · ' + esc(ev.start) : '') + '<br>' + esc(ev.place) + (ev.city ? ', ' + esc(ev.city) : '') + '</dd></div>' +
         '<div><dt>Coming</dt><dd>' + R.people.map(function (p) { return esc(p.name) + ' <small>' + p.div + '</small>'; }).join('<br>') + '</dd><button type="button" class="lnk" data-go="0">Change<span class="sr"> who is coming</span></button></div>' +
         '<div><dt>Pass goes to</dt><dd>' + esc(R.email) + '<br><small>Future updates: ' + (R.news ? 'yes' : 'no') + '</small></dd><button type="button" class="lnk" data-go="1">Change<span class="sr"> contact</span></button></div>' +
-        '<div><dt>Waiver</dt><dd>Signed by ' + esc(R.sig) + (youth().length ? '<br><small>Also for ' + esc(names(youth())) + '</small>' : '') + '</dd><button type="button" class="lnk" data-go="2">Change<span class="sr"> waiver</span></button></div></dl>' +
-        (paid ? '<div class="paybox" data-per="D3815">' + lines + '<p class="tot"><span>Total</span><b class="num">' + money(total) + '</b></p><p class="hint">No added fees. Half of every paid entry goes to the prize pool.</p>' +
+        '<div><dt>Waiver</dt><dd>Signed by ' + esc(R.sig) + (youth().length ? '<br><small>Also for ' + esc(names(youth())) + '</small>' : '') + '</dd><button type="button" class="lnk" data-go="2">Change<span class="sr"> waiver</span></button></div>' +
+        '<div><dt>Photos</dt><dd>' + (R.photo ? 'Permission given' : 'No permission given') + (!R.photo && R.photoNote ? '<br><small>Your message goes to Sasha</small>' : '') + '</dd><button type="button" class="lnk" data-go="2">Change<span class="sr"> photo permission</span></button></div></dl>' +
+        (paid ? '<div class="paybox" data-per="D3815">' + lines + '<p class="tot"><span>Total</span><b class="num">' + money(total) + '</b></p><p class="hint">No added fees.</p>' +
           '<span class="lbl" id="rg-pl">Pay with</span>' + seg('rg-pay', ['Card', 'Apple Pay', 'Bitcoin'], R.pay, 'rg-pl') +
           '<p class="safe">' + I.lock + ' Payment is not live in this mockup. In the build, the processor\'s own secure form opens here.</p></div>'
           : '<div class="paybox free"><p class="tot"><span>Total</span><b>Free</b></p><p class="hint">' + (ev.kind === 'hosted' ? 'Your host has covered this event.' : 'This event is free. We only need your email.') + '</p></div>');
@@ -181,6 +184,30 @@
       '<div class="dlg-b">' + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '') + b + '</div>' +
       '<footer class="dlg-f">' + (s ? '<button type="button" class="btn alt" data-back>Back</button>' : '<span></span>') +
       '<button type="button" class="btn" data-next>' + (s < 3 ? 'Continue' : paid ? 'Pay ' + money(total) + ' and register' : 'Register') + '</button></footer>';
+  }
+  function regAdvance() { R.step++; regDraw(); focusTitle(); var bd = $('#sc-reg .dlg-b'); if (bd) bd.scrollTop = 0; }
+  /* Photo permission left unticked: ask once, in a pop-up, whether the person wants to tell the organizer about a privacy concern.
+     Skipping is fine. BUILD: photoNoteSend() posts to a server route that emails the message to Sasha through Resend. */
+  function photoNoteSend(note) { R.photoNote = note; /* mockup: nothing leaves the page */ }
+  function photoAsk(done) {
+    var d = dlg('sc-photo', 'Privacy concerns'), sent = false;
+    d.classList.add('mini');
+    d.innerHTML = head('No photo permission given', 'Care to share a privacy concern?', 'Close without sending') + '</header>' +
+      '<div class="dlg-b"><p class="note">That is your choice and you can still take part. If there is something the team should know, for example a child who should stay out of every photo, tell Sasha here.</p>' +
+      '<div class="fld"><label for="ph-note">Your message <span class="opt">optional</span></label><textarea id="ph-note" rows="4" maxlength="600">' + esc(R.photoNote) + '</textarea></div>' +
+      '<p class="err" role="alert" hidden></p>' +
+      '<p class="safe">' + I.lock + ' Emailed to Sasha, the organizer. Not posted anywhere.</p></div>' +
+      '<footer class="dlg-f"><button type="button" class="btn alt" data-skip>Skip</button><button type="button" class="btn" data-send>Send to Sasha</button></footer>';
+    d.onclick = function (e) {
+      if (e.target.closest('[data-skip]')) { d.close(); return; }
+      if (!e.target.closest('[data-send]')) return;
+      var ta = $('#ph-note', d), er = $('.err', d), v = ta.value.trim();
+      if (!v) { er.hidden = false; er.textContent = 'Write a message to send, or press Skip.'; ta.focus(); return; }
+      photoNoteSend(v); sent = true; d.close();
+    };
+    d.onclose = function () { d.onclose = null; R.photoAsked = true; done();
+      if (sent) toast('Mockup: nothing was sent. In the build this message is emailed to Sasha.'); };
+    d.showModal(); var t = $('[data-title]', d); if (t) t.focus();
   }
   function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function prng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -215,7 +242,8 @@
     else if (t.hasAttribute('data-back')) { regRead(); R.step--; regDraw(); focusTitle(); }
     else if (t.hasAttribute('data-next')) { regRead(); var bad = regCheck();
       if (bad) { regDraw(bad[1]); var b2 = $(bad[0], d); if (b2) b2.focus(); return; }
-      R.step++; regDraw(); focusTitle(); var bd = $('.dlg-b', d); if (bd) bd.scrollTop = 0; }
+      if (R.step === 2 && !R.photo && !R.photoAsked) { photoAsk(regAdvance); return; }
+      regAdvance(); }
     else if (t.hasAttribute('data-copy')) { var txt = R.ev.name + ' · ' + dateText(R.ev) + ' · ' + R.ev.place + ', ' + R.ev.city + ' · pass ' + (S.reg ? S.reg.code : '');
       try { navigator.clipboard.writeText(txt).then(function () { toast('Event details copied.'); }, function () { toast(txt); }); } catch (x) { toast(txt); } }
   });
@@ -384,7 +412,7 @@
     $$('[data-sc="quote"]').forEach(function (host, hi) {
       var p = 'q' + hi + '-';
       host.innerHTML = '<form class="q" novalidate><fieldset class="fld"><legend class="lbl">What are you planning?</legend><div class="picks">' + SC.offers.map(function (o) {
-          return '<label class="pick"><input type="radio" name="' + p + 't" value="' + o.id + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">From ' + money(o.base) + ' · ' + o.mins + ' min · up to ' + o.incl + '</small></label>'; }).join('') + '</div></fieldset>' +
+          return '<label class="pick"><input type="radio" name="' + p + 't" value="' + o.id + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">From ' + money(o.base) + ' · up to ' + o.incl + ' people</small></label>'; }).join('') + '</div><span class="hint">Every booking is one ' + SC.circuitMins + '-minute Circuit.</span></fieldset>' +
         '<div class="two">' + field(p + 'date', 'Date', 'type="date"', '', '') + field(p + 'city', 'City', 'type="text" autocomplete="address-level2"', '', '') + '</div>' +
         '<div class="fld"><label for="' + p + 'n">About how many people? <output class="num" for="' + p + 'n">60</output></label><input id="' + p + 'n" type="range" min="10" max="300" step="10" value="60"></div>' +
         '<fieldset class="fld"><legend class="lbl">Who pays?</legend><label class="chk"><input type="radio" name="' + p + 'pay" value="host" checked><span><b>We pay a flat fee, our guests register free</b></span></label>' +
@@ -402,7 +430,7 @@
         $('output', f).textContent = n;
         var ds = dt ? new Date(dt + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : 'date open';
         var lines = [], tot = 0;
-        if (o) { lines.push([o.name + ' session · ' + o.mins + ' min · up to ' + o.incl + ' people', o.base]); tot = o.base;
+        if (o) { lines.push([o.name + ' · ' + SC.circuitMins + '-minute Circuit · up to ' + o.incl + ' people', o.base]); tot = o.base;
           if (n > o.incl) { lines.push([(n - o.incl) + ' more people × $6', (n - o.incl) * 6]); tot += (n - o.incl) * 6; } }
         ex.forEach(function (a) { var v = a.each ? a.price * n : a.price; lines.push([a.name + (a.each ? ' × ' + n : ''), v]); tot += v; });
         $('.est', f).innerHTML = o ? '<h4>Estimate</h4>' + lines.map(function (l) { return '<p class="ln"><span>' + esc(l[0]) + '</span><b class="num">' + money(l[1]) + '</b></p>'; }).join('') +
@@ -414,7 +442,8 @@
       }
       f.addEventListener('input', sum); sum();
       f.addEventListener('click', function (e) { if (!e.target.closest('[data-tampa]')) return;
-        $('input[value="conference"]', f).checked = true; $('#' + p + 'date', f).value = '2027-02-24'; $('#' + p + 'city', f).value = 'Tampa'; $('#' + p + 'n', f).value = 120; $('input[value="host"]', f).checked = true;
+        var tp = SC.events.filter(function (x) { return x.id === 'tampa'; })[0];
+        $('input[value="conference"]', f).checked = true; $('#' + p + 'date', f).value = tp ? tp.iso : ''; $('#' + p + 'city', f).value = 'Tampa'; $('#' + p + 'n', f).value = 120; $('input[value="host"]', f).checked = true;
         $$('.chip input', f).forEach(function (x) { x.checked = x.value === 'dj' || x.value === 'drone'; }); sum();
         toast('Filled with the Tampa example. Headcount and extras are guesses.'); });
       f.addEventListener('submit', function (e) { e.preventDefault(); var em = $('#' + p + 'em', f), er = $('.err', f);
@@ -493,7 +522,7 @@
   });
 
   /* ---------- FAQ: the page the live site links to and does not have (D0375, D0377, D0861) ---------- */
-  var SRC = { site: 'From the live site', 'new': 'New in this design', sample: 'Sample numbers', ask: 'Team to confirm' };
+  var SRC = { site: 'From the live site', 'new': 'New in this design', sample: 'Sample numbers', ask: 'Team to confirm', call: 'Decided on the Dec 8 call' };
   function renderFaq() {
     $$('[data-sc="faq"]').forEach(function (host, hi) {
       host.innerHTML = '<div class="fld faq-s"><label for="fq' + hi + '">Search the questions</label><input id="fq' + hi + '" type="search" autocomplete="off" enterkeyhint="search" placeholder="parking, kids, refund"></div><div class="faq-g"></div>' +
@@ -527,7 +556,7 @@
   function privacyOpen() {
     var d = dlg('sc-priv', 'Privacy');
     d.innerHTML = head('Placeholder page', 'Privacy', 'Close privacy') + '</header><div class="dlg-b notes"><p>The current site links to a privacy policy that does not exist yet. This design gives it a page and links it from every form.</p>' +
-      '<ul class="dots-l"><li>Your email is used for the event you signed up for.</li><li>Updates about future events are a separate choice, off until you turn it on.</li><li>Photo choices made at sign-up can be changed at check-in.</li></ul><p class="hint smp">Policy wording to be supplied by Sunset Circuit.</p></div>';
+      '<ul class="dots-l"><li>Your email is used for the event you signed up for.</li><li>Updates about future events are a separate choice, off until you turn it on.</li><li>Photo permission is its own box at sign-up. Leave it unticked and you have not given permission.</li></ul><p class="hint smp">Policy wording to be supplied by Sunset Circuit.</p></div>';
     d.showModal();
   }
 
