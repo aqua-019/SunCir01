@@ -1,11 +1,15 @@
 /* Sunset Circuit mockup data, round 2.
    REAL (read from sunset-circuit.com on 7 Dec 2026): every result and record, the photos, the reel, the logo,
      the venue address, the rules-page wording behind the FAQ, 8 races / 47 athletes.
-   FROM SASHA'S EMAIL: Dec 19, Tampa Feb 24, the volunteer roles, the four booking audiences.
+   FROM SASHA'S EMAIL: Dec 19, the volunteer roles, the four booking audiences.
+   FROM THE DEC 8 CALL: Tampa is Sat Apr 10, 2027 (was Feb 24). The prize is a flat $100, with no prize pool.
+     Every booked Circuit is 60 minutes. Photo permission is its own acknowledgement at the waiver step.
    SAMPLE (labelled in the UI): Dec 17 as an event, every price, start time, headcount, volunteer count,
      booking price and the points rule. */
 window.SC = (function () {
   var M = 'media/';
+  var PRIZE = 100;        /* flat prize in USD, set on the Dec 8 call */
+  var CIRCUIT_MINS = 60;  /* a booked Circuit is always this long, for every audience */
   var events = [
     { id: 'dec17', name: 'Community Circuit', iso: '2026-12-17', dow: 'Thu', md: 'Dec 17', bucket: 'This month', isNew: true,
       place: 'Oceanfront Park', addr: '429 1st St S', city: 'Jacksonville Beach, FL', sunset: '5:28 pm', kind: 'public',
@@ -13,9 +17,10 @@ window.SC = (function () {
     { id: 'dec19', name: 'December Circuit', iso: '2026-12-19', dow: 'Sat', md: 'Dec 19', bucket: 'This month',
       place: 'Oceanfront Park', addr: '429 1st St S', city: 'Jacksonville Beach, FL', sunset: '5:29 pm', kind: 'public',
       paid: true, fee: { Adult: 20, Youth: 10 }, checkin: '3:30 pm', start: '4:00 pm', cap: 80, booked: { Adult: 29, Youth: 17 } },
-    { id: 'tampa', name: 'Tampa Circuit', iso: '2027-02-24', dow: 'Wed', md: 'Feb 24', bucket: 'February',
-      place: 'Venue to confirm', addr: '', city: 'Tampa, FL', sunset: '6:27 pm', kind: 'hosted',
-      paid: false, fee: { Adult: 0, Youth: 0 }, host: { fee: 1800, upTo: 150 }, checkin: '5:00 pm', start: '5:30 pm', cap: 150, booked: { Adult: 0, Youth: 0 } }
+    /* Sunset in Tampa on Apr 10, 2027 is 7:52 pm EDT (NOAA solar calculation). Check-in and start are samples set around it. */
+    { id: 'tampa', name: 'Tampa Circuit', iso: '2027-04-10', dow: 'Sat', md: 'Apr 10', bucket: 'April',
+      place: 'Venue to confirm', addr: '', city: 'Tampa, FL', sunset: '7:52 pm', kind: 'hosted',
+      paid: false, fee: { Adult: 0, Youth: 0 }, host: { fee: 1800, upTo: 150 }, checkin: '6:30 pm', start: '7:00 pm', cap: 150, booked: { Adult: 0, Youth: 0 } }
   ];
   var schedule = [
     ['3:30', 'Check-in opens', 'Show your pass, collect a bib'],
@@ -73,10 +78,10 @@ window.SC = (function () {
   ];
   var filled = { dec17: [1, 2, 1, 2, 0], dec19: [3, 4, 2, 3, 1], tampa: [0, 0, 0, 0, 0] };
   var offers = [
-    { id: 'school', name: 'Schools', line: 'A field day where every kid gets a score to beat next time.', base: 950, incl: 120, mins: 90 },
-    { id: 'gym', name: 'Gyms', line: 'A member challenge night with a leaderboard on the wall by morning.', base: 750, incl: 60, mins: 75 },
-    { id: 'conference', name: 'Conferences', line: 'A sunrise or sunset session that gets attendees out of their chairs.', base: 1800, incl: 150, mins: 120 },
-    { id: 'birthday', name: 'Birthday parties', line: 'A party where the guests run, jump and leave with a podium photo.', base: 350, incl: 20, mins: 60 }
+    { id: 'school', name: 'Schools', line: 'A field day where every kid gets a score to beat next time.', base: 950, incl: 120 },
+    { id: 'gym', name: 'Gyms', line: 'A member challenge night with a leaderboard on the wall by morning.', base: 750, incl: 60 },
+    { id: 'conference', name: 'Conferences', line: 'A sunrise or sunset session that gets attendees out of their chairs.', base: 1800, incl: 150 },
+    { id: 'birthday', name: 'Birthday parties', line: 'A party where the guests run, jump and leave with a podium photo.', base: 350, incl: 20 }
   ];
   var extras = [
     { id: 'dj', name: 'DJ or emcee', price: 250 }, { id: 'drone', name: 'Drone recap video', price: 300 },
@@ -109,7 +114,7 @@ window.SC = (function () {
   };
   var checkin = [['The Okafor family', 4], ['M. Castillo', 1], ['Sunrise Gym crew', 6], ['The Nguyen family', 3], ['D. Hart', 1], ['The Bello family', 5]];
   /* FAQ. s = where the answer comes from: site (wording on the live site today), new (how this design works),
-     sample (a number assumed for the demo), ask (the team has to decide). */
+     sample (a number assumed for the demo), ask (the team has to decide), call (decided on the Dec 8 call). */
   var faq = [
     { g: 'Before you come', q: [
       ['What is Sunset Circuit?', 'A monthly fitness challenge on the sand at Jacksonville Beach, for kids and adults. You run 400 meters, then take on pushups, squat jumps and a plank. Each result is timed or counted, and the scores add up to an overall standing.', 'site'],
@@ -126,15 +131,15 @@ window.SC = (function () {
     ] },
     { g: 'Cost, prizes and results', q: [
       ['What does it cost?', 'It depends on the event, and the full price shows before you start. Free events ask for an email and nothing else. For Dec 19 the demo uses $20 for adults and $10 for youth.', 'sample'],
-      ['Is there prize money?', 'For paid events, half of the registration fees go to the prize pool, split 50, 30 and 20 percent among the top three in each division. Ties share the combined prize. Prizes are paid in bitcoin to an address the winner provides.', 'site'],
+      ['Is there prize money?', 'Yes. The prize is a flat $' + PRIZE + '.', 'call'],
       ['How is the overall standing worked out?', 'Each challenge gives points by finishing place, and the points add up. The demo uses 10 for first and one fewer for each place after that.', 'sample'],
       ['My result is missing or under the wrong name.', 'Tap Claim on any result marked unclaimed, add your name, and staff confirm it. Timing disputes go to the organizers within one hour of results being posted.', 'new'],
       ['Where do results, photos and video go?', 'Each event gets one page: results for every challenge, the points and standings, the photos and the recap video from that evening.', 'new']
     ] },
     { g: 'Photos, privacy and getting involved', q: [
-      ['Will my photo be posted?', 'You choose when you register: share it, blur your face, or no photos. The team approves photos before they go live.', 'site'],
+      ['Will my photo be posted?', 'Only with your permission. When you sign the waiver there is a separate box that gives permission for photos and video taken at the event to be used on the Sunset Circuit website and social media. Leave it unticked and you have not given permission. You can also tell the team about a privacy concern right there.', 'call'],
       ['What do you do with my email?', 'It is used to send your pass and day-of changes for the event you signed up for. Future dates and results are a separate box, left unticked unless you tick it.', 'new'],
-      ['Can I book the Circuit for my own group?', 'Yes. Schools, gyms, conferences and birthday parties can see what is included and ask for a quote. The host can pay one flat fee so guests register free, or guests can pay an entry fee.', 'new'],
+      ['Can I book the Circuit for my own group?', 'Yes. Schools, gyms, conferences and birthday parties can see what is included and ask for a quote. Every booking is one ' + CIRCUIT_MINS + '-minute Circuit. The host can pay one flat fee so guests register free, or guests can pay an entry fee.', 'new'],
       ['How do I volunteer?', 'Pick a role for a specific event: timer, rep counter, check-in, setup, or DJ and emcee. Each role shows how many spots are left.', 'new'],
       ['Do I need bitcoin?', 'No. Sunset Circuit began as a bitcoin-themed beach sprint and prizes are still paid in bitcoin, but you can register and pay without it.', 'site']
     ] }
@@ -142,7 +147,7 @@ window.SC = (function () {
   /* What the live site shows today, and what each mockup shows instead. */
   var fixes = [
     ['The footer and the Events page both link to an FAQ, and /faq returns Not Found.', 'A full FAQ, written from the rules, event and registration copy already on the site.', 'faq'],
-    ['Events says "No upcoming events found" and the home page says "Next Event TBA".', 'Thu Dec 17, Sat Dec 19 and Tampa Feb 24 are listed and open for sign-up.', 'events'],
+    ['Events says "No upcoming events found" and the home page says "Next Event TBA".', 'Thu Dec 17, Sat Dec 19 and Tampa Apr 10 are listed and open for sign-up.', 'events'],
     ['The Oct 14 squat-jump board lists "Unknown Athlete" in second place with 52.', 'The row is flagged as unclaimed. Anyone can claim it, staff confirm, and the standings recount.', 'results'],
     ['Names on the leaderboard print with a stray full stop, such as "Spencer .".', 'Names print clean, with a last initial only where one was entered.', 'results'],
     ['"Current Leaders" on the home page shows the same athlete four times.', 'Records show one best mark per challenge, and standings list each athlete once.', 'results'],
@@ -159,5 +164,5 @@ window.SC = (function () {
   ];
   return { events: events, schedule: schedule, challenges: challenges, past: past, records: records, evening: evening, roles: roles, filled: filled,
            offers: offers, extras: extras, photos: photos, gallery: gallery, videos: videos, checkin: checkin, faq: faq, fixes: fixes,
-           stats: { races: 8, athletes: 47 } };
+           stats: { races: 8, athletes: 47 }, prize: PRIZE, circuitMins: CIRCUIT_MINS };
 })();
