@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0E121B">
+<meta name="description" content="Sunset Circuit redesign mockup 02 of 3: Start Line. For client review. Nothing is sent or charged.">
+<link rel="icon" href="media/logo.jpg">
+<link rel="apple-touch-icon" href="media/logo.jpg">
+<title>Sunset Circuit Start Line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+<style>
+/* Direction 02 · Start Line · round 2. The site's own dark tokens, scoreboard type, results up front.
+   Signature: a dusk horizon. Sky holds the words, 3,000,000 GPU particles (750,000 on phones) roll in as swell
+   under a setting sun, and a solid board holds the action. Corners are square throughout; only the sun is round.
+   Same Sunset Circuit colours. One easing voice: cubic-bezier(0,0,.2,1). The focus ring sits outside the palette. */
+:root{color-scheme:dark;
+ --bg:#0E121B;--surface:#171C26;--surface-2:#222938;--field:#0E121B;--ink:#F7F3ED;--ink-2:#B8A994;--line:#29303D;--line-strong:#6B7689;
+ --coral:#F37149;--coral-hi:#FF9D80;--coral-lo:#FF9D80;--on-coral:#151C28;--gold:#FFC61A;--navy:#FFC61A;--on-navy:#151C28;--deep:#081C45;--sea:#13406C;
+ --focus:#9EC5FF;--err:#FFB4A8;--bar:rgba(243,113,73,.42);--tag-bg:#FFC61A;--tag-ink:#151C28;
+ --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
+ --r:0;--r-btn:0;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}
+option{color:#151C28}
+section{scroll-margin-top:72px}
+h1,h2,h3,h4{text-transform:uppercase;letter-spacing:.005em}
+.sec{padding:clamp(3.5rem,8vw,6rem) 0}
+.eyebrow{font-family:var(--font-d);font-weight:700;font-size:1.05rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.5rem}
+h2{font-size:clamp(2.6rem,6vw,4.6rem);font-weight:800;line-height:.92}
+.lede{font-size:clamp(1.05rem,1.4vw,1.2rem);color:var(--ink-2);max-width:58ch;margin-top:1rem}
+.sec-h{margin-bottom:clamp(1.6rem,3vw,2.6rem)}
+.btn{text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-d);font-size:1.15rem;font-weight:700}
+.btn.sm{font-size:1.02rem}
+figure.shot{display:grid;gap:.5rem;margin-top:1.6rem} figure.shot img{display:block;width:100%;height:auto} figure.shot figcaption{font-size:.86rem;color:var(--ink-2)}
+
+.top{position:fixed;inset:0 0 auto 0;z-index:40;transition:background-color .2s var(--ease)}
+.top.stuck{background:rgba(14,18,27,.94);backdrop-filter:blur(10px)}
+.top .wrap{display:flex;align-items:center;gap:1.5rem;min-height:68px}
+.logo{display:inline-flex;align-items:center;gap:.6rem;font-family:var(--font-d);font-weight:800;font-size:1.5rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;min-height:44px}
+.logo img{width:42px;height:42px;display:block}
+.top nav{display:flex;gap:.2rem;margin-left:auto}
+.top nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 .8rem;font-family:var(--font-d);font-weight:700;font-size:1.08rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-bottom:2px solid transparent;transition:border-color .2s var(--ease)}
+.top nav a:hover{border-color:var(--gold)}
+@media(max-width:940px){.top nav{display:none}.top .btn{margin-left:auto}}
+
+/* hero: sky above a horizon at 56 percent, sea below */
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(620px,88svh,880px);
+ background:linear-gradient(180deg,#081C45 0%,#13406C 30%,#8a5a66 46%,#F37149 53.6%,#FB9851 55.7%,#0c2552 56%,#081C45 100%)}
+.sun{position:absolute;left:76%;top:56%;width:clamp(74px,8.4vw,128px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-62%);background:radial-gradient(circle,#FFF3C4 0 30%,#FFC61A 62%,#FB9851 100%);box-shadow:0 0 90px 30px rgba(255,198,26,.35);z-index:-2}
+.sea-mask{position:absolute;left:0;right:0;top:56%;bottom:0;background:linear-gradient(180deg,#0c2552,#081C45);z-index:-2}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.hero-in{position:relative;padding-top:clamp(6.2rem,12vw,8.5rem)}
+.hero h1{font-size:clamp(3.4rem,10.2vw,9.2rem);font-weight:800;line-height:.84;color:#fff}
+.hero h1 span{display:block;color:var(--gold)}
+.also{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;margin-top:1.1rem;padding:.45rem .7rem;background:rgba(8,28,69,.72);border:1.5px solid rgba(255,255,255,.4);font-weight:600;font-size:.95rem;color:#fff}
+.board{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-top:3px solid var(--gold)}
+.board .wrap{display:grid;grid-template-columns:auto auto 1fr auto auto auto;gap:1rem clamp(1.2rem,2.4vw,2.4rem);align-items:center;padding-block:1.1rem}
+.board dt{font-family:var(--font-d);font-size:.92rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.board dd{font-family:var(--font-d);font-size:clamp(1.35rem,2vw,1.8rem);font-weight:800;text-transform:uppercase;line-height:1;white-space:nowrap}
+.board .big{color:var(--gold)}
+.shore-meta{position:absolute;right:1rem;top:calc(56% + .8rem);display:flex;align-items:center;gap:.6rem;padding:.3rem .35rem .3rem .9rem;background:rgba(8,28,69,.82);color:#fff;font-size:.82rem;font-weight:600}
+.shore-meta small{opacity:.75;font-size:.76rem}
+.shore-meta button{min-height:44px;padding:0 .9rem;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-weight:700;font-size:.8rem}
+@media(max-width:1180px){.board .wrap{grid-template-columns:1fr 1fr 1fr}.board div:last-child{display:none}.board dd{white-space:normal}}
+@media(max-width:900px){.board .wrap{grid-template-columns:1fr 1fr}.board .b-where{grid-column:1/-1}.hero{min-height:800px}.shore-meta{top:auto;bottom:15.2rem;right:.6rem}}
+
+.intro .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:2rem 4rem;align-items:center}
+.intro p.big{font-size:clamp(1.3rem,2.3vw,1.85rem);line-height:1.3;font-weight:500}
+.intro p.big b{color:var(--gold);font-weight:700}
+@media(max-width:860px){.intro .wrap{grid-template-columns:1fr}}
+
+.marks{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.rec{background:var(--surface);padding:1.3rem 1.25rem;display:grid;gap:.1rem}
+.rec span{font-family:var(--font-d);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.rec b{font-family:var(--font-d);font-size:clamp(3rem,6vw,4.6rem);font-weight:800;line-height:.9;color:#fff}
+.rec small{font-size:.92rem;color:var(--ink-2)} .rec small b{font:inherit;font-weight:700;color:var(--ink)}
+@media(max-width:820px){.marks{grid-template-columns:repeat(2,1fr)}}
+.strip{margin-top:1.25rem}
+@media(min-width:701px){.strip .ph{aspect-ratio:1/1}}
+
+/* lanes: numbered like a track */
+.lanes{border-top:2px solid var(--ink)}
+.lane{display:grid;grid-template-columns:110px 1fr 1.4fr auto;gap:1rem 2rem;align-items:center;padding:1.5rem 0;border-bottom:2px solid var(--ink)}
+.lane .n{font-family:var(--font-d);font-size:5rem;font-weight:800;line-height:.8;color:var(--coral)}
+.lane h3{font-size:2.2rem;font-weight:800} .lane p{color:var(--ink-2)}
+@media(max-width:860px){.lane{grid-template-columns:64px 1fr}.lane .n{font-size:3.4rem}.lane p,.lane .btn{grid-column:2}}
+
+.band{background:linear-gradient(180deg,#13406C,#081C45)}
+.page-h{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:end;justify-content:space-between;margin-bottom:1.4rem}
+.podium{display:flex;gap:.4rem;align-items:end}
+.pd{display:grid;justify-items:center;gap:.1rem;padding:.6rem 1rem;min-width:104px;background:var(--surface);border:1px solid var(--line);font-size:.92rem;text-align:center}
+.pd-r{font-family:var(--font-d);font-size:1.8rem;font-weight:800;line-height:1}
+.pd.p1{order:2;padding-top:1.6rem;background:var(--gold);color:#151C28;border-color:var(--gold)} .pd.p2{order:1;padding-top:1.05rem} .pd.p3{order:3}
+@media(max-width:520px){.pd{min-width:0;flex:1;padding-inline:.4rem}.podium{width:100%}}
+.band .res-card,.band .ev,.band .role,.band .tcard{background:rgba(14,18,27,.55)}
+h4.sub{font-size:1.5rem;margin:2rem 0 .8rem}
+
+.cols{display:grid;grid-template-columns:1.3fr 1fr;gap:clamp(1.5rem,4vw,3.5rem);align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.side{padding:1.4rem;border:1px solid var(--line);background:var(--surface)} .side h3{font-size:1.7rem;margin-bottom:.5rem} .side p{color:var(--ink-2)} .side .btn{margin-top:1rem}
+.side dl{display:grid;grid-template-columns:1fr 1fr;gap:.8rem 1rem;margin-top:1.2rem;padding-top:1.1rem;border-top:1px solid var(--line-strong)}
+.side dt{font-family:var(--font-d);font-size:.92rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)} .side dd{font-family:var(--font-d);font-weight:800;font-size:1.6rem;line-height:1.05;color:var(--gold)}
+.watch-g{display:grid;grid-template-columns:1.6fr 1fr;gap:1.25rem;align-items:start}
+.player{display:grid;gap:1.1rem;align-content:start;padding:1.4rem;background:var(--surface);border:1px solid var(--line)}
+.player h3{font-size:2rem} .player p{color:var(--ink-2)} .player-row{display:flex;align-items:center;gap:1rem;color:var(--gold)}
+.player .fld{margin-top:0}
+.slot{padding:1rem;border:1.5px dashed var(--line-strong);font-size:.92rem} .slot b{display:block;margin-bottom:.2rem;color:var(--ink)}
+@media(max-width:860px){.watch-g{grid-template-columns:1fr}}
+.card{padding:clamp(1.1rem,2.5vw,1.8rem);background:var(--surface);border:1px solid var(--line)}
+.card>.q>.fld:first-child{margin-top:0}
+.offers{display:grid;gap:0;margin-top:1.6rem;border-top:1px solid var(--line)}
+.offers li{display:grid;grid-template-columns:150px 1fr auto;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--line);align-items:baseline}
+.offers b{font-family:var(--font-d);font-size:1.35rem;text-transform:uppercase} .offers span{color:var(--ink-2)} .offers em{font-style:normal;font-family:var(--font-d);font-weight:700;font-size:1.2rem;color:var(--gold);white-space:nowrap}
+@media(max-width:560px){.offers li{grid-template-columns:1fr auto}.offers span{grid-column:1/-1}}
+.case{margin-top:1.4rem;padding:1.1rem 1.2rem;border-left:4px solid var(--gold);background:var(--surface)} .case h3{font-size:1.5rem} .case p{color:var(--ink-2)}
+
+footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
+.foot-g{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:2rem}
+.foot h3{font-size:1.05rem;letter-spacing:.12em;color:var(--ink-2);margin-bottom:.5rem}
+.foot a,.foot button{display:flex;align-items:center;min-height:40px;color:var(--ink);text-decoration:none;font-weight:600;background:none;border:0;padding:0;text-align:left}
+.foot a:hover,.foot button:hover{color:var(--gold)}
+.foot small{display:block;margin-top:2rem;color:var(--ink-2);max-width:80ch}
+@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}
+@media(min-width:901px){footer.foot{padding-bottom:3rem}}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:45;display:none;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom,0px));background:rgba(14,18,27,.96);border-top:2px solid var(--gold)}
+.dock b{font-family:var(--font-d);font-size:1.25rem;text-transform:uppercase;line-height:1} .dock small{display:block;color:var(--ink-2);font-size:.82rem}
+@media(max-width:900px){.dock{display:flex}}
+.dlg-h h2,.done h2{font-size:2rem}
+</style>
+</head>
+<body>
+<a class="sr" href="#main">Skip to content</a>
+<header class="top">
+ <div class="wrap">
+  <a class="logo" href="#top" aria-label="Sunset Circuit home"><img src="media/logo.jpg" alt="" width="42" height="42">Sunset Circuit</a>
+  <nav aria-label="Sections"><a href="#board">Results</a><a href="#events">Events</a><a href="#book">Book</a><a href="#crew">Volunteer</a><a href="#faq">FAQ</a></nav>
+  <button class="btn sm" data-sc-open="reg" data-ev="dec19" data-per="VLAW-154">Register</button>
+ </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top" data-per="D0060 D0114 V1285 D1865">
+ <div class="sea-mask" aria-hidden="true"></div><div class="sun" aria-hidden="true"></div>
+ <canvas id="sea" aria-hidden="true"></canvas>
+ <div class="wrap hero-in">
+  <p class="eyebrow">Jacksonville Beach · every month</p>
+  <h1>Four challenges. <span>One sunset.</span></h1>
+  <p class="also"><span class="tag new" style="margin:0">New</span> Free Community Circuit, Thu Dec 17 <a class="lnk in" href="#events" style="color:#fff">Both dates</a></p>
+ </div>
+ <div class="shore-meta" id="meter"><span><span class="num" data-shore-n>3,000,000</span> particles <small data-shore-note>fixed</small></span><button type="button" data-shore-toggle aria-pressed="false">Pause</button></div>
+ <div class="board" data-per="D3815">
+  <dl class="wrap">
+   <div><dt>Next Circuit</dt><dd>Sat, Dec 19</dd></div>
+   <div><dt>Start</dt><dd data-sc-bind="start">4:00 pm</dd></div>
+   <div class="b-where"><dt>Where</dt><dd>Oceanfront Park, Jax Beach</dd></div>
+   <div><dt>Countdown</dt><dd class="big num" data-sc-bind="days">12 days to go</dd></div>
+   <div><dt>Entry</dt><dd data-sc-bind="price">Adults $20 · Youth $10</dd></div>
+   <div><button class="btn" data-sc-open="reg" data-ev="dec19">Register now</button></div>
+  </dl>
+ </div>
+</section>
+
+<section class="sec intro">
+ <div class="wrap">
+  <p class="big" data-rv>A 400m sprint, pushups, squat jumps and a plank. <b>Every result is timed, counted, scored and kept</b>, so next month you race your own number.</p>
+  <div data-rv style="--i:1"><p class="lede" style="margin-top:0">Kids and adults, first-timers and contenders, on the same sand. Show up once and you are on the board.</p><p class="hint" data-sc-show="registered" hidden style="margin-top:.8rem;font-weight:700;color:var(--gold)" data-sc-bind="regstate"></p></div>
+ </div>
+</section>
+
+<section aria-label="Records to beat">
+ <div class="wrap">
+  <div class="marks" id="marks" data-rv data-per="D0369 D2305"></div>
+  <p class="hint" style="margin-top:.6rem">Best marks on the current leaderboard.</p>
+  <div class="media strip" data-sc="media" data-keys="c31,sep12-plank,c34,s7-winners" data-rv></div>
+ </div>
+</section>
+
+<section class="sec" id="lanes">
+ <div class="wrap">
+  <div class="sec-h"><p class="eyebrow">Pick your lane</p><h2>Everyone starts on the same line.</h2></div>
+  <div class="lanes">
+   <div class="lane" data-rv><span class="n num" aria-hidden="true">1</span><h3>First time</h3><p>Register on your phone, bring the kids, check in with one scan. Nobody starts fast.</p><button class="btn sm alt" data-sc-open="reg" data-ev="dec19">Register</button></div>
+   <div class="lane" data-rv style="--i:1"><span class="n num" aria-hidden="true">2</span><h3>Beat your score</h3><p>Your marks from last time are on the event page. Take a second off the 400 or add a rep.</p><a class="btn sm alt" href="#board">Last results</a></div>
+   <div class="lane" data-rv style="--i:2"><span class="n num" aria-hidden="true">3</span><h3>Train to win</h3><p>Points across all four challenges decide the night. Half of every paid entry goes to the prize pool, paid in bitcoin.</p><a class="btn sm alt" href="#board">The standings</a></div>
+  </div>
+ </div>
+</section>
+
+<section class="sec band" id="board">
+ <div class="wrap">
+  <div class="page-h"><div><p class="eyebrow">Event page · <span data-sc-bind="restitle">October Circuit</span> · <span data-sc-bind="resevent">Oct 14, 2026</span></p><h2>The board.</h2></div><ol class="podium" data-sc="podium" aria-label="Overall top three"></ol></div>
+  <div data-sc="results" data-per="D0838 D0142"></div>
+  <h4 class="sub">Photos and recap from the same night</h4>
+  <div class="media" data-sc="evmedia"></div>
+ </div>
+</section>
+
+<section class="sec" id="events">
+ <div class="wrap cols">
+  <div><div class="sec-h"><p class="eyebrow">Schedule</p><h2>Next starts.</h2></div><div data-sc="events"></div>
+   <h4 class="sub">Sat, Dec 19, minute by minute</h4><div data-sc="schedule"></div></div>
+  <aside class="side" data-rv><h3>Race day runs on one scan</h3><p>One pass covers the whole family, waivers included. Staff scan it or tap your name and you are racing.</p>
+   <dl aria-label="Dec 19 so far, sample numbers"><div><dt>Dec 19 spots</dt><dd class="num" data-sc-bind="spots">34 of 80 spots left</dd></div><div><dt>Prize pool so far</dt><dd class="num" data-sc-bind="pool">$375</dd></div></dl>
+   <p class="hint smp">Headcount and pool move when you register in this demo.</p>
+   <button class="btn sm alt" data-sc-open="checkin">Open check-in</button>
+   <figure class="shot"><img src="media/a13.jpg" alt="Three athletes on and beside a crate podium on the sand" width="960" height="1280" loading="lazy" decoding="async" style="aspect-ratio:4/5;object-fit:cover;object-position:50% 42%"><figcaption>The crate podium · Feb 22, 2026 · from the current site</figcaption></figure>
+  </aside>
+ </div>
+</section>
+
+<section class="sec" style="padding-top:0" id="reel">
+ <div class="wrap">
+  <div class="sec-h"><p class="eyebrow">From the start line</p><h2>Watch the reel. Hear the set.</h2></div>
+  <div class="watch-g">
+   <div data-sc="reel" data-rv></div>
+   <div class="player" data-player data-per="D3624 D6085" data-rv style="--i:1"><div><h3>The start-line set</h3><p>Sound is off until you ask. This set is made in your browser at 100 beats a minute: a kick, a two-beat bass figure and a four-kick count-in every eighth bar, over surf. The kick lights the sun path on the water.</p></div>
+    <div class="player-row"><button type="button" class="btn" data-sc-sound="start" aria-pressed="false"><span data-sound-label>Play</span> the set</button><span class="wavebars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+    <div class="fld"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" value="56" data-sc-vol></div>
+    <p class="slot"><b>Drone footage slot</b>No drone file is on the current site yet. Pick "Drone recap" in Team view to see where it lands.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="sec band" id="book">
+ <div class="wrap cols">
+  <div>
+   <div class="sec-h"><p class="eyebrow">Book the Circuit</p><h2>We bring the start line to you.</h2><p class="lede">Course, timers, scoring and music arrive with us. Your people register on their phones and leave with a score.</p></div>
+   <ul class="offers" id="offers"></ul>
+   <p class="hint smp">Starting prices for the demo.</p>
+   <div class="case" data-rv><h3>Tampa · Wed, Feb 24</h3><p>The organizer pays one flat fee and attendees register free, or guests pay an entry fee at sign-up. The sign-up is the same either way.</p></div>
+  </div>
+  <div class="card" data-sc="quote"></div>
+ </div>
+</section>
+
+<section class="sec" id="crew">
+ <div class="wrap cols">
+  <div><div class="sec-h"><p class="eyebrow">Volunteer</p><h2>Crew sheet, event by event.</h2><p class="lede">Named jobs with a count of open spots for each date. Take one in two taps.</p></div>
+   <figure class="shot" data-rv><img src="media/a20.jpg" alt="Thirteen people wearing medals lined up by the water" width="1280" height="960" loading="lazy" decoding="async"><figcaption>Medals all round · Feb 22, 2026 · from the current site</figcaption></figure></div>
+  <div data-sc="volunteer"></div>
+ </div>
+</section>
+
+<section class="sec band" id="faq">
+ <div class="wrap">
+  <div class="sec-h"><p class="eyebrow">FAQ</p><h2>Before you line up.</h2><p class="lede">The current site links to an FAQ that is not there. This is the page, written from what the site already says.</p></div>
+  <div data-sc="faq"></div>
+ </div>
+</section>
+
+<section class="sec" id="team">
+ <div class="wrap">
+  <div class="sec-h"><p class="eyebrow">For your team · behind a login in the build</p><h2>You run the board.</h2><p class="lede">Add an event, post a result, change the reel or switch admission on for one date. Each change shows on this page straight away.</p></div>
+  <div data-sc="team"></div>
+ </div>
+</section>
+</main>
+
+<footer class="foot">
+ <div class="wrap">
+  <div class="foot-g">
+   <div><p class="logo"><img src="media/logo.jpg" alt="" width="42" height="42">Sunset Circuit</p><p style="color:var(--ink-2);margin-top:.5rem">Race. Recharge. Rise.<br>Oceanfront Park, 429 1st St S<br>Jacksonville Beach, FL 32250</p></div>
+   <div><h3>Circuit</h3><a href="#board">Results</a><a href="#events">Events</a><a href="#book">Book the Circuit</a><a href="#crew">Volunteer</a><a href="#faq">FAQ</a></div>
+   <div><h3>More</h3><a href="https://sunset-circuit.com/podcast">Podcast</a><a href="https://sunset-circuit.com/sponsors">Sponsors</a><button type="button" data-sc-open="privacy">Privacy</button></div>
+   <div><h3>Walkthrough</h3><button type="button" data-sc-open="checkin">Event-day check-in</button><a href="#team">Team view</a><button type="button" data-sc-open="notes">Design notes</button></div>
+  </div>
+  <small>Sunset Circuit began as the Bitcoin Dash, and prizes are still paid in bitcoin. Mockup 02 of 3, round 2: prices, times and counts marked Sample are assumed for the demo, and nothing is sent or charged.</small>
+ </div>
+</footer>
+<div class="dock" data-per="P0043"><div><b>Sat, Dec 19</b><small data-sc-bind="price">Adults $20 · Youth $10</small></div><button class="btn sm" data-sc-open="reg" data-ev="dec19">Register</button></div>
+
+<script src="data.js"></script>
+<script src="records.js"></script>
+<script src="shore.js"></script>
+<script src="ui.js"></script>
+<script>
+(function(){
+ var C=SC.challenges;
+ document.getElementById('marks').innerHTML=SC.records.map(function(r){var num=/^\d+$/.test(r.v);
+  return '<div class="rec"><span>'+C[r.c].name+'</span><b class="num"'+(num?' data-roll="'+r.v+'"':'')+'>'+r.v+'</b><small><b>'+r.who+'</b> · '+r.when+'</small></div>'}).join('');
+ document.getElementById('offers').innerHTML=SC.offers.map(function(o){return '<li><b>'+o.name+'</b><span>'+o.line+'</span><em class="num">from $'+o.base.toLocaleString('en-US')+'</em></li>'}).join('');
+ SCUI.init();
+ var hero=document.querySelector('.hero'),meter=document.getElementById('meter'),paint;
+ var sea=SCShore.mount(document.getElementById('sea'),{mode:1,horizon:.56,sunX:.76,count:3000000,countPhone:750000,pointerHost:hero,onStats:function(){if(paint)paint()},onLost:function(){meter.hidden=true}});
+ if(!sea.ok)meter.hidden=true;else paint=SCShore.meter(sea,meter);
+ var top=document.querySelector('.top');function st(){top.classList.toggle('stuck',scrollY>40)}addEventListener('scroll',st,{passive:true});st();
+})();
+</script>
+</body>
+</html>

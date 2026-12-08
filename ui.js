@@ -1,0 +1,632 @@
+/* SCUI v2 — the working parts shared by the three Sunset Circuit mockups:
+   sign-up (family, waiver, per-event price, pass), check-in, one page per event (results, points, photos, video),
+   unclaimed-result fix, quote request with a live estimate, volunteer roles per event, team tools, FAQ,
+   real photos and reel, generated event art, an opt-in generated sound set, design notes. State lives in memory only. */
+(function () {
+  'use strict';
+  var SC = window.SC, PAGE = window.SC_PAGE || {}, FEAT = 'dec19';
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function el(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+  function svg(d, w) { return '<svg aria-hidden="true" viewBox="0 0 24 24" width="' + (w || 20) + '" height="' + (w || 20) + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter">' + d + '</svg>'; }
+  var I = {
+    check: svg('<path d="M4 12.5l5 5L20 6.5"/>'), x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'),
+    play: '<svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+    lock: svg('<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 018 0v3"/>', 16),
+    prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>')
+  };
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var S = { reg: null, events: clone(SC.events), filled: clone(SC.filled), volEv: FEAT, past: clone(SC.past), evKey: 'oct14', tab: null, checked: {}, video: 'reel' };
+
+  /* ---------- toast (every action answers: PLAW-06, LAW-17) ---------- */
+  var toastEl;
+  function toast(msg) {
+    if (!toastEl) toastEl = el('<div class="sc-toast" role="status" aria-live="polite"></div>');
+    (document.querySelector('dialog[open]') || document.body).appendChild(toastEl);
+    toastEl.textContent = msg; void toastEl.offsetWidth; toastEl.classList.add('on');
+    clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, 4200);
+  }
+  function dlg(id, label) {
+    var d = $('#' + id);
+    if (!d) { d = el('<dialog class="sc-dlg" id="' + id + '" aria-label="' + esc(label) + '"></dialog>'); document.body.appendChild(d);
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); }); }
+    return d;
+  }
+  function head(kicker, title, closeLabel) {
+    return '<header class="dlg-h"><div><p class="dlg-k">' + kicker + '</p><h2 data-title tabindex="-1">' + title + '</h2></div><button type="button" class="x" data-close aria-label="' + closeLabel + '">' + I.x + '</button>';
+  }
+
+  /* ---------- events, price, dates ---------- */
+  function evById(id) { return S.events.filter(function (e) { return e.id === id; })[0] || S.events[0]; }
+  function isPaid(ev) { return ev.kind !== 'hosted' && ev.paid && (ev.fee.Adult > 0 || ev.fee.Youth > 0); }
+  function priceText(ev) { return ev.kind === 'hosted' ? 'Hosted · guests register free' : isPaid(ev) ? 'Adults $' + ev.fee.Adult + ' · Youth $' + ev.fee.Youth : 'Free · email only'; }
+  function dateText(ev) { return (ev.dow ? ev.dow + ', ' : '') + ev.md; }
+  function going(ev) { return ev.booked.Adult + ev.booked.Youth; }
+  function pool(ev) { return isPaid(ev) ? (ev.booked.Adult * ev.fee.Adult + ev.booked.Youth * ev.fee.Youth) / 2 : 0; }
+  function daysText(ev) {
+    if (!ev.iso) return 'Date to be announced';
+    var p = ev.iso.split('-'), t = new Date(), n = Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
+    return n > 1 ? n + ' days to go' : n === 1 ? 'Tomorrow' : n === 0 ? 'Today' : 'Results are in';
+  }
+  function volCount(id) { var f = S.filled[id] || [], have = 0, need = 0; SC.roles.forEach(function (r, i) { have += Math.min(f[i] || 0, r.need); need += r.need; }); return [have, need]; }
+  function refresh() {
+    var ev = evById(FEAT), vc = volCount(FEAT), pd = S.past[S.evKey];
+    $$('[data-sc-bind]').forEach(function (n) {
+      var k = n.getAttribute('data-sc-bind'), v = null;
+      if (k === 'price') v = priceText(ev);
+      else if (k === 'pricetag') v = isPaid(ev) ? '$' + ev.fee.Adult : 'Free';
+      else if (k === 'days') v = daysText(ev);
+      else if (k === 'daysnum') { var m = /^(\d+)/.exec(daysText(ev)); v = m ? m[1] : '0'; }
+      else if (k === 'videosrc') v = SC.videos[S.video].title;
+      else if (k === 'regstate') v = S.reg ? 'You are registered · pass ' + S.reg.code : '';
+      else if (k === 'spots') v = Math.max(0, ev.cap - going(ev)) + ' of ' + ev.cap + ' spots left';
+      else if (k === 'going') v = String(going(ev));
+      else if (k === 'pool') v = money(pool(ev));
+      else if (k === 'start') v = ev.start;
+      else if (k === 'checkin') v = ev.checkin;
+      else if (k === 'volfilled') v = vc[0] + ' of ' + vc[1];
+      else if (k === 'resevent') v = pd.label;
+      else if (k === 'restitle') v = pd.title;
+      if (v != null) n.textContent = v;
+    });
+    $$('[data-sc-show="registered"]').forEach(function (n) { n.hidden = !S.reg; });
+    $$('[data-sc-show="unregistered"]').forEach(function (n) { n.hidden = !!S.reg; });
+    var un = unknowns().length; $$('[data-sc-show="unknown"]').forEach(function (n) { n.hidden = !un; });
+  }
+  function renderEvents() {
+    $$('[data-sc="events"]').forEach(function (host) {
+      var buckets = [], map = {};
+      S.events.forEach(function (e) { if (!map[e.bucket]) { map[e.bucket] = []; buckets.push(e.bucket); } map[e.bucket].push(e); });
+      host.innerHTML = buckets.map(function (b) {
+        return '<div class="evb"><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
+          var p = e.md.split(' '), left = e.cap ? Math.max(0, e.cap - going(e)) : null;
+          return '<article class="ev" data-per="D3754"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
+            '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="Generated sunset artwork for ' + esc(e.name) + '"></canvas>' +
+            '<div class="ev-m"><h4>' + esc(e.name) + (e.isNew ? ' <span class="tag new">New</span>' : '') + '</h4><p>' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') + '</p>' +
+            '<p class="ev-p"><span class="tag">' + esc(priceText(e)) + '</span>' + (e.start ? '<span>Starts ' + esc(e.start) + '</span>' : '') +
+            (left != null && e.kind !== 'hosted' ? '<span class="num">' + left + ' spots left</span>' : '') + '</p></div>' +
+            '<button class="btn sm" data-sc-open="reg" data-ev="' + esc(e.id) + '">Register</button></article>';
+        }).join('') + '</div>';
+      }).join('') + '<p class="hint smp">Sample prices, times and headcounts for the demo. Dec 17 is a sample event.</p>';
+    });
+    art();
+  }
+  function renderSchedule() {
+    $$('[data-sc="schedule"]').forEach(function (host) {
+      host.innerHTML = '<ol class="sched">' + SC.schedule.map(function (r) {
+        return '<li' + (r[1] === 'Sunset' ? ' class="at-sun"' : '') + '><time class="num">' + r[0] + '</time><b>' + esc(r[1]) + '</b><span>' + esc(r[2]) + '</span></li>'; }).join('') +
+        '</ol><p class="hint smp">Sample running order for Sat, Dec 19, built from the order on the team\'s own schedule flyer.</p>';
+    });
+  }
+
+  /* ---------- sign-up: who, contact, waiver, review, pass (five stages at most: PASSERT-14) ---------- */
+  var R = null, STEPS = ['Who is coming?', 'Where do we send your pass?', 'Sign the waiver', 'Check and finish'];
+  function regOpen(id) {
+    var ev = evById(id || FEAT);
+    R = { ev: ev, step: 0, people: [{ name: '', div: 'Adult' }], email: '', phone: '', news: false, media: '', agree: false, guardian: false, sig: '', pay: 'Card' };
+    regDraw(); dlg('sc-reg', 'Register').showModal(); focusTitle();
+  }
+  function focusTitle() { var t = $('#sc-reg [data-title]'); if (t) t.focus(); }
+  function youth() { return R.people.filter(function (p, i) { return i > 0 && p.div === 'Youth'; }); }
+  function otherAdults() { return R.people.filter(function (p, i) { return i > 0 && p.div === 'Adult'; }); }
+  function names(list) { return list.map(function (p) { return p.name || 'Unnamed'; }).join(', '); }
+  function count(div) { return R.people.filter(function (p) { return p.div === div; }).length; }
+  function regTotal() { return isPaid(R.ev) ? count('Adult') * R.ev.fee.Adult + count('Youth') * R.ev.fee.Youth : 0; }
+  function regRead() {
+    var d = $('#sc-reg'), s = R.step;
+    if (s === 0) R.people.forEach(function (p, i) { var n = $('#pn' + i, d), c = $('input[name="div' + i + '"]:checked', d); if (n) p.name = n.value.trim(); if (c) p.div = c.value; });
+    if (s === 1) { R.email = $('#rg-em', d).value.trim(); R.phone = $('#rg-ph', d).value.trim(); R.news = $('#rg-news', d).checked; }
+    if (s === 2) { R.agree = $('#rg-agree', d).checked; var g = $('#rg-guard', d); R.guardian = g ? g.checked : false; R.sig = $('#rg-sig', d).value.trim();
+      var m = $('input[name="rg-media"]:checked', d); R.media = m ? m.value : ''; }
+    if (s === 3) { var py = $('input[name="rg-pay"]:checked', d); if (py) R.pay = py.value; }
+  }
+  function regCheck() {
+    var s = R.step;
+    if (s === 0) { for (var i = 0; i < R.people.length; i++) if (!R.people[i].name) return ['#pn' + i, i ? 'Add a name for each person, or remove the empty row.' : 'Add your name so we know who is coming.']; }
+    if (s === 1 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(R.email)) return ['#rg-em', 'Enter an email address so we can send your pass.'];
+    if (s === 2) {
+      if (!R.agree) return ['#rg-agree', 'Tick the box to agree to the waiver.'];
+      if (youth().length && !R.guardian) return ['#rg-guard', 'Tick the guardian box to sign for the kids.'];
+      if (R.sig.length < 3) return ['#rg-sig', 'Type your full name to sign.'];
+    }
+    return null;
+  }
+  function field(id, label, attrs, hint, val) {
+    return '<div class="fld"><label for="' + id + '">' + label + '</label><input id="' + id + '" ' + attrs + ' value="' + esc(val || '') + '">' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
+  }
+  function seg(name, opts, cur, labelId, vals) {
+    return '<div class="seg" role="radiogroup" aria-labelledby="' + labelId + '">' + opts.map(function (o, i) { var v = vals ? vals[i] : o;
+      return '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (v === cur ? ' checked' : '') + '>' + esc(o) + '</label>'; }).join('') + '</div>';
+  }
+  function regDraw(err) {
+    var d = dlg('sc-reg', 'Register'), s = R.step, ev = R.ev, b = '', paid = isPaid(ev), total = regTotal(), nA = count('Adult'), nY = count('Youth');
+    if (s === 4) { regDone(d); return; }
+    if (s === 0) {
+      b = '<p class="note">One sign-up covers the whole family. Add each person taking part.' + (paid ? ' Adults $' + ev.fee.Adult + ', youth $' + ev.fee.Youth + '.' : '') + '</p><div class="ppl">' + R.people.map(function (p, i) {
+        return '<div class="pp"><div class="fld"><label for="pn' + i + '">' + (i ? 'Name of person ' + (i + 1) : 'Your name') + '</label><input id="pn' + i + '" type="text" autocomplete="' + (i ? 'off' : 'name') + '" value="' + esc(p.name) + '"></div>' +
+          '<div class="fld"><span class="lbl" id="pd' + i + '">Division</span>' + seg('div' + i, ['Adult', 'Youth'], p.div, 'pd' + i) + '</div>' +
+          (i ? '<button type="button" class="lnk" data-rm="' + i + '">Remove</button>' : '') + '</div>'; }).join('') +
+        '</div><button type="button" class="btn alt add" data-add>' + I.plus + ' Add a child or family member</button>';
+    } else if (s === 1) {
+      b = field('rg-em', 'Email', 'type="email" autocomplete="email" inputmode="email" enterkeyhint="next"', 'Your check-in pass and event details go here', R.email) +
+        field('rg-ph', 'Phone <span class="opt">optional</span>', 'type="tel" autocomplete="tel" inputmode="tel"', 'Only for day-of changes, like weather', R.phone) +
+        '<label class="chk" data-per="D3819"><input type="checkbox" id="rg-news"' + (R.news ? ' checked' : '') + '><span><b>Also email me future dates and results</b><small>Separate from this sign-up. Leave it off and you only hear about this event.</small></span></label>' +
+        '<p class="safe" data-per="PASSERT-15">' + I.lock + ' Used to run this event only. <button type="button" class="lnk in" data-sc-open="privacy">Privacy</button></p>';
+    } else if (s === 2) {
+      var ys = youth(), oa = otherAdults();
+      b = '<div class="waiver"><h3>Participant waiver · ' + esc(ev.name) + '</h3><p>[Waiver text for this event. Sunset Circuit supplies the wording, and it is set per event so an away event never shows the home waiver.]</p><details><summary>Read the full waiver</summary><p>[Full waiver text]</p></details></div>' +
+        '<label class="chk"><input type="checkbox" id="rg-agree"' + (R.agree ? ' checked' : '') + '><span><b>I have read the waiver and agree to it for myself</b></span></label>' +
+        (ys.length ? '<label class="chk"><input type="checkbox" id="rg-guard"' + (R.guardian ? ' checked' : '') + '><span><b>I am the parent or legal guardian of ' + esc(names(ys)) + '</b><small>and I sign the waiver on their behalf.</small></span></label>' : '') +
+        (oa.length ? '<p class="note">' + esc(names(oa)) + ' will get a link to sign their own waiver before check-in.</p>' : '') +
+        field('rg-sig', 'Type your full name to sign', 'type="text" autocomplete="name"', '', R.sig) +
+        '<div class="fld"><span class="lbl" id="rg-ml">Photos <span class="opt">optional</span></span>' + seg('rg-media', ['Share mine', 'Blur my face', 'No photos'], R.media, 'rg-ml') + '<span class="hint">You can change this at check-in</span></div>';
+    } else if (s === 3) {
+      var lines = (nA ? '<p class="ln"><span>' + nA + ' adult' + (nA > 1 ? 's' : '') + ' × $' + ev.fee.Adult + '</span><b class="num">' + money(nA * ev.fee.Adult) + '</b></p>' : '') +
+        (nY ? '<p class="ln"><span>' + nY + ' youth × $' + ev.fee.Youth + '</span><b class="num">' + money(nY * ev.fee.Youth) + '</b></p>' : '');
+      b = '<dl class="rev" data-per="D0348">' +
+        '<div><dt>Event</dt><dd>' + esc(ev.name) + ' · ' + esc(dateText(ev)) + (ev.start ? ' · ' + esc(ev.start) : '') + '<br>' + esc(ev.place) + (ev.city ? ', ' + esc(ev.city) : '') + '</dd></div>' +
+        '<div><dt>Coming</dt><dd>' + R.people.map(function (p) { return esc(p.name) + ' <small>' + p.div + '</small>'; }).join('<br>') + '</dd><button type="button" class="lnk" data-go="0">Change<span class="sr"> who is coming</span></button></div>' +
+        '<div><dt>Pass goes to</dt><dd>' + esc(R.email) + '<br><small>Future updates: ' + (R.news ? 'yes' : 'no') + '</small></dd><button type="button" class="lnk" data-go="1">Change<span class="sr"> contact</span></button></div>' +
+        '<div><dt>Waiver</dt><dd>Signed by ' + esc(R.sig) + (youth().length ? '<br><small>Also for ' + esc(names(youth())) + '</small>' : '') + '</dd><button type="button" class="lnk" data-go="2">Change<span class="sr"> waiver</span></button></div></dl>' +
+        (paid ? '<div class="paybox" data-per="D3815">' + lines + '<p class="tot"><span>Total</span><b class="num">' + money(total) + '</b></p><p class="hint">No added fees. Half of every paid entry goes to the prize pool.</p>' +
+          '<span class="lbl" id="rg-pl">Pay with</span>' + seg('rg-pay', ['Card', 'Apple Pay', 'Bitcoin'], R.pay, 'rg-pl') +
+          '<p class="safe">' + I.lock + ' Payment is not live in this mockup. In the build, the processor\'s own secure form opens here.</p></div>'
+          : '<div class="paybox free"><p class="tot"><span>Total</span><b>Free</b></p><p class="hint">' + (ev.kind === 'hosted' ? 'Your host has covered this event.' : 'This event is free. We only need your email.') + '</p></div>');
+    }
+    d.innerHTML = head(esc(ev.name) + ' · ' + esc(dateText(ev)), STEPS[s], 'Close sign-up') +
+      '<div class="rail" role="img" aria-label="Step ' + (s + 1) + ' of 4" data-per="LAW-21">' + [0, 1, 2, 3].map(function (i) { return '<i class="' + (i <= s ? 'on' : '') + '"></i>'; }).join('') + '<span class="num">Step ' + (s + 1) + ' of 4</span></div></header>' +
+      '<div class="dlg-b">' + (err ? '<p class="err" role="alert">' + esc(err) + '</p>' : '') + b + '</div>' +
+      '<footer class="dlg-f">' + (s ? '<button type="button" class="btn alt" data-back>Back</button>' : '<span></span>') +
+      '<button type="button" class="btn" data-next>' + (s < 3 ? 'Continue' : paid ? 'Pay ' + money(total) + ' and register' : 'Register') + '</button></footer>';
+  }
+  function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function prng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function drawCode(c, seed) {
+    var N = 21, q = 2, m = c.width / (N + q * 2), x = c.getContext('2d'), rnd = prng(fnv(seed));
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#151C28';
+    function fin(r, cc) { for (var y = 0; y < 7; y++) for (var k = 0; k < 7; k++) { var on = y === 0 || y === 6 || k === 0 || k === 6 || (y > 1 && y < 5 && k > 1 && k < 5); if (on) x.fillRect((cc + k + q) * m, (r + y + q) * m, m + .5, m + .5); } }
+    for (var r = 0; r < N; r++) for (var k2 = 0; k2 < N; k2++) {
+      var inF = (r < 8 && k2 < 8) || (r < 8 && k2 > N - 9) || (r > N - 9 && k2 < 8);
+      if (!inF && rnd() > .52) x.fillRect((k2 + q) * m, (r + q) * m, m + .5, m + .5);
+    }
+    fin(0, 0); fin(0, N - 7); fin(N - 7, 0);
+  }
+  function regDone(d) {
+    var ev = R.ev, n = R.people.length, code = 'SC-' + (fnv(R.email + n) % 9000 + 1000);
+    R.people.forEach(function (p) { ev.booked[p.div]++; });
+    S.reg = { code: code, n: n, label: (R.people[0].name || 'You') + (n > 1 ? ' + ' + (n - 1) : ''), ev: ev.id };
+    d.innerHTML = '<div class="dlg-b done" data-per="D3792"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">You are in.</h2>' +
+      '<p class="lead">' + n + (n > 1 ? ' people' : ' person') + ' registered for ' + esc(ev.name) + ', ' + esc(dateText(ev)) + '.</p>' +
+      '<div class="pass" data-per="D0962"><canvas width="168" height="168" role="img" aria-label="Check-in code ' + code + '"></canvas><div><p class="pk">Check-in pass · sample</p><p class="pc num">' + code + '</p><p>' + esc(ev.place) + '<br>' + esc(ev.city) + (ev.checkin ? '<br>Check-in from ' + esc(ev.checkin) : '') + '</p></div></div>' +
+      '<h3>What happens next</h3><ol class="nextl"><li>In the live build your pass and directions arrive at ' + esc(R.email) + '. Nothing is sent from this mockup.</li>' +
+      '<li>On the day, show this code. One scan checks in ' + (n > 1 ? 'all ' + n + ' of you' : 'you') + '.</li><li>Your results post to the event page that night, ready to beat next month.</li></ol></div>' +
+      '<footer class="dlg-f"><button type="button" class="btn alt" data-copy>Copy event details</button><button type="button" class="btn" data-close>Done</button></footer>';
+    drawCode($('canvas', d), code); renderEvents(); refresh();
+  }
+  document.addEventListener('click', function (e) {
+    var d = e.target.closest('#sc-reg'); if (!d || !R) return;
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.hasAttribute('data-add')) { regRead(); if (R.people.length < 8) R.people.push({ name: '', div: 'Youth' }); regDraw(); var f = $('#pn' + (R.people.length - 1), d); if (f) f.focus(); }
+    else if (t.hasAttribute('data-rm')) { regRead(); R.people.splice(+t.getAttribute('data-rm'), 1); regDraw(); }
+    else if (t.hasAttribute('data-go')) { R.step = +t.getAttribute('data-go'); regDraw(); focusTitle(); }
+    else if (t.hasAttribute('data-back')) { regRead(); R.step--; regDraw(); focusTitle(); }
+    else if (t.hasAttribute('data-next')) { regRead(); var bad = regCheck();
+      if (bad) { regDraw(bad[1]); var b2 = $(bad[0], d); if (b2) b2.focus(); return; }
+      R.step++; regDraw(); focusTitle(); var bd = $('.dlg-b', d); if (bd) bd.scrollTop = 0; }
+    else if (t.hasAttribute('data-copy')) { var txt = R.ev.name + ' · ' + dateText(R.ev) + ' · ' + R.ev.place + ', ' + R.ev.city + ' · pass ' + (S.reg ? S.reg.code : '');
+      try { navigator.clipboard.writeText(txt).then(function () { toast('Event details copied.'); }, function () { toast(txt); }); } catch (x) { toast(txt); } }
+  });
+
+  /* ---------- check-in (staff view) ---------- */
+  function checkOpen() {
+    var d = dlg('sc-check', 'Check-in'), list = (S.reg ? [[S.reg.label, S.reg.n, S.reg.code]] : []).concat(SC.checkin.map(function (r, i) { return [r[0], r[1], 'SC-' + (2041 + i * 317)]; }));
+    function draw(q) {
+      var tot = 0, inn = 0, rows = list.map(function (r) { tot += r[1]; if (S.checked[r[2]]) inn += r[1];
+        if (q && r[0].toLowerCase().indexOf(q) < 0 && r[2].toLowerCase().indexOf(q) < 0) return '';
+        return '<li><button type="button" class="ci' + (S.checked[r[2]] ? ' on' : '') + '" aria-pressed="' + !!S.checked[r[2]] + '" data-ci="' + r[2] + '"><span class="ci-b">' + I.check + '</span><span><b>' + esc(r[0]) + '</b><small class="num">' + r[1] + (r[1] > 1 ? ' people' : ' person') + ' · ' + r[2] + '</small></span><em>' + (S.checked[r[2]] ? 'Checked in' : 'Tap to check in') + '</em></button></li>'; }).join('');
+      $('.ci-list', d).innerHTML = rows || '<li class="hint">No one matches that search.</li>';
+      $('.ci-n', d).innerHTML = '<b class="num">' + inn + '</b> of <span class="num">' + tot + '</span> checked in';
+    }
+    d.innerHTML = head('Staff view · sample list', 'Check-in', 'Close check-in') +
+      '<p class="ci-n" aria-live="polite"></p></header><div class="dlg-b"><div class="fld"><label for="ci-q">Find a name or pass code</label><input id="ci-q" type="search" autocomplete="off" enterkeyhint="search"></div><ul class="ci-list"></ul></div>' +
+      '<footer class="dlg-f"><span></span><button type="button" class="btn" data-scan>Scan a pass</button></footer>';
+    draw('');
+    d.oninput = function (e) { if (e.target.id === 'ci-q') draw(e.target.value.trim().toLowerCase()); };
+    d.onclick = function (e) {
+      var b = e.target.closest('[data-ci]'), sc = e.target.closest('[data-scan]');
+      if (b) { var k = b.getAttribute('data-ci'); S.checked[k] = !S.checked[k]; draw($('#ci-q', d).value.trim().toLowerCase()); }
+      if (sc) { if (S.reg) { S.checked[S.reg.code] = true; draw(''); toast('Pass ' + S.reg.code + ' scanned. ' + S.reg.n + ' checked in.'); }
+        else toast('Register in this demo first, then scan that pass here.'); }
+    };
+    d.showModal();
+  }
+
+  /* ---------- one page per event: results by challenge, points, overall (D0838, D0142, LAW-23) ---------- */
+  function secs(v) { if (typeof v === 'number') return v; var p = String(v).split(':'); return p.length > 1 ? (+p[0]) * 60 + (+p[1]) : +v; }
+  function compute(ev) {
+    var tot = {}, out = [];
+    ev.order.forEach(function (c) { ev.r[c].forEach(function (row, i) { var pts = Math.max(1, 10 - i), k = row[0];
+      if (!tot[k]) { tot[k] = { name: k, pts: 0, by: {}, flag: null }; out.push(tot[k]); } tot[k].pts += pts; tot[k].by[c] = pts; if (row[2] === 'unknown') tot[k].flag = 'unknown'; }); });
+    return out.sort(function (a, b) { return b.pts - a.pts; });
+  }
+  /* Who could an unnamed result belong to? Anyone with a score that night in another challenge and none in this one. */
+  function suggest(ev, c) {
+    var have = {}, cand = []; ev.r[c].forEach(function (r) { have[r[0]] = 1; });
+    ev.order.forEach(function (k) { if (k !== c) ev.r[k].forEach(function (r) { if (!have[r[0]] && cand.indexOf(r[0]) < 0) cand.push(r[0]); }); });
+    return cand;
+  }
+  function unknowns() { var out = []; Object.keys(S.past).forEach(function (k) { var ev = S.past[k]; ev.order.forEach(function (c) { ev.r[c].forEach(function (r) { if (r[2] === 'unknown') out.push([k, c]); }); }); }); return out; }
+  var claimOpen = false;
+  function renderResults() {
+    var ev = S.past[S.evKey]; if (!S.tab || ev.order.indexOf(S.tab) < 0) S.tab = ev.order[0];
+    var all = compute(ev), top = all.length ? all[0].pts : 1, C = SC.challenges, c = C[S.tab], rows = ev.r[S.tab];
+    var vals = rows.map(function (r) { return secs(r[1]); }), mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
+    var keys = Object.keys(S.past), un = unknowns(), cand = suggest(ev, S.tab);
+    var flag = un.length ? '<p class="res-flag" role="status"><span class="sq" aria-hidden="true"></span><b class="num">' + un.length + '</b> unclaimed result' + (un.length > 1 ? 's' : '') + ' · ' + esc(S.past[un[0][0]].label) + ', ' + esc(C[un[0][1]].name) +
+      (S.evKey === un[0][0] && S.tab === un[0][1] ? '' : ' <button type="button" class="lnk in" data-sc-goto="unknown">Show it</button>') + '</p>' : '';
+    var html = '<div class="res-h"><div class="seg sm" role="radiogroup" aria-label="Event">' + keys.map(function (k) {
+        return '<label><input type="radio" name="res-ev" value="' + k + '"' + (k === S.evKey ? ' checked' : '') + '>' + esc(S.past[k].tab) + '</label>'; }).join('') + '</div>' +
+      '<p class="hint">Results as published on the current leaderboard</p></div>' + flag + '<div class="res-grid">' +
+      '<section class="res-card" aria-labelledby="res-o"><h3 id="res-o">Overall standings</h3><div class="res-x"><table class="res"><thead><tr><th scope="col">#</th><th scope="col">Athlete</th>' +
+      ev.order.map(function (k) { return '<th scope="col" class="r">' + C[k].short + '</th>'; }).join('') + '<th scope="col" class="r">Points</th></tr></thead><tbody>' +
+      all.map(function (a, i) { return '<tr class="' + (i < 3 ? 'pod' : '') + (a.flag ? ' unk' : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(a.name) + (a.flag ? ' <span class="tag warn">Unclaimed</span>' : '') + '</th>' +
+        ev.order.map(function (k) { return '<td class="num r">' + (a.by[k] || '<span aria-label="did not post">–</span>') + '</td>'; }).join('') +
+        '<td class="barc"><span class="bar" style="--w:' + Math.round(a.pts / top * 100) + '%"></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
+      '</tbody></table></div><p class="hint smp">Sample scoring: 10 points for first place in a challenge, one fewer for each place after. Your rule drops in here.</p></section>' +
+      '<section class="res-card" aria-label="Results by challenge"><div class="tabs" role="tablist" aria-label="Challenge">' + ev.order.map(function (k) {
+        return '<button type="button" role="tab" aria-selected="' + (k === S.tab) + '" tabindex="' + (k === S.tab ? 0 : -1) + '" data-tab="' + k + '">' + C[k].name + '</button>'; }).join('') + '</div>' +
+      '<div class="res-x"><table class="res"><thead><tr><th scope="col">#</th><th scope="col">Athlete</th><th scope="col" class="r">' + (c.unit === 'time' ? 'Time' : 'Reps') + '</th><th scope="col" class="r">Points</th></tr></thead><tbody>' +
+      rows.map(function (r, i) { var v = secs(r[1]), w = c.best === 'low' ? mn / v : v / mx, f = r[2];
+        var tr = '<tr class="' + (i < 3 ? 'pod' : '') + (f ? ' unk' + (f === 'claimed' ? ' ok' : '') : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(r[0]) +
+          (f === 'unknown' ? ' <span class="tag warn">Unclaimed</span>' : f === 'claimed' ? ' <span class="tag ok">Claimed · staff to confirm</span>' : '') +
+          '</th><td class="barc"><span class="bar" style="--w:' + Math.round(w * 100) + '%"></span><b class="num">' + esc(r[1]) + '</b></td><td class="num r">' + Math.max(1, 10 - i) + '</td></tr>';
+        if (f === 'unknown') tr += '<tr class="unk-x"><td colspan="4"><div class="claim" data-per="D0867 D2132"><p><b>This result has no name on the live site.</b> ' +
+          (cand.length === 1 ? 'Likely match: ' + esc(cand[0]) + ', the only athlete with a score that night and none in ' + esc(c.name) + '.' : 'Claim it if it is yours, or staff can assign it.') + '</p>' +
+          (claimOpen ? '<form class="volf" data-claim-form>' + field('claim-n', 'Name to show', 'type="text" autocomplete="name"', '', '') + '<button class="btn sm">Claim</button></form>'
+            : '<div class="claim-a">' + (cand.length === 1 ? '<button type="button" class="btn sm" data-claim="' + esc(cand[0]) + '">Assign to ' + esc(cand[0]) + '</button>' : '') +
+              '<button type="button" class="btn sm alt" data-claim-other>' + (cand.length === 1 ? 'Someone else' : 'Claim this result') + '</button></div>') + '</div></td></tr>';
+        if (f === 'claimed') tr += '<tr class="unk-x ok"><td colspan="4"><div class="claim"><p>Assigned to ' + esc(r[0]) + '. Standings recounted. It shows as confirmed once staff approve.</p><div class="claim-a"><button type="button" class="btn sm alt" data-claim-undo>Undo</button></div></div></td></tr>';
+        return tr; }).join('') +
+      '</tbody></table></div></section></div>';
+    $$('[data-sc="results"]').forEach(function (h) { h.innerHTML = html; });
+    $$('[data-sc="podium"]').forEach(function (h) {
+      h.innerHTML = all.slice(0, 3).map(function (a, i) { return '<li class="pd p' + (i + 1) + '"><span class="pd-r num">' + (i + 1) + '</span><b>' + esc(a.name) + '</b><span class="num">' + a.pts + ' pts</span></li>'; }).join('');
+    });
+    renderEvMedia(); refresh();
+  }
+  function claimRow() { var ev = S.past[S.evKey], rows = ev.r[S.tab]; for (var i = 0; i < rows.length; i++) if (rows[i][2]) return rows[i]; return null; }
+  function claimSet(name) { var r = claimRow(); if (!r) return; if (S.past[S.evKey].r[S.tab].some(function (x) { return x !== r && x[0].toLowerCase() === name.toLowerCase(); })) { toast(name + ' already has a result in this challenge.'); return; } r[0] = name; r[2] = 'claimed'; claimOpen = false; renderResults(); toast('Assigned to ' + name + '. Standings recounted. Staff confirm before it shows as final.'); }
+  document.addEventListener('change', function (e) { if (e.target.name === 'res-ev') { S.evKey = e.target.value; S.tab = null; claimOpen = false; renderResults();
+    var again = $('input[name="res-ev"]:checked', e.target.closest('[data-sc="results"]') || document); if (again) again.focus(); } });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-tab]'); if (t) { S.tab = t.getAttribute('data-tab'); claimOpen = false; var host = t.closest('[data-sc="results"]'); renderResults();
+      var again = $('[data-tab="' + S.tab + '"]', host || document); if (again) again.focus(); return; }
+    var c1 = e.target.closest('[data-claim]'); if (c1) { claimSet(c1.getAttribute('data-claim')); return; }
+    if (e.target.closest('[data-claim-other]')) { claimOpen = true; renderResults(); var inp = $('#claim-n'); if (inp) inp.focus(); return; }
+    if (e.target.closest('[data-claim-undo]')) { var r = claimRow(); if (r) { r[0] = 'Unknown Athlete'; r[2] = 'unknown'; renderResults(); toast('Put back as unclaimed.'); } return; }
+    var go = e.target.closest('[data-sc-goto]'); if (go) { var u = unknowns()[0]; if (u) { S.evKey = u[0]; S.tab = u[1]; renderResults(); }
+      var tg = $('[data-sc="results"]'); if (tg && go.getAttribute('data-sc-goto') === 'unknown-jump') { if (PAGE.route) location.hash = PAGE.route; tg.scrollIntoView({ block: 'start' }); } }
+  });
+  document.addEventListener('keydown', function (e) { var t = e.target.closest && e.target.closest('[data-tab]'); if (!t || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    var o = S.past[S.evKey].order, i = o.indexOf(S.tab) + (e.key === 'ArrowRight' ? 1 : -1); S.tab = o[(i + o.length) % o.length]; var host = t.closest('[data-sc="results"]'); renderResults();
+    var n = $('[data-tab="' + S.tab + '"]', host || document); if (n) n.focus(); });
+
+  /* ---------- photos and video: the real ones from the current site (D0404, D0408, D0443) ---------- */
+  function tile(k) { var p = SC.photos[k]; if (!p) return '';
+    return '<button type="button" class="ph" data-light="' + k + '"><img src="' + p.src + '" alt="' + esc(p.alt) + '" width="' + p.w + '" height="' + p.h + '" loading="lazy" decoding="async"' + (p.pos ? ' style="object-position:' + p.pos + '"' : '') + '><span class="ph-c"><b>' + esc(p.cap) + '</b><small>' + esc(p.when) + '</small></span></button>'; }
+  function vtile(id) { var v = SC.videos[id];
+    return '<button type="button" class="ph vid" data-light="video:' + id + '">' + (v.poster ? '<img src="' + v.poster + '" alt="" width="' + v.w + '" height="' + v.h + '" loading="lazy" decoding="async">' : '<canvas data-sc-art="' + id + '-slot" width="640" height="400" aria-hidden="true"></canvas>') +
+      '<span class="ph-play">' + I.play + '</span><span class="ph-c"><b>' + esc(v.title) + '</b><small>' + (v.src ? 'Recap video' : 'Video slot') + '</small></span></button>'; }
+  function renderMedia() {
+    $$('[data-sc="media"]').forEach(function (host) {
+      var n = +(host.getAttribute('data-n') || 5), keys = host.getAttribute('data-keys'), list = keys ? keys.split(',') : SC.gallery.slice(0, n), vid = host.getAttribute('data-video');
+      host.innerHTML = (vid && vid !== 'off' ? vtile(vid) : '') + list.map(tile).join('');
+    });
+    art();
+  }
+  function renderEvMedia() {
+    $$('[data-sc="evmedia"]').forEach(function (host) {
+      var ev = S.past[S.evKey], ph = ev.photos || [], n = ph.length + (ev.video ? 1 : 0), ghosts = '';
+      for (var i = n; i < Math.max(3, n + 1) && i < 4; i++) ghosts += '<div class="ph ghost" data-per="D0374"><span><b>' + (n ? 'Add more photos' : i === 0 ? 'No photos uploaded yet' : i === 1 ? 'No recap video yet' : 'Add photos') + '</b><small>From Team view, straight from a phone</small></span></div>';
+      host.innerHTML = (ev.video ? vtile(ev.video) : '') + ph.map(tile).join('') + ghosts;
+    });
+    art();
+  }
+  function renderReel() {
+    $$('[data-sc="reel"]').forEach(function (host) {
+      var v = SC.videos[S.video];
+      host.innerHTML = v.src ? '<figure class="reel"><video src="' + v.src + '" poster="' + v.poster + '" width="' + v.w + '" height="' + v.h + '" muted loop playsinline controls preload="metadata" aria-label="' + esc(v.title) + ', video without sound"></video><figcaption><b>' + esc(v.title) + '</b><span>' + esc(v.note) + '</span></figcaption></figure>'
+        : '<figure class="reel"><canvas data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="Generated shoreline artwork holding the drone video slot"></canvas><figcaption><b>' + esc(v.title) + '</b><span>' + esc(v.note) + '</span></figcaption></figure>';
+      var vid = $('video', host);
+      if (vid && !reduce && window.IntersectionObserver) new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { var p = vid.play(); if (p && p.catch) p.catch(function () {}); } else vid.pause(); }); }, { threshold: .55 }).observe(vid);
+    });
+    art();
+  }
+  function lightOpen(host, key) {
+    var keys = $$('[data-light]', host).map(function (n) { return n.getAttribute('data-light'); }), i = Math.max(0, keys.indexOf(key)), d = dlg('sc-light', 'Media viewer');
+    function draw() { var k = keys[i], title, note, body;
+      if (k.indexOf('video:') === 0) { var v = SC.videos[k.slice(6)]; title = v.title; note = v.note;
+        body = v.src ? '<video class="lb" src="' + v.src + '" poster="' + v.poster + '" muted loop playsinline controls autoplay aria-label="' + esc(v.title) + '"></video>' : '<canvas class="lb" data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="Generated artwork holding the video slot"></canvas>'; }
+      else { var p = SC.photos[k]; title = p.cap; note = p.when + ' · from the current Sunset Circuit gallery'; body = '<img class="lb" src="' + p.src + '" alt="' + esc(p.alt) + '" width="' + p.w + '" height="' + p.h + '">'; }
+      d.innerHTML = head('<span class="num">' + (i + 1) + ' of ' + keys.length + '</span>', esc(title), 'Close viewer') + '</header><div class="dlg-b lb-b">' + body + '<p class="hint">' + esc(note) + '</p></div>' +
+        '<footer class="dlg-f"><button type="button" class="btn alt sm" data-lp aria-label="Previous">' + I.prev + '</button><button type="button" class="btn alt sm" data-ln aria-label="Next">' + I.next + '</button></footer>'; art(); }
+    draw();
+    d.onclick = function (e) { if (e.target.closest('[data-lp]')) { i = (i - 1 + keys.length) % keys.length; draw(); } if (e.target.closest('[data-ln]')) { i = (i + 1) % keys.length; draw(); } };
+    d.onkeydown = function (e) { if (e.key === 'ArrowLeft') { i = (i - 1 + keys.length) % keys.length; draw(); } if (e.key === 'ArrowRight') { i = (i + 1) % keys.length; draw(); } };
+    d.classList.add('wide'); d.showModal();
+  }
+
+  /* ---------- generated event art: a seeded sunset in the brand colours, halftone sea (D4116, D1870, D4039) ---------- */
+  function art(root) {
+    $$('canvas[data-sc-art]', root).forEach(function (c) {
+      if (c.getAttribute('data-done')) return; c.setAttribute('data-done', '1');
+      var W = c.width, H = c.height, x = c.getContext('2d'), R = prng(fnv(c.getAttribute('data-sc-art'))), light = c.getAttribute('data-tone') === 'light';
+      var hz = H * (.44 + .14 * R()), sx = W * (.2 + .6 * R()), sr = Math.min(W, H) * (.11 + .07 * R());
+      var g = x.createLinearGradient(0, 0, 0, hz);
+      if (light) { g.addColorStop(0, '#FCFAF8'); g.addColorStop(.6, '#FFC61A'); g.addColorStop(1, '#F37149'); }
+      else { g.addColorStop(0, '#081C45'); g.addColorStop(.5, '#13406C'); g.addColorStop(.86, '#F37149'); g.addColorStop(1, '#FFC61A'); }
+      x.fillStyle = g; x.fillRect(0, 0, W, hz);
+      x.fillStyle = light ? '#F37149' : '#FFC61A'; x.beginPath(); x.arc(sx, hz - sr * (.05 + .5 * R()), sr, 0, 6.2832); x.fill();
+      x.fillStyle = '#081C45'; x.fillRect(0, hz, W, H - hz);
+      var rows = 9 + Math.floor(R() * 7), k = 1.5 + R() * 3, ph = R() * 6.2832, u = W / 320;
+      for (var j = 0; j < rows; j++) { var t = j / (rows - 1), y = hz + (H - hz) * Math.pow(t, 1.45) * .97 + 2 * u, st = (3.2 + 9 * t) * u;
+        for (var px = (j % 2 ? st : st / 2); px < W; px += st) { var w = .5 + .5 * Math.sin(px / W * 6.2832 * k + ph + j * .9), dd = (px - sx) / W, warm = Math.exp(-dd * dd * (30 + 60 * (1 - t))) * (.55 + .45 * w);
+          x.fillStyle = warm > .42 ? (warm > .72 ? '#FFC61A' : '#F37149') : (w > .55 ? '#FCFAF8' : '#13406C');
+          x.beginPath(); x.arc(px, y, st * .5 * (.22 + .62 * w), 0, 6.2832); x.fill(); } }
+    });
+  }
+
+  /* ---------- book the Circuit: quote request with a live estimate (D2131, D3815) ---------- */
+  function renderQuote() {
+    $$('[data-sc="quote"]').forEach(function (host, hi) {
+      var p = 'q' + hi + '-';
+      host.innerHTML = '<form class="q" novalidate><fieldset class="fld"><legend class="lbl">What are you planning?</legend><div class="picks">' + SC.offers.map(function (o) {
+          return '<label class="pick"><input type="radio" name="' + p + 't" value="' + o.id + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">From ' + money(o.base) + ' · ' + o.mins + ' min · up to ' + o.incl + '</small></label>'; }).join('') + '</div></fieldset>' +
+        '<div class="two">' + field(p + 'date', 'Date', 'type="date"', '', '') + field(p + 'city', 'City', 'type="text" autocomplete="address-level2"', '', '') + '</div>' +
+        '<div class="fld"><label for="' + p + 'n">About how many people? <output class="num" for="' + p + 'n">60</output></label><input id="' + p + 'n" type="range" min="10" max="300" step="10" value="60"></div>' +
+        '<fieldset class="fld"><legend class="lbl">Who pays?</legend><label class="chk"><input type="radio" name="' + p + 'pay" value="host" checked><span><b>We pay a flat fee, our guests register free</b></span></label>' +
+        '<label class="chk"><input type="radio" name="' + p + 'pay" value="guest"><span><b>Guests pay an entry fee when they register</b></span></label></fieldset>' +
+        '<fieldset class="fld"><legend class="lbl">Add to the day</legend><div class="chips">' + SC.extras.map(function (a) {
+          return '<label class="chip"><input type="checkbox" value="' + a.id + '">' + esc(a.name) + ' <span class="num">' + money(a.price) + (a.each ? ' each' : '') + '</span></label>'; }).join('') + '</div></fieldset>' +
+        '<div class="est" aria-live="polite"></div>' +
+        '<div class="two">' + field(p + 'name', 'Your name', 'type="text" autocomplete="name"', '', '') + field(p + 'em', 'Email', 'type="email" autocomplete="email" inputmode="email"', '', '') + '</div>' +
+        '<p class="err" role="alert" hidden></p>' +
+        '<div class="row"><button type="button" class="btn alt sm" data-tampa>Fill in the Tampa example</button><button class="btn" type="submit">Request a quote</button></div></form>';
+      var f = $('form', host);
+      function sum() {
+        var t = $('input[name="' + p + 't"]:checked', f), o = t ? SC.offers.filter(function (x) { return x.id === t.value; })[0] : null, dt = $('#' + p + 'date', f).value, city = $('#' + p + 'city', f).value.trim(),
+          n = +$('#' + p + 'n', f).value, pay = $('input[name="' + p + 'pay"]:checked', f).value, ex = $$('.chip input:checked', f).map(function (x) { return SC.extras.filter(function (a) { return a.id === x.value; })[0]; });
+        $('output', f).textContent = n;
+        var ds = dt ? new Date(dt + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : 'date open';
+        var lines = [], tot = 0;
+        if (o) { lines.push([o.name + ' session · ' + o.mins + ' min · up to ' + o.incl + ' people', o.base]); tot = o.base;
+          if (n > o.incl) { lines.push([(n - o.incl) + ' more people × $6', (n - o.incl) * 6]); tot += (n - o.incl) * 6; } }
+        ex.forEach(function (a) { var v = a.each ? a.price * n : a.price; lines.push([a.name + (a.each ? ' × ' + n : ''), v]); tot += v; });
+        $('.est', f).innerHTML = o ? '<h4>Estimate</h4>' + lines.map(function (l) { return '<p class="ln"><span>' + esc(l[0]) + '</span><b class="num">' + money(l[1]) + '</b></p>'; }).join('') +
+            '<p class="tot"><span>' + (pay === 'host' ? 'Flat fee, guests free' : 'Covered by entry fees') + '</span><b class="num">' + money(tot) + '</b></p>' +
+            '<p class="hint smp">' + (pay === 'guest' ? 'About ' + money(Math.ceil(tot / n)) + ' a head at ' + n + ' guests. ' : '') + 'Sample prices. The quote confirms the figure, and travel outside Jacksonville Beach is added there.</p>'
+          : '<p class="hint">Pick what you are planning to see an estimate.</p>';
+        return (o ? o.name : 'An event') + (city ? ' in ' + city : '') + ', ' + ds + ', about ' + n + ' people. ' + (pay === 'host' ? 'Host pays a flat fee and guests register free.' : 'Guests pay an entry fee.') +
+          (ex.length ? ' Extras: ' + ex.map(function (a) { return a.name; }).join(', ') + '.' : '') + (o ? ' Estimate ' + money(tot) + '.' : '');
+      }
+      f.addEventListener('input', sum); sum();
+      f.addEventListener('click', function (e) { if (!e.target.closest('[data-tampa]')) return;
+        $('input[value="conference"]', f).checked = true; $('#' + p + 'date', f).value = '2027-02-24'; $('#' + p + 'city', f).value = 'Tampa'; $('#' + p + 'n', f).value = 120; $('input[value="host"]', f).checked = true;
+        $$('.chip input', f).forEach(function (x) { x.checked = x.value === 'dj' || x.value === 'drone'; }); sum();
+        toast('Filled with the Tampa example. Headcount and extras are guesses.'); });
+      f.addEventListener('submit', function (e) { e.preventDefault(); var em = $('#' + p + 'em', f), er = $('.err', f);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value.trim())) { er.hidden = false; er.textContent = 'Add an email address so the team can reply with a quote.'; em.focus(); return; }
+        var s = sum(); host.innerHTML = '<div class="q-done" data-per="LAW-20"><div class="pop">' + I.check + '</div><h3 tabindex="-1">Request ready</h3><p>' + esc(s) + '</p><p class="hint">Mockup: nothing was sent. In the build this lands in your team inbox and the host gets a copy with what happens next.</p><button type="button" class="btn alt sm" data-again>Start another request</button></div>';
+        $('h3', host).focus(); $('[data-again]', host).addEventListener('click', renderQuote); });
+    });
+  }
+
+  /* ---------- volunteers: named roles, counted per event ---------- */
+  function renderVol() {
+    $$('[data-sc="volunteer"]').forEach(function (host, hi) {
+      var f = S.filled[S.volEv] || (S.filled[S.volEv] = SC.roles.map(function () { return 0; })), ev = evById(S.volEv), vc = volCount(S.volEv);
+      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">Event</span>' + seg('vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })) +
+        '<p class="num vol-n"><b>' + vc[0] + '</b> of ' + vc[1] + ' spots filled · ' + esc(ev.name) + '</p></div><ul class="roles">' + SC.roles.map(function (r, i) { var have = Math.min(f[i] || 0, r.need), full = have >= r.need, dots = '';
+        for (var j = 0; j < r.need; j++) dots += '<i class="' + (j < have ? 'on' : '') + '"></i>';
+        return '<li class="role' + (full ? ' full' : '') + '" data-role="' + r.id + '"><div class="role-t"><h3>' + esc(r.name) + '</h3><p>' + esc(r.what) + '</p></div>' +
+          '<div class="role-s"><span class="dots" aria-hidden="true">' + dots + '</span><span class="num"><b>' + have + '</b> of ' + r.need + ' filled</span></div>' +
+          (full ? '<span class="tag">Full</span>' : '<button type="button" class="btn sm alt" data-vol="' + i + '">Take a spot</button>') + '</li>'; }).join('') +
+        '</ul><p class="hint smp">Sample counts. Each event gets its own openings, set by your team.</p>';
+    });
+    refresh();
+  }
+  document.addEventListener('change', function (e) { if (/^vol-ev/.test(e.target.name || '')) { S.volEv = e.target.value; var nm = e.target.name; renderVol(); var again = $('input[name="' + nm + '"]:checked'); if (again) again.focus(); } });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-vol]'), ok = e.target.closest('[data-vol-ok]');
+    if (b) { var li = b.closest('.role'), id = b.getAttribute('data-vol');
+      b.outerHTML = '<form class="volf" data-vol-form="' + id + '">' + field('v-' + id, 'Your name', 'type="text" autocomplete="name"', '', '') + '<button class="btn sm" data-vol-ok>Confirm</button></form>'; var inp = $('input', li); if (inp) inp.focus(); }
+    if (ok) { e.preventDefault(); var f = ok.closest('form'), i = +f.getAttribute('data-vol-form'), nm = $('input', f).value.trim();
+      if (!nm) { $('input', f).focus(); toast('Add your name to take the spot.'); return; }
+      S.filled[S.volEv][i]++; renderVol(); toast(nm + ', you are down for ' + SC.roles[i].name + ' on ' + evById(S.volEv).md + '. Mockup: nothing was sent.'); }
+  });
+  document.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-claim-form')) { e.preventDefault(); var v = $('input', e.target).value.trim(); if (!v) { toast('Add the name to show on the board.'); return; } claimSet(v); } });
+
+  /* ---------- team tools: admission per event, add events, post results, swap video ---------- */
+  var teamEv = FEAT;
+  function renderTeam() {
+    $$('[data-sc="team"]').forEach(function (host) {
+      var C = SC.challenges, pub = S.events.filter(function (e) { return e.kind !== 'hosted'; }), ev = evById(teamEv), un = unknowns();
+      host.innerHTML = '<div class="team">' +
+        '<section class="tcard"><h3>Admission</h3><div class="fld"><label for="t-ev">Event</label><select id="t-ev">' + pub.map(function (e) { return '<option value="' + e.id + '"' + (e.id === teamEv ? ' selected' : '') + '>' + esc(e.md + ' · ' + e.name) + '</option>'; }).join('') + '</select></div>' +
+        '<label class="sw"><input type="checkbox" role="switch" id="t-paid"' + (isPaid(ev) ? ' checked' : '') + '><span>Charge admission</span></label>' +
+        '<div class="two">' + field('t-fa', 'Adult, USD', 'type="number" min="0" step="5" inputmode="numeric"', '', ev.fee.Adult || 20) + field('t-fy', 'Youth, USD', 'type="number" min="0" step="5" inputmode="numeric"', '', ev.fee.Youth || 10) + '</div><p class="hint">Off: free sign-up, email only. On: the same sign-up adds a payment step.</p></section>' +
+        '<section class="tcard"><h3>Add an event</h3><form data-addev>' + field('t-en', 'Name', 'type="text"', '', '') + '<div class="two">' + field('t-ed', 'Date', 'type="date"', '', '') + field('t-ep', 'Place', 'type="text"', '', '') + '</div>' +
+        '<div class="fld"><span class="lbl" id="t-kl">Type</span>' + seg('t-kind', ['Public', 'Hosted'], 'Public', 't-kl') + '</div><button class="btn sm">Add event</button></form></section>' +
+        '<section class="tcard"><h3>Post a result</h3><form data-addres><div class="fld"><label for="t-rc">Challenge</label><select id="t-rc">' + Object.keys(C).map(function (k) { return '<option value="' + k + '">' + C[k].name + '</option>'; }).join('') + '</select></div>' +
+        '<div class="two">' + field('t-rn', 'Athlete', 'type="text"', '', '') + field('t-rv', 'Result', 'type="text" inputmode="numeric"', 'Reps, or time as m:ss', '') + '</div><button class="btn sm">Post to <span data-sc-bind="resevent"></span></button></form>' +
+        (un.length ? '<p class="hint tflag"><span class="sq" aria-hidden="true"></span>' + un.length + ' result without a name. <button type="button" class="lnk in" data-sc-goto="unknown-jump">Review it</button></p>' : '') + '</section>' +
+        '<section class="tcard"><h3>Homepage video</h3><div class="fld"><span class="lbl" id="t-vl">Now showing</span>' + seg('t-vid', Object.keys(SC.videos).map(function (k) { return SC.videos[k].title; }), S.video, 't-vl', Object.keys(SC.videos)) + '</div>' +
+        '<p class="hint">In the build: paste a link or upload a file and it takes the slot. No code.</p></section>' +
+        '<section class="tcard"><h3>Event day</h3><p>Scan passes or tap names as families arrive.</p><button type="button" class="btn sm alt" data-sc-open="checkin">Open check-in</button></section></div>';
+    });
+    refresh();
+  }
+  document.addEventListener('change', function (e) {
+    var id = e.target.id;
+    if (id === 't-ev') { teamEv = e.target.value; renderTeam(); var s = $('#t-ev'); if (s) s.focus(); return; }
+    if (id === 't-paid' || id === 't-fa' || id === 't-fy') { var ev = evById(teamEv), on = $('#t-paid').checked;
+      ev.fee.Adult = Math.max(0, +$('#t-fa').value || 0); ev.fee.Youth = Math.max(0, +$('#t-fy').value || 0); ev.paid = on; renderEvents(); refresh();
+      if (id === 't-paid') toast(isPaid(ev) ? ev.md + ': admission is on. Sign-up now takes payment, adults $' + ev.fee.Adult + ', youth $' + ev.fee.Youth + '.' : ev.md + ': admission is off. Sign-up is free and collects email only.'); return; }
+    if (e.target.name === 't-vid') { S.video = e.target.value; renderReel(); refresh(); toast('Homepage video set to ' + SC.videos[S.video].title + '.'); }
+  });
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (f.hasAttribute('data-addev')) { e.preventDefault(); var n = $('#t-en', f).value.trim(), dt = $('#t-ed', f).value, pl = $('#t-ep', f).value.trim();
+      if (!n || !dt) { toast('Give the event a name and a date.'); return; }
+      var D = new Date(dt + 'T12:00:00'), kind = $('input[name="t-kind"]:checked', f).value;
+      S.events.push({ id: 'e' + Date.now(), name: n, iso: dt, dow: D.toLocaleDateString('en-US', { weekday: 'short' }), md: D.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        bucket: 'Added by your team', place: pl || 'Place to confirm', city: '', kind: kind === 'Hosted' ? 'hosted' : 'public', paid: false, fee: { Adult: 0, Youth: 0 }, cap: 80, booked: { Adult: 0, Youth: 0 } });
+      renderEvents(); renderVol(); renderTeam(); toast(n + ' added. It is on the Events list and open for sign-up.'); }
+    if (f.hasAttribute('data-addres')) { e.preventDefault(); var c = $('#t-rc', f).value, who = $('#t-rn', f).value.trim(), v = $('#t-rv', f).value.trim(), ev = S.past[S.evKey], ch = SC.challenges[c];
+      if (!who || !v || isNaN(secs(v))) { toast('Add an athlete and a result, like 42 or 1:35.'); return; }
+      if (!ev.r[c]) { ev.r[c] = []; ev.order.push(c); }
+      ev.r[c].push([who, ch.unit === 'reps' ? +v : v]); ev.r[c].sort(function (a, b) { return ch.best === 'low' ? secs(a[1]) - secs(b[1]) : secs(b[1]) - secs(a[1]); });
+      S.tab = c; renderResults(); renderTeam(); toast(who + ' posted to ' + ch.name + ', ' + ev.label + '. Standings updated.'); }
+  });
+
+  /* ---------- FAQ: the page the live site links to and does not have (D0375, D0377, D0861) ---------- */
+  var SRC = { site: 'From the live site', 'new': 'New in this design', sample: 'Sample numbers', ask: 'Team to confirm' };
+  function renderFaq() {
+    $$('[data-sc="faq"]').forEach(function (host, hi) {
+      host.innerHTML = '<div class="fld faq-s"><label for="fq' + hi + '">Search the questions</label><input id="fq' + hi + '" type="search" autocomplete="off" enterkeyhint="search" placeholder="parking, kids, refund"></div><div class="faq-g"></div>' +
+        '<p class="hint smp">Written from the rules, event and sign-up copy on the current site. Answers tagged "Team to confirm" need a decision before launch.</p>';
+      function draw(q) { var any = 0, out = SC.faq.map(function (g) { var items = g.q.filter(function (x) { return !q || (x[0] + ' ' + x[1]).toLowerCase().indexOf(q) >= 0; }); any += items.length;
+          return items.length ? '<section class="faq-sec"><h3>' + esc(g.g) + '</h3>' + items.map(function (x) {
+            return '<details class="fq"' + (q ? ' open' : '') + '><summary>' + esc(x[0]) + '</summary><div class="fq-a"><p>' + esc(x[1]) + '</p><span class="tag src ' + x[2] + '">' + SRC[x[2]] + '</span></div></details>'; }).join('') + '</section>' : ''; }).join('');
+        $('.faq-g', host).innerHTML = any ? out : '<p class="faq-0"><b>No question matches "' + esc(q) + '".</b> Try one word, like parking or refund.</p>'; }
+      draw(''); $('input', host).addEventListener('input', function (e) { draw(e.target.value.trim().toLowerCase()); });
+    });
+  }
+
+  /* ---------- design notes: what was fixed, which catalogue records are applied, what is real ---------- */
+  function notesOpen() {
+    var d = dlg('sc-notes', 'Design notes'), rec = window.SC_RECORDS || [], by = { D: [], V: [], P: [] }, cnt = SCShoreCount();
+    rec.forEach(function (r) { var k = /^V/.test(r[0]) ? 'V' : /^P/.test(r[0]) ? 'P' : 'D'; by[k].push(r); });
+    function list(k) { return '<ul class="reclist">' + by[k].map(function (r) { return '<li><code>' + esc(r[0]) + '</code> <b>' + esc(r[1]) + '</b><span>' + esc(r[2]) + '</span></li>'; }).join('') + '</ul>'; }
+    d.innerHTML = head('Direction ' + esc(PAGE.no || '') + ' · ' + esc(PAGE.name || '') + ' · round 2', 'Design notes', 'Close notes') + '</header><div class="dlg-b notes">' +
+      '<p>Feeling word: <b>' + esc(PAGE.word || '') + '</b>. ' + esc(PAGE.line || '') + '</p>' +
+      '<details class="fq" open><summary>Changed in round 2</summary><div class="fq-a"><ul class="dots-l"><li>Every button, field, tag and card is square-cornered.</li><li>Particles are fixed: ' + cnt + '. The "More" control is gone.</li>' +
+      '<li>Real photos, the start-line reel and the logo come from the current site.</li><li>Thu Dec 17 is added as a new event. Dec 19 carries sample prices, times and counts.</li><li>An FAQ, the unclaimed Oct 14 result and a live booking estimate are new.</li><li>The sound set is generated in the browser and drives the water.</li></ul></div></details>' +
+      '<details class="fq"><summary>Fixed from the live site (' + SC.fixes.length + ')</summary><div class="fq-a"><ol class="fixl">' + SC.fixes.map(function (f) { return '<li><span class="was">' + esc(f[0]) + '</span><span class="now">' + esc(f[1]) + '</span></li>'; }).join('') + '</ol></div></details>' +
+      '<details class="fq"><summary>Catalogue records applied (' + rec.length + ')</summary><div class="fq-a"><p class="hint">Every line is a record cited by its exact catalogue name, with where it is used on this page.</p>' +
+      '<h4>D701 · ' + by.D.length + '</h4>' + list('D') + '<h4>DV754 · ' + by.V.length + '</h4>' + list('V') + '<h4>DPSYCH2 · ' + by.P.length + '</h4>' + list('P') + '</div></details>' +
+      '<details class="fq"><summary>Real or sample</summary><div class="fq-a"><ul class="dots-l"><li><b>Real:</b> results, records, names, photos, the reel, the logo, the venue address, the rules behind the FAQ, 8 races and 47 athletes.</li>' +
+      '<li><b>Sample:</b> Dec 17 as an event, every price and start time, headcounts, volunteer counts, booking prices, the points rule.</li><li><b>Stand-in:</b> the sound set and the event artwork are generated here. Drone footage has a slot and no file yet.</li>' +
+      '<li><b>Not live:</b> nothing is sent, charged or saved. Waiver and privacy wording are placeholders for the team\'s text.</li></ul></div></details></div>';
+    d.showModal();
+  }
+  function SCShoreCount() { var p = PAGE.particles || [3e6, 75e4]; return p[0].toLocaleString('en-US') + ' on desktop, ' + p[1].toLocaleString('en-US') + ' on phones'; }
+  function privacyOpen() {
+    var d = dlg('sc-priv', 'Privacy');
+    d.innerHTML = head('Placeholder page', 'Privacy', 'Close privacy') + '</header><div class="dlg-b notes"><p>The current site links to a privacy policy that does not exist yet. This design gives it a page and links it from every form.</p>' +
+      '<ul class="dots-l"><li>Your email is used for the event you signed up for.</li><li>Updates about future events are a separate choice, off until you turn it on.</li><li>Photo choices made at sign-up can be changed at check-in.</li></ul><p class="hint smp">Policy wording to be supplied by Sunset Circuit.</p></div>';
+    d.showModal();
+  }
+
+  /* ---------- sound: opt-in, generated in the browser, one analyser feeding every visual (D3624, D3601, D3609) ---------- */
+  var AU = null, PENT = { shore: [293.66, 329.63, 369.99, 440, 493.88, 587.33], start: [220, 246.94, 277.18, 329.63, 369.99, 440], field: [392, 440, 493.88, 587.33, 659.25, 783.99] };
+  function auBuild(kind) {
+    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), a = { ac: ac, on: false, kind: kind, vol: .34, b: 0, m: 0, t: 0, step: 0, next: 0 };
+    var master = a.master = ac.createGain(); master.gain.value = .0001;
+    var comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 4; comp.attack.value = .01; comp.release.value = .25;
+    var an = a.an = ac.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = .8; an.minDecibels = -85; an.maxDecibels = -25; a.data = new Uint8Array(an.frequencyBinCount);
+    master.connect(comp); comp.connect(an); an.connect(ac.destination);
+    function noise(sec, brown) { var b = ac.createBuffer(1, Math.floor(ac.sampleRate * sec), ac.sampleRate), d = b.getChannelData(0), l = 0;
+      for (var i = 0; i < d.length; i++) { var w = Math.random() * 2 - 1; if (brown) { l = (l + .02 * w) / 1.02; d[i] = l * 3.4; } else d[i] = w; } return b; }
+    var white = noise(2, false), src = ac.createBufferSource(); src.buffer = noise(4, true); src.loop = true;
+    /* the bed: surf on two washes that never line up (8.7 s and 13.1 s), with a hiss of foam riding the first */
+    var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    var wash = ac.createGain(); wash.gain.value = .6; var bed = ac.createGain(); bed.gain.value = kind === 'shore' ? .9 : .42;
+    var l1 = ac.createOscillator(); l1.frequency.value = 1 / 8.7; var g1 = ac.createGain(); g1.gain.value = .3; l1.connect(g1); g1.connect(wash.gain);
+    var l2 = ac.createOscillator(); l2.frequency.value = 1 / 13.1; var g2 = ac.createGain(); g2.gain.value = .18; l2.connect(g2); g2.connect(wash.gain);
+    src.connect(lp); lp.connect(wash); wash.connect(bed); bed.connect(master);
+    var hs = ac.createBufferSource(); hs.buffer = white; hs.loop = true; var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3400; bp.Q.value = .6;
+    var hg = ac.createGain(); hg.gain.value = .012; var g3 = ac.createGain(); g3.gain.value = .009; l1.connect(g3); g3.connect(hg.gain); hs.connect(bp); bp.connect(hg); hg.connect(bed);
+    src.start(); hs.start(); l1.start(); l2.start();
+    function env(g, t, vol, dur) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur); }
+    function tone(t, f, dur, type, vol, pan) { var o = ac.createOscillator(), g = ac.createGain(), out = g; o.type = type; o.frequency.setValueAtTime(f, t); env(g, t, vol, dur);
+      if (pan && ac.createStereoPanner) { var p = ac.createStereoPanner(); p.pan.value = Math.max(-.6, Math.min(.6, pan)); g.connect(p); out = p; }
+      o.connect(g); out.connect(master); o.start(t); o.stop(t + dur + .05); }
+    function kick(t, vol) { var o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(46, t + .14); env(g, t, vol, .26); o.connect(g); g.connect(master); o.start(t); o.stop(t + .32); }
+    function hit(t, freq, q, dur, vol) { var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = white; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; env(g, t, vol, dur);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .05); }
+    var rnd = prng(fnv(kind)), P = PENT[kind] || PENT.shore;
+    a.sched = function () {
+      var now = ac.currentTime; if (a.next < now) a.next = now + .06;
+      while (a.next < now + .32) { var t = a.next, s = a.step;
+        if (kind === 'start') { /* 100 bpm. Kick on the beat, a tick between, a two-beat bass figure. Bar eight is four dry kicks: the count-in. */
+          var beat = .6, bar = Math.floor(s / 4) % 8;
+          if (!reduce) { kick(t, bar === 7 ? .5 : .4); if (bar !== 7) hit(t + beat / 2, 7000, 1.2, .05, .045); }
+          if (s % 2 === 0 && bar !== 7) tone(t, [55, 55, 65.41, 49][Math.floor(s / 2) % 4], beat * 1.7, 'triangle', .16, 0);
+          if (s % 8 === 0) tone(t, P[Math.floor(s / 8) % P.length], 2.6, 'sine', .05, .3);
+          a.next += beat;
+        } else if (kind === 'field') { /* 112 bpm eighths. A rising pentatonic figure, a clap on two and four, a low note on one. */
+          var e = 60 / 112 / 2, i8 = s % 8, up = Math.floor(s / 32) % 2 ? 4 / 3 : 1;
+          tone(t, P[[0, 2, 4, 2, 5, 4, 2, 1][i8]] * up / 2, .3, 'triangle', .085, i8 % 2 ? .35 : -.35);
+          if (i8 === 0) tone(t, 98 * up, .5, 'sine', .15, 0);
+          if (!reduce && (i8 === 2 || i8 === 6)) hit(t, 1800, .9, .12, .09);
+          a.next += e;
+        } else { /* shore: single notes two to five seconds apart, now and then answered a fifth above */
+          var f = P[Math.floor(rnd() * P.length)]; tone(t, f, 1.7, 'sine', .1, rnd() * 1.2 - .6); tone(t, f * 2, .9, 'triangle', .02, 0);
+          if (rnd() > .6) tone(t + .34, f * 1.5, 1.3, 'sine', .065, rnd() * 1.2 - .6);
+          a.next += 2.2 + rnd() * 2.6;
+        }
+        a.step++; }
+    };
+    return a;
+  }
+  function auFrame() {
+    if (!AU) return; var root = document.documentElement.style, d = AU.data, b = 0, m = 0, t = 0, i;
+    if (AU.on) { AU.an.getByteFrequencyData(d); for (i = 0; i < 4; i++) b += d[i]; for (i = 4; i < 40; i++) m += d[i]; for (i = 40; i < 160; i++) t += d[i]; b = Math.max(0, Math.min(1, (b / 1020 - .3) / .6)); m /= 9180; t /= 30600; }
+    AU.b += (b - AU.b) * (b > AU.b ? .5 : .1); AU.m += (m - AU.m) * .2; AU.t += (Math.min(1, t * 3) - AU.t) * (t * 3 > AU.t ? .4 : .08);
+    root.setProperty('--au-b', AU.b.toFixed(3)); root.setProperty('--au-m', AU.m.toFixed(3)); root.setProperty('--au-t', AU.t.toFixed(3));
+    if (window.SCShore) SCShore.all.forEach(function (s) { s.audio(AU.b, AU.m, AU.t); });
+    if (AU.on || AU.b > .004) AU.raf = requestAnimationFrame(auFrame); else AU.raf = 0;
+  }
+  function auSet(on) {
+    AU.on = on; var ac = AU.ac; clearTimeout(AU.sus);
+    if (on) { if (ac.state === 'suspended') ac.resume(); AU.master.gain.setTargetAtTime(AU.vol, ac.currentTime, .35); clearInterval(AU.timer); AU.timer = setInterval(AU.sched, 80); AU.sched(); if (!AU.raf) AU.raf = requestAnimationFrame(auFrame); }
+    else { AU.master.gain.setTargetAtTime(.0001, ac.currentTime, .12); clearInterval(AU.timer); AU.sus = setTimeout(function () { if (!AU.on && ac.state === 'running') ac.suspend(); }, 900); }
+    $$('[data-sc-sound]').forEach(function (n) { n.setAttribute('aria-pressed', String(on)); var t = $('[data-sound-label]', n); if (t) t.textContent = on ? 'Pause' : 'Play'; });
+    $$('[data-player]').forEach(function (n) { n.classList.toggle('playing', on); });
+  }
+  function sound(btn) {
+    try { if (!AU) AU = auBuild(btn.getAttribute('data-sc-sound') || PAGE.sound || 'shore'); auSet(!AU.on); }
+    catch (x) { toast('Sound is not available in this viewer.'); return; }
+    toast(AU.on ? 'Sound on. This set is generated in your browser, a stand-in for the team\'s music.' : 'Sound off.');
+  }
+  document.addEventListener('visibilitychange', function () { if (!AU || !AU.on) return;
+    if (document.hidden) { AU.master.gain.setTargetAtTime(.0001, AU.ac.currentTime, .1); clearInterval(AU.timer); } else { AU.ac.resume(); AU.master.gain.setTargetAtTime(AU.vol, AU.ac.currentTime, .4); AU.timer = setInterval(AU.sched, 80); } });
+  document.addEventListener('input', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-sc-vol')) { var v = +e.target.value / 100 * .6; if (AU) { AU.vol = Math.max(.0001, v); if (AU.on) AU.master.gain.setTargetAtTime(AU.vol, AU.ac.currentTime, .05); } } });
+
+  /* ---------- scroll arms, a clock plays (D3450); never constructed under reduced motion (D3453) ---------- */
+  function reveals() {
+    var items = $$('[data-rv]'); if (reduce || !window.IntersectionObserver || !items.length) return;
+    document.documentElement.classList.add('rv');
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; e.target.classList.add('in'); io.unobserve(e.target);
+      $$('[data-roll]', e.target).forEach(roll); }); }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
+    items.forEach(function (n) { var r = n.getBoundingClientRect(); if (r.top < innerHeight) n.classList.add('in'); else io.observe(n); });
+  }
+  function roll(n) { var to = +n.getAttribute('data-roll'), t0 = performance.now(); if (!to) return;
+    (function step(now) { var k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); n.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(step); })(t0); }
+
+  document.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-sc-open]');
+    if (o) { var w = o.getAttribute('data-sc-open'); if (w === 'reg') regOpen(o.getAttribute('data-ev')); else if (w === 'checkin') checkOpen(); else if (w === 'notes') notesOpen(); else if (w === 'privacy') privacyOpen();
+      else { var d = document.getElementById(w); if (d && d.showModal) d.showModal(); } }
+    var lt = e.target.closest('[data-light]'); if (lt) lightOpen(lt.parentElement, lt.getAttribute('data-light'));
+    var sn = e.target.closest('[data-sc-sound]'); if (sn) sound(sn);
+    var cl = e.target.closest('dialog.sc-dlg [data-close]'); if (cl) cl.closest('dialog').close();
+  });
+
+  function init() { renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderTeam(); renderMedia(); renderReel(); renderFaq(); art(); refresh(); reveals(); }
+  window.SCUI = { init: init, state: S, toast: toast, refresh: refresh, art: art };
+})();
