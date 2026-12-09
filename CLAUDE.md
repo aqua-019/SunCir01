@@ -49,7 +49,14 @@ Variables live in the Vercel project. Pull them into `.env.local` (git-ignored) 
 
 | Variable | Used by |
 |---|---|
-| ENV_NAMES_PENDING | |
+| `SUPABASE_URL` | `lib/db.js`: the Supabase project URL |
+| `SUPABASE_SECRET_KEY` | `lib/db.js`: the secret key. Server only; it bypasses RLS |
+
+Both are set for Production and Preview by the Supabase integration, which also adds other variables
+(`POSTGRES_*`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_*` and more).
+The code uses only the two above. They are not set for Development, so `vercel env pull` brings down neither:
+check database work on a preview deployment, or pull the preview values with
+`vercel env pull .env.local --environment=preview`.
 
 ## Run it locally
 
@@ -60,7 +67,8 @@ vercel env pull .env.local
 vercel dev
 ```
 
-Then open http://localhost:3000 for the site and http://localhost:3000/api/health for the health check.
+Then open http://localhost:3000 for the site. http://localhost:3000/api/health answers 500 here until
+`SUPABASE_URL` and `SUPABASE_SECRET_KEY` are set for Development; until then check it on the preview deployment.
 To look at the static site alone, `npx serve public` works too.
 
 Seed or re-seed the events from `public/data.js` (overwrites those events' columns):
