@@ -2,12 +2,14 @@
    sign-up (family, waiver, per-event price, pass), check-in, one page per event (results, points, photos, video),
    unclaimed-result fix, quote request with a live estimate, volunteer roles per event, team tools, FAQ,
    real photos and reel, generated event art, an opt-in generated sound set, design notes.
-   Events, headcounts and sign-up are live: the list comes from GET /api/events and the last sign-up step posts to
-   POST /api/register. If /api/events cannot be reached the page falls back to data.js and sign-up is unavailable.
-   Everything else still lives in memory only. */
+   Events, headcounts, volunteer counts and sign-up are live: the list comes from GET /api/events and the last sign-up
+   step posts to POST /api/register. The booking request, the volunteer board and the contact dialog post to
+   POST /api/message. Every call goes through window.SCAPI (api.js). Until /api/events answers, the list shows grey
+   placeholders and no numbers. If it cannot be reached the page lists the events in data.js, with no headcounts, and
+   sign-up is unavailable. Everything else still lives in memory only. */
 (function () {
   'use strict';
-  var SC = window.SC, PAGE = window.SC_PAGE || {}, FEAT = 'dec19';
+  var SC = window.SC, PAGE = window.SC_PAGE || {}, FEAT = 'dec19', API = window.SCAPI, newId = API.newId;
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function el(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
@@ -22,28 +24,23 @@
     prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>')
   };
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var S = { reg: null, events: clone(SC.events), filled: clone(SC.filled), volEv: FEAT, past: clone(SC.past), evKey: 'oct14', tab: null, checked: {}, video: 'reel' };
+  var S = { reg: null, events: clone(SC.events), volEv: FEAT, past: clone(SC.past), evKey: 'oct14', tab: null, checked: {}, video: 'reel' };
 
-  /* ---------- live data: /api/events for the list and headcounts, /api/register for sign-up ---------- */
+  /* ---------- live data: /api/events for the list and counts, /api/register for sign-up, /api/message for the forms ---------- */
   var LIVE = { state: 'pending', last: 0 }; /* pending until /api/events answers, then live, or down if it cannot */
   var UNAVAILABLE = 'Sign-up is unavailable right now. Please try again later.';
-  function api(path, body) {
-    if (!window.fetch) return Promise.resolve({ ok: false, status: 0, data: null });
-    var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : 0;
-    var opt = { method: body ? 'POST' : 'GET', headers: { accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' };
-    if (body) { opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(body); }
-    if (ctl) opt.signal = ctl.signal;
-    return fetch(path, opt).then(function (r) {
-      return r.json().then(null, function () { return null; }).then(function (d) { clearTimeout(timer); return { ok: r.ok, status: r.status, data: d }; });
-    }, function () { clearTimeout(timer); return { ok: false, status: 0, data: null }; });
+  var EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  /* The hidden field only a bot fills. Its id and label give autofill nothing to match, password managers are told to
+     skip it, and it is out of the tab order and hidden from screen readers. Whatever it holds is sent as `website`. */
+  function trap(id) {
+    return '<div class="sr" aria-hidden="true" inert><label for="' + id + '">Leave this empty</label><input id="' + id + '" type="text" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div>';
   }
-  /* One id per sign-up attempt, so a retry of the same attempt can never save twice. */
-  function newId() {
-    var c = window.crypto; if (c && c.randomUUID) return c.randomUUID();
-    var b = new Uint8Array(16); c.getRandomValues(b); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
-    var h = Array.prototype.map.call(b, function (x) { return (x + 256).toString(16).slice(1); }).join('');
-    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
-  }
+  /* att is the attempt the field belongs to. After the server dropped one of its tries ('dropped'), the field is cleared
+     and no longer read, so a person whose browser filled it can still get through. */
+  function trapValue(id, att) { var n = document.getElementById(id); return att.trapOff || !n ? '' : n.value; }
+  function trapClear(id, att) { var n = document.getElementById(id); if (n) n.value = ''; att.trapOff = true; }
+  /* A grey block the size of the text it stands in for. Used while /api/events has not answered, so no sample number shows. */
+  function ld(text, cls) { return '<span class="ld' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + esc(text) + '</span>'; }
   var MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), DOW = 'Sun Mon Tue Wed Thu Fri Sat'.split(' '),
     MONTH = 'January February March April May June July August September October November December'.split(' ');
   function clock(t) { if (!t) return ''; var p = t.split(':'), h = +p[0]; return (h % 12 || 12) + ':' + p[1] + ' ' + (h < 12 ? 'am' : 'pm'); }
@@ -59,11 +56,12 @@
       bucket: ahead === 0 ? 'This month' : MONTH[d.getUTCMonth()] + (ahead < 0 || ahead >= 12 ? ' ' + p[0] : ''),
       place: a.venue || 'Venue to confirm', addr: a.address || '', city: a.city || '', sunset: clock(a.sunset_time),
       kind: a.kind === 'hosted' ? 'hosted' : 'public', paid: a.kind === 'paid', fee: { Adult: a.fee_adult_cents / 100, Youth: a.fee_youth_cents / 100 },
-      checkin: clock(a.checkin_time), start: clock(a.start_time), cap: a.capacity, going: a.going, status: a.status, booked: { Adult: 0, Youth: 0 } };
+      checkin: clock(a.checkin_time), start: clock(a.start_time), cap: a.capacity, going: a.going, status: a.status, booked: { Adult: 0, Youth: 0 },
+      volunteers: a.volunteers || null };
   }
   function loadEvents() {
     LIVE.last = Date.now();
-    return api('/api/events').then(function (r) {
+    return API.getEvents().then(function (r) {
       if (r.ok && r.data && Array.isArray(r.data.events)) {
         LIVE.state = 'live'; S.events = r.data.events.map(fromApi);
         if (R && R.ev) { var now = S.events.filter(function (e) { return e.id === R.ev.id; })[0]; if (now) R.ev = now; }
@@ -95,15 +93,21 @@
   function isPaid(ev) { return ev.kind !== 'hosted' && ev.paid && (ev.fee.Adult > 0 || ev.fee.Youth > 0); }
   function priceText(ev) { return ev.kind === 'hosted' ? 'Hosted · guests register free' : isPaid(ev) ? 'Adults $' + ev.fee.Adult + ' · Youth $' + ev.fee.Youth : 'Free · email only'; }
   function dateText(ev) { return (ev.dow ? ev.dow + ', ' : '') + ev.md; }
-  function going(ev) { return typeof ev.going === 'number' ? ev.going : ev.booked.Adult + ev.booked.Youth; }
+  function going(ev) { return typeof ev.going === 'number' ? ev.going : ev.booked ? ev.booked.Adult + ev.booked.Youth : 0; }
+  /* Headcounts show only once /api/events has answered: the events in data.js carry none. */
+  function showSpots(ev) { return LIVE.state === 'live' && !!ev.cap && ev.kind !== 'hosted'; }
   function daysText(ev) {
     if (!ev.iso) return 'Date to be announced';
     var p = ev.iso.split('-'), t = new Date(), n = Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
     return n > 1 ? n + ' days to go' : n === 1 ? 'Tomorrow' : n === 0 ? 'Today' : 'Results are in';
   }
-  function volCount(id) { var f = S.filled[id] || [], have = 0, need = 0; SC.roles.forEach(function (r, i) { have += Math.min(f[i] || 0, r.need); need += r.need; }); return [have, need]; }
+  /* Volunteers per role for an event, from /api/events: { <role id>: <count> }. null until it has answered, or when the
+     counts could not be read. */
+  function volunteersOf(ev) { return LIVE.state === 'live' && ev.volunteers ? ev.volunteers : null; }
+  function volCount(ev) { var v = volunteersOf(ev), have = 0, need = 0;
+    SC.roles.forEach(function (r) { have += Math.min(v ? v[r.id] || 0 : 0, r.need); need += r.need; }); return [v ? have : null, need]; }
   function refresh() {
-    var ev = evById(FEAT), vc = volCount(FEAT), pd = S.past[S.evKey];
+    var ev = evById(FEAT), vc = volCount(ev), pd = S.past[S.evKey];
     $$('[data-sc-bind]').forEach(function (n) {
       var k = n.getAttribute('data-sc-bind'), v = null;
       if (k === 'price') v = priceText(ev);
@@ -112,12 +116,12 @@
       else if (k === 'daysnum') { var m = /^(\d+)/.exec(daysText(ev)); v = m ? m[1] : '0'; }
       else if (k === 'videosrc') v = SC.videos[S.video].title;
       else if (k === 'regstate') v = S.reg ? 'You are registered · pass ' + S.reg.code : '';
-      else if (k === 'spots') v = ev.cap ? Math.max(0, ev.cap - going(ev)) + ' of ' + ev.cap + ' spots left' : null;
+      else if (k === 'spots') v = LIVE.state === 'pending' ? null : showSpots(ev) ? Math.max(0, ev.cap - going(ev)) + ' of ' + ev.cap + ' spots left' : '–';
       else if (k === 'going') v = String(going(ev));
       else if (k === 'prize') v = money(SC.prize);
       else if (k === 'start') v = ev.start;
       else if (k === 'checkin') v = ev.checkin;
-      else if (k === 'volfilled') v = vc[0] + ' of ' + vc[1];
+      else if (k === 'volfilled') v = vc[0] == null ? null : vc[0] + ' of ' + vc[1];
       else if (k === 'resevent') v = pd.label;
       else if (k === 'restitle') v = pd.title;
       if (v != null) n.textContent = v;
@@ -128,19 +132,22 @@
   }
   function renderEvents() {
     $$('[data-sc="events"]').forEach(function (host) {
-      var buckets = [], map = {};
+      var buckets = [], map = {}, wait = LIVE.state === 'pending';
       S.events.forEach(function (e) { if (!map[e.bucket]) { map[e.bucket] = []; buckets.push(e.bucket); } map[e.bucket].push(e); });
-      host.innerHTML = (LIVE.state === 'down' ? '<p class="hint" role="status">' + UNAVAILABLE + '</p>' : '') + buckets.map(function (b) {
-        return '<div class="evb"><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
-          var p = e.md.split(' '), left = e.cap ? Math.max(0, e.cap - going(e)) : null;
+      /* While waiting, the cards keep their full size: the price, time, spots and button are grey blocks of the same
+         text, hidden from screen readers, so the list does not jump when the live values arrive. */
+      host.innerHTML = (LIVE.state === 'down' ? '<p class="hint" role="status">' + UNAVAILABLE + '</p>' : wait ? '<p class="sr" role="status">Loading the events</p>' : '') + buckets.map(function (b) {
+        return '<div class="evb"' + (wait ? ' aria-hidden="true"' : '') + '><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
+          var p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted';
           return '<article class="ev" data-per="D3754"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
             '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="Generated sunset artwork for ' + esc(e.name) + '"></canvas>' +
             '<div class="ev-m"><h4>' + esc(e.name) + (e.isNew ? ' <span class="tag new">New</span>' : '') + '</h4><p>' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') + '</p>' +
-            '<p class="ev-p"><span class="tag">' + esc(priceText(e)) + '</span>' + (e.start ? '<span>Starts ' + esc(e.start) + '</span>' : '') +
-            (left != null && e.kind !== 'hosted' ? '<span class="num">' + left + ' spots left</span>' : '') + '</p></div>' +
-            (e.status === 'closed' ? '<span class="tag">Sign-up opens soon</span>' : '<button class="btn sm" data-sc-open="reg" data-ev="' + esc(e.id) + '">Register</button>') + '</article>';
+            (wait ? '<p class="ev-p">' + ld(priceText(e), 'tag') + (e.start ? ld('Starts ' + e.start) : '') + (spots ? ld('00 spots left', 'num') : '') + '</p></div>' + ld('Register', 'btn sm')
+              : '<p class="ev-p"><span class="tag">' + esc(priceText(e)) + '</span>' + (e.start ? '<span>Starts ' + esc(e.start) + '</span>' : '') +
+                (showSpots(e) ? '<span class="num">' + Math.max(0, e.cap - going(e)) + ' spots left</span>' : '') + '</p></div>' +
+                (e.status === 'closed' ? '<span class="tag">Sign-up opens soon</span>' : '<button class="btn sm" data-sc-open="reg" data-ev="' + esc(e.id) + '">Register</button>')) + '</article>';
         }).join('') + '</div>';
-      }).join('') + '<p class="hint smp">Sample prices, times and headcounts for the demo. Dec 17 is a sample event.</p>';
+      }).join('') + '<p class="hint smp">Sample prices and times for the demo.</p>';
     });
     art();
   }
@@ -159,7 +166,7 @@
     var ev = evById(id || FEAT);
     if (ev.status === 'closed') { toast('Sign-up opens soon.'); return; }
     R = { ev: ev, step: 0, people: [{ name: '', div: 'Adult' }], email: '', phone: '', news: false, photo: false, photoAsked: false, photoNote: '', agree: false, guardian: false, sig: '',
-      rid: newId(), busy: false, done: null };
+      rid: newId(), trapOff: false, busy: false, done: null };
     regDraw(); dlg('sc-reg', 'Register').showModal(); focusTitle();
   }
   function focusTitle() { var t = $('#sc-reg [data-title]'); if (t) t.focus(); }
@@ -236,7 +243,7 @@
           '<p class="lbl">Pay ' + usd(total) + ' at check-in</p></div>'
           : '<div class="paybox free"><p class="tot"><span>Total</span><b>Free</b></p><p class="hint">' + (ev.kind === 'hosted' ? 'Your host has covered this event.' : 'This event is free. We only need your email.') + '</p></div>') +
         /* Hidden from people and screen readers. Only a bot fills it, and the server then drops the sign-up. */
-        '<div class="sr" aria-hidden="true"><label for="rg-web">Website</label><input id="rg-web" type="text" tabindex="-1" autocomplete="off"></div>';
+        trap('rg-hp');
     }
     d.innerHTML = head(esc(ev.name) + ' · ' + esc(dateText(ev)), STEPS[s], 'Close sign-up') +
       '<div class="rail" role="img" aria-label="Step ' + (s + 1) + ' of 4" data-per="LAW-21">' + [0, 1, 2, 3].map(function (i) { return '<i class="' + (i <= s ? 'on' : '') + '"></i>'; }).join('') + '<span class="num">Step ' + (s + 1) + ' of 4</span></div></header>' +
@@ -247,10 +254,10 @@
   function regAdvance() { R.step++; regDraw(); focusTitle(); var bd = $('#sc-reg .dlg-b'); if (bd) bd.scrollTop = 0; }
   /* Photo permission left unticked: ask once, in a pop-up, whether the person wants to tell the organizer about a privacy concern.
      Skipping is fine. The note travels with the sign-up: /api/register saves it on the registration and as a messages row
-     of kind 'privacy'. Emailing it to Sasha through Resend comes later. */
+     of kind 'privacy', and emails it to the team inbox. */
   function photoNoteSend(note) { R.photoNote = note; }
   function photoAsk(done) {
-    var d = dlg('sc-photo', 'Privacy concerns'), sent = false;
+    var d = dlg('sc-photo', 'Privacy concerns');
     d.classList.add('mini');
     d.innerHTML = head('No photo permission given', 'Care to share a privacy concern?', 'Close without sending') + '</header>' +
       '<div class="dlg-b"><p class="note">That is your choice and you can still take part. If there is something the team should know, for example a child who should stay out of every photo, tell Sasha here.</p>' +
@@ -263,10 +270,9 @@
       if (!e.target.closest('[data-send]')) return;
       var ta = $('#ph-note', d), er = $('.err', d), v = ta.value.trim();
       if (!v) { er.hidden = false; er.textContent = 'Write a message to send, or press Skip.'; ta.focus(); return; }
-      photoNoteSend(v); sent = true; d.close();
+      photoNoteSend(v); d.close();
     };
-    d.onclose = function () { d.onclose = null; R.photoAsked = true; done();
-      if (sent) toast('Mockup: nothing was sent. In the build this message is emailed to Sasha.'); };
+    d.onclose = function () { d.onclose = null; R.photoAsked = true; done(); };
     d.showModal(); var t = $('[data-title]', d); if (t) t.focus();
   }
   function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -299,18 +305,20 @@
   /* The last step: post the sign-up. The button stays disabled until the server answers. */
   function regSubmit(btn) {
     if (R.busy) return;
-    var r = R, d = $('#sc-reg'), hp = $('#rg-web', d);
+    var r = R, d = $('#sc-reg');
     r.busy = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
-    api('/api/register', regPayload(hp ? hp.value : '')).then(function (res) {
+    API.register(regPayload(trapValue('rg-hp', r))).then(function (res) {
       r.busy = false;
       if (R !== r) return; /* a new sign-up was started meanwhile */
-      var data = res.data || {}, e = data.error || {};
-      if (res.ok && data.registration && data.registration.pass_code) {
+      var data = res.data || {}, e = API.errorOf(res), how = API.outcome(res, 'registration');
+      if (how === 'done' && data.registration.pass_code) {
         R.done = data; R.step = 4; regDraw(); if (!d.open) d.showModal(); focusTitle(); return;
       }
+      /* Answered ok with no pass: the hidden field held something, most likely put there by autofill. Clear it. */
+      if (how === 'dropped') trapClear('rg-hp', r);
       /* A 4xx is a definite no: nothing was saved, so the next try is a new attempt. After a network error or a 5xx the
          same id is sent again, so a sign-up that did save is returned instead of saved twice. */
-      if (res.status >= 400 && res.status < 500) R.rid = newId();
+      if (how === 'refused' || how === 'dropped') R.rid = newId();
       if (res.status === 404 || res.status === 409) loadEvents();
       var msg = e.message || (res.ok ? 'Your sign-up could not be completed. Press Register again.'
         : res.status ? 'Your sign-up could not be saved just now. Press Register again in a minute.'
@@ -326,7 +334,9 @@
     S.reg = { code: code, n: n, label: (R.people[0].name || 'You') + (n > 1 ? ' + ' + (n - 1) : ''), ev: ev.id };
     d.innerHTML = '<div class="dlg-b done" data-per="D3792"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">You are in.</h2>' +
       '<p class="lead">' + n + (n > 1 ? ' people' : ' person') + ' registered for ' + esc(ev.name) + ', ' + esc(dateText(ev)) + '.</p>' +
-      '<div class="pass" data-per="D0962"><canvas width="168" height="168" role="img" aria-label="Check-in code ' + esc(code) + '"></canvas><div><p class="pk">Check-in pass · sample</p><p class="pc num">' + esc(code) + '</p><p>' + esc(ev.place) + '<br>' + esc(ev.city) + (ev.checkin ? '<br>Check-in from ' + esc(ev.checkin) : '') + '</p></div></div>' +
+      '<div class="pass" data-per="D0962"><canvas width="168" height="168" role="img" aria-label="Check-in code ' + esc(code) + '"></canvas><div><p class="pk">Check-in pass</p><p class="pc num">' + esc(code) + '</p><p>' + esc(ev.place) + '<br>' + esc(ev.city) + (ev.checkin ? '<br>Check-in from ' + esc(ev.checkin) : '') + '</p></div></div>' +
+      /* Only when the pass email went out. Skipped or failed: no claim, the pass on this screen is the one to keep. */
+      (reg.email === 'sent' ? '<p class="lead sent">We also emailed this pass to ' + esc(R.email) + '.</p>' : '') +
       '<h3>What happens next</h3><ol class="nextl"><li>Your pass is on this screen. Keep it: take a screenshot or write down the code.</li>' +
       '<li>On the day, show this code. One scan checks in ' + (n > 1 ? 'all ' + n + ' of you' : 'you') + '.</li><li>Your results post to the event page that night, ready to beat next month.</li></ol></div>' +
       '<footer class="dlg-f"><button type="button" class="btn alt" data-copy>Copy event details</button><button type="button" class="btn" data-close>Done</button></footer>';
@@ -513,17 +523,18 @@
       var p = 'q' + hi + '-';
       host.innerHTML = '<form class="q" novalidate><fieldset class="fld"><legend class="lbl">What are you planning?</legend><div class="picks">' + SC.offers.map(function (o) {
           return '<label class="pick"><input type="radio" name="' + p + 't" value="' + o.id + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">From ' + money(o.base) + ' · up to ' + o.incl + ' people</small></label>'; }).join('') + '</div><span class="hint">Every booking is one ' + SC.circuitMins + '-minute Circuit.</span></fieldset>' +
-        '<div class="two">' + field(p + 'date', 'Date', 'type="date"', '', '') + field(p + 'city', 'City', 'type="text" autocomplete="address-level2"', '', '') + '</div>' +
+        '<div class="two">' + field(p + 'date', 'Date', 'type="date" min="' + venueToday() + '"', '', '') + field(p + 'city', 'City', 'type="text" maxlength="80" autocomplete="address-level2"', '', '') + '</div>' +
         '<div class="fld"><label for="' + p + 'n">About how many people? <output class="num" for="' + p + 'n">60</output></label><input id="' + p + 'n" type="range" min="10" max="300" step="10" value="60"></div>' +
         '<fieldset class="fld"><legend class="lbl">Who pays?</legend><label class="chk"><input type="radio" name="' + p + 'pay" value="host" checked><span><b>We pay a flat fee, our guests register free</b></span></label>' +
         '<label class="chk"><input type="radio" name="' + p + 'pay" value="guest"><span><b>Guests pay an entry fee when they register</b></span></label></fieldset>' +
         '<fieldset class="fld"><legend class="lbl">Add to the day</legend><div class="chips">' + SC.extras.map(function (a) {
           return '<label class="chip"><input type="checkbox" value="' + a.id + '">' + esc(a.name) + ' <span class="num">' + money(a.price) + (a.each ? ' each' : '') + '</span></label>'; }).join('') + '</div></fieldset>' +
         '<div class="est" aria-live="polite"></div>' +
-        '<div class="two">' + field(p + 'name', 'Your name', 'type="text" autocomplete="name"', '', '') + field(p + 'em', 'Email', 'type="email" autocomplete="email" inputmode="email"', '', '') + '</div>' +
-        '<p class="err" role="alert" hidden></p>' +
+        '<div class="two">' + field(p + 'name', 'Your name', 'type="text" maxlength="80" autocomplete="name"', '', '') + field(p + 'em', 'Email', 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + '</div>' +
+        '<p class="err" role="alert" hidden></p>' + trap(p + 'hp') +
         '<div class="row"><button type="button" class="btn alt sm" data-tampa>Fill in the Tampa example</button><button class="btn" type="submit">Request a quote</button></div></form>';
-      var f = $('form', host);
+      var f = $('form', host), last = null, att = { rid: newId(), trapOff: false, busy: false };
+      /* Builds the estimate, keeps the request's details in `last` for the post, and returns the one-line summary. */
       function sum() {
         var t = $('input[name="' + p + 't"]:checked', f), o = t ? SC.offers.filter(function (x) { return x.id === t.value; })[0] : null, dt = $('#' + p + 'date', f).value, city = $('#' + p + 'city', f).value.trim(),
           n = +$('#' + p + 'n', f).value, pay = $('input[name="' + p + 'pay"]:checked', f).value, ex = $$('.chip input:checked', f).map(function (x) { return SC.extras.filter(function (a) { return a.id === x.value; })[0]; });
@@ -533,6 +544,7 @@
         if (o) { lines.push([o.name + ' · ' + SC.circuitMins + '-minute Circuit · up to ' + o.incl + ' people', o.base]); tot = o.base;
           if (n > o.incl) { lines.push([(n - o.incl) + ' more people × $6', (n - o.incl) * 6]); tot += (n - o.incl) * 6; } }
         ex.forEach(function (a) { var v = a.each ? a.price * n : a.price; lines.push([a.name + (a.each ? ' × ' + n : ''), v]); tot += v; });
+        last = { what: o ? o.id : '', date: dt, city: city, people: n, pay: pay, extras: ex.map(function (a) { return a.id; }), estimate_cents: Math.round(tot * 100) };
         $('.est', f).innerHTML = o ? '<h4>Estimate</h4>' + lines.map(function (l) { return '<p class="ln"><span>' + esc(l[0]) + '</span><b class="num">' + money(l[1]) + '</b></p>'; }).join('') +
             '<p class="tot"><span>' + (pay === 'host' ? 'Flat fee, guests free' : 'Covered by entry fees') + '</span><b class="num">' + money(tot) + '</b></p>' +
             '<p class="hint smp">' + (pay === 'guest' ? 'About ' + money(Math.ceil(tot / n)) + ' a head at ' + n + ' guests. ' : '') + 'Sample prices. The quote confirms the figure, and travel outside Jacksonville Beach is added there.</p>'
@@ -546,36 +558,93 @@
         $('input[value="conference"]', f).checked = true; $('#' + p + 'date', f).value = tp ? tp.iso : ''; $('#' + p + 'city', f).value = 'Tampa'; $('#' + p + 'n', f).value = 120; $('input[value="host"]', f).checked = true;
         $$('.chip input', f).forEach(function (x) { x.checked = x.value === 'dj' || x.value === 'drone'; }); sum();
         toast('Filled with the Tampa example. Headcount and extras are guesses.'); });
-      f.addEventListener('submit', function (e) { e.preventDefault(); var em = $('#' + p + 'em', f), er = $('.err', f);
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value.trim())) { er.hidden = false; er.textContent = 'Add an email address so the team can reply with a quote.'; em.focus(); return; }
-        var s = sum(); host.innerHTML = '<div class="q-done" data-per="LAW-20"><div class="pop">' + I.check + '</div><h3 tabindex="-1">Request ready</h3><p>' + esc(s) + '</p><p class="hint">Mockup: nothing was sent. In the build this lands in your team inbox and the host gets a copy with what happens next.</p><button type="button" class="btn alt sm" data-again>Start another request</button></div>';
-        $('h3', host).focus(); $('[data-again]', host).addEventListener('click', renderQuote); });
+      /* Where a server error belongs: the control to focus. */
+      function at(fld) {
+        var m = { 'details.what': 'input[name="' + p + 't"]', 'details.date': '#' + p + 'date', 'details.city': '#' + p + 'city', 'details.people': '#' + p + 'n',
+          'details.pay': 'input[name="' + p + 'pay"]:checked', 'details.extras': '.chip input', name: '#' + p + 'name', email: '#' + p + 'em' }[fld];
+        return $(m || 'button[type="submit"]', f);
+      }
+      f.addEventListener('submit', function (e) { e.preventDefault(); if (att.busy) return;
+        var er = $('.err', f), btn = $('button[type="submit"]', f), s = sum(), q = last, nm = $('#' + p + 'name', f), em = $('#' + p + 'em', f),
+          name = nm.value.trim(), to = em.value.trim();
+        function bad(msg, n) { er.hidden = false; er.textContent = msg; if (n) n.focus(); }
+        if (!q.what) return bad('Pick what you are planning.', at('details.what'));
+        if (!q.date) return bad('Pick a date for the event.', at('details.date'));
+        if (q.date < venueToday()) return bad('Pick a date from today on.', at('details.date'));
+        if (!q.city) return bad('Add the city.', at('details.city'));
+        if (!name) return bad('Add your name so the team knows who to reply to.', nm);
+        if (!EMAIL_RE.test(to)) return bad('Add an email address so the team can reply with a quote.', em);
+        er.hidden = true; att.busy = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+        API.sendMessage({ request_id: att.rid, kind: 'booking', name: name, email: to, message: s, details: q, website: trapValue(p + 'hp', att) }).then(function (res) {
+          att.busy = false; btn.disabled = false; btn.removeAttribute('aria-busy');
+          var how = API.outcome(res, 'message'), x = API.errorOf(res);
+          if (how === 'done') {
+            host.innerHTML = '<div class="q-done" data-per="LAW-20"><div class="pop">' + I.check + '</div><h3 tabindex="-1">Request sent</h3><p>' + esc(s) + '</p><p class="hint sent">The team will reply to ' + esc(to) + '.</p><button type="button" class="btn alt sm" data-again>Start another request</button></div>';
+            $('h3', host).focus(); $('[data-again]', host).addEventListener('click', renderQuote); return;
+          }
+          if (how === 'dropped') trapClear(p + 'hp', att);
+          if (how === 'refused' || how === 'dropped') att.rid = newId();
+          if (!host.contains(f)) return;
+          bad(x.message || (res.ok ? 'Your request could not be sent. Press Request a quote again.'
+            : res.status ? 'Your request could not be sent just now. Press Request a quote again in a minute.'
+            : 'Sunset Circuit could not be reached. Check your connection and press Request a quote again.'), at(x.field));
+        });
+      });
     });
   }
 
-  /* ---------- volunteers: named roles, counted per event ---------- */
+  /* ---------- volunteers: named roles, counted per event by /api/events, offers posted to /api/message ---------- */
+  var VOL = {}; /* the attempt behind each open form, by role index: { rid, trapOff, busy } */
   function renderVol() {
+    if (S.events.length && !S.events.some(function (e) { return e.id === S.volEv; })) S.volEv = S.events[0].id;
     $$('[data-sc="volunteer"]').forEach(function (host, hi) {
-      var f = S.filled[S.volEv] || (S.filled[S.volEv] = SC.roles.map(function () { return 0; })), ev = evById(S.volEv), vc = volCount(S.volEv);
+      var ev = evById(S.volEv), v = volunteersOf(ev), vc = volCount(ev), wait = LIVE.state === 'pending';
+      /* Waiting: grey blocks, no numbers. Counts unavailable: how many each role needs. */
       host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">Event</span>' + seg('vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })) +
-        '<p class="num vol-n"><b>' + vc[0] + '</b> of ' + vc[1] + ' spots filled · ' + esc(ev.name) + '</p></div><ul class="roles">' + SC.roles.map(function (r, i) { var have = Math.min(f[i] || 0, r.need), full = have >= r.need, dots = '';
-        for (var j = 0; j < r.need; j++) dots += '<i class="' + (j < have ? 'on' : '') + '"></i>';
-        return '<li class="role' + (full ? ' full' : '') + '" data-role="' + r.id + '"><div class="role-t"><h3>' + esc(r.name) + '</h3><p>' + esc(r.what) + '</p></div>' +
-          '<div class="role-s"><span class="dots" aria-hidden="true">' + dots + '</span><span class="num"><b>' + have + '</b> of ' + r.need + ' filled</span></div>' +
-          (full ? '<span class="tag">Full</span>' : '<button type="button" class="btn sm alt" data-vol="' + i + '">Take a spot</button>') + '</li>'; }).join('') +
-        '</ul><p class="hint smp">Sample counts. Each event gets its own openings, set by your team.</p>';
+        '<p class="num vol-n">' + (wait ? ld('00 of ' + vc[1] + ' spots filled · ' + ev.name) : v ? '<b>' + vc[0] + '</b> of ' + vc[1] + ' spots filled · ' + esc(ev.name)
+          : '<b>' + vc[1] + '</b> spots to fill · ' + esc(ev.name)) + '</p></div><ul class="roles">' + SC.roles.map(function (r, i) {
+          var have = v ? Math.min(v[r.id] || 0, r.need) : 0, full = !!v && have >= r.need, dots = '';
+          for (var j = 0; j < r.need; j++) dots += '<i class="' + (j < have ? 'on' : '') + '"></i>';
+          return '<li class="role' + (full ? ' full' : '') + '" data-role="' + r.id + '"><div class="role-t"><h3>' + esc(r.name) + '</h3><p>' + esc(r.what) + '</p></div>' +
+            '<div class="role-s">' + (wait ? '<span class="dots ld" aria-hidden="true">' + dots + '</span>' + ld('0 of ' + r.need + ' filled', 'num')
+              : v ? '<span class="dots" aria-hidden="true">' + dots + '</span><span class="num"><b>' + have + '</b> of ' + r.need + ' filled</span>'
+              : '<span class="num"><b>' + r.need + '</b> needed</span>') + '</div>' +
+            (wait ? ld('Take a spot', 'btn sm alt') : full ? '<span class="tag">Full</span>' : '<button type="button" class="btn sm alt" data-vol="' + i + '">Take a spot</button>') + '</li>'; }).join('') +
+        '</ul><p class="hint smp">How many each role needs is a sample. Each event gets its own openings, set by your team.</p>';
     });
     refresh();
   }
+  function volSubmit(f) {
+    var i = +f.getAttribute('data-vol-form'), att = VOL[i] || (VOL[i] = { rid: newId(), trapOff: false, busy: false });
+    if (att.busy) return;
+    var r = SC.roles[i], ev = evById(S.volEv), nmI = $('#v-' + i, f), emI = $('#v-em-' + i, f), btn = $('[data-vol-ok]', f), nm = nmI.value.trim(), em = emI.value.trim();
+    if (!nm) { nmI.focus(); toast('Add your name to take the spot.'); return; }
+    if (!EMAIL_RE.test(em)) { emI.focus(); toast('Add an email address so the team can reach you.'); return; }
+    att.busy = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    API.sendMessage({ request_id: att.rid, kind: 'volunteer', name: nm, email: em, event: ev.id, details: { role: r.id }, website: trapValue('v-hp-' + i, att) }).then(function (res) {
+      var how = API.outcome(res, 'message'), x = API.errorOf(res);
+      /* Saved: the button stays busy until the board is drawn again with the new count. */
+      if (how === 'done') { VOL[i] = null; toast(nm + ', you are down for ' + r.name + ' on ' + ev.md + '.'); loadEvents(); return; }
+      att.busy = false; btn.disabled = false; btn.removeAttribute('aria-busy');
+      if (how === 'dropped') trapClear('v-hp-' + i, att);
+      if (how === 'refused' || how === 'dropped') att.rid = newId();
+      toast(x.message || (res.ok ? 'Your spot could not be saved. Press Confirm again.'
+        : res.status ? 'Your spot could not be saved just now. Press Confirm again in a minute.'
+        : 'Sunset Circuit could not be reached. Check your connection and press Confirm again.'));
+      if (res.status === 404) { loadEvents(); return; }
+      var at = x.field === 'name' ? nmI : x.field === 'email' ? emI : null; if (at && document.contains(at)) at.focus();
+    });
+  }
   document.addEventListener('change', function (e) { if (/^vol-ev/.test(e.target.name || '')) { S.volEv = e.target.value; var nm = e.target.name; renderVol(); var again = $('input[name="' + nm + '"]:checked'); if (again) again.focus(); } });
   document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-vol]'), ok = e.target.closest('[data-vol-ok]');
-    if (b) { var li = b.closest('.role'), id = b.getAttribute('data-vol');
-      b.outerHTML = '<form class="volf" data-vol-form="' + id + '">' + field('v-' + id, 'Your name', 'type="text" autocomplete="name"', '', '') + '<button class="btn sm" data-vol-ok>Confirm</button></form>'; var inp = $('input', li); if (inp) inp.focus(); }
-    if (ok) { e.preventDefault(); var f = ok.closest('form'), i = +f.getAttribute('data-vol-form'), nm = $('input', f).value.trim();
-      if (!nm) { $('input', f).focus(); toast('Add your name to take the spot.'); return; }
-      S.filled[S.volEv][i]++; renderVol(); toast(nm + ', you are down for ' + SC.roles[i].name + ' on ' + evById(S.volEv).md + '. Mockup: nothing was sent.'); }
+    var b = e.target.closest('[data-vol]'); if (!b) return;
+    var li = b.closest('.role'), i = +b.getAttribute('data-vol');
+    VOL[i] = { rid: newId(), trapOff: false, busy: false };
+    b.outerHTML = '<form class="volf" data-vol-form="' + i + '" novalidate>' + field('v-' + i, 'Your name', 'type="text" maxlength="80" autocomplete="name"', '', '') +
+      field('v-em-' + i, 'Email', 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + trap('v-hp-' + i) + '<button class="btn sm" data-vol-ok>Confirm</button></form>';
+    var inp = $('input', li); if (inp) inp.focus();
   });
+  document.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-vol-form')) { e.preventDefault(); volSubmit(e.target); } });
   document.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-claim-form')) { e.preventDefault(); var v = $('input', e.target).value.trim(); if (!v) { toast('Add the name to show on the board.'); return; } claimSet(v); } });
 
   /* ---------- team tools: admission per event, add events, post results, swap video ---------- */
@@ -643,13 +712,13 @@
     d.innerHTML = head('Direction ' + esc(PAGE.no || '') + ' · ' + esc(PAGE.name || '') + ' · round 2', 'Design notes', 'Close notes') + '</header><div class="dlg-b notes">' +
       '<p>Feeling word: <b>' + esc(PAGE.word || '') + '</b>. ' + esc(PAGE.line || '') + '</p>' +
       '<details class="fq" open><summary>Changed in round 2</summary><div class="fq-a"><ul class="dots-l"><li>Every button, field, tag and card is square-cornered.</li><li>Particles are fixed: ' + cnt + '. The "More" control is gone.</li>' +
-      '<li>Real photos, the start-line reel and the logo come from the current site.</li><li>Thu Dec 17 is added as a new event. Dec 19 carries sample prices, times and counts.</li><li>An FAQ, the unclaimed Oct 14 result and a live booking estimate are new.</li><li>The sound set is generated in the browser and drives the water.</li></ul></div></details>' +
+      '<li>Real photos, the start-line reel and the logo come from the current site.</li><li>Dec 19 carries sample prices and times.</li><li>An FAQ, the unclaimed Oct 14 result and a live booking estimate are new.</li><li>The sound set is generated in the browser and drives the water.</li></ul></div></details>' +
       '<details class="fq"><summary>Fixed from the live site (' + SC.fixes.length + ')</summary><div class="fq-a"><ol class="fixl">' + SC.fixes.map(function (f) { return '<li><span class="was">' + esc(f[0]) + '</span><span class="now">' + esc(f[1]) + '</span></li>'; }).join('') + '</ol></div></details>' +
       '<details class="fq"><summary>Catalogue records applied (' + rec.length + ')</summary><div class="fq-a"><p class="hint">Every line is a record cited by its exact catalogue name, with where it is used on this page.</p>' +
       '<h4>D701 · ' + by.D.length + '</h4>' + list('D') + '<h4>DV754 · ' + by.V.length + '</h4>' + list('V') + '<h4>DPSYCH2 · ' + by.P.length + '</h4>' + list('P') + '</div></details>' +
       '<details class="fq"><summary>Real or sample</summary><div class="fq-a"><ul class="dots-l"><li><b>Real:</b> results, records, names, photos, the reel, the logo, the venue address, the rules behind the FAQ, 8 races and 47 athletes.</li>' +
-      '<li><b>Sample:</b> Dec 17 as an event, every price and start time, headcounts, volunteer counts, booking prices, the points rule.</li><li><b>Stand-in:</b> the sound set and the event artwork are generated here. Drone footage has a slot and no file yet.</li>' +
-      '<li><b>Not live:</b> nothing is sent, charged or saved. Waiver and privacy wording are placeholders for the team\'s text.</li></ul></div></details></div>';
+      '<li><b>Sample:</b> every price and start time, how many volunteers each role needs, booking prices, the points rule.</li><li><b>Stand-in:</b> the sound set and the event artwork are generated here. Drone footage has a slot and no file yet.</li>' +
+      '<li><b>Live:</b> sign-ups, headcounts, volunteer counts, booking requests and messages are saved, and emailed when email is switched on.</li><li><b>Not live:</b> payments. Waiver and privacy wording are placeholders for the team\'s text.</li></ul></div></details></div>';
     d.showModal();
   }
   function SCShoreCount() { var p = PAGE.particles || [3e6, 75e4]; return p[0].toLocaleString('en-US') + ' on desktop, ' + p[1].toLocaleString('en-US') + ' on phones'; }
@@ -660,6 +729,46 @@
     d.showModal();
   }
 
+  /* Message the team: built like the photo privacy pop-up. One attempt per opening; a retry after no answer or a 5xx
+     sends the same id, so a message that did save is not saved twice. */
+  function contactOpen() {
+    var d = dlg('sc-contact', 'Message the team'), att = { rid: newId(), trapOff: false, busy: false };
+    d.classList.add('mini');
+    d.innerHTML = head('Contact', 'Message the team', 'Close without sending') + '</header>' +
+      '<div class="dlg-b"><form id="ct-f" novalidate><p class="err" role="alert" hidden></p>' +
+      field('ct-name', 'Your name', 'type="text" maxlength="80" autocomplete="name"', '', '') +
+      field('ct-em', 'Email', 'type="email" maxlength="254" autocomplete="email" inputmode="email"', 'The team replies to this address', '') +
+      '<div class="fld"><label for="ct-msg">Your message</label><textarea id="ct-msg" rows="5" maxlength="2000"></textarea></div>' + trap('ct-hp') +
+      '</form><p class="safe">' + I.lock + ' Goes to the Sunset Circuit team. Not posted anywhere.</p></div>' +
+      '<footer class="dlg-f"><button type="button" class="btn alt" data-close>Cancel</button><button type="submit" class="btn" form="ct-f">Send message</button></footer>';
+    var f = $('#ct-f', d), er = $('.err', f), btn = $('[form="ct-f"]', d);
+    function bad(msg, n) { er.hidden = false; er.textContent = msg; if (n) n.focus(); }
+    f.onsubmit = function (e) {
+      e.preventDefault(); if (att.busy) return;
+      var nm = $('#ct-name', f), em = $('#ct-em', f), ms = $('#ct-msg', f), name = nm.value.trim(), to = em.value.trim(), text = ms.value.trim();
+      if (!name) return bad('Add your name so the team knows who wrote.', nm);
+      if (!EMAIL_RE.test(to)) return bad('Add an email address so the team can reply.', em);
+      if (!text) return bad('Write a message to send.', ms);
+      er.hidden = true; att.busy = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+      API.sendMessage({ request_id: att.rid, kind: 'contact', name: name, email: to, message: text, website: trapValue('ct-hp', att) }).then(function (res) {
+        att.busy = false; btn.disabled = false; btn.removeAttribute('aria-busy');
+        if (!d.contains(f)) return;
+        var how = API.outcome(res, 'message'), x = API.errorOf(res);
+        if (how === 'done') {
+          d.innerHTML = '<div class="dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">Message sent</h2><p class="lead sent">The team will reply to ' + esc(to) + '.</p></div>' +
+            '<footer class="dlg-f"><span></span><button type="button" class="btn" data-close>Done</button></footer>';
+          var t = $('[data-title]', d); if (t) t.focus(); return;
+        }
+        if (how === 'dropped') trapClear('ct-hp', att);
+        if (how === 'refused' || how === 'dropped') att.rid = newId();
+        bad(x.message || (res.ok ? 'Your message could not be sent. Press Send message again.'
+          : res.status ? 'Your message could not be sent just now. Press Send message again in a minute.'
+          : 'Sunset Circuit could not be reached. Check your connection and press Send message again.'),
+          x.field === 'name' ? nm : x.field === 'email' ? em : x.field === 'message' ? ms : null);
+      });
+    };
+    if (!d.open) d.showModal(); var t = $('[data-title]', d); if (t) t.focus();
+  }
   /* ---------- sound: opt-in, generated in the browser, one analyser feeding every visual (D3624, D3601, D3609) ---------- */
   var AU = null, PENT = { shore: [293.66, 329.63, 369.99, 440, 493.88, 587.33], start: [220, 246.94, 277.18, 329.63, 369.99, 440], field: [392, 440, 493.88, 587.33, 659.25, 783.99] };
   function auBuild(kind) {
@@ -749,7 +858,7 @@
 
   document.addEventListener('click', function (e) {
     var o = e.target.closest('[data-sc-open]');
-    if (o) { var w = o.getAttribute('data-sc-open'); if (w === 'reg') regOpen(o.getAttribute('data-ev')); else if (w === 'checkin') checkOpen(); else if (w === 'notes') notesOpen(); else if (w === 'privacy') privacyOpen();
+    if (o) { var w = o.getAttribute('data-sc-open'); if (w === 'reg') regOpen(o.getAttribute('data-ev')); else if (w === 'checkin') checkOpen(); else if (w === 'notes') notesOpen(); else if (w === 'privacy') privacyOpen(); else if (w === 'contact') contactOpen();
       else { var d = document.getElementById(w); if (d && d.showModal) d.showModal(); } }
     var lt = e.target.closest('[data-light]'); if (lt) lightOpen(lt.parentElement, lt.getAttribute('data-light'));
     var sn = e.target.closest('[data-sc-sound]'); if (sn) sound(sn);
