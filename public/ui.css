@@ -23,6 +23,7 @@ canvas,svg{max-width:100%}
 .btn:hover{background:color-mix(in srgb,var(--coral) 92%,var(--ink))} .btn:active{background:color-mix(in srgb,var(--coral) 86%,var(--ink));transition:none}
 .btn.alt{background:transparent;color:var(--ink);border-color:var(--line-strong)} .btn.alt:hover{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)} .btn.alt:active{background:color-mix(in srgb,var(--ink) 14%,transparent)}
 .btn.sm{min-height:44px;padding:.4rem 1rem;font-size:.93rem}
+.btn[aria-busy="true"]{cursor:progress;opacity:.7}
 .lnk{background:none;border:0;padding:.55rem .2rem;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
 .tag{display:inline-flex;align-items:center;min-height:26px;padding:0 .6rem;border-radius:0;background:var(--tag-bg);color:var(--tag-ink);font-size:.8rem;font-weight:700}
 .hint{font-size:.86rem;color:var(--ink-2)} .opt{font-weight:500;color:var(--ink-2);font-size:.85em}
@@ -115,7 +116,7 @@ dialog.sc-dlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;anim
 .ev-d b{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em} .ev-d span{font-family:var(--font-d);font-size:1.7rem;font-weight:800} .ev-d small{font-size:.74rem;color:var(--ink-2)}
 .ev-m h4{font-size:1.12rem;margin-bottom:.15rem} .ev-m p{color:var(--ink-2);font-size:.93rem} .ev-p{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;margin-top:.4rem}
 .ev-art{width:112px;height:76px;display:block}
-@media(max-width:720px){.ev{grid-template-columns:64px 1fr}.ev-art{display:none}.ev .btn{grid-column:1/-1}}
+@media(max-width:720px){.ev{grid-template-columns:64px 1fr}.ev-art{display:none}.ev .btn{grid-column:1/-1}.ev>.tag{grid-column:1/-1;justify-self:start}}
 
 /* results */
 .res-h{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;margin-bottom:1rem}
