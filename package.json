@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "seed:events": "node scripts/seed-events.mjs"
+    "seed:events": "node scripts/seed-events.mjs",
+    "send:passes": "node scripts/send-pending-passes.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0"

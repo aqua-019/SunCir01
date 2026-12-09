@@ -4,21 +4,29 @@
 // Answers:
 //   201 { ok, registration, event }       saved
 //   200 { ok, registration, event }       this request_id was already saved: the same registration again
+//                                         registration.email is 'sent', 'skipped' or 'failed': the pass email
 //   200 { ok: true }                      the hidden website field was filled; nothing is saved
 //   400 { error: { code, message, field } } a field failed validation, or the body is not valid JSON
 //   404 event_not_found                   no such event, or it is a draft
 //   409 event_not_open | event_full | request_conflict
+//   429 rate_limited (with Retry-After)   20 sign-ups per 10 minutes per connection
 //   405, 413 too_large, 415 not_json, 500 unavailable
 //
 // The fee comes from the event row (lib/fees.js), never from the browser. The pass code is made here
 // (lib/passcode.js). The database function public.register_signup saves everything in one transaction under a
 // lock on the event row; see supabase/migrations/0002_signup.sql. Nothing personal is written to the logs.
+//
+// Email comes after the save and never undoes it. The pass email goes out when the registration has none recorded
+// as sent, which covers a first save and a replay whose email was skipped or failed. A privacy note gets the same
+// team notice as the contact form. Both outcomes are recorded in email_log (lib/email.js).
 
 import { db } from '../lib/db.js';
-import { readJsonBody, json, errorResponse } from '../lib/http.js';
+import { readJsonBody, json, errorResponse, codeOf } from '../lib/http.js';
 import { validateSignup, isHoneypotFilled } from '../lib/signup.js';
 import { priceSignup } from '../lib/fees.js';
 import { newPassCode } from '../lib/passcode.js';
+import { checkRateLimit, rateLimitedResponse } from '../lib/ratelimit.js';
+import { sendPassEmail, sendTeamNotices } from '../lib/notify.js';
 
 const TIMEOUT_MS = 8000;
 const ATTEMPTS = 3; // for a pass code collision or an event row that changed between reading and locking
@@ -44,14 +52,43 @@ export default {
       return errorResponse(400, code, message, field);
     }
 
+    const limit = await checkRateLimit(request, 'register');
+    if (!limit.ok) return rateLimitedResponse(limit.retryAfter);
+
+    let row;
     try {
-      return await save(checked.value);
+      row = await save(checked.value);
     } catch (err) {
-      console.error('register: could not save:', err?.code || '', err?.message || err);
+      console.error('register: could not save:', codeOf(err));
       return errorResponse(500, 'unavailable', 'Your sign-up could not be saved just now. Press Register again in a minute.');
     }
+    if (row instanceof Response) return row;
+
+    // Saved. Email comes second and never changes whether the sign-up worked.
+    const email = await emailAfterSave(row.registration_id);
+    return saved(row, email);
   },
 };
+
+// Sends the pass email (and the team notice for a privacy note) for a saved registration.
+// Answers 'sent', 'skipped' or 'failed'. Never throws.
+async function emailAfterSave(registrationId) {
+  try {
+    const { data, error } = await db()
+      .rpc('pass_email_details', { p_registration_id: registrationId })
+      .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+    if (error) throw error;
+    if (!data) throw Object.assign(new Error('registration not found'), { code: 'registration_not_found' });
+    const [pass] = await Promise.all([
+      sendPassEmail(data),
+      data.privacy_message ? sendTeamNotices(data.privacy_message) : null,
+    ]);
+    return pass.status;
+  } catch (err) {
+    console.error('register: pass email not attempted:', codeOf(err));
+    return 'failed';
+  }
+}
 
 async function loadEvent(slug) {
   const { data, error } = await db()
@@ -93,7 +130,7 @@ async function save(s) {
       })
       .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
 
-    if (!error) return saved(data);
+    if (!error) return data;
 
     const code = error.code === 'P0001' ? error.message : null;
     if (code === 'pass_code_taken' && attempt < ATTEMPTS) continue;
@@ -122,7 +159,7 @@ async function save(s) {
   }
 }
 
-function saved(r) {
+function saved(r, email) {
   return json(r.replayed ? 200 : 201, {
     ok: true,
     registration: {
@@ -134,6 +171,7 @@ function saved(r) {
       total_cents: r.total_cents,
       payment_status: r.payment_status,
       replayed: r.replayed,
+      email,
     },
     event: {
       slug: r.event_slug,

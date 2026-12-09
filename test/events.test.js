@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { publicEvents, toPublicEvent, hhmm } from '../lib/events.js';
+import { publicEvents, toPublicEvent, hhmm, volunteerCounts } from '../lib/events.js';
 
 const row = (over) => ({
   slug: 'dec19',
@@ -39,7 +39,23 @@ test('an event row becomes the public shape', () => {
     capacity: 80,
     going: 46,
     spots_left: 34,
+    volunteers: {},
   });
+});
+
+test('volunteer counts per event and role', () => {
+  const counts = volunteerCounts([
+    { slug: 'dec19', role: 'timers', volunteers: 3 },
+    { slug: 'dec19', role: 'setup', volunteers: '2' },
+    { slug: 'tampa', role: 'dj', volunteers: 1 },
+    { slug: null, role: 'x', volunteers: 9 },
+  ]);
+  assert.deepEqual(counts, { dec19: { timers: 3, setup: 2 }, tampa: { dj: 1 } });
+  assert.deepEqual(toPublicEvent(row(), counts).volunteers, { timers: 3, setup: 2 });
+  assert.deepEqual(toPublicEvent(row({ slug: 'other' }), counts).volunteers, {}, 'no offers yet');
+  assert.equal(toPublicEvent(row(), null).volunteers, null, 'null when the counts could not be read');
+  assert.deepEqual(publicEvents([row()], counts)[0].volunteers, { timers: 3, setup: 2 });
+  assert.deepEqual(volunteerCounts(null), {});
 });
 
 test('spots left never goes below zero, and is null with no capacity', () => {

@@ -4,23 +4,22 @@
    FROM SASHA'S EMAIL: Dec 19, the volunteer roles, the four booking audiences.
    FROM THE DEC 8 CALL: Tampa is Sat Apr 10, 2027 (was Feb 24). The prize is a flat $100, with no prize pool.
      Every booked Circuit is 60 minutes. Photo permission is its own acknowledgement at the waiver step.
-   SAMPLE (labelled in the UI): Dec 17 as an event, every price, start time, headcount, volunteer count,
-     booking price and the points rule. */
+   SAMPLE (labelled in the UI): every price and start time, how many volunteers each role needs,
+     booking prices and the points rule.
+   The page lists events, headcounts and volunteer counts from GET /api/events. The events here are only the fallback
+   when that cannot be reached, and they carry no headcounts. */
 window.SC = (function () {
   var M = 'media/';
   var PRIZE = 100;        /* flat prize in USD, set on the Dec 8 call */
   var CIRCUIT_MINS = 60;  /* a booked Circuit is always this long, for every audience */
   var events = [
-    { id: 'dec17', name: 'Community Circuit', iso: '2026-12-17', dow: 'Thu', md: 'Dec 17', bucket: 'This month', isNew: true,
-      place: 'Oceanfront Park', addr: '429 1st St S', city: 'Jacksonville Beach, FL', sunset: '5:28 pm', kind: 'public',
-      paid: false, fee: { Adult: 0, Youth: 0 }, checkin: '4:00 pm', start: '4:30 pm', cap: 60, booked: { Adult: 14, Youth: 9 } },
     { id: 'dec19', name: 'December Circuit', iso: '2026-12-19', dow: 'Sat', md: 'Dec 19', bucket: 'This month',
       place: 'Oceanfront Park', addr: '429 1st St S', city: 'Jacksonville Beach, FL', sunset: '5:29 pm', kind: 'public',
-      paid: true, fee: { Adult: 20, Youth: 10 }, checkin: '3:30 pm', start: '4:00 pm', cap: 80, booked: { Adult: 29, Youth: 17 } },
+      paid: true, fee: { Adult: 20, Youth: 10 }, checkin: '3:30 pm', start: '4:00 pm', cap: 80 },
     /* Sunset in Tampa on Apr 10, 2027 is 7:52 pm EDT (NOAA solar calculation). Check-in and start are samples set around it. */
     { id: 'tampa', name: 'Tampa Circuit', iso: '2027-04-10', dow: 'Sat', md: 'Apr 10', bucket: 'April',
       place: 'Venue to confirm', addr: '', city: 'Tampa, FL', sunset: '7:52 pm', kind: 'hosted',
-      paid: false, fee: { Adult: 0, Youth: 0 }, host: { fee: 1800, upTo: 150 }, checkin: '6:30 pm', start: '7:00 pm', cap: 150, booked: { Adult: 0, Youth: 0 } }
+      paid: false, fee: { Adult: 0, Youth: 0 }, host: { fee: 1800, upTo: 150 }, checkin: '6:30 pm', start: '7:00 pm', cap: 150 }
   ];
   var schedule = [
     ['3:30', 'Check-in opens', 'Show your pass, collect a bib'],
@@ -76,7 +75,6 @@ window.SC = (function () {
     { id: 'setup',   name: 'Setup',        what: 'Lay out the course and stations before the start.', need: 4 },
     { id: 'dj',      name: 'DJ or emcee',  what: 'Run the music and call the heats.', need: 1 }
   ];
-  var filled = { dec17: [1, 2, 1, 2, 0], dec19: [3, 4, 2, 3, 1], tampa: [0, 0, 0, 0, 0] };
   var offers = [
     { id: 'school', name: 'Schools', line: 'A field day where every kid gets a score to beat next time.', base: 950, incl: 120 },
     { id: 'gym', name: 'Gyms', line: 'A member challenge night with a leaderboard on the wall by morning.', base: 750, incl: 60 },
@@ -147,7 +145,7 @@ window.SC = (function () {
   /* What the live site shows today, and what each mockup shows instead. */
   var fixes = [
     ['The footer and the Events page both link to an FAQ, and /faq returns Not Found.', 'A full FAQ, written from the rules, event and registration copy already on the site.', 'faq'],
-    ['Events says "No upcoming events found" and the home page says "Next Event TBA".', 'Thu Dec 17, Sat Dec 19 and Tampa Apr 10 are listed and open for sign-up.', 'events'],
+    ['Events says "No upcoming events found" and the home page says "Next Event TBA".', 'Sat Dec 19 and Tampa Apr 10 are listed, each with its own sign-up.', 'events'],
     ['The Oct 14 squat-jump board lists "Unknown Athlete" in second place with 52.', 'The row is flagged as unclaimed. Anyone can claim it, staff confirm, and the standings recount.', 'results'],
     ['Names on the leaderboard print with a stray full stop, such as "Spencer .".', 'Names print clean, with a last initial only where one was entered.', 'results'],
     ['"Current Leaders" on the home page shows the same athlete four times.', 'Records show one best mark per challenge, and standings list each athlete once.', 'results'],
@@ -162,7 +160,7 @@ window.SC = (function () {
     ['Results are taken down by hand: the gallery includes a photo of a notebook page of times.', 'Staff post a result from a phone and the standings update on the spot.', 'team'],
     ['The home page video is a 45-second talking clip, not event footage.', 'The shoreline and the start-line reel lead. Drone footage has a named slot.', 'watch']
   ];
-  return { events: events, schedule: schedule, challenges: challenges, past: past, records: records, evening: evening, roles: roles, filled: filled,
+  return { events: events, schedule: schedule, challenges: challenges, past: past, records: records, evening: evening, roles: roles,
            offers: offers, extras: extras, photos: photos, gallery: gallery, videos: videos, checkin: checkin, faq: faq, fixes: fixes,
            stats: { races: 8, athletes: 47 }, prize: PRIZE, circuitMins: CIRCUIT_MINS };
 })();

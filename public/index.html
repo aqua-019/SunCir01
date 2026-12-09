@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0E121B">
-<meta name="description" content="Sunset Circuit: the Start Line build, in review. Nothing is sent or charged yet.">
+<meta name="description" content="Sunset Circuit: the Start Line build, in review. Nothing is charged yet.">
 <link rel="icon" href="media/logo.jpg">
 <link rel="apple-touch-icon" href="media/logo.jpg">
 <title>Sunset Circuit Start Line</title>
@@ -55,7 +55,6 @@ figure.shot{display:grid;gap:.5rem;margin-top:1.6rem} figure.shot img{display:bl
 .hero-in{position:relative;padding-top:clamp(6.2rem,12vw,8.5rem)}
 .hero h1{font-size:clamp(3.4rem,10.2vw,9.2rem);font-weight:800;line-height:.84;color:#fff}
 .hero h1 span{display:block;color:var(--gold)}
-.also{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;margin-top:1.1rem;padding:.45rem .7rem;background:rgba(8,28,69,.72);border:1.5px solid rgba(255,255,255,.4);font-weight:600;font-size:.95rem;color:#fff}
 .board{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-top:3px solid var(--gold)}
 .board .wrap{display:grid;grid-template-columns:auto auto 1fr auto auto auto;gap:1rem clamp(1.2rem,2.4vw,2.4rem);align-items:center;padding-block:1.1rem}
 .board dt{font-family:var(--font-d);font-size:.92rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
@@ -148,7 +147,6 @@ footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
  <div class="wrap hero-in">
   <p class="eyebrow">Jacksonville Beach · every month</p>
   <h1>Four challenges. <span>One sunset.</span></h1>
-  <p class="also"><span class="tag new" style="margin:0">New</span> Free Community Circuit, Thu Dec 17 <a class="lnk in" href="#events" style="color:#fff">Both dates</a></p>
  </div>
  <div class="shore-meta" id="meter"><span><span class="num" data-shore-n>3,000,000</span> particles <small data-shore-note>fixed</small></span><button type="button" data-shore-toggle aria-pressed="false">Pause</button></div>
  <div class="board" data-per="D3815">
@@ -203,8 +201,7 @@ footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
   <div><div class="sec-h"><p class="eyebrow">Schedule</p><h2>Next starts.</h2></div><div data-sc="events"></div>
    <h4 class="sub">Sat, Dec 19, minute by minute</h4><div data-sc="schedule"></div></div>
   <aside class="side" data-rv><h3>Race day runs on one scan</h3><p>One pass covers the whole family, waivers included. Staff scan it or tap your name and you are racing.</p>
-   <dl aria-label="Dec 19 so far, sample numbers"><div><dt>Dec 19 spots</dt><dd class="num" data-sc-bind="spots">34 of 80 spots left</dd></div><div><dt>Prize</dt><dd class="num" data-sc-bind="prize">$100</dd></div></dl>
-   <p class="hint smp">Headcount moves when you register in this demo.</p>
+   <dl aria-label="Dec 19 so far"><div><dt>Dec 19 spots</dt><dd class="num" data-sc-bind="spots"><span class="ld" aria-hidden="true">00 of 00 spots left</span></dd></div><div><dt>Prize</dt><dd class="num" data-sc-bind="prize">$100</dd></div></dl>
    <button class="btn sm alt" data-sc-open="checkin">Open check-in</button>
    <figure class="shot"><img src="media/a13.jpg" alt="Three athletes on and beside a crate podium on the sand" width="960" height="1280" loading="lazy" decoding="async" style="aspect-ratio:4/5;object-fit:cover;object-position:50% 42%"><figcaption>The crate podium · Feb 22, 2026 · from the current site</figcaption></figure>
   </aside>
@@ -248,6 +245,7 @@ footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
  <div class="wrap">
   <div class="sec-h"><p class="eyebrow">FAQ</p><h2>Before you line up.</h2><p class="lede">The current site links to an FAQ that is not there. This is the page, written from what the site already says.</p></div>
   <div data-sc="faq"></div>
+  <p class="faq-ask">Not answered here? <button type="button" class="lnk in" data-sc-open="contact">Message the team</button></p>
  </div>
 </section>
 
@@ -264,10 +262,10 @@ footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
   <div class="foot-g">
    <div><p class="logo"><img src="media/logo.jpg" alt="" width="42" height="42">Sunset Circuit</p><p style="color:var(--ink-2);margin-top:.5rem">Race. Recharge. Rise.<br>Oceanfront Park, 429 1st St S<br>Jacksonville Beach, FL 32250</p></div>
    <div><h3>Circuit</h3><a href="#board">Results</a><a href="#events">Events</a><a href="#book">Book the Circuit</a><a href="#crew">Volunteer</a><a href="#faq">FAQ</a></div>
-   <div><h3>More</h3><a href="https://sunset-circuit.com/podcast">Podcast</a><a href="https://sunset-circuit.com/sponsors">Sponsors</a><button type="button" data-sc-open="privacy">Privacy</button></div>
+   <div><h3>More</h3><a href="https://sunset-circuit.com/podcast">Podcast</a><a href="https://sunset-circuit.com/sponsors">Sponsors</a><button type="button" data-sc-open="contact">Contact</button><button type="button" data-sc-open="privacy">Privacy</button></div>
    <div><h3>Walkthrough</h3><button type="button" data-sc-open="checkin">Event-day check-in</button><a href="#team">Team view</a><button type="button" data-sc-open="notes">Design notes</button></div>
   </div>
-  <small>Sunset Circuit began as the Bitcoin Dash, and prizes are still paid in bitcoin. Start Line build, in review: prices, times and counts marked Sample are assumed for the demo, and nothing is sent or charged.</small>
+  <small>Sunset Circuit began as the Bitcoin Dash, and prizes are still paid in bitcoin. Start Line build, in review: prices, times and counts marked Sample are assumed for the demo, and nothing is charged.</small>
  </div>
 </footer>
 <div class="dock" data-per="P0043"><div><b>Sat, Dec 19</b><small data-sc-bind="price">Adults $20 · Youth $10</small></div><button class="btn sm" data-sc-open="reg" data-ev="dec19">Register</button></div>
@@ -275,6 +273,7 @@ footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
 <script src="data.js"></script>
 <script src="records.js"></script>
 <script src="shore.js"></script>
+<script src="api.js"></script>
 <script src="ui.js"></script>
 <script>
 (function(){
