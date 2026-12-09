@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test",
     "seed:events": "node scripts/seed-events.mjs"
   },
   "dependencies": {
