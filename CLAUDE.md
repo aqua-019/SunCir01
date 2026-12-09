@@ -18,7 +18,11 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 
 The public site's look is "Start Line", approved on the December 8, 2026 call. Do not change how it looks or
 behaves (colours, type, layout, motion, sound, copy, the sign-up flow) unless you are asked to. Back-end work
-goes beside the site, not into it. Until a step says otherwise, the page reads its data from `public/data.js`.
+goes beside the site, not into it.
+
+From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
+`POST /api/register`. Everything else still comes from `public/data.js`. If `/api/events` cannot be reached, the
+page lists the events in `public/data.js` and says sign-up is unavailable.
 
 ## Folder layout
 
@@ -28,15 +32,23 @@ goes beside the site, not into it. Until a step says otherwise, the page reads i
 | `public/index.html` | The page and the Start Line styles |
 | `public/ui.js`, `public/ui.css` | Sign-up, check-in, results, booking, volunteers, team tools, FAQ, sound |
 | `public/shore.js` | The particle water (WebGL) |
-| `public/data.js` | Events, results, FAQ and sample numbers. The page reads this |
+| `public/data.js` | Events, results, FAQ and sample numbers. The page reads this; for events it is only the fallback |
 | `public/records.js` | The design-catalogue records applied on the page |
 | `public/media/` | Photos, logo and the reel |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
 | `api/health.js` | `GET /api/health`: `{ ok: true, events: <count> }`, or a 500 with a plain message |
+| `api/events.js` | `GET /api/events`: the open and closed events with fees, capacity, `going` and `spots_left`. Never drafts |
+| `api/register.js` | `POST /api/register`: validates a sign-up, prices it from the event row, saves it through `register_signup` |
 | `lib/` | Server-only modules shared by `api/` and `scripts/`. Never imported from `public/` |
 | `lib/db.js` | The one Supabase client, built from the environment with the secret key |
+| `lib/signup.js` | Sign-up validation: pure functions, one error `{ code, message, field }` at a time, in step order |
+| `lib/fees.js` | Fee maths in integer cents, from the event row only |
+| `lib/passcode.js` | Pass codes: `SC-XXXX-XXXX-XXXX` from 17 characters that are hard to mishear or misread |
+| `lib/events.js` | Turns event rows into the public `/api/events` shape |
+| `lib/http.js` | JSON answers, error answers and a request body reader capped at 10 KB |
+| `test/` | `node:test` tests for the `lib/` modules. Run `npm test` |
 | `scripts/` | One-off Node scripts run from a terminal |
-| `scripts/seed-events.mjs` | Upserts the events in `public/data.js` into the `events` table by slug |
+| `scripts/seed-events.mjs` | Upserts the events in `public/data.js` into the `events` table by slug. Keeps each event's status |
 | `supabase/migrations/` | SQL migrations, numbered in order |
 | `vercel.json` | Adds the `X-Robots-Tag: noindex, nofollow` header to every response until launch |
 
@@ -71,7 +83,13 @@ Then open http://localhost:3000 for the site. http://localhost:3000/api/health a
 `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are set for Development; until then check it on the preview deployment.
 To look at the static site alone, `npx serve public` works too.
 
-Seed or re-seed the events from `public/data.js` (overwrites those events' columns):
+Run the tests (no database needed):
+
+```bash
+npm test
+```
+
+Seed or re-seed the events from `public/data.js` (overwrites those events' columns, except status):
 
 ```bash
 node scripts/seed-events.mjs --dry-run
@@ -87,3 +105,11 @@ node scripts/seed-events.mjs
 - Event dates are `date` and event times are `time`, both wall-clock values at the venue in America/New_York.
   Moments in time are `timestamptz`.
 - Money columns end in `_cents` and are integers.
+- From step 2 an event's `status` belongs to the database: `draft` (not listed), `open` (listed, sign-up open),
+  `closed` (listed, "Sign-up opens soon") or `past`. The seed script keeps the status of an event that already
+  exists and adds a new one as `draft` (or `past` if its date has gone). Open an event on purpose, for example
+  `update public.events set status = 'open' where slug = 'dec19';`. Migration 0002 sets dec17 to draft and tampa
+  to closed on rows the step 1 seed made; on a database that was never seeded, run the seed and set the statuses
+  by hand.
+- Sign-ups are saved only by `public.register_signup(...)`, one transaction that locks the event row. Only
+  `service_role` may execute it and `list_public_events()`.

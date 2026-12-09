@@ -33,7 +33,7 @@ so search engines leave the site alone until it launches.
 | `public/data.js` | Events, results, FAQ and sample numbers. The prize and the Circuit length are set at the top |
 | `public/records.js` | The design-catalogue records applied on this page |
 | `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com |
-| `api/`, `lib/`, `scripts/`, `supabase/` | The back-end skeleton. See `CLAUDE.md` |
+| `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: sign-up, events, migrations and tests. See `CLAUDE.md` |
 
 ## Decided on the December 8 call
 
@@ -45,8 +45,10 @@ so search engines leave the site alone until it launches.
 
 ## Not built yet
 
-- Nothing is sent, charged or saved. Sign-ups live in the page's memory and vanish on reload. The first database
-  tables are written in `supabase/migrations/`, but the page does not use them yet.
+- Sign-ups are saved in Supabase from step 2: the events list and spots left come from `/api/events`, and the
+  last step of sign-up posts to `/api/register`. Nothing is emailed or charged yet: the pass is shown on screen,
+  paid events are paid at check-in, and email arrives in step 3. Migration `0002_signup.sql` has to be applied
+  before any of this works on a deployment.
 - The privacy message is not emailed yet. `photoNoteSend()` in `public/ui.js` is where the email route connects.
 - There is no login. Team view is a section of the public page.
 - The waiver, the photography advisory and the message to parents are bracketed placeholders. Sunset Circuit
