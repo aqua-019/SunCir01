@@ -1,6 +1,6 @@
 /* SCUI v2 — the working parts shared by the three Sunset Circuit mockups:
-   sign-up (family, waiver, per-event price, pass), check-in, one page per event (results, points, photos, video),
-   unclaimed-result fix, quote request with a live estimate, volunteer roles per event, team tools, FAQ,
+   sign-up (family, waiver, per-event price, pass), one page per event (results, points, photos, video),
+   unclaimed-result fix, quote request with a live estimate, volunteer roles per event, FAQ,
    real photos and reel, generated event art, an opt-in generated sound set, design notes.
    Events, headcounts, volunteer counts and sign-up are live: the list comes from GET /api/events and the last sign-up
    step posts to POST /api/register. The booking request, the volunteer board and the contact dialog post to
@@ -24,7 +24,7 @@
     prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>')
   };
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var S = { reg: null, events: clone(SC.events), volEv: FEAT, past: clone(SC.past), evKey: 'oct14', tab: null, checked: {}, video: 'reel' };
+  var S = { reg: null, events: clone(SC.events), volEv: FEAT, past: clone(SC.past), evKey: 'oct14', tab: null, video: 'reel' };
 
   /* ---------- live data: /api/events for the list and counts, /api/register for sign-up, /api/message for the forms ---------- */
   var LIVE = { state: 'pending', last: 0 }; /* pending until /api/events answers, then live, or down if it cannot */
@@ -66,7 +66,7 @@
         LIVE.state = 'live'; S.events = r.data.events.map(fromApi);
         if (R && R.ev) { var now = S.events.filter(function (e) { return e.id === R.ev.id; })[0]; if (now) R.ev = now; }
       } else if (LIVE.state !== 'live') LIVE.state = 'down';
-      renderEvents(); renderVol(); renderTeam(); refresh();
+      renderEvents(); renderVol(); refresh();
     });
   }
 
@@ -358,30 +358,6 @@
       try { navigator.clipboard.writeText(txt).then(function () { toast('Event details copied.'); }, function () { toast(txt); }); } catch (x) { toast(txt); } }
   });
 
-  /* ---------- check-in (staff view) ---------- */
-  function checkOpen() {
-    var d = dlg('sc-check', 'Check-in'), list = (S.reg ? [[S.reg.label, S.reg.n, S.reg.code]] : []).concat(SC.checkin.map(function (r, i) { return [r[0], r[1], 'SC-' + (2041 + i * 317)]; }));
-    function draw(q) {
-      var tot = 0, inn = 0, rows = list.map(function (r) { tot += r[1]; if (S.checked[r[2]]) inn += r[1];
-        if (q && r[0].toLowerCase().indexOf(q) < 0 && r[2].toLowerCase().indexOf(q) < 0) return '';
-        return '<li><button type="button" class="ci' + (S.checked[r[2]] ? ' on' : '') + '" aria-pressed="' + !!S.checked[r[2]] + '" data-ci="' + r[2] + '"><span class="ci-b">' + I.check + '</span><span><b>' + esc(r[0]) + '</b><small class="num">' + r[1] + (r[1] > 1 ? ' people' : ' person') + ' · ' + r[2] + '</small></span><em>' + (S.checked[r[2]] ? 'Checked in' : 'Tap to check in') + '</em></button></li>'; }).join('');
-      $('.ci-list', d).innerHTML = rows || '<li class="hint">No one matches that search.</li>';
-      $('.ci-n', d).innerHTML = '<b class="num">' + inn + '</b> of <span class="num">' + tot + '</span> checked in';
-    }
-    d.innerHTML = head('Staff view · sample list', 'Check-in', 'Close check-in') +
-      '<p class="ci-n" aria-live="polite"></p></header><div class="dlg-b"><div class="fld"><label for="ci-q">Find a name or pass code</label><input id="ci-q" type="search" autocomplete="off" enterkeyhint="search"></div><ul class="ci-list"></ul></div>' +
-      '<footer class="dlg-f"><span></span><button type="button" class="btn" data-scan>Scan a pass</button></footer>';
-    draw('');
-    d.oninput = function (e) { if (e.target.id === 'ci-q') draw(e.target.value.trim().toLowerCase()); };
-    d.onclick = function (e) {
-      var b = e.target.closest('[data-ci]'), sc = e.target.closest('[data-scan]');
-      if (b) { var k = b.getAttribute('data-ci'); S.checked[k] = !S.checked[k]; draw($('#ci-q', d).value.trim().toLowerCase()); }
-      if (sc) { if (S.reg) { S.checked[S.reg.code] = true; draw(''); toast('Pass ' + S.reg.code + ' scanned. ' + S.reg.n + ' checked in.'); }
-        else toast('Register in this demo first, then scan that pass here.'); }
-    };
-    d.showModal();
-  }
-
   /* ---------- one page per event: results by challenge, points, overall (D0838, D0142, LAW-23) ---------- */
   function secs(v) { if (typeof v === 'number') return v; var p = String(v).split(':'); return p.length > 1 ? (+p[0]) * 60 + (+p[1]) : +v; }
   function compute(ev) {
@@ -647,49 +623,6 @@
   document.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-vol-form')) { e.preventDefault(); volSubmit(e.target); } });
   document.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-claim-form')) { e.preventDefault(); var v = $('input', e.target).value.trim(); if (!v) { toast('Add the name to show on the board.'); return; } claimSet(v); } });
 
-  /* ---------- team tools: admission per event, add events, post results, swap video ---------- */
-  var teamEv = FEAT;
-  function renderTeam() {
-    $$('[data-sc="team"]').forEach(function (host) {
-      var C = SC.challenges, pub = S.events.filter(function (e) { return e.kind !== 'hosted'; }), ev = evById(teamEv), un = unknowns();
-      host.innerHTML = '<div class="team">' +
-        '<section class="tcard"><h3>Admission</h3><div class="fld"><label for="t-ev">Event</label><select id="t-ev">' + pub.map(function (e) { return '<option value="' + e.id + '"' + (e.id === teamEv ? ' selected' : '') + '>' + esc(e.md + ' · ' + e.name) + '</option>'; }).join('') + '</select></div>' +
-        '<label class="sw"><input type="checkbox" role="switch" id="t-paid"' + (isPaid(ev) ? ' checked' : '') + '><span>Charge admission</span></label>' +
-        '<div class="two">' + field('t-fa', 'Adult, USD', 'type="number" min="0" step="5" inputmode="numeric"', '', ev.fee.Adult || 20) + field('t-fy', 'Youth, USD', 'type="number" min="0" step="5" inputmode="numeric"', '', ev.fee.Youth || 10) + '</div><p class="hint">Off: free sign-up, email only. On: the same sign-up adds a payment step.</p></section>' +
-        '<section class="tcard"><h3>Add an event</h3><form data-addev>' + field('t-en', 'Name', 'type="text"', '', '') + '<div class="two">' + field('t-ed', 'Date', 'type="date"', '', '') + field('t-ep', 'Place', 'type="text"', '', '') + '</div>' +
-        '<div class="fld"><span class="lbl" id="t-kl">Type</span>' + seg('t-kind', ['Public', 'Hosted'], 'Public', 't-kl') + '</div><button class="btn sm">Add event</button></form></section>' +
-        '<section class="tcard"><h3>Post a result</h3><form data-addres><div class="fld"><label for="t-rc">Challenge</label><select id="t-rc">' + Object.keys(C).map(function (k) { return '<option value="' + k + '">' + C[k].name + '</option>'; }).join('') + '</select></div>' +
-        '<div class="two">' + field('t-rn', 'Athlete', 'type="text"', '', '') + field('t-rv', 'Result', 'type="text" inputmode="numeric"', 'Reps, or time as m:ss', '') + '</div><button class="btn sm">Post to <span data-sc-bind="resevent"></span></button></form>' +
-        (un.length ? '<p class="hint tflag"><span class="sq" aria-hidden="true"></span>' + un.length + ' result without a name. <button type="button" class="lnk in" data-sc-goto="unknown-jump">Review it</button></p>' : '') + '</section>' +
-        '<section class="tcard"><h3>Homepage video</h3><div class="fld"><span class="lbl" id="t-vl">Now showing</span>' + seg('t-vid', Object.keys(SC.videos).map(function (k) { return SC.videos[k].title; }), S.video, 't-vl', Object.keys(SC.videos)) + '</div>' +
-        '<p class="hint">In the build: paste a link or upload a file and it takes the slot. No code.</p></section>' +
-        '<section class="tcard"><h3>Event day</h3><p>Scan passes or tap names as families arrive.</p><button type="button" class="btn sm alt" data-sc-open="checkin">Open check-in</button></section></div>';
-    });
-    refresh();
-  }
-  document.addEventListener('change', function (e) {
-    var id = e.target.id;
-    if (id === 't-ev') { teamEv = e.target.value; renderTeam(); var s = $('#t-ev'); if (s) s.focus(); return; }
-    if (id === 't-paid' || id === 't-fa' || id === 't-fy') { var ev = evById(teamEv), on = $('#t-paid').checked;
-      ev.fee.Adult = Math.max(0, +$('#t-fa').value || 0); ev.fee.Youth = Math.max(0, +$('#t-fy').value || 0); ev.paid = on; renderEvents(); refresh();
-      if (id === 't-paid') toast(isPaid(ev) ? ev.md + ': admission is on. Sign-up now takes payment, adults $' + ev.fee.Adult + ', youth $' + ev.fee.Youth + '.' : ev.md + ': admission is off. Sign-up is free and collects email only.'); return; }
-    if (e.target.name === 't-vid') { S.video = e.target.value; renderReel(); refresh(); toast('Homepage video set to ' + SC.videos[S.video].title + '.'); }
-  });
-  document.addEventListener('submit', function (e) {
-    var f = e.target;
-    if (f.hasAttribute('data-addev')) { e.preventDefault(); var n = $('#t-en', f).value.trim(), dt = $('#t-ed', f).value, pl = $('#t-ep', f).value.trim();
-      if (!n || !dt) { toast('Give the event a name and a date.'); return; }
-      var D = new Date(dt + 'T12:00:00'), kind = $('input[name="t-kind"]:checked', f).value;
-      S.events.push({ id: 'e' + Date.now(), name: n, iso: dt, dow: D.toLocaleDateString('en-US', { weekday: 'short' }), md: D.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        bucket: 'Added by your team', place: pl || 'Place to confirm', city: '', kind: kind === 'Hosted' ? 'hosted' : 'public', paid: false, fee: { Adult: 0, Youth: 0 }, cap: 80, booked: { Adult: 0, Youth: 0 } });
-      renderEvents(); renderVol(); renderTeam(); toast(n + ' added. It is on the Events list and open for sign-up.'); }
-    if (f.hasAttribute('data-addres')) { e.preventDefault(); var c = $('#t-rc', f).value, who = $('#t-rn', f).value.trim(), v = $('#t-rv', f).value.trim(), ev = S.past[S.evKey], ch = SC.challenges[c];
-      if (!who || !v || isNaN(secs(v))) { toast('Add an athlete and a result, like 42 or 1:35.'); return; }
-      if (!ev.r[c]) { ev.r[c] = []; ev.order.push(c); }
-      ev.r[c].push([who, ch.unit === 'reps' ? +v : v]); ev.r[c].sort(function (a, b) { return ch.best === 'low' ? secs(a[1]) - secs(b[1]) : secs(b[1]) - secs(a[1]); });
-      S.tab = c; renderResults(); renderTeam(); toast(who + ' posted to ' + ch.name + ', ' + ev.label + '. Standings updated.'); }
-  });
-
   /* ---------- FAQ: the page the live site links to and does not have (D0375, D0377, D0861) ---------- */
   var SRC = { site: 'From the live site', 'new': 'New in this design', sample: 'Sample numbers', ask: 'Team to confirm', call: 'Decided on the Dec 8 call' };
   function renderFaq() {
@@ -718,7 +651,8 @@
       '<h4>D701 · ' + by.D.length + '</h4>' + list('D') + '<h4>DV754 · ' + by.V.length + '</h4>' + list('V') + '<h4>DPSYCH2 · ' + by.P.length + '</h4>' + list('P') + '</div></details>' +
       '<details class="fq"><summary>Real or sample</summary><div class="fq-a"><ul class="dots-l"><li><b>Real:</b> results, records, names, photos, the reel, the logo, the venue address, the rules behind the FAQ, 8 races and 47 athletes.</li>' +
       '<li><b>Sample:</b> every price and start time, how many volunteers each role needs, booking prices, the points rule.</li><li><b>Stand-in:</b> the sound set and the event artwork are generated here. Drone footage has a slot and no file yet.</li>' +
-      '<li><b>Live:</b> sign-ups, headcounts, volunteer counts, booking requests and messages are saved, and emailed when email is switched on.</li><li><b>Not live:</b> payments. Waiver and privacy wording are placeholders for the team\'s text.</li></ul></div></details></div>';
+      '<li><b>Live:</b> sign-ups, headcounts, volunteer counts, booking requests and messages are saved, and emailed when email is switched on.</li><li><b>Not live:</b> payments. Waiver and privacy wording are placeholders for the team\'s text.</li>' +
+      '<li><b>Team tools:</b> check-in, payments and the rest of the team\'s tools live in the signed-in team portal at /admin, not on this page.</li></ul></div></details></div>';
     d.showModal();
   }
   function SCShoreCount() { var p = PAGE.particles || [3e6, 75e4]; return p[0].toLocaleString('en-US') + ' on desktop, ' + p[1].toLocaleString('en-US') + ' on phones'; }
@@ -858,13 +792,13 @@
 
   document.addEventListener('click', function (e) {
     var o = e.target.closest('[data-sc-open]');
-    if (o) { var w = o.getAttribute('data-sc-open'); if (w === 'reg') regOpen(o.getAttribute('data-ev')); else if (w === 'checkin') checkOpen(); else if (w === 'notes') notesOpen(); else if (w === 'privacy') privacyOpen(); else if (w === 'contact') contactOpen();
+    if (o) { var w = o.getAttribute('data-sc-open'); if (w === 'reg') regOpen(o.getAttribute('data-ev')); else if (w === 'notes') notesOpen(); else if (w === 'privacy') privacyOpen(); else if (w === 'contact') contactOpen();
       else { var d = document.getElementById(w); if (d && d.showModal) d.showModal(); } }
     var lt = e.target.closest('[data-light]'); if (lt) lightOpen(lt.parentElement, lt.getAttribute('data-light'));
     var sn = e.target.closest('[data-sc-sound]'); if (sn) sound(sn);
     var cl = e.target.closest('dialog.sc-dlg [data-close]'); if (cl) cl.closest('dialog').close();
   });
 
-  function init() { renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderTeam(); renderMedia(); renderReel(); renderFaq(); art(); refresh(); reveals(); loadEvents(); }
+  function init() { renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderFaq(); art(); refresh(); reveals(); loadEvents(); }
   window.SCUI = { init: init, state: S, toast: toast, refresh: refresh, art: art };
 })();

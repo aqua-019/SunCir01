@@ -37,13 +37,13 @@ Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEve
 |---|---|
 | `public/` | Layer 1, the public site. Vercel serves this folder as the site root, so nothing outside it can be downloaded. No build step. |
 | `public/index.html` | The page and the Start Line styles |
-| `public/ui.js`, `public/ui.css` | Sign-up, check-in, results, booking, volunteers, contact, team tools, FAQ, sound |
+| `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound. The team's tools are in the portal, not here |
 | `public/api.js` | `window.SCAPI`: every call the page makes to `/api`, in small named functions. Load it before `ui.js` |
 | `public/shore.js` | The particle water (WebGL) |
 | `public/data.js` | Results, FAQ, roles, offers and sample prices. For events it is only the fallback, with no headcounts |
 | `public/records.js` | The design-catalogue records applied on the page |
 | `public/media/` | Photos, logo and the reel |
-| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens), `admin.css`, and `api.js` (`window.SCADMIN`, one small function per `/api/admin` route). Classic scripts, no keys |
+| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route) and `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions). Classic scripts, no keys |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
 | `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> } }`, or a 500 with a plain message |
 | `api/events.js` | `GET /api/events`: the open and closed events with fees, capacity, `going`, `spots_left` and `volunteers` (`{ <role id>: <count> }`, or `null` if the counts could not be read). Never drafts |
@@ -67,12 +67,13 @@ Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEve
 | `lib/admin/routes.js` | The route table and one handler per route |
 | `lib/admin/session.js` | Who is asking: checks the access token with Supabase Auth, refreshes once when it has expired |
 | `lib/admin/auth.js` | Supabase Auth calls. Sign-in, refresh and token checks on a new short-lived client with the publishable key; `auth.admin.*` on the secret-key client. Never throws |
-| `lib/admin/store.js` | The portal's database reads and the `admin_*` functions of migration 0004 |
+| `lib/admin/store.js` | The portal's database reads and the `admin_*` functions of migrations 0004 and 0005 |
 | `lib/admin/cookies.js` | The two session cookies: reading, writing, clearing |
 | `lib/admin/origin.js` | The same-origin and JSON checks every portal POST passes first |
 | `lib/admin/passwords.js` | Password rules and the temporary password maker |
 | `lib/admin/team.js` | The team rules (no changing yourself, one active owner) and the shapes the portal answers with |
-| `test/` | `node:test` tests for the `lib/` modules. Run `npm test` |
+| `lib/admin/entrants.js` | Entrants, payments and check-in: the request readers, the payment and check-in rules (mirrors of 0005, for the tests), the answer shapes and the CSV writer. Pure |
+| `test/` | `node:test` tests for the `lib/` modules and for `public/admin/entrants.js`. Run `npm test` |
 | `scripts/` | One-off Node scripts run from a terminal |
 | `scripts/seed-events.mjs` | Upserts the events in `public/data.js` into the `events` table by slug. Keeps each event's status |
 | `scripts/send-pending-passes.mjs` | Emails the pass to every registration that has none recorded as sent. Prints counts only |
@@ -150,6 +151,12 @@ and every answer `Cache-Control: no-store`.
 | `POST staff` | owner | `{ name, email, role }`. Answers a temporary password once. An address that already has an account (someone deactivated, or an Auth user with no staff row) is re-activated or reused with a new temporary password instead of failing |
 | `POST staff/reset` | owner | `{ id }`. A new temporary password, answered once. Not for yourself: use `POST password` |
 | `POST staff/update` | owner | `{ id, name, role, active }`. Deactivating ends their sessions at once; re-activating answers a temporary password once |
+| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations }`, every sign-up with its people |
+| `POST checkin` | owner, staff | `{ registration_id, entrant_ids, checked_in }`. Leave `entrant_ids` out for everyone on the sign-up. `checked_in: false` undoes |
+| `POST payment` | owner, staff | `{ registration_id, status, method, note }`. `comp` and `refunded`, and any change to a comp or refunded sign-up, are owner only |
+| `POST registration/update` | owner | `{ registration_id, contact_email, contact_phone, people: [{ id, name }] }` |
+| `POST registration/remove` | owner | `{ registration_id, reason, payment_status }`. Deletes the sign-up and its people; its places are free at once |
+| `GET export?event=` | owner | The event's entrants as a CSV download, one row per person |
 
 The dispatcher checks, in this order: the route (404, or 405 with `Allow`); for a POST, that it comes from this
 site and is JSON (403 `cross_origin`, 415 `not_json`) before anything is read; the session (401 `signed_out`, or 503
@@ -157,9 +164,54 @@ when Auth cannot be reached); the staff row (missing or inactive is 401 `signed_
 `password_change_required` on everything but `me`, `password` and `logout`); the role (403 `forbidden`). A POST must
 carry an `Origin` that matches the site, or `Sec-Fetch-Site: same-origin` when Origin is missing.
 
-Roles: `staff` do the day-of work and see everything (from step 5 they will also check people in and mark them
-paid). Team changes, emailing entrants and exports are for `owner` only. An owner cannot demote, deactivate or reset
+Roles: `staff` do the day-of work and see everything: they check people in and mark sign-ups paid or unpaid. Team
+changes, corrections, removals, comp and refunded, exports and (later) emailing entrants are for `owner` only. An owner cannot demote, deactivate or reset
 themself, at least one active owner always remains, and nobody is ever deleted.
+
+### Entrants, payments and check-in
+
+The event screen is `/admin/#event/<slug>`, reached from an event's card on the overview, so a reload stays on it.
+
+- `GET event` answers, per sign-up: `id`, `pass_code`, `signed_up_at`, `contact_email`, `contact_phone`, `news_opt_in`,
+  `photo_permission`, `privacy_note`, `waiver_name`, `total_cents`, `payment_status`, `payment_method`,
+  `payment_note`, `paid_at`, `paid_by` (a name) and `people` in sign-up order, each with `id`, `name`, `division`,
+  `checked_in_at` and `checked_in_by` (a name). `totals`: registrations, people, adults, youth, checked_in,
+  unpaid_registrations, owed_cents, capacity, spots_left.
+- Every change answers `{ changed, registration, totals }`: the sign-up as saved and the event's numbers. For a
+  check-in `changed` is how many people changed; otherwise true or false. A change that changes nothing adds no
+  audit row.
+- Payments are marked by hand for the sign-up's whole total; there are no part payments. Free and hosted sign-ups
+  are `free` and refuse every payment change (409 `payment_free`). `paid` needs a method: cash, card, paypal, venmo,
+  zelle, bitcoin or other (400 `method_required`), takes an optional note of at most 200 characters, and records
+  when and who; changing a paid sign-up's method keeps the first time. Only `paid` takes a method and `unpaid` takes
+  no note. Back to `unpaid` clears the method, the note, the time and who. `comp` and `refunded` are owner only (403
+  `forbidden`), and so is any change to a sign-up that is already comp or refunded. Refunded comes only from paid
+  (409 `not_paid`) and keeps the method and the time.
+- Check-in: `entrant_ids` left out means everyone on the sign-up; otherwise 1 to 8 of its people (409
+  `people_changed` for anyone not on it). Checking in sets the time and who only for people not already in, so the
+  first time stays; undoing clears both. It works whatever the payment status; the screen shows an unpaid sign-up's
+  debt in a gold box with "Paid, check in" (one tap per method) beside "Check in, still owes".
+- Corrections (owner): the contact email, the phone (empty removes it) and any of the people's names. Adult or youth,
+  and adding or removing people, change the fee: a `division` key is refused (400 `people_fixed`) and the screen
+  says to remove the sign-up and sign up again.
+- Removal (owner): the reason is 1 to 200 characters. `payment_status` is the status the owner saw; if it has
+  changed meanwhile nothing is removed (409 `payment_changed`). The sign-up and its people go in one transaction.
+  The screen first asks for the last four characters of the pass code and, for a paid sign-up, says what was paid.
+  The audit row keeps the pass code, adult and youth counts, people checked in, total, payment status and method and
+  the reason: never names or contact details.
+- Export (owner): `text/csv; charset=utf-8`, `Content-Disposition: attachment` named
+  `sunset-circuit-<slug>-entrants-<New York date>.csv`, `Cache-Control: no-store`. UTF-8 with a byte-order mark,
+  CRLF lines, one row per person: event, pass code, name, adult or youth, contact email, phone, payment status,
+  method, sign-up total in dollars, checked-in time in New York, photo permission, news opt-in, signed-up time in New
+  York. A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe. The export is
+  written to `audit_log` first; if that fails, no file leaves.
+- A sign-up that is gone answers 404 `not_found`. Every change locks the sign-up's row, so of two phones at once the
+  second waits, sees the first's result, changes nothing more, and both end with the same state.
+- The screen never shows a change before the server confirms it. While one is on its way the sign-up is busy and no
+  reload runs. A failure says so in plain words, the row shows what was last saved, and pressing again is safe.
+  "Paid, check in" is two calls, payment first. The list reloads with Refresh, every 60 seconds and when the tab is
+  looked at again (not while saving, nor while typing in a box in the list), keeping the search, the open sign-up,
+  typed text, focus and the scroll position. Times show in America/New_York.
 
 ### Sessions
 
@@ -185,7 +237,7 @@ themself, at least one active owner always remains, and nobody is ever deleted.
 - Sign-in is rate limited with the existing limiter: 20 tries per connection in 10 minutes and 10 per address in 15
   minutes, counted right or wrong (`login` and `login_email` in `lib/ratelimit.js`). A password change counts too.
 - Every sign-in, sign-out, team change, password change, password reset and message status change is one row in
-  `audit_log`.
+  `audit_log`, and so is every payment change, check-in or undo, correction, removal and export, with who did it.
 
 ### Supabase Auth settings
 
@@ -265,6 +317,11 @@ node scripts/send-pending-passes.mjs
   The portal changes the team only through the `admin_*` functions, which hold the team rules under one lock and
   write the `audit_log` row in the same transaction. `audit_log` is append-only: `service_role` may only select and
   insert.
+- From step 5 `registrations` also holds `paid_at`, `payment_note` (at most 200 characters) and `paid_by`, and
+  `payment_method` is null or one of cash, card, paypal, venmo, zelle, bitcoin and other. `entrants` holds
+  `checked_in_by` and `seq`, an identity column that keeps people in the order they were signed up. The 0005
+  functions check the rules, make the change and write its `audit_log` row in one transaction, locking the
+  sign-up's row first.
 
 Migrations, in order:
 
@@ -274,3 +331,4 @@ Migrations, in order:
 | `0002_signup.sql` | `registrations.request_id`, `register_signup`, `list_public_events` and the event statuses |
 | `0003_email_forms.sql` | Additive: links email_log to registrations and messages, recipient error codes and idempotency keys, `messages.request_id`, the `rate_limit_hits` table and the functions `record_email`, `submit_message`, `message_for_notice`, `pass_email_details`, `registrations_without_pass_email`, `list_volunteer_counts` and `rate_limit_hit` |
 | `0004_team_portal.sql` | Additive, one transaction: the new `staff` columns (email backfilled from `auth.users`), an index for the messages list, the `audit_log` table and the functions `admin_overview`, `admin_list_messages`, `admin_set_message_status`, `admin_add_staff`, `admin_update_staff`, `admin_reset_staff_password`, `admin_password_changed`, `admin_seen`, `admin_audit`, `admin_lock_team` and `admin_staff_json` |
+| `0005_entrants_checkin.sql` | Additive, one transaction: `registrations.paid_at`, `payment_note`, `paid_by` and a check on `payment_method`; `entrants.checked_in_by` and `seq`; and the functions `admin_event`, `admin_checkin`, `admin_set_payment`, `admin_update_registration`, `admin_remove_registration`, `admin_actor`, `admin_registration_json` and `admin_event_totals` |

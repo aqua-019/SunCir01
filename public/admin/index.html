@@ -63,30 +63,7 @@
  <section class="screen narrow" data-screen="password" hidden aria-labelledby="pw-h">
   <h1 id="pw-h">Set a new password</h1>
   <p class="hint" data-bind="password-why">You signed in with a temporary password. Choose your own before you go on.</p>
-  <form class="card" data-form="password" novalidate>
-   <input class="sr" type="email" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" data-bind="password-user" readonly>
-   <p class="msg-err" role="alert" data-bind="password-error" hidden></p>
-   <div class="fld">
-    <label for="pw-current">Current password</label>
-    <div class="pw">
-     <input id="pw-current" name="current" type="password" autocomplete="current-password" required>
-     <button type="button" class="pw-show" data-show="pw-current" aria-pressed="false">Show</button>
-    </div>
-    <p class="hint" data-bind="current-hint">The temporary one, if that is what you signed in with.</p>
-   </div>
-   <div class="fld">
-    <label for="pw-new">New password</label>
-    <div class="pw">
-     <input id="pw-new" name="new" type="password" autocomplete="new-password" minlength="12" maxlength="72" required aria-describedby="pw-rule">
-     <button type="button" class="pw-show" data-show="pw-new" aria-pressed="false">Show</button>
-    </div>
-    <p class="hint" id="pw-rule">12 to 72 characters. Not your email address. A few words strung together works well.</p>
-   </div>
-   <div class="row">
-    <button type="button" class="btn alt" data-act="cancel-password" hidden>Cancel</button>
-    <button class="btn wide" type="submit">Save new password</button>
-   </div>
-  </form>
+  <div data-bind="password-slot"></div>
  </section>
 
  <!-- Overview -->
@@ -109,6 +86,38 @@
   <p class="notice" data-bind="email-off" hidden>Email is off. Messages from the site are saved here and are not emailed to anyone yet.</p>
   <ul class="msgs" data-bind="messages"></ul>
   <button type="button" class="btn alt wide" data-act="more-messages" hidden>Show older messages</button>
+ </section>
+
+ <!-- One event: entrants, payments and check-in. The address is #event/<slug>, so a reload stays here. -->
+ <section class="screen" data-screen="event" hidden aria-labelledby="ev-h">
+  <p class="ev-back"><a href="#overview">&larr; Overview</a></p>
+  <div class="screen-h">
+   <h1 id="ev-h" data-bind="ev-name">Event</h1>
+   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+  </div>
+  <p class="ev-sub"><span class="tag" data-bind="ev-status" hidden></span> <span data-bind="ev-when"></span></p>
+  <div class="tiles ev-tiles" data-bind="ev-totals"></div>
+  <form class="ev-tools" data-form="ev-tools" role="search" novalidate>
+   <label for="ev-q" class="sr">Find a sign-up</label>
+   <input id="ev-q" name="q" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Find: name, email, phone or pass code">
+  </form>
+  <form class="ev-filter" data-form="ev-filter" novalidate>
+   <fieldset>
+    <legend class="sr">Show</legend>
+    <div class="seg">
+     <label><input type="radio" name="show" value="all" checked>All</label>
+     <label><input type="radio" name="show" value="not_in">Not checked in</label>
+     <label><input type="radio" name="show" value="unpaid">Unpaid</label>
+     <label><input type="radio" name="show" value="no_photos">No photos</label>
+    </div>
+   </fieldset>
+  </form>
+  <div class="ev-meta">
+   <p class="hint" data-bind="ev-count" aria-live="polite"></p>
+   <p class="hint" data-bind="ev-updated"></p>
+   <button type="button" class="btn alt sm" data-act="export" data-owner hidden>Download CSV</button>
+  </div>
+  <div class="ev-list" data-bind="ev-list"></div>
  </section>
 
  <!-- Team (owners) -->
@@ -156,7 +165,36 @@
  </section>
 </main>
 
+<!-- The change-password form. It is put on the page only while that screen shows, so sign-in has one password box. -->
+<template id="password-form">
+ <form class="card" data-form="password" novalidate>
+  <input class="sr" type="email" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" data-bind="password-user" readonly>
+  <p class="msg-err" role="alert" data-bind="password-error" hidden></p>
+  <div class="fld">
+   <label for="pw-current">Current password</label>
+   <div class="pw">
+    <input id="pw-current" name="current" type="password" autocomplete="current-password" required>
+    <button type="button" class="pw-show" data-show="pw-current" aria-pressed="false">Show</button>
+   </div>
+   <p class="hint" data-bind="current-hint">The temporary one, if that is what you signed in with.</p>
+  </div>
+  <div class="fld">
+   <label for="pw-new">New password</label>
+   <div class="pw">
+    <input id="pw-new" name="new" type="password" autocomplete="new-password" minlength="12" maxlength="72" required aria-describedby="pw-rule">
+    <button type="button" class="pw-show" data-show="pw-new" aria-pressed="false">Show</button>
+   </div>
+   <p class="hint" id="pw-rule">12 to 72 characters. Not your email address. A few words strung together works well.</p>
+  </div>
+  <div class="row">
+   <button type="button" class="btn alt" data-act="cancel-password" hidden>Cancel</button>
+   <button class="btn wide" type="submit">Save new password</button>
+  </div>
+ </form>
+</template>
+
 <script src="/admin/api.js"></script>
+<script src="/admin/entrants.js"></script>
 <script src="/admin/admin.js"></script>
 </body>
 </html>
