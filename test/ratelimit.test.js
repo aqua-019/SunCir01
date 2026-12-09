@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   rateKey, clientIp, clientBucket, utcDate, secretFromEnv, checkRateLimit, rateLimitedResponse, RATE_LIMITS, RATE_LIMIT_MESSAGE,
+  subjectKey, emailSubject, checkRateLimitFor, RATE_LIMIT_EMAIL_MESSAGE,
 } from '../lib/ratelimit.js';
 
 const secret = secretFromEnv({ SUPABASE_SECRET_KEY: 'sb_secret_test_only' });
@@ -82,4 +83,33 @@ test('the 429 answer', async () => {
   assert.equal(r.headers.get('retry-after'), '413');
   assert.deepEqual(await r.json(), { error: { code: 'rate_limited', message: RATE_LIMIT_MESSAGE, field: null } });
   assert.equal(RATE_LIMIT_MESSAGE, 'Too many tries from this connection. Wait a few minutes and try again.');
+});
+
+test('the portal sign-in limits sit with the others', () => {
+  assert.deepEqual(RATE_LIMITS.login, { max: 20, windowSeconds: 600 });
+  assert.deepEqual(RATE_LIMITS.login_email, { max: 10, windowSeconds: 900 });
+});
+
+test('rateKey is subjectKey with the client bucket as the subject', () => {
+  assert.equal(key(), subjectKey({ route: 'message', subject: clientBucket('203.0.113.7'), date: '2026-12-09', secret }));
+});
+
+test('emailSubject: one key per address, whatever the case or spacing, and never the address itself', () => {
+  assert.equal(emailSubject(' Sasha@Example.COM '), emailSubject('sasha@example.com'));
+  assert.notEqual(emailSubject('sasha@example.com'), emailSubject('jo@example.com'));
+  const k = subjectKey({ route: 'login_email', subject: emailSubject('sasha@example.com'), date: '2026-12-09', secret });
+  assert.match(k, /^[0-9a-f]{64}$/);
+  assert.ok(!k.includes('sasha'));
+  assert.notEqual(k, subjectKey({ route: 'login', subject: emailSubject('sasha@example.com'), date: '2026-12-09', secret }));
+});
+
+test('checkRateLimitFor: counts against the subject, with the limit for the route', async () => {
+  const calls = [];
+  const rpc = async (name, args) => { calls.push(args); return { data: { allowed: calls.length < 2, retry_after: 300 }, error: null }; };
+  const subject = emailSubject('sasha@example.com');
+  const deps = { rpc, secret, now: () => new Date('2026-12-09T12:00:00Z') };
+  assert.deepEqual(await checkRateLimitFor('login_email', subject, deps), { ok: true });
+  assert.deepEqual(await checkRateLimitFor('login_email', subject, deps), { ok: false, retryAfter: 300 });
+  assert.deepEqual(calls[0], { p_key: subjectKey({ route: 'login_email', subject, date: '2026-12-09', secret }), p_limit: 10, p_window_seconds: 900 });
+  assert.equal(rateLimitedResponse(300, RATE_LIMIT_EMAIL_MESSAGE).status, 429);
 });

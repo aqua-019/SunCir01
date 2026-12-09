@@ -20,8 +20,9 @@ npx serve public
 
 Or run the site and the functions together with `vercel dev` (see `CLAUDE.md`).
 
-On Vercel, the project uses the "Other" preset and no build command. `vercel.json` only adds a no-index header
-so search engines leave the site alone until it launches.
+On Vercel, the project uses the "Other" preset and no build command. `vercel.json` adds a no-index header so
+search engines leave the site alone until it launches, sends every `/api/admin/...` call to the one portal function,
+and adds framing and referrer headers to the portal.
 
 ## What is in here
 
@@ -34,7 +35,50 @@ so search engines leave the site alone until it launches.
 | `public/data.js` | Results, FAQ, roles, offers and sample prices. The fallback events list. The prize and the Circuit length are set at the top |
 | `public/records.js` | The design-catalogue records applied on this page |
 | `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com |
-| `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: events, sign-up, messages, email, migrations and tests. See `CLAUDE.md` |
+| `public/admin/` | The team portal at `/admin`: sign in, overview, messages and team |
+| `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: events, sign-up, messages, email, the portal, migrations and tests. See `CLAUDE.md` |
+
+## The team portal
+
+`/admin` is for the Sunset Circuit team. Nobody can sign up for it: the first owner is made by hand, once, and
+everyone after that is added by an owner from the Team screen, with a temporary password that is shown once.
+
+### Make the first owner
+
+Do this once, after migration `0004_team_portal.sql` is applied.
+
+1. In the Supabase dashboard for "Sunset Circuit Supabase", open Authentication, then Users. Choose Add user, then
+   Create new user. Enter the owner's email address and a password of 12 characters or more, and tick
+   "Auto Confirm User" so the address counts as confirmed. No email is sent.
+2. In the SQL editor, run this with the same address and the owner's name:
+
+   ```sql
+   insert into public.staff (user_id, email, display_name, role)
+   select id, lower(btrim(email)), 'Sasha Hodder', 'owner'
+   from auth.users
+   where lower(email) = lower('owner@example.com');
+   ```
+
+   It should say one row was inserted. Zero rows means the address does not match the user made in step 1.
+   Check with `select display_name, email, role, active from public.staff;`.
+3. In Authentication, open the sign-in settings (Sign In / Providers) and turn off "Allow new users to sign up".
+
+Then sign in at `/admin` with that address and password. To add the rest of the team, open Team, fill in "Add a
+person", and pass the temporary password on in person or by message. They choose their own when they first sign in.
+
+### Supabase Auth settings the portal relies on
+
+- "Allow new users to sign up" off (step 3 above).
+- Password requirements at none, or a minimum length of 16 or less. Temporary passwords are 16 characters of
+  capital letters and digits, and Auth would refuse them under stricter rules. The portal says so if it happens.
+- Refresh token rotation on, with the reuse interval at its default of 10 seconds.
+
+### If someone forgets their password
+
+There is no "forgot password" email. An owner opens Team and presses Reset password for them. Their old password
+and every session they had stop working at once, and they get a temporary password to change on first sign-in. An
+owner who forgets theirs asks another owner. If the only owner is locked out, make a second owner with steps 1 and 2
+above (a new address), sign in as them, and reset the first owner from the Team screen.
 
 ## Decided on the December 8 call
 
@@ -55,12 +99,16 @@ so search engines leave the site alone until it launches.
   gets its pass by email, and each saved message, booking, volunteer offer or privacy note is emailed to the team
   inbox. With no settings everything still saves, and each email is recorded as skipped.
 - Both public POST routes are rate limited per connection.
-- Migrations `0001` to `0003` have to be applied, in order, before any of this works on a deployment.
+- The team portal at `/admin` (linked as "Team sign-in" in the footer): email and password sign-in, an overview of
+  every event with its numbers, the messages from the site with read and done, and for owners the team: add a
+  person, reset a password, change a role, deactivate and re-activate. See "The team portal" below.
+- Migrations `0001` to `0004` have to be applied, in order, before any of this works on a deployment.
 
 ## Not built yet
 
 - Nothing is charged. Paid events are paid at check-in.
-- There is no login. Team view is a section of the public page.
+- The portal has no entrants list, payments, check-in, emailing entrants or exports yet (step 5). The "Team view"
+  section and the check-in walkthrough on the public page are still the mockup's.
 - The pass on screen and in the email has a decorative code drawing, not a real QR code.
 - The waiver, the photography advisory, the message to parents and the privacy policy are bracketed
   placeholders. Sunset Circuit supplies the wording.

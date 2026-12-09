@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<meta name="theme-color" content="#0E121B">
+<title>Sunset Circuit Team</title>
+<link rel="icon" href="/media/logo.jpg">
+<link rel="apple-touch-icon" href="/media/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui.css">
+<link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+<header class="ad-bar">
+ <div class="wrap ad-bar-in">
+  <a class="logo" href="/"><img src="/media/logo.jpg" alt="" width="36" height="36"><span>Sunset Circuit <b>Team</b></span></a>
+  <div class="who" data-when="in" hidden>
+   <span class="who-name" data-bind="name"></span>
+   <button type="button" class="lnk" data-act="change-password">Change password</button>
+   <button type="button" class="lnk" data-act="sign-out">Sign out</button>
+  </div>
+ </div>
+ <nav class="ad-tabs" aria-label="Portal" data-when="tabs" hidden>
+  <div class="wrap ad-tabs-in">
+   <a href="#overview" data-tab="overview">Overview</a>
+   <a href="#messages" data-tab="messages">Messages <span class="count" data-bind="new-count" hidden></span></a>
+   <a href="#team" data-tab="team" data-owner hidden>Team</a>
+  </div>
+ </nav>
+</header>
+
+<main id="main" class="wrap">
+ <p class="status" role="status" aria-live="polite" data-bind="status"></p>
+
+ <!-- Sign in -->
+ <section class="screen narrow" data-screen="signin" hidden aria-labelledby="signin-h">
+  <h1 id="signin-h">Team sign-in</h1>
+  <p class="hint">For the Sunset Circuit team. Your owner gives you your first password.</p>
+  <form class="card" data-form="signin" novalidate>
+   <p class="msg-err" role="alert" data-bind="signin-error" hidden></p>
+   <div class="fld">
+    <label for="si-email">Email</label>
+    <input id="si-email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
+   </div>
+   <div class="fld">
+    <label for="si-password">Password</label>
+    <div class="pw">
+     <input id="si-password" name="password" type="password" autocomplete="current-password" required>
+     <button type="button" class="pw-show" data-show="si-password" aria-pressed="false">Show</button>
+    </div>
+   </div>
+   <button class="btn wide" type="submit">Sign in</button>
+   <p class="hint">Forgot your password? Ask an owner to reset it from the Team screen.</p>
+  </form>
+ </section>
+
+ <!-- Set a new password -->
+ <section class="screen narrow" data-screen="password" hidden aria-labelledby="pw-h">
+  <h1 id="pw-h">Set a new password</h1>
+  <p class="hint" data-bind="password-why">You signed in with a temporary password. Choose your own before you go on.</p>
+  <form class="card" data-form="password" novalidate>
+   <input class="sr" type="email" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" data-bind="password-user" readonly>
+   <p class="msg-err" role="alert" data-bind="password-error" hidden></p>
+   <div class="fld">
+    <label for="pw-current">Current password</label>
+    <div class="pw">
+     <input id="pw-current" name="current" type="password" autocomplete="current-password" required>
+     <button type="button" class="pw-show" data-show="pw-current" aria-pressed="false">Show</button>
+    </div>
+    <p class="hint" data-bind="current-hint">The temporary one, if that is what you signed in with.</p>
+   </div>
+   <div class="fld">
+    <label for="pw-new">New password</label>
+    <div class="pw">
+     <input id="pw-new" name="new" type="password" autocomplete="new-password" minlength="12" maxlength="72" required aria-describedby="pw-rule">
+     <button type="button" class="pw-show" data-show="pw-new" aria-pressed="false">Show</button>
+    </div>
+    <p class="hint" id="pw-rule">12 to 72 characters. Not your email address. A few words strung together works well.</p>
+   </div>
+   <div class="row">
+    <button type="button" class="btn alt" data-act="cancel-password" hidden>Cancel</button>
+    <button class="btn wide" type="submit">Save new password</button>
+   </div>
+  </form>
+ </section>
+
+ <!-- Overview -->
+ <section class="screen" data-screen="overview" hidden aria-labelledby="ov-h">
+  <div class="screen-h">
+   <h1 id="ov-h">Overview</h1>
+   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+  </div>
+  <p class="notice" data-bind="email-off" hidden>Email is off. Messages from the site are saved here and are not emailed to anyone yet.</p>
+  <div class="tiles" data-bind="totals"></div>
+  <div class="events" data-bind="events"></div>
+ </section>
+
+ <!-- Messages -->
+ <section class="screen" data-screen="messages" hidden aria-labelledby="ms-h">
+  <div class="screen-h">
+   <h1 id="ms-h">Messages</h1>
+   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+  </div>
+  <p class="notice" data-bind="email-off" hidden>Email is off. Messages from the site are saved here and are not emailed to anyone yet.</p>
+  <ul class="msgs" data-bind="messages"></ul>
+  <button type="button" class="btn alt wide" data-act="more-messages" hidden>Show older messages</button>
+ </section>
+
+ <!-- Team (owners) -->
+ <section class="screen" data-screen="team" hidden aria-labelledby="tm-h">
+  <div class="screen-h">
+   <h1 id="tm-h">Team</h1>
+   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+  </div>
+
+  <div class="temp card" data-bind="temp" hidden>
+   <h2 data-bind="temp-title">Temporary password</h2>
+   <p class="temp-pw"><code data-bind="temp-password"></code></p>
+   <div class="row">
+    <button type="button" class="btn" data-act="copy-temp">Copy</button>
+    <button type="button" class="btn alt" data-act="close-temp">Done</button>
+   </div>
+   <p class="hint" data-bind="temp-copied" role="status"></p>
+   <p class="temp-warn">This will not be shown again. Give it to them in person or by message. They choose their own password the first time they sign in.</p>
+  </div>
+
+  <ul class="people" data-bind="people"></ul>
+
+  <form class="card ad-add" data-form="add" novalidate>
+   <h2>Add a person</h2>
+   <p class="msg-err" role="alert" data-bind="add-error" hidden></p>
+   <div class="fld">
+    <label for="add-name">Name</label>
+    <input id="add-name" name="name" type="text" autocomplete="off" maxlength="80" required>
+   </div>
+   <div class="fld">
+    <label for="add-email">Email</label>
+    <input id="add-email" name="email" type="email" autocomplete="off" inputmode="email" autocapitalize="none" spellcheck="false" required>
+   </div>
+   <fieldset class="fld">
+    <legend class="lbl">Role</legend>
+    <div class="seg">
+     <label><input type="radio" name="role" value="staff" checked>Staff</label>
+     <label><input type="radio" name="role" value="owner">Owner</label>
+    </div>
+    <p class="hint">Staff see everything and do the day-of work. Owners also change the team.</p>
+   </fieldset>
+   <button class="btn wide" type="submit">Add to the team</button>
+   <p class="hint">They get a temporary password, shown once, and choose their own when they first sign in.</p>
+  </form>
+ </section>
+</main>
+
+<script src="/admin/api.js"></script>
+<script src="/admin/admin.js"></script>
+</body>
+</html>
