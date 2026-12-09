@@ -1,0 +1,11 @@
+{
+  "name": "suncir01",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed:events": "node scripts/seed-events.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  }
+}
