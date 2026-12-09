@@ -6,29 +6,34 @@ It starts from "Start Line", the direction Sasha Hodder chose on December 8, 202
 scoreboard type, results up front. The first commit is the pitched mockup exactly as shown
 (`aqua-019/sunset2` at `eb43a1c`).
 
-It is still a plain static site: no build step, no dependencies, no server code.
+The site is still plain static files with no build step. They live in `public/`, which Vercel serves as the
+site root. Beside it sits a back-end skeleton: server functions in `api/`, a Supabase client in `lib/`, and SQL
+migrations in `supabase/`. See `CLAUDE.md` for the architecture and the folder layout.
 
 ## Run it
 
-Open `index.html` in a browser, or serve the folder:
+Serve the site alone:
 
 ```
-npx serve .
+npx serve public
 ```
 
-On Vercel, import the repository with the "Other" preset and no build command. `vercel.json` only adds a
-no-index header so search engines leave the site alone until it launches.
+Or run the site and the functions together with `vercel dev` (see `CLAUDE.md`).
+
+On Vercel, the project uses the "Other" preset and no build command. `vercel.json` only adds a no-index header
+so search engines leave the site alone until it launches.
 
 ## What is in here
 
 | File | What it holds |
 |---|---|
-| `index.html` | The page and the Start Line styles |
-| `ui.css`, `ui.js` | Sign-up, check-in, results, booking, volunteers, team tools, FAQ, sound |
-| `shore.js` | The particle water (WebGL, one draw call) |
-| `data.js` | Events, results, FAQ and sample numbers. The prize and the Circuit length are set at the top |
-| `records.js` | The design-catalogue records applied on this page |
-| `media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com |
+| `public/index.html` | The page and the Start Line styles |
+| `public/ui.css`, `public/ui.js` | Sign-up, check-in, results, booking, volunteers, team tools, FAQ, sound |
+| `public/shore.js` | The particle water (WebGL, one draw call) |
+| `public/data.js` | Events, results, FAQ and sample numbers. The prize and the Circuit length are set at the top |
+| `public/records.js` | The design-catalogue records applied on this page |
+| `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com |
+| `api/`, `lib/`, `scripts/`, `supabase/` | The back-end skeleton. See `CLAUDE.md` |
 
 ## Decided on the December 8 call
 
@@ -40,8 +45,9 @@ no-index header so search engines leave the site alone until it launches.
 
 ## Not built yet
 
-- Nothing is sent, charged or saved. Sign-ups live in the page's memory and vanish on reload.
-- The privacy message is not emailed yet. `photoNoteSend()` in `ui.js` is where the email route connects.
+- Nothing is sent, charged or saved. Sign-ups live in the page's memory and vanish on reload. The first database
+  tables are written in `supabase/migrations/`, but the page does not use them yet.
+- The privacy message is not emailed yet. `photoNoteSend()` in `public/ui.js` is where the email route connects.
 - There is no login. Team view is a section of the public page.
 - The waiver, the photography advisory and the message to parents are bracketed placeholders. Sunset Circuit
   supplies the wording.
