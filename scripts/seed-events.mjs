@@ -1,87 +1,43 @@
-// Upsert the events in public/data.js into the events table, matched by slug.
+// Add the events in public/data.js that the events table does not have, matched by slug.
 //
-//   node scripts/seed-events.mjs            write to Supabase
-//   node scripts/seed-events.mjs --dry-run  print the rows and write nothing
+//   node scripts/seed-events.mjs              write to Supabase
+//   node scripts/seed-events.mjs --dry-run    say what it would change and write nothing
+//   node scripts/seed-events.mjs --sql        print the same change as one SQL transaction and write nothing
+//   node scripts/seed-events.mjs --overwrite  also write every data.js column of the events that exist (step 1 to 7)
 //
-// Reads .env.local when the Supabase variables are not already set (run `vercel env pull .env.local` first).
-// Re-running overwrites these events' columns with what public/data.js says, except status.
+// From step 8 the owners add and edit events in the portal, so by default this only adds the events that are
+// missing, and fills an existing event's empty running order from data.js (Dec 19's is SC.schedule). It changes
+// nothing else, and a second run changes nothing. A new event starts as draft, or past if its date has gone, and is
+// opened on purpose. An event's status and its running order are never overwritten, even with --overwrite.
 //
-// Status belongs to the database from step 2 on (migrations now, the team portal later): an event that already
-// exists keeps its status. A new event starts as draft, or past if its date has gone, and is opened on purpose.
+// Reads .env.local when the Supabase variables are not already set (run `vercel env pull .env.local` first). --sql
+// needs neither: paste its output into the Supabase SQL editor instead of running the script.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import vm from 'node:vm';
+import { loadSiteData, planEvents, eventsSql, todayInNewYork } from '../lib/seed.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const ZONE = 'America/New_York';
-const dryRun = process.argv.includes('--dry-run');
-
-// public/data.js is a browser script that sets window.SC. Run it in an empty context and take what it sets.
-function loadSiteData() {
-  const window = {};
-  vm.runInNewContext(readFileSync(ROOT + 'public/data.js', 'utf8'), { window }, { filename: 'public/data.js' });
-  if (!window.SC || !Array.isArray(window.SC.events)) throw new Error('public/data.js did not set window.SC.events');
-  return window.SC;
+const args = process.argv.slice(2);
+const KNOWN = ['--dry-run', '--sql', '--overwrite'];
+const bad = args.find((a) => !KNOWN.includes(a));
+if (bad) {
+  console.error(`Unknown argument: ${bad}`);
+  console.error('Usage: node scripts/seed-events.mjs [--dry-run | --sql] [--overwrite]');
+  process.exit(2);
+}
+const dryRun = args.includes('--dry-run');
+const sqlOnly = args.includes('--sql');
+const overwrite = args.includes('--overwrite');
+if (dryRun && sqlOnly) {
+  console.error('Pick one of --dry-run and --sql.');
+  process.exit(2);
 }
 
-// "4:00 pm" -> "16:00:00". Anything else is an error, not a guess.
-function toTime(text) {
-  if (text == null || text === '') return null;
-  const m = /^(\d{1,2}):(\d{2})\s*(am|pm)$/i.exec(String(text).trim());
-  if (!m) throw new Error(`Cannot read the time "${text}"`);
-  let h = Number(m[1]) % 12;
-  if (m[3].toLowerCase() === 'pm') h += 12;
-  return `${String(h).padStart(2, '0')}:${m[2]}:00`;
-}
+const SC = loadSiteData(ROOT + 'public/data.js');
 
-// Whole US dollars in data.js -> integer cents.
-function toCents(dollars) {
-  if (dollars == null) return null;
-  const n = Number(dollars);
-  if (!Number.isFinite(n) || n < 0) throw new Error(`Cannot read the price "${dollars}"`);
-  return Math.round(n * 100);
-}
-
-function todayInNewYork() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-}
-
-function toRow(e) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.iso || '')) throw new Error(`Event ${e.id} has no date`);
-  const hasFee = (e.fee?.Adult ?? 0) > 0 || (e.fee?.Youth ?? 0) > 0;
-  // Same rule as isPaid() in public/ui.js: hosted wins, then paid with a fee above zero, else free.
-  const kind = e.kind === 'hosted' ? 'hosted' : e.paid && hasFee ? 'paid' : 'free';
-  return {
-    slug: e.id,
-    name: e.name,
-    event_date: e.iso,
-    checkin_time: toTime(e.checkin),
-    start_time: toTime(e.start),
-    sunset_time: toTime(e.sunset),
-    venue: e.place || null,
-    address: e.addr || null,
-    city: e.city || null,
-    kind,
-    fee_adult_cents: toCents(e.fee?.Adult ?? 0),
-    fee_youth_cents: toCents(e.fee?.Youth ?? 0),
-    capacity: e.cap ?? null,
-    host_fee_cents: e.host ? toCents(e.host.fee) : null,
-    host_up_to: e.host ? e.host.upTo ?? null : null,
-  };
-}
-
-// Only for events the table does not have yet.
-const newStatus = (row, today) => (row.event_date < today ? 'past' : 'draft');
-
-const today = todayInNewYork();
-const rows = loadSiteData().events.map(toRow);
-
-if (dryRun) {
-  console.log(JSON.stringify(rows, null, 2));
-  console.log(`Dry run: ${rows.length} events read from public/data.js. Nothing was written.`);
-  console.log('Events that already exist keep their status. New ones would start as: ' +
-    rows.map((r) => `${r.slug} ${newStatus(r, today)}`).join(', ') + '.');
+if (sqlOnly) {
+  process.stdout.write(eventsSql(SC, { overwrite }));
   process.exit(0);
 }
 
@@ -94,24 +50,35 @@ const fail = (error) => {
   process.exit(1);
 };
 
-const found = await db().from('events').select('slug').in('slug', rows.map((r) => r.slug));
+const slugs = SC.events.map((e) => e.id);
+const found = await db().from('events').select('slug, schedule').in('slug', slugs);
 if (found.error) fail(found.error);
-const have = new Set(found.data.map((r) => r.slug));
-const existing = rows.filter((r) => have.has(r.slug));
-const added = rows.filter((r) => !have.has(r.slug)).map((r) => ({ ...r, status: newStatus(r, today) }));
+const plan = planEvents(SC, new Map(found.data.map((r) => [r.slug, r])), { overwrite, today: todayInNewYork() });
 
-const out = [];
-if (existing.length) {
-  // status is not in these rows, so the upsert leaves it as it is
-  const { data, error } = await db().from('events').upsert(existing, { onConflict: 'slug' }).select('slug, event_date, kind, status');
-  if (error) fail(error);
-  out.push(...data.map((r) => ({ ...r, note: 'updated, status kept' })));
+const line = (slug, text) => console.log(`${slug.padEnd(8)} ${text}`);
+if (dryRun) {
+  for (const r of plan.add) line(r.slug, `would be added as ${r.status}${r.schedule.length ? `, with ${r.schedule.length} schedule lines` : ''}`);
+  for (const r of plan.update) line(r.slug, 'would get its data.js columns again (status and running order kept)');
+  for (const f of plan.fill) line(f.slug, `would get the ${f.schedule.length}-line running order from data.js`);
+  console.log(`Dry run: ${plan.add.length} to add, ${plan.update.length} to overwrite, ${plan.fill.length} running orders to fill. Nothing was written.`);
+  process.exit(0);
 }
-if (added.length) {
-  const { data, error } = await db().from('events').insert(added).select('slug, event_date, kind, status');
-  if (error) fail(error);
-  out.push(...data.map((r) => ({ ...r, note: 'added' })));
-}
-for (const r of out) console.log(`${r.slug.padEnd(8)} ${r.event_date}  ${r.kind.padEnd(6)} ${r.status.padEnd(6)}  ${r.note}`);
-console.log(`Updated ${existing.length} and added ${added.length} events.`);
 
+if (plan.add.length) {
+  // ignoreDuplicates: an event added meanwhile is left as it is
+  const { data, error } = await db().from('events').upsert(plan.add, { onConflict: 'slug', ignoreDuplicates: true }).select('slug, status');
+  if (error) fail(error);
+  for (const r of data) line(r.slug, `added as ${r.status}`);
+}
+if (plan.update.length) {
+  // status and schedule are not in these rows, so the upsert leaves them as they are
+  const { data, error } = await db().from('events').upsert(plan.update, { onConflict: 'slug' }).select('slug, status');
+  if (error) fail(error);
+  for (const r of data) line(r.slug, `data.js columns written again, status ${r.status} kept`);
+}
+for (const f of plan.fill) {
+  const { data, error } = await db().from('events').update({ schedule: f.schedule }).eq('slug', f.slug).select('slug');
+  if (error) fail(error);
+  if (data.length) line(f.slug, `running order filled, ${f.schedule.length} lines`);
+}
+console.log(`Added ${plan.add.length}, overwrote ${plan.update.length} and filled ${plan.fill.length} running orders.`);

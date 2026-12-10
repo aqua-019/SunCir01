@@ -3,13 +3,21 @@
    unclaimed-result fix, quote request with a live estimate, volunteer roles per event, FAQ,
    real photos and reel, generated event art, an opt-in generated sound set, design notes.
    Events, headcounts, volunteer counts and sign-up are live: the list comes from GET /api/events and the last sign-up
-   step posts to POST /api/register. The booking request, the volunteer board and the contact dialog post to
-   POST /api/message. Every call goes through window.SCAPI (api.js). Until /api/events answers, the list shows grey
-   placeholders and no numbers. If it cannot be reached the page lists the events in data.js, with no headcounts, and
-   sign-up is unavailable. Everything else still lives in memory only. */
+   step posts to POST /api/register. The booking request, the volunteer board, the contact dialog and a claim on an
+   unclaimed result post to POST /api/message. Every call goes through window.SCAPI (api.js). Until /api/events
+   answers, the list shows grey placeholders and no numbers. If it cannot be reached the page lists the events in
+   data.js, with no headcounts, and sign-up is unavailable.
+   The page follows the calendar (window.SCRULES, rules.js): only events dated today or later in New York are listed,
+   and the page leads with the featured event, the earliest open one, else the earliest closed one. The hero, the
+   countdown, the price, the Register buttons, the dock, the spots, the volunteer board's default and the schedule
+   follow it. With no event ahead, the hero says the next date is coming soon and the Register buttons go.
+   The board, the podium and "Records to beat" come from GET /api/results: grey placeholders until it answers, and
+   the results in data.js if it cannot be reached. */
 (function () {
   'use strict';
-  var SC = window.SC, PAGE = window.SC_PAGE || {}, FEAT = 'dec19', API = window.SCAPI, newId = API.newId;
+  var SC = window.SC, PAGE = window.SC_PAGE || {}, API = window.SCAPI, newId = API.newId, RULES = window.SCRULES;
+  /* The featured event's id, or null when no event is ahead. Worked out again whenever the events list changes. */
+  var FEAT = null;
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function el(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
@@ -24,7 +32,9 @@
     prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>')
   };
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var S = { reg: null, events: clone(SC.events), volEv: FEAT, past: clone(SC.past), evKey: 'oct14', tab: null, video: 'reel' };
+  var S = { reg: null, events: RULES.listed(clone(SC.events), RULES.venueToday()), volEv: null, volPicked: false, past: clone(SC.past), evKey: 'oct14', tab: null, video: 'reel',
+    records: SC.records, claimed: {} };
+  pickFeatured();
 
   /* ---------- live data: /api/events for the list and counts, /api/register for sign-up, /api/message for the forms ---------- */
   var LIVE = { state: 'pending', last: 0 }; /* pending until /api/events answers, then live, or down if it cannot */
@@ -44,9 +54,13 @@
   var MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), DOW = 'Sun Mon Tue Wed Thu Fri Sat'.split(' '),
     MONTH = 'January February March April May June July August September October November December'.split(' ');
   function clock(t) { if (!t) return ''; var p = t.split(':'), h = +p[0]; return (h % 12 || 12) + ':' + p[1] + ' ' + (h < 12 ? 'am' : 'pm'); }
-  function venueToday() {
-    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
-    catch (x) { var t = new Date(); return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); }
+  function venueToday() { return RULES.venueToday(); }
+  /* The featured event: the earliest open event dated today or later, else the earliest closed one. The events in
+     data.js carry no status and count as open. The volunteer board starts on it until someone picks another. */
+  function pickFeatured() {
+    var f = RULES.featured(S.events.map(function (e) { return { id: e.id, iso: e.iso, status: e.status || 'open' }; }), venueToday());
+    FEAT = f ? f.id : null;
+    if (!S.volPicked) S.volEv = FEAT || (S.events[0] ? S.events[0].id : null);
   }
   /* An event from /api/events, in the shape the rest of this file already uses. Fees arrive in cents. */
   function fromApi(a) {
@@ -57,16 +71,17 @@
       place: a.venue || 'Venue to confirm', addr: a.address || '', city: a.city || '', sunset: clock(a.sunset_time),
       kind: a.kind === 'hosted' ? 'hosted' : 'public', paid: a.kind === 'paid', fee: { Adult: a.fee_adult_cents / 100, Youth: a.fee_youth_cents / 100 },
       checkin: clock(a.checkin_time), start: clock(a.start_time), cap: a.capacity, going: a.going, status: a.status, booked: { Adult: 0, Youth: 0 },
-      volunteers: a.volunteers || null };
+      volunteers: a.volunteers || null, schedule: Array.isArray(a.schedule) ? a.schedule : [] };
   }
   function loadEvents() {
     LIVE.last = Date.now();
     return API.getEvents().then(function (r) {
       if (r.ok && r.data && Array.isArray(r.data.events)) {
-        LIVE.state = 'live'; S.events = r.data.events.map(fromApi);
+        LIVE.state = 'live'; S.events = RULES.listed(r.data.events.map(fromApi), venueToday());
         if (R && R.ev) { var now = S.events.filter(function (e) { return e.id === R.ev.id; })[0]; if (now) R.ev = now; }
-      } else if (LIVE.state !== 'live') LIVE.state = 'down';
-      renderEvents(); renderVol(); refresh();
+      } else if (LIVE.state !== 'live') { LIVE.state = 'down'; S.events = RULES.listed(clone(SC.events), venueToday()); }
+      pickFeatured();
+      renderEvents(); renderSchedule(); renderVol(); refresh();
     });
   }
 
@@ -98,7 +113,7 @@
   function showSpots(ev) { return LIVE.state === 'live' && !!ev.cap && ev.kind !== 'hosted'; }
   function daysText(ev) {
     if (!ev.iso) return 'Date to be announced';
-    var p = ev.iso.split('-'), t = new Date(), n = Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
+    var p = ev.iso.split('-'), t = venueToday().split('-'), n = Math.round((Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(+t[0], +t[1] - 1, +t[2])) / 864e5);
     return n > 1 ? n + ' days to go' : n === 1 ? 'Tomorrow' : n === 0 ? 'Today' : 'Results are in';
   }
   /* Volunteers per role for an event, from /api/events: { <role id>: <count> }. null until it has answered, or when the
@@ -106,11 +121,24 @@
   function volunteersOf(ev) { return LIVE.state === 'live' && ev.volunteers ? ev.volunteers : null; }
   function volCount(ev) { var v = volunteersOf(ev), have = 0, need = 0;
     SC.roles.forEach(function (r) { have += Math.min(v ? v[r.id] || 0 : 0, r.need); need += r.need; }); return [v ? have : null, need]; }
+  /* Where the featured event is, as the hero says it: "Oceanfront Park, Jax Beach". */
+  function whereText(ev) {
+    var place = ev.place && ev.place !== 'Venue to confirm' ? ev.place : '', city = ev.city === 'Jacksonville Beach, FL' ? 'Jax Beach' : ev.city;
+    return [place, city].filter(Boolean).join(', ') || 'Venue to confirm';
+  }
   function refresh() {
-    var ev = evById(FEAT), vc = volCount(ev), pd = S.past[S.evKey];
+    var feat = FEAT ? evById(FEAT) : null, ev = feat || evById(null), vc = volCount(ev), pd = S.past[S.evKey], wait = RES.state === 'pending';
+    /* With no event ahead: no Register buttons, no countdown, no spots, no dock. */
+    $$('[data-sc-feat]').forEach(function (n) { n.hidden = !feat; if (feat) [n].concat($$('[data-ev]', n)).forEach(function (b) { if (b.hasAttribute('data-ev')) b.setAttribute('data-ev', feat.id); }); });
+    $$('[data-sc-label="featmd"]').forEach(function (n) { n.setAttribute('aria-label', feat ? feat.md + ' so far' : 'The prize'); });
     $$('[data-sc-bind]').forEach(function (n) {
       var k = n.getAttribute('data-sc-bind'), v = null;
-      if (k === 'price') v = priceText(ev);
+      if (!feat && (k === 'price' || k === 'start')) v = '–';
+      else if (k === 'featdate') v = feat ? dateText(feat) : 'Coming soon';
+      else if (k === 'featspots') v = feat ? feat.md + ' spots' : '';
+      else if (k === 'featsched') v = feat ? dateText(feat) + ', minute by minute' : '';
+      else if (k === 'where') v = feat ? whereText(feat) : whereText(clone(SC.events[0]));
+      else if (k === 'price') v = priceText(ev);
       else if (k === 'pricetag') v = isPaid(ev) ? '$' + ev.fee.Adult : 'Free';
       else if (k === 'days') v = daysText(ev);
       else if (k === 'daysnum') { var m = /^(\d+)/.exec(daysText(ev)); v = m ? m[1] : '0'; }
@@ -122,8 +150,8 @@
       else if (k === 'start') v = ev.start;
       else if (k === 'checkin') v = ev.checkin;
       else if (k === 'volfilled') v = vc[0] == null ? null : vc[0] + ' of ' + vc[1];
-      else if (k === 'resevent') v = pd.label;
-      else if (k === 'restitle') v = pd.title;
+      else if (k === 'resevent') { if (wait) n.innerHTML = ld('Oct 14, 2026'); else v = pd.label; }
+      else if (k === 'restitle') { if (wait) n.innerHTML = ld('October Circuit'); else v = pd.title; }
       if (v != null) n.textContent = v;
     });
     $$('[data-sc-show="registered"]').forEach(function (n) { n.hidden = !S.reg; });
@@ -151,11 +179,24 @@
     });
     art();
   }
+  /* "15:30" -> "3:30": the running order shows 12-hour times without am or pm. */
+  function hm12(t) { var p = String(t || '').split(':'); return p.length < 2 ? '' : (+p[0] % 12 || 12) + ':' + p[1]; }
+  /* The featured event's running order as [time, title, note] rows: from /api/events, or the sample in data.js for
+     the event it belongs to while the live list cannot be read. */
+  function scheduleRows(ev) {
+    if (!ev) return [];
+    if (Array.isArray(ev.schedule)) return ev.schedule.map(function (l) { return [hm12(l.time), l.title, l.note || '']; });
+    return ev.id === SC.scheduleEvent ? SC.schedule : [];
+  }
+  function isSampleSchedule(rows) { return JSON.stringify(rows) === JSON.stringify(SC.schedule); }
   function renderSchedule() {
+    var ev = FEAT ? evById(FEAT) : null, rows = scheduleRows(ev);
+    $$('[data-sc-sched-h]').forEach(function (n) { n.hidden = !rows.length; });
     $$('[data-sc="schedule"]').forEach(function (host) {
-      host.innerHTML = '<ol class="sched">' + SC.schedule.map(function (r) {
-        return '<li' + (r[1] === 'Sunset' ? ' class="at-sun"' : '') + '><time class="num">' + r[0] + '</time><b>' + esc(r[1]) + '</b><span>' + esc(r[2]) + '</span></li>'; }).join('') +
-        '</ol><p class="hint smp">Sample running order for Sat, Dec 19, built from the order on the team\'s own schedule flyer.</p>';
+      host.hidden = !rows.length;
+      host.innerHTML = rows.length ? '<ol class="sched">' + rows.map(function (r) {
+        return '<li' + (r[1] === 'Sunset' ? ' class="at-sun"' : '') + '><time class="num">' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b><span>' + esc(r[2]) + '</span></li>'; }).join('') +
+        '</ol>' + (isSampleSchedule(rows) ? '<p class="hint smp">Sample running order for ' + esc(dateText(ev)) + ', built from the order on the team\'s own schedule flyer.</p>' : '') : '';
     });
   }
 
@@ -163,7 +204,9 @@
   var R = null, STEPS = ['Who is coming?', 'Where do we send your pass?', 'Sign the waiver', 'Check and finish'];
   function regOpen(id) {
     if (LIVE.state === 'down') { toast(UNAVAILABLE); if (Date.now() - LIVE.last > 10000) loadEvents(); return; }
+    if (!id && !FEAT) { toast('The next date is coming soon.'); return; }
     var ev = evById(id || FEAT);
+    if (ev.iso && ev.iso < venueToday()) { toast('This event has already taken place.'); return; }
     if (ev.status === 'closed') { toast('Sign-up opens soon.'); return; }
     R = { ev: ev, step: 0, people: [{ name: '', div: 'Adult' }], email: '', phone: '', news: false, photo: false, photoAsked: false, photoNote: '', agree: false, guardian: false, sig: '',
       rid: newId(), trapOff: false, busy: false, done: null };
@@ -362,26 +405,98 @@
   });
 
   /* ---------- one page per event: results by challenge, points, overall (D0838, D0142, LAW-23) ---------- */
+  /* Published results come from GET /api/results: { events, records }, newest event first. Until it answers the board,
+     the podium and the records strip are grey blocks; if it cannot be reached (or has nothing published) the results
+     in data.js show instead, with nothing said. A row is [name, shown value, flag, result id]: flag 'unknown' for an
+     unclaimed result, 'claimed' once this visitor's claim on it was saved (on this page only). */
+  var RES = { state: 'pending' };
+  var UNCLAIMED = 'Unknown Athlete';
+  function dayLabel(iso) { var p = String(iso || '').split('-'); return p.length < 3 ? '' : MON[+p[1] - 1] + ' ' + (+p[2]) + ', ' + p[0]; }
+  function pastFromApi(list) {
+    var out = {};
+    list.forEach(function (e) {
+      var p = e.date.split('-'), known = SC.past[e.slug] || {}, r = {}, order = [];
+      e.challenges.forEach(function (c) {
+        if (!SC.challenges[c.challenge] || !c.results.length) return;
+        order.push(c.challenge);
+        r[c.challenge] = c.results.map(function (x) {
+          var mine = x.name == null && S.claimed[x.id];
+          return mine ? [mine, x.shown, 'claimed', x.id] : [x.name == null ? UNCLAIMED : x.name, x.shown, x.name == null ? 'unknown' : null, x.id];
+        });
+      });
+      if (!order.length) return;
+      /* photos and the recap video still come from data.js, by the event's slug */
+      out[e.slug] = { tab: MON[+p[1] - 1] + ' ' + (+p[2]), label: dayLabel(e.date), title: e.name, order: order, photos: known.photos || [], video: known.video, r: r };
+    });
+    return out;
+  }
+  function loadResults() {
+    var get = API.getResults ? API.getResults() : Promise.resolve({ ok: false, status: 0, data: null });
+    return get.then(function (res) {
+      var d = res.ok && res.data, past = d && Array.isArray(d.events) ? pastFromApi(d.events) : {}, keys = Object.keys(past);
+      if (keys.length) { RES.state = 'live'; S.past = past; S.evKey = d.events.filter(function (e) { return past[e.slug]; })[0].slug; S.tab = null; S.order = d.events.map(function (e) { return e.slug; }).filter(function (k) { return past[k]; }); }
+      else { RES.state = 'down'; S.past = clone(SC.past); S.evKey = 'oct14'; S.order = null; }
+      var recs = d && Array.isArray(d.records) ? d.records.filter(function (x) { return SC.challenges[x.challenge]; }) : [];
+      S.records = recs.length ? recs.map(function (x) { return { c: x.challenge, who: x.name, v: x.shown, when: dayLabel(x.date) }; }) : SC.records;
+      claimOpen = null;
+      renderResults(); renderMarks();
+    });
+  }
+  /* "Records to beat": one per challenge, with the number rolling up as it comes into view. */
+  function renderMarks() {
+    var host = document.getElementById('marks'); if (!host) return;
+    var C = SC.challenges;
+    if (RES.state === 'pending') {
+      host.innerHTML = SC.records.map(function (r) { return '<div class="rec" aria-hidden="true"><span>' + C[r.c].name + '</span><b class="num">' + ld(r.v) + '</b><small>' + ld(r.who + ' · ' + r.when) + '</small></div>'; }).join('');
+      return;
+    }
+    host.innerHTML = S.records.map(function (r) { var num = /^\d+$/.test(r.v);
+      return '<div class="rec"><span>' + C[r.c].name + '</span><b class="num"' + (num ? ' data-roll="' + r.v + '"' : '') + '>' + esc(r.v) + '</b><small><b>' + esc(r.who) + '</b> · ' + esc(r.when) + '</small></div>'; }).join('');
+  }
+  /* "Mark" -> "Mark.", but "Zed Q." stays "Zed Q.": a sentence that ends on a name gets one full stop. */
+  function stop(s) { return /[.!?]$/.test(s) ? s : s + '.'; }
   function secs(v) { if (typeof v === 'number') return v; var p = String(v).split(':'); return p.length > 1 ? (+p[0]) * 60 + (+p[1]) : +v; }
+  /* Places in a challenge, best first: equal values share a place and the next place skips (1, 1, 3). */
+  function places(rows) { var out = [], at = 0; rows.forEach(function (r, i) { if (i === 0 || secs(r[1]) !== secs(rows[i - 1][1])) at = i + 1; out.push(at); }); return out; }
   function compute(ev) {
     var tot = {}, out = [];
-    ev.order.forEach(function (c) { ev.r[c].forEach(function (row, i) { var pts = Math.max(1, 10 - i), k = row[0];
-      if (!tot[k]) { tot[k] = { name: k, pts: 0, by: {}, flag: null }; out.push(tot[k]); } tot[k].pts += pts; tot[k].by[c] = pts; if (row[2] === 'unknown') tot[k].flag = 'unknown'; }); });
+    ev.order.forEach(function (c) { var pl = places(ev.r[c]); ev.r[c].forEach(function (row, i) { var pts = RULES.points(pl[i]),
+      /* an athlete is one name, whatever its case; each unclaimed result is its own row */
+      k = row[2] === 'unknown' ? 'unknown:' + c + ':' + i : 'n:' + row[0].toLowerCase();
+      if (!tot[k]) { tot[k] = { name: row[0], pts: 0, by: {}, flag: null }; out.push(tot[k]); } tot[k].pts += pts; tot[k].by[c] = pts; if (row[2] === 'unknown') tot[k].flag = 'unknown'; }); });
     return out.sort(function (a, b) { return b.pts - a.pts; });
   }
   /* Who could an unnamed result belong to? Anyone with a score that night in another challenge and none in this one. */
   function suggest(ev, c) {
-    var have = {}, cand = []; ev.r[c].forEach(function (r) { have[r[0]] = 1; });
-    ev.order.forEach(function (k) { if (k !== c) ev.r[k].forEach(function (r) { if (!have[r[0]] && cand.indexOf(r[0]) < 0) cand.push(r[0]); }); });
+    var have = {}, cand = []; ev.r[c].forEach(function (r) { if (r[2] !== 'unknown') have[r[0].toLowerCase()] = 1; });
+    ev.order.forEach(function (k) { if (k !== c) ev.r[k].forEach(function (r) { var n = r[0].toLowerCase();
+      if (r[2] !== 'unknown' && !have[n]) { have[n] = 1; cand.push(r[0]); } }); });
     return cand;
   }
-  function unknowns() { var out = []; Object.keys(S.past).forEach(function (k) { var ev = S.past[k]; ev.order.forEach(function (c) { ev.r[c].forEach(function (r) { if (r[2] === 'unknown') out.push([k, c]); }); }); }); return out; }
-  var claimOpen = false;
+  function pastKeys() { return S.order || Object.keys(S.past); }
+  function unknowns() { var out = []; pastKeys().forEach(function (k) { var ev = S.past[k]; ev.order.forEach(function (c) { ev.r[c].forEach(function (r) { if (r[2] === 'unknown') out.push([k, c]); }); }); }); return out; }
+  var claimOpen = null; /* the index, in the challenge on screen, of the unclaimed result whose name box is open */
+  var CLAIM = {};       /* the attempt behind each claim, by result id: { rid, trapOff, busy } */
+  /* While /api/results has not answered: the board, the podium and the event line as grey blocks of their size. */
+  function renderResultsWaiting() {
+    var row = function (n) { var t = ''; for (var i = 0; i < n; i++) t += '<tr><td class="num rk">' + ld('0') + '</td><th scope="row">' + ld('Athlete name') + '</th><td class="num r">' + ld('00') + '</td><td class="num r">' + ld('00') + '</td></tr>'; return t; };
+    var html = '<p class="sr" role="status">Loading the results</p><div aria-hidden="true"><div class="res-h"><div class="seg sm">' + ['Oct 14', 'Sep 12', 'Apr 5', 'Feb 22'].map(function (t) { return '<label>' + ld(t) + '</label>'; }).join('') + '</div>' +
+      '<p class="hint">Results as published on the current leaderboard</p></div><div class="res-grid">' +
+      '<section class="res-card"><h3>Overall standings</h3><div class="res-x"><table class="res"><tbody>' + row(8) + '</tbody></table></div></section>' +
+      '<section class="res-card"><div class="tabs">' + ld('Squat Jumps') + '</div><div class="res-x"><table class="res"><tbody>' + row(8) + '</tbody></table></div></section></div></div>';
+    $$('[data-sc="results"]').forEach(function (h) { h.innerHTML = html; });
+    $$('[data-sc="podium"]').forEach(function (h) {
+      h.innerHTML = [1, 2, 3].map(function (i) { return '<li class="pd p' + i + '" aria-hidden="true"><span class="pd-r num">' + i + '</span><b>' + ld('Athlete') + '</b><span class="num">' + ld('00 pts') + '</span></li>'; }).join('');
+    });
+    $$('[data-sc="evmedia"]').forEach(function (h) { h.innerHTML = '<div class="ph ld" aria-hidden="true"></div><div class="ph ld" aria-hidden="true"></div><div class="ph ld" aria-hidden="true"></div>'; });
+    refresh();
+  }
   function renderResults() {
+    if (RES.state === 'pending') return renderResultsWaiting();
     var ev = S.past[S.evKey]; if (!S.tab || ev.order.indexOf(S.tab) < 0) S.tab = ev.order[0];
     var all = compute(ev), top = all.length ? all[0].pts : 1, C = SC.challenges, c = C[S.tab], rows = ev.r[S.tab];
     var vals = rows.map(function (r) { return secs(r[1]); }), mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
-    var keys = Object.keys(S.past), un = unknowns(), cand = suggest(ev, S.tab);
+    var keys = pastKeys(), un = unknowns(), cand = suggest(ev, S.tab), pl = places(rows);
     var flag = un.length ? '<p class="res-flag" role="status"><span class="sq" aria-hidden="true"></span><b class="num">' + un.length + '</b> unclaimed result' + (un.length > 1 ? 's' : '') + ' · ' + esc(S.past[un[0][0]].label) + ', ' + esc(C[un[0][1]].name) +
       (S.evKey === un[0][0] && S.tab === un[0][1] ? '' : ' <button type="button" class="lnk in" data-sc-goto="unknown">Show it</button>') + '</p>' : '';
     var html = '<div class="res-h"><div class="seg sm" role="radiogroup" aria-label="Event">' + keys.map(function (k) {
@@ -397,15 +512,16 @@
         return '<button type="button" role="tab" aria-selected="' + (k === S.tab) + '" tabindex="' + (k === S.tab ? 0 : -1) + '" data-tab="' + k + '">' + C[k].name + '</button>'; }).join('') + '</div>' +
       '<div class="res-x"><table class="res"><thead><tr><th scope="col">#</th><th scope="col">Athlete</th><th scope="col" class="r">' + (c.unit === 'time' ? 'Time' : 'Reps') + '</th><th scope="col" class="r">Points</th></tr></thead><tbody>' +
       rows.map(function (r, i) { var v = secs(r[1]), w = c.best === 'low' ? mn / v : v / mx, f = r[2];
-        var tr = '<tr class="' + (i < 3 ? 'pod' : '') + (f ? ' unk' + (f === 'claimed' ? ' ok' : '') : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(r[0]) +
+        var tr = '<tr class="' + (pl[i] <= 3 ? 'pod' : '') + (f ? ' unk' + (f === 'claimed' ? ' ok' : '') : '') + '"><td class="num rk">' + pl[i] + '</td><th scope="row">' + esc(r[0]) +
           (f === 'unknown' ? ' <span class="tag warn">Unclaimed</span>' : f === 'claimed' ? ' <span class="tag ok">Claimed · staff to confirm</span>' : '') +
-          '</th><td class="barc"><span class="bar" style="--w:' + Math.round(w * 100) + '%"></span><b class="num">' + esc(r[1]) + '</b></td><td class="num r">' + Math.max(1, 10 - i) + '</td></tr>';
+          '</th><td class="barc"><span class="bar" style="--w:' + Math.round(w * 100) + '%"></span><b class="num">' + esc(r[1]) + '</b></td><td class="num r">' + RULES.points(pl[i]) + '</td></tr>';
+        /* A claim goes to the team, who assign it or not. Nothing changes for anyone else, and there is no undo. */
         if (f === 'unknown') tr += '<tr class="unk-x"><td colspan="4"><div class="claim" data-per="D0867 D2132"><p><b>This result has no name on the live site.</b> ' +
           (cand.length === 1 ? 'Likely match: ' + esc(cand[0]) + ', the only athlete with a score that night and none in ' + esc(c.name) + '.' : 'Claim it if it is yours, or staff can assign it.') + '</p>' +
-          (claimOpen ? '<form class="volf" data-claim-form>' + field('claim-n', 'Name to show', 'type="text" autocomplete="name"', '', '') + '<button class="btn sm">Claim</button></form>'
-            : '<div class="claim-a">' + (cand.length === 1 ? '<button type="button" class="btn sm" data-claim="' + esc(cand[0]) + '">Assign to ' + esc(cand[0]) + '</button>' : '') +
-              '<button type="button" class="btn sm alt" data-claim-other>' + (cand.length === 1 ? 'Someone else' : 'Claim this result') + '</button></div>') + '</div></td></tr>';
-        if (f === 'claimed') tr += '<tr class="unk-x ok"><td colspan="4"><div class="claim"><p>Assigned to ' + esc(r[0]) + '. Standings recounted. It shows as confirmed once staff approve.</p><div class="claim-a"><button type="button" class="btn sm alt" data-claim-undo>Undo</button></div></div></td></tr>';
+          (claimOpen === i ? '<form class="volf" data-claim-form="' + i + '">' + field('claim-n', 'Name to show', 'type="text" maxlength="40" autocomplete="name"', '', '') + trap('claim-hp') + '<button class="btn sm">Claim</button></form>'
+            : '<div class="claim-a">' + (cand.length === 1 ? '<button type="button" class="btn sm" data-claim="' + esc(cand[0]) + '" data-claim-i="' + i + '">Assign to ' + esc(cand[0]) + '</button>' : '') +
+              '<button type="button" class="btn sm alt" data-claim-other="' + i + '">' + (cand.length === 1 ? 'Someone else' : 'Claim this result') + '</button></div>') + '</div></td></tr>';
+        if (f === 'claimed') tr += '<tr class="unk-x ok"><td colspan="4"><div class="claim"><p>Sent to the team as ' + esc(stop(r[0])) + ' It shows as confirmed for everyone once staff approve.</p></div></td></tr>';
         return tr; }).join('') +
       '</tbody></table></div></section></div>';
     $$('[data-sc="results"]').forEach(function (h) { h.innerHTML = html; });
@@ -414,21 +530,44 @@
     });
     renderEvMedia(); refresh();
   }
-  function claimRow() { var ev = S.past[S.evKey], rows = ev.r[S.tab]; for (var i = 0; i < rows.length; i++) if (rows[i][2]) return rows[i]; return null; }
-  function claimSet(name) { var r = claimRow(); if (!r) return; if (S.past[S.evKey].r[S.tab].some(function (x) { return x !== r && x[0].toLowerCase() === name.toLowerCase(); })) { toast(name + ' already has a result in this challenge.'); return; } r[0] = name; r[2] = 'claimed'; claimOpen = false; renderResults(); toast('Assigned to ' + name + '. Standings recounted. Staff confirm before it shows as final.'); }
-  document.addEventListener('change', function (e) { if (e.target.name === 'res-ev') { S.evKey = e.target.value; S.tab = null; claimOpen = false; renderResults();
+  /* Sends a claim on the unclaimed result at index i of the challenge on screen, as name. Once saved, this visitor's
+     board shows the name with "Claimed · staff to confirm"; everyone else's is unchanged until staff assign it. */
+  function claimSend(i, name, btn) {
+    var rows = S.past[S.evKey].r[S.tab], r = rows[i]; if (!r || r[2] !== 'unknown') return;
+    name = name.replace(/\s+/g, ' ').trim();
+    if (!name) { toast('Add the name to show on the board.'); return; }
+    if (name.length > 40) { toast('Names can be up to 40 characters.'); return; }
+    if (rows.some(function (x) { return x !== r && x[2] !== 'unknown' && x[0].toLowerCase() === name.toLowerCase(); })) { toast(name + ' already has a result in this challenge.'); return; }
+    if (!r[3]) { toast('Claiming is unavailable right now. Please try again later.'); return; }
+    var id = r[3], att = CLAIM[id] || (CLAIM[id] = { rid: newId(), trapOff: false, busy: false });
+    if (att.busy) return;
+    att.busy = true; if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+    API.sendMessage({ request_id: att.rid, kind: 'claim', name: name, details: { result_id: id }, website: trapValue('claim-hp', att) }).then(function (res) {
+      var how = API.outcome(res, 'message'), x = API.errorOf(res);
+      att.busy = false; if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+      if (how === 'done') {
+        CLAIM[id] = null; S.claimed[id] = name; r[0] = name; r[2] = 'claimed'; claimOpen = null; renderResults();
+        toast('Sent: ' + stop(name) + ' Staff confirm it before it shows for everyone.'); return;
+      }
+      if (how === 'dropped') trapClear('claim-hp', att);
+      if (how === 'refused' || how === 'dropped') att.rid = newId();
+      toast(x.message || (res.ok ? 'Your claim could not be sent. Press Claim again.'
+        : res.status ? 'Your claim could not be sent just now. Try again in a minute.'
+        : 'Sunset Circuit could not be reached. Check your connection and try again.'));
+    });
+  }
+  document.addEventListener('change', function (e) { if (e.target.name === 'res-ev') { S.evKey = e.target.value; S.tab = null; claimOpen = null; renderResults();
     var again = $('input[name="res-ev"]:checked', e.target.closest('[data-sc="results"]') || document); if (again) again.focus(); } });
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-tab]'); if (t) { S.tab = t.getAttribute('data-tab'); claimOpen = false; var host = t.closest('[data-sc="results"]'); renderResults();
+    var t = e.target.closest('[data-tab]'); if (t) { S.tab = t.getAttribute('data-tab'); claimOpen = null; var host = t.closest('[data-sc="results"]'); renderResults();
       var again = $('[data-tab="' + S.tab + '"]', host || document); if (again) again.focus(); return; }
-    var c1 = e.target.closest('[data-claim]'); if (c1) { claimSet(c1.getAttribute('data-claim')); return; }
-    if (e.target.closest('[data-claim-other]')) { claimOpen = true; renderResults(); var inp = $('#claim-n'); if (inp) inp.focus(); return; }
-    if (e.target.closest('[data-claim-undo]')) { var r = claimRow(); if (r) { r[0] = 'Unknown Athlete'; r[2] = 'unknown'; renderResults(); toast('Put back as unclaimed.'); } return; }
+    var c1 = e.target.closest('[data-claim]'); if (c1) { claimSend(+c1.getAttribute('data-claim-i'), c1.getAttribute('data-claim'), c1); return; }
+    var c2 = e.target.closest('[data-claim-other]'); if (c2) { claimOpen = +c2.getAttribute('data-claim-other'); renderResults(); var inp = $('#claim-n'); if (inp) inp.focus(); return; }
     var go = e.target.closest('[data-sc-goto]'); if (go) { var u = unknowns()[0]; if (u) { S.evKey = u[0]; S.tab = u[1]; renderResults(); }
       var tg = $('[data-sc="results"]'); if (tg && go.getAttribute('data-sc-goto') === 'unknown-jump') { if (PAGE.route) location.hash = PAGE.route; tg.scrollIntoView({ block: 'start' }); } }
   });
   document.addEventListener('keydown', function (e) { var t = e.target.closest && e.target.closest('[data-tab]'); if (!t || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
-    var o = S.past[S.evKey].order, i = o.indexOf(S.tab) + (e.key === 'ArrowRight' ? 1 : -1); S.tab = o[(i + o.length) % o.length]; var host = t.closest('[data-sc="results"]'); renderResults();
+    var o = S.past[S.evKey].order, i = o.indexOf(S.tab) + (e.key === 'ArrowRight' ? 1 : -1); S.tab = o[(i + o.length) % o.length]; claimOpen = null; var host = t.closest('[data-sc="results"]'); renderResults();
     var n = $('[data-tab="' + S.tab + '"]', host || document); if (n) n.focus(); });
 
   /* ---------- photos and video: the real ones from the current site (D0404, D0408, D0443) ---------- */
@@ -614,7 +753,7 @@
       var at = x.field === 'name' ? nmI : x.field === 'email' ? emI : null; if (at && document.contains(at)) at.focus();
     });
   }
-  document.addEventListener('change', function (e) { if (/^vol-ev/.test(e.target.name || '')) { S.volEv = e.target.value; var nm = e.target.name; renderVol(); var again = $('input[name="' + nm + '"]:checked'); if (again) again.focus(); } });
+  document.addEventListener('change', function (e) { if (/^vol-ev/.test(e.target.name || '')) { S.volEv = e.target.value; S.volPicked = true; var nm = e.target.name; renderVol(); var again = $('input[name="' + nm + '"]:checked'); if (again) again.focus(); } });
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-vol]'); if (!b) return;
     var li = b.closest('.role'), i = +b.getAttribute('data-vol');
@@ -624,7 +763,7 @@
     var inp = $('input', li); if (inp) inp.focus();
   });
   document.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-vol-form')) { e.preventDefault(); volSubmit(e.target); } });
-  document.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-claim-form')) { e.preventDefault(); var v = $('input', e.target).value.trim(); if (!v) { toast('Add the name to show on the board.'); return; } claimSet(v); } });
+  document.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-claim-form')) { e.preventDefault(); claimSend(+e.target.getAttribute('data-claim-form'), $('#claim-n', e.target).value, $('button', e.target)); } });
 
   /* ---------- FAQ: the page the live site links to and does not have (D0375, D0377, D0861) ---------- */
   var SRC = { site: 'From the live site', 'new': 'New in this design', sample: 'Sample numbers', ask: 'Team to confirm', call: 'Decided on the Dec 8 call' };
@@ -802,6 +941,6 @@
     var cl = e.target.closest('dialog.sc-dlg [data-close]'); if (cl) cl.closest('dialog').close();
   });
 
-  function init() { renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderFaq(); art(); refresh(); reveals(); loadEvents(); }
+  function init() { renderMarks(); renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderFaq(); art(); refresh(); reveals(); loadEvents(); loadResults(); }
   window.SCUI = { init: init, state: S, toast: toast, refresh: refresh, art: art };
 })();

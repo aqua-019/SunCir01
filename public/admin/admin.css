@@ -384,3 +384,99 @@ a.tile:hover{border-color:var(--line-strong)}
 @media (min-width:700px){
  .ev-filter .seg{max-width:46rem}
 }
+
+/* Step 8: an event's three parts, a new event, its details and its results */
+.narrow-ish{max-width:40rem;margin-inline:auto}
+.ev-parts{display:flex;margin:0 0 1rem;border-bottom:1px solid var(--line)}
+.ev-parts a{flex:1 1 0;display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 .3rem;font-family:var(--font-d);font-weight:700;font-size:1.05rem;letter-spacing:.05em;text-transform:uppercase;text-decoration:none;color:var(--ink-2);border-bottom:3px solid transparent}
+.ev-parts a:hover{color:var(--ink)}
+.ev-parts a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--gold)}
+.fld.bad input,.fld.bad .seg{border-color:var(--err)}
+.two,.three{display:grid;gap:0 .75rem}
+.two{grid-template-columns:1fr 1fr}
+/* Two columns on a phone, so a time keeps its "PM"; three from 560px. */
+.three{grid-template-columns:1fr 1fr}
+@media (min-width:560px){.three{grid-template-columns:1fr 1fr 1fr}}
+.two>.fld,.three>.fld{min-width:0}
+.two input,.three input{min-width:0}
+.three .fld input{padding-inline:.35rem;font-size:.95rem}
+.ov-new{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin:0 0 1rem}
+.ov-new[hidden]{display:none}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+.checks .check{margin-top:.2rem}
+.details .sub,.card .sub{margin:0;font-size:1.15rem}
+.d-acts{justify-content:flex-start;gap:.6rem}
+.d-acts .btn.wide{flex:1}
+.sched-edit{list-style:none;margin:.4rem 0 .8rem;padding:0;display:grid;gap:.6rem}
+.sched-edit li{display:grid;grid-template-columns:minmax(0,7.5rem) minmax(0,1fr);gap:0 .6rem;padding:.6rem .7rem .4rem;border:1px solid var(--line);background:var(--bg)}
+.sched-edit .fld{margin-top:.2rem}
+.sched-edit .sched-note{grid-column:1/-1}
+.sched-edit .sched-rm{justify-self:start;grid-column:1/-1;color:var(--err)}
+.sched-read{list-style:none;margin:.5rem 0 0;padding:0}
+.sched-read li{padding:.45rem 0;border-bottom:1px solid var(--line)}
+.sched-read b{display:inline-block;min-width:5.5rem}
+[data-ev-view="details"] .sub{margin-top:1.4rem}
+.danger-panel.card{padding-top:0;padding-bottom:.5rem}
+.danger-panel .btn{margin:.6rem 0 .6rem}
+
+/* overview cards: the results line and "mark it past" sit above the card's stretched link */
+.ev-res{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;margin-top:.9rem;font-weight:700}
+.ev-res a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);text-underline-offset:3px}
+.ev-res.live a{color:var(--coral-hi)}
+.ev-passed{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin-top:.6rem;padding:.6rem .8rem;border-left:4px solid var(--gold);background:var(--surface-2);font-weight:700}
+
+/* results */
+.res-pub{margin:0 0 1rem;border-top:4px solid var(--line-strong)}
+.res-pub.live{border-top-color:var(--coral)}
+.res-pub-h{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;font-weight:600}
+.res-pub .hint{margin-top:.4rem}
+.res-pub .btn{margin-top:.8rem}
+.res-pub .msg-err,.res-claims .msg-err{margin:.7rem 0 0}
+.res-claims{margin:0 0 1rem;border-top:4px solid var(--gold)}
+.res-claims ul{list-style:none;margin:.3rem 0 0;padding:0}
+.claim{padding:.8rem 0;border-top:1px solid var(--line)}
+.claim:first-child{border-top:0}
+.claim b{overflow-wrap:anywhere}
+.claim .row{justify-content:flex-start;margin-top:.6rem;gap:.5rem}
+.res-tabs-f{border:0;padding:0;margin:0 0 .8rem}
+.res-tabs{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.res-tabs label{min-height:48px;padding:.2rem .4rem;line-height:1.15}
+.res-tabs label span{display:grid;justify-items:center}
+.res-tabs small{font-family:var(--font-b);font-size:.78rem;font-weight:600;opacity:.85}
+.res-add{margin:0 0 .8rem;border-top:4px solid var(--coral)}
+.res-add-row{display:grid;grid-template-columns:1fr 7rem;gap:0 .6rem}
+.res-add .fld{margin-top:.6rem}
+.res-add .res-v input,.res-edit .res-v input{font-size:1.25rem;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.res-add .btn.wide{margin-top:.8rem}
+.res-shown{margin-top:.4rem;font-weight:700;color:var(--ink)}
+.res-add>.msg-err{margin:.6rem 0 0}
+.res-failed{margin:.6rem 0 0}
+.res-failed .row{justify-content:flex-start;margin-top:.5rem;gap:.5rem}
+.res-record{margin:.2rem 0 .6rem;color:var(--ink-2);font-weight:600}
+.res-record b{color:var(--gold);font-size:1.1rem}
+.res-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.res-row{border-bottom:1px solid var(--line)}
+.res-row.open{background:var(--surface)}
+.res-top{display:grid;grid-template-columns:2.4rem 1fr auto;align-items:center;gap:.6rem;width:100%;min-height:52px;padding:.4rem .5rem;background:none;border:0;color:inherit;text-align:left;cursor:pointer}
+.res-place{font-family:var(--font-d);font-size:1.4rem;font-weight:800;color:var(--ink-2);text-align:center}
+.res-name{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .5rem;font-weight:700;font-size:1.05rem;overflow-wrap:anywhere}
+.res-row.unknown .res-name{color:var(--ink-2);font-style:italic}
+.tag.unclaimed{font-style:normal;background:transparent;color:var(--ink-2);border:1.5px dashed var(--line-strong)}
+.res-val{font-family:var(--font-d);font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.res-row>.reg-saving,.res-row>.msg-err{margin:.2rem .5rem .6rem}
+.res-offer{margin:0 .5rem .7rem;padding:.7rem .8rem;border-left:4px solid var(--gold);background:color-mix(in srgb,var(--gold) 9%,var(--surface))}
+.res-offer p{font-weight:700}
+.res-offer .btn{margin-top:.5rem}
+.res-offer .msg-err{margin:.6rem 0 0}
+.res-edit{padding:0 .5rem .8rem}
+.res-edit .fld{margin-top:.5rem}
+.res-edit .hint{margin-top:.5rem}
+.res-edit .row{justify-content:flex-start;margin-top:.7rem;gap:.5rem}
+.res-list-box .reg-panel{margin-top:1.2rem}
+.res-list-box .reg-panel form{padding:0 0 .5rem}
+[data-ev-view="results"] [data-bind="res-updated"]{margin-top:1rem}
+[data-ev-view="results"] .stale{color:var(--gold);font-weight:700}
+@media (min-width:520px){
+ .res-tabs{grid-auto-flow:column;grid-template-columns:none}
+ .res-add-row{grid-template-columns:1fr 9rem}
+}

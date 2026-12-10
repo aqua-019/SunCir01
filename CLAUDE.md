@@ -24,13 +24,37 @@ goes beside the site, not into it.
 
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
-the volunteer board and the "Message the team" dialog post to `POST /api/message`. Everything else still comes from
-`public/data.js`. Until `/api/events` answers, the list shows grey placeholders and no numbers. If it cannot be
-reached, the page lists the events in `public/data.js` with no headcounts and says sign-up is unavailable.
+the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the
+list shows grey placeholders and no numbers. If it cannot be reached, the page lists the events in `public/data.js`
+with no headcounts and says sign-up is unavailable.
 
-Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEvents`, `register`, `sendMessage`,
-`payInfo`, `payStart`, `payCapture`, `newId`, `outcome`, `errorOf`). New markup should call those rather than `fetch`
-directly.
+From step 8:
+
+- **From `GET /api/events`** also each event's running order (`schedule`), for the schedule block.
+- **From `GET /api/results`**: the board (tabs, both tables, the "Event page · {name} · {date}" line), the podium and
+  "Records to beat". Until it answers they are grey placeholders; if it cannot be reached, or nothing is published,
+  the results and records in `public/data.js` show instead, with nothing said. The board opens on the newest published
+  event. Photos and the recap video on the board still come from `data.js`, by the event's slug.
+- **Claims** on an unclaimed result post to `POST /api/message` with kind `claim`. Once saved, that visitor's board
+  shows the name with "Claimed · staff to confirm" (in page memory only); nothing changes for anyone else, and there is
+  no Undo.
+- **Still from `public/data.js`**: the FAQ, offers, extras, volunteer roles, photos, the gallery and the reel, the
+  prize, the copy, and the fallbacks above.
+
+**The featured event.** The page leads with one event, worked out in the browser by `SCRULES.featured()` in
+`public/rules.js` from the live list (or from `data.js` when the live list cannot be reached): the earliest `open`
+event dated today or later; if there is none, the earliest `closed` one; else none. "Today" is the day in New York
+(`SCRULES.venueToday()`, the same as `(now() at time zone 'America/New_York')::date` on the server), so an event leads
+until midnight at the venue. The hero ("Next Circuit", start, where, countdown, entry), the three Register buttons,
+the dock, "{date} spots", the volunteer board's default event and the schedule block ("{date}, minute by minute")
+follow it, through `data-sc-bind` (`featdate`, `featspots`, `featsched`, `where`) and `data-sc-feat`. With no event ahead, the hero keeps
+its layout and says "Coming soon", start and entry show "–", and the Register buttons, the countdown, the spots and
+the dock are hidden. The schedule block is hidden when the featured event has no running order. The page also leaves
+out any event dated before today itself, whatever `/api/events` answers.
+
+Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEvents`, `getResults`, `register`,
+`sendMessage`, `payInfo`, `payStart`, `payCapture`, `newId`, `outcome`, `errorOf`). New markup should call those
+rather than `fetch` directly.
 
 From step 7 the page has two additions, and nothing else about it changed. When paying online is on and the sign-up
 owes money, the confirmation says "You owe $30. Pay at check-in, or pay now online." with a "Pay now online" link to
@@ -45,17 +69,19 @@ its neighbours. The pay page itself is `public/pay/`, in the Start Line colours 
 | `public/index.html` | The page and the Start Line styles |
 | `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound. The team's tools are in the portal, not here |
 | `public/api.js` | `window.SCAPI`: every call the page and the pay page make to `/api`, in small named functions. Load it before `ui.js` |
+| `public/rules.js` | `window.SCRULES`: the rules the page and the portal share, pure: `venueToday`, `listed`, `featured`, `parseValue`, `formatValue`, `points`, `rank`. Load it before `ui.js` and `admin.js`. `test/rules.test.js` checks it agrees with `lib/challenges.js` |
 | `public/shore.js` | The particle water (WebGL) |
-| `public/data.js` | Results, FAQ, roles, offers and sample prices. For events it is only the fallback, with no headcounts |
+| `public/data.js` | FAQ, roles, offers, photos and sample prices. For events, results and records it is only the fallback (no headcounts). `SC.schedule` is Dec 19's running order (`SC.scheduleEvent`), for the seed and the fallback |
 | `public/records.js` | The design-catalogue records applied on the page |
 | `public/media/` | Photos, logo and the reel |
 | `public/pay/` | The pay page at `/pay`: `index.html`, `pay.css` and `pay.js` (`window.SCPAY` holds its pure parts, for the tests). It loads `/ui.css`, `/api.js` and itself: no PayPal script, no keys |
-| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens, the email composer and the Email tab), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route) and `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions). Classic scripts, no keys |
+| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results and Details, the email composer, the Email tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route) and `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions). It also loads `/rules.js`. Classic scripts, no keys |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
 | `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> }, paypal: { configured, env } }`, or a 500 with a plain message |
-| `api/events.js` | `GET /api/events`: the open and closed events with fees, capacity, `going`, `spots_left` and `volunteers` (`{ <role id>: <count> }`, or `null` if the counts could not be read). Never drafts |
+| `api/events.js` | `GET /api/events`: the open and closed events dated today or later in New York, with fees, capacity, `going`, `spots_left`, `volunteers` (`{ <role id>: <count> }`, or `null` if the counts could not be read) and, from step 8, `schedule` (`[{ time, title, note }]`). Never drafts |
+| `api/results.js` | `GET /api/results`: `{ events, records }`, the published results of every listed event newest first and the four records. Nothing unpublished, no claims, nothing from sign-ups. `Cache-Control: no-store` |
 | `api/register.js` | `POST /api/register`: validates a sign-up, prices it from the event row, saves it through `register_signup`, then sends the pass email. The answer's `registration.email` is `sent`, `skipped` or `failed`, and `registration.pay_token` is there only when paying online is on and the sign-up owes money |
-| `api/message.js` | `POST /api/message`: a contact message, booking request or volunteer offer. Saves it through `submit_message`, then emails the team inbox |
+| `api/message.js` | `POST /api/message`: a contact message, booking request, volunteer offer or (step 8) a claim on an unclaimed result. Saves it through `submit_message`, then emails the team inbox |
 | `api/admin.js` | Every `/api/admin/<route>`: one function for the whole portal. It only calls `handleAdmin` in `lib/admin/router.js` |
 | `api/pay.js` | Every `/api/pay/<route>`: the pay page's `info`, `start` and `capture`, and PayPal's `webhook`. It only calls `handlePay` in `lib/pay/router.js` |
 | `lib/` | Server-only modules shared by `api/` and `scripts/`. Never imported from `public/` |
@@ -63,13 +89,16 @@ its neighbours. The pay page itself is `public/pay/`, in the Start Line colours 
 | `lib/fields.js` | Shared field rules: request ids, names, email, phone, CR/LF stripping and the honeypot check |
 | `lib/signup.js` | Sign-up validation: pure functions, one error `{ code, message, field }` at a time, in step order |
 | `lib/messages.js` | `/api/message` validation per kind, the same way |
+| `lib/challenges.js` | The four challenges (`run`, `pushups`, `squats`, `plank`) with name, unit and which way is best; reading a typed value, showing it, ranking with shared places, points, result names and the record offer. Pure |
+| `lib/results.js` | The results requests' readers and the answer shapes: the portal's Results screen, the records and the public `/api/results`. Pure |
+| `lib/seed.js` | The two seed scripts' rows from `public/data.js`, what a run would change, and the SQL `--sql` prints. Pure apart from reading `data.js` |
 | `lib/email.js` | `sendEmail()`: one email through Resend with plain `fetch`. Never throws, records every attempt, logs codes only |
-| `lib/email-templates.js` | The pass email, the team notice and the message to entrants as pure functions returning `{ subject, text, html }` |
+| `lib/email-templates.js` | The pass email, the team notice (a claim's too) and the message to entrants as pure functions returning `{ subject, text, html }` |
 | `lib/notify.js` | Sends the pass email and the team notices from database rows, with their idempotency keys |
 | `lib/ratelimit.js` | The Postgres-backed rate limit for the public POST routes |
 | `lib/fees.js` | Fee maths in integer cents, from the event row only |
 | `lib/passcode.js` | Pass codes: `SC-XXXX-XXXX-XXXX` from 17 characters that are hard to mishear or misread |
-| `lib/events.js` | Turns event rows into the public `/api/events` shape |
+| `lib/events.js` | Turns event rows into the public `/api/events` shape, running order included |
 | `lib/paypal.js` | PayPal's REST API with plain `fetch`: the settings, the access token, orders, capture, webhook verification, and readers that keep only ids, statuses, amounts, the fee and times from PayPal's answers. Never logs a body, a token or a link |
 | `lib/pay/router.js` | The pay dispatcher: the route, then for the page's routes the same-origin and JSON checks, the rate limit and the body. The webhook reads its own raw body. Every dependency is injectable |
 | `lib/pay/routes.js` | The pay routes: start, the capture shared by the page and the webhook, and the webhook events |
@@ -79,7 +108,8 @@ its neighbours. The pay page itself is `public/pay/`, in the Start Line colours 
 | `lib/admin/routes.js` | The route table and one handler per route |
 | `lib/admin/session.js` | Who is asking: checks the access token with Supabase Auth, refreshes once when it has expired |
 | `lib/admin/auth.js` | Supabase Auth calls. Sign-in, refresh and token checks on a new short-lived client with the publishable key; `auth.admin.*` on the secret-key client. Never throws |
-| `lib/admin/store.js` | The portal's database reads and the `admin_*` functions of migrations 0004 to 0006 |
+| `lib/admin/store.js` | The portal's database reads and the `admin_*` functions of migrations 0004 to 0008 |
+| `lib/admin/events.js` | Events in the portal: the create and update readers, the rules (mirrors of 0008, for the tests), the warnings and the answer shapes. Pure |
 | `lib/admin/cookies.js` | The two session cookies: reading, writing, clearing |
 | `lib/admin/origin.js` | The same-origin and JSON checks every portal POST passes first |
 | `lib/admin/passwords.js` | Password rules and the temporary password maker |
@@ -87,9 +117,10 @@ its neighbours. The pay page itself is `public/pay/`, in the Start Line colours 
 | `lib/admin/entrants.js` | Entrants, payments and check-in: the request readers, the payment and check-in rules (mirrors of 0005, for the tests), the answer shapes and the CSV writer. Pure |
 | `lib/admin/payments.js` | The portal's PayPal shapes: a sign-up's payments and open flags, the overview's flag list, and `{ id }` for `payments/resolve`. Pure |
 | `lib/admin/mail.js` | Emailing from the portal: the request readers, who gets a message (one email per address), the batch sender with its pacing and quota stop, which failures are final, and the answer shapes. Pure: the sender is passed in |
-| `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js` and the pure parts of `public/pay/pay.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
+| `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js`, `public/rules.js`, the seeds and the pure parts of `public/pay/pay.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
 | `scripts/` | One-off Node scripts run from a terminal |
-| `scripts/seed-events.mjs` | Upserts the events in `public/data.js` into the `events` table by slug. Keeps each event's status |
+| `scripts/seed-events.mjs` | Adds the events in `public/data.js` that the table does not have, and fills an existing event's empty running order. `--overwrite` also writes the existing events' `data.js` columns again (never status or running order). `--dry-run`, `--sql` |
+| `scripts/seed-results.mjs` | Adds the past events in `public/data.js`, their results (published, "Unknown Athlete" unclaimed) and the four records, skipping an event that has results and a record that exists. `--dry-run`, `--sql` |
 | `scripts/send-pending-passes.mjs` | Emails the pass to every registration that has none recorded as sent. Prints counts only |
 | `supabase/migrations/` | SQL migrations, numbered in order |
 | `vercel.json` | The `X-Robots-Tag: noindex, nofollow` rules (see "Search engines"). Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, `/api/pay/:path*` to `/api/pay?route=:path*` and `/pay` to `/pay/index.html`, adds the framing, referrer and content-security headers for `/admin`, `/api/admin`, `/pay` and `/api/pay`, and gives `api/admin.js` and `api/pay.js` a `maxDuration` of 60 seconds |
@@ -97,9 +128,9 @@ its neighbours. The pay page itself is `public/pay/`, in the Start Line colours 
 Code under `public/` is browser code: classic scripts, no imports from `lib/` or `api/`, no keys. Browser code
 reaches the back end only by calling `/api/...`.
 
-There are six functions: `health`, `events`, `register`, `message`, `admin` and `pay`. The Hobby plan allows 12, so
-new portal routes go in `lib/admin/routes.js` and new pay routes in `lib/pay/routes.js`, never in a new file under
-`api/`.
+There are seven functions: `health`, `events`, `results`, `register`, `message`, `admin` and `pay`. The Hobby plan
+allows 12, so new portal routes go in `lib/admin/routes.js` and new pay routes in `lib/pay/routes.js`, never in a new
+file under `api/`.
 
 ## Search engines
 
@@ -331,14 +362,24 @@ and every answer `Cache-Control: no-store`.
 | `POST logout` | signed in | Ends this session at Supabase and clears both cookies |
 | `GET me` | signed in | `{ me }` |
 | `POST password` | signed in | `{ current, new }`. Clears `must_change_password` and signs every other session out |
-| `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages; also whether email is on, `pass_emails: { waiting, test_addresses, undeliverable }`, `paypal: { configured, env, webhook, links_in_email }` and, for owners only, `payment_flags` (the flagged PayPal payments nobody has dealt with, or null if they could not be read) |
-| `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next }`. Pass `next` back as `?before=` for the following 50 |
+| `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages, and from step 8 `updated_at`, `results` (how many), `results_published_at`, `open_claims` and `date_passed` (open or closed after its date); also whether email is on, `pass_emails: { waiting, test_addresses, undeliverable }`, `paypal: { configured, env, webhook, links_in_email }` and, for owners only, `payment_flags` (the flagged PayPal payments nobody has dealt with, or null if they could not be read) |
+| `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }` |
 | `POST messages/status` | owner, staff | `{ id, status }` with `new`, `read` or `done` |
 | `GET staff` | owner | The team: name, email, role, active, `must_change_password`, last seen |
 | `POST staff` | owner | `{ name, email, role }`. Answers a temporary password once. An address that already has an account (someone deactivated, or an Auth user with no staff row) is re-activated or reused with a new temporary password instead of failing |
 | `POST staff/reset` | owner | `{ id }`. A new temporary password, answered once. Not for yourself: use `POST password` |
 | `POST staff/update` | owner | `{ id, name, role, active }`. Deactivating ends their sessions at once; re-activating answers a temporary password once |
-| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations, email: { configured }, paypal: { configured, env } }`, every sign-up with its people, `pass_email` (how its latest pass email went) and `paypal` (null, or `{ paid_online, payments, flags }`) |
+| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations, email: { configured }, paypal: { configured, env } }`, every sign-up with its people, `pass_email` (how its latest pass email went) and `paypal` (null, or `{ paid_online, payments, flags }`). From step 8 `event` holds every field, `updated_at` and `can_delete`, and the answer a short `results` summary |
+| `POST event/create` | owner | `{ slug, name, event_date, ... }`: any of the event's fields. Always a draft. Answers `{ event }`. 409 `slug_taken` |
+| `POST event/update` | owner | `{ slug, updated_at, ...changed }`: only the fields that changed, with the `updated_at` it loaded. Answers `{ event, warnings }`, or 409 `changed_elsewhere` with `event` as it is now and nothing saved |
+| `POST event/delete` | owner | `{ slug }`. Only a draft with no sign-ups, messages, emails or results (409 `in_use`) |
+| `GET results?event=` | owner, staff | The Results screen: the event's challenges in its order, each with its results best first (place, points, the shown value, who entered or changed it and when), its record and the record offer; open claims; the four records; and name suggestions (checked-in entrants as first name and last initial, and names on the event's other challenges, never a full name) |
+| `POST results/save` | owner, staff | `{ event, challenge, id, name, value, request_id }`. No `id` adds (idempotent on `request_id`); an `id` changes that result. From the event's date on (409 `not_yet`) |
+| `POST results/remove` | owner, staff | `{ id }`. Its open claims are closed; a record made from it stays |
+| `POST results/publish` | owner, staff | `{ event, published }`. Publishing: anyone on the team. Taking down (`published: false`): owners only (403) |
+| `POST record/set` | owner, staff | `{ result_id }`: make a result the record (anyone on the team). `{ challenge, name, value, date }`: by hand (owners only, 403) |
+| `POST claims/assign` | owner, staff | `{ id }` of a claim: names the result, marks the claim done and every other open claim on that result done |
+| `POST claims/dismiss` | owner, staff | `{ id }`: marks the claim done and changes nothing else |
 | `POST checkin` | owner, staff | `{ registration_id, entrant_ids, checked_in }`. Leave `entrant_ids` out for everyone on the sign-up. `checked_in: false` undoes |
 | `POST payment` | owner, staff | `{ registration_id, status, method, note }`. `comp` and `refunded`, and any change to a comp or refunded sign-up, are owner only, and so is any change to a sign-up PayPal marked paid (403 `payment_online`) |
 | `POST payments/resolve` | owner | `{ id }` of a flagged PayPal payment: it has been dealt with in PayPal. Answers `{ changed, payment_flags }` |
@@ -362,9 +403,11 @@ when Auth cannot be reached); the staff row (missing or inactive is 401 `signed_
 `password_change_required` on everything but `me`, `password` and `logout`); the role (403 `forbidden`). A POST must
 carry an `Origin` that matches the site, or `Sec-Fetch-Site: same-origin` when Origin is missing.
 
-Roles: `staff` do the day-of work and see everything: they check people in and mark sign-ups paid or unpaid. Team
-changes, corrections, removals, comp and refunded, exports, emailing entrants, the waiting passes and the email
-history are for `owner` only; anyone on the team may email one sign-up its pass again. An owner cannot demote,
+Roles: `staff` do the day-of work and see everything: they check people in, mark sign-ups paid or unpaid, enter,
+change, remove and publish results, make a result the record and deal with claims. Team changes, adding, editing and
+deleting events, corrections, removals, comp and refunded, exports, emailing entrants, the waiting passes, the email
+history, taking results down and setting a record by hand are for `owner` only; anyone on the team may email one
+sign-up its pass again. An owner cannot demote,
 deactivate or reset themself, at least one active owner always remains, and nobody is ever deleted.
 
 ### Entrants, payments and check-in
@@ -466,6 +509,72 @@ The composer opens with "Email entrants" on an event's screen (owners). The Emai
 - Vercel: `api/admin.js` has `maxDuration` 60 (Hobby with Fluid compute allows up to 300). A batch stays well under
   it, and the page allows each call 58 seconds.
 
+### Events, results, records and claims (step 8)
+
+The event screen has three parts, each with its own address: `#event/<slug>` (Sign-ups), `#event/<slug>/results` and
+`#event/<slug>/details`. A new event is `#new-event` (owners). Details is editable by owners and read-only for staff.
+
+**Events** (`lib/admin/events.js`, `admin_event_*` in 0008):
+
+- Fields: `slug` (set at creation, never changed, `^[a-z0-9][a-z0-9-]{1,31}$`, unique: 409 `slug_taken`; the screen
+  suggests one from the date, `jan16`), `name` (1 to 60, one line), `event_date`, `checkin_time`, `start_time`,
+  `sunset_time` (optional, `HH:MM`), `venue`, `address`, `city` (optional, at most 80), `kind` (free, paid or hosted, by
+  the `lib/fees.js` rules: paid needs a fee above 0, free and hosted keep both guest fees at 0, the host fields are for
+  hosted only), `fee_adult_cents`, `fee_youth_cents` (dollars in the form, cents over the wire, at most $1,000),
+  `capacity` (optional, 1 to 2000), `host_fee_cents`, `host_up_to`, `status`, `challenges` (1 to 4 of run, pushups,
+  squats and plank, each once, in the order they are run: the board's tab order; a new event gets all four) and
+  `schedule` (0 to 20 lines `{ time, title, note }`, title 1 to 40, note at most 80, kept in time order).
+- A new event is always a draft. `open` only if its date is today or later (409 `date_passed`); `past` only if it is
+  today or earlier (409 `date_ahead`). These two are checked only when the status or the date changes. Back to draft,
+  or a new `kind`, while it has sign-ups: 409 `has_signups`. Taking off a challenge that has results: 409
+  `has_results`. Delete: only a draft with no sign-ups, messages, emails or results (409 `in_use`).
+- Allowed with a warning, before saving and in the answer's `warnings`: capacity below the people going
+  (`capacity_below_going`), a new date on an event with sign-ups (`date_moved`, with "Email entrants"), new fees on an
+  event with sign-ups (`fees_new_signups_only`: they apply to new sign-ups only).
+- **Two phones.** An update carries the `updated_at` it loaded. If the row has changed since, nothing is saved: 409
+  `changed_elsewhere` with the event as it is now, which the screen shows. `events.updated_at` is moved by a trigger on
+  every change to the event's details, from anywhere (the portal, a script, the SQL editor), but not by publishing.
+- The overview's card shows the results state (none yet, "N results, not published", "Results live"), claims to
+  check, and for an open or closed event after its date "Date passed: mark it past" with a button (owners).
+
+**Results** (`lib/challenges.js`, `lib/results.js`):
+
+- One row per result: event, challenge, athlete name, value, and who entered and last changed it and when. Values are
+  whole numbers: a time (run, plank) is 1 to 3599 seconds, typed and shown as `m:ss` (`1:18`, `118` and `78` are all
+  78); reps (pushups, squats) 1 to 999. The four challenges, their unit and which way is best are constants in
+  `lib/challenges.js`, `public/data.js` and `public/rules.js`, and a test keeps them equal.
+- Names are 1 to 40 characters on one line, shown as typed. Empty is unclaimed: shown as "Unknown Athlete" with an
+  Unclaimed tag. One result per name per challenge per event, compared without regard to case (409 `name_taken`);
+  unclaimed results are exempt.
+- Ranking: best first. Equal values share a place and the same points, and the next place skips (1, 1, 3). Points are
+  the sample rule: 10 for first, one fewer for each place after, never below 1. The overall standings add each
+  athlete's points across the challenges (names compared without regard to case; each unclaimed result is its own
+  row).
+- Entering, changing and removing results: owners and staff, from the event's date on (409 `not_yet`). Adding is
+  idempotent on `request_id`.
+- Publishing: results show on the public site only once published (`results_published_at`). Owners and staff publish
+  (not a draft, not before the date, not with no results); only owners take results down. After publishing, every
+  saved change shows at the next load.
+
+**Records:** one per challenge (`records`): name, value, date, and the event and result it came from while they
+exist. A saved, named result on a published event that strictly beats its record gets "Make it the record" (owners and
+staff). Owners can also set one by hand (a date from 2000 to today). A record never changes by itself: not when its
+result is changed or removed, and not when a better result is entered.
+
+**Claims:** `POST /api/message` with `{ request_id, kind: 'claim', name, details: { result_id }, website }`. The name
+follows the results' rules; no email or phone. The rate limit (6 per 10 minutes) and the honeypot apply.
+`submit_message` checks the result exists, is on a published event and is unclaimed (409 `claimed`, 404
+`result_not_found`), and that the name has no result in that challenge (409 `name_taken`). The team inbox gets a notice
+with the event, challenge, value and claimed name. In the portal, Messages shows "Result claim" with a link to the
+event's Results, where open claims sit at the top. **Assign** names the result, marks the claim done and every other
+open claim on that result done; **Dismiss** marks it done and changes nothing else. Owners and staff do both. Removing
+a result closes its claims.
+
+**The public board** (`GET /api/results`, `public_results()`): `{ events: [{ slug, name, date, challenges: [{
+challenge, results: [{ id, name, value, shown }] }] }], records: [{ challenge, name, value, shown, date }] }`, events
+newest first, results best first, an unclaimed result's name `null`. Only non-draft events with published results.
+Never anything unpublished, a claim, an entered-by, or anything from sign-ups.
+
 ### Sessions
 
 - Two cookies, `__Host-sc-access` (the Supabase access token, as long as it lives) and `__Host-sc-refresh` (the
@@ -492,7 +601,10 @@ The composer opens with "Email entrants" on an event's screen (owners). The Emai
 - Every sign-in, sign-out, team change, password change, password reset and message status change is one row in
   `audit_log`, and so is every payment change, check-in or undo, correction, removal and export, and every message to entrants
   saved, batch sent, stopped or retried, test, batch of waiting passes and pass sent again, with who did it and counts,
-  and every flagged PayPal payment an owner marks as dealt with. Never an address, a subject or a body.
+  and every flagged PayPal payment an owner marks as dealt with. From step 8 also every event created, changed or
+  deleted (with the field names), result saved or removed, publish and take-down, record set and claim assigned or
+  dismissed, with ids, counts, challenges and field names. Never an address, a subject or a body, and never an
+  athlete's or entrant's name.
 
 ### Supabase Auth settings
 
@@ -523,12 +635,20 @@ Run the tests (no database needed):
 npm test
 ```
 
-Seed or re-seed the events from `public/data.js` (overwrites those events' columns, except status):
+Seed the events and the past results from `public/data.js`. Both add only what is missing (an event, an empty running
+order, an event's results, a record), so a second run changes nothing. `--dry-run` says what would change; `--sql`
+prints the same change as one transaction to paste into the Supabase SQL editor, and needs no variables:
 
 ```bash
 node scripts/seed-events.mjs --dry-run
 node scripts/seed-events.mjs
+node scripts/seed-results.mjs --dry-run
+node scripts/seed-results.mjs
+node scripts/seed-results.mjs --sql > seed-results.sql
 ```
+
+`node scripts/seed-events.mjs --overwrite` writes the existing events' `data.js` columns again, as the script did up to
+step 7, but never their status or running order.
 
 Email the pass to sign-ups that have none recorded as sent (after turning email on). It needs the Supabase and email
 variables, for example from `vercel env pull .env.local --environment=production`, prints counts only, sends at most
@@ -551,8 +671,11 @@ node scripts/send-pending-passes.mjs
 - Money columns end in `_cents` and are integers.
 - From step 2 an event's `status` belongs to the database: `draft` (not listed), `open` (listed, sign-up open),
   `closed` (listed, "Sign-up opens soon") or `past`. The seed script keeps the status of an event that already
-  exists and adds a new one as `draft` (or `past` if its date has gone). Open an event on purpose, for example
-  `update public.events set status = 'open' where slug = 'dec19';`. Migration 0002 sets dec17 to draft and tampa
+  exists and adds a new one as `draft` (or `past` if its date has gone). From step 8 owners open events in the portal
+  (Details, Status); by hand it is `update public.events set status = 'open' where slug = 'dec19';`.
+- From step 8 an event dated before today in New York is not listed, whatever its status: `list_public_events()`
+  leaves it out, `register_signup` refuses it (`event_not_open`, DETAIL `past`, "This event has already taken
+  place.") and `submit_message` refuses a volunteer offer for it. Migration 0002 sets dec17 to draft and tampa
   to closed on rows the step 1 seed made; on a database that was never seeded, run the seed and set the statuses
   by hand.
 - Sign-ups are saved only by `public.register_signup(...)`, one transaction that locks the event row. Only
@@ -584,6 +707,15 @@ node scripts/send-pending-passes.mjs
   `checked_in_by` and `seq`, an identity column that keeps people in the order they were signed up. The 0005
   functions check the rules, make the change and write its `audit_log` row in one transaction, locking the
   sign-up's row first.
+- From step 8 `events` also holds `challenges` (`text[]`, 1 to 4, in running order, default all four), `schedule`
+  (`jsonb`, checked by `event_schedule_ok`), `updated_at` (moved by the `events_touch_updated_at` trigger on every
+  change but publishing), `results_published_at` and `results_published_by`. `results` holds one row per result
+  (`name` null for unclaimed, `value` an integer checked per challenge, `request_id` unique, `entered_by`/`entered_at`,
+  `changed_by`/`changed_at`), with a unique index on `(event_id, challenge, lower(name))` where the name is set.
+  `records` holds one row per challenge (unique), with its own copies of name, value and date, and `event_id` and
+  `result_id` set null if those go. `messages.kind` also allows `claim` (`from_name` and `details { result_id,
+  challenge, value }`, no contact details). The 0008 functions lock the event, then the result, then the record, then
+  the message, and write their `audit_log` row in the same transaction.
 - From step 7 `registrations` also holds `pay_token` (64 hex characters, unique, made by the column's default, so
   `register_signup` is unchanged), and `payment_ref` holds the PayPal capture id while a sign-up is paid by it. The
   `payments` table has one row per PayPal order: the sign-up (set null if it is removed), copies of its pass code and
@@ -603,3 +735,4 @@ Migrations, in order:
 | `0005_entrants_checkin.sql` | Additive, one transaction: `registrations.paid_at`, `payment_note`, `paid_by` and a check on `payment_method`; `entrants.checked_in_by` and `seq`; and the functions `admin_event`, `admin_checkin`, `admin_set_payment`, `admin_update_registration`, `admin_remove_registration`, `admin_actor`, `admin_registration_json` and `admin_event_totals` |
 | `0006_email_entrants.sql` | Additive, one transaction: the new `email_log` and `email_log_recipients` columns, the `email_recipient_registrations` table, the functions `email_is_reserved`, `email_failure_is_final`, `admin_email_audience`, `admin_email_queue`, `admin_email_take`, `admin_email_result`, `admin_email_stop`, `admin_email_retry`, `admin_email_counts`, `admin_email_row`, `admin_list_emails`, `admin_email_detail`, `admin_email_test`, `admin_pass_waiting`, `admin_pass_take`, `admin_pass_resend`, `admin_event_pass_emails` and `admin_emails_sent_today`; `pass_email_details` and `admin_remove_registration` replaced with the same name, arguments and answer; `entrants_seq_seq` revoked from anon and authenticated |
 | `0007_paypal.sql` | Additive, one transaction, safe to apply while production runs the step 6 code: `registrations.pay_token` (backfilled), the `payments` and `paypal_webhook_events` tables, the functions `pay_info`, `pay_info_json`, `pay_start`, `pay_order_created`, `pay_order_status`, `pay_capture_begin`, `pay_capture_record`, `pay_refund_record`, `pay_flag_record`, `pay_webhook_seen`, `pay_webhook_record`, `pay_tokens`, `admin_registration_payments`, `admin_payment_flags`, `admin_payment_resolve`, `record_email_attempt` (`record_email` with Resend's HTTP status), `pass_undeliverable` and `admin_pass_counts`; `admin_set_payment`, `admin_pass_waiting` and `admin_pass_take` replaced with the same name, arguments and answer |
+| `0008_events_results.sql` | Additive, one transaction, safe to apply while production runs the step 7 code: the `events` columns `challenges`, `schedule`, `updated_at`, `results_published_at` and `results_published_by` with the `events_touch_updated_at` trigger; the `results` and `records` tables; `claim` in `messages.kind`; the functions `event_schedule_ok`, `short_name`, `admin_event_json`, `admin_event_fields`, `admin_event_check`, `admin_event_create`, `admin_event_update`, `admin_event_delete`, `admin_results_summary`, `admin_records_json`, `admin_results`, `admin_result_save`, `admin_result_remove`, `admin_results_publish`, `admin_record_set`, `admin_claim_assign`, `admin_claim_dismiss` and `public_results`; `list_public_events` (the date filter and `schedule`), `register_signup`, `submit_message`, `admin_overview` and `admin_event` replaced with the same name and arguments, their answers only gaining columns or keys |

@@ -159,6 +159,47 @@
   /* POST payments/resolve (owners): a flagged PayPal payment has been dealt with in PayPal. { changed, payment_flags }. */
   function resolvePayment(paymentId) { return request('POST', 'payments/resolve', { id: paymentId }); }
 
+  /* Events (owners). fields: name, event_date, checkin_time, start_time, sunset_time, venue, address, city, kind,
+     fee_adult_cents, fee_youth_cents, capacity, host_fee_cents, host_up_to, challenges, schedule. A new event is a
+     draft. createEvent answers { event }; 409 slug_taken when the slug is in use. */
+  function createEvent(slug, fields) {
+    var body = { slug: slug };
+    Object.keys(fields || {}).forEach(function (k) { body[k] = fields[k]; });
+    return request('POST', 'event/create', body);
+  }
+  /* POST event/update: only the fields that changed, and the updated_at the screen loaded. Answers { changed, fields,
+     event, warnings }. If someone else saved the event since, nothing is saved: 409 changed_elsewhere with the event
+     as it is now in data.event. */
+  function updateEvent(slug, updatedAt, changed) {
+    var body = { slug: slug, updated_at: updatedAt };
+    Object.keys(changed || {}).forEach(function (k) { body[k] = changed[k]; });
+    return request('POST', 'event/update', body);
+  }
+  /* POST event/delete: a draft with no sign-ups, messages, emails or results. 409 in_use otherwise. */
+  function deleteEvent(slug) { return request('POST', 'event/delete', { slug: slug }); }
+
+  /* Results (owners and staff). GET results: { today, event: { slug, name, event_date, status, challenges, published,
+     published_at, published_by, can_enter }, results: { <challenge>: [{ id, name, value, shown, place, points, ... }] },
+     claims: [...], records: [...], suggestions: [...] }. Every change answers the same screen again as results. */
+  function results(slug) { return request('GET', 'results?event=' + encodeURIComponent(slug)); }
+  /* POST results/save: no id adds one (requestId makes a second press harmless); with id it changes that result. An
+     empty name saves it unclaimed. */
+  function saveResult(r) {
+    return request('POST', 'results/save', { event: r.event, challenge: r.challenge, id: r.id || undefined, name: r.name || '',
+      value: r.value, request_id: r.id ? undefined : r.request_id });
+  }
+  /* POST results/remove: { id }. Its open claims are closed and a record set from it keeps its values. */
+  function removeResult(id) { return request('POST', 'results/remove', { id: id }); }
+  /* POST results/publish: published true puts the event's results on the site; false (owners only) takes them down. */
+  function publishResults(slug, published) { return request('POST', 'results/publish', { event: slug, published: !!published }); }
+  /* POST record/set: { result_id } makes a result the record (it must beat the one there); { challenge, name, value,
+     date } sets one by hand (owners). Answers { changed, records }. */
+  function setRecord(r) { return request('POST', 'record/set', r); }
+  /* POST claims/assign: names the claimed result, marks the claim and every other open claim on it done. */
+  function assignClaim(messageId) { return request('POST', 'claims/assign', { id: messageId }); }
+  /* POST claims/dismiss: marks the claim done and changes nothing else. */
+  function dismissClaim(messageId) { return request('POST', 'claims/dismiss', { id: messageId }); }
+
   /* A random request id (a UUID), so a repeated request is recognised and never acted on twice. */
   function newId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -182,6 +223,9 @@
     updateRegistration: updateRegistration, removeRegistration: removeRegistration, exportCsv: exportCsv,
     emails: emails, email: email, emailPreview: emailPreview, emailTest: emailTest, emailSend: emailSend,
     emailContinue: emailContinue, emailStop: emailStop, emailRetry: emailRetry, sendPasses: sendPasses, resendPass: resendPass,
-    resolvePayment: resolvePayment, newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange
+    resolvePayment: resolvePayment, createEvent: createEvent, updateEvent: updateEvent, deleteEvent: deleteEvent,
+    results: results, saveResult: saveResult, removeResult: removeResult, publishResults: publishResults, setRecord: setRecord,
+    assignClaim: assignClaim, dismissClaim: dismissClaim,
+    newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange
   };
 })();

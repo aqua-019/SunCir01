@@ -78,6 +78,7 @@
   <div class="tiles" data-bind="totals"></div>
   <div class="flags" data-bind="flags" data-owner hidden></div>
   <div class="passes" data-bind="passes" data-owner hidden></div>
+  <p class="ov-new" data-owner hidden><a class="btn alt sm" href="#new-event">New event</a> <span class="hint">Starts as a draft, not on the site.</span></p>
   <div class="events" data-bind="events"></div>
  </section>
 
@@ -100,6 +101,13 @@
    <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
   </div>
   <p class="ev-sub"><span class="tag" data-bind="ev-status" hidden></span> <span data-bind="ev-when"></span></p>
+  <!-- Three parts: #event/<slug>, #event/<slug>/results and #event/<slug>/details. -->
+  <nav class="ev-parts" aria-label="This event">
+   <a data-ev-part="signups" href="#overview">Sign-ups</a>
+   <a data-ev-part="results" href="#overview">Results</a>
+   <a data-ev-part="details" href="#overview">Details</a>
+  </nav>
+  <div data-ev-view="signups">
   <div class="tiles ev-tiles" data-bind="ev-totals"></div>
   <div data-bind="ev-mail"></div>
   <form class="ev-tools" data-form="ev-tools" role="search" novalidate>
@@ -126,6 +134,23 @@
    </span>
   </div>
   <div class="ev-list" data-bind="ev-list"></div>
+  </div>
+  <!-- Results: entered on the night, published, records and claims (owners and staff). -->
+  <div data-ev-view="results" hidden>
+   <div data-bind="res"></div>
+  </div>
+  <!-- Details: owners edit, staff read. -->
+  <div data-ev-view="details" hidden>
+   <div data-bind="details"></div>
+  </div>
+ </section>
+
+ <!-- A new event (owners). It starts as a draft; the rest is filled in on its Details. -->
+ <section class="screen narrow-ish" data-screen="new-event" hidden aria-labelledby="ne-h">
+  <p class="ev-back"><a href="#overview">&larr; Overview</a></p>
+  <h1 id="ne-h">New event</h1>
+  <p class="hint">It starts as a draft, which is not on the site. Fill in the rest on its Details, then open it.</p>
+  <div data-bind="new-event"></div>
  </section>
 
  <!-- Email history (owners) -->
@@ -226,6 +251,7 @@
  </form>
 </template>
 
+<script src="/rules.js"></script>
 <script src="/admin/api.js"></script>
 <script src="/admin/entrants.js"></script>
 <script src="/admin/admin.js"></script>

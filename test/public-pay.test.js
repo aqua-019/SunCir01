@@ -142,9 +142,9 @@ test('noindex: a rule of its own for /admin, /api and /pay, kept apart from the 
   assert.equal(pay('X-Frame-Options'), 'DENY');
 });
 
-test('six functions, and nothing under public/ holds a key or talks to PayPal or Supabase', () => {
+test('seven functions, and nothing under public/ holds a key or talks to PayPal or Supabase', () => {
   const fns = readdirSync(join(ROOT, 'api')).filter((f) => f.endsWith('.js')).sort();
-  assert.deepEqual(fns, ['admin.js', 'events.js', 'health.js', 'message.js', 'pay.js', 'register.js']);
+  assert.deepEqual(fns, ['admin.js', 'events.js', 'health.js', 'message.js', 'pay.js', 'register.js', 'results.js']);
   const walk = (dir) => readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
     return statSync(p).isDirectory() ? walk(p) : [p];

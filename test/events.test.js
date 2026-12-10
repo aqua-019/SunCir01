@@ -40,7 +40,22 @@ test('an event row becomes the public shape', () => {
     going: 46,
     spots_left: 34,
     volunteers: {},
+    schedule: [],
   });
+});
+
+test('the schedule goes out as time, title and note, and nothing else', () => {
+  const schedule = [
+    { time: '15:30', title: 'Check-in opens', note: 'Show your pass' },
+    { time: '16:00', title: '400m Run', note: null, extra: 'x' },
+    { time: '4pm', title: 'bad time' },
+    null,
+  ];
+  assert.deepEqual(toPublicEvent(row({ schedule })).schedule, [
+    { time: '15:30', title: 'Check-in opens', note: 'Show your pass' },
+    { time: '16:00', title: '400m Run', note: null },
+  ]);
+  assert.deepEqual(toPublicEvent(row({ schedule: null })).schedule, []);
 });
 
 test('volunteer counts per event and role', () => {
