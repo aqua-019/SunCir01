@@ -47,7 +47,7 @@ event dated today or later; if there is none, the earliest `closed` one; else no
 (`SCRULES.venueToday()`, the same as `(now() at time zone 'America/New_York')::date` on the server), so an event leads
 until midnight at the venue. The hero ("Next Circuit", start, where, countdown, entry), the three Register buttons,
 the dock, "{date} spots", the volunteer board's default event and the schedule block ("{date}, minute by minute")
-follow it, through `data-sc-bind` (`featdate`, `featmd`, `where`) and `data-sc-feat`. With no event ahead, the hero keeps
+follow it, through `data-sc-bind` (`featdate`, `featspots`, `featsched`, `where`) and `data-sc-feat`. With no event ahead, the hero keeps
 its layout and says "Coming soon", start and entry show "–", and the Register buttons, the countdown, the spots and
 the dock are hidden. The schedule block is hidden when the featured event has no running order. The page also leaves
 out any event dated before today itself, whatever `/api/events` answers.

@@ -135,7 +135,8 @@
       var k = n.getAttribute('data-sc-bind'), v = null;
       if (!feat && (k === 'price' || k === 'start')) v = '–';
       else if (k === 'featdate') v = feat ? dateText(feat) : 'Coming soon';
-      else if (k === 'featmd') v = feat ? feat.md : '';
+      else if (k === 'featspots') v = feat ? feat.md + ' spots' : '';
+      else if (k === 'featsched') v = feat ? dateText(feat) + ', minute by minute' : '';
       else if (k === 'where') v = feat ? whereText(feat) : whereText(clone(SC.events[0]));
       else if (k === 'price') v = priceText(ev);
       else if (k === 'pricetag') v = isPaid(ev) ? '$' + ev.fee.Adult : 'Free';
