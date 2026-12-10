@@ -1,11 +1,11 @@
-/* The team portal's screens: sign in, set a new password, overview, one event (entrants, payments and check-in),
-   messages and team.
+/* The team portal's screens: sign in, set a new password, overview, one event (entrants, payments, check-in and
+   emailing its entrants), messages, the email history and team.
    A classic script. Every call to the server goes through window.SCADMIN (api.js). Everything the server sends is
    put on the page as text, never as HTML. Times are shown in America/New_York, where the events are. */
 (function () {
   'use strict';
   var A = window.SCADMIN;
-  var state = { me: null, screen: null, forced: false, next: null, emailOn: null, newCount: 0, note: null };
+  var state = { me: null, screen: null, forced: false, next: null, emailOn: null, newCount: 0, note: null, passes: null };
 
   // ---------------------------------------------------------------- small helpers
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -110,8 +110,8 @@
     var tab = (location.hash || '#overview').slice(1);
     var m = /^event\/([a-z0-9][a-z0-9-]{0,63})$/.exec(tab);
     if (m) return openEvent(m[1]);
-    if (['overview', 'messages', 'team'].indexOf(tab) < 0) tab = 'overview';
-    if (tab === 'team' && state.me.role !== 'owner') tab = 'overview';
+    if (['overview', 'messages', 'email', 'team'].indexOf(tab) < 0) tab = 'overview';
+    if ((tab === 'team' || tab === 'email') && state.me.role !== 'owner') tab = 'overview';
     show(tab);
     load(tab);
   }
@@ -120,6 +120,7 @@
     if (tab === 'overview') loadOverview();
     else if (tab === 'messages') loadMessages(false);
     else if (tab === 'team') loadTeam();
+    else if (tab === 'email') loadEmails(false);
     else if (tab === 'event') loadEvent(true);
   }
 
@@ -139,10 +140,13 @@
     state.emailOn = null;
     state.forced = false;
     state.next = null;
+    state.passes = null;
+    cancelRuns();
+    mailList = freshMailList();
     $all('form').forEach(function (f) { f.reset(); });
     $all('.pw input').forEach(function (i) { i.type = 'password'; });
     $all('.pw-show').forEach(function (b) { b.textContent = 'Show'; b.setAttribute('aria-pressed', 'false'); });
-    ['events', 'totals', 'messages', 'people'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
+    ['events', 'totals', 'passes', 'messages', 'people', 'mails', 'unfinished'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
     ['signin-error', 'password-error', 'add-error'].forEach(function (n) { showError(n, ''); });
     closeTemp();
     clearEvent();
@@ -153,6 +157,7 @@
     setHidden('email-off', true);
     $all('[data-owner]').forEach(function (el) { el.hidden = true; });
     $('[data-act="more-messages"]').hidden = true;
+    $('[data-act="more-mails"]').hidden = true;
     // The next person to sign in on this phone starts at the overview, not on the last screen used.
     if (location.hash && window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.search);
   }
@@ -326,10 +331,11 @@
       var totals = bound('totals')[0];
       totals.textContent = '';
       totals.appendChild(h('a', { class: 'tile', href: '#messages' }, [h('b', { text: String(d.new_messages) }), h('span', { text: d.new_messages === 1 ? 'new message' : 'new messages' })]));
-      totals.appendChild(h('div', { class: 'tile' }, [
-        h('b', { text: String(d.pass_emails_waiting) }),
-        h('span', { text: (d.pass_emails_waiting === 1 ? 'pass email waiting' : 'pass emails waiting') + (d.email && !d.email.configured ? ' for email to be turned on' : '') })
-      ]));
+      // Waiting passes on real addresses; the ones on test addresses are never sent, so they are counted apart.
+      state.passes = d.pass_emails || { waiting: Number(d.pass_emails_waiting) || 0, test_addresses: 0 };
+      totals.appendChild(h('div', { class: 'tile', 'data-bind': 'pass-tile' }));
+      drawPassTile();
+      drawPasses();
 
       var box = bound('events')[0];
       box.textContent = '';
@@ -357,7 +363,8 @@
   METHODS.forEach(function (m) { METHOD_WORD[m[0]] = m[1]; });
   var PAY_WORD = { free: 'Free', unpaid: 'Unpaid', paid: 'Paid', comp: 'Comp', refunded: 'Refunded' };
   var DIV_WORD = { adult: 'Adult', youth: 'Youth' };
-  var COLUMNS = [['names', 'Names'], ['people', 'People'], ['email', 'Email'], ['phone', 'Phone'], ['paid', 'Paid'], ['how', 'How'],
+  // How a sign-up paid is on its Paid tag ("Paid · Cash"), so it has no column of its own: every column fits at 1024 px.
+  var COLUMNS = [['names', 'Names'], ['people', 'People'], ['email', 'Email'], ['phone', 'Phone'], ['paid', 'Paid'],
     ['total', 'Total'], ['checked_in', 'Checked in'], ['photos', 'Photos'], ['pass', 'Pass'], ['signed_up', 'Signed up']];
   var PEOPLE_FIXED = 'Adult or youth, and who is on the sign-up, cannot be changed here because they change the fee. ' +
     'To change them, remove this sign-up and sign up again on the public page.';
@@ -368,7 +375,7 @@
       slug: slug, data: null, sig: null, loadedAt: 0, shown: false,
       query: '', filter: 'all', sort: 'names', dir: 1, openId: null, anchor: null,
       busy: {}, saving: 0, gen: 0, again: false, timer: 0,
-      drafts: {}, panels: {}, errors: {}, lastKey: null
+      drafts: {}, panels: {}, errors: {}, lastKey: null, mail: freshMail()
     };
   }
   var ev = freshEvent(null);
@@ -379,10 +386,11 @@
   function clearEvent() {
     stopEventTimer();
     ev = freshEvent(null);
-    ['ev-totals', 'ev-list', 'ev-when', 'ev-count', 'ev-updated'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
+    ['ev-totals', 'ev-list', 'ev-when', 'ev-count', 'ev-updated', 'ev-mail'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
     setText('ev-name', 'Event');
     setHidden('ev-status', true);
     $all('[data-form="ev-tools"], [data-form="ev-filter"]').forEach(function (f) { f.reset(); });
+    composeButton();
   }
 
   function openEvent(slug) {
@@ -397,10 +405,12 @@
     loadEvent(!ev.data);
   }
 
-  // True while someone is typing in a box inside the list: an automatic reload would close a phone's keyboard.
+  // True while someone is typing in a box inside the list or the email: an automatic reload would close a phone's
+  // keyboard.
   function typing() {
-    var a = document.activeElement, box = bound('ev-list')[0];
-    return !!(a && box && box.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'radio' && a.type !== 'checkbox')));
+    var a = document.activeElement, box = bound('ev-list')[0], mail = bound('ev-mail')[0];
+    var inside = a && ((box && box.contains(a)) || (mail && mail.contains(a)));
+    return !!(inside && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'radio' && a.type !== 'checkbox')));
   }
 
   function autoRefresh() {
@@ -469,6 +479,7 @@
     } else box.appendChild(tile('Free', (e.kind === 'hosted' ? 'hosted event' : 'event') + ': nothing to pay'));
     box.appendChild(t.capacity == null ? tile('No limit', 'on places') : tile(String(t.spots_left), (t.spots_left === 1 ? 'place left' : 'places left') + ' of ' + t.capacity));
     box.appendChild(tile(String(t.registrations), t.registrations === 1 ? 'sign-up' : 'sign-ups'));
+    drawMail();
     renderList();
   }
 
@@ -552,9 +563,11 @@
   }
 
   function cards(regs) {
-    return h('ul', { class: 'regs' }, regs.map(function (r) {
+    var picks = picking();
+    return h('ul', { class: 'regs' + (picks ? ' picking' : '') }, regs.map(function (r) {
       var open = ev.openId === r.id;
       return h('li', { class: regClass(r), 'data-reg': r.id, 'aria-busy': ev.busy[r.id] ? 'true' : null }, [
+        picks ? pickBox(r) : null,
         h('button', { type: 'button', class: 'reg-top', 'aria-expanded': open ? 'true' : 'false', 'data-k': r.id + ':toggle', onclick: function () { toggle(r.id); } }, [
           h('span', { class: 'reg-names' }, r.people.map(function (p) {
             return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]);
@@ -566,6 +579,16 @@
     }));
   }
 
+  // A pass code that may break after its dashes (SC-2345-<wbr>6789-<wbr>AFHK), so the grid's Pass column stays narrow.
+  function codeBreaks(code) {
+    var bits = String(code || '').split('-'), kids = [];
+    bits.forEach(function (b, i) {
+      if (i) kids.push(h('wbr'));
+      kids.push(b + (i < bits.length - 1 ? '-' : ''));
+    });
+    return h('code', null, kids);
+  }
+
   function sortBy(key) {
     if (ev.sort === key) ev.dir = -ev.dir;
     else { ev.sort = key; ev.dir = 1; }
@@ -573,33 +596,34 @@
   }
 
   function grid(regs) {
-    var head = h('tr', null, COLUMNS.map(function (c) {
+    var picks = picking();
+    var head = h('tr', null, (picks ? [h('th', { scope: 'col', class: 'g-pick' }, [pickAllBox(regs)])] : []).concat(COLUMNS.map(function (c) {
       var on = ev.sort === c[0];
       return h('th', { scope: 'col', 'aria-sort': on ? (ev.dir === 1 ? 'ascending' : 'descending') : null }, [
         h('button', { type: 'button', class: 'th-sort', 'data-k': 'sort:' + c[0], onclick: function () { sortBy(c[0]); } }, [
           c[1], h('span', { class: 'arrow', 'aria-hidden': 'true', text: on ? (ev.dir === 1 ? ' ▲' : ' ▼') : '' })
         ])
       ]);
-    }));
+    })));
     var rows = [];
     regs.forEach(function (r) {
       var open = ev.openId === r.id, n = E.inCount(r);
       var adults = r.people.filter(function (p) { return p.division === 'adult'; }).length;
       rows.push(h('tr', { class: regClass(r), 'data-reg': r.id, 'aria-busy': ev.busy[r.id] ? 'true' : null }, [
+        picks ? h('td', { class: 'g-pick' }, [pickBox(r)]) : null,
         h('td', { class: 'g-names' }, [h('button', { type: 'button', class: 'g-toggle', 'aria-expanded': open ? 'true' : 'false', 'data-k': r.id + ':toggle', onclick: function () { toggle(r.id); } },
           r.people.map(function (p) { return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]); }))]),
         h('td', { class: 'num' }, [String(r.people.length), h('small', { text: adults + ' A · ' + (r.people.length - adults) + ' Y' })]),
         h('td', { class: 'g-email', text: r.contact_email || '' }),
         h('td', { class: 'g-phone', text: r.contact_phone || '' }),
         h('td', null, [payTag(r)]),
-        h('td', { text: r.payment_method ? METHOD_WORD[r.payment_method] : '' }),
         h('td', { class: 'num', text: dollars(r.total_cents) }),
         h('td', null, [n === r.people.length ? h('span', { class: 'tag in-all', text: '✓ ' + n }) : n ? h('span', { class: 'tag in-some', text: n + ' of ' + r.people.length }) : h('span', { class: 'g-dim', text: 'No' })]),
         h('td', null, [r.photo_permission ? h('span', { class: 'g-dim', text: 'Yes' }) : h('span', { class: 'tag nophoto', text: 'No photos' })]),
-        h('td', null, [h('code', { text: r.pass_code })]),
+        h('td', { class: 'g-pass' }, [codeBreaks(r.pass_code)]),
         h('td', { class: 'g-when', text: when(r.signed_up_at) })
       ]));
-      if (open) rows.push(h('tr', { class: 'g-open' }, [h('td', { colspan: String(COLUMNS.length) }, [body(r)])]));
+      if (open) rows.push(h('tr', { class: 'g-open' }, [h('td', { colspan: String(COLUMNS.length + (picks ? 1 : 0)) }, [body(r)])]));
     });
     return h('div', { class: 'grid-wrap' }, [h('table', { class: 'ev-grid' }, [
       h('caption', { class: 'sr', text: 'Sign-ups. Choose a column heading to sort by it; choose the names to open a sign-up.' }),
@@ -655,6 +679,7 @@
     if (r.payment_status === 'unpaid') kids.push(owes(r));
     kids.push(people(r));
     kids.push(payment(r, owner));
+    kids.push(passBox(r));
     kids.push(details(r));
     if (owner) { kids.push(correct(r)); kids.push(remove(r)); }
     var wrap = h('div', { class: 'reg-body' }, kids);
@@ -780,10 +805,16 @@
       if (!email) return rowError(r, 'Enter the contact email address.');
       for (var i = 0; i < names.length; i++) if (!names[i].name) return rowError(r, 'Enter a name for each person.');
       var k = r.id + ':c-save';
+      var newAddress = email.toLowerCase() !== String(r.contact_email || '').toLowerCase();
       run(r, k, function () { return A.updateRegistration(r.id, { email: email, phone: phone, people: names }); }, function (mine, d) {
         dropDrafts(r.id + ':c-');
         mine.panels[r.id + ':correct'] = false;
-        return d.changed ? 'Corrected.' : 'Nothing to change: it already says that.';
+        if (!d.changed) return 'Nothing to change: it already says that.';
+        if (!newAddress) return 'Corrected.';
+        mine.again = true; // reload, so the pass email line knows the pass went to the old address
+        return r.pass_email && r.pass_email.last_sent_at
+          ? 'Corrected. Their pass went to the old address: use “Send the pass to the new address” if they need it.'
+          : 'Corrected.';
       });
     } }, [
       textBox(r, 'c-email', { type: 'email', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', maxlength: '254', value: r.contact_email || '' }, 'Contact email'),
@@ -814,6 +845,8 @@
       var n = r.people.length;
       kids.push(h('p', { class: 'hint', text: 'This deletes the sign-up and its ' + plural(n, 'person', 'people') + ' and frees ' + plural(n, 'place', 'places') +
         ' at once. It cannot be undone: to put them back, they sign up again on the public page.' }));
+      kids.push(h('p', { class: 'hint', text: 'Their privacy note, if they left one, is deleted with it. In the email history their address is ' +
+        'blanked, and so is the text of their pass email and of any team notice about them: the history keeps only whether each email went, and when.' }));
       kids.push(h('form', { class: 'rm-form', novalidate: true, onsubmit: function (e) {
         e.preventDefault();
         var code = E.normCode(draft(r.id + ':rm-code', ''));
@@ -874,9 +907,9 @@
         var text = done(mine, res.data, res);
         if (res.partial) { mine.errors[r.id] = res.partial; status(res.partial); mine.again = true; } else if (text) note(text);
       } else if (!handled(res)) {
-        if (failedToo) failedToo(mine, res);
-        mine.errors[r.id] = failText(res);
-        status(failText(res));
+        var why = (failedToo && failedToo(mine, res)) || failText(res);
+        mine.errors[r.id] = why;
+        status(why);
         mine.again = true;
       }
       mine.sig = null;
@@ -888,7 +921,12 @@
 
   function apply(mine, d) {
     if (d.registration) {
-      mine.data.registrations = mine.data.registrations.map(function (x) { return x.id === d.registration.id ? d.registration : x; });
+      mine.data.registrations = mine.data.registrations.map(function (x) {
+        if (x.id !== d.registration.id) return x;
+        // A change answers the sign-up without its pass email line: keep the one on screen until the next reload.
+        if (!('pass_email' in d.registration) && 'pass_email' in x) d.registration.pass_email = x.pass_email;
+        return d.registration;
+      });
     }
     if (d.totals) mine.data.totals = d.totals;
   }
@@ -972,10 +1010,742 @@
       i.addEventListener('change', function () { ev.filter = i.value; renderList(); });
     });
     $('[data-act="export"]').addEventListener('click', onExport);
+    $('[data-act="compose"]').addEventListener('click', toggleCompose);
     var onWide = function () { if (state.screen === 'event') renderList(); };
     if (WIDE.addEventListener) WIDE.addEventListener('change', onWide); else if (WIDE.addListener) WIDE.addListener(onWide);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && state.me && state.screen === 'event' && !ev.saving) loadEvent(false);
+    });
+  }
+
+  // ---------------------------------------------------------------- email: words, times and counts
+  var REASON = {
+    not_configured: 'Email was off',
+    test_address: 'A test address, never emailed',
+    no_recipient: 'No address',
+    invalid_recipient: 'Not an address that can get email',
+    daily_quota_exceeded: 'The daily email limit was reached',
+    monthly_quota_exceeded: 'The monthly email limit was reached',
+    rate_limit_exceeded: 'Too many at once: it is tried again',
+    concurrent_idempotent_requests: 'Being sent at the same moment elsewhere: it is tried again',
+    stopped: 'The message was stopped',
+    signup_removed: 'The sign-up was removed',
+    address_changed: 'The sign-up’s address was changed',
+    no_longer_unpaid: 'No longer unpaid',
+    already_sent: 'Already sent',
+    timeout: 'The email service did not answer in time',
+    network_error: 'The email service could not be reached',
+    bad_response: 'The email service’s answer could not be read',
+    invalid_from_address: 'The sending address is not set up in Resend',
+    invalid_api_key: 'The Resend key is not right',
+    restricted_api_key: 'The Resend key cannot send email',
+    missing_api_key: 'The Resend key is missing',
+    internal_server_error: 'The email service had a problem',
+    application_error: 'The email service had a problem',
+    error: 'Something went wrong'
+  };
+  function reasonText(code, http) {
+    if (!code) return '';
+    if (code === 'validation_error' && http === 403) return 'Refused: the sending domain is not verified in Resend';
+    if (REASON[code]) return REASON[code];
+    if (/^http_5/.test(code) || http >= 500) return 'The email service had a problem';
+    if (http === 422 || code === 'validation_error') return 'Refused by the email service';
+    return 'Not sent (' + code + ')';
+  }
+  function lower(s) { return s ? s.charAt(0).toLowerCase() + s.slice(1) : ''; }
+  var KIND_WORD = { event_message: 'To entrants', pass: 'Pass', team_notice: 'Team notice', test: 'Test' };
+  var RCPT_WORD = { sent: 'Sent', failed: 'Failed', skipped: 'Not sent', queued: 'Queued' };
+  var AUDIENCE_WORD = { all: 'Everyone on the event', unpaid: 'Unpaid sign-ups', selected: 'Sign-ups picked by hand' };
+  var IDLE_MAX = 40;
+
+  function resumeText(iso) { var w = when(iso); return w ? w + ' (New York time)' : 'midnight UTC'; }
+  // Resend counts a day in UTC: the next midnight UTC is when the daily limit starts again.
+  function nextMidnightUTC() {
+    var n = new Date();
+    return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)).toISOString();
+  }
+  function limitText(quota) { return quota === 'monthly_quota_exceeded' ? 'the monthly email limit is reached' : 'the daily email limit is reached'; }
+  function countsLine(c) {
+    var bits = [c.sent + ' sent'];
+    if (c.failed) bits.push(c.failed + ' failed');
+    if (c.not_sent) bits.push(c.not_sent + ' not sent');
+    if (c.queued) bits.push(c.queued + ' still queued');
+    return bits.join(' · ') + ' (' + plural(c.total, 'email', 'emails') + ')';
+  }
+  function pause(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+  // ---------------------------------------------------------------- sending a message to entrants, batch by batch
+  // A saved message is sent by asking the server for one small batch after another. A run does that in this tab until
+  // none is left, a limit is reached, the message is stopped or a call fails, and the screens show how far it has got,
+  // whichever screen is open. Closing the tab leaves the rest queued: the message waits at the top of the Email history
+  // with Continue. The server never sends one email twice, so Continue from two tabs at once is safe.
+  var runs = {};
+
+  function cancelRuns() { runs = {}; passRun = null; }
+
+  function runChanged() {
+    if (state.screen === 'event') updateMail();
+    if (state.screen === 'email') drawUnfinished();
+  }
+
+  function drive(id, row) {
+    var old = runs[id];
+    if (old && old.state === 'sending') return old;
+    var run = runs[id] = { id: id, state: 'sending', email: row || (old && old.email) || null, error: null, quota: null, resumeAt: null, idle: 0, halt: false, inflight: false };
+    runChanged();
+    step(run);
+    return run;
+  }
+
+  function step(run) {
+    run.inflight = true;
+    A.emailContinue(run.id).then(function (res) {
+      run.inflight = false;
+      if (runs[run.id] !== run || !state.me) return;
+      if (!res.ok || !res.data) {
+        run.state = 'error';
+        run.error = handled(res) ? '' : res.status === 0
+          ? 'The portal could not be reached, so this batch may or may not have gone. No email goes twice: press Continue to go on.'
+          : messageFor(res);
+        return runChanged();
+      }
+      var d = res.data, b = d.batch;
+      run.email = d.email;
+      if (b.stopped || run.halt) run.state = 'stopped';
+      else if (!d.left) run.state = 'done';
+      else if (b.quota) { run.state = 'quota'; run.quota = b.quota; run.resumeAt = b.resume_at; }
+      else {
+        var wait = b.wait_ms || 0;
+        if (!b.taken) {
+          // Nothing to take while some are queued: another tab or phone has them in hand. Look again in a moment.
+          if (++run.idle > IDLE_MAX) {
+            run.state = 'error';
+            run.error = 'Another tab or phone seems to be sending this message. Press Continue to look again.';
+            return runChanged();
+          }
+          wait = Math.max(wait, 3000);
+        } else run.idle = 0;
+        runChanged();
+        pause(wait).then(function () { if (runs[run.id] === run && run.state === 'sending') step(run); });
+        return;
+      }
+      runChanged();
+      if (state.screen === 'email') loadEmails(false, true);
+    });
+  }
+
+  function stopMessage(id, btn) {
+    if (!window.confirm('Stop this message? Everyone it has not gone to yet is marked not sent. This cannot be undone.')) return;
+    busy(btn, true);
+    A.emailStop(id).then(function (res) {
+      busy(btn, false);
+      if (!res.ok || !res.data) return failed(res);
+      var run = runs[id];
+      // A batch on its way ends after the email in hand and reports the stop; otherwise the run ends here.
+      if (run && run.inflight) run.halt = true;
+      else runs[id] = { id: id, state: 'stopped', email: res.data.email, error: null, idle: 0 };
+      note(res.data.stopped ? 'Stopped. ' + plural(res.data.stopped, 'email was', 'emails were') + ' not sent.' : 'Nothing was left to send.');
+      runChanged();
+      if (state.screen === 'email') loadEmails(false, true);
+    });
+  }
+
+  function retryMessage(id, btn) {
+    busy(btn, true);
+    A.emailRetry(id).then(function (res) {
+      busy(btn, false);
+      if (!res.ok || !res.data) return failed(res);
+      if (!res.data.requeued) { note('Nothing to try again.'); return loadEmails(false, true); }
+      note(plural(res.data.requeued, 'email is', 'emails are') + ' back in the queue. Sending them now.');
+      drive(id, res.data.email);
+      loadEmails(false, true);
+    });
+  }
+
+  // How far a message has got, with Continue and Stop when they apply. run is this tab's run, or null; row is the
+  // message as the server last described it.
+  function runView(run, row) {
+    var e = (run && run.email) || row || {};
+    var id = run ? run.id : e.id;
+    var c = e.counts || { total: 0, sent: 0, failed: 0, not_sent: 0, queued: 0 };
+    var st = run ? run.state : 'waiting';
+    var tried = c.sent + c.failed + c.not_sent;
+    var of = c.sent + ' of ' + plural(c.total, 'email', 'emails') + ' sent';
+    var head = st === 'sending' ? 'Sending: ' + of + '.'
+      : st === 'done' ? 'Done: ' + of + '.'
+      : st === 'stopped' ? 'Stopped: ' + of + '.'
+      : st === 'quota' ? 'Paused, ' + limitText(run.quota) + ': ' + of + '.'
+      : st === 'error' ? 'Paused: ' + of + '.'
+      : 'Not finished: ' + of + ', ' + c.queued + ' still queued.';
+    var kids = [h('p', null, [h('b', { text: head })]), h('progress', { max: String(c.total || 1), value: String(tried), 'aria-label': 'Emails tried so far' })];
+    var more = [];
+    if (c.failed) more.push(c.failed + ' failed');
+    if (c.not_sent) more.push(c.not_sent + ' not sent');
+    if (c.queued && st !== 'sending' && st !== 'waiting') more.push(c.queued + ' still queued');
+    if (more.length) kids.push(h('p', { class: 'hint', text: more.join(' · ') + '.' }));
+    if (st === 'quota') {
+      kids.push(h('p', { class: 'warn-box', text: run.resumeAt
+        ? 'The rest wait in the queue. Sending can go on after ' + resumeText(run.resumeAt) + ': press Continue then, here or in the Email history.'
+        : 'The rest wait in the queue. Resend’s monthly limit has no set time to start again: check the Resend dashboard, then press Continue.' }));
+    }
+    if (st === 'error' && run.error) kids.push(h('p', { class: 'msg-err', role: 'alert', text: run.error }));
+    if (st === 'waiting' && c.quota) kids.push(h('p', { class: 'hint', text: 'Last paused because ' + limitText(c.quota) + '.' }));
+    if (st === 'done' && c.failed) kids.push(h('p', { class: 'hint', text: 'To try the ones that failed again, open this message in the Email history.' }));
+    var acts = [];
+    if (st !== 'sending' && c.queued) {
+      acts.push(h('button', { type: 'button', class: 'btn sm', text: 'Continue', onclick: function () { drive(id, e); } }));
+    }
+    if (c.queued || st === 'sending') {
+      acts.push(h('button', { type: 'button', class: 'btn alt sm danger', text: 'Stop', onclick: function (x) { stopMessage(id, x.currentTarget); } }));
+    }
+    if (acts.length) kids.push(h('div', { class: 'row mail-acts' }, acts));
+    return h('div', { class: 'mail-prog st-' + st }, kids);
+  }
+
+  // ---------------------------------------------------------------- one event: email its entrants (owners)
+  // The composer is built once while it is open, so what is typed is never redrawn away; only its counts, the preview
+  // and the progress are redrawn. Nothing typed is kept anywhere but this page.
+  var MAIL_RULE = 'For news about this event only: times, parking, the weather. It goes to the contact address of each sign-up, ' +
+    'one email per address, each on its own. There is no unsubscribe link, and the news box on the sign-up form is not used.';
+
+  function freshMail() {
+    return { open: false, audience: 'all', subject: '', body: '', includePass: false, selected: {}, preview: null, busy: '', error: '', runId: null, box: null };
+  }
+
+  function picking() { return !!(ev.mail.open && ev.mail.audience === 'selected' && state.me && state.me.role === 'owner'); }
+
+  // The picked sign-ups still on the event. Picks survive search, filters, sorting and reloads; a removed one drops out.
+  function selectedIds() {
+    if (!ev.data) return [];
+    return ev.data.registrations.filter(function (r) { return ev.mail.selected[r.id]; }).map(function (r) { return r.id; });
+  }
+
+  function mailMessage() {
+    var m = ev.mail;
+    return { event: ev.slug, audience: m.audience, registration_ids: m.audience === 'selected' ? selectedIds() : [], subject: m.subject, body: m.body, include_pass: m.includePass };
+  }
+  function mailSig() { return JSON.stringify(mailMessage()); }
+
+  function audienceCount(a) {
+    var regs = ev.data ? ev.data.registrations : [];
+    if (a === 'unpaid') return regs.filter(function (r) { return r.payment_status === 'unpaid'; }).length;
+    if (a === 'selected') return selectedIds().length;
+    return regs.length;
+  }
+
+  function composeButton() {
+    var b = $('[data-act="compose"]');
+    if (!b) return;
+    b.setAttribute('aria-expanded', ev.mail.open ? 'true' : 'false');
+    b.textContent = ev.mail.open ? 'Close the email' : 'Email entrants';
+  }
+
+  function toggleCompose() {
+    ev.mail.open = !ev.mail.open;
+    drawMail();
+    renderList();
+    if (ev.mail.open && ev.mail.box) {
+      ev.mail.box.scrollIntoView({ block: 'start' });
+      $('#mail-h', ev.mail.box).focus({ preventScroll: true });
+    } else $('[data-act="compose"]').focus();
+  }
+
+  function drawMail() {
+    var slot = bound('ev-mail')[0];
+    composeButton();
+    if (!slot) return;
+    if (!ev.mail.open || !ev.data) { slot.textContent = ''; ev.mail.box = null; return; }
+    if (!ev.mail.box || !slot.contains(ev.mail.box)) {
+      slot.textContent = '';
+      ev.mail.box = buildMail();
+      slot.appendChild(ev.mail.box);
+    }
+    updateMail();
+  }
+
+  function part(name) { return ev.mail.box ? $('[data-part="' + name + '"]', ev.mail.box) : null; }
+
+  function buildMail() {
+    var m = ev.mail;
+    function edited() { m.error = ''; updateMail(); }
+    var who = h('div', { class: 'seg mail-who' }, [['all', 'Everyone'], ['unpaid', 'Unpaid'], ['selected', 'Selected']].map(function (o) {
+      return h('label', null, [
+        h('input', { type: 'radio', name: 'mail-who', value: o[0], checked: m.audience === o[0], onchange: function () { m.audience = o[0]; edited(); renderList(); } }),
+        h('span', null, [o[1], ' ', h('span', { class: 'mail-n', 'data-n': o[0] })])
+      ]);
+    }));
+    var subject = h('input', { id: 'mail-subject', type: 'text', maxlength: '120', autocomplete: 'off', oninput: function (e) { m.subject = e.target.value; edited(); } });
+    subject.value = m.subject;
+    var text = h('textarea', { id: 'mail-body', rows: '8', maxlength: '5000', 'aria-describedby': 'mail-body-n', oninput: function (e) { m.body = e.target.value; edited(); } });
+    text.value = m.body;
+    var pass = h('input', { type: 'checkbox', id: 'mail-pass', onchange: function (e) { m.includePass = e.target.checked; edited(); } });
+    pass.checked = m.includePass;
+    return h('section', { class: 'card mail', 'aria-labelledby': 'mail-h' }, [
+      h('div', { class: 'mail-top' }, [h('h2', { id: 'mail-h', tabindex: '-1', text: 'Email entrants' }), h('button', { type: 'button', class: 'btn alt sm', text: 'Close', onclick: toggleCompose })]),
+      h('p', { class: 'hint mail-rule', text: MAIL_RULE }),
+      h('p', { class: 'warn-box', 'data-part': 'off', hidden: true, text: 'Email is off on this deployment. You can write and preview a message, but it cannot be sent or tested, and nothing is saved.' }),
+      h('fieldset', { class: 'fld' }, [
+        h('legend', { class: 'lbl', text: 'Who gets it (sign-ups)' }), who,
+        h('div', { class: 'mail-pick', 'data-part': 'pick', hidden: true }, [
+          h('p', { class: 'hint', 'data-part': 'pick-n', 'aria-live': 'polite' }),
+          h('div', { class: 'row' }, [
+            h('button', { type: 'button', class: 'btn alt sm', text: 'Select all showing', onclick: function () { selectShowing(true); } }),
+            h('button', { type: 'button', class: 'btn alt sm', text: 'Clear', onclick: function () { selectShowing(false, true); } })
+          ])
+        ])
+      ]),
+      h('div', { class: 'fld' }, [h('label', { for: 'mail-subject', text: 'Subject' }), subject]),
+      h('div', { class: 'fld' }, [h('label', { for: 'mail-body', text: 'Message' }), text, h('p', { class: 'hint', id: 'mail-body-n', 'data-part': 'body-n' })]),
+      h('label', { class: 'check', for: 'mail-pass' }, [pass, h('span', { text: 'Add each person’s pass code and what they owe' })]),
+      h('p', { class: 'msg-err', role: 'alert', 'data-part': 'err', hidden: true }),
+      h('div', { class: 'row mail-acts' }, [h('button', { type: 'button', class: 'btn sm', 'data-part': 'preview-btn', text: 'Preview', onclick: onPreview })]),
+      h('div', { class: 'mail-preview', 'data-part': 'preview' }),
+      h('div', { class: 'mail-run', 'data-part': 'run', 'aria-live': 'polite' })
+    ]);
+  }
+
+  function updateMail() {
+    var m = ev.mail, box = m.box;
+    if (!box || !ev.data) return;
+    part('off').hidden = !(ev.data.email && ev.data.email.configured === false);
+    ['all', 'unpaid', 'selected'].forEach(function (a) { $('[data-n="' + a + '"]', box).textContent = '(' + audienceCount(a) + ')'; });
+    part('pick').hidden = m.audience !== 'selected';
+    var picked = selectedIds().length;
+    part('pick-n').textContent = (picked ? plural(picked, 'sign-up', 'sign-ups') + ' picked. ' : 'None picked yet. ') +
+      'Tick the box on each sign-up in the list below. Search, filters and sorting keep what you picked.';
+    part('body-n').textContent = m.body.length.toLocaleString('en-US') + ' of 5,000 characters. Plain text: line breaks are kept, and a web address starting with https:// becomes a link. ' +
+      'Every email ends with why they got it, the team name and the site.';
+    var err = part('err');
+    err.textContent = m.error || '';
+    err.hidden = !m.error;
+    part('preview-btn').disabled = !!m.busy;
+    drawPreview();
+    drawRun();
+  }
+
+  function drawPreview() {
+    var m = ev.mail, box = part('preview'), p = m.preview;
+    box.textContent = '';
+    if (!p) return;
+    if (p.sig !== mailSig()) {
+      box.appendChild(h('p', { class: 'warn-box', text: 'You changed the message or who gets it since the preview. Preview it again before you send it.' }));
+      return;
+    }
+    var d = p.data, kids = [];
+    var line = d.emails
+      ? plural(d.emails, 'email', 'emails') + ', one to each address, for ' + plural(d.signups, 'sign-up', 'sign-ups') + '.'
+      : 'Nobody to email: no sign-up in this group has an address that can be emailed.';
+    if (d.shared) line += ' ' + plural(d.shared, 'address has', 'addresses have') + ' more than one sign-up, and gets one email.';
+    kids.push(h('p', { class: 'mail-count' }, [h('b', { text: line })]));
+    if (d.left_out && d.left_out.length) {
+      kids.push(h('p', { class: 'hint', text: 'Left out: ' + plural(d.left_out.length, 'test address', 'test addresses') + ', never emailed (' +
+        d.left_out.map(function (x) { return x.email; }).join(', ') + ').' }));
+    }
+    var off = d.email && d.email.configured === false;
+    if (!off && d.daily && d.daily.limit && d.daily.sent_today != null) {
+      var t = d.daily.sent_today + ' of the ' + d.daily.limit + ' emails a day have gone today.';
+      if (!d.daily.fits) t += ' This message will not all go today: the rest wait in the queue, and sending can go on after ' + resumeText(nextMidnightUTC()) + '.';
+      kids.push(h('p', { class: d.daily.fits ? 'hint' : 'warn-box', text: t }));
+    }
+    if (off) kids.push(h('p', { class: 'warn-box', text: 'Email is off, so this cannot be sent or tested. Nothing is saved.' }));
+    if (d.preview) {
+      kids.push(h('p', { class: 'lbl mail-as', text: 'What ' + d.preview.to + ' gets:' }));
+      kids.push(h('div', { class: 'mail-text' }, [
+        h('p', { class: 'mail-hd' }, [h('span', { text: 'Subject: ' }), d.preview.subject]),
+        h('div', { class: 'pre', text: d.preview.text })
+      ]));
+    }
+    var acts = [h('button', { type: 'button', class: 'btn alt sm', text: 'Send a test to me', onclick: onTest })];
+    if (d.emails) acts.push(h('button', { type: 'button', class: 'btn sm', text: 'Send ' + plural(d.emails, 'email', 'emails'), onclick: onSend }));
+    kids.push(h('div', { class: 'row mail-acts' }, acts));
+    kids.push(h('p', { class: 'hint', text: 'The test goes only to you, at ' + d.test_to + ', with “Test:” before the subject. Nobody else gets it.' }));
+    kids.forEach(function (k) { box.appendChild(k); });
+    if (m.busy) $all('button', box).forEach(function (b) { b.disabled = true; });
+  }
+
+  function drawRun() {
+    var box = part('run'), run = ev.mail.runId ? runs[ev.mail.runId] : null;
+    box.textContent = '';
+    if (run) box.appendChild(runView(run, null));
+  }
+
+  function onPreview() {
+    var m = ev.mail, mine = ev, msg = mailMessage();
+    if (!msg.subject.trim()) { m.error = 'Write a subject.'; updateMail(); return $('#mail-subject').focus(); }
+    if (!msg.body.trim()) { m.error = 'Write the message.'; updateMail(); return $('#mail-body').focus(); }
+    if (msg.audience === 'selected' && !msg.registration_ids.length) { m.error = 'Pick at least one sign-up: tick the box on each in the list below.'; return updateMail(); }
+    m.busy = 'preview';
+    m.error = '';
+    updateMail();
+    var sig = JSON.stringify(msg);
+    A.emailPreview(msg).then(function (res) {
+      if (ev !== mine) return;
+      m.busy = '';
+      if (!res.ok || !res.data) {
+        m.preview = null;
+        if (!handled(res)) m.error = messageFor(res);
+      } else m.preview = { sig: sig, msg: msg, data: res.data, requestId: A.newId() };
+      updateMail();
+      var b = part('preview');
+      if (m.preview && b) b.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  function onTest() {
+    var m = ev.mail, p = m.preview, mine = ev;
+    if (!p || p.sig !== mailSig() || m.busy) return;
+    m.busy = 'test';
+    m.error = '';
+    updateMail();
+    status('Sending the test…');
+    A.emailTest(p.msg, A.newId()).then(function (res) {
+      if (ev !== mine) return;
+      m.busy = '';
+      if (!res.ok || !res.data) {
+        if (!handled(res)) { m.error = messageFor(res); status(m.error); }
+        return updateMail();
+      }
+      updateMail();
+      var d = res.data;
+      if (d.status === 'sent') note('Test sent to ' + d.to + '.');
+      else status('The test was not sent: ' + lower(reasonText(d.reason)) + '.');
+    });
+  }
+
+  function onSend() {
+    var m = ev.mail, p = m.preview, mine = ev;
+    if (!p || p.sig !== mailSig() || !p.data.emails || m.busy) return;
+    // With email off the server refuses it and says so; there is nothing to confirm.
+    var off = p.data.email && p.data.email.configured === false;
+    if (!off && !window.confirm('Send ' + plural(p.data.emails, 'email', 'emails') + ' now? Each address gets its own email. This cannot be taken back.')) return;
+    m.busy = 'send';
+    m.error = '';
+    updateMail();
+    A.emailSend(p.msg, p.requestId, p.data.emails).then(function (res) {
+      if (ev !== mine) return;
+      m.busy = '';
+      if (!res.ok || !res.data) {
+        var code = A.errorOf(res).code;
+        if (code === 'audience_changed' || code === 'selection_changed') m.preview = null;
+        if (!handled(res)) {
+          m.error = res.status === 0
+            ? 'The portal could not be reached, so the message may or may not have been saved. Press Send again: it is never saved twice.'
+            : messageFor(res);
+        }
+        return updateMail();
+      }
+      // Saved: the message is in the Email history now. The form is cleared for the next one.
+      m.runId = res.data.id;
+      m.preview = null;
+      m.subject = '';
+      m.body = '';
+      m.includePass = false;
+      $('#mail-subject').value = '';
+      $('#mail-body').value = '';
+      $('#mail-pass').checked = false;
+      drive(res.data.id, { id: res.data.id, subject: p.msg.subject, counts: res.data.counts });
+      updateMail();
+    });
+  }
+
+  // ---- picking sign-ups by hand
+  function regNames(r) { return r.people.map(function (p) { return p.name; }).join(', '); }
+
+  function pickBox(r) {
+    return h('label', { class: 'reg-pick' }, [
+      h('input', { type: 'checkbox', 'data-k': r.id + ':pick', checked: !!ev.mail.selected[r.id], onchange: function (e) {
+        if (e.target.checked) ev.mail.selected[r.id] = true; else delete ev.mail.selected[r.id];
+        var all = $('[data-k="pick:all"]');
+        if (all) all.checked = allShowingPicked();
+        updateMail();
+      } }),
+      h('span', { class: 'sr', text: 'Pick ' + regNames(r) + ' for the email' })
+    ]);
+  }
+
+  function allShowingPicked() {
+    var regs = visibleRegs();
+    return regs.length > 0 && regs.every(function (r) { return ev.mail.selected[r.id]; });
+  }
+
+  function pickAllBox() {
+    return h('label', { class: 'reg-pick' }, [
+      h('input', { type: 'checkbox', 'data-k': 'pick:all', checked: allShowingPicked(), onchange: function (e) { selectShowing(e.target.checked); } }),
+      h('span', { class: 'sr', text: 'Pick every sign-up showing' })
+    ]);
+  }
+
+  // on: pick every sign-up the search and filter show; off: unpick them, or with everyone, unpick all.
+  function selectShowing(on, everyone) {
+    if (everyone) ev.mail.selected = {};
+    else visibleRegs().forEach(function (r) { if (on) ev.mail.selected[r.id] = true; else delete ev.mail.selected[r.id]; });
+    renderList();
+    updateMail();
+  }
+
+  // ---- the pass email of one sign-up, and sending it again (owners and staff)
+  function passBox(r) {
+    var pe = r.pass_email;
+    if (pe === undefined) return null; // the line could not be read this time: say nothing rather than something wrong
+    var k = r.id + ':pass-again', label = 'Email the pass again', text;
+    if (!pe) {
+      text = 'Never tried.';
+      label = 'Email the pass';
+    } else {
+      var bits = [];
+      if (pe.status === 'sent') bits.push('Sent ' + when(pe.at) + (pe.sent_to_current ? '.' : ', to an earlier address.'));
+      else if (pe.status === 'queued') bits.push('On its way.');
+      else if (pe.status) bits.push((pe.status === 'failed' ? 'Failed' : 'Not sent') + (pe.at ? ' ' + when(pe.at) : '') + ': ' + lower(reasonText(pe.reason)) + '.');
+      if (pe.status !== 'sent' && pe.last_sent_at) bits.push('Last sent ' + when(pe.last_sent_at) + (pe.sent_to_current ? '.' : ', to an earlier address.'));
+      if (!pe.last_sent_at) label = 'Email the pass';
+      else if (!pe.sent_to_current) label = 'Send the pass to the new address';
+      text = bits.join(' ');
+    }
+    return h('section', { class: 'reg-passmail' }, [
+      h('p', null, [h('b', { text: 'Pass email: ' }), text]),
+      h('div', { class: 'row' }, [
+        button(label, 'alt sm', k, function () { resendPass(r, k); }),
+        h('span', { class: 'hint', text: 'To ' + (r.contact_email || 'no address') })
+      ])
+    ]);
+  }
+
+  // A new request id for every press: the button is busy until the answer, and the server refuses a second pass to
+  // the same sign-up within a minute, so a double tap sends one.
+  function resendPass(r, key) {
+    run(r, key, function () { return A.resendPass(r.id, A.newId()); }, function (mine, d) {
+      mine.again = true; // reload, so the pass email line shows this one
+      if (d.status === 'sent') return d.replayed ? 'That pass had already gone.' : 'Pass emailed to ' + r.contact_email + '.';
+      if (d.status === 'queued') return 'The pass is on its way.';
+      var why = d.reason === 'daily_quota_exceeded' && d.resume_at
+        ? 'the daily email limit is reached. Try again after ' + resumeText(d.resume_at)
+        : lower(reasonText(d.reason));
+      mine.errors[r.id] = 'The pass was not sent: ' + why + '.';
+      status(mine.errors[r.id]);
+      return null;
+    }, function (mine, res) {
+      if (res.status === 0) {
+        return 'Not confirmed: the portal could not be reached, so the pass may or may not have gone. Look at the pass email line ' +
+          'once the list reloads before you press again.';
+      }
+      return 'The pass was not sent. ' + (A.errorOf(res).message || 'Something went wrong.');
+    });
+  }
+
+  // ---------------------------------------------------------------- overview: the waiting pass emails (owners)
+  // Sent a few at a time while the page is open, the same sign-ups the script sends: listed events that have not taken
+  // place, real addresses only. A pause (a limit, a lost connection) keeps the run's place, and Continue goes on.
+  var passRun = null;
+
+  function drawPassTile() {
+    var t = bound('pass-tile')[0], p = state.passes;
+    if (!t || !p) return;
+    t.textContent = '';
+    t.appendChild(h('b', { text: String(p.waiting) }));
+    t.appendChild(h('span', { text: (p.waiting === 1 ? 'pass email waiting' : 'pass emails waiting') + (state.emailOn === false ? ' for email to be turned on' : '') }));
+    if (p.test_addresses) t.appendChild(h('span', { text: plural(p.test_addresses, 'more is a test address', 'more are test addresses') + ', never sent' }));
+  }
+
+  function drawPasses() {
+    var box = bound('passes')[0], p = state.passes, run = passRun;
+    if (!box) return;
+    box.textContent = '';
+    if (!state.me || state.me.role !== 'owner' || !p) return;
+    if (!run && (!p.waiting || state.emailOn === false)) return;
+    var kids = [];
+    if (run) {
+      var tried = run.sent + run.failed + run.notSent, total = Math.max(run.total, tried + run.left);
+      var head = run.state === 'sending' ? 'Sending the waiting passes: ' + run.sent + ' of ' + total + ' sent.'
+        : run.state === 'done' ? 'Done: ' + run.sent + ' of ' + total + ' sent.'
+        : 'Paused: ' + run.sent + ' of ' + total + ' sent.';
+      kids.push(h('p', null, [h('b', { text: head })]));
+      kids.push(h('progress', { max: String(total || 1), value: String(tried), 'aria-label': 'Pass emails tried so far' }));
+      var more = [];
+      if (run.failed) more.push(run.failed + ' failed');
+      if (run.notSent) more.push(run.notSent + ' not sent');
+      if (more.length) kids.push(h('p', { class: 'hint', text: more.join(' · ') + '. The Email tab says why.' }));
+      if (run.state === 'quota') {
+        kids.push(h('p', { class: 'warn-box', text: 'Paused: ' + limitText(run.quota) + '. ' + (run.resumeAt
+          ? 'Sending can go on after ' + resumeText(run.resumeAt) + '.'
+          : 'The monthly limit has no set time to start again: check the Resend dashboard.') }));
+      }
+      if (run.state === 'error' && run.error) kids.push(h('p', { class: 'msg-err', role: 'alert', text: run.error }));
+    } else {
+      kids.push(h('p', null, [h('b', { text: plural(p.waiting, 'pass email is', 'pass emails are') + ' waiting.' }),
+        ' Sign-ups on events still to come whose pass has not gone, such as those made while email was off.']));
+    }
+    if ((!run || run.state !== 'sending') && p.waiting && state.emailOn !== false) {
+      var resume = run && (run.state === 'quota' || run.state === 'error');
+      kids.push(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'btn sm', text: resume ? 'Continue' : 'Send the waiting pass emails', onclick: startPasses })]));
+      if (!resume) kids.push(h('p', { class: 'hint', text: 'They go out a few at a time while this page is open. Test addresses are never sent to.' }));
+    }
+    box.appendChild(h('div', { class: 'card passes-card', 'aria-live': 'polite' }, kids));
+  }
+
+  function startPasses() {
+    var p = state.passes;
+    if (passRun && passRun.state === 'sending') return;
+    if (passRun && (passRun.state === 'quota' || passRun.state === 'error')) {
+      passRun.state = 'sending';
+      passRun.error = null;
+      passRun.idle = 0;
+    } else {
+      if (!window.confirm('Email ' + plural(p.waiting, 'waiting pass', 'waiting passes') + ' now?')) return;
+      passRun = { state: 'sending', total: p.waiting, left: p.waiting, sent: 0, failed: 0, notSent: 0, after: null, error: null, quota: null, resumeAt: null, idle: 0 };
+    }
+    drawPasses();
+    passStep(passRun);
+  }
+
+  function redrawPasses() { if (state.screen === 'overview') { drawPassTile(); drawPasses(); } }
+
+  function passStep(run) {
+    A.sendPasses(null, run.after).then(function (res) {
+      if (passRun !== run || !state.me) return;
+      if (!res.ok || !res.data) {
+        run.state = 'error';
+        run.error = handled(res) ? '' : res.status === 0
+          ? 'The portal could not be reached, so the last batch may or may not have gone. No pass goes twice: press Continue to go on.'
+          : messageFor(res);
+        return redrawPasses();
+      }
+      var d = res.data, b = d.batch;
+      run.sent += b.sent;
+      run.failed += b.failed;
+      run.notSent += b.not_sent;
+      run.after = d.after;
+      run.left = d.left;
+      if (d.pass_emails) state.passes = d.pass_emails;
+      if (b.quota) { run.state = 'quota'; run.quota = b.quota; run.resumeAt = b.resume_at; }
+      else if (!d.left) run.state = 'done';
+      else {
+        var wait = b.wait_ms || 0;
+        if (!b.taken) {
+          if (++run.idle > IDLE_MAX) {
+            run.state = 'error';
+            run.error = 'Another tab or phone seems to be sending these. Press Continue to look again.';
+            return redrawPasses();
+          }
+          wait = Math.max(wait, 3000);
+        } else run.idle = 0;
+        redrawPasses();
+        pause(wait).then(function () { if (passRun === run && run.state === 'sending') passStep(run); });
+        return;
+      }
+      redrawPasses();
+    });
+  }
+
+  // ---------------------------------------------------------------- the email history (owners)
+  function freshMailList() { return { kind: '', next: null, unfinished: [], open: {}, gen: 0 }; }
+  var mailList = freshMailList();
+
+  function mailItem(e) {
+    var body = h('div', { class: 'mail-body' });
+    var details = h('details', { open: !!mailList.open[e.id], ontoggle: function () {
+      if (details.open) mailList.open[e.id] = true; else delete mailList.open[e.id];
+      if (details.open && !body.firstChild) loadMail(e.id, body);
+    } }, [
+      h('summary', null, [
+        h('span', { class: 'msg-top' }, [h('span', { class: 'tag mk-' + e.kind, text: KIND_WORD[e.kind] || e.kind }), h('time', { datetime: e.created_at, text: when(e.created_at) })]),
+        h('b', { class: 'msg-name', text: e.subject || (e.erased ? '(removed with the sign-up)' : '(no subject)') }),
+        h('span', { class: 'mail-meta', text: [e.event ? e.event.name : null, e.sent_by ? 'Sent by ' + e.sent_by : 'Automatic'].filter(Boolean).join(' · ') }),
+        h('span', { class: 'mail-counts', text: countsLine(e.counts) })
+      ]),
+      body
+    ]);
+    return h('li', { class: 'mail-item k-' + e.kind }, [details]);
+  }
+
+  function loadMail(id, box) {
+    box.textContent = '';
+    box.appendChild(h('p', { class: 'hint', text: 'Loading…' }));
+    A.email(id).then(function (res) {
+      box.textContent = '';
+      if (!res.ok || !res.data) {
+        if (!handled(res)) box.appendChild(h('p', { class: 'msg-err', text: messageFor(res) }));
+        return;
+      }
+      drawMailDetail(box, res.data.email);
+    });
+  }
+
+  function drawMailDetail(box, d) {
+    var kv = [];
+    if (d.event) kv = kv.concat(row('Event', d.event.name + (d.event.event_date ? ' · ' + day(d.event.event_date) : '')));
+    kv = kv.concat(row('Sent by', d.sent_by || 'Automatic'));
+    kv = kv.concat(row('When', when(d.created_at)));
+    if (d.audience) kv = kv.concat(row('To', AUDIENCE_WORD[d.audience] + (d.include_pass ? ', with their pass codes and what they owe' : '')));
+    if (d.stopped_at) kv = kv.concat(row('Stopped', when(d.stopped_at) + (d.stopped_by ? ' by ' + d.stopped_by : '')));
+    kv = kv.concat(row('How it went', countsLine(d.counts)));
+    box.appendChild(h('dl', { class: 'kv' }, kv));
+    if (d.subject || d.body) {
+      box.appendChild(h('div', { class: 'mail-text' }, [
+        h('p', { class: 'mail-hd' }, [h('span', { text: 'Subject: ' }), d.subject || '']),
+        d.body ? h('div', { class: 'pre', text: d.body }) : h('p', { class: 'hint', text: d.erased ? 'The text was removed with the sign-up.' : 'No text kept.' })
+      ]));
+    }
+    if (d.kind === 'event_message' && d.counts.retryable) {
+      var n = d.counts.retryable;
+      box.appendChild(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'btn sm', text: 'Try the ' + (n === 1 ? 'one' : n) + ' that failed again', onclick: function (x) { retryMessage(d.id, x.currentTarget); } })]));
+    }
+    box.appendChild(h('h3', { class: 'rcpts-h', text: 'Who it went to (' + d.recipients.length + ')' }));
+    box.appendChild(h('ul', { class: 'rcpts' }, d.recipients.map(function (x) {
+      var why = x.reason && !(x.status === 'sent' && x.reason !== 'already_sent') ? reasonText(x.reason, x.http_status) + (x.final ? '. Trying again cannot help.' : '') : '';
+      return h('li', { class: 'rcpt rs-' + x.status }, [
+        h('span', { class: 'rcpt-to', text: x.erased ? 'Address removed with the sign-up' : x.email }),
+        h('span', { class: 'tag rs-' + x.status, text: RCPT_WORD[x.status] || x.status }),
+        x.at ? h('time', { class: 'rcpt-at', datetime: x.at, text: when(x.at) }) : null,
+        why ? h('span', { class: 'rcpt-why', text: why }) : null,
+        x.pass_codes && x.pass_codes.length ? h('span', { class: 'rcpt-codes', text: 'Pass ' + x.pass_codes.join(', ') }) : null
+      ]);
+    })));
+  }
+
+  // Unfinished messages to entrants wait at the top with Continue and Stop, and so does any this tab is sending.
+  function drawUnfinished() {
+    var box = bound('unfinished')[0];
+    if (!box) return;
+    box.textContent = '';
+    var seen = {}, items = [];
+    mailList.unfinished.forEach(function (e) { seen[e.id] = true; items.push(e); });
+    Object.keys(runs).forEach(function (id) {
+      var r = runs[id];
+      if (!seen[id] && r.email && (r.state === 'sending' || r.state === 'quota' || r.state === 'error')) items.push(r.email);
+    });
+    items = items.filter(function (e) { var r = runs[e.id]; return !r || (r.state !== 'done' && r.state !== 'stopped'); });
+    if (!items.length) return;
+    box.appendChild(h('h2', { class: 'sub', text: 'Not finished' }));
+    items.forEach(function (e) {
+      box.appendChild(h('div', { class: 'card unf' }, [
+        h('p', { class: 'unf-h' }, [h('b', { text: e.subject || '(no subject)' }), e.event ? ' · ' + e.event.name : '', e.created_at ? ' · ' + when(e.created_at) : '']),
+        runView(runs[e.id] || null, e)
+      ]));
+    });
+  }
+
+  // quiet: a reload after a change, with no "Loading…" line.
+  function loadEmails(more, quiet) {
+    var list = bound('mails')[0], moreBtn = $('[data-act="more-mails"]');
+    var gen = ++mailList.gen, kind = mailList.kind;
+    if (!quiet) loading();
+    busy(moreBtn, true);
+    A.emails(kind, more ? mailList.next : null).then(function (res) {
+      busy(moreBtn, false);
+      if (state.screen !== 'email' || gen !== mailList.gen) return;
+      if (!res.ok || !res.data) return failed(res);
+      if (!quiet) loaded();
+      var d = res.data;
+      if (d.email) setEmailNotice(d.email.configured);
+      if (!more) {
+        list.textContent = '';
+        mailList.unfinished = d.unfinished || [];
+        drawUnfinished();
+      }
+      d.emails.forEach(function (e) { list.appendChild(mailItem(e)); });
+      if (!list.children.length) list.appendChild(h('li', { class: 'hint', text: kind ? 'No emails of this kind yet.' : 'No emails yet.' }));
+      mailList.next = d.next;
+      moreBtn.hidden = !d.next;
     });
   }
 
@@ -1218,6 +1988,12 @@
     $all('[data-act="change-password"]').forEach(function (b) { b.addEventListener('click', function () { showPassword(false); }); });
     $all('[data-act="refresh"]').forEach(function (b) { b.addEventListener('click', function () { load(state.screen); }); });
     $('[data-act="more-messages"]').addEventListener('click', function () { loadMessages(true); });
+    $('[data-act="more-mails"]').addEventListener('click', function () { loadEmails(true); });
+    var mailFilter = $('[data-form="mail-filter"]');
+    mailFilter.addEventListener('submit', function (e) { e.preventDefault(); });
+    $all('input[name="kind"]', mailFilter).forEach(function (i) {
+      i.addEventListener('change', function () { mailList.kind = i.value; mailList.open = {}; loadEmails(false); });
+    });
     $('[data-act="copy-temp"]').addEventListener('click', onCopy);
     $('[data-act="close-temp"]').addEventListener('click', closeTemp);
     // Show and Hide on any password box, including the change-password form that comes and goes.

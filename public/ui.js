@@ -338,7 +338,7 @@
       /* Only when the pass email went out. Skipped or failed: no claim, the pass on this screen is the one to keep. */
       (reg.email === 'sent' ? '<p class="lead sent">We also emailed this pass to ' + esc(R.email) + '.</p>' : '') +
       '<h3>What happens next</h3><ol class="nextl"><li>Your pass is on this screen. Keep it: take a screenshot or write down the code.</li>' +
-      '<li>On the day, show this code. One scan checks in ' + (n > 1 ? 'all ' + n + ' of you' : 'you') + '.</li><li>Your results post to the event page that night, ready to beat next month.</li></ol></div>' +
+      '<li>On the day, show this code. One scan checks ' + (n > 1 ? 'in all ' + n + ' of you' : 'you in') + '.</li><li>Your results post to the event page that night, ready to beat next month.</li></ol></div>' +
       '<footer class="dlg-f"><button type="button" class="btn alt" data-copy>Copy event details</button><button type="button" class="btn" data-close>Done</button></footer>';
     drawCode($('canvas', d), code); renderEvents(); refresh();
   }

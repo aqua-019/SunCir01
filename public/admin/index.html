@@ -29,6 +29,7 @@
   <div class="wrap ad-tabs-in">
    <a href="#overview" data-tab="overview">Overview</a>
    <a href="#messages" data-tab="messages">Messages <span class="count" data-bind="new-count" hidden></span></a>
+   <a href="#email" data-tab="email" data-owner hidden>Email</a>
    <a href="#team" data-tab="team" data-owner hidden>Team</a>
   </div>
  </nav>
@@ -74,6 +75,7 @@
   </div>
   <p class="notice" data-bind="email-off" hidden>Email is off. Messages from the site are saved here and are not emailed to anyone yet.</p>
   <div class="tiles" data-bind="totals"></div>
+  <div class="passes" data-bind="passes" data-owner hidden></div>
   <div class="events" data-bind="events"></div>
  </section>
 
@@ -97,6 +99,7 @@
   </div>
   <p class="ev-sub"><span class="tag" data-bind="ev-status" hidden></span> <span data-bind="ev-when"></span></p>
   <div class="tiles ev-tiles" data-bind="ev-totals"></div>
+  <div data-bind="ev-mail"></div>
   <form class="ev-tools" data-form="ev-tools" role="search" novalidate>
    <label for="ev-q" class="sr">Find a sign-up</label>
    <input id="ev-q" name="q" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Find: name, email, phone or pass code">
@@ -115,9 +118,37 @@
   <div class="ev-meta">
    <p class="hint" data-bind="ev-count" aria-live="polite"></p>
    <p class="hint" data-bind="ev-updated"></p>
-   <button type="button" class="btn alt sm" data-act="export" data-owner hidden>Download CSV</button>
+   <span class="ev-acts">
+    <button type="button" class="btn alt sm" data-act="compose" data-owner hidden aria-expanded="false">Email entrants</button>
+    <button type="button" class="btn alt sm" data-act="export" data-owner hidden>Download CSV</button>
+   </span>
   </div>
   <div class="ev-list" data-bind="ev-list"></div>
+ </section>
+
+ <!-- Email history (owners) -->
+ <section class="screen" data-screen="email" hidden aria-labelledby="em-h">
+  <div class="screen-h">
+   <h1 id="em-h">Email</h1>
+   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+  </div>
+  <p class="notice" data-bind="email-off" hidden>Email is off. Nothing is emailed yet: every email the site would have sent is listed here as not sent.</p>
+  <p class="hint mail-about">Every email the site and the portal send: passes, messages to entrants, team notices and tests. Open one to see who it went to and how it went.</p>
+  <form class="ev-filter" data-form="mail-filter" novalidate>
+   <fieldset>
+    <legend class="sr">Show</legend>
+    <div class="seg">
+     <label><input type="radio" name="kind" value="" checked>All</label>
+     <label><input type="radio" name="kind" value="event_message">To entrants</label>
+     <label><input type="radio" name="kind" value="pass">Passes</label>
+     <label><input type="radio" name="kind" value="team_notice">Team notices</label>
+     <label><input type="radio" name="kind" value="test">Tests</label>
+    </div>
+   </fieldset>
+  </form>
+  <div class="unfinished" data-bind="unfinished"></div>
+  <ul class="mails" data-bind="mails"></ul>
+  <button type="button" class="btn alt wide" data-act="more-mails" hidden>Show older emails</button>
  </section>
 
  <!-- Team (owners) -->

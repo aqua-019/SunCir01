@@ -101,11 +101,6 @@ dialog.sc-dlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;anim
 .pass canvas{width:124px;height:124px;border-radius:0} .pk{font-size:.78rem;font-weight:700;color:#525F7A} .pc{font-family:var(--font-d);font-size:1.7rem;font-weight:800;letter-spacing:.02em;margin:.1rem 0 .3rem;white-space:nowrap}
 .nextl{text-align:left;counter-reset:n;display:grid;gap:.6rem} .nextl li{counter-increment:n;display:grid;grid-template-columns:28px 1fr;gap:.6rem}
 .nextl li::before{content:counter(n);display:grid;place-items:center;width:26px;height:26px;border-radius:0;background:var(--surface-2);font-weight:700;font-size:.85rem}
-.ci-n{grid-column:1/-1;font-size:.95rem} .ci-list{display:grid;gap:.5rem;margin-top:1rem}
-.ci{width:100%;display:grid;grid-template-columns:36px 1fr auto;gap:.8rem;align-items:center;text-align:left;min-height:64px;padding:.6rem .8rem;border:1.5px solid var(--line-strong);border-radius:0;background:var(--field)}
-.ci small{display:block;color:var(--ink-2)} .ci em{font-style:normal;font-size:.82rem;font-weight:700;color:var(--ink-2)}
-.ci-b{width:34px;height:34px;display:grid;place-items:center;border-radius:0;border:2px solid var(--line-strong);color:transparent}
-.ci.on{border-color:var(--navy);background:var(--surface-2)} .ci.on .ci-b{background:var(--navy);border-color:var(--navy);color:var(--on-navy)} .ci.on em{color:var(--ink)}
 .sc-toast{position:fixed;left:50%;bottom:calc(1.1rem + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);max-width:min(520px,calc(100% - 2rem));padding:.8rem 1.1rem;border-radius:0;background:#151C28;color:#fff;font-weight:600;font-size:.93rem;opacity:0;pointer-events:none;transition:opacity .2s var(--ease),transform .3s var(--ease);z-index:90;box-shadow:0 12px 34px rgba(8,28,69,.4);border:1px solid rgba(255,255,255,.16)}
 .sc-toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -146,8 +141,6 @@ table.res{width:100%;border-collapse:collapse;font-size:.95rem}
 .volf{display:flex;gap:.5rem;align-items:end;grid-column:1/-1} .volf .fld{margin:0;flex:1}
 @media(max-width:640px){.role{grid-template-columns:1fr auto}.role .btn,.role .tag{grid-column:1/-1;justify-self:start}}
 .roles+.hint{margin-top:.8rem}
-.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1rem;align-items:start}
-.tcard{padding:1.1rem;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface)} .tcard h3{font-size:1.08rem;margin-bottom:.5rem} .tcard .btn{margin-top:1rem} .tcard>p{color:var(--ink-2);font-size:.93rem}
 
 /* photos and video: real files from the current site, with empty slots drawn as slots */
 .media{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}

@@ -11,13 +11,16 @@
 (function () {
   'use strict';
   var TIMEOUT_MS = 20000;
+  // A batch of emails may take up to about 30 seconds on the server (its limit is 60): its calls wait longer.
+  var BATCH_TIMEOUT_MS = 58000;
   var handlers = { signedOut: function () {}, passwordChange: function () {} };
 
   // file: true for a download. A successful answer that is not JSON then comes back as { file: { blob, name } }.
-  function send(method, route, body, file) {
+  // wait: how long to wait for the answer, in milliseconds (TIMEOUT_MS unless given).
+  function send(method, route, body, file, wait) {
     if (!window.fetch) return Promise.resolve({ ok: false, status: 0, data: null });
     var ctl = window.AbortController ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function () { ctl.abort(); }, TIMEOUT_MS) : 0;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, wait || TIMEOUT_MS) : 0;
     var opt = { method: method, headers: { accept: file ? 'text/csv, application/json' : 'application/json' }, cache: 'no-store', credentials: 'same-origin' };
     if (method === 'POST') { opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(body || {}); }
     if (ctl) opt.signal = ctl.signal;
@@ -39,11 +42,11 @@
 
   function codeOf(res) { return res && res.data && res.data.error ? res.data.error.code : null; }
 
-  function request(method, route, body, file) {
-    return send(method, route, body, file).then(function (res) {
+  function request(method, route, body, file, wait) {
+    return send(method, route, body, file, wait).then(function (res) {
       if (res.status === 401 && codeOf(res) === 'signed_out' && route !== 'me' && route !== 'login') {
         return send('GET', 'me').then(function (again) {
-          if (again.ok) return send(method, route, body, file).then(after);
+          if (again.ok) return send(method, route, body, file, wait).then(after);
           handlers.signedOut(res);
           return res;
         });
@@ -65,7 +68,8 @@
   function me() { return request('GET', 'me'); }
   /* POST password: { current, new }. Answers { me } and renews the cookies; every other session is ended. */
   function changePassword(current, next) { return request('POST', 'password', { current: current, 'new': next }); }
-  /* GET overview: { today, events: [...], new_messages, pass_emails_waiting, email: { configured, team_inbox } }. */
+  /* GET overview: { today, events: [...], new_messages, pass_emails_waiting, pass_emails: { waiting, test_addresses },
+     email: { configured, team_inbox } }. */
   function overview() { return request('GET', 'overview'); }
   /* GET messages: { messages: [...], next }. Pass next back as before for the following 50. */
   function messages(before) { return request('GET', 'messages' + (before ? '?before=' + encodeURIComponent(before) : '')); }
@@ -82,9 +86,10 @@
     return request('POST', 'staff/update', { id: person.id, name: person.name, role: person.role, active: person.active });
   }
 
-  /* GET event: { today, event, totals, registrations: [{ id, pass_code, signed_up_at, contact_email, contact_phone,
-     news_opt_in, photo_permission, privacy_note, waiver_name, total_cents, payment_status, payment_method, payment_note,
-     paid_at, paid_by, people: [{ id, name, division, checked_in_at, checked_in_by }] }] }. Any event, drafts included. */
+  /* GET event: { today, event, totals, email: { configured }, registrations: [{ id, pass_code, signed_up_at, contact_email,
+     contact_phone, news_opt_in, photo_permission, privacy_note, waiver_name, total_cents, payment_status, payment_method,
+     payment_note, paid_at, paid_by, pass_email, people: [{ id, name, division, checked_in_at, checked_in_by }] }] }.
+     pass_email is { status, reason, at, last_sent_at, sent_to_current }, or null when none was ever tried. */
   function eventDetail(slug) { return request('GET', 'event?slug=' + encodeURIComponent(slug)); }
   /* POST checkin: everyone on the sign-up when entrantIds is null, else those people. checkedIn false undoes it.
      Every change below answers { changed, registration, totals }: the sign-up as saved, and the event's numbers. */
@@ -109,6 +114,58 @@
   /* GET export (owners): the entrants as CSV. Answers { ok, file: { blob, name } }, or a refusal like any other call. */
   function exportCsv(slug) { return request('GET', 'export?event=' + encodeURIComponent(slug), null, true); }
 
+  /* Email (owners, except resendPass). m is the composer's message: { event, audience, registration_ids, subject, body,
+     include_pass }. While email is off, everything that would send answers 409 email_off and saves nothing. */
+  function message(m) {
+    return { event: m.event, audience: m.audience, registration_ids: m.audience === 'selected' ? m.registration_ids : undefined,
+      subject: m.subject, body: m.body, include_pass: !!m.include_pass };
+  }
+  function withFields(m, more) {
+    var b = message(m);
+    Object.keys(more).forEach(function (k) { b[k] = more[k]; });
+    return b;
+  }
+  /* GET emails: { emails, next, unfinished, email }. kind '' for all; pass next back as before for the following 50. */
+  function emails(kind, before) {
+    var q = [];
+    if (kind) q.push('kind=' + encodeURIComponent(kind));
+    if (before) q.push('before=' + encodeURIComponent(before));
+    return request('GET', 'emails' + (q.length ? '?' + q.join('&') : ''));
+  }
+  /* GET email: { email: { ...the row, body, recipients: [{ email, status, reason, at, final, ... }] } }. */
+  function email(id) { return request('GET', 'email?id=' + encodeURIComponent(id)); }
+  /* POST email/preview: { emails, signups, left_out, preview: { to, subject, text }, test_to, email, daily }. Saves nothing. */
+  function emailPreview(m) { return request('POST', 'email/preview', message(m)); }
+  /* POST email/test: the message to the signed-in owner's own address only, "Test:" before the subject. */
+  function emailTest(m, requestId) { return request('POST', 'email/test', withFields(m, { request_id: requestId }), false, BATCH_TIMEOUT_MS); }
+  /* POST email/send: saves the message and queues its emails if the number is still expectedCount. Sends nothing. */
+  function emailSend(m, requestId, expectedCount) {
+    return request('POST', 'email/send', withFields(m, { request_id: requestId, expected_count: expectedCount }));
+  }
+  /* POST email/continue: sends the next batch. { batch, email, left, busy_elsewhere }. */
+  function emailContinue(id) { return request('POST', 'email/continue', { id: id }, false, BATCH_TIMEOUT_MS); }
+  /* POST email/stop: everyone still queued is marked not sent. */
+  function emailStop(id) { return request('POST', 'email/stop', { id: id }); }
+  /* POST email/retry: failed emails that can work go back in the queue; then continue sends them. */
+  function emailRetry(id) { return request('POST', 'email/retry', { id: id }); }
+  /* POST passes/send: the next batch of waiting pass emails. after is the last answer's after. { batch, after, left, pass_emails }. */
+  function sendPasses(event, after) { return request('POST', 'passes/send', { event: event || undefined, after: after || undefined }, false, BATCH_TIMEOUT_MS); }
+  /* POST pass/resend (owners and staff): emails one sign-up its pass again. A new requestId for every press. */
+  function resendPass(registrationId, requestId) {
+    return request('POST', 'pass/resend', { registration_id: registrationId, request_id: requestId }, false, BATCH_TIMEOUT_MS);
+  }
+
+  /* A random request id (a UUID), so a repeated request is recognised and never acted on twice. */
+  function newId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 15) | 64;
+    b[8] = (b[8] & 63) | 128;
+    var x = Array.prototype.map.call(b, function (n) { return (n + 256).toString(16).slice(1); }).join('');
+    return x.slice(0, 8) + '-' + x.slice(8, 12) + '-' + x.slice(12, 16) + '-' + x.slice(16, 20) + '-' + x.slice(20);
+  }
+
   /* The error the server sent, { code, message, field }, or an empty object. */
   function errorOf(res) { return (res && res.data && res.data.error) || {}; }
   function onSignedOut(fn) { handlers.signedOut = fn; }
@@ -119,6 +176,8 @@
     messages: messages, setMessageStatus: setMessageStatus, staff: staff, addStaff: addStaff, resetStaff: resetStaff,
     updateStaff: updateStaff, eventDetail: eventDetail, checkin: checkin, setPayment: setPayment,
     updateRegistration: updateRegistration, removeRegistration: removeRegistration, exportCsv: exportCsv,
-    errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange
+    emails: emails, email: email, emailPreview: emailPreview, emailTest: emailTest, emailSend: emailSend,
+    emailContinue: emailContinue, emailStop: emailStop, emailRetry: emailRetry, sendPasses: sendPasses, resendPass: resendPass,
+    newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange
   };
 })();
