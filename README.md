@@ -33,13 +33,14 @@ framing and referrer headers to the portal and the pay page.
 | `public/index.html` | The page and the Start Line styles |
 | `public/ui.css`, `public/ui.js` | Sign-up, results, booking, volunteers, contact, FAQ, sound |
 | `public/api.js` | The page's calls to `/api`, in small named functions any markup can reuse |
+| `public/rules.js` | The rules the page and the portal share: "today" in New York, the featured event, reading and ranking results |
 | `public/shore.js` | The particle water (WebGL, one draw call) |
-| `public/data.js` | Results, FAQ, roles, offers and sample prices. The fallback events list. The prize and the Circuit length are set at the top |
+| `public/data.js` | FAQ, roles, offers, photos and sample prices. The fallback events list and the fallback results and records. The prize and the Circuit length are set at the top |
 | `public/records.js` | The design-catalogue records applied on this page |
 | `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com |
 | `public/pay/` | The pay page at `/pay`, where someone who signed up can pay online with PayPal |
-| `public/admin/` | The team portal at `/admin`: sign in, overview, each event's entrants with payments and check-in, emailing entrants, the email history, messages and team |
-| `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: events, sign-up, messages, email, paying online, the portal, migrations and tests. See `CLAUDE.md` |
+| `public/admin/` | The team portal at `/admin`: sign in, overview, events, each event's entrants with payments and check-in, its results and details, emailing entrants, the email history, messages and team |
+| `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: events, results, sign-up, messages, email, paying online, the portal, migrations and tests. See `CLAUDE.md` |
 
 ## The team portal
 
@@ -76,11 +77,70 @@ person", and pass the temporary password on in person or by message. They choose
   capital letters and digits, and Auth would refuse them under stricter rules. The portal says so if it happens.
 - Refresh token rotation on, with the reuse interval at its default of 10 seconds.
 
-### Event day: entrants, payments and check-in
+### Add an event and open it (owners)
 
-Tap an event's card on the overview to open it. The address carries the event (`/admin/#event/dec19`), so a reload
-or a bookmark stays on it. At the top: how many people are checked in out of everyone coming, how many sign-ups are
-unpaid and what they owe, and how many places are left.
+1. On the overview, press **New event**. Give it a name, the date, and check the web address it suggests from the
+   date (`jan16`): the address can never change once the event is saved. Choose free, paid (with the adult and youth
+   fees in dollars) or hosted, and a capacity if there is one. Press Save the draft. It is saved as a **draft**: nobody outside
+   the team sees it.
+2. You land on its **Details**. Fill in the times (check-in, start, sunset), the venue, address and city, which
+   challenges are run and in what order (the board shows them in that order), and the running order: up to 20 lines,
+   each a time, a title and an optional note. Lines are kept in time order. Press Save changes.
+3. When it is ready, set **Status** to **Open** and save. It appears on the public page at once, with its running
+   order, and sign-up opens. **Closed** lists it with "Sign-up opens soon". An event can only be opened on or before
+   its date.
+4. The page leads with the featured event: the earliest open event still to come, or, with none open, the earliest
+   closed one. After an event's day (midnight in New York) it leaves the page and sign-up to it stops by itself. Its
+   card on the overview then says "Date passed: mark it past", with a button that does it.
+
+Fees, capacity and the date can be changed after people have signed up, with a warning before saving: new fees apply
+to new sign-ups only, and a new date offers "Email entrants" so you can tell them. An event that has sign-ups cannot
+go back to draft or change between free, paid and hosted. A draft with nothing attached to it can be deleted.
+
+If two people edit the same event at once, the second save changes nothing and says "Someone else saved this event
+since you opened it": the screen then shows the event as it is now, and you make your change again on top of it.
+
+Staff see every event's details but cannot change them.
+
+### The event screen
+
+Tap an event's card on the overview to open it. It has three parts: **Sign-ups**, **Results** and **Details**, and the
+address carries both (`/admin/#event/dec19`, `/admin/#event/dec19/results`, `/admin/#event/dec19/details`), so a
+reload or a bookmark stays where you were.
+
+### Results on the night
+
+Anyone on the team can enter results from the event's date on, on a phone, one-handed. Open the event, then
+**Results**.
+
+1. Pick the challenge's tab. "Add result" is at the top of the list.
+2. Type the name. Suggestions come from the people checked in (first name and last initial, such as "Ben S.") and the
+   names already entered on the other challenges. Leave it empty if nobody knows whose result it is: it shows as
+   "Unknown Athlete", unclaimed, and can be claimed later.
+3. Type the value. The number keyboard comes up. A time can be typed `1:18`, `118` or `78` (all 78 seconds); reps are
+   a whole number. Press Save result: the boxes clear and the name box is ready for the next one.
+4. The list is best first. Equal values share a place and the same points, and the next place skips (1, 1, 3). Tap a
+   row to change or remove it. The same name twice in one challenge is refused, whatever its case.
+5. Press **Publish results** when the night's results are in. Only then do they show on the public board, and the
+   screen says "Live on the site". After that every change shows on the site at the next load. Only an owner can take
+   results down again.
+
+Several phones can enter results at once: each saves its own entries, and the list reloads every minute, when the tab
+is looked at again, and with Refresh, without losing what is being typed.
+
+**Records.** When a named result on a published event beats a record, "Make it the record" appears under it. A record
+never changes by itself: the strip on the site changes only when someone presses it. Owners can also set a record by
+hand from the Results screen.
+
+**Claims.** Under an unclaimed result on the public board, a visitor can press "Assign to …" or "Claim this result"
+and give a name. The claim reaches Messages as "Result claim", is emailed to the team inbox, and sits at the top of
+that event's Results with **Assign** and **Dismiss**. Assign puts the name on the result and closes every other claim
+on it; Dismiss closes this claim and changes nothing else. Until then nothing changes on the site for anyone else.
+
+### Sign-ups: entrants, payments and check-in
+
+At the top of Sign-ups: how many people are checked in out of everyone coming, how many sign-ups are unpaid and what
+they owe, and how many places are left.
 
 - **Find someone** with the one search box: part of a name, an email address, a phone number, or a pass code with or
   without dashes, in any case, whole or just its last four characters. When one sign-up matches, it opens. The
@@ -157,6 +217,39 @@ Paying at check-in stays the normal way, and nothing about it changed. When PayP
 
 While PayPal's settings are not in Vercel, nothing about paying online shows anywhere, and everything works as before.
 
+### The past results and records: the two seeds
+
+Run once, after migration `0008`. Both scripts read `public/data.js`, change only what is missing, and a second run
+changes nothing. Each takes `--dry-run` (say what it would change) and `--sql` (print the same change as one SQL
+transaction and write nothing).
+
+- `scripts/seed-events.mjs` adds the events in `data.js` that the table does not have (as drafts) and fills an
+  existing event's empty running order: on the live database it gives Dec 19 the running order the page showed
+  until now, and changes nothing else. `--overwrite` writes every `data.js` column of the existing events again (the
+  old behaviour), but never their status or running order.
+- `scripts/seed-results.mjs` adds the four past events (Oct 14, Sep 12, Apr 5, Feb 22) as past, free events in
+  Jacksonville Beach, their results, published, with "Unknown Athlete" saved as unclaimed, and the four records. It
+  skips an event that already has results and a record that already exists.
+
+With the variables pulled (`vercel env pull .env.local --environment=production`):
+
+```bash
+node scripts/seed-events.mjs --dry-run
+node scripts/seed-events.mjs
+node scripts/seed-results.mjs --dry-run
+node scripts/seed-results.mjs
+```
+
+Or, without the variables, print the SQL and paste it into the Supabase SQL editor for "Sunset Circuit Supabase":
+
+```bash
+node scripts/seed-events.mjs --sql > seed-events.sql
+node scripts/seed-results.mjs --sql > seed-results.sql
+```
+
+Until the results are seeded, `/api/results` has nothing published and the public board shows the results in
+`data.js`, as before.
+
 ### If someone forgets their password
 
 There is no "forgot password" email. An owner opens Team and presses Reset password for them. Their old password
@@ -174,9 +267,14 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 
 ## What works
 
-- Events, headcounts and volunteer counts come from `/api/events`. Until it answers, the list shows grey
-  placeholders and no numbers; if it cannot be reached, the page lists the events in `public/data.js` with no
-  headcounts and says sign-up is unavailable.
+- Events, headcounts, volunteer counts and each event's running order come from `/api/events`. Until it answers, the
+  list shows grey placeholders and no numbers; if it cannot be reached, the page lists the events in `public/data.js`
+  with no headcounts and says sign-up is unavailable.
+- The page follows the calendar: it leads with the next event, and an event leaves the page and closes to sign-up
+  after its day in New York. With no event ahead the hero says the next date is coming soon.
+- The board, the podium and "Records to beat" come from `/api/results`: the published results, newest event first.
+  Until it answers they are grey placeholders; if it cannot be reached, the results in `public/data.js` show instead.
+  A claim on an unclaimed result goes to the team, who assign or dismiss it.
 - Sign-ups are saved by `/api/register`. The booking request, the volunteer board and the "Message the team"
   dialog are saved by `/api/message`. The photo privacy note is saved with the sign-up.
 - Email goes through Resend once its settings are in Vercel (see "Turn email on" in `CLAUDE.md`). Each sign-up
@@ -192,24 +290,29 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 - Paying online with PayPal, from the confirmation, the pass email and messages with the pass, once its settings
   are in Vercel. A payment marks the sign-up paid by itself; refunds, reversals and disputes come back from PayPal.
   See "Paying online" above.
-- Migrations `0001` to `0007` have to be applied, in order, before any of this works on a deployment.
+- Owners add and edit events in the portal; the team enters, publishes and corrects results on the night, keeps the
+  records and deals with claims. See "Add an event and open it" and "Results on the night" above.
+- Migrations `0001` to `0008` have to be applied, in order, before any of this works on a deployment.
 
 ## Not built yet
 
 - Refunds from the portal: refunds are made in PayPal. There are no saved cards, part payments or discounts, and
   bookings and volunteers are not paid online.
-- The portal cannot scan a QR code, add a walk-up, take part payments, change who is adult or youth, edit events and
-  results, or email volunteers. There are no newsletters, scheduled sends or attachments, and replies go to
+- The portal cannot scan a QR code, add a walk-up, take part payments, change who is adult or youth, cancel an
+  event with refunds, or email volunteers. There are no newsletters, scheduled sends or attachments, and replies go to
   `EMAIL_REPLY_TO`, not the portal.
-- Editing events, results and media from the portal (step 8). The empty photo cards on the public page say "Photos go
-  up here after the event." until then.
+- Photos, video and the gallery from the portal (step 9). The empty photo cards on the public page say "Photos go up
+  here after the event." until then. The board has no divisions, times have no tenths, and there are four challenges
+  only.
+- The FAQ, offers, volunteer roles and the page's copy still come from `public/data.js` and are changed in code.
 - The pass on screen and in the email has a decorative code drawing, not a real QR code.
 - The waiver, the photography advisory, the message to parents and the privacy policy are bracketed
   placeholders. Sunset Circuit supplies the wording.
 
 ## Read this before sharing
 
-- Results, records, photos, logo and the venue address are real, from the current site. Prices, start times,
+- Results, records, photos, logo and the venue address are real, from the current site. From step 8 the results and
+  records live in the database (seeded from `public/data.js`), and `data.js` keeps them only as the fallback. Prices, start times,
   how many volunteers each role needs and booking prices are samples and are labelled "Sample" on the page.
 - The photos, logo and video belong to Sunset Circuit and show real people. Keep this repository and its
   deployment to the review group until the site launches.
