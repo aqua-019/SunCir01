@@ -57,7 +57,8 @@ test('pass email: subject, the code on its own line, who, when, where, what is o
 test('pass email: free events, and one person', () => {
   const t = passEmail(pass({ total_cents: 0, payment_status: 'not_required', people: [{ name: 'Ana Ruiz', division: 'adult' }] }));
   assert.ok(t.text.includes('  Free\n'));
-  assert.ok(t.text.includes('One scan checks in you.'));
+  assert.ok(t.text.includes('One scan checks you in.'));
+  assert.ok(!t.text.includes('checks in you'));
 });
 
 test('pass email html: light, escaped, works in dark mode, always with a text part', () => {

@@ -35,7 +35,7 @@ and adds framing and referrer headers to the portal.
 | `public/data.js` | Results, FAQ, roles, offers and sample prices. The fallback events list. The prize and the Circuit length are set at the top |
 | `public/records.js` | The design-catalogue records applied on this page |
 | `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com |
-| `public/admin/` | The team portal at `/admin`: sign in, overview, each event's entrants with payments and check-in, messages and team |
+| `public/admin/` | The team portal at `/admin`: sign in, overview, each event's entrants with payments and check-in, emailing entrants, the email history, messages and team |
 | `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: events, sign-up, messages, email, the portal, migrations and tests. See `CLAUDE.md` |
 
 ## The team portal
@@ -97,6 +97,33 @@ is on its way; if it fails, it says so in plain words and shows what was last sa
 safe. Two phones working on the same sign-up get the same result. The list reloads every minute, when the tab is
 looked at again, and with Refresh, without losing the search, the open sign-up or the place on the screen.
 
+### Emailing entrants
+
+Email has to be on for any of this to send (see "Turn email on" in `CLAUDE.md`). While it is off, the composer still
+previews a message, and the screens say plainly that nothing can be sent and nothing is saved.
+
+- **A message to an event's entrants** (owners): open the event and press "Email entrants". Choose who gets it:
+  everyone, the unpaid, or sign-ups you tick in the list (the ticks survive search, filters, sorting and refresh).
+  Write a subject and a plain-text message, and tick "Add each person's pass code and what they owe" if it helps.
+  Preview shows how many emails go, which test addresses are left out, and the message as the first person gets it.
+  "Send a test to me" sends it to your own address only. "Send 41 emails" then sends one email to each address, a
+  few at a time, with the progress on screen. These are messages about the event only: there is no unsubscribe link,
+  and the news box on the sign-up form is not used.
+- **If you close the tab** or the daily limit is reached, nothing is lost: the message waits at the top of the Email
+  tab with Continue and Stop, and says when sending can go on. Continue from two tabs or two phones and each person
+  still gets one email. Stop marks everyone not reached yet as not sent.
+- **The Email tab** (owners) lists every email the site and the portal sent: passes, messages to entrants, team
+  notices and tests, newest first, with who sent each or "Automatic". Open one to see who it went to and how it went,
+  and "Try the 2 that failed again" when a failure might work on a second try.
+- **Waiting passes** (owners): the overview shows how many pass emails are waiting (for example sign-ups made while
+  email was off) and "Send the waiting pass emails", with a count that follows as they go.
+- **Email the pass again** (everyone on the team): open a sign-up to see how its pass email went, and press "Email the
+  pass again" if someone cannot find it. After an address correction it offers "Send the pass to the new address". A
+  second press within a minute is refused, so a double tap sends one.
+
+On the Resend Free plan the team can send 100 emails a day and 3,000 a month. Set `EMAIL_DAILY_LIMIT` in Vercel to the
+plan's daily number if it changes, so the composer warns when a message will not all go today.
+
 ### If someone forgets their password
 
 There is no "forgot password" email. An owner opens Team and presses Reset password for them. Their old password
@@ -127,15 +154,18 @@ above (a new address), sign in as them, and reset the first owner from the Team 
   every event with its numbers, each event's entrants with payments marked by hand and check-in, the messages from
   the site with read and done, and for owners corrections, removals, the CSV export and the team: add a person,
   reset a password, change a role, deactivate and re-activate. See "The team portal" below.
-- Migrations `0001` to `0005` have to be applied, in order, before any of this works on a deployment.
+- From the portal, owners email an event's entrants, send the waiting pass emails and read the email history, and
+  anyone on the team can email one sign-up its pass again. See "Emailing entrants" above.
+- Migrations `0001` to `0006` have to be applied, in order, before any of this works on a deployment.
 
 ## Not built yet
 
 - Nothing is charged online. Paid events are paid at check-in, and the team marks the payment in the portal.
-- The portal cannot email entrants yet, show which pass emails are waiting or the email history, scan a QR code, add
-  a walk-up, take part payments, change who is adult or youth, or edit events and results.
-- The drone footage slot and the empty photo cards on the public page still mention "Team view", which is gone from
-  the page. Their wording is left for the Layer 1 copy pass.
+- The portal cannot scan a QR code, add a walk-up, take part payments, change who is adult or youth, edit events and
+  results, or email volunteers. There are no newsletters, scheduled sends or attachments, and replies go to
+  `EMAIL_REPLY_TO`, not the portal.
+- The empty photo cards on the public page still say "From Team view, straight from a phone", and Team view is gone
+  from the page. Their wording is left for the Layer 1 copy pass.
 - The pass on screen and in the email has a decorative code drawing, not a real QR code.
 - The waiver, the photography advisory, the message to parents and the privacy policy are bracketed
   placeholders. Sunset Circuit supplies the wording.

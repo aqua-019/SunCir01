@@ -653,6 +653,9 @@ test('export: a CSV download, one row per person, Excel-ready, formulas made saf
   assert.equal(lines.length, 5, 'a header and one row per person');
   assert.equal(lines[1], "December Circuit,SC-2345-6789-AFHK,Ana Ruiz,Adult,ana@example.com,'+1 904 555 0100,Unpaid,,40.00,2026-12-19 16:01,No,Yes,2026-12-19 16:00");
   assert.ok(lines[2].startsWith('December Circuit,SC-2345-6789-AFHK,Leo Ruiz,Youth,'));
+  // The sign-up's total is on its first person's row only: adding up the column counts each sign-up once.
+  assert.equal(lines[2].split(',')[8], '', 'no total on the second person of a sign-up');
+  assert.equal(lines[3].split(',')[8], '', 'nor on the third');
   assert.equal(lines[4], `December Circuit,SC-MRWX-Y234-5678,"'=HYPERLINK(""http://evil"")",Adult,x@example.com,,Unpaid,,20.00,,Yes,No,2026-12-19 16:01`);
 
   const audit = w.store.auditRows.find((a) => a.action === 'export');

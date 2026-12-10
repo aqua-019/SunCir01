@@ -43,7 +43,7 @@ Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEve
 | `public/data.js` | Results, FAQ, roles, offers and sample prices. For events it is only the fallback, with no headcounts |
 | `public/records.js` | The design-catalogue records applied on the page |
 | `public/media/` | Photos, logo and the reel |
-| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route) and `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions). Classic scripts, no keys |
+| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens, the email composer and the Email tab), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route) and `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions). Classic scripts, no keys |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
 | `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> } }`, or a 500 with a plain message |
 | `api/events.js` | `GET /api/events`: the open and closed events with fees, capacity, `going`, `spots_left` and `volunteers` (`{ <role id>: <count> }`, or `null` if the counts could not be read). Never drafts |
@@ -56,7 +56,7 @@ Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEve
 | `lib/signup.js` | Sign-up validation: pure functions, one error `{ code, message, field }` at a time, in step order |
 | `lib/messages.js` | `/api/message` validation per kind, the same way |
 | `lib/email.js` | `sendEmail()`: one email through Resend with plain `fetch`. Never throws, records every attempt, logs codes only |
-| `lib/email-templates.js` | The pass email and the team notice as pure functions returning `{ subject, text, html }` |
+| `lib/email-templates.js` | The pass email, the team notice and the message to entrants as pure functions returning `{ subject, text, html }` |
 | `lib/notify.js` | Sends the pass email and the team notices from database rows, with their idempotency keys |
 | `lib/ratelimit.js` | The Postgres-backed rate limit for the public POST routes |
 | `lib/fees.js` | Fee maths in integer cents, from the event row only |
@@ -67,18 +67,19 @@ Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEve
 | `lib/admin/routes.js` | The route table and one handler per route |
 | `lib/admin/session.js` | Who is asking: checks the access token with Supabase Auth, refreshes once when it has expired |
 | `lib/admin/auth.js` | Supabase Auth calls. Sign-in, refresh and token checks on a new short-lived client with the publishable key; `auth.admin.*` on the secret-key client. Never throws |
-| `lib/admin/store.js` | The portal's database reads and the `admin_*` functions of migrations 0004 and 0005 |
+| `lib/admin/store.js` | The portal's database reads and the `admin_*` functions of migrations 0004 to 0006 |
 | `lib/admin/cookies.js` | The two session cookies: reading, writing, clearing |
 | `lib/admin/origin.js` | The same-origin and JSON checks every portal POST passes first |
 | `lib/admin/passwords.js` | Password rules and the temporary password maker |
 | `lib/admin/team.js` | The team rules (no changing yourself, one active owner) and the shapes the portal answers with |
 | `lib/admin/entrants.js` | Entrants, payments and check-in: the request readers, the payment and check-in rules (mirrors of 0005, for the tests), the answer shapes and the CSV writer. Pure |
+| `lib/admin/mail.js` | Emailing from the portal: the request readers, who gets a message (one email per address), the batch sender with its pacing and quota stop, which failures are final, and the answer shapes. Pure: the sender is passed in |
 | `test/` | `node:test` tests for the `lib/` modules and for `public/admin/entrants.js`. Run `npm test` |
 | `scripts/` | One-off Node scripts run from a terminal |
 | `scripts/seed-events.mjs` | Upserts the events in `public/data.js` into the `events` table by slug. Keeps each event's status |
 | `scripts/send-pending-passes.mjs` | Emails the pass to every registration that has none recorded as sent. Prints counts only |
 | `supabase/migrations/` | SQL migrations, numbered in order |
-| `vercel.json` | Adds `X-Robots-Tag: noindex, nofollow` to every response until launch. Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, and adds the framing, referrer and content-security headers for `/admin` and `/api/admin` |
+| `vercel.json` | Adds `X-Robots-Tag: noindex, nofollow` to every response until launch. Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, adds the framing, referrer and content-security headers for `/admin` and `/api/admin`, and gives `api/admin.js` a `maxDuration` of 60 seconds |
 
 Code under `public/` is browser code: classic scripts, no imports from `lib/` or `api/`, no keys. Browser code
 reaches the back end only by calling `/api/...`.
@@ -97,27 +98,32 @@ Variables live in the Vercel project. Pull them into `.env.local` (git-ignored) 
 | `RESEND_API_KEY` | `lib/email.js`: the Resend API key. Server only. Email is off without it |
 | `EMAIL_FROM` | `lib/email.js`: the sender, such as `Sunset Circuit <passes@sunset-circuit.com>`, on a domain verified in Resend. Email is off without it |
 | `EMAIL_REPLY_TO` | Optional. Where replies to the pass email go. Unset: no reply-to, and the email does not invite replies |
+| `EMAIL_DAILY_LIMIT` | Optional. How many emails a day the Resend plan sends, for the composer's warning that a message will not all go today. Unset: 100 (the Free plan). `0`: no daily limit. It never stops a send; Resend's own quota answer does |
 | `TEAM_INBOX` | Optional. One or more addresses, comma-separated, that get a notice for every saved message. Unset or empty: notices are recorded as skipped |
 | `SUPABASE_PUBLISHABLE_KEY` | `lib/admin/auth.js`: the key for signing in, refreshing and checking a person's token. `SUPABASE_ANON_KEY` works in its place. Without either, the portal answers 503 `not_configured` and names the variable |
 
 The two Supabase variables are set for Production and Preview by the Supabase integration, which also adds other
 variables (`POSTGRES_*`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_*`
-and more). The code uses only the seven above (and `SUPABASE_ANON_KEY` when the publishable key is missing). The Supabase ones are not set for Development, so `vercel env pull`
+and more). The code uses only the eight above (and `SUPABASE_ANON_KEY` when the publishable key is missing). The Supabase ones are not set for Development, so `vercel env pull`
 brings down neither: check database work on a preview deployment, or pull the preview values with
 `vercel env pull .env.local --environment=preview`.
 
 ### Turn email on
 
 Everything works with no email settings: sign-ups and messages are saved, and each email is recorded in
-`email_log` as `skipped` with the reason `not_configured`. To turn email on, with no code change:
+`email_log` as `skipped` with the reason `not_configured`. In the portal the composer still previews, but sending, the
+test, the waiting passes and "Email the pass again" answer 409 `email_off`, say so in plain words, and save nothing.
+To turn email on, with no code change:
 
 1. In Resend, verify the sending domain and create an API key that can send.
 2. In the Vercel project, add `RESEND_API_KEY` and `EMAIL_FROM` (and `EMAIL_REPLY_TO`, `TEAM_INBOX` if wanted) for
    Production and Preview.
 3. Redeploy. `GET /api/health` then shows `email.configured: true` and how many team addresses there are.
-4. To email the passes of sign-ups made while email was off, run the script below once.
+4. To email the passes of sign-ups made while email was off, press "Send the waiting pass emails" on the portal's
+   overview, or run the script below once.
 
-Every email has an idempotency key (`pass/<registration id>`, `msg/<message id>/<address>`), kept by Resend for
+Every email has an idempotency key (`pass/<registration id>`, `msg/<message id>/<address>`, and from the portal
+`entrants/<email id>/<recipient id>`, `pass/<registration id>/<request id>` and `test/<email id>`), kept by Resend for
 24 hours, so a retry or a replayed request is never delivered twice. Reserved test addresses (`example.com`,
 `example.org`, `example.net`, `localhost`, `*.test`, `*.example`, `*.invalid`) are never emailed. The Free plan
 stops at 100 emails a day: a sign-up still succeeds, and its email is recorded as `failed` with
@@ -144,19 +150,29 @@ and every answer `Cache-Control: no-store`.
 | `POST logout` | signed in | Ends this session at Supabase and clears both cookies |
 | `GET me` | signed in | `{ me }` |
 | `POST password` | signed in | `{ current, new }`. Clears `must_change_password` and signs every other session out |
-| `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages; also whether email is on and how many pass emails are waiting |
+| `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages; also whether email is on and `pass_emails: { waiting, test_addresses }` |
 | `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next }`. Pass `next` back as `?before=` for the following 50 |
 | `POST messages/status` | owner, staff | `{ id, status }` with `new`, `read` or `done` |
 | `GET staff` | owner | The team: name, email, role, active, `must_change_password`, last seen |
 | `POST staff` | owner | `{ name, email, role }`. Answers a temporary password once. An address that already has an account (someone deactivated, or an Auth user with no staff row) is re-activated or reused with a new temporary password instead of failing |
 | `POST staff/reset` | owner | `{ id }`. A new temporary password, answered once. Not for yourself: use `POST password` |
 | `POST staff/update` | owner | `{ id, name, role, active }`. Deactivating ends their sessions at once; re-activating answers a temporary password once |
-| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations }`, every sign-up with its people |
+| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations, email: { configured } }`, every sign-up with its people and `pass_email`, how its latest pass email went |
 | `POST checkin` | owner, staff | `{ registration_id, entrant_ids, checked_in }`. Leave `entrant_ids` out for everyone on the sign-up. `checked_in: false` undoes |
 | `POST payment` | owner, staff | `{ registration_id, status, method, note }`. `comp` and `refunded`, and any change to a comp or refunded sign-up, are owner only |
 | `POST registration/update` | owner | `{ registration_id, contact_email, contact_phone, people: [{ id, name }] }` |
 | `POST registration/remove` | owner | `{ registration_id, reason, payment_status }`. Deletes the sign-up and its people; its places are free at once |
 | `GET export?event=` | owner | The event's entrants as a CSV download, one row per person |
+| `GET emails` | owner | The email history, newest first, 50 at a time: `{ emails, next, unfinished, email }`. Optional `?event=`, `?kind=` (`event_message`, `pass`, `team_notice`, `test`) and `?before=` |
+| `GET email?id=` | owner | One email with its subject, body and every recipient's address, status, reason and time |
+| `POST email/preview` | owner | `{ event, audience, registration_ids, subject, body, include_pass }`. Saves nothing. Answers how many emails and sign-ups, the test addresses left out, the text as the first recipient gets it, the daily count and whether email is on |
+| `POST email/test` | owner | The same, plus `request_id`. One email to the signed-in owner's own address, with "Test:" before the subject |
+| `POST email/send` | owner | The same, plus `request_id` and `expected_count`. Saves the message and queues one recipient per address: `{ id, replayed, counts }` |
+| `POST email/continue` | owner | `{ id }`. Sends the next batch: `{ batch, email, left, busy_elsewhere }` |
+| `POST email/stop` | owner | `{ id }`. Everyone still queued is marked not sent, `stopped`. Works with email off |
+| `POST email/retry` | owner | `{ id }`. Puts the failures that may yet work back in the queue; Continue sends them |
+| `POST passes/send` | owner | `{ event, after }`, both optional. Sends the next batch of waiting pass emails: `{ batch, after, left, pass_emails }` |
+| `POST pass/resend` | owner, staff | `{ registration_id, request_id }`. One sign-up's pass, to its address now |
 
 The dispatcher checks, in this order: the route (404, or 405 with `Allow`); for a POST, that it comes from this
 site and is JSON (403 `cross_origin`, 415 `not_json`) before anything is read; the session (401 `signed_out`, or 503
@@ -165,8 +181,9 @@ when Auth cannot be reached); the staff row (missing or inactive is 401 `signed_
 carry an `Origin` that matches the site, or `Sec-Fetch-Site: same-origin` when Origin is missing.
 
 Roles: `staff` do the day-of work and see everything: they check people in and mark sign-ups paid or unpaid. Team
-changes, corrections, removals, comp and refunded, exports and (later) emailing entrants are for `owner` only. An owner cannot demote, deactivate or reset
-themself, at least one active owner always remains, and nobody is ever deleted.
+changes, corrections, removals, comp and refunded, exports, emailing entrants, the waiting passes and the email
+history are for `owner` only; anyone on the team may email one sign-up its pass again. An owner cannot demote,
+deactivate or reset themself, at least one active owner always remains, and nobody is ever deleted.
 
 ### Entrants, payments and check-in
 
@@ -197,12 +214,15 @@ The event screen is `/admin/#event/<slug>`, reached from an event's card on the 
 - Removal (owner): the reason is 1 to 200 characters. `payment_status` is the status the owner saw; if it has
   changed meanwhile nothing is removed (409 `payment_changed`). The sign-up and its people go in one transaction.
   The screen first asks for the last four characters of the pass code and, for a paid sign-up, says what was paid.
-  The audit row keeps the pass code, adult and youth counts, people checked in, total, payment status and method and
-  the reason: never names or contact details.
+  The removal also deletes the sign-up's privacy-note message, if it sent one, and blanks its address in the email
+  history (each email's status and time are kept). The audit row keeps the pass code, adult and youth counts, people
+  checked in, total, payment status and method, the reason and how many messages and email addresses went: never
+  names or contact details.
 - Export (owner): `text/csv; charset=utf-8`, `Content-Disposition: attachment` named
   `sunset-circuit-<slug>-entrants-<New York date>.csv`, `Cache-Control: no-store`. UTF-8 with a byte-order mark,
   CRLF lines, one row per person: event, pass code, name, adult or youth, contact email, phone, payment status,
-  method, sign-up total in dollars, checked-in time in New York, photo permission, news opt-in, signed-up time in New
+  method, sign-up total in dollars (on the sign-up's first row only, so the column adds up to the event's total),
+  checked-in time in New York, photo permission, news opt-in, signed-up time in New
   York. A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe. The export is
   written to `audit_log` first; if that fails, no file leaves.
 - A sign-up that is gone answers 404 `not_found`. Every change locks the sign-up's row, so of two phones at once the
@@ -212,6 +232,50 @@ The event screen is `/admin/#event/<slug>`, reached from an event's card on the 
   "Paid, check in" is two calls, payment first. The list reloads with Refresh, every 60 seconds and when the tab is
   looked at again (not while saving, nor while typing in a box in the list), keeping the search, the open sign-up,
   typed text, focus and the scroll position. Times show in America/New_York.
+
+### Emailing entrants
+
+The composer opens with "Email entrants" on an event's screen (owners). The Email tab holds the history.
+
+- Who: everyone on the event, the unpaid, or sign-ups picked by hand (1 to 500, all on that event), on any event,
+  past ones included. Addresses come only from the database; no route takes an address to send to, except that the
+  test goes to the signed-in owner's own address from their staff row. One email per address, compared without regard
+  to case, each sent on its own: never a shared To, Cc or Bcc. Reserved test addresses are left out and listed in the
+  preview. Event messages only: `news_opt_in` is not used and there is no unsubscribe link, and the composer says so.
+- The message: a subject of 1 to 120 characters on one line, and a plain-text body of 1 to 5,000 characters.
+  Everything is escaped; only text starting with `https://` becomes a link. `include_pass` adds each sign-up's
+  people, pass code and what is owed or paid. Every email ends "You are getting this because you signed up for
+  {event} on {date}.", the team name and the site. From and Reply-To are the pass email's.
+- Send: the preview's count goes back as `expected_count`; if the audience has changed since, nothing is saved (409
+  `audience_changed` with the new number, or `selection_changed`). Otherwise one `email_log` row and one queued
+  recipient per address are saved in one transaction. The same `request_id` answers the first message again.
+- Batches: the page calls `email/continue` again and again. Each call takes at most 10 queued recipients (row locks
+  with `skip locked`, then `claimed_at`), sends them through `sendEmail()` one at a time, 250 ms apart, for at most
+  about 20 seconds, and releases what it did not get to. Two tabs never take the same recipient; a claim older than
+  five minutes belongs to a call that died and is taken again. The idempotency key is the same on every try, so
+  Resend delivers it once. At take time a recipient whose sign-ups were removed, whose address changed or who is no
+  longer unpaid (for the unpaid) is marked not sent with that reason. A sent recipient never becomes anything else.
+- Quota: on `daily_quota_exceeded` or `monthly_quota_exceeded` sending stops, the rest stay queued, and the screen
+  says when it can go on (Resend's daily quota resets at midnight UTC, shown in New York time; the monthly one has no
+  fixed time). `rate_limit_exceeded` and `concurrent_idempotent_requests` put the recipient back and the page waits
+  1.5 seconds. `invalid_idempotent_request` means Resend already took that key: it is recorded as sent.
+- Stop marks everyone still queued as not sent, `stopped`. Retry puts failures back in the queue, except those that
+  can never work: an HTTP 422 from Resend (a refused address or message) and `invalid_recipient`. Every other failure
+  (403, 5xx, a timeout, a network error) can be retried. The test and "pass again" are sent at once and are never
+  held: a quota there is a failure.
+- Waiting passes (owner): the same sign-ups as `scripts/send-pending-passes.mjs` (events open or closed and still to
+  come, no pass recorded as sent), in batches from the overview, with a count that follows. Test addresses are
+  counted apart. The script stays as it is.
+- Pass again (owner and staff): the open sign-up says how its pass email went and offers "Email the pass again" (or
+  "Send the pass to the new address" after an address correction). Each press carries a new `request_id`; a second
+  pass to the same sign-up within a minute is refused (409 `too_soon`, with `retry_after` in seconds).
+- History: newest first, with when, kind, event, subject, who sent it or "Automatic" (passes at sign-up and team
+  notices), and counts. Unfinished messages sit at the top with Continue and Stop. The detail lists each recipient's
+  address, status, reason in plain words and time, with "Try the N that failed again" when some can be retried.
+- Leaving the screen loses nothing: a saved message waits in the history to be continued. Typed text survives a
+  redraw and a reload of the list; nothing is kept in browser storage.
+- Vercel: `api/admin.js` has `maxDuration` 60 (Hobby with Fluid compute allows up to 300). A batch stays well under
+  it, and the page allows each call 58 seconds.
 
 ### Sessions
 
@@ -237,7 +301,9 @@ The event screen is `/admin/#event/<slug>`, reached from an event's card on the 
 - Sign-in is rate limited with the existing limiter: 20 tries per connection in 10 minutes and 10 per address in 15
   minutes, counted right or wrong (`login` and `login_email` in `lib/ratelimit.js`). A password change counts too.
 - Every sign-in, sign-out, team change, password change, password reset and message status change is one row in
-  `audit_log`, and so is every payment change, check-in or undo, correction, removal and export, with who did it.
+  `audit_log`, and so is every payment change, check-in or undo, correction, removal and export, and every message to entrants
+  saved, batch sent, stopped or retried, test, batch of waiting passes and pass sent again, with who did it and counts.
+  Never an address, a subject or a body.
 
 ### Supabase Auth settings
 
@@ -317,6 +383,13 @@ node scripts/send-pending-passes.mjs
   The portal changes the team only through the `admin_*` functions, which hold the team rules under one lock and
   write the `audit_log` row in the same transaction. `audit_log` is append-only: `service_role` may only select and
   insert.
+- A new sequence gets the same treatment as a new table: revoke everything from `anon` and `authenticated` and grant
+  only what `service_role` needs. Supabase grants new sequences to both roles by default.
+- From step 6 `email_log` also holds `audience`, `include_pass`, `request_id` (unique), `stopped_at`, `stopped_by` and
+  `erased_at`; `email_log_recipients` holds `claimed_at`, `attempts`, `attempted_at`, `http_status` and `erased_at`, and
+  uses the `queued` status; `email_recipient_registrations` links each recipient of a message to its sign-ups. The
+  0006 functions take, send and record recipients so that none is ever delivered twice, and write their `audit_log`
+  row in the same transaction.
 - From step 5 `registrations` also holds `paid_at`, `payment_note` (at most 200 characters) and `paid_by`, and
   `payment_method` is null or one of cash, card, paypal, venmo, zelle, bitcoin and other. `entrants` holds
   `checked_in_by` and `seq`, an identity column that keeps people in the order they were signed up. The 0005
@@ -332,3 +405,4 @@ Migrations, in order:
 | `0003_email_forms.sql` | Additive: links email_log to registrations and messages, recipient error codes and idempotency keys, `messages.request_id`, the `rate_limit_hits` table and the functions `record_email`, `submit_message`, `message_for_notice`, `pass_email_details`, `registrations_without_pass_email`, `list_volunteer_counts` and `rate_limit_hit` |
 | `0004_team_portal.sql` | Additive, one transaction: the new `staff` columns (email backfilled from `auth.users`), an index for the messages list, the `audit_log` table and the functions `admin_overview`, `admin_list_messages`, `admin_set_message_status`, `admin_add_staff`, `admin_update_staff`, `admin_reset_staff_password`, `admin_password_changed`, `admin_seen`, `admin_audit`, `admin_lock_team` and `admin_staff_json` |
 | `0005_entrants_checkin.sql` | Additive, one transaction: `registrations.paid_at`, `payment_note`, `paid_by` and a check on `payment_method`; `entrants.checked_in_by` and `seq`; and the functions `admin_event`, `admin_checkin`, `admin_set_payment`, `admin_update_registration`, `admin_remove_registration`, `admin_actor`, `admin_registration_json` and `admin_event_totals` |
+| `0006_email_entrants.sql` | Additive, one transaction: the new `email_log` and `email_log_recipients` columns, the `email_recipient_registrations` table, the functions `email_is_reserved`, `email_failure_is_final`, `admin_email_audience`, `admin_email_queue`, `admin_email_take`, `admin_email_result`, `admin_email_stop`, `admin_email_retry`, `admin_email_counts`, `admin_email_row`, `admin_list_emails`, `admin_email_detail`, `admin_email_test`, `admin_pass_waiting`, `admin_pass_take`, `admin_pass_resend`, `admin_event_pass_emails` and `admin_emails_sent_today`; `pass_email_details` and `admin_remove_registration` replaced with the same name, arguments and answer; `entrants_seq_seq` revoked from anon and authenticated |
