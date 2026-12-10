@@ -29,6 +29,7 @@
   <div class="wrap ad-tabs-in">
    <a href="#overview" data-tab="overview">Overview</a>
    <a href="#messages" data-tab="messages">Messages <span class="count" data-bind="new-count" hidden></span></a>
+   <a href="#media" data-tab="media">Media</a>
    <a href="#email" data-tab="email" data-owner hidden>Email</a>
    <a href="#team" data-tab="team" data-owner hidden>Team</a>
   </div>
@@ -101,11 +102,12 @@
    <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
   </div>
   <p class="ev-sub"><span class="tag" data-bind="ev-status" hidden></span> <span data-bind="ev-when"></span></p>
-  <!-- Three parts: #event/<slug>, #event/<slug>/results and #event/<slug>/details. -->
+  <!-- Four parts: #event/<slug>, #event/<slug>/results, #event/<slug>/details and #event/<slug>/photos. -->
   <nav class="ev-parts" aria-label="This event">
    <a data-ev-part="signups" href="#overview">Sign-ups</a>
    <a data-ev-part="results" href="#overview">Results</a>
    <a data-ev-part="details" href="#overview">Details</a>
+   <a data-ev-part="photos" href="#overview">Photos</a>
   </nav>
   <div data-ev-view="signups">
   <div class="tiles ev-tiles" data-bind="ev-totals"></div>
@@ -143,6 +145,19 @@
   <div data-ev-view="details" hidden>
    <div data-bind="details"></div>
   </div>
+  <!-- Photos: the event's photos and videos in the board's order, uploads and photo permission (owners and staff). -->
+  <div data-ev-view="photos" hidden>
+   <div class="md" data-bind="photos"></div>
+  </div>
+ </section>
+
+ <!-- Media: every photo and video, the home strip, the gallery, the reel and the drone recap (owners and staff). -->
+ <section class="screen" data-screen="media" hidden aria-labelledby="md-h">
+  <div class="screen-h">
+   <h1 id="md-h">Photos and video</h1>
+   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+  </div>
+  <div class="md" data-bind="media"></div>
  </section>
 
  <!-- A new event (owners). It starts as a draft; the rest is filled in on its Details. -->
@@ -254,6 +269,7 @@
 <script src="/rules.js"></script>
 <script src="/admin/api.js"></script>
 <script src="/admin/entrants.js"></script>
+<script src="/admin/media.js"></script>
 <script src="/admin/admin.js"></script>
 </body>
 </html>
