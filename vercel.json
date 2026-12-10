@@ -16,6 +16,10 @@
     {
       "source": "/pay",
       "destination": "/pay/index.html"
+    },
+    {
+      "source": "/gallery",
+      "destination": "/gallery/index.html"
     }
   ],
   "headers": [

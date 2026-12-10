@@ -1,0 +1,29 @@
+/* The gallery page. Start Line colours and type (the tokens are the public page's :root), phone first, like the pay
+   page. /ui.css supplies the reset, the tiles (.media, .ph) and the viewer. */
+:root{color-scheme:dark;
+ --bg:#0E121B;--surface:#171C26;--surface-2:#222938;--field:#0E121B;--ink:#F7F3ED;--ink-2:#B8A994;--line:#29303D;--line-strong:#6B7689;
+ --coral:#F37149;--coral-hi:#FF9D80;--coral-lo:#FF9D80;--on-coral:#151C28;--gold:#FFC61A;--navy:#FFC61A;--on-navy:#151C28;--deep:#081C45;--sea:#13406C;
+ --focus:#9EC5FF;--err:#FFB4A8;--bar:rgba(243,113,73,.42);--tag-bg:#FFC61A;--tag-ink:#151C28;
+ --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
+ --r:0;--r-btn:0;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}
+h1,h2{text-transform:uppercase;letter-spacing:.005em}
+h1{font-size:clamp(2.4rem,10vw,4rem);font-weight:800}
+.btn{text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-d);font-size:1.15rem;font-weight:700}
+.wrap{width:min(72rem,100% - 2rem)}
+
+.gal-bar{border-bottom:1px solid var(--line)}
+.gal-bar-in{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:60px;padding-top:env(safe-area-inset-top)}
+.logo{display:inline-flex;align-items:center;gap:.6rem;min-height:48px;font-family:var(--font-d);font-weight:800;font-size:1.3rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+.logo img{display:block;width:36px;height:36px}
+.gal-home{display:inline-flex;align-items:center;min-height:44px;padding:0 .2rem;font-weight:700;text-underline-offset:3px}
+
+.gal{padding:1.8rem 0 4rem}
+.gal-lede{margin-top:.4rem;color:var(--ink-2);font-weight:600}
+.gal-g{margin-top:2.2rem}
+.gal-g h2{font-size:clamp(1.5rem,5.5vw,2rem);font-weight:800;line-height:1.05}
+.gal-g .hint{margin-top:.15rem}
+.gal-g .media{margin-top:.9rem}
+.gal-ld{display:block;width:12rem;max-width:60%;height:1.8rem;margin-top:2.2rem;background:var(--surface-2)}
+.gal-msg{margin-top:2rem;padding:.85rem 1rem;border-left:4px solid var(--gold);background:var(--surface);font-weight:600}
+.gal-foot{margin-top:2.5rem}
+.gal-foot a{color:var(--ink-2);font-weight:600;text-underline-offset:3px}
