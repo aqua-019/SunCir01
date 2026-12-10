@@ -1,5 +1,5 @@
-/* The team portal's screens: sign in, set a new password, overview, one event (entrants, payments, check-in and
-   emailing its entrants), messages, the email history and team.
+/* The team portal's screens: sign in, set a new password, overview, a new event, one event (its sign-ups: entrants,
+   payments, check-in and emailing its entrants; its results; its details), messages, the email history and team.
    A classic script. Every call to the server goes through window.SCADMIN (api.js). Everything the server sends is
    put on the page as text, never as HTML. Times are shown in America/New_York, where the events are. */
 (function () {
@@ -90,14 +90,15 @@
     if (screen !== 'password') unmountPassword();
     state.screen = screen;
     document.body.setAttribute('data-now', screen);
-    if (screen !== 'event') document.title = 'Sunset Circuit Team';
+    if (screen !== 'event') document.title = screen === 'new-event' ? 'New event · Sunset Circuit Team' : 'Sunset Circuit Team';
     $all('[data-screen]').forEach(function (el) { el.hidden = el.getAttribute('data-screen') !== screen; });
     var signedIn = !!state.me;
     $all('[data-when="in"]').forEach(function (el) { el.hidden = !signedIn; });
     $all('[data-when="tabs"]').forEach(function (el) { el.hidden = !signedIn || state.forced; });
-    var tab = screen === 'event' ? 'overview' : screen;
+    var under = screen === 'event' || screen === 'new-event';
+    var tab = under ? 'overview' : screen;
     $all('[data-tab]').forEach(function (a) {
-      if (a.getAttribute('data-tab') === tab) a.setAttribute('aria-current', screen === 'event' ? 'true' : 'page');
+      if (a.getAttribute('data-tab') === tab) a.setAttribute('aria-current', under ? 'true' : 'page');
       else a.removeAttribute('aria-current');
     });
     $all('[data-act="change-password"]').forEach(function (b) { b.hidden = state.forced; });
@@ -108,8 +109,16 @@
 
   function route() {
     var tab = (location.hash || '#overview').slice(1);
-    var m = /^event\/([a-z0-9][a-z0-9-]{0,63})$/.exec(tab);
-    if (m) return openEvent(m[1]);
+    var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details))?$/.exec(tab);
+    if (m) return openEvent(m[1], m[2] || 'signups');
+    if (tab === 'new-event' && state.me.role === 'owner') {
+      show('new-event');
+      drawNewEvent();
+      loaded();
+      var first = $('#n-name');
+      if (first && !first.value) first.focus();
+      return;
+    }
     if (['overview', 'messages', 'email', 'team'].indexOf(tab) < 0) tab = 'overview';
     if ((tab === 'team' || tab === 'email') && state.me.role !== 'owner') tab = 'overview';
     show(tab);
@@ -121,7 +130,8 @@
     else if (tab === 'messages') loadMessages(false);
     else if (tab === 'team') loadTeam();
     else if (tab === 'email') loadEmails(false);
-    else if (tab === 'event') loadEvent(true);
+    else if (tab === 'event') refreshPart(true);
+    else if (tab === 'new-event') drawNewEvent();
   }
 
   function showSignin(note) {
@@ -150,6 +160,8 @@
     ['signin-error', 'password-error', 'add-error'].forEach(function (n) { showError(n, ''); });
     closeTemp();
     clearEvent();
+    nev = { dd: {}, slugTyped: false, busy: false, msg: null, field: null };
+    bound('new-event').forEach(function (el) { el.textContent = ''; });
     setText('name', '');
     setText('password-user', '');
     $all('[data-bind="password-user"]').forEach(function (i) { i.value = ''; });
@@ -306,7 +318,9 @@
       stat('Volunteers', e.volunteers),
       stat('New messages', e.new_messages)
     ];
-    // The whole card opens the event: the link in the heading is stretched over it.
+    var res = e.results_published_at ? 'Results live' : e.results ? plural(e.results, 'result', 'results') + ', not published' : 'No results yet';
+    // The whole card opens the event: the link in the heading is stretched over it. The results line and "mark it
+    // past" sit above the stretched link.
     return h('article', { class: 'ev-card st-' + e.status }, [
       h('header', null, [
         h('h2', null, [h('a', { class: 'ev-link', href: '#event/' + e.slug, text: e.name })]),
@@ -314,8 +328,29 @@
       ]),
       h('p', { class: 'ev-when', text: whenLine }),
       h('dl', { class: 'nums' }, nums),
+      h('p', { class: 'ev-res' + (e.results_published_at ? ' live' : '') }, [
+        h('a', { href: partHref(e.slug, 'results'), text: res }),
+        e.open_claims ? h('span', { class: 'tag warn', text: plural(e.open_claims, 'claim', 'claims') + ' to check' }) : null
+      ]),
+      e.date_passed && state.me && state.me.role === 'owner' ? h('div', { class: 'ev-passed' }, [
+        h('p', { text: 'Date passed: mark it past.' }),
+        h('button', { type: 'button', class: 'btn alt sm', text: 'Mark it past', onclick: function (x) { markPast(e, x.currentTarget); } })
+      ]) : null,
       h('p', { class: 'ev-go', 'aria-hidden': 'true', text: 'Entrants and check-in →' })
     ]);
+  }
+
+  // Owners: an open or closed event whose date has gone becomes past, from its card.
+  function markPast(e, btn) {
+    busy(btn, true);
+    A.updateEvent(e.slug, e.updated_at, { status: 'past' }).then(function (res) {
+      busy(btn, false);
+      if (state.screen !== 'overview') return;
+      if (res.ok) { state.note = e.name + ' is now past.'; return loadOverview(); }
+      if (handled(res)) return;
+      state.note = messageFor(res);
+      loadOverview();
+    });
   }
 
   // ---- paying online (step 7)
@@ -462,7 +497,11 @@
       slug: slug, data: null, sig: null, loadedAt: 0, shown: false,
       query: '', filter: 'all', sort: 'names', dir: 1, openId: null, anchor: null,
       busy: {}, saving: 0, gen: 0, again: false, timer: 0,
-      drafts: {}, panels: {}, errors: {}, lastKey: null, mail: freshMail()
+      drafts: {}, panels: {}, errors: {}, lastKey: null, mail: freshMail(),
+      // step 8: which part shows; the details being edited; the results part
+      part: 'signups', base: null, dd: {}, dbusy: false, dmsg: null, dfield: null, dwarnings: null,
+      res: null, rsig: null, rgen: 0, rsaving: 0, rburst: 0, ragain: false, rloadedAt: 0, rstale: false, rbusy: {}, rerr: {},
+      rdrafts: {}, rpanels: {}, rpending: {}, rfailed: {}, tab: null, ropen: null, rbox: null
     };
   }
   var ev = freshEvent(null);
@@ -473,35 +512,44 @@
   function clearEvent() {
     stopEventTimer();
     ev = freshEvent(null);
-    ['ev-totals', 'ev-list', 'ev-when', 'ev-count', 'ev-updated', 'ev-mail'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
+    ['ev-totals', 'ev-list', 'ev-when', 'ev-count', 'ev-updated', 'ev-mail', 'res', 'details'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
     setText('ev-name', 'Event');
     setHidden('ev-status', true);
     $all('[data-form="ev-tools"], [data-form="ev-filter"]').forEach(function (f) { f.reset(); });
     composeButton();
   }
 
-  function openEvent(slug) {
+  function openEvent(slug, part) {
     if (ev.slug !== slug) {
       clearEvent();
       ev = freshEvent(slug);
     }
+    ev.part = part || 'signups';
     show('event');
+    showPart();
     stopEventTimer();
     ev.timer = setInterval(function () { autoRefresh(); }, REFRESH_MS);
     if (ev.data) renderEvent();
-    loadEvent(!ev.data);
+    loadEvent(!ev.data && ev.part !== 'results');
+    if (ev.part === 'results') {
+      drawResults();
+      loadResults(!ev.res);
+    }
   }
 
   // True while someone is typing in a box inside the list or the email: an automatic reload would close a phone's
   // keyboard.
   function typing() {
-    var a = document.activeElement, box = bound('ev-list')[0], mail = bound('ev-mail')[0];
-    var inside = a && ((box && box.contains(a)) || (mail && mail.contains(a)));
+    var a = document.activeElement;
+    var boxes = [bound('ev-list')[0], bound('ev-mail')[0], bound('details')[0], ev.rbox && ev.rbox.list];
+    var inside = a && boxes.some(function (b) { return b && b.contains(a); });
     return !!(inside && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && a.type !== 'radio' && a.type !== 'checkbox')));
   }
 
   function autoRefresh() {
-    if (state.screen !== 'event' || document.hidden || ev.saving || typing()) return;
+    if (state.screen !== 'event' || document.hidden || typing()) return;
+    if (ev.part === 'results') { if (!ev.rsaving) loadResults(false); return; }
+    if (ev.saving) return;
     loadEvent(false);
   }
 
@@ -555,7 +603,10 @@
     tag.hidden = false;
     setText('ev-when', [day(e.event_date), e.checkin_time ? 'check-in ' + clock(e.checkin_time) : '', e.start_time ? 'start ' + clock(e.start_time) : '',
       [e.venue, e.city].filter(Boolean).join(', ')].filter(Boolean).join(' · '));
-    document.title = e.name + ' · Sunset Circuit Team';
+    document.title = e.name + (ev.part !== 'signups' ? ' · ' + PART_NAMES[ev.part] : '') + ' · Sunset Circuit Team';
+    showPart();
+    if (ev.part === 'details') return drawDetails();
+    if (ev.part !== 'signups') return;
 
     var box = bound('ev-totals')[0];
     box.textContent = '';
@@ -1156,8 +1207,987 @@
     var onWide = function () { if (state.screen === 'event') renderList(); };
     if (WIDE.addEventListener) WIDE.addEventListener('change', onWide); else if (WIDE.addListener) WIDE.addListener(onWide);
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && state.me && state.screen === 'event' && !ev.saving) loadEvent(false);
+      if (document.hidden || !state.me || state.screen !== 'event') return;
+      if (ev.part === 'results') { if (!ev.rsaving) loadResults(false); } else if (!ev.saving) loadEvent(false);
     });
+  }
+
+  // ---------------------------------------------------------------- one event: its three parts (step 8)
+  // Sign-ups (#event/<slug>), Results (#event/<slug>/results) and Details (#event/<slug>/details). Each part loads and
+  // reloads on its own; the header above them comes from GET event.
+  var R = window.SCRULES;
+  var PART_NAMES = { signups: 'Sign-ups', results: 'Results', details: 'Details' };
+
+  function partHref(slug, part) { return '#event/' + slug + (part && part !== 'signups' ? '/' + part : ''); }
+  function isOwner() { return !!(state.me && state.me.role === 'owner'); }
+
+  function showPart() {
+    var p = ev.part || 'signups';
+    $all('[data-ev-part]').forEach(function (a) {
+      var mine = a.getAttribute('data-ev-part');
+      a.setAttribute('href', partHref(ev.slug, mine));
+      if (mine === p) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    $all('[data-ev-view]').forEach(function (v) { v.hidden = v.getAttribute('data-ev-view') !== p; });
+  }
+
+  // The Refresh button, the timer and coming back to the tab reload the part on screen.
+  function refreshPart(manual) {
+    if (ev.part === 'results') return loadResults(manual);
+    loadEvent(manual);
+  }
+
+  // Before a redraw: the first row on screen and where it is, and the box that has the focus, so the redraw moves
+  // neither. rowAttr names the attribute that marks a row.
+  function keepPlace(box, rowAttr) {
+    var keep = { id: null, top: 0, focus: null, start: null, end: null };
+    var rows = $all('[' + rowAttr + ']', box);
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].getBoundingClientRect().bottom > 0) { keep.id = rows[i].getAttribute(rowAttr); keep.top = rows[i].getBoundingClientRect().top; break; }
+    }
+    var a = document.activeElement;
+    if (a && box.contains(a) && a.getAttribute('data-k')) {
+      keep.focus = a.getAttribute('data-k');
+      if (/^(text|search|email|tel)$/.test(a.type)) { keep.start = a.selectionStart; keep.end = a.selectionEnd; }
+    }
+    return keep;
+  }
+  function putBack(box, rowAttr, keep) {
+    if (keep.id && window.scrollY > 0) {
+      var el = $('[' + rowAttr + '="' + keep.id + '"]', box);
+      if (el) window.scrollBy(0, el.getBoundingClientRect().top - keep.top);
+    }
+    if (!keep.focus) return;
+    var f = $('[data-k="' + keep.focus + '"]', box);
+    if (!f || f.disabled) return;
+    f.focus({ preventScroll: true });
+    if (keep.start != null && f.setSelectionRange) f.setSelectionRange(keep.start, keep.end);
+  }
+
+  // ---------------------------------------------------------------- an event's details: owners edit, staff read
+  // The form shows the event as it was when editing began (ev.base) with what was typed over it (ev.dd). Saving sends
+  // only what differs from ev.base, with ev.base's updated_at: if someone saved the event meanwhile, nothing is saved
+  // and the event as it is now is shown instead. A reload never moves ev.base while something is typed.
+  var EV_KIND_WORD = { free: 'Free', paid: 'Paid', hosted: 'Hosted' };
+  var EV_STATUS_OPTIONS = [['draft', 'Draft'], ['open', 'Open'], ['closed', 'Closed'], ['past', 'Past']];
+  var EV_STATUS_HINT = {
+    draft: 'Not on the site. An event with sign-ups cannot go back to a draft.',
+    open: 'On the site, and people can sign up. Only for an event dated today or later.',
+    closed: 'On the site as "Sign-up opens soon". Nobody can sign up.',
+    past: 'On the site with the past events, once its date has come.'
+  };
+  var SCHEDULE_MAX = 20;
+  var EVENT_FORM_FIELDS = ['name', 'event_date', 'status', 'checkin_time', 'start_time', 'sunset_time', 'venue', 'address', 'city', 'kind',
+    'fee_adult_cents', 'fee_youth_cents', 'capacity', 'host_fee_cents', 'host_up_to', 'challenges', 'schedule'];
+  var CHALLENGE_LIST = [['run', '400m Run'], ['pushups', 'Pushups'], ['squats', 'Squat Jumps'], ['plank', 'Plank']];
+
+  function centsText(c) {
+    if (c == null) return '';
+    var n = Number(c) || 0;
+    return n % 100 ? (n / 100).toFixed(2) : String(n / 100);
+  }
+  // "30", "30.5", "$30.00" -> cents. '' -> empty. Anything else -> NaN.
+  function readDollars(s) {
+    var t = String(s == null ? '' : s).replace(/[\s$,]/g, '');
+    if (!t) return null;
+    if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return NaN;
+    return Math.round(parseFloat(t) * 100);
+  }
+  function readCount(s) {
+    var t = String(s == null ? '' : s).trim();
+    if (!t) return null;
+    return /^\d{1,5}$/.test(t) ? +t : NaN;
+  }
+  function oneLine(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+  // The form's text for each field of an event.
+  function formOf(e, k) {
+    if (k === 'fee_adult_cents' || k === 'fee_youth_cents' || k === 'host_fee_cents') return centsText(e[k]);
+    if (k === 'capacity' || k === 'host_up_to') return e[k] == null ? '' : String(e[k]);
+    if (k === 'challenges') return (e.challenges || []).slice();
+    if (k === 'schedule') return (e.schedule || []).map(function (l) { return { time: l.time || '', title: l.title || '', note: l.note || '' }; });
+    return e[k] == null ? '' : String(e[k]);
+  }
+
+  // What the form says now, as the server takes it: { value } or { error, field }.
+  function wireOf(get) {
+    var v = {}, k;
+    v.name = oneLine(get('name'));
+    v.event_date = get('event_date') || null;
+    v.status = get('status');
+    ['checkin_time', 'start_time', 'sunset_time'].forEach(function (t) { v[t] = get(t) || null; });
+    ['venue', 'address', 'city'].forEach(function (t) { v[t] = oneLine(get(t)) || null; });
+    v.kind = get('kind');
+    var fa = readDollars(get('fee_adult_cents')), fy = readDollars(get('fee_youth_cents'));
+    if (v.kind === 'paid') {
+      if (fa !== fa) return { error: 'Give the adult fee in dollars, such as 30 or 12.50.', field: 'fee_adult_cents' };
+      if (fy !== fy) return { error: 'Give the youth fee in dollars, such as 15, or 0.', field: 'fee_youth_cents' };
+      v.fee_adult_cents = fa || 0;
+      v.fee_youth_cents = fy || 0;
+    } else { v.fee_adult_cents = 0; v.fee_youth_cents = 0; }
+    var cap = readCount(get('capacity'));
+    if (cap !== cap || cap === 0) return { error: 'Capacity is a number of people from 1 to 2000, or empty for no limit.', field: 'capacity' };
+    v.capacity = cap;
+    if (v.kind === 'hosted') {
+      var hf = readDollars(get('host_fee_cents')), hu = readCount(get('host_up_to'));
+      if (hf !== hf) return { error: 'Give the host fee in dollars, or leave it empty.', field: 'host_fee_cents' };
+      if (hu !== hu || hu === 0) return { error: 'How many guests the host fee covers: a number, or empty.', field: 'host_up_to' };
+      v.host_fee_cents = hf;
+      v.host_up_to = hu;
+    } else { v.host_fee_cents = null; v.host_up_to = null; }
+    var picked = get('challenges') || [];
+    v.challenges = CHALLENGE_LIST.map(function (c) { return c[0]; }).filter(function (c) { return picked.indexOf(c) >= 0; });
+    if (!v.challenges.length) return { error: 'Choose at least one challenge.', field: 'challenges' };
+    var lines = [];
+    var sched = get('schedule') || [];
+    for (k = 0; k < sched.length; k++) {
+      var l = sched[k], title = oneLine(l.title), noteText = oneLine(l.note);
+      if (!l.time && !title && !noteText) continue; // an empty line is left out
+      if (!/^\d{2}:\d{2}$/.test(l.time || '')) return { error: 'Schedule line ' + (k + 1) + ': give it a time.', field: 'schedule' };
+      if (!title) return { error: 'Schedule line ' + (k + 1) + ': give it a title.', field: 'schedule' };
+      lines.push({ time: l.time, title: title, note: noteText || null, n: k });
+    }
+    // in time order, as the server keeps it; lines at the same time keep their order
+    lines.sort(function (a, b) { return a.time < b.time ? -1 : a.time > b.time ? 1 : a.n - b.n; });
+    v.schedule = lines.map(function (l) { return { time: l.time, title: l.title, note: l.note }; });
+    return { value: v };
+  }
+  function same(a, b) { return JSON.stringify(a == null ? null : a) === JSON.stringify(b == null ? null : b); }
+
+  function dget(k) {
+    if (Object.prototype.hasOwnProperty.call(ev.dd, k)) return ev.dd[k];
+    return formOf(ev.base, k);
+  }
+  function dirty() { return Object.keys(ev.dd).length > 0; }
+
+  // { changed: { field: value }, error, field }.
+  function detailChanges() {
+    var now = wireOf(dget), was = wireOf(function (k) { return formOf(ev.base, k); });
+    if (now.error) return now;
+    var changed = {};
+    EVENT_FORM_FIELDS.forEach(function (k) {
+      if (!was.value || !same(now.value[k], was.value[k])) changed[k] = now.value[k];
+    });
+    return { changed: changed };
+  }
+
+  function dfield(name, label, attrs, hint) {
+    var id = 'd-' + name.replace(/_/g, '-');
+    var a = { id: id, name: name, 'data-k': 'd:' + name, autocomplete: 'off', oninput: function (e) { ev.dd[name] = e.target.value; detailNotes(); } };
+    Object.keys(attrs || {}).forEach(function (x) { a[x] = attrs[x]; });
+    var input = h('input', a);
+    input.value = dget(name);
+    return h('div', { class: 'fld' + (ev.dfield === name ? ' bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+  }
+  function dchoice(name, label, options, hint, disabled) {
+    var picked = dget(name);
+    return h('fieldset', { class: 'fld' + (ev.dfield === name ? ' bad' : '') }, [
+      h('legend', { class: 'lbl', text: label }),
+      h('div', { class: 'seg' }, options.map(function (o) {
+        return h('label', null, [h('input', { type: 'radio', name: 'd-' + name, value: o[0], checked: picked === o[0], disabled: disabled, 'data-k': 'd:' + name + ':' + o[0], onchange: function () {
+          ev.dd[name] = o[0];
+          drawDetails();
+        } }), o[1]]);
+      })),
+      hint ? h('p', { class: 'hint', 'data-hint': name, text: hint }) : null
+    ]);
+  }
+
+  function challengeBoxes(readonly) {
+    var picked = dget('challenges');
+    return h('fieldset', { class: 'fld' + (ev.dfield === 'challenges' ? ' bad' : '') }, [
+      h('legend', { class: 'lbl', text: 'Challenges' }),
+      h('div', { class: 'checks' }, CHALLENGE_LIST.map(function (c) {
+        return h('label', { class: 'check' }, [h('input', { type: 'checkbox', value: c[0], checked: picked.indexOf(c[0]) >= 0, disabled: readonly, 'data-k': 'd:ch:' + c[0], onchange: function (e) {
+          var now = dget('challenges').filter(function (x) { return x !== c[0]; });
+          if (e.target.checked) now.push(c[0]);
+          ev.dd.challenges = now;
+          detailNotes();
+        } }), c[1]]);
+      })),
+      h('p', { class: 'hint', text: 'Always in this order on the site. A challenge that has results on this event cannot be taken off.' })
+    ]);
+  }
+
+  function scheduleEditor() {
+    var lines = dget('schedule');
+    function set(i, k, v) {
+      var copy = dget('schedule').map(function (l) { return { time: l.time, title: l.title, note: l.note }; });
+      copy[i][k] = v;
+      ev.dd.schedule = copy;
+      detailNotes();
+    }
+    var list = h('ol', { class: 'sched-edit' }, lines.map(function (l, i) {
+      return h('li', { 'data-line': String(i) }, [
+        h('div', { class: 'fld sched-time' }, [h('label', { for: 'd-st-' + i, text: 'Time' }),
+          h('input', { id: 'd-st-' + i, type: 'time', value: l.time, 'data-k': 'd:st:' + i, oninput: function (e) { set(i, 'time', e.target.value); } })]),
+        h('div', { class: 'fld sched-title' }, [h('label', { for: 'd-sn-' + i, text: 'What' }),
+          h('input', { id: 'd-sn-' + i, type: 'text', maxlength: '40', autocomplete: 'off', value: l.title, 'data-k': 'd:sn:' + i, oninput: function (e) { set(i, 'title', e.target.value); } })]),
+        h('div', { class: 'fld sched-note' }, [h('label', { for: 'd-so-' + i }, ['Note ', h('span', { class: 'opt', text: '(optional)' })]),
+          h('input', { id: 'd-so-' + i, type: 'text', maxlength: '80', autocomplete: 'off', value: l.note, 'data-k': 'd:so:' + i, oninput: function (e) { set(i, 'note', e.target.value); } })]),
+        h('button', { type: 'button', class: 'lnk sched-rm', text: 'Remove line', 'aria-label': 'Remove schedule line ' + (i + 1), onclick: function () {
+          var copy = dget('schedule').slice();
+          copy.splice(i, 1);
+          ev.dd.schedule = copy;
+          drawDetails();
+        } })
+      ]);
+    }));
+    return h('fieldset', { class: 'fld' + (ev.dfield === 'schedule' ? ' bad' : '') }, [
+      h('legend', { class: 'lbl', text: 'Schedule' }),
+      h('p', { class: 'hint', text: 'Shown on the site, minute by minute, while this is the next event. Saved in time order. None: the block is hidden.' }),
+      lines.length ? list : null,
+      lines.length < SCHEDULE_MAX ? h('button', { type: 'button', class: 'btn alt sm', text: 'Add a line', onclick: function () {
+        ev.dd.schedule = dget('schedule').concat([{ time: '', title: '', note: '' }]);
+        drawDetails();
+        var last = $('[data-k="d:st:' + (ev.dd.schedule.length - 1) + '"]');
+        if (last) last.focus();
+      } }) : h('p', { class: 'hint', text: 'Up to ' + SCHEDULE_MAX + ' lines.' })
+    ]);
+  }
+
+  // What saving would do, said before saving: new fees, capacity below the people going, a date moved.
+  function detailNotes() {
+    var box = $('[data-bind="d-notes"]');
+    if (!box) return;
+    box.textContent = '';
+    var c = detailChanges(), t = ev.data && ev.data.totals, regs = t ? t.registrations : 0;
+    var save = $('[data-act="d-save"]');
+    if (save) save.disabled = !!ev.dbusy || !dirty();
+    var discard = $('[data-act="d-discard"]');
+    if (discard) discard.hidden = !dirty();
+    if (c.error) return;
+    var ch = c.changed, lines = [];
+    if (regs && ('fee_adult_cents' in ch || 'fee_youth_cents' in ch)) {
+      lines.push('The new fees apply to new sign-ups only. The ' + plural(regs, 'sign-up', 'sign-ups') + ' already made keep what they owe.');
+    }
+    if ('capacity' in ch && ch.capacity != null && t && ch.capacity < t.people) {
+      lines.push(t.people + ' people are already going, more than ' + ch.capacity + '. Nobody is removed; new sign-ups stop until places free up.');
+    }
+    if ('event_date' in ch && regs) {
+      lines.push(plural(regs, 'sign-up has', 'sign-ups have') + ' the old date in their pass email. After saving, email entrants to tell them.');
+    }
+    lines.forEach(function (l) { box.appendChild(h('p', { class: 'warn-box', text: l })); });
+  }
+
+  function readonlyDetails(e) {
+    var fee = e.kind === 'paid' ? dollars(e.fee_adult_cents) + ' adult · ' + dollars(e.fee_youth_cents) + ' youth' : (e.kind === 'hosted' ? 'Guests free' : 'Free');
+    var host = e.kind === 'hosted' && e.host_fee_cents != null ? dollars(e.host_fee_cents) + (e.host_up_to ? ' for up to ' + e.host_up_to + ' guests' : '') : null;
+    var rows = [
+      ['Name', e.name], ['Date', day(e.event_date)], ['Status', STATUS_LABEL[e.status] || e.status],
+      ['Check-in', clock(e.checkin_time) || 'Not set'], ['Start', clock(e.start_time) || 'Not set'], ['Sunset', clock(e.sunset_time) || 'Not set'],
+      ['Venue', e.venue || 'Not set'], ['Address', e.address || 'Not set'], ['City', e.city || 'Not set'],
+      ['Kind', EV_KIND_WORD[e.kind] || e.kind], ['Fees', fee], host ? ['Host fee', host] : null,
+      ['Capacity', e.capacity == null ? 'No limit' : String(e.capacity)],
+      ['Challenges', e.challenges.map(function (c) { return (CHALLENGE_LIST.filter(function (x) { return x[0] === c; })[0] || [c, c])[1]; }).join(', ')]
+    ].filter(Boolean);
+    var kv = [];
+    rows.forEach(function (r) { kv = kv.concat(row(r[0], r[1])); });
+    return [
+      h('p', { class: 'hint', text: 'Only an owner can change these.' }),
+      h('dl', { class: 'kv' }, kv),
+      h('h2', { class: 'sub', text: 'Schedule' }),
+      e.schedule.length ? h('ol', { class: 'sched-read' }, e.schedule.map(function (l) {
+        return h('li', null, [h('b', { text: clock(l.time) }), ' ' + l.title, l.note ? h('span', { class: 'hint', text: ' · ' + l.note }) : null]);
+      })) : h('p', { class: 'hint', text: 'No schedule: the site shows none.' })
+    ];
+  }
+
+  function drawDetails() {
+    var box = bound('details')[0];
+    if (!box || !ev.data) return;
+    if (!ev.base || !dirty()) ev.base = ev.data.event;
+    var keep = keepPlace(box, 'data-line');
+    box.textContent = '';
+    var e = ev.base, owner = isOwner(), t = ev.data.totals || {};
+    if (!owner) {
+      readonlyDetails(ev.data.event).forEach(function (el) { box.appendChild(el); });
+      return;
+    }
+    var regs = t.registrations || 0;
+    var kids = [];
+    if (ev.dmsg) kids.push(h('p', { class: 'msg-err', role: 'alert', text: ev.dmsg }));
+    if (ev.dwarnings && ev.dwarnings.length) {
+      ev.dwarnings.forEach(function (w) {
+        kids.push(h('div', { class: 'warn-box' }, [
+          h('p', { text: w.message }),
+          w.code === 'date_moved' ? h('button', { type: 'button', class: 'btn alt sm', text: 'Email entrants', onclick: function () {
+            ev.mail.open = true;
+            location.hash = partHref(ev.slug, 'signups');
+          } }) : null
+        ]));
+      });
+    }
+    if (dirty() && ev.data.event.updated_at !== e.updated_at) {
+      kids.push(h('p', { class: 'warn-box', text: 'Someone else saved this event since you began. Saving will not change anything: discard your changes to see it as it is now.' }));
+    }
+    kids.push(dfield('name', 'Name', { type: 'text', maxlength: '60', autocapitalize: 'words' }));
+    kids.push(dfield('event_date', 'Date', { type: 'date', min: '2020-01-01', max: '2100-12-31' },
+      regs ? 'People have signed up: if the date moves, email them.' : null));
+    kids.push(dchoice('status', 'Status', EV_STATUS_OPTIONS, EV_STATUS_HINT[dget('status')] || ''));
+    kids.push(h('div', { class: 'three' }, [
+      dfield('checkin_time', 'Check-in', { type: 'time' }),
+      dfield('start_time', 'Start', { type: 'time' }),
+      dfield('sunset_time', 'Sunset', { type: 'time' })
+    ]));
+    kids.push(dfield('venue', 'Venue', { type: 'text', maxlength: '80' }));
+    kids.push(dfield('address', 'Address', { type: 'text', maxlength: '80' }));
+    kids.push(dfield('city', 'City', { type: 'text', maxlength: '80' }));
+    kids.push(dchoice('kind', 'Free, paid or hosted', [['free', 'Free'], ['paid', 'Paid'], ['hosted', 'Hosted']],
+      regs ? 'This event has sign-ups, so this cannot change.' : 'Free and hosted events charge guests nothing.', regs > 0));
+    var kind = dget('kind');
+    if (kind === 'paid') {
+      kids.push(h('div', { class: 'two' }, [
+        dfield('fee_adult_cents', 'Adult fee ($)', { type: 'text', inputmode: 'decimal' }),
+        dfield('fee_youth_cents', 'Youth fee ($)', { type: 'text', inputmode: 'decimal' })
+      ]));
+    }
+    if (kind === 'hosted') {
+      kids.push(h('div', { class: 'two' }, [
+        dfield('host_fee_cents', 'Host fee ($)', { type: 'text', inputmode: 'decimal' }, 'Optional.'),
+        dfield('host_up_to', 'Covers up to', { type: 'text', inputmode: 'numeric' }, 'Guests. Optional.')
+      ]));
+    }
+    kids.push(dfield('capacity', 'Capacity', { type: 'text', inputmode: 'numeric' }, 'People. Empty for no limit.' + (t.people ? ' ' + t.people + ' going now.' : '')));
+    kids.push(challengeBoxes(false));
+    kids.push(scheduleEditor());
+    kids.push(h('div', { 'data-bind': 'd-notes' }));
+    kids.push(h('div', { class: 'row d-acts' }, [
+      h('button', { type: 'button', class: 'btn alt', 'data-act': 'd-discard', hidden: !dirty(), text: 'Discard changes', disabled: ev.dbusy, onclick: function () {
+        ev.dd = {};
+        ev.dmsg = null;
+        ev.dfield = null;
+        drawDetails();
+      } }),
+      h('button', { type: 'submit', class: 'btn wide', 'data-act': 'd-save', 'aria-busy': ev.dbusy ? 'true' : null, text: ev.dbusy ? 'Saving…' : 'Save changes' })
+    ]));
+    box.appendChild(h('form', { class: 'card details', novalidate: true, onsubmit: function (x) { x.preventDefault(); saveDetails(); } }, kids));
+    if (e.can_delete) {
+      box.appendChild(h('details', { class: 'reg-panel danger-panel card' }, [
+        h('summary', { text: 'Delete this draft' }),
+        h('p', { class: 'hint', text: 'A draft nobody has signed up to, with no messages, emails or results, can be deleted. This cannot be undone.' }),
+        h('button', { type: 'button', class: 'btn danger', text: 'Delete ' + e.name, onclick: function (x) { deleteDraft(x.currentTarget); } })
+      ]));
+    }
+    detailNotes();
+    putBack(box, 'data-line', keep);
+  }
+
+  function saveDetails() {
+    var mine = ev;
+    if (mine.dbusy || !mine.data) return;
+    var c = detailChanges();
+    if (c.error) {
+      mine.dmsg = c.error;
+      mine.dfield = c.field;
+      drawDetails();
+      return status(c.error);
+    }
+    var keys = Object.keys(c.changed);
+    if (!keys.length) {
+      mine.dd = {};
+      mine.dmsg = null;
+      drawDetails();
+      return note('Nothing changed.');
+    }
+    mine.dbusy = true;
+    mine.saving++;
+    mine.gen++; // a reload already on its way would bring back the event as it was
+    mine.dmsg = null;
+    mine.dfield = null;
+    mine.dwarnings = null;
+    drawDetails();
+    A.updateEvent(mine.slug, mine.base.updated_at, c.changed).then(function (res) {
+      mine.dbusy = false;
+      mine.saving--;
+      if (ev !== mine || !state.me) return;
+      var d = res.data || {}, code = A.errorOf(res).code;
+      // A first press that was saved but whose answer was lost comes back as changed elsewhere: if the event now
+      // holds exactly what was sent, it was saved.
+      var sentArrived = code === 'changed_elsewhere' && d.event && keys.every(function (k) { return same(d.event[k], c.changed[k]); });
+      if ((res.ok && d.event) || sentArrived) {
+        mine.dd = {};
+        mine.data.event = d.event;
+        mine.base = d.event;
+        mine.dwarnings = res.ok ? d.warnings : null;
+        note(res.ok && !d.changed ? 'Nothing changed.' : 'Saved.');
+      } else if (code === 'changed_elsewhere' && d.event) {
+        mine.dd = {};
+        mine.data.event = d.event;
+        mine.base = d.event;
+        mine.dmsg = A.errorOf(res).message;
+        status(mine.dmsg);
+      } else if (!handled(res)) {
+        mine.dmsg = res.status === 0
+          ? 'Not confirmed: the portal could not be reached, so this may not have been saved. What you typed is still here; pressing Save again is safe.'
+          : 'Not saved. ' + (A.errorOf(res).message || 'Something went wrong.');
+        mine.dfield = A.errorOf(res).field || null;
+        status(mine.dmsg);
+      }
+      mine.sig = null;
+      if (state.screen === 'event') renderEvent();
+      if (!mine.saving && mine.again) { mine.again = false; loadEvent(false); }
+    });
+  }
+
+  function deleteDraft(btn) {
+    var mine = ev, e = mine.base;
+    if (!window.confirm('Delete the draft "' + e.name + '"? This cannot be undone.')) return;
+    busy(btn, true);
+    A.deleteEvent(mine.slug).then(function (res) {
+      busy(btn, false);
+      if (ev !== mine) return;
+      if (!res.ok) return failed(res);
+      state.note = 'Deleted the draft ' + e.name + '.';
+      clearEvent();
+      location.hash = '#overview';
+    });
+  }
+
+  // ---------------------------------------------------------------- a new event (owners)
+  var MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  function suggestSlug(date) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || '');
+    return m && +m[2] >= 1 && +m[2] <= 12 ? MON[+m[2] - 1] + (+m[3]) : '';
+  }
+  var nev = { dd: {}, slugTyped: false, busy: false, msg: null, field: null };
+  function nget(k, fallback) { return Object.prototype.hasOwnProperty.call(nev.dd, k) ? nev.dd[k] : fallback; }
+
+  function drawNewEvent() {
+    var box = bound('new-event')[0];
+    if (!box) return;
+    var keep = keepPlace(box, 'data-none');
+    box.textContent = '';
+    function field(name, label, attrs, hint) {
+      var id = 'n-' + name.replace(/_/g, '-');
+      var a = { id: id, 'data-k': 'n:' + name, autocomplete: 'off', oninput: function (e) {
+        nev.dd[name] = e.target.value;
+        if (name === 'slug') nev.slugTyped = true;
+        if (name === 'event_date' && !nev.slugTyped) {
+          var s = $('#n-slug');
+          nev.dd.slug = suggestSlug(e.target.value);
+          if (s) s.value = nev.dd.slug;
+        }
+      } };
+      Object.keys(attrs).forEach(function (x) { a[x] = attrs[x]; });
+      var input = h('input', a);
+      input.value = nget(name, '');
+      return h('div', { class: 'fld' + (nev.field === name ? ' bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+    }
+    var kind = nget('kind', 'free');
+    var kids = [
+      nev.msg ? h('p', { class: 'msg-err', role: 'alert', text: nev.msg }) : null,
+      field('name', 'Name', { type: 'text', maxlength: '60', autocapitalize: 'words', placeholder: 'Sunset Circuit at the Pier' }),
+      field('event_date', 'Date', { type: 'date', min: '2020-01-01', max: '2100-12-31' }),
+      field('slug', 'Web address', { type: 'text', maxlength: '32', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', placeholder: 'jan16' },
+        'Lower-case letters, digits and dashes, such as jan16. It names the event in the portal\'s links and never changes.'),
+      h('fieldset', { class: 'fld' + (nev.field === 'kind' ? ' bad' : '') }, [
+        h('legend', { class: 'lbl', text: 'Free, paid or hosted' }),
+        h('div', { class: 'seg' }, [['free', 'Free'], ['paid', 'Paid'], ['hosted', 'Hosted']].map(function (o) {
+          return h('label', null, [h('input', { type: 'radio', name: 'n-kind', value: o[0], checked: kind === o[0], 'data-k': 'n:kind:' + o[0], onchange: function () { nev.dd.kind = o[0]; drawNewEvent(); } }), o[1]]);
+        }))
+      ]),
+      kind === 'paid' ? h('div', { class: 'two' }, [
+        field('fee_adult_cents', 'Adult fee ($)', { type: 'text', inputmode: 'decimal' }),
+        field('fee_youth_cents', 'Youth fee ($)', { type: 'text', inputmode: 'decimal' })
+      ]) : null,
+      field('capacity', 'Capacity', { type: 'text', inputmode: 'numeric' }, 'People. Empty for no limit.'),
+      field('city', 'City', { type: 'text', maxlength: '80', placeholder: 'Jacksonville Beach, FL' }),
+      h('button', { type: 'submit', class: 'btn wide', 'aria-busy': nev.busy ? 'true' : null, disabled: nev.busy, text: nev.busy ? 'Saving…' : 'Save the draft' })
+    ];
+    box.appendChild(h('form', { class: 'card', novalidate: true, onsubmit: function (e) { e.preventDefault(); createDraft(); } }, kids));
+    putBack(box, 'data-none', keep);
+  }
+
+  function createDraft() {
+    if (nev.busy) return;
+    var kind = nget('kind', 'free');
+    var f = { name: oneLine(nget('name', '')), event_date: nget('event_date', ''), kind: kind };
+    var slug = String(nget('slug', '')).trim();
+    function bad(text, field) { nev.msg = text; nev.field = field; drawNewEvent(); status(text); }
+    if (!f.name) return bad('Give the event a name.', 'name');
+    if (!f.event_date) return bad('Pick the date of the event.', 'event_date');
+    if (!/^[a-z0-9][a-z0-9-]{1,31}$/.test(slug)) return bad('The web address is 2 to 32 lower-case letters, digits and dashes, such as jan16.', 'slug');
+    if (kind === 'paid') {
+      var fa = readDollars(nget('fee_adult_cents', '')), fy = readDollars(nget('fee_youth_cents', ''));
+      if (fa !== fa) return bad('Give the adult fee in dollars, such as 30.', 'fee_adult_cents');
+      if (fy !== fy) return bad('Give the youth fee in dollars, such as 15, or 0.', 'fee_youth_cents');
+      f.fee_adult_cents = fa || 0;
+      f.fee_youth_cents = fy || 0;
+    }
+    var cap = readCount(nget('capacity', ''));
+    if (cap !== cap || cap === 0) return bad('Capacity is a number of people from 1 to 2000, or empty for no limit.', 'capacity');
+    if (cap != null) f.capacity = cap;
+    var city = oneLine(nget('city', ''));
+    if (city) f.city = city;
+    nev.busy = true;
+    nev.msg = null;
+    nev.field = null;
+    drawNewEvent();
+    A.createEvent(slug, f).then(function (res) {
+      nev.busy = false;
+      if (!state.me) return;
+      if (res.ok && res.data && res.data.event) {
+        nev = { dd: {}, slugTyped: false, busy: false, msg: null, field: null };
+        state.note = 'Draft saved. Fill in the rest, then open it.';
+        location.hash = partHref(res.data.event.slug, 'details');
+        return;
+      }
+      if (handled(res)) return;
+      var err = A.errorOf(res);
+      nev.msg = res.status === 0
+        ? 'Not confirmed: the portal could not be reached, so the draft may not have been saved. Pressing Save again is safe.'
+        : (err.message || 'Something went wrong.') + (err.code === 'slug_taken' ? ' If you just pressed Save, it was saved: find it on the overview.' : '');
+      nev.field = err.field || null;
+      if (state.screen === 'new-event') drawNewEvent();
+      status(nev.msg);
+    });
+  }
+
+  // ---------------------------------------------------------------- results, entered on the night (owners and staff)
+  // The add form is built once per challenge and never redrawn while it is used, so a phone's keyboard stays up from
+  // one result to the next. Saving clears it at once and keeps the focus in the name box; the result shows in the
+  // list only when the server has saved it. A result that could not be saved goes back in the boxes, or, if the next
+  // one is already being typed, waits under the form with Try again (the same request id, so it is never saved twice).
+  function rdraft(c) {
+    if (!ev.rdrafts[c]) ev.rdrafts[c] = { name: '', value: '', rid: null };
+    return ev.rdrafts[c];
+  }
+  function resChallenge(id) {
+    return ev.res ? ev.res.challenges.filter(function (c) { return c.id === id; })[0] || null : null;
+  }
+  function canEnter() { return !!(ev.res && ev.res.event.event_date <= (ev.res.today || R.venueToday())); }
+  function unitWord(c) { return c.unit === 'time' ? 'Time' : 'Reps'; }
+  function nameOf(r) { return r.name == null ? 'Unknown Athlete' : r.name; }
+
+  // ok: a load or an answer has just brought the list from the server; false: a reload failed.
+  function resUpdated(mine, ok) {
+    mine.rstale = !ok;
+    if (ok) mine.rloadedAt = Date.now();
+    writeUpdated(mine);
+  }
+  function writeUpdated(mine) {
+    var ok = !mine.rstale;
+    var line = $('[data-bind="res-updated"]');
+    if (!line) return;
+    var at = fmtClock.format(new Date(mine.rloadedAt || Date.now()));
+    line.textContent = ok ? 'Updated ' + at + '.' : 'Could not reload at ' + fmtClock.format(new Date()) + '. This list is from ' + at + '.';
+    line.classList.toggle('stale', !ok);
+  }
+
+  function loadResults(manual) {
+    var mine = ev;
+    if (!mine.slug) return;
+    if (mine.rsaving) { mine.ragain = true; return; }
+    var gen = ++mine.rgen;
+    if (manual) loading();
+    A.results(mine.slug).then(function (res) {
+      if (ev !== mine || mine.rgen !== gen || state.screen !== 'event') return;
+      if (!res.ok || !res.data) {
+        if (handled(res)) return;
+        if (manual || !mine.res) failed(res);
+        if (mine.res) resUpdated(mine, false);
+        return;
+      }
+      if (manual) loaded();
+      resUpdated(mine, true);
+      var sig = JSON.stringify(res.data);
+      if (sig === mine.rsig) return;
+      mine.rsig = sig;
+      mine.res = res.data;
+      if (ev.part === 'results') drawResults();
+    });
+  }
+
+  // Sends one results change. key marks what is busy; done(mine, data) returns the note to show. Answers that carry
+  // the results screen replace it, unless other changes are still on their way: then the screen is read again once
+  // they are all back, so an older answer never hides a newer result.
+  function rrun(key, call, done, onFail) {
+    var mine = ev;
+    if (mine.rbusy[key]) return;
+    mine.rbusy[key] = true;
+    mine.rsaving++;
+    mine.rburst++;
+    mine.rgen++;
+    delete mine.rerr[key];
+    drawResults();
+    call().then(function (res) {
+      delete mine.rbusy[key];
+      mine.rsaving--;
+      if (ev !== mine || !state.me) return;
+      if (res.ok && res.data) {
+        if (res.data.results && mine.rburst === 1 && !mine.rsaving) { mine.res = res.data.results; mine.rsig = null; resUpdated(mine, true); } else mine.ragain = true;
+        var text = done(mine, res.data);
+        if (text) note(text);
+      } else if (!handled(res)) {
+        var why = (onFail && onFail(mine, res)) || (res.status === 0
+          ? 'Not confirmed: the portal could not be reached, so this may not have been saved. The list shows what was last confirmed. Pressing again is safe.'
+          : 'Not saved. ' + (A.errorOf(res).message || 'Something went wrong.'));
+        if (why !== true) { mine.rerr[key] = why; status(why); }
+        mine.ragain = true;
+      }
+      if (!mine.rsaving) mine.rburst = 0;
+      if (state.screen === 'event' && ev.part === 'results') drawResults();
+      if (!mine.rsaving && mine.ragain) { mine.ragain = false; loadResults(false); }
+    });
+  }
+
+  // "Assigned to Cal P." and not "Assigned to Cal P..": a sentence ending in a name gets a full stop only if it has none.
+  function stop(s) { return /[.!?]$/.test(s) ? s : s + '.'; }
+
+  function placeWord(n) {
+    var s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+
+  function publishBox(d) {
+    var e = d.event, owner = isOwner(), n = d.count;
+    if (e.published) {
+      return h('div', { class: 'card res-pub live' }, [
+        h('p', { class: 'res-pub-h' }, [h('span', { class: 'tag st-open', text: 'Live on the site' }), ' ' + plural(n, 'result', 'results')]),
+        h('p', { class: 'hint', text: 'Published ' + when(e.published_at) + (e.published_by ? ' by ' + e.published_by : '') + '. Every change you save here shows on the site at its next load.' }),
+        owner ? h('button', { type: 'button', class: 'btn alt sm', text: 'Take results down', disabled: !!ev.rbusy.pub, onclick: function () {
+          if (!window.confirm('Take the results of ' + e.name + ' off the site? They stay saved here.')) return;
+          rrun('pub', function () { return A.publishResults(ev.slug, false); }, function () { return 'Taken off the site.'; });
+        } }) : null,
+        ev.rerr.pub ? h('p', { class: 'msg-err', role: 'alert', text: ev.rerr.pub }) : null
+      ]);
+    }
+    var why = e.status === 'draft' ? 'A draft is not on the site: open or close the event first.' : !canEnter() ? 'Results go on the site from ' + day(e.event_date) + '.' : !n ? 'Add results first.' : null;
+    return h('div', { class: 'card res-pub' }, [
+      h('p', { class: 'res-pub-h' }, [h('b', { text: 'Not on the site yet.' }), ' ' + plural(n, 'result', 'results') + ' saved.']),
+      why ? h('p', { class: 'hint', text: why }) : h('p', { class: 'hint', text: 'Results show on the site only once published.' }),
+      h('button', { type: 'button', class: 'btn sm', text: 'Publish results (' + n + ')', disabled: !!why || !!ev.rbusy.pub, onclick: function () {
+        if (!window.confirm('Put ' + plural(n, 'result', 'results') + ' of ' + e.name + ' on the site?')) return;
+        rrun('pub', function () { return A.publishResults(ev.slug, true); }, function () { return 'Published: live on the site.'; });
+      } }),
+      ev.rerr.pub ? h('p', { class: 'msg-err', role: 'alert', text: ev.rerr.pub }) : null
+    ]);
+  }
+
+  function claimsBox(d) {
+    var open = d.claims.filter(function (m) { return m.status !== 'done'; });
+    if (!open.length) return null;
+    return h('div', { class: 'card res-claims' }, [
+      h('h2', { class: 'sub', text: open.length === 1 ? 'A claim to check' : open.length + ' claims to check' }),
+      h('ul', null, open.map(function (m) {
+        var c = resChallenge(m.challenge), r = null;
+        if (c) r = c.results.filter(function (x) { return x.id === m.result_id; })[0] || null;
+        var key = 'claim:' + m.id;
+        return h('li', { class: 'claim' }, [
+          h('p', null, [h('b', { text: m.name }), ' says this result is theirs: ' + (c ? c.name : 'a challenge') + ', ' + (m.shown || '') + (r ? ' (' + placeWord(r.place) + ' place).' : '.')]),
+          h('p', { class: 'hint', text: 'Received ' + when(m.received_at) + (r && r.name != null ? '. That result is already named ' + r.name + '.' : '') }),
+          h('div', { class: 'row' }, [
+            h('button', { type: 'button', class: 'btn sm', text: 'Assign to ' + m.name, disabled: !!ev.rbusy[key], onclick: function () {
+              rrun(key, function () { return A.assignClaim(m.id); }, function (mine, data) {
+                return stop('Assigned to ' + m.name) + (data.other_claims_closed ? ' ' + plural(data.other_claims_closed, 'other claim', 'other claims') + ' on it closed.' : '');
+              });
+            } }),
+            h('button', { type: 'button', class: 'btn alt sm', text: 'Dismiss', disabled: !!ev.rbusy[key], onclick: function () {
+              rrun(key, function () { return A.dismissClaim(m.id); }, function (mine) {
+                mine.res.claims = mine.res.claims.filter(function (x) { return x.id !== m.id; });
+                mine.ragain = true;
+                return 'Claim dismissed.';
+              });
+            } })
+          ]),
+          ev.rerr[key] ? h('p', { class: 'msg-err', role: 'alert', text: ev.rerr[key] }) : null
+        ]);
+      }))
+    ]);
+  }
+
+  function resTabs(d) {
+    return h('fieldset', { class: 'res-tabs-f' }, [
+      h('legend', { class: 'sr', text: 'Challenge' }),
+      h('div', { class: 'seg res-tabs' }, d.challenges.map(function (c) {
+        return h('label', null, [h('input', { type: 'radio', name: 'res-tab', value: c.id, checked: ev.tab === c.id, onchange: function () {
+          ev.tab = c.id;
+          ev.ropen = null;
+          drawResults();
+        } }), h('span', null, [c.name, h('small', { text: String(c.results.length) })])]);
+      }))
+    ]);
+  }
+
+  // The add form for challenge c. Built once and kept while the same challenge shows.
+  function buildAdd(c) {
+    var dr = rdraft(c.id);
+    var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
+    var shown = h('p', { class: 'hint res-shown', 'aria-live': 'polite' });
+    var nameIn = h('input', { id: 'res-name', type: 'text', list: 'res-names', maxlength: '40', autocomplete: 'off', autocapitalize: 'words', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', 'data-k': 'add:name' });
+    var valueIn = h('input', { id: 'res-value', type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done', 'data-k': 'add:value', 'aria-describedby': 'res-value-hint' });
+    nameIn.value = dr.name;
+    valueIn.value = dr.value;
+    function showValue() {
+      var t = valueIn.value.trim();
+      if (!t) { shown.textContent = c.unit === 'time' ? 'm:ss, or the digits alone: 118 is 1:18, 78 is 78 seconds.' : 'A whole number of reps.'; return; }
+      var p = R.parseValue(c.unit, t);
+      shown.textContent = p.ok ? '= ' + R.formatValue(c.unit, p.value) + (c.unit === 'reps' ? ' reps' : '') : p.message;
+    }
+    nameIn.addEventListener('input', function () { dr.name = nameIn.value; err.hidden = true; });
+    nameIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); valueIn.focus(); } });
+    valueIn.addEventListener('input', function () { dr.value = valueIn.value; showValue(); });
+    valueIn.addEventListener('keydown', function () { err.hidden = true; });
+    shown.id = 'res-value-hint';
+    showValue();
+    var form = h('form', { class: 'card res-add', novalidate: true, 'data-for': c.id }, [
+      h('h2', { class: 'sub', text: 'Add a result · ' + c.name }),
+      err,
+      h('div', { class: 'res-add-row' }, [
+        h('div', { class: 'fld res-n' }, [h('label', { for: 'res-name', text: 'Name' }), nameIn]),
+        h('div', { class: 'fld res-v' }, [h('label', { for: 'res-value', text: unitWord(c) }), valueIn])
+      ]),
+      shown,
+      h('p', { class: 'hint', text: 'No name: it shows as Unknown Athlete until someone claims it.' }),
+      h('button', { type: 'submit', class: 'btn wide', text: 'Save result' }),
+      h('div', { 'data-bind': 'res-pending' })
+    ]);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p = R.parseValue(c.unit, valueIn.value);
+      if (!p.ok) {
+        err.textContent = p.message;
+        err.hidden = false;
+        valueIn.focus();
+        return;
+      }
+      err.hidden = true;
+      var rid = dr.rid || A.newId();
+      var entry = { key: 'add:' + rid, challenge: c.id, name: oneLine(nameIn.value), text: valueIn.value.trim(), value: p.value, rid: rid };
+      // the boxes are free for the next one at once; the focus stays in them so the keyboard stays up
+      nameIn.value = '';
+      valueIn.value = '';
+      dr.name = '';
+      dr.value = '';
+      dr.rid = null;
+      showValue();
+      nameIn.focus();
+      sendNew(entry);
+    });
+    return form;
+  }
+
+  function sendNew(entry) {
+    var mine = ev;
+    mine.rpending[entry.key] = entry;
+    rrun(entry.key, function () {
+      return A.saveResult({ event: mine.slug, challenge: entry.challenge, name: entry.name, value: entry.value, request_id: entry.rid });
+    }, function (m, data) {
+      delete m.rpending[entry.key];
+      return (data.replayed ? 'Already saved: ' : 'Saved: ') + (entry.name || 'Unknown Athlete') + ' · ' + R.formatValue(resChallenge(entry.challenge) ? resChallenge(entry.challenge).unit : 'reps', entry.value) + '.';
+    }, function (m, res) {
+      delete m.rpending[entry.key];
+      var why = res.status === 0
+        ? 'Not confirmed: the portal could not be reached, so ' + (entry.name || 'this result') + ' · ' + entry.text + ' may not have been saved. Pressing Save again is safe.'
+        : 'Not saved: ' + (entry.name || 'Unknown Athlete') + ' · ' + entry.text + '. ' + (A.errorOf(res).message || 'Something went wrong.');
+      if (A.errorOf(res).code === 'request_conflict') { status(why); return true; }
+      // back in the boxes if they are empty and still for this challenge, with the same request id; else it waits
+      var form = $('.res-add[data-for="' + entry.challenge + '"]');
+      var nameIn = form && $('#res-name', form), valueIn = form && $('#res-value', form);
+      if (form && !nameIn.value && !valueIn.value && !Object.keys(m.rpending).some(function (k) { return m.rpending[k].challenge === entry.challenge; })) {
+        var dr = rdraft(entry.challenge);
+        nameIn.value = entry.name;
+        valueIn.value = entry.text;
+        dr.name = entry.name;
+        dr.value = entry.text;
+        dr.rid = entry.rid;
+        valueIn.dispatchEvent(new Event('input'));
+        var err = $('.msg-err', form);
+        err.textContent = why;
+        err.hidden = false;
+        status(why);
+        return true;
+      }
+      m.rfailed[entry.key] = { entry: entry, why: why };
+      status(why);
+      return true;
+    });
+  }
+
+  function pendingLines(c) {
+    var kids = [];
+    Object.keys(ev.rpending).forEach(function (k) {
+      var p = ev.rpending[k];
+      if (p.challenge === c.id) kids.push(h('p', { class: 'reg-saving', text: 'Saving ' + (p.name || 'Unknown Athlete') + ' · ' + R.formatValue(c.unit, p.value) + '…' }));
+    });
+    Object.keys(ev.rfailed).forEach(function (k) {
+      var f = ev.rfailed[k];
+      if (f.entry.challenge !== c.id) return;
+      kids.push(h('div', { class: 'msg-err res-failed' }, [
+        h('p', { text: f.why }),
+        h('div', { class: 'row' }, [
+          h('button', { type: 'button', class: 'btn sm', text: 'Try again', onclick: function () { delete ev.rfailed[k]; sendNew(f.entry); } }),
+          h('button', { type: 'button', class: 'btn alt sm', text: 'Discard', onclick: function () { delete ev.rfailed[k]; drawResults(); } })
+        ])
+      ]));
+    });
+    return kids;
+  }
+
+  function recordLine(c) {
+    var r = c.record;
+    return h('p', { class: 'res-record' }, r
+      ? ['Record: ', h('b', { text: r.shown }), ' · ' + r.name + (r.date ? ' · ' + day(r.date) : '') + (r.event_name ? ' (' + r.event_name + ')' : '')]
+      : ['No record yet for ' + c.name + '.']);
+  }
+
+  function resultRow(c, r) {
+    var open = ev.ropen === r.id, key = 'row:' + r.id, busyNow = !!ev.rbusy[key];
+    var kids = [
+      h('button', { type: 'button', class: 'res-top', 'aria-expanded': open ? 'true' : 'false', 'data-k': 'res:' + r.id, onclick: function () {
+        ev.ropen = open ? null : r.id;
+        drawResults();
+      } }, [
+        h('span', { class: 'res-place', text: String(r.place) }),
+        h('span', { class: 'res-name' }, [nameOf(r), r.name == null ? h('span', { class: 'tag unclaimed', text: 'Unclaimed' }) : null]),
+        h('span', { class: 'res-val', text: r.shown })
+      ])
+    ];
+    if (busyNow) kids.push(h('p', { class: 'reg-saving', text: 'Saving…' }));
+    if (ev.rerr[key]) kids.push(h('p', { class: 'msg-err', role: 'alert', text: ev.rerr[key] }));
+    if (c.record_offer === r.id) {
+      var rk = 'rec:' + r.id;
+      kids.push(h('div', { class: 'res-offer' }, [
+        h('p', { text: c.record ? 'Beats the record of ' + c.record.shown + ' (' + c.record.name + ').' : 'There is no record for ' + c.name + ' yet.' }),
+        h('button', { type: 'button', class: 'btn sm', text: 'Make it the record', disabled: !!ev.rbusy[rk], onclick: function () {
+          rrun(rk, function () { return A.setRecord({ result_id: r.id }); }, function (mine, data) {
+            if (data.records && mine.res) mine.res.records = data.records;
+            mine.ragain = true;
+            return stop('The ' + c.name + ' record is now ' + r.shown + ', ' + r.name);
+          });
+        } }),
+        ev.rerr[rk] ? h('p', { class: 'msg-err', role: 'alert', text: ev.rerr[rk] }) : null
+      ]));
+    }
+    if (open) {
+      var dk = 'row:' + r.id, dr = ev.rdrafts[dk] || (ev.rdrafts[dk] = { name: r.name == null ? '' : r.name, value: r.shown });
+      var nameIn = h('input', { id: 'rn-' + r.id, type: 'text', list: 'res-names', maxlength: '40', autocomplete: 'off', autocapitalize: 'words', 'data-k': 'rn:' + r.id, oninput: function (e) { dr.name = e.target.value; } });
+      var valueIn = h('input', { id: 'rv-' + r.id, type: 'text', inputmode: 'numeric', autocomplete: 'off', 'data-k': 'rv:' + r.id, oninput: function (e) { dr.value = e.target.value; } });
+      nameIn.value = dr.name;
+      valueIn.value = dr.value;
+      kids.push(h('form', { class: 'res-edit', novalidate: true, onsubmit: function (e) {
+        e.preventDefault();
+        var p = R.parseValue(c.unit, dr.value);
+        if (!p.ok) { ev.rerr[key] = p.message; return drawResults(); }
+        rrun(key, function () {
+          return A.saveResult({ event: ev.slug, challenge: c.id, id: r.id, name: oneLine(dr.name), value: p.value });
+        }, function (mine, data) {
+          delete mine.rdrafts[dk];
+          mine.ropen = null;
+          return data.changed ? 'Saved.' : 'Nothing changed.';
+        });
+      } }, [
+        h('div', { class: 'res-add-row' }, [
+          h('div', { class: 'fld res-n' }, [h('label', { for: 'rn-' + r.id, text: 'Name' }), nameIn]),
+          h('div', { class: 'fld res-v' }, [h('label', { for: 'rv-' + r.id, text: unitWord(c) }), valueIn])
+        ]),
+        h('p', { class: 'hint', text: 'Entered ' + when(r.entered_at) + (r.entered_by ? ' by ' + r.entered_by : '') + (r.changed_at ? '. Changed ' + when(r.changed_at) + (r.changed_by ? ' by ' + r.changed_by : '') : '') + '.' }),
+        h('div', { class: 'row' }, [
+          h('button', { type: 'submit', class: 'btn sm', text: 'Save', disabled: busyNow }),
+          h('button', { type: 'button', class: 'btn alt sm', text: 'Cancel', disabled: busyNow, onclick: function () { delete ev.rdrafts[dk]; ev.ropen = null; delete ev.rerr[key]; drawResults(); } }),
+          h('button', { type: 'button', class: 'btn danger sm', text: 'Remove', disabled: busyNow, onclick: function () {
+            if (!window.confirm('Remove ' + nameOf(r) + ' · ' + r.shown + ' from ' + c.name + '?')) return;
+            rrun(key, function () { return A.removeResult(r.id); }, function (mine, data) {
+              delete mine.rdrafts[dk];
+              mine.ropen = null;
+              return 'Removed.' + (data.claims_closed ? ' ' + plural(data.claims_closed, 'claim', 'claims') + ' on it closed.' : '');
+            });
+          } })
+        ])
+      ]));
+    }
+    return h('li', { class: 'res-row' + (open ? ' open' : '') + (r.name == null ? ' unknown' : ''), 'data-res': r.id }, kids);
+  }
+
+  // Owners: a record by hand, for the challenge on screen.
+  function handRecord(c) {
+    var k = 'hand:' + c.id, dr = ev.rdrafts[k] || (ev.rdrafts[k] = { name: '', value: '', date: '' });
+    var open = !!ev.rpanels[k];
+    function input(name, attrs) {
+      var a = { id: 'hr-' + name, 'data-k': 'hr:' + name, autocomplete: 'off', oninput: function (e) { dr[name] = e.target.value; } };
+      Object.keys(attrs).forEach(function (x) { a[x] = attrs[x]; });
+      var el = h('input', a);
+      el.value = dr[name];
+      return el;
+    }
+    return h('details', { class: 'reg-panel', open: open, ontoggle: function (e) { ev.rpanels[k] = e.target.open; } }, [
+      h('summary', { text: 'Set the ' + c.name + ' record by hand' }),
+      h('form', { class: 'res-edit', novalidate: true, onsubmit: function (e) {
+        e.preventDefault();
+        var p = R.parseValue(c.unit, dr.value), name = oneLine(dr.name);
+        if (!name) { ev.rerr[k] = 'Give the name the record is under.'; return drawResults(); }
+        if (!p.ok) { ev.rerr[k] = p.message; return drawResults(); }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dr.date)) { ev.rerr[k] = 'Give the date the record was set.'; return drawResults(); }
+        if (!window.confirm('Make ' + name + ' · ' + R.formatValue(c.unit, p.value) + ' the ' + c.name + ' record?')) return;
+        rrun(k, function () { return A.setRecord({ challenge: c.id, name: name, value: p.value, date: dr.date }); }, function (mine, data) {
+          if (data.records && mine.res) mine.res.records = data.records;
+          delete mine.rdrafts[k];
+          mine.rpanels[k] = false;
+          mine.ragain = true;
+          return stop('The ' + c.name + ' record is now ' + R.formatValue(c.unit, p.value) + ', ' + name);
+        });
+      } }, [
+        h('p', { class: 'hint', text: 'For a record set somewhere this portal did not see. A record from a result here is set with "Make it the record" under that result.' }),
+        ev.rerr[k] ? h('p', { class: 'msg-err', role: 'alert', text: ev.rerr[k] }) : null,
+        h('div', { class: 'fld' }, [h('label', { for: 'hr-name', text: 'Name' }), input('name', { type: 'text', maxlength: '40', autocapitalize: 'words' })]),
+        h('div', { class: 'two' }, [
+          h('div', { class: 'fld' }, [h('label', { for: 'hr-value', text: unitWord(c) }), input('value', { type: 'text', inputmode: 'numeric' })]),
+          h('div', { class: 'fld' }, [h('label', { for: 'hr-date', text: 'Date' }), input('date', { type: 'date', max: R.venueToday(), min: '2000-01-01' })])
+        ]),
+        h('button', { type: 'submit', class: 'btn sm', text: 'Set the record', disabled: !!ev.rbusy[k] })
+      ])
+    ]);
+  }
+
+  // The results part. Its parts are redrawn in their own boxes; the add form is kept while its challenge shows.
+  function drawResults() {
+    var host = bound('res')[0];
+    if (!host) return;
+    var d = ev.res;
+    if (!d) { if (!host.firstChild) host.appendChild(h('p', { class: 'hint', text: 'Loading the results…' })); return; }
+    if (!ev.rbox || !host.contains(ev.rbox.top)) {
+      host.textContent = '';
+      ev.rbox = { top: h('div'), tabs: h('div'), add: h('div'), pending: h('div'), list: h('div', { class: 'res-list-box' }), foot: h('div'), names: h('datalist', { id: 'res-names' }), addFor: null };
+      [ev.rbox.top, ev.rbox.tabs, ev.rbox.add, ev.rbox.pending, ev.rbox.list, ev.rbox.foot, ev.rbox.names].forEach(function (el) { host.appendChild(el); });
+    }
+    var b = ev.rbox, e = d.event;
+    if (!ev.tab || e.challenges.indexOf(ev.tab) < 0) ev.tab = e.challenges[0] || null;
+    var c = resChallenge(ev.tab);
+    var keep = keepPlace(b.list, 'data-res');
+
+    b.top.textContent = '';
+    b.top.appendChild(publishBox(d));
+    var claims = claimsBox(d);
+    if (claims) b.top.appendChild(claims);
+
+    b.names.textContent = '';
+    d.suggestions.forEach(function (s) { b.names.appendChild(h('option', { value: s })); });
+
+    b.tabs.textContent = '';
+    if (d.challenges.length > 1) b.tabs.appendChild(resTabs(d));
+
+    var addFor = c ? c.id + ':' + canEnter() : '';
+    if (b.addFor !== addFor) {
+      b.add.textContent = '';
+      if (c && canEnter()) b.add.appendChild(buildAdd(c));
+      else if (c) b.add.appendChild(h('p', { class: 'notice', text: 'Results can be entered from ' + day(e.event_date) + ', the day of the event.' }));
+      b.addFor = addFor;
+    }
+
+    b.pending.textContent = '';
+    b.list.textContent = '';
+    if (c) {
+      pendingLines(c).forEach(function (el) { b.pending.appendChild(el); });
+      b.list.appendChild(recordLine(c));
+      if (!c.results.length) b.list.appendChild(h('p', { class: 'hint', text: 'No ' + c.name + ' results yet.' }));
+      else b.list.appendChild(h('ol', { class: 'res-list', 'aria-label': c.name + ', best first' }, c.results.map(function (r) { return resultRow(c, r); })));
+      if (isOwner()) b.list.appendChild(handRecord(c));
+    }
+    b.foot.textContent = '';
+    b.foot.appendChild(h('p', { class: 'hint' + (ev.rstale ? ' stale' : ''), 'data-bind': 'res-updated' }));
+    writeUpdated(ev);
+    putBack(b.list, 'data-res', keep);
   }
 
   // ---------------------------------------------------------------- email: words, times and counts
@@ -1894,7 +2924,9 @@
   }
 
   // ---------------------------------------------------------------- messages
-  var KIND_LABEL = { contact: 'Message', booking: 'Booking', volunteer: 'Volunteer', privacy: 'Privacy note' };
+  var KIND_LABEL = { contact: 'Message', booking: 'Booking', volunteer: 'Volunteer', privacy: 'Privacy note', claim: 'Result claim' };
+  // The claims on screen, by the result they are for, so Assign can mark the others on that result done too.
+  var claimItems = [];
   var MSG_STATUS = { 'new': 'New', read: 'Read', done: 'Done' };
 
   function mailto(email, subject) {
@@ -1908,6 +2940,7 @@
 
   function messageItem(m) {
     var preview = (m.text || '').replace(/\s+/g, ' ').trim();
+    if (m.claim) preview = [m.claim.challenge_name, m.claim.shown, m.event && m.event.name].filter(Boolean).join(' · ');
     if (!preview && m.event) preview = m.event.name;
     if (preview.length > 90) preview = preview.slice(0, 88) + '…';
 
@@ -1915,8 +2948,40 @@
     var acts = h('div', { class: 'row msg-acts' });
     var li = h('li', { class: 'msg st-' + m.status });
 
+    // A result claim: Assign names the result and closes the claim; Dismiss closes it and changes nothing else.
+    function claimDone(to) {
+      var from = m.status;
+      m.status = to;
+      li.className = 'msg st-' + to;
+      statusEl.textContent = MSG_STATUS[to];
+      if (from === 'new' && to !== 'new') setNewCount(state.newCount - 1);
+      drawActions();
+    }
+    function claimAct(btn, assign) {
+      busy(btn, true);
+      (assign ? A.assignClaim(m.id) : A.dismissClaim(m.id)).then(function (res) {
+        busy(btn, false);
+        if (!res.ok) {
+          if (A.errorOf(res).code === 'claim_closed') claimDone('done');
+          return failed(res);
+        }
+        claimDone('done');
+        if (assign) {
+          claimItems.forEach(function (c) { if (c.m !== m && c.m.claim.result_id === m.claim.result_id && c.m.status !== 'done') c.done('done'); });
+          note(stop('Assigned to ' + m.name) + (res.data.other_claims_closed ? ' ' + plural(res.data.other_claims_closed, 'other claim', 'other claims') + ' on that result closed.' : ''));
+        } else note('Claim dismissed.');
+      });
+    }
+    if (m.claim) claimItems.push({ m: m, done: claimDone });
+
     function drawActions() {
       acts.textContent = '';
+      if (m.claim && m.status !== 'done') {
+        acts.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Assign to ' + (m.name || 'them'), onclick: function (e) { claimAct(e.currentTarget, true); } }));
+        acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Dismiss', onclick: function (e) { claimAct(e.currentTarget, false); } }));
+        return;
+      }
+      if (m.claim) return;
       [['read', 'Mark read'], ['done', 'Mark done'], ['new', 'Mark new']].forEach(function (pair) {
         if (pair[0] === m.status) return;
         acts.appendChild(h('button', { type: 'button', class: 'btn ' + (pair[0] === 'new' ? 'alt ' : '') + 'sm', text: pair[1], onclick: function (e) { setStatus(e.currentTarget, pair[0]); } }));
@@ -1947,7 +3012,12 @@
     if (m.phone) kv = kv.concat(row('Phone', h('a', { href: 'tel:' + m.phone.replace(/[^\d+]/g, ''), text: m.phone })));
     if (m.event) kv = kv.concat(row('Event', m.event.name + (m.event.event_date ? ' · ' + day(m.event.event_date) : '')));
     if (m.pass_code) kv = kv.concat(row('Pass code', m.pass_code));
-    (m.detail_rows || []).forEach(function (r) { kv = kv.concat(row(r[0], String(r[1]))); });
+    if (m.claim) {
+      kv = kv.concat(row('Challenge', m.claim.challenge_name || '(gone)'));
+      kv = kv.concat(row('Result', m.claim.shown || '(gone)'));
+      kv = kv.concat(row('Claimed name', m.name || ''));
+      if (m.event) kv = kv.concat(row('Results', h('a', { href: partHref(m.event.slug, 'results'), text: 'Open the results of ' + m.event.name })));
+    } else (m.detail_rows || []).forEach(function (r) { kv = kv.concat(row(r[0], String(r[1]))); });
     kv = kv.concat(row('Received', when(m.received_at)));
 
     li.appendChild(h('details', null, [
@@ -1967,7 +3037,7 @@
 
   function loadMessages(more) {
     var list = bound('messages')[0], moreBtn = $('[data-act="more-messages"]');
-    if (!more) { list.textContent = ''; state.next = null; moreBtn.hidden = true; }
+    if (!more) { list.textContent = ''; state.next = null; moreBtn.hidden = true; claimItems = []; }
     loading();
     busy(moreBtn, true);
     A.messages(more ? state.next : null).then(function (res) {
