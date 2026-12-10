@@ -1336,7 +1336,9 @@
       v.host_up_to = hu;
     } else { v.host_fee_cents = null; v.host_up_to = null; }
     var picked = get('challenges') || [];
-    v.challenges = CHALLENGE_LIST.map(function (c) { return c[0]; }).filter(function (c) { return picked.indexOf(c) >= 0; });
+    // in the event's own order: the order they are run on the night, and the board's tabs
+    var known = CHALLENGE_LIST.map(function (c) { return c[0]; });
+    v.challenges = picked.filter(function (c, i) { return known.indexOf(c) >= 0 && picked.indexOf(c) === i; });
     if (!v.challenges.length) return { error: 'Choose at least one challenge.', field: 'challenges' };
     var lines = [];
     var sched = get('schedule') || [];
@@ -1393,6 +1395,12 @@
     ]);
   }
 
+  // The board shows the challenges in the event's order; one ticked later goes last.
+  function chOrderText(picked) {
+    var names = picked.map(function (c) { return (CHALLENGE_LIST.filter(function (x) { return x[0] === c; })[0] || [c, c])[1]; });
+    return (names.length ? 'On the site in this order: ' + names.join(', ') + '. One you tick goes last. ' : '') +
+      'A challenge that has results on this event cannot be taken off.';
+  }
   function challengeBoxes(readonly) {
     var picked = dget('challenges');
     return h('fieldset', { class: 'fld' + (ev.dfield === 'challenges' ? ' bad' : '') }, [
@@ -1402,10 +1410,11 @@
           var now = dget('challenges').filter(function (x) { return x !== c[0]; });
           if (e.target.checked) now.push(c[0]);
           ev.dd.challenges = now;
+          var hint = $('[data-bind="d-ch-order"]'); if (hint) hint.textContent = chOrderText(now);
           detailNotes();
         } }), c[1]]);
       })),
-      h('p', { class: 'hint', text: 'Always in this order on the site. A challenge that has results on this event cannot be taken off.' })
+      h('p', { class: 'hint', 'data-bind': 'd-ch-order', text: chOrderText(picked) })
     ]);
   }
 

@@ -159,7 +159,7 @@ window.SC = (function () {
     ['Results are taken down by hand: the gallery includes a photo of a notebook page of times.', 'Staff post a result from a phone and the standings update on the spot.', 'team'],
     ['The home page video is a 45-second talking clip, not event footage.', 'The shoreline and the start-line reel lead. Drone footage has a named slot.', 'watch']
   ];
-  return { events: events, schedule: schedule, challenges: challenges, past: past, records: records, evening: evening, roles: roles,
+  return { events: events, schedule: schedule, scheduleEvent: 'dec19', challenges: challenges, past: past, records: records, evening: evening, roles: roles,
            offers: offers, extras: extras, photos: photos, gallery: gallery, videos: videos, faq: faq, fixes: fixes,
            stats: { races: 8, athletes: 47 }, prize: PRIZE, circuitMins: CIRCUIT_MINS };
 })();

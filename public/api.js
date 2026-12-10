@@ -28,9 +28,11 @@
 
   /* GET /api/events: { events: [...] } with fees in cents, capacity, going, spots_left and volunteers per event. */
   function getEvents() { return request('/api/events'); }
+  /* GET /api/results: { events, records }. The published results, newest event first, and the four records. */
+  function getResults() { return request('/api/results'); }
   /* POST /api/register: { request_id, event, people, email, ... }. A saved sign-up answers { registration: { pass_code, email, ... } }. */
   function register(payload) { return request('/api/register', payload); }
-  /* POST /api/message: { request_id, kind: 'contact' | 'booking' | 'volunteer', name, email, ... }. Saved answers { message: { kind } }. */
+  /* POST /api/message: { request_id, kind: 'contact' | 'booking' | 'volunteer' | 'claim', name, email, ... }. Saved answers { message: { kind } }. */
   function sendMessage(payload) { return request('/api/message', payload); }
 
   /* Paying online (/pay). token is the sign-up's pay token, from the link's #: it is only ever sent in a POST body.
@@ -58,6 +60,6 @@
   /* The error the server sent, { code, message, field }, or an empty object. */
   function errorOf(res) { return (res.data && res.data.error) || {}; }
 
-  window.SCAPI = { request: request, newId: newId, getEvents: getEvents, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf,
+  window.SCAPI = { request: request, newId: newId, getEvents: getEvents, getResults: getResults, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf,
     payInfo: payInfo, payStart: payStart, payCapture: payCapture };
 })();
