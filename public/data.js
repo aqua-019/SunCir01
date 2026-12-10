@@ -110,7 +110,6 @@ window.SC = (function () {
     reel: { title: 'Start line to sprint', note: 'From the promo reel on the current site. 12 seconds, muted.', src: M + 'reel.mp4', poster: M + 'reel-poster.jpg', w: 928, h: 604 },
     drone: { title: 'Drone recap', note: 'No drone footage on the current site yet. A generated shoreline holds the slot.', src: null }
   };
-  var checkin = [['The Okafor family', 4], ['M. Castillo', 1], ['Sunrise Gym crew', 6], ['The Nguyen family', 3], ['D. Hart', 1], ['The Bello family', 5]];
   /* FAQ. s = where the answer comes from: site (wording on the live site today), new (how this design works),
      sample (a number assumed for the demo), ask (the team has to decide), call (decided on the Dec 8 call). */
   var faq = [
@@ -161,6 +160,6 @@ window.SC = (function () {
     ['The home page video is a 45-second talking clip, not event footage.', 'The shoreline and the start-line reel lead. Drone footage has a named slot.', 'watch']
   ];
   return { events: events, schedule: schedule, challenges: challenges, past: past, records: records, evening: evening, roles: roles,
-           offers: offers, extras: extras, photos: photos, gallery: gallery, videos: videos, checkin: checkin, faq: faq, fixes: fixes,
+           offers: offers, extras: extras, photos: photos, gallery: gallery, videos: videos, faq: faq, fixes: fixes,
            stats: { races: 8, athletes: 47 }, prize: PRIZE, circuitMins: CIRCUIT_MINS };
 })();

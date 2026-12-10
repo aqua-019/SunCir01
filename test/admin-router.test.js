@@ -281,14 +281,17 @@ const HOUR = 3600 * 1000;
 
 // ---------------------------------------------------------------- the routes
 
-test('the route table: eleven routes, login the only public one', () => {
+test('the route table: seventeen routes, login the only public one', () => {
   assert.deepEqual(Object.keys(ROUTES).sort(), [
-    'GET me', 'GET messages', 'GET overview', 'GET staff', 'POST login', 'POST logout', 'POST messages/status', 'POST password',
+    'GET event', 'GET export', 'GET me', 'GET messages', 'GET overview', 'GET staff', 'POST checkin', 'POST login', 'POST logout',
+    'POST messages/status', 'POST password', 'POST payment', 'POST registration/remove', 'POST registration/update',
     'POST staff', 'POST staff/reset', 'POST staff/update',
   ]);
   for (const [k, r] of Object.entries(ROUTES)) assert.equal(r.access === 'public', k === 'POST login', k);
   const ownerOnly = Object.entries(ROUTES).filter(([, r]) => r.roles && !r.roles.includes('staff')).map(([k]) => k).sort();
-  assert.deepEqual(ownerOnly, ['GET staff', 'POST staff', 'POST staff/reset', 'POST staff/update']);
+  assert.deepEqual(ownerOnly, [
+    'GET export', 'GET staff', 'POST registration/remove', 'POST registration/update', 'POST staff', 'POST staff/reset', 'POST staff/update',
+  ]);
   const duringChange = Object.entries(ROUTES).filter(([, r]) => r.duringPasswordChange).map(([k]) => k).sort();
   assert.deepEqual(duringChange, ['GET me', 'POST logout', 'POST password']);
 });

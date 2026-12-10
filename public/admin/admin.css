@@ -141,6 +141,128 @@ a.tile:hover{border-color:var(--line-strong)}
 .ad-add{margin-top:2rem}
 .ad-add h2{margin-bottom:.25rem}
 
+/* overview: the whole event card opens the event */
+.ev-card{position:relative}
+.ev-link{color:inherit;text-decoration:none}
+.ev-link::after{content:"";position:absolute;inset:0}
+.ev-link:focus-visible{outline:none}
+.ev-card:has(.ev-link:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.ev-card:hover{border-color:var(--line-strong)}
+.ev-go{margin-top:1rem;font-family:var(--font-d);font-weight:700;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;color:var(--coral-hi)}
+
+/* one event */
+.ev-back{margin:-.6rem 0 .2rem}
+.ev-back a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--ink-2);text-underline-offset:3px}
+[data-screen="event"] .screen-h{margin-bottom:.4rem}
+[data-screen="event"] h1{font-size:clamp(1.9rem,8vw,2.8rem);overflow-wrap:anywhere}
+.ev-sub{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;margin-bottom:1rem;color:var(--ink-2);font-weight:600}
+.ev-tiles{margin-bottom:1rem}
+.tile.owes{border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 9%,var(--surface))}
+/* the search box stays at the top of the screen while the list scrolls */
+.ev-tools{position:sticky;top:0;z-index:5;margin:0 -1rem;padding:.5rem 1rem;background:var(--bg);border-bottom:1px solid var(--line)}
+.ev-tools input{width:100%;min-height:48px;padding:.55rem .8rem;border:1.5px solid var(--line-strong);border-radius:0;background:var(--field);font-size:1.05rem}
+.ev-filter{margin-top:.6rem}
+.ev-filter fieldset{border:0;padding:0;margin:0}
+.ev-filter .seg{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.ev-filter .seg label{min-height:40px;padding:0 .4rem;font-size:.9rem}
+.ev-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;margin:.7rem 0}
+.ev-meta [data-act="export"]{margin-left:auto}
+.ev-meta .stale{color:var(--gold);font-weight:700}
+.ev-list>.hint{padding:1rem 0}
+
+/* sign-ups as cards */
+.regs{display:grid;gap:.6rem}
+.regs .reg{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line-strong)}
+.regs .reg.pay-unpaid{border-left-color:var(--gold)}
+.regs .reg.all-in{border-left-color:var(--sea)}
+.regs .reg.pay-unpaid.all-in{border-left-color:var(--gold)}
+.regs .reg.open{border-color:var(--line-strong)}
+.reg-top{display:grid;gap:.45rem;width:100%;min-height:48px;padding:.8rem 1rem;background:none;border:0;color:inherit;text-align:left;cursor:pointer}
+.reg-names{display:flex;flex-wrap:wrap;gap:.1rem .9rem;font-size:1.08rem;font-weight:700;overflow-wrap:anywhere}
+.reg-p small{font-size:.8rem;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em}
+.reg-p.in::before{content:"✓ ";color:var(--ink-2)}
+.reg-tags{display:flex;flex-wrap:wrap;gap:.35rem}
+.tag.pay-unpaid{background:var(--gold);color:var(--on-navy);font-size:.88rem}
+.tag.pay-paid{background:var(--surface-2);color:var(--ink)}
+.tag.pay-free,.tag.pay-comp{background:transparent;color:var(--ink-2);border:1.5px solid var(--line-strong)}
+.tag.pay-refunded{background:transparent;color:var(--err);border:1.5px solid var(--err)}
+.tag.in-none{background:transparent;color:var(--ink-2);border:1.5px solid var(--line)}
+.tag.in-some{background:var(--surface-2);color:var(--ink)}
+.tag.in-all{background:var(--sea);color:var(--ink)}
+.tag.nophoto{background:var(--coral);color:var(--on-coral);text-transform:uppercase;letter-spacing:.05em}
+.reg-body{padding:0 1rem 1rem;border-top:1px solid var(--line)}
+.reg-saving{margin-top:.9rem;padding:.5rem .8rem;background:var(--surface-2);border-left:4px solid var(--focus);font-weight:700}
+.reg-body>.msg-err{margin:.9rem 0 0}
+.reg.saving .reg-top{cursor:progress}
+
+/* what is owed: impossible to miss */
+.owes{margin-top:1rem;padding:1rem;border:2px solid var(--gold);background:color-mix(in srgb,var(--gold) 8%,transparent)}
+.owes-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .8rem}
+.owes-h b{font-family:var(--font-d);font-size:1.9rem;font-weight:800;line-height:1.05;color:var(--gold);text-transform:uppercase}
+.owes-h span{color:var(--ink-2);font-weight:600}
+.owes-lbl{margin-top:.8rem;font-weight:700}
+.methods{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin-top:.5rem}
+.methods .btn{padding:.4rem .2rem;min-width:0}
+.owes .fld{margin-top:.8rem}
+.owes .fld input{min-height:44px}
+.owes .still-owes{width:100%;margin-top:.9rem;white-space:normal}
+
+/* people on the sign-up */
+.reg-people{margin-top:1rem}
+.reg-people-acts{justify-content:flex-start;margin:0 0 .6rem;gap:.5rem}
+.pp-list{display:grid;gap:0;border-top:1px solid var(--line)}
+.pp{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.1rem .75rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.pp-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem}
+.pp-who b{font-size:1.05rem;overflow-wrap:anywhere}
+.pp-who small{font-size:.8rem;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em}
+.pp-state{grid-column:1;font-size:.88rem;color:var(--ink-2)}
+.pp.in .pp-state{color:var(--ink)}
+.pp .btn{grid-column:2;grid-row:1/span 2;min-width:6.5rem}
+
+/* payment, details, corrections and removal */
+.reg-paybox{margin-top:1rem}
+.reg-pay b{font-weight:700}
+.reg-note{margin-top:.25rem;color:var(--ink-2);overflow-wrap:anywhere}
+.reg-panel{margin-top:.75rem;border-top:1px solid var(--line)}
+.reg-panel summary{display:flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}
+.reg-panel summary::-webkit-details-marker{display:none}
+.reg-panel summary::after{content:"+";margin-left:auto;padding-left:1rem;font-size:1.3rem;text-decoration:none}
+.reg-panel[open] summary::after{content:"–"}
+.reg-panel form{padding-bottom:.5rem}
+.reg-panel form>.fld:first-child{margin-top:0}
+.reg-panel form>.btn{margin-top:1rem}
+.danger-panel summary{color:var(--err)}
+.seg.pay-method{grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}
+.seg.pay-method label,.seg.pay-status label{padding:0 .3rem}
+.fixed{margin-top:.9rem}
+.warn-box{margin:.25rem 0 .9rem;padding:.7rem .9rem;border-left:4px solid var(--gold);background:var(--surface-2);font-weight:600}
+.reg-kv{margin-top:1.1rem}
+.reg-kv code{font-size:1rem;font-weight:700;letter-spacing:.03em}
+.no-photos{color:var(--coral-hi)}
+.pre{white-space:pre-wrap}
+
+/* sign-ups as a grid, when there is room */
+.grid-wrap{overflow-x:auto}
+.ev-grid{width:100%;border-collapse:collapse;font-size:.93rem}
+.ev-grid th{background:var(--bg);border-bottom:2px solid var(--line-strong);text-align:left;vertical-align:bottom;padding:0}
+.th-sort{display:flex;align-items:flex-end;width:100%;min-height:44px;padding:.3rem .5rem;background:none;border:0;color:var(--ink-2);font-family:var(--font-d);font-size:.95rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-align:left;cursor:pointer}
+.th-sort:hover,th[aria-sort] .th-sort{color:var(--ink)}
+.ev-grid td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:break-word}
+.ev-grid tr.reg.pay-unpaid>td:first-child{box-shadow:inset 5px 0 0 var(--gold)}
+.ev-grid tr.reg.open>td{background:var(--surface);border-bottom-color:transparent}
+.ev-grid tr.g-open>td{background:var(--surface);padding:0 0 .5rem;border-bottom:2px solid var(--line-strong)}
+.ev-grid tr.g-open .reg-body{max-width:46rem;border-top:0}
+.ev-grid .num{white-space:nowrap}
+.ev-grid .num small{display:block;color:var(--ink-2);font-size:.78rem}
+.ev-grid code{font-size:.85rem;white-space:nowrap}
+.ev-grid .g-when{white-space:nowrap;color:var(--ink-2)}
+.ev-grid .g-email{max-width:16rem}
+.ev-grid .g-phone{white-space:nowrap}
+.ev-grid .g-dim{color:var(--ink-2)}
+.ev-grid .tag{white-space:nowrap}
+.g-toggle{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;width:100%;min-height:44px;padding:0 0 0 .4rem;background:none;border:0;color:inherit;text-align:left;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+.g-toggle[aria-expanded="true"]{text-decoration-color:var(--coral)}
+
 /* on a phone: the name on its own line, the two links together under it */
 @media (max-width:519px){
  .who{width:100%;gap:0 1.5rem}
@@ -154,4 +276,13 @@ a.tile:hover{border-color:var(--line-strong)}
  .events>.sub,.events>.hint{grid-column:1/-1}
  .nums{grid-template-columns:repeat(3,1fr)}
  .tiles{grid-template-columns:repeat(4,1fr)}
+ .ev-tools{margin:0;padding:.5rem 0}
+ .ev-filter .seg{grid-auto-flow:column;grid-template-columns:none;max-width:40rem}
+ .methods{grid-template-columns:repeat(7,auto);justify-content:start}
+ .methods .btn{padding:.4rem .8rem}
+ .seg.pay-method{grid-template-columns:repeat(7,auto)}
+}
+/* wide: the event screen spreads out to fit the grid */
+@media (min-width:1000px){
+ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 }

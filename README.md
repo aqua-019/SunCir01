@@ -29,13 +29,13 @@ and adds framing and referrer headers to the portal.
 | File | What it holds |
 |---|---|
 | `public/index.html` | The page and the Start Line styles |
-| `public/ui.css`, `public/ui.js` | Sign-up, check-in, results, booking, volunteers, contact, team tools, FAQ, sound |
+| `public/ui.css`, `public/ui.js` | Sign-up, results, booking, volunteers, contact, FAQ, sound |
 | `public/api.js` | The page's calls to `/api`, in small named functions any markup can reuse |
 | `public/shore.js` | The particle water (WebGL, one draw call) |
 | `public/data.js` | Results, FAQ, roles, offers and sample prices. The fallback events list. The prize and the Circuit length are set at the top |
 | `public/records.js` | The design-catalogue records applied on this page |
 | `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com |
-| `public/admin/` | The team portal at `/admin`: sign in, overview, messages and team |
+| `public/admin/` | The team portal at `/admin`: sign in, overview, each event's entrants with payments and check-in, messages and team |
 | `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: events, sign-up, messages, email, the portal, migrations and tests. See `CLAUDE.md` |
 
 ## The team portal
@@ -73,6 +73,30 @@ person", and pass the temporary password on in person or by message. They choose
   capital letters and digits, and Auth would refuse them under stricter rules. The portal says so if it happens.
 - Refresh token rotation on, with the reuse interval at its default of 10 seconds.
 
+### Event day: entrants, payments and check-in
+
+Tap an event's card on the overview to open it. The address carries the event (`/admin/#event/dec19`), so a reload
+or a bookmark stays on it. At the top: how many people are checked in out of everyone coming, how many sign-ups are
+unpaid and what they owe, and how many places are left.
+
+- **Find someone** with the one search box: part of a name, an email address, a phone number, or a pass code with or
+  without dashes, in any case, whole or just its last four characters. When one sign-up matches, it opens. The
+  filters show everyone, those not checked in, the unpaid, or those with no photo permission.
+- **Check in** everyone on a sign-up or one person at a time, and undo either. Someone already checked in keeps their
+  first time. Check-in works whatever the payment, but an unpaid sign-up opens with what it owes in a gold box and
+  two ways on: "Paid, check in" with how they paid (one tap: cash, card, PayPal, Venmo, Zelle, bitcoin or other), or
+  "Check in, still owes".
+- **Payments** are marked by hand, for the sign-up's whole total: paid (with how, and an optional note), or back to
+  unpaid. Free and hosted sign-ups have nothing to pay. Owners can also mark a sign-up comp or refunded.
+- **Owners** can also correct the contact email, the phone and each person's name; remove a sign-up (they type the
+  last four characters of its pass code, and are told first if it is marked paid), which frees its places at once;
+  and download the entrants as a CSV that opens in Excel or Google Sheets.
+
+On a bad signal nothing on the screen changes until the server has saved it. A sign-up shows "Saving…" while a change
+is on its way; if it fails, it says so in plain words and shows what was last saved, and pressing again is always
+safe. Two phones working on the same sign-up get the same result. The list reloads every minute, when the tab is
+looked at again, and with Refresh, without losing the search, the open sign-up or the place on the screen.
+
 ### If someone forgets their password
 
 There is no "forgot password" email. An owner opens Team and presses Reset password for them. Their old password
@@ -100,15 +124,18 @@ above (a new address), sign in as them, and reset the first owner from the Team 
   inbox. With no settings everything still saves, and each email is recorded as skipped.
 - Both public POST routes are rate limited per connection.
 - The team portal at `/admin` (linked as "Team sign-in" in the footer): email and password sign-in, an overview of
-  every event with its numbers, the messages from the site with read and done, and for owners the team: add a
-  person, reset a password, change a role, deactivate and re-activate. See "The team portal" below.
-- Migrations `0001` to `0004` have to be applied, in order, before any of this works on a deployment.
+  every event with its numbers, each event's entrants with payments marked by hand and check-in, the messages from
+  the site with read and done, and for owners corrections, removals, the CSV export and the team: add a person,
+  reset a password, change a role, deactivate and re-activate. See "The team portal" below.
+- Migrations `0001` to `0005` have to be applied, in order, before any of this works on a deployment.
 
 ## Not built yet
 
-- Nothing is charged. Paid events are paid at check-in.
-- The portal has no entrants list, payments, check-in, emailing entrants or exports yet (step 5). The "Team view"
-  section and the check-in walkthrough on the public page are still the mockup's.
+- Nothing is charged online. Paid events are paid at check-in, and the team marks the payment in the portal.
+- The portal cannot email entrants yet, show which pass emails are waiting or the email history, scan a QR code, add
+  a walk-up, take part payments, change who is adult or youth, or edit events and results.
+- The drone footage slot and the empty photo cards on the public page still mention "Team view", which is gone from
+  the page. Their wording is left for the Layer 1 copy pass.
 - The pass on screen and in the email has a decorative code drawing, not a real QR code.
 - The waiver, the photography advisory, the message to parents and the privacy policy are bracketed
   placeholders. Sunset Circuit supplies the wording.
