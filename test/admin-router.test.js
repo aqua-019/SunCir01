@@ -281,20 +281,20 @@ const HOUR = 3600 * 1000;
 
 // ---------------------------------------------------------------- the routes
 
-test('the route table: twenty-seven routes, login the only public one', () => {
+test('the route table: twenty-eight routes, login the only public one', () => {
   assert.deepEqual(Object.keys(ROUTES).sort(), [
     'GET email', 'GET emails', 'GET event', 'GET export', 'GET me', 'GET messages', 'GET overview', 'GET staff',
     'POST checkin', 'POST email/continue', 'POST email/preview', 'POST email/retry', 'POST email/send', 'POST email/stop',
     'POST email/test', 'POST login', 'POST logout', 'POST messages/status', 'POST pass/resend', 'POST passes/send',
-    'POST password', 'POST payment', 'POST registration/remove', 'POST registration/update',
+    'POST password', 'POST payment', 'POST payments/resolve', 'POST registration/remove', 'POST registration/update',
     'POST staff', 'POST staff/reset', 'POST staff/update',
   ]);
   for (const [k, r] of Object.entries(ROUTES)) assert.equal(r.access === 'public', k === 'POST login', k);
   const ownerOnly = Object.entries(ROUTES).filter(([, r]) => r.roles && !r.roles.includes('staff')).map(([k]) => k).sort();
   assert.deepEqual(ownerOnly, [
     'GET email', 'GET emails', 'GET export', 'GET staff', 'POST email/continue', 'POST email/preview', 'POST email/retry',
-    'POST email/send', 'POST email/stop', 'POST email/test', 'POST passes/send', 'POST registration/remove',
-    'POST registration/update', 'POST staff', 'POST staff/reset', 'POST staff/update',
+    'POST email/send', 'POST email/stop', 'POST email/test', 'POST passes/send', 'POST payments/resolve',
+    'POST registration/remove', 'POST registration/update', 'POST staff', 'POST staff/reset', 'POST staff/update',
   ]);
   // Only the composer's routes read more than 10 KB.
   const big = Object.entries(ROUTES).filter(([, r]) => r.maxBody).map(([k]) => k).sort();

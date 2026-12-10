@@ -337,6 +337,9 @@
       '<div class="pass" data-per="D0962"><canvas width="168" height="168" role="img" aria-label="Check-in code ' + esc(code) + '"></canvas><div><p class="pk">Check-in pass</p><p class="pc num">' + esc(code) + '</p><p>' + esc(ev.place) + '<br>' + esc(ev.city) + (ev.checkin ? '<br>Check-in from ' + esc(ev.checkin) : '') + '</p></div></div>' +
       /* Only when the pass email went out. Skipped or failed: no claim, the pass on this screen is the one to keep. */
       (reg.email === 'sent' ? '<p class="lead sent">We also emailed this pass to ' + esc(R.email) + '.</p>' : '') +
+      /* Only when paying online is on and money is owed: the server sends a pay token then, and nothing otherwise. */
+      (reg.pay_token && reg.total_cents > 0 ? '<p class="lead pay-now">You owe ' + usd(reg.total_cents) + '. Pay at check-in, or pay now online.</p>' +
+        '<p class="pay-go"><a class="btn alt" href="/pay#' + esc(reg.pay_token) + '" target="_blank" rel="noopener">Pay now online</a></p>' : '') +
       '<h3>What happens next</h3><ol class="nextl"><li>Your pass is on this screen. Keep it: take a screenshot or write down the code.</li>' +
       '<li>On the day, show this code. One scan checks ' + (n > 1 ? 'in all ' + n + ' of you' : 'you in') + '.</li><li>Your results post to the event page that night, ready to beat next month.</li></ol></div>' +
       '<footer class="dlg-f"><button type="button" class="btn alt" data-copy>Copy event details</button><button type="button" class="btn" data-close>Done</button></footer>';
@@ -444,7 +447,7 @@
   function renderEvMedia() {
     $$('[data-sc="evmedia"]').forEach(function (host) {
       var ev = S.past[S.evKey], ph = ev.photos || [], n = ph.length + (ev.video ? 1 : 0), ghosts = '';
-      for (var i = n; i < Math.max(3, n + 1) && i < 4; i++) ghosts += '<div class="ph ghost" data-per="D0374"><span><b>' + (n ? 'Add more photos' : i === 0 ? 'No photos uploaded yet' : i === 1 ? 'No recap video yet' : 'Add photos') + '</b><small>From Team view, straight from a phone</small></span></div>';
+      for (var i = n; i < Math.max(3, n + 1) && i < 4; i++) ghosts += '<div class="ph ghost" data-per="D0374"><span><b>' + (n ? 'Add more photos' : i === 0 ? 'No photos uploaded yet' : i === 1 ? 'No recap video yet' : 'Add photos') + '</b><small>Photos go up here after the event.</small></span></div>';
       host.innerHTML = (ev.video ? vtile(ev.video) : '') + ph.map(tile).join('') + ghosts;
     });
     art();

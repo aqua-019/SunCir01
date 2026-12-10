@@ -96,7 +96,7 @@ function makeStore(clock) {
   const signupOf = (r) => ({ id: r.id, pass_code: r.pass_code, total_cents: r.total_cents, payment_status: r.payment_status, people: peopleOf(r.id) });
   const passDetails = (r) => {
     const e = events.find((x) => x.id === r.event_id);
-    return { pass_code: r.pass_code, total_cents: r.total_cents, payment_status: r.payment_status, event: { ...e }, people: peopleOf(r.id) };
+    return { registration_id: r.id, pass_code: r.pass_code, total_cents: r.total_cents, payment_status: r.payment_status, event: { ...e }, people: peopleOf(r.id) };
   };
 
   // admin_email_audience: one group per address, compared without regard to case; test addresses apart.
@@ -887,11 +887,11 @@ test('the waiting passes go in batches, test addresses apart, and the overview c
   assert.equal(a.status, 200);
   assert.equal(a.data.batch.sent, BATCH_SIZE);
   assert.equal(a.data.left, 6);
-  assert.deepEqual(a.data.pass_emails, { waiting: 6, test_addresses: 1 });
+  assert.deepEqual(a.data.pass_emails, { waiting: 6, test_addresses: 1, undeliverable: 0 });
   const b = await w.call('POST', 'passes/send', { body: { after: a.data.after } });
   assert.equal(b.data.batch.sent, 6);
   assert.equal(b.data.left, 0);
-  assert.deepEqual(b.data.pass_emails, { waiting: 0, test_addresses: 1 }, 'the real number reaches zero');
+  assert.deepEqual(b.data.pass_emails, { waiting: 0, test_addresses: 1, undeliverable: 0 }, 'the real number reaches zero');
   assert.equal(w.sender.to('qa@example.com').length, 0);
   assert.equal(w.sender.to('old@mail.net').length, 0, 'a past event is not a waiting pass');
   for (const m of w.sender.sent) {
@@ -1041,4 +1041,65 @@ test('lib/email.js hands the HTTP status to record(), and the result keeps its s
   assert.deepEqual(Object.keys(r).sort(), ['id', 'reason', 'status']);
   assert.equal(r.status, 'failed');
   assert.equal(entries[0].httpStatus, 422);
+});
+
+// ---------------------------------------------------------------- pay links (step 7)
+
+const PAYPAL_ON = { ...ON, PAYPAL_CLIENT_ID: 'AXid', PAYPAL_CLIENT_SECRET: 'ELsecret', PAYPAL_ENV: 'sandbox', SITE_URL: 'https://suncirc-git-step-7.vercel.app' };
+const tokenOf = (id) => id.replace(/-/g, '').padEnd(64, 'a');
+
+// pay_tokens: { <registration id>: <pay token> }. The SQL leaves out sign-ups that owe nothing; this one answers for
+// every id, so the email's own check (payLinkFor) is what keeps a paid sign-up's link out.
+function withTokens(w) {
+  w.store.tokenCalls = [];
+  w.store.payTokens = async (ids) => {
+    w.store.tokenCalls.push(ids);
+    return Object.fromEntries(ids.filter((id) => w.store.regs.some((r) => r.id === id)).map((id) => [id, tokenOf(id)]));
+  };
+  return w;
+}
+
+test('pay links: a pass again and the waiting passes carry "Pay now online" for an unpaid sign-up, only with PayPal and SITE_URL set', async () => {
+  const w = withTokens(world({ env: PAYPAL_ON }));
+  await w.call('POST', 'pass/resend', { body: { registration_id: w.dee.id, request_id: uuid() } });
+  const mail = w.sender.to('dee@mail.net')[0];
+  const link = `https://suncirc-git-step-7.vercel.app/pay#${tokenOf(w.dee.id)}`;
+  assert.ok(mail.text.includes(`Pay now online: ${link}`), 'the text has the whole link');
+  assert.ok(mail.html.includes(`href="${link}"`), 'the html links it');
+
+  await w.call('POST', 'pass/resend', { body: { registration_id: w.kim.id, request_id: uuid() } });
+  assert.ok(!w.sender.to('kim@mail.net')[0].text.includes('Pay now online'), 'a paid sign-up has no pay link');
+
+  const r = await w.call('POST', 'passes/send', { body: { event: 'dec19' } });
+  assert.equal(r.status, 200);
+  const ana = w.sender.to('ana@family.org').find((m) => m.text.includes(w.ruiz.pass_code));
+  assert.ok(ana.text.includes(`/pay#${tokenOf(w.ruiz.id)}`), 'each pass has its own sign-up\'s link');
+  assert.ok(w.lines.every((l) => !l.includes(tokenOf(w.dee.id)) && !l.includes('/pay#')), 'no pay link is logged');
+
+  for (const env of [ON, { ...PAYPAL_ON, SITE_URL: '' }, { ...PAYPAL_ON, PAYPAL_ENV: 'test' }]) {
+    const off = withTokens(world({ env }));
+    await off.call('POST', 'pass/resend', { body: { registration_id: off.dee.id, request_id: uuid() } });
+    assert.equal(off.sender.to('dee@mail.net').length, 1);
+    assert.ok(!off.sender.to('dee@mail.net')[0].text.includes('Pay now online'), 'no link without PayPal and SITE_URL');
+    assert.equal(off.store.tokenCalls.length, 0, 'the tokens are not even read');
+  }
+});
+
+test('pay links: a message with the pass shows each unpaid sign-up\'s link to its own address, the preview included', async () => {
+  const w = withTokens(world({ env: PAYPAL_ON }));
+  const p = await w.call('POST', 'email/preview', { body: msg({ include_pass: true }) });
+  assert.equal(p.status, 200);
+  const s = await send(w, { include_pass: true });
+  assert.equal(s.status, 200);
+  await sendAll(w, s.data.id);
+  const ana = w.sender.to('ana@family.org')[0];
+  assert.ok(ana.text.includes(`/pay#${tokenOf(w.ruiz.id)}`), 'the unpaid sign-up on the shared address has its link');
+  assert.ok(!ana.text.includes(tokenOf(w.ruiz2.id)), 'the paid one on the same address has none');
+  assert.ok(!w.sender.to('dee@mail.net')[0].text.includes(tokenOf(w.ruiz.id)), 'nobody sees another sign-up\'s link');
+  assert.ok(!w.sender.to('kim@mail.net')[0].text.includes('Pay now online'));
+
+  const plain = withTokens(world({ env: PAYPAL_ON }));
+  const t = await send(plain, { include_pass: false });
+  await sendAll(plain, t.data.id);
+  assert.ok(plain.sender.sent.every((m) => !m.text.includes('Pay now online')), 'without the pass, no link');
 });

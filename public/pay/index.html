@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0E121B">
+<title>Pay for your sign-up · Sunset Circuit</title>
+<link rel="icon" href="/media/logo.jpg">
+<link rel="apple-touch-icon" href="/media/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui.css">
+<link rel="stylesheet" href="/pay/pay.css">
+</head>
+<body>
+<!-- The pay page. The pay token comes after # in the link and only ever leaves this page in a POST body. Paying
+     happens on PayPal's own page: there is no PayPal script here. -->
+<header class="pay-bar">
+ <div class="wrap pay-bar-in">
+  <a class="logo" href="/"><img src="/media/logo.jpg" alt="" width="36" height="36"><span>Sunset Circuit</span></a>
+ </div>
+</header>
+
+<main id="main" class="wrap pay">
+ <h1 tabindex="-1" data-bind="title">Pay for your sign-up</h1>
+
+ <section class="pay-card" data-bind="signup" aria-label="Your sign-up" hidden>
+  <p class="pay-ev"><b data-bind="ev-name"></b><span data-bind="ev-when"></span></p>
+  <dl class="pay-sum">
+   <div><dt>Who</dt><dd data-bind="who"></dd></div>
+   <div><dt>Total</dt><dd class="num" data-bind="total"></dd></div>
+  </dl>
+ </section>
+
+ <div class="pay-ghost" data-bind="loading" aria-hidden="true"><span></span><span></span><span></span></div>
+
+ <div class="pay-state" data-bind="state" role="status" aria-live="polite"></div>
+
+ <noscript><p class="pay-msg">This page needs JavaScript to pay online. You can always pay at check-in.</p></noscript>
+
+ <p class="pay-foot"><a href="/">Back to Sunset Circuit</a></p>
+</main>
+
+<script src="/api.js"></script>
+<script src="/pay/pay.js"></script>
+</body>
+</html>
