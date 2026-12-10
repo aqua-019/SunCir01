@@ -457,6 +457,19 @@ changed it.
    - **A video** is MP4 or MOV up to `MEDIA_VIDEO_MAX_MB`. The browser checks it can play it, takes a poster frame at
      about 1 second as a JPEG, and sends the video as it is: export a web version first (MP4, 1080p). A video's own
      location data is not removed in this step.
+   - **How the video check runs** (`SCMEDIA.prepareVideo`), for iOS WebKit (every browser on an iPhone):
+     - the `<video>` is put in the document while checking, off-screen and invisible (through `element.style`: the portal
+       CSP drops a style attribute), muted and `playsinline`, then `src` and `load()`;
+     - it waits up to 20 s for the details, then up to 8 s for the first picture (`loadeddata`) before seeking, because
+       iOS ignores an earlier seek and never fires `seeked`;
+     - if `seeked` has not come 4 s after the seek (or the first picture never came), it calls `play()`, takes the first
+       `timeupdate` or `requestVideoFrameCallback` frame, then pauses (4 s more).
+   - **Only an `error` from the element, or details with no size or length, refuse a video** ("This video can't be
+     played here (error 4, format not supported, while reading its details)…"). Details that never come say so, with
+     "Try again".
+   - **When no frame can be taken**, the video goes up with a plain dark poster, and the queue and the "uploaded" note
+     say "No preview frame could be taken (…), so it goes up with a plain dark poster." Every message names the step
+     it stopped at.
 2. `POST media/upload` with a `request_id` made once per file: the row (`uploading`, hidden) and one presigned PUT URL
    per file, for that pathname, its type and exactly its declared size at most. Over 95% of `MEDIA_STORAGE_MB` it
    answers 409 `storage_full` and makes nothing. The same `request_id` answers the same row with fresh URLs.

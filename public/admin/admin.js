@@ -3472,7 +3472,7 @@
           if (res.data.media.status === 'ready') return upDone(u);
           return sendFiles(u, res.data.uploads);
         });
-    }, function (err) { return upFail(u, (err && err.message) || M.UNREADABLE, false); });
+    }, function (err) { return upFail(u, (err && err.message) || M.UNREADABLE, !!(err && err.retry)); });
   }
   function sendFiles(u, list) {
     u.state = 'sending';
@@ -3504,7 +3504,7 @@
   function upDone(u) {
     uploads = uploads.filter(function (x) { return x !== u; });
     if (u.preview && window.URL) URL.revokeObjectURL(u.preview);
-    note(u.name + ' is uploaded. It stays hidden until you show it on the site.');
+    note(u.name + ' is uploaded. ' + (u.prepared && u.prepared.note ? u.prepared.note + ' ' : '') + 'It stays hidden until you show it on the site.');
     if (onMediaScreen()) loadMedia(false);
     return null;
   }
@@ -3532,6 +3532,8 @@
           h('p', { class: 'md-q-name', text: u.name }),
           u.state === 'failed' ? h('p', { class: 'msg-err', role: 'alert', text: u.message })
             : h('p', { class: 'hint', text: STEP_WORD[u.state] + (u.state === 'sending' ? ' · ' + pct + '%' : '') + (u.scope ? '' : ' · not on an event') }),
+          // a video that goes up with a plain dark poster says why
+          u.prepared && u.prepared.note ? h('p', { class: 'hint', text: u.prepared.note }) : null,
           u.state === 'sending' || u.state === 'checking' ? h('div', { class: 'md-bar', 'aria-hidden': 'true' }, [bar]) : null,
           acts.length ? h('div', { class: 'md-acts' }, acts) : null
         ])

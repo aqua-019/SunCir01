@@ -6,9 +6,14 @@
    no EXIF reaches the store: no GPS position, no camera, no time. A photo the browser cannot decode (often HEIC on a
    computer) is refused in plain words.
 
-   Videos go up as they are, MP4 or MOV, up to the deployment's limit. The browser first checks it can play the video,
-   reads its size and length, and saves a poster frame from about one second in, as a JPEG of at most 1280 px. Video
-   location data is not removed: the screen says to export a web version first.
+   Videos go up as they are, MP4 or MOV, up to the deployment's limit. The browser first checks it can play the video
+   and reads its size and length, then takes a poster frame from about one second in, as a JPEG of at most 1280 px.
+   iOS WebKit (Safari, and Brave and every other browser on an iPhone) only does this with the <video> element in the
+   document and its data loaded, so the check puts a hidden, muted, inline element off-screen, loads it, waits for the
+   first picture before seeking, and if the seek never finishes, plays it and takes the first frame that comes. Only an
+   error from the element, or details with no size or length, refuse the video. When no frame can be taken, it goes up
+   with a plain dark poster and the screen says so. Every message names the step it stopped at. Video location data is
+   not removed: the screen says to export a web version first.
 
    put() sends one file to the address POST media/upload answered, with progress. It uses XMLHttpRequest because fetch
    cannot report upload progress; it is a plain PUT of the file with its own content type, nothing else.
@@ -25,13 +30,32 @@
   var PHOTO_QUALITY = 0.86;
   var THUMB_QUALITY = 0.8;
   var POSTER_AT_SECONDS = 1;
+  // How long the video check waits at each step: for the details (size and length), then for the first picture, then
+  // for the seek to the poster frame, then, after play(), for a frame.
   var VIDEO_WAIT_MS = 20000;
+  var DATA_WAIT_MS = 8000;
+  var SEEK_WAIT_MS = 4000;
+  var PLAY_WAIT_MS = 4000;
+  // The poster when no frame can be taken: the portal's background colour, at most 640 px.
+  var PLAIN_POSTER_COLOUR = '#0E121B';
+  var PLAIN_POSTER_SIDE = 640;
 
   var UNREADABLE = "This photo can't be read here. Share it as a JPEG and try again.";
   var TOO_BIG_PHOTO = 'This photo is bigger than 30 MB. Share a smaller copy (a JPEG) and try again.';
   var NOT_MEDIA = 'This file is not a photo or a video. Pick a photo, or a video in MP4 or MOV.';
   var VIDEO_TYPE = 'Videos go up as MP4 or MOV. Export the video as an MP4 and try again.';
-  var UNPLAYABLE = "This video can't be played here. Export a web version (MP4, 1080p) and try again.";
+  var UNPLAYABLE = "This video can't be played here";
+  var VIDEO_FIX = ' Export a web version (MP4, 1080p) and try again.';
+  var DETAILS_TIMEOUT = "This video's details could not be read here (nothing came within " + VIDEO_WAIT_MS / 1000 +
+    ' seconds). Try again, or export a web version (MP4, 1080p).';
+  var NO_FRAME = 'No preview frame could be taken';
+  // the step the check was at, in the words of a message
+  var VIDEO_STEP = {
+    details: 'while reading its details', data: 'while loading its first picture', seek: 'while seeking to the poster frame',
+    play: 'while playing for the poster frame', draw: 'while making the poster', plain: 'while making the poster'
+  };
+  // MediaError codes
+  var MEDIA_ERROR = { 1: 'stopped', 2: 'network error', 3: 'could not decode', 4: 'format not supported' };
 
   function mbText(bytes) { return Math.round(bytes / MB).toLocaleString('en-US') + ' MB'; }
   function videoTooBig(max) {
@@ -134,11 +158,18 @@
   // ---------------------------------------------------------------- in the browser
 
   /* env: the browser parts, replaceable for the tests: { createImageBitmap, canvas(w, h), toBytes(canvas, quality),
-     video(file) }. */
+     video(), attach(el), detach(el), objectUrl(file), revokeUrl(url), later(fn, ms), cancel(id), blob(bytes) }. */
   function browserEnv() {
     return {
       createImageBitmap: root.createImageBitmap ? function (f, o) { return root.createImageBitmap(f, o); } : null,
       canvas: function (w, h) { var c = root.document.createElement('canvas'); c.width = w; c.height = h; return c; },
+      video: function () { return root.document.createElement('video'); },
+      attach: function (el) { (root.document.body || root.document.documentElement).appendChild(el); },
+      detach: function (el) { if (el.parentNode) el.parentNode.removeChild(el); },
+      objectUrl: function (f) { return root.URL.createObjectURL(f); },
+      revokeUrl: function (u) { try { root.URL.revokeObjectURL(u); } catch (e) { /* already gone */ } },
+      later: function (fn, ms) { return root.setTimeout(fn, ms); },
+      cancel: function (id) { root.clearTimeout(id); },
       toBytes: function (c, q) {
         return new Promise(function (resolve) {
           c.toBlob(function (blob) {
@@ -163,6 +194,7 @@
   }
 
   function jpegBlob(bytes) { return new root.Blob([bytes], { type: 'image/jpeg' }); }
+  function jpegOf(env, bytes) { return env.blob ? env.blob(bytes) : jpegBlob(bytes); }
 
   /* A picked photo, ready to go up: { kind, width, height, file: Blob, thumb: Blob } (both JPEG, no metadata), or a
      rejected promise with { message }. */
@@ -175,38 +207,154 @@
       return Promise.all([draw(env, bmp, w, h, PHOTO_MAX_SIDE, PHOTO_QUALITY), draw(env, bmp, w, h, THUMB_MAX_SIDE, THUMB_QUALITY)]).then(function (two) {
         if (bmp.close) bmp.close();
         if (!two[0] || !two[1]) return refuse();
-        return { kind: 'photo', type: 'image/jpeg', width: two[0].width, height: two[0].height, file: env.blob ? env.blob(two[0].bytes) : jpegBlob(two[0].bytes),
-          thumb: env.blob ? env.blob(two[1].bytes) : jpegBlob(two[1].bytes) };
+        return { kind: 'photo', type: 'image/jpeg', width: two[0].width, height: two[0].height, file: jpegOf(env, two[0].bytes),
+          thumb: jpegOf(env, two[1].bytes) };
       });
     }, refuse);
   }
 
-  /* A picked video, checked and ready to go up as it is: { kind, type, width, height, duration, file, thumb } with the
-     poster frame as thumb, or a rejected promise with { message }. */
+  /* The name of the error a refused play() gave, such as NotAllowedError, or ''. */
+  function errName(e) { var n = e && e.name; return typeof n === 'string' && /^[A-Za-z]{1,40}$/.test(n) ? n : ''; }
+
+  /* A picked video, checked and ready to go up as it is: { kind, type, width, height, duration, file, thumb, poster,
+     note }. thumb is the poster frame (poster 'frame'), or a plain dark JPEG when no frame could be taken (poster
+     'plain', with note saying why and at which step). A rejected promise with { message, step, retry } when the video
+     cannot go up: the element gave an error, its details have no size or length, or they never came.
+
+     The steps, each with its own wait:
+       details  the element is in the document (off-screen, hidden, muted, inline), src set, load() called; until
+                loadedmetadata, VIDEO_WAIT_MS
+       data     until loadeddata (readyState 2 or more: a picture is there), DATA_WAIT_MS; seeking before then is
+                ignored by iOS WebKit, and seeked never fires
+       seek     currentTime to about 1 s, until seeked, SEEK_WAIT_MS
+       play     if the first picture or the seek never came: play(), and the first timeupdate or video frame
+                (requestVideoFrameCallback) is the poster, then pause(); PLAY_WAIT_MS
+       draw     the frame drawn on a canvas as a JPEG, without metadata
+       plain    no frame: a plain dark JPEG instead, and the note */
   function prepareVideo(file, type, env) {
     env = env || browserEnv();
     return new Promise(function (resolve, reject) {
-      var url = root.URL.createObjectURL(file), v = root.document.createElement('video'), done = false;
-      var finish = function (err, value) {
-        if (done) return; done = true; clearTimeout(timer);
-        v.removeAttribute('src'); try { v.load(); } catch (e) { /* nothing to stop */ }
-        root.URL.revokeObjectURL(url);
-        if (err) reject({ message: err }); else resolve(value);
+      var v = env.video(), url = null, timers = [], stage = 'details', done = false, meta = null, why = [];
+      function later(fn, ms) { timers.push(env.later(fn, ms)); }
+      function cancelAll() { timers.forEach(function (id) { env.cancel(id); }); timers = []; }
+      function cleanup() {
+        cancelAll();
+        v.onloadedmetadata = v.onloadeddata = v.onseeked = v.ontimeupdate = v.onerror = null;
+        try { v.pause(); } catch (e) { /* not playing */ }
+        try { v.removeAttribute('src'); v.load(); } catch (e) { /* nothing to stop */ }
+        try { env.detach(v); } catch (e) { /* already out */ }
+        if (url) env.revokeUrl(url);
+      }
+      function refuse(message, step, retry) {
+        if (done) return;
+        done = true; cleanup();
+        reject({ message: message, step: step, retry: !!retry });
+      }
+      function deliver(bytes, poster) {
+        if (done) return;
+        done = true; cleanup();
+        resolve({ kind: 'video', type: type, width: meta.width, height: meta.height, duration: meta.duration, file: file,
+          thumb: jpegOf(env, bytes), poster: poster, note: poster === 'plain' ? NO_FRAME + ' (' + why.join(', and ') + '), so it goes up with a plain dark poster.' : null });
+      }
+
+      // No frame: a plain dark poster, so the upload still goes ahead.
+      function plain(reason) {
+        if (done || stage === 'plain') return;
+        if (reason) why.push(reason);
+        stage = 'plain'; cancelAll();
+        var size = fitSize(meta.width, meta.height, PLAIN_POSTER_SIDE);
+        Promise.resolve().then(function () {
+          var c = env.canvas(size.width, size.height), x = c.getContext('2d');
+          x.fillStyle = PLAIN_POSTER_COLOUR;
+          x.fillRect(0, 0, size.width, size.height);
+          return env.toBytes(c, THUMB_QUALITY);
+        }).then(function (bytes) {
+          var clean = bytes && stripMetadata(bytes);
+          if (!clean) return refuse(NO_FRAME + ' (' + why.join(', and ') + '), and no plain poster could be made either. Try again.', 'plain', true);
+          deliver(clean, 'plain');
+        }, function () { refuse(NO_FRAME + ' (' + why.join(', and ') + '), and no plain poster could be made either. Try again.', 'plain', true); });
+      }
+
+      // The frame on screen now, as the poster.
+      function grab() {
+        if (done) return;
+        stage = 'draw'; cancelAll();
+        Promise.resolve().then(function () { return draw(env, v, meta.width, meta.height, POSTER_MAX_SIDE, THUMB_QUALITY); }).then(function (p) {
+          if (p) deliver(p.bytes, 'frame'); else plain('the frame could not be copied');
+        }, function () { plain('the frame could not be copied'); });
+      }
+
+      // The seek never finished (or the first picture never came): play, take the first frame that comes, pause.
+      function playForFrame(reason) {
+        if (done || stage === 'play') return;
+        why.push(reason);
+        stage = 'play'; cancelAll();
+        var got = false;
+        var frame = function () {
+          if (got || done || stage !== 'play') return;
+          got = true;
+          try { v.pause(); } catch (e) { /* stopped already */ }
+          grab();
+        };
+        var refused = function (e) {
+          if (got || done || stage !== 'play') return;
+          got = true;
+          var n = errName(e);
+          plain('playing was refused' + (n ? ': ' + n : ''));
+        };
+        v.ontimeupdate = frame;
+        if (typeof v.requestVideoFrameCallback === 'function') {
+          try { v.requestVideoFrameCallback(function () { frame(); }); } catch (e) { /* timeupdate still comes */ }
+        }
+        later(function () { if (!got) { got = true; plain('playing gave no picture within ' + PLAY_WAIT_MS / 1000 + ' seconds'); } }, PLAY_WAIT_MS);
+        var p;
+        try { p = v.play(); } catch (e) { return refused(e); }
+        if (p && typeof p.then === 'function') p.then(null, refused);
+      }
+
+      function seek() {
+        stage = 'seek'; cancelAll();
+        v.onseeked = function () { if (stage === 'seek') grab(); };
+        later(function () { if (stage === 'seek') playForFrame('seeking did not finish within ' + SEEK_WAIT_MS / 1000 + ' seconds'); }, SEEK_WAIT_MS);
+        try { v.currentTime = Math.min(POSTER_AT_SECONDS, meta.duration / 2); } catch (e) { playForFrame('seeking was refused'); }
+      }
+
+      v.onerror = function () {
+        var e = v.error, code = e && e.code, what = MEDIA_ERROR[code];
+        refuse(UNPLAYABLE + ' (' + (code ? 'error ' + code + (what ? ', ' + what : '') : 'an error') + ', ' + VIDEO_STEP[stage] + ').' + VIDEO_FIX, stage, false);
       };
-      var timer = setTimeout(function () { finish(UNPLAYABLE); }, VIDEO_WAIT_MS);
-      v.muted = true; v.playsInline = true; v.preload = 'auto';
-      v.onerror = function () { finish(UNPLAYABLE); };
       v.onloadedmetadata = function () {
-        if (!(v.videoWidth > 0) || !(v.videoHeight > 0) || !(v.duration > 0)) return finish(UNPLAYABLE);
-        v.currentTime = Math.min(POSTER_AT_SECONDS, v.duration / 2);
+        if (stage !== 'details' || done) return;
+        var w = v.videoWidth, h = v.videoHeight, d = v.duration;
+        if (!(w > 0) || !(h > 0)) return refuse(UNPLAYABLE + ' (its details give no picture size).' + VIDEO_FIX, 'details', false);
+        if (!(d > 0) || !isFinite(d)) return refuse(UNPLAYABLE + ' (its details give no length).' + VIDEO_FIX, 'details', false);
+        meta = { width: w, height: h, duration: d };
+        stage = 'data'; cancelAll();
+        if (v.readyState >= 2) return seek();
+        later(function () { if (stage === 'data') playForFrame('the first picture did not load within ' + DATA_WAIT_MS / 1000 + ' seconds'); }, DATA_WAIT_MS);
       };
-      v.onseeked = function () {
-        draw(env, v, v.videoWidth, v.videoHeight, POSTER_MAX_SIDE, THUMB_QUALITY).then(function (p) {
-          if (!p) return finish(UNPLAYABLE);
-          finish(null, { kind: 'video', type: type, width: v.videoWidth, height: v.videoHeight, duration: v.duration, file: file, thumb: jpegBlob(p.bytes) });
-        }, function () { finish(UNPLAYABLE); });
-      };
-      v.src = url;
+      v.onloadeddata = function () { if (stage === 'data' && !done) seek(); };
+
+      later(function () { if (stage === 'details') refuse(DETAILS_TIMEOUT, 'details', true); }, VIDEO_WAIT_MS);
+      v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disableRemotePlayback = true;
+      v.setAttribute('muted', '');
+      v.setAttribute('playsinline', '');
+      v.setAttribute('webkit-playsinline', '');
+      v.setAttribute('aria-hidden', 'true');
+      v.setAttribute('tabindex', '-1');
+      // In the document, so iOS WebKit loads and decodes it, but off-screen and invisible. Through element.style, not a
+      // style attribute: the portal's CSP has no 'unsafe-inline' for styles, and would drop the attribute.
+      var st = v.style;
+      st.position = 'fixed'; st.left = '-10000px'; st.top = '0'; st.width = '2px'; st.height = '2px';
+      st.opacity = '0'; st.pointerEvents = 'none';
+      try {
+        env.attach(v);
+        url = env.objectUrl(file);
+        v.src = url;
+        v.load();
+      } catch (e) {
+        refuse('This video could not be opened here (' + VIDEO_STEP.details + '). Try again, or export a web version (MP4, 1080p).', 'details', true);
+      }
     });
   }
 
@@ -235,7 +383,8 @@
 
   root.SCMEDIA = {
     PHOTO_MAX_SIDE: PHOTO_MAX_SIDE, THUMB_MAX_SIDE: THUMB_MAX_SIDE, POSTER_MAX_SIDE: POSTER_MAX_SIDE, PICK_MAX_BYTES: PICK_MAX_BYTES,
-    UNREADABLE: UNREADABLE, UNPLAYABLE: UNPLAYABLE,
+    UNREADABLE: UNREADABLE, UNPLAYABLE: UNPLAYABLE, NO_FRAME: NO_FRAME,
+    VIDEO_WAIT_MS: VIDEO_WAIT_MS, DATA_WAIT_MS: DATA_WAIT_MS, SEEK_WAIT_MS: SEEK_WAIT_MS, PLAY_WAIT_MS: PLAY_WAIT_MS,
     fitSize: fitSize, classify: classify, videoTooBig: videoTooBig, mbText: mbText,
     jpegSegments: jpegSegments, metadataOf: metadataOf, stripMetadata: stripMetadata,
     preparePhoto: preparePhoto, prepareVideo: prepareVideo, prepare: prepare, put: put

@@ -181,6 +181,302 @@ test('preparePhoto refuses what it cannot read, with the words the prompt gave',
   await assert.rejects(M.prepare({ name: 'a.webm', type: 'video/webm', size: 10 }, 100 * MB), (e) => /MP4 or MOV/.test(e.message));
 });
 
+// ---------------------------------------------------------------- the browser: getting a video ready (iOS WebKit)
+
+// A stand-in <video> element and the browser parts prepareVideo uses, with a clock the test moves by hand. The test
+// plays the browser: it fires loadedmetadata, loadeddata, seeked, timeupdate or error when it wants to.
+function videoWorld({ rvfc = false, playAnswer = 'ok', toBytesFails = 0 } = {}) {
+  let now = 0;
+  let nextId = 1;
+  const timers = [];
+  const log = [];
+  const page = new Set();
+  const drawn = [];
+  class StandInVideo {
+    constructor() {
+      Object.assign(this, { attrs: {}, style: {}, readyState: 0, videoWidth: 0, videoHeight: 0, duration: NaN, error: null, paused: true, t: 0, seeks: [], plays: 0, loads: 0, srcRemoved: false });
+    }
+    setAttribute(k, v) { this.attrs[k] = String(v); }
+    removeAttribute(k) { delete this.attrs[k]; if (k === 'src') this.srcRemoved = true; }
+    load() { this.loads += 1; }
+    play() {
+      this.plays += 1; this.paused = false; log.push('play');
+      return w.playAnswer === 'ok' ? Promise.resolve() : Promise.reject(Object.assign(new Error('refused'), { name: w.playAnswer }));
+    }
+    pause() { if (!this.paused) log.push('pause'); this.paused = true; }
+    get currentTime() { return this.t; }
+    set currentTime(t) { this.t = t; this.seeks.push(t); }
+    fire(name) { log.push(name); const f = this['on' + name]; if (f) f.call(this, {}); }
+    details(width = 1920, height = 1080, duration = 12.5, readyState = 1) {
+      Object.assign(this, { videoWidth: width, videoHeight: height, duration, readyState });
+      this.fire('loadedmetadata');
+    }
+    data() { this.readyState = 2; this.fire('loadeddata'); }
+    fail(code) { this.error = { code }; this.fire('error'); }
+  }
+  if (rvfc) StandInVideo.prototype.requestVideoFrameCallback = function (cb) { this.frameCb = cb; return 1; };
+  const env = {
+    video: () => (w.v = new StandInVideo()),
+    attach: (el) => { page.add(el); log.push('attach'); },
+    detach: (el) => { page.delete(el); log.push('detach'); },
+    objectUrl: () => { log.push('url'); return 'blob:https://portal.test/1'; },
+    revokeUrl: (u) => log.push('revoke ' + u),
+    later: (fn, ms) => { const id = nextId++; timers.push({ id, at: now + ms, fn }); return id; },
+    cancel: (id) => { const i = timers.findIndex((t) => t.id === id); if (i >= 0) timers.splice(i, 1); },
+    canvas: (width, height) => {
+      const ctx = {
+        fillStyle: null,
+        drawImage(src) { log.push('draw'); drawn.push({ kind: src === w.v ? 'frame' : 'other', width, height }); },
+        fillRect() { drawn.push({ kind: 'plain', width, height, colour: ctx.fillStyle }); },
+      };
+      return { width, height, getContext: () => ctx };
+    },
+    toBytes: async () => (w.toBytesFails-- > 0 ? null : jpeg()),
+    blob: (bytes) => ({ type: 'image/jpeg', bytes }),
+  };
+  const w = {
+    env, log, page, drawn, playAnswer, toBytesFails, v: null,
+    // moves the clock on, running every timer that falls due, in order
+    advance(ms) {
+      now += ms;
+      for (;;) {
+        timers.sort((a, b) => a.at - b.at);
+        if (!timers.length || timers[0].at > now) break;
+        timers.shift().fn();
+      }
+    },
+    pending: () => timers.length,
+    // everything put up for the check is taken down again
+    tidy(M) {
+      assert.equal(page.size, 0, 'the element left the page');
+      assert.ok(log.includes('revoke blob:https://portal.test/1'), 'the file address was let go');
+      assert.equal(w.v.srcRemoved, true, 'the element let go of the file');
+      assert.equal(timers.length, 0, 'no timer left running');
+    },
+  };
+  return w;
+}
+const MOV = { name: 'IMG_0412.MOV', type: '', size: 48 * MB };
+const settle = () => new Promise((r) => setImmediate(r));
+const NOTE_END = ', so it goes up with a plain dark poster.';
+
+test('prepareVideo on iOS: the element is in the page, hidden, muted and inline, loaded, and seeks only once a picture is there', async () => {
+  const M = loadScmedia();
+  const w = videoWorld();
+  const p = M.prepare(MOV, 100 * MB, w.env);
+  const v = w.v;
+  assert.ok(w.page.has(v), 'in the document while checking');
+  assert.deepEqual(w.log.slice(0, 2), ['attach', 'url'], 'in the page before the file is given to it');
+  assert.equal(v.src, 'blob:https://portal.test/1');
+  assert.equal(v.loads, 1, 'load() is called');
+  assert.equal(v.muted, true);
+  assert.equal(v.playsInline, true);
+  for (const a of ['muted', 'playsinline', 'webkit-playsinline']) assert.equal(v.attrs[a], '', a);
+  assert.equal(v.attrs['aria-hidden'], 'true');
+  assert.equal(v.attrs.style, undefined, 'no style attribute: the portal CSP would drop it');
+  assert.deepEqual(plain(v.style), { position: 'fixed', left: '-10000px', top: '0', width: '2px', height: '2px', opacity: '0', pointerEvents: 'none' },
+    'off-screen and invisible, set through element.style');
+  v.details(1920, 1080, 12.5);
+  assert.deepEqual(v.seeks, [], 'no seek with only the details: iOS ignores it and seeked never comes');
+  v.data();
+  assert.deepEqual(v.seeks, [1], 'the poster frame is about 1 second in');
+  v.fire('seeked');
+  const r = await p;
+  assert.equal(r.kind, 'video');
+  assert.equal(r.type, 'video/quicktime', 'a .MOV from the camera roll with no type');
+  assert.deepEqual([r.width, r.height, r.duration, r.poster, r.note], [1920, 1080, 12.5, 'frame', null]);
+  assert.equal(r.file, MOV, 'the video itself goes up as it is');
+  assert.deepEqual(plain(w.drawn), [{ kind: 'frame', width: 1280, height: 720 }]);
+  assert.equal(r.thumb.type, 'image/jpeg');
+  assert.deepEqual(plain(M.metadataOf(r.thumb.bytes)), { exif: false, gps: false, xmp: false, comment: false, other: false });
+  assert.equal(v.plays, 0, 'no play() needed');
+  w.tidy();
+});
+
+test('prepareVideo: a picture already there with the details seeks at once; a short video seeks to its middle', async () => {
+  const M = loadScmedia();
+  const w = videoWorld();
+  const p = M.prepareVideo(MOV, 'video/quicktime', w.env);
+  w.v.details(1080, 1920, 1.2, 4);
+  assert.deepEqual(w.v.seeks, [0.6]);
+  w.v.fire('seeked');
+  const r = await p;
+  assert.deepEqual([r.width, r.height, r.poster], [1080, 1920, 'frame']);
+  assert.deepEqual(plain(w.drawn), [{ kind: 'frame', width: 720, height: 1280 }]);
+  w.tidy();
+});
+
+test('prepareVideo: seeked never fires, so after about 4 seconds it plays, takes the first timeupdate and pauses', async () => {
+  const M = loadScmedia();
+  const w = videoWorld();
+  const p = M.prepareVideo(MOV, 'video/quicktime', w.env);
+  w.v.details();
+  w.v.data();
+  w.advance(M.SEEK_WAIT_MS - 1);
+  assert.equal(w.v.plays, 0, 'not yet');
+  w.advance(1);
+  assert.equal(M.SEEK_WAIT_MS, 4000);
+  assert.equal(w.v.plays, 1, 'play() after 4 seconds without seeked');
+  w.v.fire('timeupdate');
+  const r = await p;
+  assert.deepEqual([r.poster, r.note], ['frame', null]);
+  assert.deepEqual(w.log.filter((x) => ['play', 'pause', 'draw'].includes(x)), ['play', 'pause', 'draw'], 'paused on the frame, then it is drawn');
+  assert.deepEqual(plain(w.drawn), [{ kind: 'frame', width: 1280, height: 720 }]);
+  w.tidy();
+  w.v.fire('timeupdate');
+  w.v.fire('seeked');
+  assert.equal(w.drawn.length, 1, 'late events change nothing');
+});
+
+test('prepareVideo: with requestVideoFrameCallback, the first frame after play() is the poster', async () => {
+  const M = loadScmedia();
+  const w = videoWorld({ rvfc: true });
+  const p = M.prepareVideo(MOV, 'video/quicktime', w.env);
+  w.v.details();
+  w.v.data();
+  w.advance(M.SEEK_WAIT_MS);
+  assert.equal(typeof w.v.frameCb, 'function', 'a frame callback is asked for');
+  w.v.frameCb(0, {});
+  const r = await p;
+  assert.deepEqual([r.poster, r.note], ['frame', null]);
+  assert.deepEqual(w.log.filter((x) => ['play', 'pause', 'draw'].includes(x)), ['play', 'pause', 'draw']);
+  w.tidy();
+});
+
+test('prepareVideo: the first picture never loads, so after 8 seconds it plays for a frame', async () => {
+  const M = loadScmedia();
+  const w = videoWorld();
+  const p = M.prepareVideo(MOV, 'video/quicktime', w.env);
+  w.v.details();
+  w.advance(M.DATA_WAIT_MS - 1);
+  assert.equal(w.v.plays, 0);
+  w.advance(1);
+  assert.equal(M.DATA_WAIT_MS, 8000);
+  assert.equal(w.v.plays, 1);
+  assert.deepEqual(w.v.seeks, [], 'no seek without a picture');
+  w.v.fire('timeupdate');
+  const r = await p;
+  assert.deepEqual([r.poster, r.note], ['frame', null]);
+  w.tidy();
+});
+
+test('prepareVideo: no frame can be taken, so the video still goes up, with a plain dark poster and a note naming the steps', async () => {
+  const M = loadScmedia();
+  // play() refused after the seek stalled
+  let w = videoWorld({ playAnswer: 'NotAllowedError' });
+  let p = M.prepareVideo(MOV, 'video/quicktime', w.env);
+  w.v.details();
+  w.v.data();
+  w.advance(4000);
+  let r = await p;
+  assert.equal(r.poster, 'plain');
+  assert.equal(r.note, M.NO_FRAME + ' (seeking did not finish within 4 seconds, and playing was refused: NotAllowedError)' + NOTE_END);
+  assert.equal(r.note, 'No preview frame could be taken (seeking did not finish within 4 seconds, and playing was refused: NotAllowedError), so it goes up with a plain dark poster.');
+  assert.deepEqual([r.width, r.height, r.duration, r.file], [1920, 1080, 12.5, MOV], 'the details are the video\'s own');
+  assert.deepEqual(plain(w.drawn), [{ kind: 'plain', width: 640, height: 360, colour: '#0E121B' }], 'a plain dark JPEG, no frame');
+  assert.equal(r.thumb.type, 'image/jpeg');
+  assert.equal(M.metadataOf(r.thumb.bytes).exif, false);
+  w.tidy();
+
+  // the first picture never came, and playing gave nothing either
+  w = videoWorld();
+  p = M.prepareVideo(MOV, 'video/quicktime', w.env);
+  w.v.details();
+  w.advance(8000);
+  w.advance(M.PLAY_WAIT_MS);
+  r = await p;
+  assert.equal(r.note, 'No preview frame could be taken (the first picture did not load within 8 seconds, and playing gave no picture within 4 seconds)' + NOTE_END);
+  w.tidy();
+
+  // a frame came, but it could not be copied to a JPEG
+  w = videoWorld({ toBytesFails: 1 });
+  p = M.prepareVideo(MOV, 'video/quicktime', w.env);
+  w.v.details();
+  w.v.data();
+  w.v.fire('seeked');
+  r = await p;
+  assert.equal(r.note, 'No preview frame could be taken (the frame could not be copied)' + NOTE_END);
+  assert.deepEqual(plain(w.drawn).map((d) => d.kind), ['frame', 'plain']);
+  w.tidy();
+
+  // not even a plain poster: refused with Try again, and it never says "can't be played"
+  w = videoWorld({ toBytesFails: 2 });
+  p = M.prepareVideo(MOV, 'video/quicktime', w.env);
+  w.v.details();
+  w.v.data();
+  w.v.fire('seeked');
+  await assert.rejects(p, (e) => {
+    assert.match(e.message, /^No preview frame could be taken \(the frame could not be copied\), and no plain poster could be made either\. Try again\.$/);
+    assert.deepEqual([e.step, e.retry], ['plain', true]);
+    return true;
+  });
+  w.tidy();
+});
+
+test('prepareVideo says "can\'t be played" only for an error from the element or details with no size or length, and names the step', async () => {
+  const M = loadScmedia();
+  const fix = ' Export a web version (MP4, 1080p) and try again.';
+  const cases = [
+    ['error before the details', (v) => v.fail(4), "This video can't be played here (error 4, format not supported, while reading its details)." + fix, 'details'],
+    ['no picture size', (v) => v.details(0, 0, 10), "This video can't be played here (its details give no picture size)." + fix, 'details'],
+    ['no length', (v) => v.details(1920, 1080, NaN), "This video can't be played here (its details give no length)." + fix, 'details'],
+    ['an endless length', (v) => v.details(1920, 1080, Infinity), "This video can't be played here (its details give no length)." + fix, 'details'],
+    ['error while loading the first picture', (v) => { v.details(); v.fail(3); }, "This video can't be played here (error 3, could not decode, while loading its first picture)." + fix, 'data'],
+    ['error while seeking', (v) => { v.details(); v.data(); v.fail(3); }, "This video can't be played here (error 3, could not decode, while seeking to the poster frame)." + fix, 'seek'],
+    ['error while playing', (v, w) => { v.details(); v.data(); w.advance(4000); v.fail(2); }, "This video can't be played here (error 2, network error, while playing for the poster frame)." + fix, 'play'],
+    ['an error with no code', (v) => v.fire('error'), "This video can't be played here (an error, while reading its details)." + fix, 'details'],
+  ];
+  for (const [name, act, message, step] of cases) {
+    const w = videoWorld();
+    const p = M.prepareVideo(MOV, 'video/quicktime', w.env);
+    act(w.v, w);
+    await assert.rejects(p, (e) => (assert.deepEqual(plain(e), { message, step, retry: false }, name), true));
+    w.tidy();
+  }
+  assert.equal(M.UNPLAYABLE, "This video can't be played here");
+});
+
+test('prepareVideo: a file the browser cannot open is not "can\'t be played" either', async () => {
+  const M = loadScmedia();
+  const w = videoWorld();
+  w.env.objectUrl = () => { throw new Error('no'); };
+  await assert.rejects(M.prepareVideo(MOV, 'video/quicktime', w.env), (e) => {
+    assert.deepEqual(plain(e), { message: 'This video could not be opened here (while reading its details). Try again, or export a web version (MP4, 1080p).', step: 'details', retry: true });
+    return true;
+  });
+  assert.equal(w.page.size, 0, 'the element left the page');
+});
+
+test('prepareVideo: details that never come are not "can\'t be played": their own message, with Try again', async () => {
+  const M = loadScmedia();
+  const w = videoWorld();
+  const p = M.prepareVideo(MOV, 'video/quicktime', w.env);
+  w.advance(M.VIDEO_WAIT_MS - 1);
+  w.advance(1);
+  await assert.rejects(p, (e) => {
+    assert.equal(e.message, "This video's details could not be read here (nothing came within 20 seconds). Try again, or export a web version (MP4, 1080p).");
+    assert.doesNotMatch(e.message, /can't be played/);
+    assert.deepEqual([e.step, e.retry], ['details', true]);
+    return true;
+  });
+  w.tidy();
+});
+
+test('no portal script sets a style attribute: the portal CSP has no \'unsafe-inline\' for styles and would drop it', () => {
+  for (const f of ['public/admin/admin.js', 'public/admin/media.js', 'public/admin/entrants.js', 'public/admin/api.js']) {
+    const src = readFileSync(ROOT + f, 'utf8');
+    assert.doesNotMatch(src, /setAttribute\(\s*['"]style['"]/, f);
+    assert.doesNotMatch(src, /\bh\('[a-z0-9]+', \{[^}]*\bstyle:/, f + ': a style attribute through h()');
+  }
+});
+
+test('the portal shows the poster note and offers Try again only when the video step says so', () => {
+  const src = readFileSync(ROOT + 'public/admin/admin.js', 'utf8');
+  assert.match(src, /upFail\(u, \(err && err\.message\) \|\| M\.UNREADABLE, !!\(err && err\.retry\)\)/);
+  assert.match(src, /u\.prepared && u\.prepared\.note \? h\('p', \{ class: 'hint', text: u\.prepared\.note \}\)/, 'in the queue while it goes up');
+  assert.match(src, /' is uploaded\. ' \+ \(u\.prepared && u\.prepared\.note \? u\.prepared\.note/, 'and when it is done');
+});
+
 test('the photos the seed puts on the site carry no EXIF and no GPS', () => {
   const M = loadScmedia();
   for (const name of mediaFilesOf(SC).filter((n) => n.endsWith('.jpg'))) {
