@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var A = window.SCADMIN;
-  var state = { me: null, screen: null, forced: false, next: null, emailOn: null, newCount: 0, note: null, passes: null };
+  var state = { me: null, screen: null, forced: false, next: null, emailOn: null, newCount: 0, note: null, passes: null, flags: null };
 
   // ---------------------------------------------------------------- small helpers
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -318,6 +318,81 @@
     ]);
   }
 
+  // ---- paying online (step 7)
+  // Whether paying online is on, and in which PayPal environment. Never a key or an id.
+  function setPaypalState(p) {
+    var el = bound('paypal-state')[0];
+    if (!el) return;
+    el.textContent = '';
+    el.hidden = !p;
+    if (!p) return;
+    if (!p.configured) {
+      el.appendChild(h('b', { text: 'Paying online is off.' }));
+      el.appendChild(document.createTextNode(' Nobody is offered PayPal: everyone pays at check-in.'));
+      return;
+    }
+    el.appendChild(h('b', { text: p.env === 'sandbox' ? 'Paying online is on, in PayPal sandbox (test) mode.' : 'Paying online with PayPal is on (live).' }));
+    var more = [];
+    if (p.env === 'sandbox') more.push('No real money moves, and only sign-ups on test addresses are marked paid.');
+    if (p.webhook === false) more.push('PayPal\'s notifications are not set up, so a payment is marked paid only when the payer comes back to the pay page, and refunds made in PayPal are not seen here.');
+    if (p.links_in_email === false) more.push('Emails carry no pay link until SITE_URL is set.');
+    if (more.length) el.appendChild(document.createTextNode(' ' + more.join(' ')));
+  }
+
+  // A flag in plain words. amount is the payment's amount in cents; refunded what PayPal has refunded of it.
+  var FLAG_WORDS = {
+    amount_mismatch: function () { return 'PayPal took a different amount from what this sign-up owes, so it was not marked paid. Check the payment in PayPal: refund it there, or settle the difference.'; },
+    already_paid: function (f) { return 'Paid twice: this sign-up was already paid another way when ' + dollars(f.amount_cents) + ' came in through PayPal. Refund the PayPal payment in PayPal.'; },
+    signup_removed: function (f) { return dollars(f.amount_cents) + ' came in through PayPal after this sign-up was removed. Refund it in PayPal.'; },
+    sandbox_real_signup: function () { return 'A sandbox (test) payment was made on a real sign-up. No money moved and nothing was changed.'; },
+    partial_refund: function (f) { return dollars(f.refunded_cents) + ' of the ' + dollars(f.amount_cents) + ' PayPal payment was refunded in PayPal. The sign-up still shows paid: change it here if it should not.'; },
+    reversed: function () { return 'PayPal reversed this payment: the money was taken back. The sign-up still shows paid: check in PayPal and change it here.'; },
+    dispute: function () { return 'The payer opened a dispute in PayPal. The sign-up still shows paid: answer the dispute in PayPal.'; }
+  };
+  function flagText(f) { return (FLAG_WORDS[f.reason] || function () { return 'This PayPal payment needs a look in PayPal.'; })(f); }
+  function captureLine(f) {
+    return [f.capture_id ? 'PayPal capture ' + f.capture_id : null, f.environment === 'sandbox' ? 'sandbox' : null].filter(Boolean).join(' · ');
+  }
+
+  // Owners: the flagged payments on the overview, each with "Mark as dealt with".
+  function drawFlags() {
+    var box = bound('flags')[0], list = state.flags;
+    if (!box) return;
+    box.textContent = '';
+    if (!state.me || state.me.role !== 'owner' || !list || !list.length) return;
+    var items = list.map(function (f) {
+      var where = f.event ? f.event.name + (f.event.event_date ? ' · ' + day(f.event.event_date) : '') : 'An event';
+      var who = f.pass_code ? 'pass ending ' + E.normCode(f.pass_code).slice(-4) : 'a sign-up';
+      return h('li', { class: 'flag' }, [
+        h('p', null, [h('b', { text: where + ' · ' + who + (f.removed ? ' (removed)' : '') })]),
+        h('p', { text: flagText(f) }),
+        h('p', { class: 'hint', text: [captureLine(f), f.at ? 'flagged ' + when(f.at) : null].filter(Boolean).join(' · ') }),
+        h('div', { class: 'row' }, [
+          f.event && f.event.slug && !f.removed ? h('a', { class: 'btn alt sm', href: '#event/' + f.event.slug, text: 'Open the event' }) : null,
+          h('button', { type: 'button', class: 'btn alt sm', text: 'Mark as dealt with', onclick: function (e) { resolveFlag(f, e.currentTarget); } })
+        ])
+      ]);
+    });
+    box.appendChild(h('div', { class: 'card flags-card' }, [
+      h('h2', { class: 'sub', text: 'PayPal payments to check' }),
+      h('p', { class: 'hint', text: 'Refunds happen in PayPal, not here. Once one is dealt with there, mark it here.' }),
+      h('ul', { class: 'flag-list' }, items)
+    ]));
+  }
+
+  function resolveFlag(f, btn) {
+    if (!window.confirm('Mark this PayPal payment as dealt with? It leaves this list. Nothing changes in PayPal or on the sign-up.')) return;
+    busy(btn, true);
+    A.resolvePayment(f.id).then(function (res) {
+      busy(btn, false);
+      if (!res.ok || !res.data) return failed(res);
+      note(res.data.changed ? 'Marked as dealt with.' : 'Already dealt with.');
+      if (Array.isArray(res.data.payment_flags)) state.flags = res.data.payment_flags;
+      if (state.screen === 'overview') loadOverview();
+      else if (state.screen === 'event') loadEvent(false);
+    });
+  }
+
   function loadOverview() {
     loading();
     A.overview().then(function (res) {
@@ -328,11 +403,23 @@
       setEmailNotice(d.email && d.email.configured);
       setNewCount(d.new_messages);
 
+      setPaypalState(d.paypal);
+
       var totals = bound('totals')[0];
       totals.textContent = '';
       totals.appendChild(h('a', { class: 'tile', href: '#messages' }, [h('b', { text: String(d.new_messages) }), h('span', { text: d.new_messages === 1 ? 'new message' : 'new messages' })]));
+      // Owners: flagged PayPal payments nobody has dealt with yet, counted here and listed below the tiles.
+      state.flags = Array.isArray(d.payment_flags) ? d.payment_flags : null;
+      if (state.flags && state.flags.length) {
+        totals.appendChild(h('a', { class: 'tile flagged', href: '#overview', onclick: function (e) {
+          e.preventDefault();
+          var f = bound('flags')[0];
+          if (f && f.scrollIntoView) f.scrollIntoView({ block: 'start' });
+        } }, [h('b', { text: String(state.flags.length) }), h('span', { text: state.flags.length === 1 ? 'PayPal payment to check' : 'PayPal payments to check' })]));
+      }
+      drawFlags();
       // Waiting passes on real addresses; the ones on test addresses are never sent, so they are counted apart.
-      state.passes = d.pass_emails || { waiting: Number(d.pass_emails_waiting) || 0, test_addresses: 0 };
+      state.passes = d.pass_emails || { waiting: Number(d.pass_emails_waiting) || 0, test_addresses: 0, undeliverable: 0 };
       totals.appendChild(h('div', { class: 'tile', 'data-bind': 'pass-tile' }));
       drawPassTile();
       drawPasses();
@@ -539,6 +626,7 @@
   function payTag(r) {
     var s = r.payment_status;
     if (s === 'unpaid') return h('span', { class: 'tag pay-unpaid', text: 'Owes ' + dollars(r.total_cents) });
+    if (s === 'paid' && paidOnline(r)) return h('span', { class: 'tag pay-paid', text: 'Paid · PayPal online' });
     if (s === 'paid') return h('span', { class: 'tag pay-paid', text: 'Paid' + (r.payment_method ? ' · ' + METHOD_WORD[r.payment_method] : '') });
     return h('span', { class: 'tag pay-' + s, text: PAY_WORD[s] || s });
   }
@@ -676,6 +764,7 @@
     var kids = [];
     if (ev.busy[r.id]) kids.push(h('p', { class: 'reg-saving', text: 'Saving…' }));
     if (ev.errors[r.id]) kids.push(h('p', { class: 'msg-err', role: 'alert', text: ev.errors[r.id] }));
+    regFlags(r, owner).forEach(function (el) { kids.push(el); });
     if (r.payment_status === 'unpaid') kids.push(owes(r));
     kids.push(people(r));
     kids.push(payment(r, owner));
@@ -743,16 +832,61 @@
     return bits.join(', ');
   }
 
+  // Paid online: the sign-up's current payment is a PayPal capture (the server says so in paypal.paid_online).
+  function paidOnline(r) { return !!(r.payment_status === 'paid' && r.paypal && r.paypal.paid_online); }
+
+  function onlineLine(r) {
+    var p = r.paypal.paid_online;
+    return 'Paid online with PayPal ' + dollars(p.amount_cents != null ? p.amount_cents : r.total_cents) +
+      (p.paid_at ? ', ' + when(p.paid_at) : '') + (p.environment === 'sandbox' ? ' (sandbox)' : '');
+  }
+
+  // A PayPal payment refunded in PayPal: the refunded sign-up's line says so.
+  function refundedOnline(r) {
+    return r.payment_status === 'refunded' && r.paypal && r.paypal.payments.some(function (p) { return p.status === 'refunded'; });
+  }
+
+  // The sign-up's PayPal flags in plain words, and a payment still clearing. Owners can mark a flag dealt with.
+  function regFlags(r, owner) {
+    var out = [];
+    if (!r.paypal) return out;
+    r.paypal.flags.forEach(function (f) {
+      var k = r.id + ':flag:' + f.payment_id;
+      out.push(h('div', { class: 'warn-box flag-box', role: 'note' }, [
+        h('p', null, [h('b', { text: 'PayPal: ' }), flagText(f)]),
+        captureLine(f) ? h('p', { class: 'hint', text: captureLine(f) }) : null,
+        owner ? button('Mark as dealt with', 'alt sm', k, function () {
+          if (!window.confirm('Mark this PayPal payment as dealt with? Nothing changes in PayPal or on the sign-up.')) return;
+          run(r, k, function () { return A.resolvePayment(f.payment_id); }, function (mine, d) {
+            mine.again = true;
+            return d.changed ? 'Marked as dealt with.' : 'Already dealt with.';
+          });
+        }) : null
+      ]));
+    });
+    var clearing = r.paypal.payments.filter(function (p) { return p.status === 'pending'; });
+    if (clearing.length && r.payment_status === 'unpaid') {
+      out.push(h('p', { class: 'warn-box', text: 'A PayPal payment of ' + dollars(clearing[0].amount_cents) +
+        ' is still clearing in PayPal. The sign-up is marked paid by itself once PayPal completes it: do not take money for it at check-in meanwhile.' }));
+    }
+    return out;
+  }
+
   function payment(r, owner) {
     var s = r.payment_status;
     if (s === 'free') return h('p', { class: 'reg-pay hint', text: 'No fee for this sign-up: nothing to pay.' });
+    var online = paidOnline(r);
     var line = s === 'unpaid' ? 'Unpaid · ' + dollars(r.total_cents) + ' owed'
+      : online ? onlineLine(r)
       : s === 'paid' ? 'Paid ' + dollars(r.total_cents) + (paidLine(r) ? ' ' + paidLine(r) : '')
       : s === 'comp' ? 'Comp · no charge (the fee would be ' + dollars(r.total_cents) + ')'
+      : refundedOnline(r) ? 'Refunded ' + dollars(r.total_cents) + ' in PayPal · was paid online'
       : 'Refunded ' + dollars(r.total_cents) + (r.payment_method ? ' · was paid by ' + METHOD_WORD[r.payment_method] : '');
     var head = [h('p', { class: 'reg-pay' }, [h('b', { text: 'Payment: ' }), line]), r.payment_note ? h('p', { class: 'reg-note', text: 'Note: ' + r.payment_note }) : null];
+    if (online && r.paypal.paid_online.capture_id) head.push(h('p', { class: 'reg-note', text: 'PayPal capture ' + r.paypal.paid_online.capture_id }));
     if (!owner && (s === 'comp' || s === 'refunded')) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Only an owner can change a comp or refunded sign-up.' })));
     if (!owner && s === 'unpaid') return h('section', { class: 'reg-paybox' }, head);
+    if (!owner && online) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Paid online. Only an owner can change it.' })));
 
     var options = [['unpaid', 'Unpaid'], ['paid', 'Paid']];
     if (owner) options.push(['comp', 'Comp']);
@@ -770,11 +904,14 @@
       var note = to === 'unpaid' ? null : String(draft(r.id + ':pay-note', r.payment_note || '')).trim();
       if (to === 'paid' && !method) return rowError(r, 'Choose how they paid.');
       if (note && note.length > 200) return rowError(r, 'The note is over 200 characters. Shorten it.');
+      if (online && !window.confirm('This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money, ' +
+        'and a refund happens in PayPal. Save the change anyway?')) return;
       if (to === 'unpaid' && s !== 'unpaid' && !window.confirm('Mark this sign-up unpaid? How it was paid, the note and the time are cleared.')) return;
       if (to === 'refunded' && s !== 'refunded' && !window.confirm('Mark ' + dollars(r.total_cents) + ' as refunded? Do this once the money is back with them.')) return;
       if (to === 'comp' && s !== 'comp' && !window.confirm('Mark this sign-up comp? They owe nothing.')) return;
       setPayment(r, to, method, note, r.id + ':pay-save');
-    } }, [statusBox, methodBox, noteBox, h('button', { type: 'submit', class: 'btn sm', 'data-k': r.id + ':pay-save', text: 'Save payment' })]);
+    } }, [online ? h('p', { class: 'warn-box', text: 'Paid online with PayPal. The money is in PayPal: changing this here does not refund it. Refund in PayPal first; a full refund there marks this sign-up refunded by itself.' }) : null,
+      statusBox, methodBox, noteBox, h('button', { type: 'submit', class: 'btn sm', 'data-k': r.id + ':pay-save', text: 'Save payment' })]);
     return h('section', { class: 'reg-paybox' }, head.concat(panel(r, 'pay', s === 'unpaid' ? 'Other payment changes' : 'Change payment', [form])));
   }
 
@@ -833,8 +970,11 @@
     var ackK = r.id + ':remove-ok', paidKey = 'paid:' + r.paid_at + ':' + r.payment_method;
     var kids = [];
     if (r.payment_status === 'paid' && ev.panels[ackK] !== paidKey) {
-      kids.push(h('p', { class: 'warn-box', text: 'This sign-up is marked paid: ' + dollars(r.total_cents) + (paidLine(r) ? ' ' + paidLine(r) : '') +
-        '. Removing it does not give any money back. Settle that with them first.' }));
+      kids.push(h('p', { class: 'warn-box', text: paidOnline(r)
+        ? onlineLine(r) + (r.paypal.paid_online.capture_id ? ' (capture ' + r.paypal.paid_online.capture_id + ')' : '') +
+          '. Refund it in PayPal first: removing the sign-up does not give the money back, and a refund cannot be made from here.'
+        : 'This sign-up is marked paid: ' + dollars(r.total_cents) + (paidLine(r) ? ' ' + paidLine(r) : '') +
+          '. Removing it does not give any money back. Settle that with them first.' }));
       kids.push(button('I understand, go on', 'alt sm', r.id + ':remove-go', function () {
         ev.panels[ackK] = paidKey;
         renderList();
@@ -925,6 +1065,8 @@
         if (x.id !== d.registration.id) return x;
         // A change answers the sign-up without its pass email line: keep the one on screen until the next reload.
         if (!('pass_email' in d.registration) && 'pass_email' in x) d.registration.pass_email = x.pass_email;
+        // Only a payment change answers its PayPal payments: keep the ones on screen otherwise.
+        if (!('paypal' in d.registration) && 'paypal' in x) d.registration.paypal = x.paypal;
         return d.registration;
       });
     }
@@ -1544,6 +1686,8 @@
     t.appendChild(h('b', { text: String(p.waiting) }));
     t.appendChild(h('span', { text: (p.waiting === 1 ? 'pass email waiting' : 'pass emails waiting') + (state.emailOn === false ? ' for email to be turned on' : '') }));
     if (p.test_addresses) t.appendChild(h('span', { text: plural(p.test_addresses, 'more is a test address', 'more are test addresses') + ', never sent' }));
+    // Resend refused these addresses (a 422): sending again would fail the same way, so they are not waiting.
+    if (p.undeliverable) t.appendChild(h('span', { text: p.undeliverable + ' could not be delivered' }));
   }
 
   function drawPasses() {

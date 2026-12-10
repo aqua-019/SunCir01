@@ -99,7 +99,8 @@
     return request('POST', 'checkin', body);
   }
   /* POST payment: status 'paid' (with method cash, card, paypal, venmo, zelle, bitcoin or other, and an optional note),
-     'unpaid', or for owners 'comp' and 'refunded'. */
+     'unpaid', or for owners 'comp' and 'refunded'. A sign-up paid online with PayPal is for owners only (403
+     payment_online). The answer's registration carries its PayPal payments again as paypal. */
   function setPayment(registrationId, status, method, note) {
     return request('POST', 'payment', { registration_id: registrationId, status: status, method: method || null, note: note || null });
   }
@@ -155,6 +156,9 @@
     return request('POST', 'pass/resend', { registration_id: registrationId, request_id: requestId }, false, BATCH_TIMEOUT_MS);
   }
 
+  /* POST payments/resolve (owners): a flagged PayPal payment has been dealt with in PayPal. { changed, payment_flags }. */
+  function resolvePayment(paymentId) { return request('POST', 'payments/resolve', { id: paymentId }); }
+
   /* A random request id (a UUID), so a repeated request is recognised and never acted on twice. */
   function newId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -178,6 +182,6 @@
     updateRegistration: updateRegistration, removeRegistration: removeRegistration, exportCsv: exportCsv,
     emails: emails, email: email, emailPreview: emailPreview, emailTest: emailTest, emailSend: emailSend,
     emailContinue: emailContinue, emailStop: emailStop, emailRetry: emailRetry, sendPasses: sendPasses, resendPass: resendPass,
-    newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange
+    resolvePayment: resolvePayment, newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange
   };
 })();

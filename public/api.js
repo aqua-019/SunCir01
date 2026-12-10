@@ -4,10 +4,12 @@
 (function () {
   'use strict';
   var TIMEOUT_MS = 15000;
+  // Starting and capturing a payment wait for PayPal: the server allows each PayPal call up to 20 seconds.
+  var PAY_TIMEOUT_MS = 45000;
 
-  function request(path, body) {
+  function request(path, body, wait) {
     if (!window.fetch) return Promise.resolve({ ok: false, status: 0, data: null });
-    var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, TIMEOUT_MS) : 0;
+    var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, wait || TIMEOUT_MS) : 0;
     var opt = { method: body ? 'POST' : 'GET', headers: { accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' };
     if (body) { opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(body); }
     if (ctl) opt.signal = ctl.signal;
@@ -31,6 +33,17 @@
   /* POST /api/message: { request_id, kind: 'contact' | 'booking' | 'volunteer', name, email, ... }. Saved answers { message: { kind } }. */
   function sendMessage(payload) { return request('/api/message', payload); }
 
+  /* Paying online (/pay). token is the sign-up's pay token, from the link's #: it is only ever sent in a POST body.
+     Every answer carries { online, sandbox } (online false: paying online is off) and the sign-up as the page shows it:
+     { event: { name, date, checkin_time, start_time }, adults, youth, total_cents, status, paid_online, pending,
+     event_over }, never a name or an address. */
+  function payInfo(token) { return request('/api/pay/info', { token: token }); }
+  /* Answers { approve_url }: PayPal's own page, to go to. Or 409 not_payable with { reason, signup }. */
+  function payStart(token) { return request('/api/pay/start', { token: token }, PAY_TIMEOUT_MS); }
+  /* After PayPal sends the person back: captures the order. Answers { outcome, flag, signup }. Safe to repeat: a
+     payment is never taken or recorded twice. */
+  function payCapture(orderId) { return request('/api/pay/capture', { order_id: orderId }, PAY_TIMEOUT_MS); }
+
   /* What an answer to a POST means for the attempt:
      'done'     saved: the answer carries data[key]
      'dropped'  the server answered ok with nothing saved: the hidden field was filled
@@ -45,5 +58,6 @@
   /* The error the server sent, { code, message, field }, or an empty object. */
   function errorOf(res) { return (res.data && res.data.error) || {}; }
 
-  window.SCAPI = { request: request, newId: newId, getEvents: getEvents, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf };
+  window.SCAPI = { request: request, newId: newId, getEvents: getEvents, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf,
+    payInfo: payInfo, payStart: payStart, payCapture: payCapture };
 })();

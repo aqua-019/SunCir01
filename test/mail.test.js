@@ -311,3 +311,15 @@ test('emailRowOf and passEmailOf', () => {
   assert.deepEqual(passEmailOf({ status: 'skipped', reason: 'not_configured', at: 'x', last_sent_at: null, sent_to_current: false }),
     { status: 'skipped', reason: 'not_configured', at: 'x', last_sent_at: null, sent_to_current: false });
 });
+
+test('eventMessage: with the pass, each unpaid sign-up given a link says "Pay now online"', () => {
+  const url = `https://sunset-circuit.com/pay#${'cd'.repeat(32)}`;
+  const two = [signup({ pay_url: url }), signup({ pass_code: 'SC-MRWX-Y234-5678', payment_status: 'paid', pay_url: url, people: [{ name: 'Ana Ruiz', division: 'adult' }] })];
+  const t = eventMessage({ subject: 's', body: 'b', event: EV, signups: two, includePass: true });
+  assert.ok(t.text.includes(['  Pay $40 at check-in', `  Pay now online: ${url}`, '', '  Pass SC-MRWX-Y234-5678', '  Ana Ruiz, adult', '  Paid', ''].join('\n')));
+  assert.equal(t.text.split('Pay now online').length - 1, 1, 'not on the paid one');
+  assert.ok(t.html.includes(`<a href="${url}">sunset-circuit.com/pay</a>`));
+  const without = eventMessage({ subject: 's', body: 'b', event: EV, signups: [signup()], includePass: true });
+  assert.ok(!without.text.includes('Pay now online'));
+  assert.ok(!eventMessage({ subject: 's', body: 'b', event: EV, signups: [signup({ pay_url: url })] }).text.includes('Pay now'), 'only with the pass');
+});

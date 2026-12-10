@@ -1,0 +1,48 @@
+/* The pay page. Start Line colours and type (the tokens are the public page's :root), phone first.
+   /ui.css supplies the reset and the buttons. */
+:root{color-scheme:dark;
+ --bg:#0E121B;--surface:#171C26;--surface-2:#222938;--ink:#F7F3ED;--ink-2:#B8A994;--line:#29303D;--line-strong:#6B7689;
+ --coral:#F37149;--coral-hi:#FF9D80;--on-coral:#151C28;--gold:#FFC61A;--on-navy:#151C28;--sea:#13406C;
+ --focus:#9EC5FF;--err:#FFB4A8;--tag-bg:#FFC61A;--tag-ink:#151C28;
+ --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
+ --r:0;--r-btn:0;--ease:cubic-bezier(0,0,.2,1)}
+h1,h2{text-transform:uppercase;letter-spacing:.005em}
+h1{font-size:clamp(2.1rem,9vw,3rem);font-weight:800}
+.btn{text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-d);font-size:1.15rem;font-weight:700}
+.btn.wide{width:100%;white-space:normal;text-align:center;line-height:1.2}
+.btn:disabled{cursor:progress;opacity:.7}
+.wrap{width:min(32rem,100% - 2rem)}
+
+.pay-bar{border-bottom:1px solid var(--line)}
+.pay-bar-in{display:flex;align-items:center;min-height:60px;padding-top:env(safe-area-inset-top)}
+.logo{display:inline-flex;align-items:center;gap:.6rem;min-height:48px;font-family:var(--font-d);font-weight:800;font-size:1.3rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+.logo img{display:block;width:36px;height:36px}
+
+.pay{padding:1.8rem 0 4rem}
+.pay h1{margin-bottom:1.1rem}
+.pay-card{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--coral);padding:1.1rem 1.2rem}
+.pay-ev{display:grid;gap:.15rem}
+.pay-ev b{font-family:var(--font-d);font-size:1.5rem;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1.1}
+.pay-ev span{color:var(--ink-2);font-weight:600}
+.pay-sum{display:grid;grid-template-columns:1fr auto;gap:1rem;margin-top:1rem;padding-top:.9rem;border-top:1px solid var(--line)}
+.pay-sum dt{color:var(--ink-2);font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.pay-sum dd{font-weight:700;font-size:1.05rem}
+.pay-sum div:last-child{text-align:right}
+.pay-sum div:last-child dd{font-family:var(--font-d);font-size:2rem;font-weight:800;line-height:1;color:var(--gold)}
+
+.pay-ghost{display:grid;gap:.6rem}
+.pay-ghost span{display:block;height:1.1rem;background:var(--surface-2)}
+.pay-ghost span:first-child{height:5.5rem}
+.pay-ghost span:last-child{width:60%}
+
+.pay-state{margin-top:1.2rem}
+.pay-state:empty{display:none}
+.pay-msg{padding:.85rem 1rem;border-left:4px solid var(--gold);background:var(--surface);font-weight:600}
+.pay-msg.ok{border-left-color:var(--sea);background:color-mix(in srgb,var(--sea) 30%,var(--surface))}
+.pay-msg.ok b{display:block;font-family:var(--font-d);font-size:1.6rem;font-weight:800;text-transform:uppercase;line-height:1.1;margin-bottom:.25rem}
+.pay-msg.bad{border-left-color:var(--err)}
+.pay-state .btn{margin-top:1rem}
+.pay-state>.btn:first-child{margin-top:0}
+.pay-also{margin-top:.8rem;color:var(--ink-2)}
+.pay-foot{margin-top:2.5rem}
+.pay-foot a{color:var(--ink-2);font-weight:600;text-underline-offset:3px}

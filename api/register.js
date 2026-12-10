@@ -5,6 +5,8 @@
 //   201 { ok, registration, event }       saved
 //   200 { ok, registration, event }       this request_id was already saved: the same registration again
 //                                         registration.email is 'sent', 'skipped' or 'failed': the pass email
+//                                         registration.pay_token is there only when paying online is on (lib/paypal.js)
+//                                         and the sign-up owes something: the page links to /pay#<pay_token>
 //   200 { ok: true }                      the hidden website field was filled; nothing is saved
 //   400 { error: { code, message, field } } a field failed validation, or the body is not valid JSON
 //   404 event_not_found                   no such event, or it is a draft
@@ -16,7 +18,8 @@
 // (lib/passcode.js). The database function public.register_signup saves everything in one transaction under a
 // lock on the event row; see supabase/migrations/0002_signup.sql. Nothing personal is written to the logs.
 //
-// Email comes after the save and never undoes it. The pass email goes out when the registration has none recorded
+// Email comes after the save and never undoes it. When paying online is on and SITE_URL is set, the pass email of a
+// sign-up that owes something carries its pay link. The pass email goes out when the registration has none recorded
 // as sent, which covers a first save and a replay whose email was skipped or failed. A privacy note gets the same
 // team notice as the contact form. Both outcomes are recorded in email_log (lib/email.js).
 
@@ -27,6 +30,7 @@ import { priceSignup } from '../lib/fees.js';
 import { newPassCode } from '../lib/passcode.js';
 import { checkRateLimit, rateLimitedResponse } from '../lib/ratelimit.js';
 import { sendPassEmail, sendTeamNotices } from '../lib/notify.js';
+import { paypalConfig, payLink } from '../lib/paypal.js';
 
 const TIMEOUT_MS = 8000;
 const ATTEMPTS = 3; // for a pass code collision or an event row that changed between reading and locking
@@ -64,15 +68,32 @@ export default {
     }
     if (row instanceof Response) return row;
 
-    // Saved. Email comes second and never changes whether the sign-up worked.
-    const email = await emailAfterSave(row.registration_id);
-    return saved(row, email);
+    // Saved. The pay token and the email come second and never change whether the sign-up worked.
+    const payToken = await payTokenFor(row);
+    const email = await emailAfterSave(row.registration_id, payLink(payToken));
+    return saved(row, email, payToken);
   },
 };
 
+// The sign-up's pay token, when paying online is on and it owes something; otherwise null. Never throws.
+async function payTokenFor(r) {
+  if (!paypalConfig().configured || r.payment_status !== 'unpaid' || !(r.total_cents > 0)) return null;
+  try {
+    const { data, error } = await db()
+      .rpc('pay_tokens', { p_registration_ids: [r.registration_id] })
+      .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+    if (error) throw error;
+    const t = data?.[r.registration_id];
+    return typeof t === 'string' ? t : null;
+  } catch (err) {
+    console.error('register: pay token not read:', codeOf(err));
+    return null;
+  }
+}
+
 // Sends the pass email (and the team notice for a privacy note) for a saved registration.
 // Answers 'sent', 'skipped' or 'failed'. Never throws.
-async function emailAfterSave(registrationId) {
+async function emailAfterSave(registrationId, payUrl) {
   try {
     const { data, error } = await db()
       .rpc('pass_email_details', { p_registration_id: registrationId })
@@ -80,7 +101,7 @@ async function emailAfterSave(registrationId) {
     if (error) throw error;
     if (!data) throw Object.assign(new Error('registration not found'), { code: 'registration_not_found' });
     const [pass] = await Promise.all([
-      sendPassEmail(data),
+      sendPassEmail(data, { payUrl }),
       data.privacy_message ? sendTeamNotices(data.privacy_message) : null,
     ]);
     return pass.status;
@@ -159,10 +180,11 @@ async function save(s) {
   }
 }
 
-function saved(r, email) {
+function saved(r, email, payToken) {
   return json(r.replayed ? 200 : 201, {
     ok: true,
     registration: {
+      ...(payToken ? { pay_token: payToken } : {}),
       pass_code: r.pass_code,
       event: r.event_slug,
       people: r.people,

@@ -131,3 +131,36 @@ test('detailRows: known fields first, then the rest by name', () => {
   assert.deepEqual(detailRows(null), []);
   assert.deepEqual(detailRows(['a']), []);
 });
+
+// ---------------------------------------------------------------- step 7: the pay link and the footer
+
+const PAY_URL = `https://sunset-circuit.com/pay#${'ab'.repeat(32)}`;
+
+test('pass email: "Pay now online" under What you owe, only for an unpaid sign-up given a link', () => {
+  const t = passEmail(pass(), { payUrl: PAY_URL });
+  assert.ok(t.text.includes(['What you owe', '  Pay $30 at check-in', `  Pay now online: ${PAY_URL}`, '', 'What happens next'].join('\n')));
+  assert.ok(t.html.includes(`Pay now online: <a href="${PAY_URL}">sunset-circuit.com/pay</a>`), 'the address shown has no token');
+  assert.ok(t.html.indexOf('Pay now online') > t.html.indexOf('What you owe') && t.html.indexOf('Pay now online') < t.html.indexOf('What happens next'));
+  // No link: PayPal off or SITE_URL unset. Nothing else in the email changes.
+  const off = passEmail(pass());
+  assert.ok(!off.text.includes('Pay now online') && !off.html.includes('Pay now online') && !off.html.includes('/pay'));
+  assert.equal(t.text.replace(`  Pay now online: ${PAY_URL}\n`, ''), off.text);
+  assert.equal(t.subject, off.subject);
+  for (const over of [{ payment_status: 'paid' }, { payment_status: 'comp' }, { payment_status: 'refunded' }, { total_cents: 0, payment_status: 'free' }]) {
+    assert.ok(!passEmail(pass(over), { payUrl: PAY_URL }).text.includes('Pay now online'), over.payment_status);
+  }
+  for (const bad of ['javascript:alert(1)', 'http://sunset-circuit.com/pay#x', 'https://x.com/"><script>']) {
+    assert.ok(!passEmail(pass(), { payUrl: bad }).text.includes('Pay now online'), bad);
+  }
+});
+
+test('pass email: the footer names the event\'s own venue and city', () => {
+  const tampa = passEmail(pass({ event: { ...pass().event, venue: 'Curtis Hixon Park', address: '600 N Ashley Dr', city: 'Tampa, FL' } }));
+  const last = tampa.text.trim().split('\n').slice(-2);
+  assert.deepEqual(last, ['Sunset Circuit', 'Curtis Hixon Park, Tampa, FL']);
+  assert.ok(tampa.html.includes('Sunset Circuit · Curtis Hixon Park, Tampa, FL'));
+  assert.ok(!tampa.text.includes('Oceanfront Park') && !tampa.html.includes('Jacksonville Beach'));
+  const none = passEmail(pass({ event: { ...pass().event, venue: null, city: null } }));
+  assert.ok(none.text.endsWith('Sunset Circuit\n'));
+  assert.ok(!none.html.includes('Sunset Circuit · '));
+});
