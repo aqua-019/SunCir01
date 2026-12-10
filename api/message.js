@@ -1,7 +1,8 @@
-// POST /api/message: the contact form, a booking request or a volunteer offer.
+// POST /api/message: the contact form, a booking request, a volunteer offer or a claim on a result.
 //
 // Request: Content-Type application/json, at most 10 KB.
 //   { request_id, kind: 'contact' | 'booking' | 'volunteer', name, email, phone, message, event, details, website }
+//   { request_id, kind: 'claim', name, details: { result_id }, website }
 //   See lib/messages.js for every field and rule.
 // Answers:
 //   201 { ok: true, message: { kind, replayed: false } }   saved
@@ -9,13 +10,17 @@
 //   200 { ok: true }                                        the hidden website field was filled; nothing is saved
 //   400 { error: { code, message, field } }                 a field failed validation, or the body is not valid JSON
 //   404 event_not_found                                     a volunteer named an event that is not listed
+//   404 result_not_found                                    a claim on a result that is not on the public board
+//   409 claimed                                             a claim on a result that already has a name
+//   409 name_taken                                          a claim by a name that has a result in that challenge
 //   409 request_conflict                                    this request_id was used for another kind of message
 //   429 rate_limited (with Retry-After)                     6 messages per 10 minutes per connection
 //   405, 413 too_large, 415 not_json, 500 unavailable
 //
-// The message is saved first, by public.submit_message (supabase/migrations/0003_email_forms.sql). Then each
-// TEAM_INBOX address gets one notice with reply_to set to the sender. A notice that fails, times out or is switched
-// off never fails the request: the outcome is recorded in email_log. Nothing personal is written to the logs.
+// The message is saved first, by public.submit_message (supabase/migrations/0003_email_forms.sql, replaced in 0008).
+// Then each TEAM_INBOX address gets one notice with reply_to set to the sender (a claim has none). A notice that
+// fails, times out or is switched off never fails the request: the outcome is recorded in email_log. Nothing personal
+// is written to the logs.
 
 import { db } from '../lib/db.js';
 import { readJsonBody, json, errorResponse, codeOf } from '../lib/http.js';
@@ -94,6 +99,15 @@ async function save(m) {
   const code = error.code === 'P0001' ? error.message : null;
   if (code === 'event_not_found') {
     return errorResponse(404, 'event_not_found', 'That event is not on the schedule. Reload the page to see the current dates.', 'event');
+  }
+  if (code === 'result_not_found') {
+    return errorResponse(404, 'result_not_found', 'This result is no longer on the board. Reload the page.', 'details.result_id');
+  }
+  if (code === 'claimed') {
+    return errorResponse(409, 'claimed', 'This result already has a name. If it is yours, use Message the team.', 'details.result_id');
+  }
+  if (code === 'name_taken') {
+    return errorResponse(409, 'name_taken', 'That name already has a result in this challenge.', 'name');
   }
   if (code === 'request_conflict') {
     return errorResponse(409, 'request_conflict', 'This form was already used for another message. Reload the page and try again.', 'request_id');
