@@ -8,6 +8,10 @@
     "send:passes": "node scripts/send-pending-passes.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0"
+    "@supabase/supabase-js": "^2.120.0",
+    "@vercel/blob": "^2.9.0"
+  },
+  "overrides": {
+    "zod": "4.6.7"
   }
 }

@@ -30,6 +30,11 @@
   function getEvents() { return request('/api/events'); }
   /* GET /api/results: { events, records }. The published results, newest event first, and the four records. */
   function getResults() { return request('/api/results'); }
+  /* GET /api/media: { home, gallery, events, reel, drone }. The photos and videos the team chose, visible ones only:
+     the home strip's four, the gallery in order (each with its event or null), each event's own by slug, and the two
+     video slots (an item or null). An item: { id, kind, url, thumb_url, width, height, alt, caption, note, date_label,
+     credit, focus } (and duration for a video). */
+  function getMedia() { return request('/api/media'); }
   /* POST /api/register: { request_id, event, people, email, ... }. A saved sign-up answers { registration: { pass_code, email, ... } }. */
   function register(payload) { return request('/api/register', payload); }
   /* POST /api/message: { request_id, kind: 'contact' | 'booking' | 'volunteer' | 'claim', name, email, ... }. Saved answers { message: { kind } }. */
@@ -60,6 +65,6 @@
   /* The error the server sent, { code, message, field }, or an empty object. */
   function errorOf(res) { return (res.data && res.data.error) || {}; }
 
-  window.SCAPI = { request: request, newId: newId, getEvents: getEvents, getResults: getResults, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf,
+  window.SCAPI = { request: request, newId: newId, getEvents: getEvents, getResults: getResults, getMedia: getMedia, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf,
     payInfo: payInfo, payStart: payStart, payCapture: payCapture };
 })();

@@ -12,7 +12,8 @@
    countdown, the price, the Register buttons, the dock, the spots, the volunteer board's default and the schedule
    follow it. With no event ahead, the hero says the next date is coming soon and the Register buttons go.
    The board, the podium and "Records to beat" come from GET /api/results: grey placeholders until it answers, and
-   the results in data.js if it cannot be reached. */
+   the results in data.js if it cannot be reached. The home strip, the board's photos, the reel and the drone slot come
+   from GET /api/media in the same way, with the photos and the reel in data.js as the fallback. */
 (function () {
   'use strict';
   var SC = window.SC, PAGE = window.SC_PAGE || {}, API = window.SCAPI, newId = API.newId, RULES = window.SCRULES;
@@ -425,7 +426,7 @@
         });
       });
       if (!order.length) return;
-      /* photos and the recap video still come from data.js, by the event's slug */
+      /* photos and the recap video come from /api/media; these from data.js are the fallback when it cannot be reached */
       out[e.slug] = { tab: MON[+p[1] - 1] + ' ' + (+p[2]), label: dayLabel(e.date), title: e.name, order: order, photos: known.photos || [], video: known.video, r: r };
     });
     return out;
@@ -570,44 +571,101 @@
     var o = S.past[S.evKey].order, i = o.indexOf(S.tab) + (e.key === 'ArrowRight' ? 1 : -1); S.tab = o[(i + o.length) % o.length]; claimOpen = null; var host = t.closest('[data-sc="results"]'); renderResults();
     var n = $('[data-tab="' + S.tab + '"]', host || document); if (n) n.focus(); });
 
-  /* ---------- photos and video: the real ones from the current site (D0404, D0408, D0443) ---------- */
-  function tile(k) { var p = SC.photos[k]; if (!p) return '';
-    return '<button type="button" class="ph" data-light="' + k + '"><img src="' + p.src + '" alt="' + esc(p.alt) + '" width="' + p.w + '" height="' + p.h + '" loading="lazy" decoding="async"' + (p.pos ? ' style="object-position:' + p.pos + '"' : '') + '><span class="ph-c"><b>' + esc(p.cap) + '</b><small>' + esc(p.when) + '</small></span></button>'; }
-  function vtile(id) { var v = SC.videos[id];
-    return '<button type="button" class="ph vid" data-light="video:' + id + '">' + (v.poster ? '<img src="' + v.poster + '" alt="" width="' + v.w + '" height="' + v.h + '" loading="lazy" decoding="async">' : '<canvas data-sc-art="' + id + '-slot" width="640" height="400" aria-hidden="true"></canvas>') +
-      '<span class="ph-play">' + I.play + '</span><span class="ph-c"><b>' + esc(v.title) + '</b><small>' + (v.src ? 'Recap video' : 'Video slot') + '</small></span></button>'; }
+  /* ---------- photos and video: what the team chose in the portal, from GET /api/media (D0404, D0408, D0443) ---------- */
+  /* { home, gallery, events, reel, drone }, visible and ready items only. Until it answers, the home strip, the board's
+     photos and the reel are grey blocks; if it cannot be reached, or nothing has been chosen yet, the photos and the reel
+     in data.js show instead, with nothing said. Grids show thumbnails and posters; full photos only in the viewer. */
+  var MEDIA = { state: 'pending', data: null };
+  var ITEMS = {}; /* what a tile or the viewer shows, by its data-light key: m:<id> (video:m:<id>) from /api/media */
+  function line(parts) { return parts.filter(function (x) { return x; }).join(' · '); }
+  function dims(m) { return m.w && m.h ? ' width="' + m.w + '" height="' + m.h + '"' : ''; }
+  function itemFromApi(m) {
+    var key = (m.kind === 'video' ? 'video:m:' : 'm:') + m.id;
+    ITEMS[key] = { key: key, kind: m.kind, src: m.url, thumb: m.thumb_url, w: m.width, h: m.height, alt: m.alt || '', cap: m.caption || '',
+      when: m.date_label || '', pos: m.focus, line: line([m.note, m.date_label, m.credit]) };
+    return ITEMS[key];
+  }
+  function photoOf(k) { var p = SC.photos[k];
+    return p ? { key: k, kind: 'photo', src: p.src, thumb: p.src, w: p.w, h: p.h, alt: p.alt, cap: p.cap, when: p.when, pos: p.pos, line: p.when + ' · from the current Sunset Circuit gallery' } : null; }
+  function videoOf(id) { var v = SC.videos[id];
+    return v ? { key: 'video:' + id, kind: 'video', src: v.src, thumb: v.poster, w: v.w, h: v.h, alt: '', cap: v.title, when: '', line: v.note, art: id } : null; }
+  function itemOf(key) { return ITEMS[key] || (key.indexOf('video:') === 0 ? videoOf(key.slice(6)) : photoOf(key)); }
+  function tile(p) { if (!p) return '';
+    return '<button type="button" class="ph" data-light="' + esc(p.key) + '"><img src="' + esc(p.thumb) + '" alt="' + esc(p.alt) + '"' + dims(p) + ' loading="lazy" decoding="async"' + (p.pos ? ' style="object-position:' + esc(p.pos) + '"' : '') + '><span class="ph-c"><b>' + esc(p.cap) + '</b><small>' + esc(p.when) + '</small></span></button>'; }
+  function vtile(v) { if (!v) return '';
+    return '<button type="button" class="ph vid" data-light="' + esc(v.key) + '">' + (v.thumb ? '<img src="' + esc(v.thumb) + '" alt=""' + dims(v) + ' loading="lazy" decoding="async">' : '<canvas data-sc-art="' + esc(v.art) + '-slot" width="640" height="400" aria-hidden="true"></canvas>') +
+      '<span class="ph-play">' + I.play + '</span><span class="ph-c"><b>' + esc(v.cap) + '</b><small>' + esc(v.when || (v.src ? 'Recap video' : 'Video slot')) + '</small></span></button>'; }
+  function tiles(list) { return list.map(function (m) { return m && m.kind === 'video' ? vtile(m) : tile(m); }).join(''); }
+  function waiting(n) { var t = ''; for (var i = 0; i < n; i++) t += '<div class="ph ld" aria-hidden="true"></div>'; return t; }
+  /* /api/media's answer, kept only if it holds something: items with an address on https or on this site */
+  function mediaOf(d) {
+    if (!d || typeof d !== 'object') return null;
+    var ok = function (m) { return m && typeof m === 'object' && typeof m.id === 'string' && /^(https:\/\/|\/)/.test(m.url || '') && /^(https:\/\/|\/)/.test(m.thumb_url || ''); };
+    var arr = function (a) { return Array.isArray(a) ? a.filter(ok) : []; };
+    var out = { home: arr(d.home), gallery: arr(d.gallery), events: {}, reel: ok(d.reel) ? d.reel : null, drone: ok(d.drone) ? d.drone : null }, any = out.home.length || out.gallery.length || out.reel || out.drone;
+    if (d.events && typeof d.events === 'object') Object.keys(d.events).forEach(function (k) { out.events[k] = arr(d.events[k]); if (out.events[k].length) any = true; });
+    return any ? out : null;
+  }
+  function loadMedia() {
+    var get = API.getMedia ? API.getMedia() : Promise.resolve({ ok: false, status: 0, data: null });
+    return get.then(function (res) {
+      var d = res.ok ? mediaOf(res.data) : null;
+      MEDIA.state = d ? 'live' : 'down'; MEDIA.data = d;
+      renderMedia(); renderEvMedia(); renderReel(); renderDrone();
+      return MEDIA;
+    });
+  }
+  /* The home strip (data-keys): the four home places. Other hosts: the first data-n of the gallery. */
   function renderMedia() {
     $$('[data-sc="media"]').forEach(function (host) {
-      var n = +(host.getAttribute('data-n') || 5), keys = host.getAttribute('data-keys'), list = keys ? keys.split(',') : SC.gallery.slice(0, n), vid = host.getAttribute('data-video');
-      host.innerHTML = (vid && vid !== 'off' ? vtile(vid) : '') + list.map(tile).join('');
+      var n = +(host.getAttribute('data-n') || 5), keys = host.getAttribute('data-keys'), vid = host.getAttribute('data-video'), live = MEDIA.state === 'live' && MEDIA.data;
+      if (MEDIA.state === 'pending') { host.innerHTML = waiting(keys ? keys.split(',').length : n); return; }
+      if (live) { host.innerHTML = (vid && vid !== 'off' && live.reel ? vtile(itemFromApi(live.reel)) : '') + tiles((keys ? live.home : live.gallery.slice(0, n)).map(itemFromApi)); return; }
+      var list = keys ? keys.split(',') : SC.gallery.slice(0, n);
+      host.innerHTML = (vid && vid !== 'off' ? vtile(videoOf(vid)) : '') + list.map(photoOf).map(tile).join('');
     });
     art();
   }
+  /* The board: the event on screen's items in its order. The "Photos go up here" cards fill up to four, as before. */
   function renderEvMedia() {
     $$('[data-sc="evmedia"]').forEach(function (host) {
-      var ev = S.past[S.evKey], ph = ev.photos || [], n = ph.length + (ev.video ? 1 : 0), ghosts = '';
+      if (MEDIA.state === 'pending') { host.innerHTML = waiting(3); return; }
+      var ev = S.past[S.evKey], list = MEDIA.state === 'live' ? (MEDIA.data.events[S.evKey] || []).map(itemFromApi)
+        : (ev.video ? [videoOf(ev.video)] : []).concat((ev.photos || []).map(photoOf));
+      list = list.filter(function (m) { return m; });
+      var n = list.length, ghosts = '';
       for (var i = n; i < Math.max(3, n + 1) && i < 4; i++) ghosts += '<div class="ph ghost" data-per="D0374"><span><b>' + (n ? 'Add more photos' : i === 0 ? 'No photos uploaded yet' : i === 1 ? 'No recap video yet' : 'Add photos') + '</b><small>Photos go up here after the event.</small></span></div>';
-      host.innerHTML = (ev.video ? vtile(ev.video) : '') + ph.map(tile).join('') + ghosts;
+      host.innerHTML = tiles(list) + ghosts;
     });
     art();
   }
+  /* The reel: the video in the reel slot, or with none chosen the promo reel in data.js. */
   function renderReel() {
     $$('[data-sc="reel"]').forEach(function (host) {
-      var v = SC.videos[S.video];
-      host.innerHTML = v.src ? '<figure class="reel"><video src="' + v.src + '" poster="' + v.poster + '" width="' + v.w + '" height="' + v.h + '" muted loop playsinline controls preload="metadata" aria-label="' + esc(v.title) + ', video without sound"></video><figcaption><b>' + esc(v.title) + '</b><span>' + esc(v.note) + '</span></figcaption></figure>'
-        : '<figure class="reel"><canvas data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="Generated shoreline artwork holding the drone video slot"></canvas><figcaption><b>' + esc(v.title) + '</b><span>' + esc(v.note) + '</span></figcaption></figure>';
+      if (MEDIA.state === 'pending') { host.innerHTML = '<figure class="reel" aria-hidden="true"><div class="ld" style="aspect-ratio:928/604"></div><figcaption>' + ld('Start line to sprint') + ld('From the promo reel on the current site.') + '</figcaption></figure>'; return; }
+      var v = MEDIA.state === 'live' && MEDIA.data.reel ? itemFromApi(MEDIA.data.reel) : videoOf(S.video);
+      host.innerHTML = v.src ? '<figure class="reel"><video src="' + esc(v.src) + '" poster="' + esc(v.thumb) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(v.cap) + ', video without sound"></video><figcaption><b>' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>'
+        : '<figure class="reel"><canvas data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="Generated shoreline artwork holding the drone video slot"></canvas><figcaption><b>' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>';
       var vid = $('video', host);
       if (vid && !reduce && window.IntersectionObserver) new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { var p = vid.play(); if (p && p.catch) p.catch(function () {}); } else vid.pause(); }); }, { threshold: .55 }).observe(vid);
     });
     art();
   }
+  /* The drone slot: with a drone recap chosen, its caption and a Watch button that opens it in the viewer. */
+  var DRONE_WAS = null;
+  function renderDrone() {
+    $$('[data-sc="drone"]').forEach(function (host) {
+      if (DRONE_WAS == null) DRONE_WAS = host.innerHTML;
+      var d = MEDIA.state === 'live' && MEDIA.data.drone ? itemFromApi(MEDIA.data.drone) : null;
+      host.innerHTML = d ? '<b>' + esc(d.cap) + '</b><button type="button" class="lnk in" data-light="' + esc(d.key) + '">Watch</button>' : DRONE_WAS;
+    });
+  }
   function lightOpen(host, key) {
     var keys = $$('[data-light]', host).map(function (n) { return n.getAttribute('data-light'); }), i = Math.max(0, keys.indexOf(key)), d = dlg('sc-light', 'Media viewer');
-    function draw() { var k = keys[i], title, note, body;
-      if (k.indexOf('video:') === 0) { var v = SC.videos[k.slice(6)]; title = v.title; note = v.note;
-        body = v.src ? '<video class="lb" src="' + v.src + '" poster="' + v.poster + '" muted loop playsinline controls autoplay aria-label="' + esc(v.title) + '"></video>' : '<canvas class="lb" data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="Generated artwork holding the video slot"></canvas>'; }
-      else { var p = SC.photos[k]; title = p.cap; note = p.when + ' · from the current Sunset Circuit gallery'; body = '<img class="lb" src="' + p.src + '" alt="' + esc(p.alt) + '" width="' + p.w + '" height="' + p.h + '">'; }
-      d.innerHTML = head('<span class="num">' + (i + 1) + ' of ' + keys.length + '</span>', esc(title), 'Close viewer') + '</header><div class="dlg-b lb-b">' + body + '<p class="hint">' + esc(note) + '</p></div>' +
+    function draw() { var m = itemOf(keys[i]), body; if (!m) return;
+      if (m.kind === 'video') body = m.src ? '<video class="lb" src="' + esc(m.src) + '" poster="' + esc(m.thumb) + '" muted loop playsinline controls autoplay preload="metadata" aria-label="' + esc(m.cap) + '"></video>' : '<canvas class="lb" data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="Generated artwork holding the video slot"></canvas>';
+      else body = '<img class="lb" src="' + esc(m.src) + '" alt="' + esc(m.alt) + '"' + dims(m) + '>';
+      d.innerHTML = head('<span class="num">' + (i + 1) + ' of ' + keys.length + '</span>', esc(m.cap), 'Close viewer') + '</header><div class="dlg-b lb-b">' + body + (m.line ? '<p class="hint">' + esc(m.line) + '</p>' : '') + '</div>' +
         '<footer class="dlg-f"><button type="button" class="btn alt sm" data-lp aria-label="Previous">' + I.prev + '</button><button type="button" class="btn alt sm" data-ln aria-label="Next">' + I.next + '</button></footer>'; art(); }
     draw();
     d.onclick = function (e) { if (e.target.closest('[data-lp]')) { i = (i - 1 + keys.length) % keys.length; draw(); } if (e.target.closest('[data-ln]')) { i = (i + 1) % keys.length; draw(); } };
@@ -941,6 +999,8 @@
     var cl = e.target.closest('dialog.sc-dlg [data-close]'); if (cl) cl.closest('dialog').close();
   });
 
-  function init() { renderMarks(); renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderFaq(); art(); refresh(); reveals(); loadEvents(); loadResults(); }
-  window.SCUI = { init: init, state: S, toast: toast, refresh: refresh, art: art };
+  function init() { renderMarks(); renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderDrone(); renderFaq(); art(); refresh(); reveals(); loadEvents(); loadResults(); loadMedia(); }
+  /* media: the tiles and the viewer, for the gallery page (gallery.js), which loads this file without init() */
+  window.SCUI = { init: init, state: S, toast: toast, refresh: refresh, art: art,
+    media: { fromApi: itemFromApi, photoOf: photoOf, videoOf: videoOf, tiles: tiles, waiting: waiting, mediaOf: mediaOf } };
 })();

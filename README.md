@@ -23,8 +23,8 @@ Or run the site and the functions together with `vercel dev` (see `CLAUDE.md`).
 On Vercel, the project uses the "Other" preset and no build command. `vercel.json` adds a no-index header so
 search engines leave the site alone until it launches (and a separate one that keeps `/admin`, `/api` and `/pay` out
 of search engines for good: see "Search engines" in `CLAUDE.md` for which rule goes at launch), sends every
-`/api/admin/...` call to the one portal function and every `/api/pay/...` call to the one pay function, and adds
-framing and referrer headers to the portal and the pay page.
+`/api/admin/...` call to the one portal function and every `/api/pay/...` call to the one pay function, serves the
+gallery at `/gallery`, and adds framing and referrer headers to the portal and the pay page.
 
 ## What is in here
 
@@ -37,9 +37,10 @@ framing and referrer headers to the portal and the pay page.
 | `public/shore.js` | The particle water (WebGL, one draw call) |
 | `public/data.js` | FAQ, roles, offers, photos and sample prices. The fallback events list and the fallback results and records. The prize and the Circuit length are set at the top |
 | `public/records.js` | The design-catalogue records applied on this page |
-| `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com |
+| `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com. The media seed puts them in the database as they are; photos uploaded from the portal go to Vercel Blob instead |
+| `public/gallery/` | The gallery at `/gallery`: every photo and video the team chose, grouped by event |
 | `public/pay/` | The pay page at `/pay`, where someone who signed up can pay online with PayPal |
-| `public/admin/` | The team portal at `/admin`: sign in, overview, events, each event's entrants with payments and check-in, its results and details, emailing entrants, the email history, messages and team |
+| `public/admin/` | The team portal at `/admin`: sign in, overview, events, each event's entrants with payments and check-in, its results, photos and details, emailing entrants, the email history, photos and video, messages and team |
 | `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: events, results, sign-up, messages, email, paying online, the portal, migrations and tests. See `CLAUDE.md` |
 
 ## The team portal
@@ -217,6 +218,56 @@ Paying at check-in stays the normal way, and nothing about it changed. When PayP
 
 While PayPal's settings are not in Vercel, nothing about paying online shows anywhere, and everything works as before.
 
+### Photos and video
+
+From the portal, on a phone, the team uploads photos and videos, writes what they show, and chooses what the site
+shows and where. Nothing uploaded shows on the site until someone presses "Show on the site".
+
+- **On an event's screen, Photos** (owners and staff): upload one or several photos and videos; each one's caption,
+  description for screen readers (alt text), note, date and credit; "Show on the site" and "Hide"; up and down for the
+  order on that event's board; and "Use as the recap video". The panel at the top lists who on the event did not give
+  photo permission, by name, and how many sent a privacy note, with a link to read them in Sign-ups. Check it before
+  showing a photo with people in it.
+- **The Media tab** (owners and staff): everything, with a filter; the home strip (four photos, left to right); the
+  gallery and its order; the reel and the drone recap; how full the photo store is; and uploads that never finished.
+- A photo shows only with a description, a video only with a caption. A hidden item keeps its places and comes back
+  to them when shown again.
+- Photos are made smaller on the phone before they go up (at most 2048 px, and a 640 px thumbnail), and **their
+  location and camera data are removed there**: it never reaches the site. Videos go up as they are, so **export a web
+  version first** (MP4, 1080p, under 100 MB): on an iPhone, share the video and pick a smaller size, or export from
+  the editing app. A video's own location data is not removed in this step.
+- Staff can delete their own uploads that have never been on the site. Owners can delete anything.
+- "Hidden" means not on the site, not secret: the photo store is public, and a hidden photo's file can be opened by
+  anyone who has its address. Addresses are long and random and appear only in the portal, but do not upload
+  something that must stay private.
+
+### Set up the photo store (Vercel Blob)
+
+Until a store is connected, uploading is off and the portal says so; the site shows what the database holds (after
+the media seed, the photos and the reel it shows today). To turn uploading on:
+
+1. In the Vercel dashboard, open Storage, create a **Blob** store and choose **public** access.
+2. Connect it to the project "suncirc" for **Production and Preview**. Production and previews share one database,
+   so they share this one store. The connection adds the store's
+   credentials (`BLOB_STORE_ID`, or `BLOB_READ_WRITE_TOKEN` if you add a read-write token); the code takes either and
+   only ever uses them on the server.
+3. If the plan's storage is not 1 GB, set `MEDIA_STORAGE_MB` to its size in MB (`0` for no limit). `MEDIA_VIDEO_MAX_MB`
+   sets the largest video (100 when unset; keep it at 100 or below).
+4. Redeploy, and check `/api/health` shows `media: { configured: true }`.
+
+**On the Hobby plan** (Vercel's Blob pricing as read on December 10, 2026) the store holds 1 GB, serves 10 GB a month
+and allows 2,000 advanced operations a month; every item uploaded takes at least two. When any of those runs out,
+Blob stops for 30 days: the photos on the site stop loading and uploads fail. The Media tab's meter ("412 MB of
+1,000 MB") warns from 80% and stops new uploads at 95%; delete what nobody needs (deleting is free). Ten 50 MB videos
+fill half the store, so keep videos short and exported for the web.
+
+### Moving to Sasha's own Vercel project (1.0)
+
+The store belongs to this Vercel project and does not move with the code. At the handover: make a new public Blob
+store in the new project, copy every file across under the same pathname (the database keeps each one's pathname),
+then rewrite each uploaded item's two addresses to the new store's host. The seeded photos live in the repository and
+need nothing. Until then, nothing here needs to change.
+
 ### The past results and records: the two seeds
 
 Run once, after migration `0008`. Both scripts read `public/data.js`, change only what is missing, and a second run
@@ -249,6 +300,29 @@ node scripts/seed-results.mjs --sql > seed-results.sql
 
 Until the results are seeded, `/api/results` has nothing published and the public board shows the results in
 `data.js`, as before.
+
+### The photos and the reel: the media seed
+
+Run once, after migration `0009` and after `seed-results` (the photos go on its past events). It adds the 15 photos
+and the reel in `public/data.js` to the media table, shown, with the credit "from the current Sunset Circuit
+gallery". Their files stay in `public/media/` and the site serves them as before; nothing goes to Blob. The home
+strip is c31, sep12-plank, c34 and s7-winners; the gallery is in `data.js`'s order; Feb 22's four photos and Sep 12's
+plank photo go on those events, and the reel on Sep 12 as its recap and in the reel slot. No drone video. It adds
+only items whose file the table does not have, and takes a place only where it is free, so a second run changes
+nothing.
+
+```bash
+node scripts/seed-media.mjs --dry-run
+node scripts/seed-media.mjs
+```
+
+Or print the SQL and paste it into the Supabase SQL editor:
+
+```bash
+node scripts/seed-media.mjs --sql > seed-media.sql
+```
+
+Until it runs, `/api/media` is empty and the page shows the photos and the reel in `data.js`, as before.
 
 ### If someone forgets their password
 
@@ -292,7 +366,10 @@ above (a new address), sign in as them, and reset the first owner from the Team 
   See "Paying online" above.
 - Owners add and edit events in the portal; the team enters, publishes and corrects results on the night, keeps the
   records and deals with claims. See "Add an event and open it" and "Results on the night" above.
-- Migrations `0001` to `0008` have to be applied, in order, before any of this works on a deployment.
+- The photos, the board's photos, the reel and the drone recap come from `/api/media`: what the team chose in the
+  portal, uploaded from a phone to Vercel Blob. The gallery at `/gallery` has everything chosen for it, by event.
+  See "Photos and video" above.
+- Migrations `0001` to `0009` have to be applied, in order, before any of this works on a deployment.
 
 ## Not built yet
 
@@ -301,10 +378,11 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 - The portal cannot scan a QR code, add a walk-up, take part payments, change who is adult or youth, cancel an
   event with refunds, or email volunteers. There are no newsletters, scheduled sends or attachments, and replies go to
   `EMAIL_REPLY_TO`, not the portal.
-- Photos, video and the gallery from the portal (step 9). The empty photo cards on the public page say "Photos go up
-  here after the event." until then. The board has no divisions, times have no tenths, and there are four challenges
-  only.
+- Videos are not converted on the server: export a web version before uploading. A video's location data is not
+  removed. There are no embeds (YouTube and the like), no tagging or blurring of people, and no comments or likes.
+- The board has no divisions, times have no tenths, and there are four challenges only.
 - The FAQ, offers, volunteer roles and the page's copy still come from `public/data.js` and are changed in code.
+- The redesign of the portal and the site's main navigation.
 - The pass on screen and in the email has a decorative code drawing, not a real QR code.
 - The waiver, the photography advisory, the message to parents and the privacy policy are bracketed
   placeholders. Sunset Circuit supplies the wording.
@@ -316,3 +394,4 @@ above (a new address), sign in as them, and reset the first owner from the Team 
   how many volunteers each role needs and booking prices are samples and are labelled "Sample" on the page.
 - The photos, logo and video belong to Sunset Circuit and show real people. Keep this repository and its
   deployment to the review group until the site launches.
+- Photos uploaded from the portal are in a public Blob store: hidden ones are off the site but not secret.

@@ -142,9 +142,9 @@ test('noindex: a rule of its own for /admin, /api and /pay, kept apart from the 
   assert.equal(pay('X-Frame-Options'), 'DENY');
 });
 
-test('seven functions, and nothing under public/ holds a key or talks to PayPal or Supabase', () => {
+test('eight functions, and nothing under public/ holds a key or talks to PayPal, Supabase or Vercel Blob', () => {
   const fns = readdirSync(join(ROOT, 'api')).filter((f) => f.endsWith('.js')).sort();
-  assert.deepEqual(fns, ['admin.js', 'events.js', 'health.js', 'message.js', 'pay.js', 'register.js', 'results.js']);
+  assert.deepEqual(fns, ['admin.js', 'events.js', 'health.js', 'media.js', 'message.js', 'pay.js', 'register.js', 'results.js']);
   const walk = (dir) => readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
     return statSync(p).isDirectory() ? walk(p) : [p];
@@ -152,5 +152,7 @@ test('seven functions, and nothing under public/ holds a key or talks to PayPal 
   for (const f of walk(join(ROOT, 'public')).filter((p) => /\.(js|html|css)$/.test(p))) {
     const s = readFileSync(f, 'utf8');
     assert.ok(!/api-m(\.sandbox)?\.paypal\.com|PAYPAL_CLIENT|supabase\.co|SUPABASE_|sb_secret_|sb_publishable_/i.test(s), f);
+    // no Blob library, no Blob token and no Blob setting in the browser (step 9)
+    assert.ok(!/@vercel\/blob|vercel_blob_rw_|BLOB_READ_WRITE_TOKEN|BLOB_STORE_ID|VERCEL_OIDC_TOKEN|issueSignedToken|presignUrl/i.test(s), f);
   }
 });

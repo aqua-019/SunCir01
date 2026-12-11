@@ -34,12 +34,12 @@ From step 8:
 - **From `GET /api/results`**: the board (tabs, both tables, the "Event page · {name} · {date}" line), the podium and
   "Records to beat". Until it answers they are grey placeholders; if it cannot be reached, or nothing is published,
   the results and records in `public/data.js` show instead, with nothing said. The board opens on the newest published
-  event. Photos and the recap video on the board still come from `data.js`, by the event's slug.
+  event. From step 9 its photos and recap video come from `GET /api/media`, by the event's slug.
 - **Claims** on an unclaimed result post to `POST /api/message` with kind `claim`. Once saved, that visitor's board
   shows the name with "Claimed · staff to confirm" (in page memory only); nothing changes for anyone else, and there is
   no Undo.
-- **Still from `public/data.js`**: the FAQ, offers, extras, volunteer roles, photos, the gallery and the reel, the
-  prize, the copy, and the fallbacks above.
+- **Still from `public/data.js`**: the FAQ, offers, extras, volunteer roles, the prize, the copy, and the fallbacks
+  above. From step 9 the photos, the gallery and the reel come from `GET /api/media`, with `data.js` as their fallback.
 
 **The featured event.** The page leads with one event, worked out in the browser by `SCRULES.featured()` in
 `public/rules.js` from the live list (or from `data.js` when the live list cannot be reached): the earliest `open`
@@ -52,8 +52,8 @@ its layout and says "Coming soon", start and entry show "–", and the Register 
 the dock are hidden. The schedule block is hidden when the featured event has no running order. The page also leaves
 out any event dated before today itself, whatever `/api/events` answers.
 
-Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEvents`, `getResults`, `register`,
-`sendMessage`, `payInfo`, `payStart`, `payCapture`, `newId`, `outcome`, `errorOf`). New markup should call those
+Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEvents`, `getResults`, `getMedia`,
+`register`, `sendMessage`, `payInfo`, `payStart`, `payCapture`, `newId`, `outcome`, `errorOf`). New markup should call those
 rather than `fetch` directly.
 
 From step 7 the page has two additions, and nothing else about it changed. When paying online is on and the sign-up
@@ -61,25 +61,45 @@ owes money, the confirmation says "You owe $30. Pay at check-in, or pay now onli
 `/pay#<pay token>` (a new tab). The footer's "More" column links to `/admin` as "Team portal", a plain text link like
 its neighbours. The pay page itself is `public/pay/`, in the Start Line colours and type (see "Paying online").
 
+From step 9 the photos and videos come from `GET /api/media`, in the same four places as before, and nothing else about
+the page changed but two quiet links:
+
+- **The home strip** shows the four photos in the home positions, 1 to 4.
+- **The board's photo cards** show the items of the event the board has open, in that event's order; the placeholder
+  cards stay when there are fewer.
+- **The reel** plays the video in the `reel` slot (with none chosen, the reel in `data.js`).
+- **The drone line**: a video in the `drone` slot turns "Drone footage slot" into its caption and a "Watch" button that
+  opens it in the viewer. With none, the line stays as it was.
+- Tiles use the thumbnails and posters; the full file loads only in the viewer, and videos have `preload="metadata"`.
+  The viewer's line is the caption, the date label and the credit, joined by " · ".
+- Until `/api/media` answers, those spots are grey placeholders; if it cannot be reached, the photos and the reel in
+  `public/data.js` show instead, with nothing said.
+- **The links**: "Gallery" in the footer's "More" column, before "Team portal", and "See every photo and video" under
+  the home strip, both to `/gallery`. The gallery page is `public/gallery/` (see "Photos and video").
+
+With the seed run, the page is the same as before step 9, pixel for pixel, apart from the two links.
+
 ## Folder layout
 
 | Path | What it holds |
 |---|---|
 | `public/` | Layer 1, the public site. Vercel serves this folder as the site root, so nothing outside it can be downloaded. No build step. |
 | `public/index.html` | The page and the Start Line styles |
-| `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound. The team's tools are in the portal, not here |
+| `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound, and from step 9 the photos and video (`SCUI.media`: the tiles, the viewer, the reel and the drone line, which the gallery page reuses). The team's tools are in the portal, not here |
 | `public/api.js` | `window.SCAPI`: every call the page and the pay page make to `/api`, in small named functions. Load it before `ui.js` |
 | `public/rules.js` | `window.SCRULES`: the rules the page and the portal share, pure: `venueToday`, `listed`, `featured`, `parseValue`, `formatValue`, `points`, `rank`. Load it before `ui.js` and `admin.js`. `test/rules.test.js` checks it agrees with `lib/challenges.js` |
 | `public/shore.js` | The particle water (WebGL) |
-| `public/data.js` | FAQ, roles, offers, photos and sample prices. For events, results and records it is only the fallback (no headcounts). `SC.schedule` is Dec 19's running order (`SC.scheduleEvent`), for the seed and the fallback |
+| `public/data.js` | FAQ, roles, offers, photos and sample prices. For events, results, records, photos, the gallery and the reel it is only the fallback (no headcounts). `SC.schedule` is Dec 19's running order (`SC.scheduleEvent`), for the seed and the fallback |
 | `public/records.js` | The design-catalogue records applied on the page |
-| `public/media/` | Photos, logo and the reel |
+| `public/media/` | Photos, logo and the reel. The media seed's rows point here (`storage` `site`); uploads from the portal go to Vercel Blob |
+| `public/gallery/` | The gallery at `/gallery`: `index.html`, `gallery.css` and `gallery.js` (`window.SCGALLERY` holds its pure parts, for the tests). Grouped by event, newest first, then the items on no event. It loads `/data.js`, `/api.js`, `/rules.js`, `/ui.js` and `/ui.css`: no keys, no Blob library |
 | `public/pay/` | The pay page at `/pay`: `index.html`, `pay.css` and `pay.js` (`window.SCPAY` holds its pure parts, for the tests). It loads `/ui.css`, `/api.js` and itself: no PayPal script, no keys |
-| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results and Details, the email composer, the Email tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route) and `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions). It also loads `/rules.js`. Classic scripts, no keys |
+| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) and `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT). It also loads `/rules.js`. Classic scripts, no keys, no Blob library |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
-| `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> }, paypal: { configured, env } }`, or a 500 with a plain message |
+| `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> }, paypal: { configured, env }, media: { configured } }`, or a 500 with a plain message |
 | `api/events.js` | `GET /api/events`: the open and closed events dated today or later in New York, with fees, capacity, `going`, `spots_left`, `volunteers` (`{ <role id>: <count> }`, or `null` if the counts could not be read) and, from step 8, `schedule` (`[{ time, title, note }]`). Never drafts |
 | `api/results.js` | `GET /api/results`: `{ events, records }`, the published results of every listed event newest first and the four records. Nothing unpublished, no claims, nothing from sign-ups. `Cache-Control: no-store` |
+| `api/media.js` | `GET /api/media`: `{ home, gallery, events, reel, drone }`, the items that are ready and visible, with nothing about who uploaded them. `Cache-Control: no-store`. The files are served by Blob's CDN (or the site), never through here |
 | `api/register.js` | `POST /api/register`: validates a sign-up, prices it from the event row, saves it through `register_signup`, then sends the pass email. The answer's `registration.email` is `sent`, `skipped` or `failed`, and `registration.pay_token` is there only when paying online is on and the sign-up owes money |
 | `api/message.js` | `POST /api/message`: a contact message, booking request, volunteer offer or (step 8) a claim on an unclaimed result. Saves it through `submit_message`, then emails the team inbox |
 | `api/admin.js` | Every `/api/admin/<route>`: one function for the whole portal. It only calls `handleAdmin` in `lib/admin/router.js` |
@@ -91,7 +111,7 @@ its neighbours. The pay page itself is `public/pay/`, in the Start Line colours 
 | `lib/messages.js` | `/api/message` validation per kind, the same way |
 | `lib/challenges.js` | The four challenges (`run`, `pushups`, `squats`, `plank`) with name, unit and which way is best; reading a typed value, showing it, ranking with shared places, points, result names and the record offer. Pure |
 | `lib/results.js` | The results requests' readers and the answer shapes: the portal's Results screen, the records and the public `/api/results`. Pure |
-| `lib/seed.js` | The two seed scripts' rows from `public/data.js`, what a run would change, and the SQL `--sql` prints. Pure apart from reading `data.js` |
+| `lib/seed.js` | The three seed scripts' rows from `public/data.js`, what a run would change, and the SQL `--sql` prints. Pure apart from reading `data.js` |
 | `lib/email.js` | `sendEmail()`: one email through Resend with plain `fetch`. Never throws, records every attempt, logs codes only |
 | `lib/email-templates.js` | The pass email, the team notice (a claim's too) and the message to entrants as pure functions returning `{ subject, text, html }` |
 | `lib/notify.js` | Sends the pass email and the team notices from database rows, with their idempotency keys |
@@ -99,6 +119,8 @@ its neighbours. The pay page itself is `public/pay/`, in the Start Line colours 
 | `lib/fees.js` | Fee maths in integer cents, from the event row only |
 | `lib/passcode.js` | Pass codes: `SC-XXXX-XXXX-XXXX` from 17 characters that are hard to mishear or misread |
 | `lib/events.js` | Turns event rows into the public `/api/events` shape, running order included |
+| `lib/blob.js` | Vercel Blob, server only: the settings (`blobConfig`, `mediaHealth`), and `vercelBlob()` with `presignPut`, `head` and `del` through `@vercel/blob`, loaded only when a call needs it. Errors become codes; never logs a pathname or a token |
+| `lib/media.js` | Media in the portal and on the site: the request readers, the confirm check, the storage meter, the answer shapes and the public `/api/media` shape. Pure |
 | `lib/paypal.js` | PayPal's REST API with plain `fetch`: the settings, the access token, orders, capture, webhook verification, and readers that keep only ids, statuses, amounts, the fee and times from PayPal's answers. Never logs a body, a token or a link |
 | `lib/pay/router.js` | The pay dispatcher: the route, then for the page's routes the same-origin and JSON checks, the rate limit and the body. The webhook reads its own raw body. Every dependency is injectable |
 | `lib/pay/routes.js` | The pay routes: start, the capture shared by the page and the webhook, and the webhook events |
@@ -117,19 +139,20 @@ its neighbours. The pay page itself is `public/pay/`, in the Start Line colours 
 | `lib/admin/entrants.js` | Entrants, payments and check-in: the request readers, the payment and check-in rules (mirrors of 0005, for the tests), the answer shapes and the CSV writer. Pure |
 | `lib/admin/payments.js` | The portal's PayPal shapes: a sign-up's payments and open flags, the overview's flag list, and `{ id }` for `payments/resolve`. Pure |
 | `lib/admin/mail.js` | Emailing from the portal: the request readers, who gets a message (one email per address), the batch sender with its pacing and quota stop, which failures are final, and the answer shapes. Pure: the sender is passed in |
-| `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js`, `public/rules.js`, the seeds and the pure parts of `public/pay/pay.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
+| `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js`, `public/admin/media.js`, `public/rules.js`, the seeds and the pure parts of `public/pay/pay.js` and `public/gallery/gallery.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
 | `scripts/` | One-off Node scripts run from a terminal |
 | `scripts/seed-events.mjs` | Adds the events in `public/data.js` that the table does not have, and fills an existing event's empty running order. `--overwrite` also writes the existing events' `data.js` columns again (never status or running order). `--dry-run`, `--sql` |
 | `scripts/seed-results.mjs` | Adds the past events in `public/data.js`, their results (published, "Unknown Athlete" unclaimed) and the four records, skipping an event that has results and a record that exists. `--dry-run`, `--sql` |
+| `scripts/seed-media.mjs` | Adds the 15 photos and the reel in `public/data.js` that the table does not have (by file), shown, with their places where those are free. `--dry-run`, `--sql` |
 | `scripts/send-pending-passes.mjs` | Emails the pass to every registration that has none recorded as sent. Prints counts only |
 | `supabase/migrations/` | SQL migrations, numbered in order |
-| `vercel.json` | The `X-Robots-Tag: noindex, nofollow` rules (see "Search engines"). Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, `/api/pay/:path*` to `/api/pay?route=:path*` and `/pay` to `/pay/index.html`, adds the framing, referrer and content-security headers for `/admin`, `/api/admin`, `/pay` and `/api/pay`, and gives `api/admin.js` and `api/pay.js` a `maxDuration` of 60 seconds |
+| `vercel.json` | The `X-Robots-Tag: noindex, nofollow` rules (see "Search engines"). Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, `/api/pay/:path*` to `/api/pay?route=:path*`, `/pay` to `/pay/index.html` and `/gallery` to `/gallery/index.html`, adds the framing, referrer and content-security headers for `/admin`, `/api/admin`, `/pay` and `/api/pay`, and gives `api/admin.js` and `api/pay.js` a `maxDuration` of 60 seconds |
 
 Code under `public/` is browser code: classic scripts, no imports from `lib/` or `api/`, no keys. Browser code
 reaches the back end only by calling `/api/...`.
 
-There are seven functions: `health`, `events`, `results`, `register`, `message`, `admin` and `pay`. The Hobby plan
-allows 12, so new portal routes go in `lib/admin/routes.js` and new pay routes in `lib/pay/routes.js`, never in a new
+There are eight functions: `health`, `events`, `results`, `media`, `register`, `message`, `admin` and `pay`. The Hobby
+plan allows 12, so new portal routes go in `lib/admin/routes.js` and new pay routes in `lib/pay/routes.js`, never in a new
 file under `api/`.
 
 ## Search engines
@@ -141,7 +164,9 @@ file under `api/`.
 - The rules after it, one per line, for `/admin`, `/admin/(.*)`, `/api/(.*)`, `/pay` and `/pay/(.*)`, **stay after
   launch**: the portal, the API and the pay page are never to be listed.
 
-The portal and the pay page also carry `<meta name="robots" content="noindex, nofollow">`. There is no `robots.txt`
+The portal and the pay page also carry `<meta name="robots" content="noindex, nofollow">`. The gallery at `/gallery`
+has no rule and no meta of its own: the site-wide rule covers it until launch, and after that it is listed like the
+home page. There is no `robots.txt`
 entry for `/admin` (a `robots.txt` would only advertise where the portal is), and none is to be added.
 
 ## Environment
@@ -162,11 +187,15 @@ Variables live in the Vercel project. Pull them into `.env.local` (git-ignored) 
 | `PAYPAL_CLIENT_SECRET` | `lib/paypal.js`: the app's secret. Server only. Paying online is off without it |
 | `PAYPAL_ENV` | `sandbox` or `live`, matching the app the two values above come from. Anything else, or unset, is off |
 | `PAYPAL_WEBHOOK_ID` | The id PayPal gives the webhook made for this site. Unset: every webhook event is refused (503) and changes nothing; paying still works through the return to the pay page |
+| `BLOB_READ_WRITE_TOKEN` | `lib/blob.js`: the Vercel Blob store's read-write token. Server only. Uploading is off without it (or `BLOB_STORE_ID`) |
+| `BLOB_STORE_ID` | Set by a store connection that uses OIDC, Vercel's default. `lib/blob.js` then uses the function's OIDC token instead of a static one. With both set, the token is used |
+| `MEDIA_STORAGE_MB` | Optional. The store's size in MB, for the meter and the 95% stop. Unset or not a whole number: 1000. `0`: no limit |
+| `MEDIA_VIDEO_MAX_MB` | Optional. The largest video, in MB. Unset (or `0`): 100 |
 | `SITE_URL` | Optional. The site's own address, such as `https://sunset-circuit.com`, for the "Pay now online" link in emails. Unset (or not `https`): emails carry no pay link. The pay page itself never needs it |
 
 The two Supabase variables are set for Production and Preview by the Supabase integration, which also adds other
 variables (`POSTGRES_*`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_*`
-and more). The code uses only the thirteen above (and `SUPABASE_ANON_KEY` when the publishable key is missing). The Supabase ones are not set for Development, so `vercel env pull`
+and more). The code uses only the variables above (and `SUPABASE_ANON_KEY` when the publishable key is missing). The Supabase ones are not set for Development, so `vercel env pull`
 brings down neither: check database work on a preview deployment, or pull the preview values with
 `vercel env pull .env.local --environment=preview`.
 
@@ -344,6 +373,151 @@ in PayPal only: the portal has no refund button.
 - Removing a sign-up paid online first says to refund it in PayPal. A capture that arrives for a removed sign-up is
   recorded and flagged `signup_removed`.
 
+## Photos and video (step 9)
+
+The team uploads photos and videos from a phone in the portal, writes their captions and alt text, and chooses what
+the site shows and in what order. The files go to **Vercel Blob**, a public store; the browser sends them there itself
+with a presigned `PUT`, and the site loads them from Blob's CDN by URL, never through a function. The browser has no
+Blob library and no token: `@vercel/blob` is a server dependency, used only by `lib/blob.js`.
+
+### Turn uploading on
+
+Everything works with no Blob settings: the site shows whatever the `media` table holds (after the seed, the photos and
+the reel in `public/media/`), the portal edits words, order and places, and uploading answers 503 `media_off`, which
+the portal says in plain words. `GET /api/health` shows `media: { configured: false }`. To turn it on, with no code
+change:
+
+1. In the Vercel dashboard, Storage, create a Blob store with **public** access.
+2. Connect it to the project for **Production and Preview**. Previews share the live database, so they share this one
+   store too: a row made on a preview points at a file in it. The connection adds `BLOB_STORE_ID` (OIDC, Vercel's
+   default) or, with a read-write token, `BLOB_READ_WRITE_TOKEN`; either turns uploading on. Never copy the token
+   anywhere else.
+3. Optionally set `MEDIA_STORAGE_MB` (the store's size for the meter; 1000 when unset, `0` for no limit) and
+   `MEDIA_VIDEO_MAX_MB` (100 when unset).
+4. Redeploy. `GET /api/health` shows `media: { configured: true }`.
+
+**What Vercel's Blob reference says (checked December 10, 2026, against `@vercel/blob` 2.9.0):**
+
+- The server calls `issueSignedToken({ pathname, operations: ['put'], allowedContentTypes, maximumSizeInBytes,
+  validUntil })` and `presignUrl(token, { operation: 'put', access: 'public', pathname, allowedContentTypes,
+  maximumSizeInBytes, addRandomSuffix: false, allowOverwrite: true, validUntil })`. The constraints are enforced at
+  the CDN, so the URL is safe to hand to a browser. The content type comes from the pathname's extension (`.jpg`,
+  `.mp4`, `.mov` here). Each URL is for one pathname and lives 30 minutes.
+- **The presigned PUT goes to `https://vercel.com/api/blob/?pathname=...`** (the SDK's API address), with the
+  delegation and signature in the query string. The browser sends the body only: no token, no header of its own.
+- **Public files are served from `https://<store id>.public.blob.vercel-storage.com/<pathname>`.** `head()` answers
+  that URL, its size and its content type, or throws `BlobNotFoundError` when the file is not there.
+- `del()` takes up to 1,000 pathnames, succeeds for a file that is not there, and a deleted file can stay in the
+  CDN cache for up to a minute. Deletes are free.
+- Vercel uses multipart uploads above 100 MB, and caches nothing over 512 MB. The portal sends each file as one PUT,
+  so keep `MEDIA_VIDEO_MAX_MB` at 100 or below: a single presigned PUT larger than that was not tried.
+- **The portal CSP** (`vercel.json`, `/admin` and `/admin/(.*)`) therefore gains only:
+  `https://*.public.blob.vercel-storage.com` in `img-src` and `media-src`, `https://vercel.com` in `connect-src`,
+  and `blob:` in `img-src` and `media-src` for the previews made on the phone. The store's id is not known until it
+  exists, hence the wildcard on Blob's public host only. The public pages have no CSP, so nothing changed there.
+
+**Hobby limits** (Vercel's Blob pricing as read on December 10, 2026): 1 GB stored, 10 GB of transfer and 2,000
+advanced operations a month; every item uploaded takes at least two (its file and its small image). When one runs
+out, Blob stops for 30 days: the site's photos stop loading and uploads fail. Keep `MEDIA_STORAGE_MB` at the store's real size so
+the meter warns at 80% and uploads stop at 95%.
+
+### The media model
+
+One row per item in `media` (migration 0009): `kind` (photo or video), `status` (`uploading` until the server has
+checked both files, then `ready`), `visible` (new uploads are hidden), `storage` (`blob`, or `site` for the seed's
+files in `public/media/`), the main file and a small image (a photo's thumbnail, a video's poster frame), each with
+its pathname, URL and size, the width and height, a video's length, the words, the places and who uploaded and last
+changed it.
+
+- **Words**: `alt` (at most 160), `caption` (80; a video's title), `note` (120), `date_label` (30; starts as the event's
+  date and follows the event when the item moves), `credit` (60), each one line, and `focus` (`50% 24%`, the crop).
+- **Showing**: a photo is never visible without alt text (409 `alt_required`), a video never without a caption (409
+  `caption_required`), and nothing before it is ready (409 `not_ready`). `first_shown_at` records the first time.
+- **Places**: `event_position` (the order on its event's board; every ready item on an event has one, a moved item
+  goes last), `gallery_position` (the gallery's order; null is not in it), `home_position` (1 to 4, photos only:
+  409 `photos_only`) and `feature` (`reel` or `drone`, videos only: 409 `videos_only`, one video each; choosing another
+  takes the slot). A hidden item keeps its places; the site leaves it out.
+- **Deleting**: owners delete anything; staff only their own upload while it has never been shown (403, "only their
+  own uploads" or "has been on the site"). The files are deleted from Blob first, then the row. If Blob refuses, the
+  row stays and the screen says to try again (502 `storage_unavailable`). An item from the seed has no files in Blob:
+  only its row goes. An event with media cannot be deleted (409 `in_use`).
+- **Hidden is not secret.** The store is public, so a hidden item's files load for anyone who has their URL. The URL
+  holds the row id and 12 random characters, and only the portal ever answers it for a hidden item.
+- Pathnames are `media/<event slug or "site">/<row id>-<12 random characters>.<jpg|mp4|mov>`, with `-thumb.jpg` or
+  `-poster.jpg` for the small image. They are kept, so URLs can be rebuilt on another store.
+
+### Uploading
+
+1. The phone picks files (several, sent one after another; a failure stops only that file, with "Try again").
+   - **A photo** (up to 30 MB as picked) is read with `createImageBitmap(file, { imageOrientation: 'from-image' })`, so
+     it comes out upright, and drawn again as two JPEGs: at most 2048 px on the long side, and a 640 px thumbnail. The
+     canvas writes no metadata, and `SCMEDIA.stripMetadata` removes every APP1 to APP15 and comment segment anyway, so
+     **no EXIF and no GPS ever leaves the phone**. A photo the browser cannot read (such as a HEIC photo in a browser that cannot
+     open HEIC) is refused with "This photo can't be read here. Share it as a JPEG and try again."
+   - **A video** is MP4 or MOV up to `MEDIA_VIDEO_MAX_MB`. The browser checks it can play it, takes a poster frame at
+     about 1 second as a JPEG, and sends the video as it is: export a web version first (MP4, 1080p). A video's own
+     location data is not removed in this step.
+   - **How the video check runs** (`SCMEDIA.prepareVideo`), for iOS WebKit (every browser on an iPhone):
+     - the `<video>` is put in the document while checking, off-screen and invisible (through `element.style`: the portal
+       CSP drops a style attribute), muted and `playsinline`, then `src` and `load()`;
+     - it waits up to 20 s for the details, then up to 8 s for the first picture (`loadeddata`) before seeking, because
+       iOS ignores an earlier seek and never fires `seeked`;
+     - if `seeked` has not come 4 s after the seek (or the first picture never came), it calls `play()`, takes the first
+       `timeupdate` or `requestVideoFrameCallback` frame, then pauses (4 s more).
+   - **Only an `error` from the element, or details with no size or length, refuse a video** ("This video can't be
+     played here (error 4, format not supported, while reading its details)…"). Details that never come say so, with
+     "Try again".
+   - **When no frame can be taken**, the video goes up with a plain dark poster, and the queue and the "uploaded" note
+     say "No preview frame could be taken (…), so it goes up with a plain dark poster." Every message names the step
+     it stopped at.
+2. `POST media/upload` with a `request_id` made once per file: the row (`uploading`, hidden) and one presigned PUT URL
+   per file, for that pathname, its type and exactly its declared size at most. Over 95% of `MEDIA_STORAGE_MB` it
+   answers 409 `storage_full` and makes nothing. The same `request_id` answers the same row with fresh URLs.
+3. The browser PUTs each file to its URL, with progress (`XMLHttpRequest`, because `fetch` cannot report upload
+   progress).
+4. `POST media/confirm` checks both files with `head()`: there, the size sent, the type sent, on Blob's public host.
+   Anything else is 409 `upload_incomplete` with `problem: { role, reason }` and changes nothing; "Try again" sends
+   the files again. Then the row is `ready` and hidden, last on its event.
+5. An upload never confirmed is "unfinished" after 24 hours. Owners press "Clear unfinished uploads" on the Media tab
+   (`POST media/clear`): their files are deleted, then their rows.
+
+The storage meter ("412 MB of 1,000 MB") counts every file in Blob, uploads under way included, warns from 80% and
+stops new uploads from 95%.
+
+### In the portal
+
+- **Photos** on the event screen (`#event/<slug>/photos`, owners and staff): upload; the event's items in order, each
+  with its thumbnail and its caption, alt text, note, date, credit and focus, all editable; "Show on the site" / "Hide";
+  up and down; "Use as the recap video" (a video to the top of the event); and the photo-permission panel: who on the
+  event has no photo permission, by name, and how many sign-ups sent a privacy note, with a link to Sign-ups filtered
+  to them.
+- **Media** tab (`#media`, owners and staff): every item, newest first, with a filter (an event, "Not on an event",
+  hidden only); the home strip 1 to 4; the gallery and its order; the reel and drone slots; the storage meter; and the
+  unfinished uploads.
+- Nothing shows as changed before the server says so; typed words are kept through a reload of the list (Refresh,
+  every 60 seconds and on coming back to the tab, not while typing or saving); pressing again is always safe.
+
+### On the site
+
+- `GET /api/media` (`public_media()`, `Cache-Control: no-store`): `{ home, gallery, events, reel, drone }`. `home` is
+  up to four photos in order; `gallery` the gallery's items in order, each naming its event (`{ slug, name, date }`,
+  or null, and never a draft); `events` the listed events' items by slug, in each event's order; `reel` and `drone`
+  a video or null. Each item is `{ id, kind, url, thumb_url, width, height, alt, caption, note, date_label, credit,
+  focus }` and a video's `duration`. Only ready and visible items; nothing about who uploaded or changed one, no
+  pathname, no status. `lib/media.js` keeps only these keys and drops any URL that is not on Blob's public host or
+  under `/media/`.
+- The page: see the top of this file.
+- **The gallery** at `/gallery` (`public/gallery/`): the Start Line look, phone first, grouped by event, newest first,
+  then the items on no event; a way back home; the same tiles and viewer as the page. Grey placeholders while it
+  loads, and the `data.js` gallery if `/api/media` cannot be reached. No `noindex` of its own.
+
+### Moving the store (the 1.0 handover)
+
+When the site moves to Sasha's own Vercel project, the Blob store does not move with it: make a new public store
+there, copy every file across under the same pathname (the `file_pathname` and `thumb_pathname` columns list them),
+then rebuild each `blob` row's `file_url` and `thumb_url` as `https://<new store id>.public.blob.vercel-storage.com/
+<pathname>`. Seeded rows (`storage` `site`) need nothing. The CSP's wildcard already allows the new host.
+
 ## The team portal (Layer 2)
 
 `/admin` is a signed-in portal for the Sunset Circuit team, built phone first. It is plain markup in `public/admin/`
@@ -362,14 +536,14 @@ and every answer `Cache-Control: no-store`.
 | `POST logout` | signed in | Ends this session at Supabase and clears both cookies |
 | `GET me` | signed in | `{ me }` |
 | `POST password` | signed in | `{ current, new }`. Clears `must_change_password` and signs every other session out |
-| `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages, and from step 8 `updated_at`, `results` (how many), `results_published_at`, `open_claims` and `date_passed` (open or closed after its date); also whether email is on, `pass_emails: { waiting, test_addresses, undeliverable }`, `paypal: { configured, env, webhook, links_in_email }` and, for owners only, `payment_flags` (the flagged PayPal payments nobody has dealt with, or null if they could not be read) |
+| `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages, and from step 8 `updated_at`, `results` (how many), `results_published_at`, `open_claims` and `date_passed` (open or closed after its date), and from step 9 `media` (how many items); also whether email is on, `pass_emails: { waiting, test_addresses, undeliverable }`, `paypal: { configured, env, webhook, links_in_email }`, `media: { configured }` and, for owners only, `payment_flags` (the flagged PayPal payments nobody has dealt with, or null if they could not be read) |
 | `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }` |
 | `POST messages/status` | owner, staff | `{ id, status }` with `new`, `read` or `done` |
 | `GET staff` | owner | The team: name, email, role, active, `must_change_password`, last seen |
 | `POST staff` | owner | `{ name, email, role }`. Answers a temporary password once. An address that already has an account (someone deactivated, or an Auth user with no staff row) is re-activated or reused with a new temporary password instead of failing |
 | `POST staff/reset` | owner | `{ id }`. A new temporary password, answered once. Not for yourself: use `POST password` |
 | `POST staff/update` | owner | `{ id, name, role, active }`. Deactivating ends their sessions at once; re-activating answers a temporary password once |
-| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations, email: { configured }, paypal: { configured, env } }`, every sign-up with its people, `pass_email` (how its latest pass email went) and `paypal` (null, or `{ paid_online, payments, flags }`). From step 8 `event` holds every field, `updated_at` and `can_delete`, and the answer a short `results` summary |
+| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations, email: { configured }, paypal: { configured, env } }`, every sign-up with its people, `pass_email` (how its latest pass email went) and `paypal` (null, or `{ paid_online, payments, flags }`). From step 8 `event` holds every field, `updated_at` and `can_delete`, and the answer a short `results` summary; from step 9 also `media` (how many items), and `can_delete` is false while the event has any |
 | `POST event/create` | owner | `{ slug, name, event_date, ... }`: any of the event's fields. Always a draft. Answers `{ event }`. 409 `slug_taken` |
 | `POST event/update` | owner | `{ slug, updated_at, ...changed }`: only the fields that changed, with the `updated_at` it loaded. Answers `{ event, warnings }`, or 409 `changed_elsewhere` with `event` as it is now and nothing saved |
 | `POST event/delete` | owner | `{ slug }`. Only a draft with no sign-ups, messages, emails or results (409 `in_use`) |
@@ -396,6 +570,14 @@ and every answer `Cache-Control: no-store`.
 | `POST email/retry` | owner | `{ id }`. Puts the failures that may yet work back in the queue; Continue sends them |
 | `POST passes/send` | owner | `{ event, after }`, both optional. Sends the next batch of waiting pass emails: `{ batch, after, left, pass_emails }` |
 | `POST pass/resend` | owner, staff | `{ registration_id, request_id }`. One sign-up's pass, to its address now |
+| `GET media?event=` | owner, staff | An event's Photos part, or without `event` the Media tab: `{ event, items, places, storage, unfinished, events, permission, media: { configured }, limits }`. Each item has its words, places, files, who uploaded and changed it, and `can_delete` for the person asking |
+| `POST media/upload` | owner, staff | `{ request_id, event, kind, width, height, duration, files: [{ role, type, size }] }`. A hidden `uploading` row and `uploads: [{ role, url, type, size, valid_until }]`, one presigned PUT per file. 503 `media_off`, 409 `storage_full` |
+| `POST media/confirm` | owner, staff | `{ id }`. Checks both files with `head()`; 409 `upload_incomplete` with `problem`, or the row ready and hidden |
+| `POST media/update` | owner, staff | `{ id, ...changed }`: any of `caption`, `alt`, `note`, `date_label`, `credit`, `focus`, `visible`, `event`. 409 `alt_required`, `caption_required`, `not_ready` |
+| `POST media/place` | owner, staff | `{ list, event, ids }`: `event` (exactly that event's ready items, 409 `list_changed`), `gallery`, or `home` (at most four photos, 409 `photos_only`) |
+| `POST media/feature` | owner, staff | `{ id, feature }`: `reel`, `drone` or null. Ready videos only (409 `videos_only`) |
+| `POST media/delete` | owner, staff | `{ id }`. Owners anything; staff only their own upload that has never been shown (403). Blob first, then the row; 502 `storage_unavailable` leaves the row |
+| `POST media/clear` | owner | Deletes the uploads unfinished for more than 24 hours, files first |
 
 The dispatcher checks, in this order: the route (404, or 405 with `Allow`); for a POST, that it comes from this
 site and is JSON (403 `cross_origin`, 415 `not_json`) before anything is read; the session (401 `signed_out`, or 503
@@ -407,7 +589,9 @@ Roles: `staff` do the day-of work and see everything: they check people in, mark
 change, remove and publish results, make a result the record and deal with claims. Team changes, adding, editing and
 deleting events, corrections, removals, comp and refunded, exports, emailing entrants, the waiting passes, the email
 history, taking results down and setting a record by hand are for `owner` only; anyone on the team may email one
-sign-up its pass again. An owner cannot demote,
+sign-up its pass again. From step 9 staff also upload photos and videos, write their words, show and hide them, set
+every place and slot, and delete their own uploads that have never been shown; owners delete any item and clear
+unfinished uploads. An owner cannot demote,
 deactivate or reset themself, at least one active owner always remains, and nobody is ever deleted.
 
 ### Entrants, payments and check-in
@@ -512,7 +696,7 @@ The composer opens with "Email entrants" on an event's screen (owners). The Emai
 ### Events, results, records and claims (step 8)
 
 The event screen has three parts, each with its own address: `#event/<slug>` (Sign-ups), `#event/<slug>/results` and
-`#event/<slug>/details`. A new event is `#new-event` (owners). Details is editable by owners and read-only for staff.
+`#event/<slug>/details`, and from step 9 a fourth, `#event/<slug>/photos` (see "Photos and video"). A new event is `#new-event` (owners). Details is editable by owners and read-only for staff.
 
 **Events** (`lib/admin/events.js`, `admin_event_*` in 0008):
 
@@ -603,8 +787,10 @@ Never anything unpublished, a claim, an entered-by, or anything from sign-ups.
   saved, batch sent, stopped or retried, test, batch of waiting passes and pass sent again, with who did it and counts,
   and every flagged PayPal payment an owner marks as dealt with. From step 8 also every event created, changed or
   deleted (with the field names), result saved or removed, publish and take-down, record set and claim assigned or
-  dismissed, with ids, counts, challenges and field names. Never an address, a subject or a body, and never an
-  athlete's or entrant's name.
+  dismissed, with ids, counts, challenges and field names. From step 9 also every upload started and confirmed,
+  item changed (with the field names), list reordered, slot set, item deleted and batch of unfinished uploads
+  cleared, with ids, kinds, counts, bytes and field names. Never an address, a subject or a body, never an athlete's
+  or entrant's name, and never a caption, alt text, note, credit or file name.
 
 ### Supabase Auth settings
 
@@ -645,6 +831,15 @@ node scripts/seed-events.mjs
 node scripts/seed-results.mjs --dry-run
 node scripts/seed-results.mjs
 node scripts/seed-results.mjs --sql > seed-results.sql
+```
+
+Seed the photos and the reel (after `seed-results`, whose past events they go on). It adds only items whose file the
+table does not have, and takes a place only where it is free:
+
+```bash
+node scripts/seed-media.mjs --dry-run
+node scripts/seed-media.mjs
+node scripts/seed-media.mjs --sql > seed-media.sql
 ```
 
 `node scripts/seed-events.mjs --overwrite` writes the existing events' `data.js` columns again, as the script did up to
@@ -716,6 +911,13 @@ node scripts/send-pending-passes.mjs
   `result_id` set null if those go. `messages.kind` also allows `claim` (`from_name` and `details { result_id,
   challenge, value }`, no contact details). The 0008 functions lock the event, then the result, then the record, then
   the message, and write their `audit_log` row in the same transaction.
+- From step 9 `media` holds one row per photo or video (see "Photos and video"), with `event_id` `on delete
+  restrict`, `uploaded_by` and `changed_by` set null if a staff row goes, a unique `request_id` and unique places
+  (deferrable, so a reorder is one statement). Its checks hold the rules too: a visible photo has alt text and a
+  visible video a caption, only photos take a home place and only videos a feature. The 0009 functions take one
+  transaction lock for all media (`pg_advisory_xact_lock(hashtext('public.media'))`), then the item's row, and write
+  their `audit_log` row in the same transaction. `scripts/seed-media.mjs` inserts the seed's rows directly (`--sql`
+  takes the same lock).
 - From step 7 `registrations` also holds `pay_token` (64 hex characters, unique, made by the column's default, so
   `register_signup` is unchanged), and `payment_ref` holds the PayPal capture id while a sign-up is paid by it. The
   `payments` table has one row per PayPal order: the sign-up (set null if it is removed), copies of its pass code and
@@ -736,3 +938,4 @@ Migrations, in order:
 | `0006_email_entrants.sql` | Additive, one transaction: the new `email_log` and `email_log_recipients` columns, the `email_recipient_registrations` table, the functions `email_is_reserved`, `email_failure_is_final`, `admin_email_audience`, `admin_email_queue`, `admin_email_take`, `admin_email_result`, `admin_email_stop`, `admin_email_retry`, `admin_email_counts`, `admin_email_row`, `admin_list_emails`, `admin_email_detail`, `admin_email_test`, `admin_pass_waiting`, `admin_pass_take`, `admin_pass_resend`, `admin_event_pass_emails` and `admin_emails_sent_today`; `pass_email_details` and `admin_remove_registration` replaced with the same name, arguments and answer; `entrants_seq_seq` revoked from anon and authenticated |
 | `0007_paypal.sql` | Additive, one transaction, safe to apply while production runs the step 6 code: `registrations.pay_token` (backfilled), the `payments` and `paypal_webhook_events` tables, the functions `pay_info`, `pay_info_json`, `pay_start`, `pay_order_created`, `pay_order_status`, `pay_capture_begin`, `pay_capture_record`, `pay_refund_record`, `pay_flag_record`, `pay_webhook_seen`, `pay_webhook_record`, `pay_tokens`, `admin_registration_payments`, `admin_payment_flags`, `admin_payment_resolve`, `record_email_attempt` (`record_email` with Resend's HTTP status), `pass_undeliverable` and `admin_pass_counts`; `admin_set_payment`, `admin_pass_waiting` and `admin_pass_take` replaced with the same name, arguments and answer |
 | `0008_events_results.sql` | Additive, one transaction, safe to apply while production runs the step 7 code: the `events` columns `challenges`, `schedule`, `updated_at`, `results_published_at` and `results_published_by` with the `events_touch_updated_at` trigger; the `results` and `records` tables; `claim` in `messages.kind`; the functions `event_schedule_ok`, `short_name`, `admin_event_json`, `admin_event_fields`, `admin_event_check`, `admin_event_create`, `admin_event_update`, `admin_event_delete`, `admin_results_summary`, `admin_records_json`, `admin_results`, `admin_result_save`, `admin_result_remove`, `admin_results_publish`, `admin_record_set`, `admin_claim_assign`, `admin_claim_dismiss` and `public_results`; `list_public_events` (the date filter and `schedule`), `register_signup`, `submit_message`, `admin_overview` and `admin_event` replaced with the same name and arguments, their answers only gaining columns or keys |
+| `0009_media.sql` | Additive, one transaction, safe to apply while production runs the step 8 code: the `media` table and its checks; the functions `admin_media_item_json`, `admin_media_used_bytes`, `admin_media_places`, `admin_media_permission`, `admin_media`, `admin_media_files_json`, `admin_media_upload`, `admin_media_confirm`, `admin_media_update`, `admin_media_place`, `admin_media_feature`, `admin_media_deletable`, `admin_media_delete`, `admin_media_unfinished`, `admin_media_clear` and `public_media`; `admin_event_json` (`can_delete` false with media), `admin_event_delete` (409 `in_use` with media), `admin_event` and `admin_overview` (a `media` count) replaced with the same name and arguments |

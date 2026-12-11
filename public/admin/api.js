@@ -200,6 +200,31 @@
   /* POST claims/dismiss: marks the claim done and changes nothing else. */
   function dismissClaim(messageId) { return request('POST', 'claims/dismiss', { id: messageId }); }
 
+  /* Photos and videos (owners and staff). GET media: without a slug the Media tab, with one the event's Photos part:
+     { event, items: [...], places: { home, gallery, reel, drone }, storage: { text, warn, full, ... }, unfinished, events,
+     permission, media: { configured }, limits: { video_max_bytes, video_max_text } }. */
+  function media(slug) { return request('GET', 'media' + (slug ? '?event=' + encodeURIComponent(slug) : '')); }
+  /* POST media/upload: { request_id, event, kind, width, height, duration, files: [{ role, type, size }] }. Makes the
+     item (hidden, not finished) and answers { media, uploads: [{ role, url, type, size, valid_until }] }: one address
+     per file to PUT it to. The same request_id answers the same item again, with fresh addresses. */
+  function mediaUpload(body) { return request('POST', 'media/upload', body); }
+  /* POST media/confirm: { id }. The server checks both files arrived, then the item is ready (hidden). */
+  function mediaConfirm(id) { return request('POST', 'media/confirm', { id: id }); }
+  /* POST media/update: { id, ...any of caption, alt, note, date_label, credit, focus, visible, event }. */
+  function mediaUpdate(id, fields) {
+    var body = { id: id };
+    Object.keys(fields || {}).forEach(function (k) { body[k] = fields[k]; });
+    return request('POST', 'media/update', body);
+  }
+  /* POST media/place: { list: 'event' | 'gallery' | 'home', event, ids } in their new order. */
+  function mediaPlace(list, slug, ids) { return request('POST', 'media/place', { list: list, event: list === 'event' ? slug : undefined, ids: ids }); }
+  /* POST media/feature: { id, feature: 'reel' | 'drone' | null }. */
+  function mediaFeature(id, feature) { return request('POST', 'media/feature', { id: id, feature: feature || null }); }
+  /* POST media/delete: { id }. The files go from the store first, then the item. */
+  function mediaDelete(id) { return request('POST', 'media/delete', { id: id }); }
+  /* POST media/clear (owners): every upload started more than 24 hours ago and never finished. */
+  function mediaClear() { return request('POST', 'media/clear', {}); }
+
   /* A random request id (a UUID), so a repeated request is recognised and never acted on twice. */
   function newId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -226,6 +251,8 @@
     resolvePayment: resolvePayment, createEvent: createEvent, updateEvent: updateEvent, deleteEvent: deleteEvent,
     results: results, saveResult: saveResult, removeResult: removeResult, publishResults: publishResults, setRecord: setRecord,
     assignClaim: assignClaim, dismissClaim: dismissClaim,
+    media: media, mediaUpload: mediaUpload, mediaConfirm: mediaConfirm, mediaUpdate: mediaUpdate, mediaPlace: mediaPlace,
+    mediaFeature: mediaFeature, mediaDelete: mediaDelete, mediaClear: mediaClear,
     newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange
   };
 })();
