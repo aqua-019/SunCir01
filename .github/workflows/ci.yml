@@ -1,0 +1,112 @@
+# The safety net: every pull request and every push to main. No secrets: everything runs against the Supabase CLI's
+# local stack (Docker) and the fakes for Resend, PayPal and Vercel Blob. Nothing here uses the Vercel project or the
+# hosted Supabase project. See "Testing" in CLAUDE.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # The update-screenshots workflow starts this again after it commits, since a commit it pushes starts nothing.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  unit:
+    name: Unit tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  stack:
+    name: Database, browsers, screenshots and accessibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Versions pinned in package.json
+        id: pins
+        run: |
+          echo "supabase=$(node -p "require('./package.json').config.supabase_cli")" >> "$GITHUB_OUTPUT"
+          echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ steps.pins.outputs.supabase }}
+
+      - name: Cache Playwright's browsers
+        id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pins.outputs.playwright }}
+      - name: Install Playwright's browsers
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium webkit
+      - name: Install the browsers' system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium webkit
+
+      - name: Start the local Supabase stack (migrations 0001 to 0009)
+        run: node scripts/local-stack.mjs
+      - name: Seed the test data
+        run: node scripts/test-seed.mjs
+
+      - name: Database tests
+        run: npm run test:db
+      # Each Playwright run starts scripts/dev-server.mjs with SC_FAKES=1 and seeds afresh first.
+      - name: Browser journeys (Chromium at 1440, WebKit as an iPhone)
+        if: ${{ !cancelled() }}
+        run: npx playwright test --project=chromium --project=webkit
+        env:
+          SC_RUN: journeys
+      - name: Screenshots
+        if: ${{ !cancelled() }}
+        run: npx playwright test --project=visual
+        env:
+          SC_RUN: visual
+      - name: Accessibility
+        if: ${{ !cancelled() }}
+        run: npx playwright test --project=a11y
+        env:
+          SC_RUN: a11y
+
+      # Traces keep what a test typed and sent: take every password and key out first. If that fails, nothing goes up.
+      - name: Take the passwords and keys out of the reports
+        id: scrub
+        if: failure()
+        run: node scripts/scrub-artifacts.mjs
+      - name: Upload the reports, traces and screenshot diffs
+        if: failure() && steps.scrub.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore

@@ -1,0 +1,4 @@
+/* Added for a window or section taken on its own. It can be taller than the screen, and the fixed header and the
+   phone's bottom bar would then land on it wherever the scroll happened to stop: they are left out of those, and kept
+   in whole pages. */
+.top, .dock { visibility: hidden !important; }

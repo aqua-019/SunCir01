@@ -26,6 +26,54 @@ of search engines for good: see "Search engines" in `CLAUDE.md` for which rule g
 `/api/admin/...` call to the one portal function and every `/api/pay/...` call to the one pay function, serves the
 gallery at `/gallery`, and adds framing and referrer headers to the portal and the pay page.
 
+### Run it on your own machine, with no accounts (Docker)
+
+Everything runs locally against the Supabase CLI's local stack, with stand-ins for Resend, PayPal and Vercel Blob. No
+Vercel login, no hosted database, no keys. You need Node 22 or later and Docker running.
+
+```bash
+npm ci
+npm run dev:local
+```
+
+That starts the local database (the first time it downloads Supabase's images, which takes a few minutes), applies
+the migrations, loads the test data (events in 2030, made-up people) and serves the site at https://localhost:3443.
+The browser warns about the certificate once: it is made fresh and thrown away every run. The portal is at
+https://localhost:3443/admin/; the test owner's and staff member's addresses and passwords are in `.env.test`, made
+fresh on every run (it is git-ignored: never share or commit it). Nothing is emailed or charged: the stand-ins keep
+everything. `node scripts/local-stack.mjs --stop` stops the database and throws its data away.
+
+## Tests
+
+Three kinds, all in CI on every pull request (see "Testing" in `CLAUDE.md`). A pull request merges only when CI is
+green.
+
+```bash
+npm test                                  # unit tests: no Docker, a few seconds
+node scripts/local-stack.mjs              # then, with Docker: the local database
+node scripts/test-seed.mjs
+npm run test:db                           # database tests: migrations, lockdown, races, rules
+npx playwright install chromium webkit    # once
+npm run test:e2e                          # browser journeys: Chromium, and WebKit as an iPhone
+npm run test:a11y                         # accessibility (axe)
+npm run test:visual                       # screenshots: compare only on CI (see below)
+```
+
+### Screenshots
+
+`e2e/visual/screenshots/` holds a picture of every page and window, made from the test data only. CI compares each
+pull request against them, pixel for pixel. Fonts and anti-aliasing differ from one machine to another, so the
+pictures are only ever made on CI's own runner:
+
+1. Push the branch.
+2. In GitHub, Actions, "Update screenshots", Run workflow, and pick the branch (or `gh api -X POST
+   repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>`). Or add the label
+   `update-screenshots` to the branch's pull request; the workflow takes it off again when it is done.
+3. It makes the screenshots, commits the ones that changed to that branch, and starts CI again. It never runs on
+   main.
+
+A pull request that changes a screenshot says which one and why.
+
 ## What is in here
 
 | File | What it holds |
@@ -42,6 +90,7 @@ gallery at `/gallery`, and adds framing and referrer headers to the portal and t
 | `public/pay/` | The pay page at `/pay`, where someone who signed up can pay online with PayPal |
 | `public/admin/` | The team portal at `/admin`: sign in, overview, events, each event's entrants with payments and check-in, its results, photos and details, emailing entrants, the email history, photos and video, messages and team |
 | `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: events, results, sign-up, messages, email, paying online, the portal, migrations and tests. See `CLAUDE.md` |
+| `e2e/`, `test/db/`, `.github/workflows/` | The safety net: browser journeys, screenshots and accessibility checks (Playwright), database tests, and CI. See "Tests" above |
 
 ## The team portal
 

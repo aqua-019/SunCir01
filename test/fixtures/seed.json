@@ -1,0 +1,138 @@
+{
+  "about": "The test data scripts/test-seed.mjs puts in the local database, on top of the past events, results, records and media from the existing seeds. Every name is made up and every address is @example.com. Upcoming events are in 2030, so the date filter never hides them. JSON, not JS, so `node --test` never runs it.",
+  "staff": [
+    { "key": "owner", "name": "Morgan Tidewell", "email": "owner@example.com", "role": "owner" },
+    { "key": "staff", "name": "Jordan Saltmarsh", "email": "staff@example.com", "role": "staff" }
+  ],
+  "events": [
+    {
+      "slug": "jun15", "name": "June Circuit", "event_date": "2030-06-15",
+      "checkin_time": "15:30", "start_time": "16:00", "sunset_time": "20:26",
+      "venue": "Oceanfront Park", "address": "429 1st St S", "city": "Jacksonville Beach, FL",
+      "kind": "paid", "fee_adult_cents": 2000, "fee_youth_cents": 1000, "capacity": 60, "status": "open",
+      "challenges": ["run", "pushups", "squats", "plank"],
+      "schedule": [
+        { "time": "15:30", "title": "Check-in opens", "note": "Show your pass, collect a bib" },
+        { "time": "15:50", "title": "Welcome and warm-up", "note": "Everyone together on the sand" },
+        { "time": "16:00", "title": "400m Run", "note": "Heats by division, timed at the line" },
+        { "time": "16:20", "title": "Pushups", "note": "A volunteer counts every rep" },
+        { "time": "16:35", "title": "Squat Jumps", "note": "A volunteer counts every rep" },
+        { "time": "16:50", "title": "Plank", "note": "Last one holding wins the heat" },
+        { "time": "17:10", "title": "Podium and photos" }
+      ]
+    },
+    {
+      "slug": "jun29", "name": "Sprint Heat", "event_date": "2030-06-29",
+      "checkin_time": "16:30", "start_time": "17:00", "sunset_time": "20:28",
+      "venue": "Oceanfront Park", "address": "429 1st St S", "city": "Jacksonville Beach, FL",
+      "kind": "paid", "fee_adult_cents": 2000, "fee_youth_cents": 1000, "capacity": 2, "status": "open",
+      "challenges": ["run", "pushups"], "schedule": []
+    },
+    {
+      "slug": "jul20", "name": "July Circuit", "event_date": "2030-07-20",
+      "checkin_time": "16:00", "start_time": "16:30", "sunset_time": "20:22",
+      "venue": "Oceanfront Park", "address": "429 1st St S", "city": "Jacksonville Beach, FL",
+      "kind": "free", "fee_adult_cents": 0, "fee_youth_cents": 0, "capacity": 40, "status": "open",
+      "challenges": ["run", "pushups", "squats", "plank"], "schedule": []
+    },
+    {
+      "slug": "aug10", "name": "Harbor Works Day", "event_date": "2030-08-10",
+      "checkin_time": "09:30", "start_time": "10:00",
+      "venue": "Riverside Green", "address": "12 Marine St", "city": "St. Augustine, FL",
+      "kind": "hosted", "fee_adult_cents": 0, "fee_youth_cents": 0, "capacity": 60,
+      "host_fee_cents": 120000, "host_up_to": 60, "status": "open",
+      "challenges": ["run", "squats"], "schedule": []
+    },
+    {
+      "slug": "sep14", "name": "September Circuit", "event_date": "2030-09-14",
+      "checkin_time": "15:00", "start_time": "15:30", "sunset_time": "19:30",
+      "venue": "Oceanfront Park", "address": "429 1st St S", "city": "Jacksonville Beach, FL",
+      "kind": "paid", "fee_adult_cents": 2000, "fee_youth_cents": 1000, "capacity": 60, "status": "draft",
+      "challenges": ["run", "pushups", "squats", "plank"], "schedule": []
+    },
+    {
+      "slug": "oct12", "name": "October Night Circuit", "event_date": "2030-10-12",
+      "checkin_time": "15:00", "start_time": "15:30", "sunset_time": "18:55",
+      "venue": "Oceanfront Park", "address": "429 1st St S", "city": "Jacksonville Beach, FL",
+      "kind": "paid", "fee_adult_cents": 2000, "fee_youth_cents": 1000, "capacity": 60, "status": "closed",
+      "challenges": ["run", "pushups", "squats", "plank"], "schedule": []
+    },
+    {
+      "slug": "nov08", "name": "November Circuit", "event_date": "2026-11-08", "past": true,
+      "checkin_time": "15:00", "start_time": "15:30", "sunset_time": "17:32",
+      "venue": "Oceanfront Park", "address": "429 1st St S", "city": "Jacksonville Beach, FL",
+      "kind": "free", "fee_adult_cents": 0, "fee_youth_cents": 0, "capacity": 40, "status": "past",
+      "challenges": ["run", "pushups", "squats", "plank"], "schedule": []
+    },
+    {
+      "about": "Left open after its date, as a forgotten event would be: the page never lists it, and a sign-up for it is refused with \"This event has already taken place.\"",
+      "slug": "may25", "name": "Spring Circuit", "event_date": "2025-05-17", "past": true,
+      "checkin_time": "15:30", "start_time": "16:00", "sunset_time": "20:05",
+      "venue": "Oceanfront Park", "address": "429 1st St S", "city": "Jacksonville Beach, FL",
+      "kind": "paid", "fee_adult_cents": 2000, "fee_youth_cents": 1000, "capacity": 60, "status": "open",
+      "challenges": ["run", "pushups", "squats", "plank"], "schedule": []
+    }
+  ],
+  "signups": [
+    {
+      "event": "jun15", "email": "tessa.moorland@example.com", "phone": "904-555-0141",
+      "people": [{ "name": "Tessa Moorland", "division": "adult" }, { "name": "Kai Moorland", "division": "youth" }],
+      "photo_permission": true, "news_opt_in": true
+    },
+    {
+      "event": "jun15", "email": "owen.pike@example.com", "phone": null,
+      "people": [{ "name": "Owen Pike", "division": "adult" }],
+      "photo_permission": true, "paid": "cash"
+    },
+    {
+      "event": "jun15", "email": "rosa.delgado@example.com", "phone": "904-555-0187",
+      "people": [{ "name": "Rosa Delgado", "division": "adult" }, { "name": "Lucia Delgado", "division": "youth" }, { "name": "Mateo Delgado", "division": "youth" }],
+      "photo_permission": false, "privacy_note": "Please keep the kids out of the photos."
+    },
+    {
+      "event": "jun15", "email": "priya.castellan@example.com", "phone": null,
+      "people": [{ "name": "Priya Castellan", "division": "adult" }],
+      "photo_permission": true, "paid": "card", "checked_in": true
+    },
+    {
+      "event": "jun15", "email": "wes.harlow@example.com", "phone": null,
+      "people": [{ "name": "Wes Harlow", "division": "adult" }],
+      "photo_permission": true
+    },
+    {
+      "event": "jun29", "email": "nina.brook@example.com", "phone": null,
+      "people": [{ "name": "Nina Brook", "division": "adult" }],
+      "photo_permission": true
+    },
+    {
+      "event": "jun29", "email": "sam.okafor@example.com", "phone": null,
+      "people": [{ "name": "Sam Okafor", "division": "adult" }],
+      "photo_permission": true
+    },
+    {
+      "event": "jul20", "email": "lena.marsh@example.com", "phone": null,
+      "people": [{ "name": "Lena Marsh", "division": "adult" }, { "name": "Theo Marsh", "division": "youth" }],
+      "photo_permission": true
+    },
+    {
+      "event": "aug10", "email": "dana.whitcomb@example.com", "phone": null,
+      "people": [{ "name": "Dana Whitcomb", "division": "adult" }],
+      "photo_permission": true
+    },
+    {
+      "event": "nov08", "email": "ana.lisboa@example.com", "phone": null,
+      "people": [{ "name": "Ana Lisboa", "division": "adult" }],
+      "photo_permission": true, "checked_in": true
+    },
+    {
+      "event": "nov08", "email": "ben.corrigan@example.com", "phone": null,
+      "people": [{ "name": "Ben Corrigan", "division": "adult" }, { "name": "Cleo Corrigan", "division": "youth" }],
+      "photo_permission": true, "checked_in": true
+    }
+  ],
+  "messages": [
+    { "kind": "contact", "name": "Hal Brenner", "email": "hal.brenner@example.com", "body": "Is there parking near the start line?" },
+    { "kind": "volunteer", "event": "jun15", "name": "Iris Calloway", "email": "iris.calloway@example.com", "role": "timers" },
+    { "kind": "volunteer", "event": "jun15", "name": "Felix Ward", "email": "felix.ward@example.com", "role": "reps" }
+  ]
+}

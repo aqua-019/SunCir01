@@ -139,13 +139,26 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/admin/entrants.js` | Entrants, payments and check-in: the request readers, the payment and check-in rules (mirrors of 0005, for the tests), the answer shapes and the CSV writer. Pure |
 | `lib/admin/payments.js` | The portal's PayPal shapes: a sign-up's payments and open flags, the overview's flag list, and `{ id }` for `payments/resolve`. Pure |
 | `lib/admin/mail.js` | Emailing from the portal: the request readers, who gets a message (one email per address), the batch sender with its pacing and quota stop, which failures are final, and the answer shapes. Pure: the sender is passed in |
-| `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js`, `public/admin/media.js`, `public/rules.js`, the seeds and the pure parts of `public/pay/pay.js` and `public/gallery/gallery.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
+| `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js`, `public/admin/media.js`, `public/rules.js`, the seeds, the dev server's `vercel.json` routing, the CI artifact scrubber and the pure parts of `public/pay/pay.js` and `public/gallery/gallery.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
+| `test/db/` | The database tests (step 10): the migrations from scratch, the lockdown, the races and a sample of refusals, against the local stack. They skip without `SC_TEST_DB_URL`. `helpers.js` refuses any address not on this machine. Run `npm run test:db` |
+| `test/fixtures/` | `seed.json`: the test data `scripts/test-seed.mjs` loads. Events in 2030, made-up names, `@example.com` addresses only |
+| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at |
 | `scripts/` | One-off Node scripts run from a terminal |
 | `scripts/seed-events.mjs` | Adds the events in `public/data.js` that the table does not have, and fills an existing event's empty running order. `--overwrite` also writes the existing events' `data.js` columns again (never status or running order). `--dry-run`, `--sql` |
 | `scripts/seed-results.mjs` | Adds the past events in `public/data.js`, their results (published, "Unknown Athlete" unclaimed) and the four records, skipping an event that has results and a record that exists. `--dry-run`, `--sql` |
 | `scripts/seed-media.mjs` | Adds the 15 photos and the reel in `public/data.js` that the table does not have (by file), shown, with their places where those are free. `--dry-run`, `--sql` |
 | `scripts/send-pending-passes.mjs` | Emails the pass to every registration that has none recorded as sent. Prints counts only |
+| `scripts/dev-server.mjs` | The local server for the tests and `npm run dev:local`: HTTPS on `https://localhost:3443` with a throwaway self-signed certificate, `public/` as the site root, `/api/<name>` to the `fetch` handler of `api/<name>.js`, and every rewrite and header in `vercel.json`, read from the file. With `SC_FAKES=1` it loads `scripts/fakes.mjs` and adds `/__fakes/*` and `/__test/settings`. Never deployed |
+| `scripts/fakes.mjs`, `scripts/fakes-undici-shim.mjs` | The fakes for Resend, PayPal and Vercel Blob, server side, under `SC_FAKES=1` only (see "Testing") |
+| `scripts/local-stack.mjs` | Starts the Supabase CLI's local stack (Docker) with the migrations, and writes `.env.test`. `--reset`, `--stop` |
+| `scripts/test-seed.mjs` | Empties the LOCAL database and loads the test data: the three seeds' past events, results, records and media, `test/fixtures/seed.json`, and an owner and a staff member made through Auth with fresh passwords in `.env.test`. `--limits` only empties `rate_limit_hits`. Refuses a database not on this machine |
+| `scripts/dev-local.mjs` | `npm run dev:local`: the three above in a row, then the server with the fakes on |
+| `scripts/sql.mjs`, `scripts/env-file.mjs`, `scripts/serve-bytes.mjs` | What those share: psql in the stack's container, `.env` files, byte ranges |
+| `scripts/scrub-artifacts.mjs` | CI only, on failure: takes the passwords and keys out of the Playwright reports and traces before they are uploaded (see "Testing") |
 | `supabase/migrations/` | SQL migrations, numbered in order |
+| `supabase/config.toml` | The Supabase CLI's local stack only (ports, Auth with public sign-up off). Changes nothing about the hosted project |
+| `playwright.config.js` | The browser projects: `chromium` (1440 wide), `webkit` (an iPhone, `@phone` journeys only), `visual` and `a11y` |
+| `.github/workflows/` | `ci.yml` (every pull request and push to main) and `update-screenshots.yml` (by hand, or the `update-screenshots` label on a pull request). See "Testing" |
 | `vercel.json` | The `X-Robots-Tag: noindex, nofollow` rules (see "Search engines"). Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, `/api/pay/:path*` to `/api/pay?route=:path*`, `/pay` to `/pay/index.html` and `/gallery` to `/gallery/index.html`, adds the framing, referrer and content-security headers for `/admin`, `/api/admin`, `/pay` and `/api/pay`, and gives `api/admin.js` and `api/pay.js` a `maxDuration` of 60 seconds |
 
 Code under `public/` is browser code: classic scripts, no imports from `lib/` or `api/`, no keys. Browser code
@@ -854,6 +867,115 @@ node scripts/send-pending-passes.mjs --dry-run
 node scripts/send-pending-passes.mjs --event dec19
 node scripts/send-pending-passes.mjs
 ```
+
+## Testing (step 10)
+
+A pull request merges only when CI is green. CI (`.github/workflows/ci.yml`) runs on every pull request and every push
+to main, needs no secret, and never uses the Vercel project or the hosted Supabase project: everything runs against
+the Supabase CLI's local stack and the fakes below.
+
+### The three kinds of test
+
+| Kind | Where | Run | Needs |
+|---|---|---|---|
+| Unit | `test/*.test.js` | `npm test` | Nothing: no Docker, no network, a few seconds. The database tests in `test/db/` skip |
+| Database | `test/db/*.test.js` | `npm run test:db` | The local stack and the seed |
+| Browser | `e2e/journeys/` (journeys), `e2e/visual/` (screenshots), `e2e/a11y/` (axe) | `npm run test:e2e`, `npm run test:visual`, `npm run test:a11y` | The local stack. Each run seeds afresh and starts the dev server with the fakes (or uses the one `npm run dev:local` started) |
+
+To run everything on a laptop (Docker needed):
+
+```bash
+npm ci
+npx playwright install chromium webkit   # once
+node scripts/local-stack.mjs             # the stack and .env.test
+node scripts/test-seed.mjs
+npm test && npm run test:db && npm run test:e2e && npm run test:a11y
+```
+
+`npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
+around by hand; the two accounts' addresses and passwords are in `.env.test`.
+
+- **The database tests** cover: all nine migrations applied from scratch, in order, on an empty database; the lockdown
+  (with the publishable key every table answers nothing and every function is refused, and `anon` and `authenticated`
+  hold no privilege on any table, sequence or function); the races (two sign-ups for the last spot, two check-ins of
+  one person, two saves of one event with the same `updated_at`, three tabs taking one message's recipients); and a
+  sample of refusals (`date_passed`, `has_signups`, `payment_online`, `alt_required`, `storage_full`).
+- **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone (WebKit runs in CI;
+  install it locally to run it there). Every page runs in New York time with reduced motion, which the site supports:
+  the particle water renders in software on CI runners and would otherwise hold the main thread.
+- **Find things by role and visible text.** No test ids are added to the site. The only ids tests use are the
+  honeypot fields (hidden by design) and, to frame a screenshot or an axe scan, the public page's section ids.
+- **Test data** (`test/fixtures/seed.json`): events in 2030, made-up names, `@example.com` addresses. A journey makes
+  its own sign-ups with a unique suffix, so it can run again on the same data. Deliverable test addresses use the
+  `.local` domain `e2e.sunset-circuit.local`: it is not on the reserved list, so its email reaches the Resend fake,
+  and it can never receive real mail. The seed empties the local database first and refuses one that is not on this
+  machine; so do the database tests.
+- **`.env.test`** (git-ignored, mode 0600) holds the local stack's values under the names the code reads
+  (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`), `SC_TEST_DB_URL`, and the owner's and staff
+  member's passwords, made fresh on every seed. Never print or commit it.
+
+### The local stack
+
+`supabase/config.toml` is for the local stack only, with public sign-up off in Auth. The CLI version is pinned in
+`package.json` (`config.supabase_cli`, 3.6.0) and CI installs that one. The CLI takes each migration's number as its
+version: `0001_init.sql` to `0009_media.sql` apply as they are, as versions 0001 to 0009, and are not renamed.
+`scripts/local-stack.mjs` writes `.env.test` from `supabase status -o env --override-name ...`.
+
+### The fakes
+
+No test reaches Resend, PayPal or Vercel Blob. Server side, `scripts/dev-server.mjs` with `SC_FAKES=1` (never in a
+deployment) wraps the process's `fetch`: requests to `api.resend.com`, `api-m.sandbox.paypal.com` and Blob's API are
+answered by `scripts/fakes.mjs`, Supabase and loopback go through, and every other host fails as a network error
+would.
+
+- **Resend** keeps every email (from, to, subject, text, HTML, idempotency key) and answers the same key with the
+  first id.
+- **PayPal** makes orders and captures; an order waits for approval, which says how its capture goes: approved,
+  pending or declined. The same `PayPal-Request-Id` answers the first result, so nothing is captured twice.
+- **Blob** signs uploads, keeps the bytes sent to the presigned URL and answers `head()` truthfully.
+- **In the browser** Playwright's `page.route` stands in for the presigned `PUT` to `vercel.com/api/blob`, Blob's
+  public host and PayPal's approval page (which sends the browser back to `/pay?paypal=return&token=<order id>`).
+- **On or off per test.** `/__test/settings` turns email, PayPal and Blob on or off by setting or removing the same
+  environment variables the code reads (fake values). Each is tested both ways; after every test all three are on.
+
+### Screenshots
+
+`e2e/visual/screens.spec.js` photographs every page and window in `e2e/support/views.js`: the public ones at 390 and
+1440, the portal at 390. Pages are taken full length; a window (the sign-up steps, the message, booking, volunteer and
+claim forms, the viewer) on its own. The browser clock is fixed at January 10, 2030, before every test event;
+motion is reduced, animations and the caret are off, the particle water (`e2e/visual/still.css`) and the videos' own
+controls are hidden, so are the fixed header and the phone's bottom bar in a window taken on its own
+(`e2e/visual/on-its-own.css`), "Last seen" times are masked, and each waits for the fonts (from Google Fonts), every
+image and the API placeholders. `toHaveScreenshot` takes stylesheets only as files (`stylePath`).
+No pixel may differ beyond rounding (`maxDiffPixels: 0`, `threshold: 0.01`; Playwright's default 0.2 would let a new
+shade of a colour pass). The seed pins every time the portal shows, and the media rows' order.
+
+- **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
+  (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f
+  ref=<branch>`), or add the label `update-screenshots` to the branch's pull request (it takes the label off when
+  done). It commits them to that branch and starts CI again. It refuses to run on main. GitHub offers Run workflow
+  only for a workflow that is on main; the label works before that too.
+- **A pull request that changes a screenshot says which one and why.** They show only test data.
+
+### Accessibility
+
+`e2e/a11y/axe.spec.js` runs axe on the same pages and windows at the same widths. The gate: no new serious or
+critical problem. `e2e/a11y/known.json` lists the ones that were already there (one entry per rule and place, with
+what it is); they are for 0.4 to fix. A problem is new when its rule has no entry at that place, or covers more
+elements than the entry says. Take an entry out when it is fixed.
+
+### CI
+
+- `unit`: `npm ci` and `npm test` on Node 22 and 24.
+- `stack`: the Supabase CLI and the local stack, the seed, the database tests, the journeys (both browsers), the
+  screenshots and axe, each Playwright run with its own report. On failure it uploads the reports, the traces (of a
+  test's retry) and the screenshot diffs. npm and Playwright's browsers are cached.
+- **No password or key goes up with them.** A trace keeps what a test typed and the bodies of the requests it sent,
+  so before the upload `scripts/scrub-artifacts.mjs` replaces with asterisks every `.env.test` value named
+  `*PASSWORD*`, `*KEY*` or `*SECRET*`, every password a journey made (listed in `.e2e-secrets` by `secret()` in
+  `e2e/support/fixtures.js`, so wrap any new one in it) and anything shaped like a temporary password, in plain files,
+  zipped traces and the HTML report's own zip. If it fails, nothing is uploaded. The Team journeys, which show a
+  temporary password on screen, keep no screenshots or screencast.
 
 ## Database
 

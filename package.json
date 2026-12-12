@@ -3,7 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test \"test/*.test.js\" \"test/db/*.test.js\"",
+    "dev:local": "node scripts/dev-local.mjs",
+    "test:db": "node --env-file-if-exists=.env.test --test --test-concurrency=1 \"test/db/*.test.js\"",
+    "test:e2e": "playwright test --project=chromium --project=webkit",
+    "test:visual": "playwright test --project=visual",
+    "test:a11y": "playwright test --project=a11y",
     "seed:events": "node scripts/seed-events.mjs",
     "send:passes": "node scripts/send-pending-passes.mjs"
   },
@@ -13,5 +18,12 @@
   },
   "overrides": {
     "zod": "4.6.7"
+  },
+  "config": {
+    "supabase_cli": "3.6.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0"
   }
 }

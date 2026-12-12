@@ -1,0 +1,122 @@
+# Makes the screenshots in e2e/visual/screenshots on the same runner image as CI, and commits them to the branch it
+# was started on. Two ways to start it:
+#   - Run workflow on the Actions tab (pick the branch), or
+#       gh api -X POST repos/<owner>/<repo>/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>
+#     GitHub offers this only once this file is on the default branch.
+#   - Add the label "update-screenshots" to a pull request from a branch of this repository. It runs on that pull
+#     request's branch and takes the label off when it is done, so it can be added again.
+# A pull request that changes a screenshot says which one and why. Never run on main: screenshots reach main only
+# through a reviewed pull request. No secrets: the local stack and the fakes, as in ci.yml.
+name: Update screenshots
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+  actions: write
+  pull-requests: write
+
+concurrency:
+  group: screenshots-${{ github.head_ref || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update screenshots on ${{ github.head_ref || github.ref_name }}
+    if: >-
+      (github.head_ref || github.ref_name) != 'main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'update-screenshots' && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      SC_RUN: visual
+      # The branch to commit to: the pull request's own branch, or the one the workflow was started on.
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Versions pinned in package.json
+        id: pins
+        run: |
+          echo "supabase=$(node -p "require('./package.json').config.supabase_cli")" >> "$GITHUB_OUTPUT"
+          echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ steps.pins.outputs.supabase }}
+
+      - name: Cache Playwright's browsers
+        id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pins.outputs.playwright }}
+      - name: Install Playwright's browsers
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium webkit
+      - name: Install the browsers' system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium webkit
+
+      - name: Start the local Supabase stack
+        run: node scripts/local-stack.mjs
+      - name: Make the screenshots
+        run: npx playwright test --project=visual --update-snapshots=changed
+
+      - name: Commit them to the branch
+        id: commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add e2e/visual/screenshots
+          if git diff --cached --quiet; then
+            echo "No screenshot changed."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --cached --stat
+          git commit -m "Update screenshots from the CI runner" -m "Made by the update-screenshots workflow, run $GITHUB_RUN_ID. They show only test data."
+          git push origin "HEAD:$BRANCH"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      # A commit pushed with this workflow's token starts no other workflow, so start CI on the branch by hand. GitHub
+      # can refuse that until ci.yml is on the default branch: then CI runs on the branch's next push.
+      - name: Run CI on the new commit
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref="$BRANCH" \
+            || echo "::notice::CI could not be started on the new commit; it runs on the branch's next push."
+
+      - name: Take the label off
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/update-screenshots" || true
+
+      - name: Take the passwords and keys out of the report
+        id: scrub
+        if: failure()
+        run: node scripts/scrub-artifacts.mjs
+      - name: Upload the report on failure
+        if: failure() && steps.scrub.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-screenshots-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,3 +1,8 @@
 node_modules
 .vercel
 .env*
+# Playwright output (CI uploads it on failure, after scripts/scrub-artifacts.mjs)
+test-results/
+playwright-report/
+# Passwords the journeys made, for that scrub (e2e/support/fixtures.js secret())
+.e2e-secrets
