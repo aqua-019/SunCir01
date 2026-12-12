@@ -95,7 +95,9 @@ test('after launch: no X-Robots-Tag on / and /gallery; /pay and /api/* keep thei
 
 // Editor Mode's preview (step 12) relies on this: a rewrite keeps the visitor's query, so /?preview=<token> reaches
 // /api/page?p=home&preview=<token>. Where the destination names a parameter itself, its own value wins, so ?p= in the
-// address cannot turn the home page into another. (On Vercel, checked on the preview deployment: see the pull request.)
+// address cannot turn the home page into another. Vercel does both: checked on the step 12 preview deployment on
+// December 12, 2026, /?preview=, /gallery?preview= and /pay?preview= reached api/page with the token, and /?p=pay drew
+// the home page.
 test('a rewrite keeps the visitor\'s query: ?preview= reaches /api/page, and the destination\'s own p wins', () => {
   for (const [path, p] of [['/', 'home'], ['/gallery', 'gallery'], ['/gallery/', 'gallery'], ['/pay', 'pay']]) {
     const hit = at(path + '?preview=v1.abc.123.sig');

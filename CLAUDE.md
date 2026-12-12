@@ -711,6 +711,10 @@ Each field shows its label, then where it shows, then the box.
 - The frame shows the draft (or the version being looked at) through a preview token: `/?preview=<token>`,
   `/gallery?preview=<token>`, and for the pay page `/api/page?p=pay&preview=<token>` (`/pay` sends `X-Frame-Options:
   DENY`). Before the first save there is no version, and the frame shows the live page.
+- **The rewrites keep the visitor's query.** Checked on the step 12 preview deployment (December 12, 2026): Vercel
+  passes `?preview=` through the rewrites of `/`, `/gallery` and `/pay` to `api/page`, and where the address and the
+  rewrite both name `p`, the rewrite's wins (`/?p=pay` draws the home page). `scripts/dev-server.mjs` does the same,
+  and `test/dev-server.test.js` holds it. Vercel's runtime logs record the request's path without its query.
 - **Tokens** (`lib/site/preview.js`): `v1.<version id>.<expires>.<signature>`, the signature HMAC-SHA256 over the id,
   the expiry and the kind with a key derived from `SUPABASE_SECRET_KEY` under its own label. The kind is signed, not
   written: `frame` lives 2 hours, `share` 24 hours, and an expiry further ahead than its kind allows is refused. The
