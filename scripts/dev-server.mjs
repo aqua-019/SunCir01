@@ -1,0 +1,324 @@
+#!/usr/bin/env node
+// A small local stand-in for what Vercel does for this project, for the tests and for local work. Never deployed.
+//
+//   node scripts/dev-server.mjs              https://localhost:3443, settings from .env.test (or the environment)
+//   SC_FAKES=1 node scripts/dev-server.mjs   the same, with Resend, PayPal and Vercel Blob answered by fakes
+//
+// What it does, in Vercel's order:
+//   1. Headers: every rule in vercel.json's "headers" whose source matches the path the browser asked for, in order
+//      (a later rule wins for the same header), on every answer: files, functions and 404s.
+//   2. The filesystem: a file under public/ (a folder answers its index.html), or /api/<name> when api/<name>.js
+//      exists. A function is called through the `fetch` handler it exports, with a Web Request.
+//   3. Otherwise vercel.json's "rewrites", in order: the first match is resolved against the filesystem again, its
+//      query merged with the request's.
+// vercel.json is read at start-up, not copied, so the two cannot drift.
+//
+// HTTPS with a throwaway self-signed certificate made at start-up (openssl): the portal's __Host- cookies are Secure,
+// and WebKit does not keep Secure cookies on plain http://localhost. Playwright runs with ignoreHTTPSErrors.
+//
+// Like Vercel, the server sets x-real-ip, x-forwarded-for, x-vercel-forwarded-for, x-forwarded-host and
+// x-forwarded-proto itself and drops whatever the client sent, so the rate limit counts the real connection.
+//
+// SC_FAKES=1 (tests only, see scripts/fakes.mjs): the process's fetch is wrapped so api.resend.com, PayPal's sandbox
+// API and Vercel Blob's API are answered by small fakes and every other outside host is refused; nothing under api/
+// or lib/ changes. It also adds /__fakes/* (what the fakes saw, PayPal's approval, Blob's files) and /__test/settings
+// (email, PayPal and Blob on or off, through the same environment variables the code reads). Without SC_FAKES those
+// paths do not exist.
+//
+// Logs: method, path, status and time. Never a query string, a header, a body or a value from .env.test.
+
+import { createServer } from 'node:https';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, statSync, createReadStream, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
+import { Readable } from 'node:stream';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadEnvFile } from './env-file.mjs';
+import { sendBytes } from './serve-bytes.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const PUBLIC = join(ROOT, 'public');
+const API = join(ROOT, 'api');
+
+export const CONTENT_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.webm': 'video/webm',
+  '.woff2': 'font/woff2',
+};
+
+// ---------------------------------------------------------------- vercel.json's path patterns
+
+// A Vercel source (path-to-regexp syntax as vercel.json uses it) as a RegExp with named groups:
+//   /api/admin/:path*   ":name*" is zero or more segments, the slash before it optional
+//   /admin/(.*)         a parenthesised group is a regular expression, numbered from 1
+//   /pay                anything else is literal
+export function sourceToRegExp(source) {
+  let out = '';
+  let i = 0;
+  let groups = 0;
+  while (i < source.length) {
+    const c = source[i];
+    if (c === '(') {
+      let depth = 0;
+      let j = i;
+      for (; j < source.length; j++) {
+        if (source[j] === '(') depth++;
+        else if (source[j] === ')' && --depth === 0) break;
+      }
+      groups++;
+      out += `(?<g${groups}>${source.slice(i + 1, j)})`;
+      i = j + 1;
+      continue;
+    }
+    if (c === '/' && source[i + 1] === ':') {
+      const m = /^\/:([A-Za-z_][A-Za-z0-9_]*)([*+?]?)/.exec(source.slice(i));
+      const [all, name, mod] = m;
+      if (mod === '*') out += `(?:/(?<${name}>.*))?`;
+      else if (mod === '+') out += `/(?<${name}>.+)`;
+      else if (mod === '?') out += `(?:/(?<${name}>[^/]+))?`;
+      else out += `/(?<${name}>[^/]+)`;
+      i += all.length;
+      continue;
+    }
+    out += c.replace(/[.*+?^${}|[\]\\]/g, '\\$&');
+    i++;
+  }
+  return new RegExp(`^${out}$`);
+}
+
+// Fills ":name" and "$1" in a destination from a match.
+export function fillDestination(destination, match) {
+  const g = match.groups || {};
+  return destination
+    .replace(/:([A-Za-z_][A-Za-z0-9_]*)[*+?]?/g, (_, name) => (g[name] ?? '').replace(/^\/+/, ''))
+    .replace(/\$(\d+)/g, (_, n) => g[`g${n}`] ?? '');
+}
+
+export function loadVercelConfig(file = join(ROOT, 'vercel.json')) {
+  const config = JSON.parse(readFileSync(file, 'utf8'));
+  return {
+    rewrites: (config.rewrites || []).map((r) => ({ ...r, re: sourceToRegExp(r.source) })),
+    headers: (config.headers || []).map((h) => ({ ...h, re: sourceToRegExp(h.source) })),
+  };
+}
+
+// The headers vercel.json gives this path, in rule order: a later rule wins for the same name.
+export function headersFor(config, pathname) {
+  const out = new Map();
+  for (const rule of config.headers) {
+    if (!rule.re.test(pathname)) continue;
+    for (const { key, value } of rule.headers) out.set(key.toLowerCase(), value);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the filesystem
+
+// { kind: 'file', file } or { kind: 'function', name } for a path, or null.
+export function resolvePath(pathname) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  if (decoded.includes('\0')) return null;
+
+  const fn = /^\/api\/([a-z0-9-]+)\/?$/.exec(decoded);
+  if (fn && existsSync(join(API, `${fn[1]}.js`))) return { kind: 'function', name: fn[1] };
+  if (decoded.startsWith('/api/')) return null;
+
+  const file = normalize(join(PUBLIC, decoded));
+  if (file !== PUBLIC && !file.startsWith(PUBLIC + sep)) return null;
+  try {
+    const st = statSync(file);
+    if (st.isFile()) return { kind: 'file', file };
+    if (st.isDirectory()) {
+      const index = join(file, 'index.html');
+      if (statSync(index, { throwIfNoEntry: false })?.isFile()) return { kind: 'file', file: index };
+    }
+  } catch {
+    // not there
+  }
+  return null;
+}
+
+// Where a request ends up: the filesystem first, then the first rewrite that matches. { target, url } or null.
+export function route(config, url) {
+  const direct = resolvePath(url.pathname);
+  if (direct) return { target: direct, url };
+  for (const r of config.rewrites) {
+    const m = r.re.exec(url.pathname);
+    if (!m) continue;
+    const dest = new URL(fillDestination(r.destination, m), url);
+    for (const [k, v] of url.searchParams) if (!dest.searchParams.has(k)) dest.searchParams.append(k, v);
+    const target = resolvePath(dest.pathname);
+    return target ? { target, url: dest } : null;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- answers
+
+const fnCache = new Map();
+async function loadFunction(name) {
+  if (!fnCache.has(name)) fnCache.set(name, import(pathToFileURL(join(API, `${name}.js`)).href).then((m) => m.default));
+  return fnCache.get(name);
+}
+
+function clientAddress(req) {
+  return String(req.socket.remoteAddress || '').replace(/^::ffff:/, '') || '127.0.0.1';
+}
+
+const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'proxy-connection', 'te', 'trailer']);
+const SET_BY_PLATFORM = ['x-real-ip', 'x-forwarded-for', 'x-vercel-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto'];
+
+export function webRequest(req, url) {
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(req.headers)) {
+    if (k.startsWith(':') || HOP.has(k) || SET_BY_PLATFORM.includes(k)) continue;
+    headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+  }
+  const ip = clientAddress(req);
+  headers.set('x-real-ip', ip);
+  headers.set('x-forwarded-for', ip);
+  headers.set('x-vercel-forwarded-for', ip);
+  headers.set('x-forwarded-host', req.headers.host || url.host);
+  headers.set('x-forwarded-proto', 'https');
+  const method = req.method.toUpperCase();
+  const init = { method, headers };
+  if (method !== 'GET' && method !== 'HEAD') {
+    init.body = Readable.toWeb(req);
+    init.duplex = 'half';
+  }
+  return new Request(url, init);
+}
+
+async function sendWebResponse(res, response, extra, method) {
+  const headers = {};
+  for (const [k, v] of extra) headers[k] = v;
+  response.headers.forEach((v, k) => {
+    if (k !== 'set-cookie') headers[k] = v;
+  });
+  const cookies = response.headers.getSetCookie();
+  if (cookies.length) headers['set-cookie'] = cookies;
+  res.writeHead(response.status, headers);
+  if (!response.body || method === 'HEAD') {
+    res.end();
+    return;
+  }
+  Readable.fromWeb(response.body).pipe(res);
+}
+
+function sendFile(req, res, file, extra) {
+  const st = statSync(file);
+  sendBytes(req, res, {
+    size: st.size,
+    type: CONTENT_TYPES[extname(file).toLowerCase()] || 'application/octet-stream',
+    open: (start, end) => createReadStream(file, { start, end }),
+    extra,
+    // What Vercel sends for a static file.
+    cacheControl: 'public, max-age=0, must-revalidate',
+  });
+}
+
+function notFound(req, res, extra) {
+  const headers = { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate' };
+  for (const [k, v] of extra) headers[k] = v;
+  res.writeHead(404, headers);
+  res.end(req.method === 'HEAD' ? undefined : 'The page could not be found.\n');
+}
+
+// ---------------------------------------------------------------- the server
+
+function selfSignedCertificate() {
+  const dir = mkdtempSync(join(tmpdir(), 'sc-dev-cert-'));
+  try {
+    execFileSync('openssl', [
+      'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '2',
+      '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem'),
+      '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1',
+    ], { stdio: 'ignore' });
+    return { key: readFileSync(join(dir, 'key.pem')), cert: readFileSync(join(dir, 'cert.pem')) };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export async function startServer({ port = Number(process.env.SC_PORT || 3443), hosts = ['127.0.0.1', '::1'], fakes = process.env.SC_FAKES === '1', log = console } = {}) {
+  const config = loadVercelConfig();
+  let control = null;
+  if (fakes) {
+    const { installFakes } = await import('./fakes.mjs');
+    control = installFakes({ log, siteOrigin: () => `https://localhost:${port}` });
+  }
+
+  const handler = async (req, res) => {
+    const started = Date.now();
+    let url;
+    try {
+      url = new URL(req.url, `https://${req.headers.host || `localhost:${port}`}`);
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
+    const quiet = url.pathname.startsWith('/__');
+    res.on('finish', () => {
+      if (!quiet) log.info(`${req.method} ${url.pathname} ${res.statusCode} ${Date.now() - started}ms`);
+    });
+    try {
+      if (control && quiet && (await control.handle(req, res, url))) return;
+      const extra = headersFor(config, url.pathname);
+      const found = route(config, url);
+      if (!found) return notFound(req, res, extra);
+      if (found.target.kind === 'file') return sendFile(req, res, found.target.file, extra);
+      const handler = await loadFunction(found.target.name);
+      const response = await handler.fetch(webRequest(req, found.url));
+      await sendWebResponse(res, response, extra, req.method);
+    } catch (err) {
+      log.error(`dev-server: ${req.method} ${url.pathname} failed:`, err?.code || err?.name || 'error');
+      if (!res.headersSent) res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end('Something went wrong.\n');
+    }
+  };
+
+  // Loopback only, on both 127.0.0.1 and ::1, since "localhost" can resolve to either.
+  const tls = selfSignedCertificate();
+  const servers = [];
+  for (const [i, host] of hosts.entries()) {
+    const server = createServer(tls, handler);
+    try {
+      await new Promise((ok, fail) => {
+        server.once('error', fail);
+        server.listen(port, host, ok);
+      });
+      servers.push(server);
+    } catch (err) {
+      if (i === 0) throw err; // the first address must work; ::1 may be missing on some machines
+    }
+  }
+  const close = () => Promise.all(servers.map((s) => new Promise((ok) => s.close(ok))));
+  return { servers, close, url: `https://localhost:${port}`, control };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  loadEnvFile(process.env.SC_ENV_FILE || join(ROOT, '.env.test'));
+  const { url, control } = await startServer();
+  console.log(`dev-server: ${url}${control ? ' (fakes on: Resend, PayPal and Blob are answered here; other outside hosts are refused)' : ''}`);
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
+}
