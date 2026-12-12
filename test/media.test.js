@@ -142,6 +142,28 @@ test('stripMetadata keeps the image and drops every APP1 to APP15 and comment se
   assert.equal(M.stripMetadata(new Uint8Array([0xFF, 0xD8, 0xFF, 0xD9])), null, 'no image data: not a JPEG to send');
 });
 
+test('preparePhoto: a transparent PNG logo comes out on white: each canvas is filled white before the photo is drawn', async () => {
+  const M = loadScmedia();
+  const picked = { name: 'logo.png', type: 'image/png', size: 40_000, bytes: new Uint8Array([0x89, 0x50, 0x4E, 0x47]) };
+  const calls = [];
+  const env = {
+    createImageBitmap: async () => ({ width: 800, height: 400, close() {} }),
+    canvas: (w, h) => {
+      const ctx = {
+        fillStyle: null,
+        fillRect(x, y, fw, fh) { calls.push(['fill', ctx.fillStyle, x, y, fw, fh]); },
+        drawImage() { calls.push(['draw']); },
+      };
+      return { width: w, height: h, getContext: () => ctx };
+    },
+    toBytes: async () => jpeg(),
+    blob: (bytes) => ({ bytes, type: 'image/jpeg' }),
+  };
+  const r = await M.preparePhoto(picked, env);
+  assert.equal(r.type, 'image/jpeg');
+  assert.deepEqual(calls, [['fill', '#FFFFFF', 0, 0, 800, 400], ['draw'], ['fill', '#FFFFFF', 0, 0, 640, 320], ['draw']]);
+});
+
 test('preparePhoto: a JPEG with GPS EXIF goes up as two JPEGs with no EXIF, upright, at 2048 and 640', async () => {
   const M = loadScmedia();
   const picked = { name: 'IMG_0420.JPG', type: 'image/jpeg', size: 4_000_000, bytes: jpeg() };
@@ -150,7 +172,7 @@ test('preparePhoto: a JPEG with GPS EXIF goes up as two JPEGs with no EXIF, upri
     // orientation from the file: a 3000x4000 sensor image stored on its side comes back upright
     createImageBitmap: async (file, opts) => { seen.bitmap.push([file, opts]); return { width: 3000, height: 4000, close() { seen.closed = true; } }; },
     canvas: (w, h) => {
-      const c = { width: w, height: h, getContext: () => ({ drawImage: (src, x, y, dw, dh) => seen.canvases.push([dw, dh]) }) };
+      const c = { width: w, height: h, getContext: () => ({ fillRect() {}, drawImage: (src, x, y, dw, dh) => seen.canvases.push([dw, dh]) }) };
       return c;
     },
     // the worst case: an encoder that copies the original's metadata into what it makes
@@ -172,7 +194,7 @@ test('preparePhoto: a JPEG with GPS EXIF goes up as two JPEGs with no EXIF, upri
 
 test('preparePhoto refuses what it cannot read, with the words the prompt gave', async () => {
   const M = loadScmedia();
-  const base = { canvas: () => ({ getContext: () => ({ drawImage() {} }) }), toBytes: async () => jpeg(), blob: (b) => b };
+  const base = { canvas: () => ({ getContext: () => ({ fillRect() {}, drawImage() {} }) }), toBytes: async () => jpeg(), blob: (b) => b };
   const want = { message: "This photo can't be read here. Share it as a JPEG and try again." };
   await assert.rejects(M.preparePhoto({}, { ...base, createImageBitmap: async () => { throw new Error('decode'); } }), (e) => (assert.deepEqual(plain(e), want), true));
   await assert.rejects(M.preparePhoto({}, { ...base, createImageBitmap: null }), (e) => (assert.deepEqual(plain(e), want), true));

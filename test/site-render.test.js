@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { render, siteData, templateTags } from '../lib/site/render.js';
 import { loadTemplates } from '../lib/site/templates.js';
 import { defaultDocument } from '../lib/site/default.js';
-import { browserWords, browserLists, WORDS } from '../lib/site/spec.js';
+import { browserWords, browserLists, WORDS, LIBRARY } from '../lib/site/spec.js';
 
 const T = loadTemplates();
 const fixture = (page) => readFileSync(new URL(`./fixtures/v0.2/${page}.html`, import.meta.url), 'utf8');
@@ -17,6 +17,10 @@ const DATA_BLOCK = /<script type="application\/json" id="sc-site">[^<]*<\/script
 
 // Step 12: every page names the version drawn, 0 for the default document, right before its description.
 const VERSION_LINE = /<meta name="sc-version" content="0">\n/;
+
+// Step 13: every page's head says how it looks when shared, from words it already had: og:type, og:site_name,
+// og:title, og:description (when there is one), og:image (with a share picture) and twitter:card.
+const SHARE_LINES = /(<meta property="og:(type|site_name|title|description|image)" content="[^"]*">\n|<meta name="twitter:card" content="summary(_large_image)?">\n)/g;
 
 // Every way the drawn home page differs from 0.2's, each [0.2's text, the new text]. Nothing else may differ.
 const HOME_CHANGES = [
@@ -46,7 +50,9 @@ for (const page of ['home', 'gallery', 'pay']) {
     assert.match(html, DATA_BLOCK);
     assert.equal(html.split('name="sc-version"').length, 2, 'the version line, once');
     assert.match(html, VERSION_LINE);
-    assert.equal(norm(html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '')), norm(expected(page)));
+    assert.match(html, /<meta property="og:type" content="website">\n<meta property="og:site_name" content="Sunset Circuit">\n<meta property="og:title" content="[^"]+">\n/);
+    assert.ok(html.includes('<meta name="twitter:card" content="summary">\n'));
+    assert.equal(norm(html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, '')), norm(expected(page)));
   });
 }
 
@@ -122,13 +128,12 @@ test('the head: title, description, robots on the home page only, and the share 
 
 test('sections follow the document: its order, hidden ones left out', () => {
   const doc = defaultDocument();
-  doc.sections = [doc.sections[9], ...doc.sections.slice(0, 9)];
-  doc.sections.find((s) => s.type === 'reel').visible = false;
-  doc.sections.find((s) => s.type === 'hero').visible = false;
+  doc.sections = [doc.sections[0], doc.sections[9], ...doc.sections.slice(1, 9)];
+  doc.sections.find((s) => s.type === 'reel').show = 'none';
   const html = render(doc, 'home', { templates: T });
   assert.ok(html.indexOf('id="faq"') < html.indexOf('class="sec intro"'));
+  assert.ok(html.indexOf('class="hero"') < html.indexOf('id="faq"'));
   assert.ok(!html.includes('id="reel"'));
-  assert.ok(!html.includes('class="hero"'));
   assert.ok(html.includes('id="board"'));
 });
 
@@ -157,12 +162,23 @@ test('words with placeholders show the starting values 0.2 showed before its scr
 test('an unknown page is refused; every template tag names a word in the spec or a slot the renderer fills', () => {
   assert.throws(() => render(defaultDocument(), 'admin', { templates: T }), /page_unknown/);
   const all = [T.home, T.gallery, T.pay, T.header, T.footer, ...Object.values(T.sections)];
-  const slots = new Set(['robots', 'description', 'share', 'site_data', 'nav', 'header', 'footer_columns', 'footer', 'sections']);
-  const values = new Set(['title', 'register', 'prize']);
+  const slots = new Set(['robots', 'description', 'share', 'site_data', 'nav', 'header', 'footer_columns', 'footer', 'sections', 'banner', 'styles',
+    'photo', 'photos', 'video', 'button', 'sponsors', 'numbers']);
+  const values = new Set(['title', 'register', 'prize', 'id']);
+  for (const [type, tpl] of Object.entries(T.sections)) {
+    if (!LIBRARY[type]) continue;
+    // a library template's own words are its type's fields, and its root carries the section's id
+    assert.match(tpl, /^<section class="[^"]*\blib\b[^"]*" id="\{\{v id\}\}">/, type);
+    for (const { kind, name } of templateTags(tpl)) {
+      if (kind !== 'x' && kind !== 'v') assert.ok(LIBRARY[type].fields[name.slice(2)] && name.startsWith('c.'), type + ' ' + name);
+      if (kind === 'r') assert.equal(LIBRARY[type].fields[name.slice(2)].kind, 'rich', type + ' ' + name);
+    }
+  }
   for (const tpl of all) {
     for (const { kind, name } of templateTags(tpl)) {
       if (kind === 'x') assert.ok(slots.has(name), name);
       else if (kind === 'v') assert.ok(values.has(name), name);
+      else if (name.startsWith('c.')) continue;
       else {
         assert.ok(WORDS[name], 'template word not in the spec: ' + name);
         if (kind === 'r') assert.equal(WORDS[name].kind, 'rich', name);

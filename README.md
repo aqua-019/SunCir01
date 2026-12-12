@@ -55,6 +55,7 @@ everything. `node scripts/local-stack.mjs --stop` stops the database and throws 
 
 Editor Mode is at https://localhost:3443/admin/#editor once you are signed in: change a word, watch the preview, and
 publish to see it on https://localhost:3443/ (the local site starts from the default document, as version 0).
+"Arrange the home page" (https://localhost:3443/admin/#editor/arrange) reorders, hides and adds sections the same way.
 
 ## Tests
 
@@ -102,7 +103,7 @@ A pull request that changes a screenshot says which one and why.
 | `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com. The media seed puts them in the database as they are; photos uploaded from the portal go to Vercel Blob instead |
 | `public/gallery/` | The gallery's script and styles; the page at `/gallery` (every photo and video the team chose, grouped by event) is drawn from `site/templates/gallery.html` |
 | `public/pay/` | The pay page's script and styles; the page at `/pay`, where someone who signed up can pay online with PayPal, is drawn from `site/templates/pay.html` |
-| `public/admin/` | The team portal at `/admin`: sign in, overview, events, each event's entrants with payments and check-in, its results, photos and details, emailing entrants, the email history, photos and video, Editor Mode (every word on the site, with a live preview, publishing and the history), messages and team |
+| `public/admin/` | The team portal at `/admin`: sign in, overview, events, each event's entrants with payments and check-in, its results, photos and details, emailing entrants, the email history, photos and video, Editor Mode (every word on the site and the home page's arrangement, with a live preview, publishing and the history), messages and team |
 | `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: events, results, sign-up, messages, email, paying online, the portal, migrations and tests. See `CLAUDE.md` |
 | `e2e/`, `test/db/`, `.github/workflows/` | The safety net: browser journeys, screenshots and accessibility checks (Playwright), database tests, and CI. See "Tests" above |
 
@@ -447,8 +448,8 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 - Videos are not converted on the server: export a web version before uploading. A video's location data is not
   removed. There are no embeds (YouTube and the like), no tagging or blurring of people, and no comments or likes.
 - The board has no divisions, times have no tenths, and there are four challenges only.
-- The Editor tab (step 12): until then a version of the site document is saved and published through the portal's
-  API only. Sections cannot be reordered yet, and there is one theme.
+- Themes (step 14): there is one, Start Line. The forms' questions (step 15): sign-up, booking and the crew sheet
+  ask what they asked in 0.2.
 - The redesign of the portal and the site's main navigation.
 - The pass on screen and in the email has a decorative code drawing, not a real QR code.
 - The waiver, the photography advisory, the message to parents and the privacy policy are bracketed

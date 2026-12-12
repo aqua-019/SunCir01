@@ -17,7 +17,7 @@ const ON_ITS_OWN = [...PAGE, join(import.meta.dirname, 'on-its-own.css')];
 /** A video's own controls show how much has buffered, which depends on timing: they are switched off. The poster stays. */
 const noVideoControls = (page) => page.evaluate(() => { for (const v of document.querySelectorAll('video')) v.controls = false; });
 
-for (const view of VIEWS) {
+for (const view of VIEWS.filter((v) => v.only !== 'a11y')) {
   for (const width of WIDTHS[view.kind]) {
     test(`${view.name} at ${width}`, async ({ page, request, settings }) => {
       await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });

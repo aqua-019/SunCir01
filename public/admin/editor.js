@@ -10,7 +10,7 @@
    Addresses: #editor, #editor/<group>, #editor/history and #editor/search?q=. */
 (function () {
   'use strict';
-  var A = window.SCADMIN, C = window.SCEDITCORE;
+  var A = window.SCADMIN, C = window.SCEDITCORE, L = window.SCEDITLAYOUT;
   var R = window.SCSITE && window.SCSITE.render;
   var NY = 'America/New_York';
   var fmtClock = new Intl.DateTimeFormat('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' });
@@ -81,14 +81,18 @@
   function open(sub, helpers) {
     ctx = helpers || ctx;
     shell();
+    var was = ed.view + '|' + ed.group;
     var m = /^search(?:\?q=(.*))?$/.exec(sub || '');
     if (m) { ed.view = 'search'; ed.q = safeDecode(m[1] || ''); }
     else if (sub === 'history') ed.view = 'history';
+    else if (sub === 'arrange') ed.view = 'arrange';
     else if (sub && ed.model && ed.model.byGroup[sub]) { ed.view = 'group'; ed.group = sub; }
     else if (sub && !ed.model) { ed.view = 'group'; ed.group = sub; }
     else { ed.view = 'outline'; }
     if (!ed.loaded) { load(); return; }
     if (ed.view === 'group' && !ed.model.byGroup[ed.group]) ed.view = 'outline';
+    // Another view starts at its top (step 13: a new section's group used to open at the Arrange view's scroll place).
+    if (ui && ui.main && was !== ed.view + '|' + ed.group) ui.main.scrollTop = 0;
     drawAll();
   }
   function safeDecode(s) { try { return decodeURIComponent(String(s).replace(/\+/g, ' ')); } catch (e) { return String(s); } }
@@ -280,7 +284,7 @@
     return Object.keys(ed.errors).filter(function (id) { var f = ed.model.fields[id]; return f && f.group === groupId && ed.errors[id].length; }).length;
   }
   function drawOutline() {
-    var m = ed.model, cur = ed.view === 'group' ? ed.group : ed.view === 'history' ? 'history' : null;
+    var m = ed.model, cur = ed.view === 'group' ? ed.group : ed.view === 'history' ? 'history' : ed.view === 'arrange' ? 'arrange' : null;
     var counts = {};
     C.changes(m, ed.pub, ed.doc).forEach(function (c) { counts[c.group] = (counts[c.group] || 0) + (c.total || 1); });
     var by = function (part) { return m.groups.filter(function (g) { return g.part === part; }); };
@@ -288,7 +292,11 @@
     var tree = ui.outlineList;
     tree.textContent = '';
     var homeLi = groupLink(home, cur, counts);
-    homeLi.appendChild(h('ul', { class: 'ed-sub' }, by('sections').map(function (g) { return groupLink(g, cur, counts); })));
+    var arrange = h('li', null, [h('a', { href: '#editor/arrange', 'aria-current': cur === 'arrange' ? 'page' : null }, [
+      h('span', { text: 'Arrange the home page' }),
+      counts.arrange ? h('span', { class: 'ed-badge', text: plural(counts.arrange, 'change', 'changes') }) : null
+    ])]);
+    homeLi.appendChild(h('ul', { class: 'ed-sub' }, [arrange].concat(by('sections').map(function (g) { return groupLink(g, cur, counts); }))));
     homeLi.appendChild(h('p', { class: 'ed-sub-h', text: 'Windows' }));
     homeLi.appendChild(h('ul', { class: 'ed-sub' }, by('windows').map(function (g) { return groupLink(g, cur, counts); })));
     tree.appendChild(h('h2', { class: 'ed-part', text: 'Pages' }));
@@ -318,6 +326,7 @@
     ui.main.textContent = '';
     if (ed.view === 'history') drawHistory();
     else if (ed.view === 'search') drawSearch();
+    else if (ed.view === 'arrange') L.drawArrange(ui.main);
     else if (ed.view === 'group') drawGroup(ed.model.byGroup[ed.group]);
     else drawWelcome();
     ui.main.scrollTop = scroll;
@@ -360,6 +369,9 @@
       }))));
     }
     if (g.part === 'media') { kids.forEach(function (k) { if (k) ui.main.appendChild(k); }); return drawMedia(); }
+    if (g.library) kids = kids.concat(L.groupExtras(g));
+    else if (g.part === 'sections') kids.push(h('p', { class: 'ed-links' }, [h('a', { href: '#editor/arrange', text: 'Arrange the home page' }), ': where it shows, its layout and its place']));
+    if (g.id === 'banner') kids = kids.concat(L.bannerExtras());
     var fields = C.fieldsIn(ed.model, g.id);
     var box = h('div', { class: 'ed-fields' });
     fields.forEach(function (f) {
@@ -367,6 +379,7 @@
       box.appendChild(f.pair ? pairBlock(f) : fieldBlock(f));
     });
     kids.push(box);
+    if (g.id === 'sharing') kids = kids.concat(L.sharingExtras());
     kids.forEach(function (k) { if (k) ui.main.appendChild(k); });
   }
 
@@ -393,6 +406,15 @@
       h('div', { class: 'ed-pair-one', 'data-field': one.id }, [h('label', { for: id1, text: 'With 1' })].concat(control(one, one.path, id1, 'With 1'))),
       h('div', { class: 'ed-pair-other', 'data-field': other.id }, [h('label', { for: id2, text: 'With more than 1' })].concat(control(other, other.path, id2, 'With more than 1')))
     ]);
+  }
+
+  // A field's checks as they stand in this document: links to its library sections (step 13), the banner's days.
+  function chk(f, value, def) {
+    var o = {};
+    Object.keys(f).forEach(function (k) { o[k] = f[k]; });
+    o.doc = ed.doc;
+    if (f.id === '/nav/banner/ends') o.after = C.getAt(ed.doc, ['nav', 'banner', 'starts']) || null;
+    return C.check(ed.spec, o, value, def);
   }
 
   // The box for a value at path, with its count, its placeholders, its checks and "Back to the original".
@@ -427,7 +449,7 @@
       input.addEventListener('focus', function () { onFocusField(f, path); });
       input.addEventListener('blur', function () { ed.hist.close(); });
       var refresh = function () {
-        var r = C.check(ed.spec, f, input.value, defOf(f, path));
+        var r = chk(f, input.value, defOf(f, path));
         if (count && r.count) { count.textContent = r.count.n + ' of ' + r.count.max; count.classList.toggle('near', r.count.near); }
         if (rendered) { rendered.innerHTML = R ? R.rich(input.value) : ''; }
         writeMsgs(msgs, r, key);
@@ -448,14 +470,14 @@
       input.addEventListener('input', function () {
         var t = input.value.trim(), n = t === '' ? null : Number(t);
         change(key, path, n === null || isNaN(n) ? null : n, f);
-        writeMsgs(msgs, C.check(ed.spec, f, n === null || isNaN(n) ? null : n), key);
+        writeMsgs(msgs, chk(f, n === null || isNaN(n) ? null : n), key);
       });
       input.addEventListener('focus', function () { onFocusField(f, path); });
       input.addEventListener('blur', function () { ed.hist.close(); });
       out.push(dollars ? h('div', { class: 'ed-money' }, [h('span', { 'aria-hidden': 'true', text: '$' }), input]) : input);
       out.push(h('p', { class: 'hint', text: 'From ' + f.min + ' to ' + f.max + (dollars ? ' dollars.' : '.') }));
       input.setAttribute('aria-describedby', id + '-m');
-      writeMsgs(msgs, C.check(ed.spec, f, nv), key);
+      writeMsgs(msgs, chk(f, nv), key);
     } else if (k === 'flag') {
       input = h('input', { id: id, 'data-k': key, type: 'checkbox', role: 'switch', class: 'ed-switch' });
       input.checked = valueOf(f, path) === true;
@@ -469,6 +491,8 @@
       input.value = valueOf(f, path);
       input.addEventListener('change', function () { change(key, path, input.value, f); ed.hist.close(); });
       out.push(input);
+    } else if (L.handles(f)) {
+      out = out.concat(L.control(f, path, id, key, msgs));
     } else if (k === 'target') {
       out = out.concat(targetControl(f, path, id, key, msgs));
     } else if (k === 'media') {
@@ -477,7 +501,7 @@
       return [listControl(f, path)];
     }
     out.push(msgs);
-    if (k !== 'media') out.push(originalBox(f, path, key));
+    if (k !== 'media' && !f.lib && !L.handles(f)) out.push(originalBox(f, path, key));
     return out;
   }
 
@@ -542,7 +566,7 @@
     var picker = h('div', { class: 'ed-link-pick', hidden: true });
     var bar = h('div', { class: 'ed-tools', role: 'toolbar', 'aria-label': 'Marks for ' + f.label }, [
       h('button', { type: 'button', class: 'btn alt sm', text: 'Bold', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '**', 'bold words')); } }),
-      h('button', { type: 'button', class: 'btn alt sm', text: 'Gold highlight', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '==', 'gold words')); } }),
+      f.marks && f.marks.indexOf('g') < 0 ? null : h('button', { type: 'button', class: 'btn alt sm', text: 'Gold highlight', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '==', 'gold words')); } }),
       h('button', { type: 'button', class: 'btn alt sm', text: 'Link', 'aria-expanded': 'false', onclick: function (e) {
         var b = e.currentTarget;
         if (!picker.hidden) { picker.hidden = true; b.setAttribute('aria-expanded', 'false'); return; }
@@ -561,7 +585,7 @@
     box.textContent = '';
     var sel = { start: input.selectionStart, end: input.selectionEnd };
     var id = nextId('ed-lp');
-    var targets = C.targets(ed.spec, false);
+    var targets = C.targets(ed.spec, false, ed.doc);
     var choose = h('select', { id: id + '-t' }, [h('option', { value: '', text: 'Choose…' })]
       .concat([h('optgroup', { label: 'A section of the home page' }, targets.filter(function (t) { return t.kind === 'section'; }).map(function (t) { return h('option', { value: t.value, text: t.label }); })),
         h('optgroup', { label: 'One of the site\'s pages' }, targets.filter(function (t) { return t.kind === 'page'; }).map(function (t) { return h('option', { value: t.value, text: t.label }); })),
@@ -569,21 +593,24 @@
     var url = h('input', { id: id + '-u', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://', hidden: true });
     var urlLabel = h('label', { for: id + '-u', text: 'The address', hidden: true });
     var why = h('p', { class: 'ed-err', role: 'alert', hidden: true });
+    var hidden = h('p', { class: 'ed-note', hidden: true });
     var go = h('button', { type: 'button', class: 'btn sm', text: 'Add the link', disabled: true });
     function target() { return choose.value === 'https' ? url.value.trim() : choose.value; }
     function check() {
       var isUrl = choose.value === 'https';
       url.hidden = !isUrl; urlLabel.hidden = !isUrl;
-      var t = target(), problem = t ? C.checkTarget(ed.spec, t, false) : null;
+      var t = target(), problem = t ? C.checkTarget(ed.spec, t, false, ed.doc) : null;
       why.hidden = !problem || (isUrl && !url.value.trim());
       why.textContent = problem || '';
       go.disabled = !t || !!problem;
+      var hn = t && !problem ? C.hiddenNote(ed.spec, ed.doc, t) : null;
+      hidden.hidden = !hn; hidden.textContent = hn || '';
     }
     choose.addEventListener('change', function () { check(); if (choose.value === 'https') url.focus(); });
     url.addEventListener('input', check);
     go.addEventListener('click', function () {
       var t = target();
-      if (!t || C.checkTarget(ed.spec, t, false)) return;
+      if (!t || C.checkTarget(ed.spec, t, false, ed.doc)) return;
       try { input.setSelectionRange(sel.start, sel.end); } catch (e) { /* ignore */ }
       var label = '';
       targets.forEach(function (x) { if (x.value === t) label = x.label; });
@@ -592,6 +619,7 @@
     box.appendChild(h('div', { class: 'fld' }, [h('label', { for: id + '-t', text: 'The link goes to' }), choose]));
     box.appendChild(h('div', { class: 'fld' }, [urlLabel, url]));
     box.appendChild(why);
+    box.appendChild(hidden);
     box.appendChild(h('p', { class: 'hint', text: 'Select the words to link first, or the link takes the place\'s name.' }));
     box.appendChild(go);
     check();
@@ -600,7 +628,9 @@
 
   // ---- a link's target in the header and footer lists
   function targetControl(f, path, id, key, msgs) {
-    var targets = C.targets(ed.spec, true), v = valueOf(f, path) || '';
+    var targets = C.targets(ed.spec, !f.lib, ed.doc, f.signup), v = valueOf(f, path) || '';
+    var note = h('p', { class: 'ed-note', hidden: true });
+    function noteFor(t) { var hn = C.hiddenNote(ed.spec, ed.doc, t); note.hidden = !hn; note.textContent = hn || ''; }
     var known = targets.some(function (t) { return t.value === v; });
     var sel = h('select', { id: id, 'data-k': key, class: 'ed-box' }, [
       h('optgroup', { label: 'A section of the home page' }, targets.filter(function (t) { return t.kind === 'section'; }).map(function (t) { return h('option', { value: t.value, text: t.label }); })),
@@ -616,13 +646,15 @@
       var t = sel.value === 'https' ? url.value.trim() : sel.value;
       url.hidden = sel.value !== 'https'; urlLabel.hidden = url.hidden;
       change(key, path, t, f);
-      writeMsgs(msgs, C.check(ed.spec, f, t), key);
+      writeMsgs(msgs, chk(f, t), key);
+      noteFor(t);
     }
     sel.addEventListener('change', function () { put(); ed.hist.close(); if (sel.value === 'https') url.focus(); });
     url.addEventListener('input', put);
     url.addEventListener('blur', function () { ed.hist.close(); });
-    writeMsgs(msgs, C.check(ed.spec, f, v), key);
-    return [sel, urlLabel, url];
+    writeMsgs(msgs, chk(f, v), key);
+    noteFor(v);
+    return [sel, urlLabel, url, note];
   }
 
   // ---- the share picture: a picker of ready photos, None, and Upload a new one
@@ -658,7 +690,7 @@
       ed.mediaLoading = false;
       if (res.ok && res.data) ed.media = res.data;
       else if (!handled(res)) ed.media = null;
-      if (ed.view === 'group' && (ed.group === 'media' || ed.group === 'sharing')) drawMain();
+      if (ed.view === 'arrange' || (ed.view === 'group' && (ed.group === 'media' || ed.group === 'sharing' || /^lib-/.test(ed.group)))) drawMain();
     });
   }
 
@@ -808,6 +840,26 @@
     afterChange();
     if (f.word && typeof value === 'string') sendWord(f.id, value, f.kind === 'rich');
     else ed.frame.needsReload = true;
+    if (f.lib && ed.model.byGroup['lib-' + f.lib]) ed.model.byGroup['lib-' + f.lib].label = C.sectionName(ed.spec, C.sectionById(ed.doc, f.lib));
+    L.refreshLive();
+  }
+
+  // A change to the home page's arrangement (step 13): one undo step, the model built again (a library section's
+  // fields sit at its place), saved a second after the last such change, and the preview reloaded at its place.
+  function structural(doc, said) {
+    ed.hist.close();
+    ed.hist.record(docString(), null);
+    ed.hist.close();
+    ed.doc = doc;
+    ed.model = C.build(ed.spec, ed.doc);
+    ed.frame.needsReload = true;
+    ed.saver.change(Date.now(), true);
+    setState('dirty', 'Changes not saved yet');
+    schedule();
+    drawMain();
+    drawOutline();
+    drawBarSoon();
+    if (said) toast(said, false);
   }
   function afterChange() {
     ed.saver.change(Date.now());
@@ -833,6 +885,7 @@
   function restoreDoc(json, said) {
     var before = ed.doc;
     ed.doc = JSON.parse(json);
+    if (!C.same(before.sections, ed.doc.sections)) { ed.model = C.build(ed.spec, ed.doc); ed.saver.change(Date.now(), true); }
     pushWords(before);
     afterChange();
     drawMain();
@@ -988,6 +1041,7 @@
         e.preventDefault(); closeSheet(); goField(c.id, null);
       } });
       if (c.kind === 'list') return h('li', null, [link, ': ' + c.summary]);
+      if (c.kind === 'line') return h('li', null, [h('a', { href: '#editor/arrange', text: c.label, onclick: function () { closeSheet(); } })]);
       return h('li', null, [h('span', { class: 'ed-ch-where', text: c.groupLabel }), link,
         h('span', { class: 'ed-ch-pair' }, [h('span', { class: 'ed-ch-old', text: c.before }), h('span', { class: 'ed-ch-arrow', 'aria-label': 'becomes', text: ' \u2192 ' }), h('span', { class: 'ed-ch-new', text: c.after })])]);
     }));
@@ -1222,7 +1276,8 @@
         h('p', { class: 'ed-hist-h' }, [h('b', { text: 'Version ' + v.number }), ' ', tag]),
         h('p', { class: 'hint', text: who }),
         v.note ? h('p', { class: 'ed-hist-note', text: v.note }) : null,
-        count != null ? h('p', { class: 'hint', text: plural(count, 'change', 'changes') }) : null,
+        v.first_version && v.status !== 'draft' ? h('p', { class: 'hint', text: 'The first version' })
+          : count != null ? h('p', { class: 'hint', text: plural(count, 'change', 'changes') }) : null,
         h('div', { class: 'ed-hist-acts' }, acts)
       ]));
     });
@@ -1517,6 +1572,7 @@
       }
     } else if (m.type === 'sc-at' && typeof m.y === 'number') ed.frame.y = m.y;
     else if (m.type === 'sc-reload') ed.frame.needsReload = true;
+    else if (m.type === 'sc-section' && typeof m.id === 'string' && ed.view === 'arrange') L.select(m.id);
     else if (m.type === 'sc-pick' && typeof m.key === 'string') {
       var r = C.resolve(ed.model, m.key);
       if (!r) return;
@@ -1561,6 +1617,12 @@
   document.addEventListener('click', function (e) {
     if (!ui || ui.more.hidden) return;
     if (!ui.more.contains(e.target) && e.target !== ui.moreBtn) closeMore();
+  });
+
+  L.init({
+    h: h, ed: function () { return ed; }, nextId: nextId, toast: toast, valueOf: valueOf, writeMsgs: writeMsgs,
+    change: change, closeHist: function () { ed.hist.close(); }, structural: structural, redraw: drawMain, loadMedia: loadMedia,
+    rememberBack: rememberBack, backToOutline: backToOutline
   });
 
   window.SCEDITOR = {

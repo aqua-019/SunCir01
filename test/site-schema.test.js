@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { validate, validUrl, validTarget, countChanges } from '../lib/site/schema.js';
 import { defaultDocument, DEFAULT_DOCUMENT } from '../lib/site/default.js';
 import { upgrade } from '../lib/site/upgrade.js';
-import { WORDS, LISTS, SECTION_TYPES, MAX_DOC_BYTES, specJson } from '../lib/site/spec.js';
+import { WORDS, LISTS, SECTION_TYPES, MAX_DOC_BYTES, LAYOUTS, specJson } from '../lib/site/spec.js';
 
 const codes = (r) => r.errors.map((e) => e.code + ' ' + e.path);
 function broken(change) {
@@ -33,12 +33,13 @@ test('the default document validates, every word fits its limits, and it is far 
   assert.deepEqual(Object.keys(DEFAULT_DOCUMENT.lists).sort(), Object.keys(LISTS).sort());
 });
 
-test('the default document has the ten sections, each once, all visible, in 0.2 order, and the one theme', () => {
+test('the default document has the ten sections, each once, shown everywhere in 0.2\'s layout, in 0.2 order, and the one theme', () => {
   const d = defaultDocument();
-  assert.equal(d.schema, 1);
+  assert.equal(d.schema, 2);
   assert.equal(d.theme, 'start-line');
   assert.deepEqual(d.sections.map((s) => s.type), ['hero', 'intro', 'records', 'lanes', 'board', 'events', 'reel', 'book', 'crew', 'faq']);
-  assert.ok(d.sections.every((s) => s.visible === true && s.id === s.type));
+  assert.ok(d.sections.every((s) => s.show === 'all' && s.id === s.type && s.layout === LAYOUTS[s.type][0].id && !('content' in s)));
+  assert.deepEqual(d.nav.banner, { on: false, words: '', tone: 'gold', starts: null, ends: null });
   assert.equal(d.meta.share_image, null);
   assert.equal(d.meta.robots, 'noindex, nofollow');
 });
@@ -51,9 +52,9 @@ test('defaultDocument() is a fresh copy each time', () => {
   assert.ok(defaultDocument().lists.faq.length > 0);
 });
 
-test('upgrade has nothing to do yet: a schema 1 document comes back as it is', () => {
+test('upgrade leaves a schema 2 document as it is', () => {
   const d = defaultDocument();
-  assert.deepEqual(upgrade(d), d);
+  assert.equal(upgrade(d), d);
 });
 
 test('refuses unknown and missing keys anywhere', () => {
@@ -153,15 +154,21 @@ test('lists: items missing fields, duplicate ids, too many, wrong kinds', () => 
   assert.equal(validate(ok).ok, true);
 });
 
-test('sections: each of the ten types once, ids unique, visible a flag', () => {
+test('sections: each of the ten types once with its type as its id, show and layout from their lists', () => {
   refuses((d) => { d.sections.pop(); }, 'missing_section');
   refuses((d) => { d.sections[1].type = 'hero'; }, 'duplicate_type');
-  refuses((d) => { d.sections[1].id = 'hero'; }, 'duplicate_id');
-  refuses((d) => { d.sections.push({ id: 'shop', type: 'shop', visible: true }); }, 'unknown_type');
-  refuses((d) => { d.sections[0].visible = 'no'; }, 'not_flag');
+  refuses((d) => { d.sections[1].id = 'hero'; }, 'bad_id', '/sections/1/id');
+  refuses((d) => { d.sections.push({ id: 'shop', type: 'shop', show: 'all', layout: 'x' }); }, 'unknown_type');
+  refuses((d) => { d.sections[1].show = 'no'; }, 'bad_show', '/sections/1/show');
+  refuses((d) => { d.sections[1].visible = true; }, 'unknown_key', '/sections/1/visible');
+  refuses((d) => { d.sections[1].layout = 'grid'; }, 'bad_layout', '/sections/1/layout');
+  refuses((d) => { d.sections[1].content = {}; }, 'unknown_key', '/sections/1/content');
   refuses((d) => { d.sections[0].html = '<b>'; }, 'unknown_key', '/sections/0/html');
   const d = defaultDocument();
-  d.sections.reverse(); d.sections[0].visible = false;
+  d.sections = [d.sections[0], ...d.sections.slice(1).reverse()];
+  d.sections[1].show = 'none';
+  d.sections[2].show = 'phone';
+  d.sections[3].show = 'computer';
   assert.equal(validate(d).ok, true);
   assert.equal(SECTION_TYPES.length, 10);
 });
@@ -173,7 +180,8 @@ test('meta: the share image is a media id or null, robots one of two lines', () 
   assert.equal(validate(d).ok, true);
   refuses((x) => { x.meta.share_image = 'https://example.com/x.jpg'; }, 'bad_media');
   refuses((x) => { x.meta.robots = 'index'; }, 'bad_choice');
-  refuses((x) => { x.schema = 2; }, 'bad_schema');
+  refuses((x) => { x.schema = 3; }, 'bad_schema');
+  refuses((x) => { x.schema = 1; }, 'bad_schema');
   refuses((x) => { x.theme = 'neon'; }, 'bad_theme');
 });
 

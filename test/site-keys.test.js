@@ -49,7 +49,7 @@ function templateKeys() {
   const t = loadTemplates();
   const all = [t.home, t.gallery, t.pay, t.header, t.footer, ...Object.values(t.sections)];
   const out = new Set();
-  for (const tpl of all) for (const { kind, name } of templateTags(tpl)) if (kind === 't' || kind === 'a' || kind === 'r') out.add(name);
+  for (const tpl of all) for (const { kind, name } of templateTags(tpl)) if ((kind === 't' || kind === 'a' || kind === 'r') && !name.startsWith('c.')) out.add(name);
   return out;
 }
 

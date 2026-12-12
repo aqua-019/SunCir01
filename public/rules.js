@@ -107,8 +107,15 @@
     });
   }
 
+  // The announcement banner's days (step 13): New York days as YYYY-MM-DD, inclusive, either may be empty. The server's
+  // copy is bannerState in lib/site/render.js; test/rules.test.js keeps the two in agreement.
+  function bannerShows(starts, ends, today) {
+    var t = today || venueToday();
+    return !(starts && t < starts) && !(ends && t > ends);
+  }
+
   window.SCRULES = {
-    LIMITS: LIMITS, venueToday: venueToday, dayOf: dayOf, listed: listed, featured: featured, isValue: isValue,
+    LIMITS: LIMITS, venueToday: venueToday, bannerShows: bannerShows, dayOf: dayOf, listed: listed, featured: featured, isValue: isValue,
     parseValue: parseValue, formatValue: formatValue, points: points, beats: beats, rank: rank
   };
 })();

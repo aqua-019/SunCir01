@@ -12,6 +12,12 @@
                                   built itself, such as <b class="num">3</b>, and goes in as it is.
      SCSITE.list(name)            a list from the document: faq, offers, extras, roles, prize and the rest.
      SCSITE.fill(text, vars)      {placeholders} in a list's text filled from vars.
+     SCSITE.media()               the photos the page's library sections show, by id (step 13), for the viewer.
+
+   From step 13 the block may also name the sections not shown everywhere (hidden): SCSITE.rich leaves out a link to
+   one that is not drawn, or gives it the same screen class, as the server does (hideLinks). On the home page and the
+   gallery, the announcement banner is shown or hidden by its days when the page loads (SCRULES.bannerShows), and
+   --sc-banner-h follows its height so it covers nothing.
 
    The functions under SCSITE.render are a copy of lib/site/rich.js; test/site-rich.test.js keeps the two in
    agreement. A word that is missing shows as its key, and its key is logged once, so a gap is seen at once.
@@ -95,6 +101,19 @@
     String(src == null ? '' : src).replace(PLACEHOLDER, function (m, k) { if (seen.indexOf(k) < 0) seen.push(k); return m; });
     return seen;
   }
+  var SECTION_LINK = /<a\b([^>]*?)\shref="#([A-Za-z][A-Za-z0-9_-]*)"([^>]*)>([\s\S]*?)<\/a>/g;
+  function hideLinks(html, hidden) {
+    if (!hidden) return String(html == null ? '' : html);
+    return String(html == null ? '' : html).replace(SECTION_LINK, function (m, pre, id, post, inner) {
+      if (!has(hidden, id)) return m;
+      var show = hidden[id], inline = /\sclass="[^"]*\blnk\b/.test(pre + post);
+      if (show !== 'phone' && show !== 'computer') return inline ? inner : '';
+      var cls = 'sc-' + show, other = show === 'phone' ? 'sc-computer' : 'sc-phone';
+      var open = '<a' + pre + ' href="#' + id + '"' + post + '>';
+      open = /\sclass="/.test(open) ? open.replace(/(\sclass=")([^"]*)"/, function (x, a, c) { return a + c + ' ' + cls + '"'; }) : open.replace(/^<a/, '<a class="' + cls + '"');
+      return open + inner + '</a>' + (inline ? '<span class="' + other + '">' + inner + '</span>' : '');
+    });
+  }
   function pick(words, key, vars) {
     if (has(words, key)) return words[key];
     if (vars && vars.n != null) {
@@ -105,10 +124,16 @@
   }
 
   /* ---------- the page's words ---------- */
-  var data = { words: {}, lists: {}, preview: false };
+  var data = { words: {}, lists: {}, preview: false, hidden: null, media: null };
   var node = typeof document !== 'undefined' && document.getElementById ? document.getElementById('sc-site') : null;
   if (node) {
-    try { var d = JSON.parse(node.textContent); if (d && typeof d === 'object') data = { words: d.words || {}, lists: d.lists || {}, preview: d.preview === true }; }
+    try {
+      var d = JSON.parse(node.textContent);
+      if (d && typeof d === 'object') {
+        data = { words: d.words || {}, lists: d.lists || {}, preview: d.preview === true,
+          hidden: d.hidden && typeof d.hidden === 'object' ? d.hidden : null, media: d.media && typeof d.media === 'object' ? d.media : null };
+      }
+    }
     catch (e) { if (typeof console !== 'undefined') console.error('site_data_unreadable'); }
   }
   var missing = {};
@@ -123,11 +148,29 @@
 
   window.SCSITE = {
     t: function (key, vars) { return fill(word(key, vars), vars); },
-    rich: function (key, vars, html) { return rich(word(key, vars), vars, html); },
+    rich: function (key, vars, html) { return hideLinks(rich(word(key, vars), vars, html), data.hidden); },
     list: function (name) { return has(data.lists, name) ? data.lists[name] : null; },
+    media: function () { return data.media; },
     fill: fill,
-    render: { escText: escText, escAttr: escAttr, safeHref: safeHref, parse: parse, text: text, rich: rich, fill: fill, placeholders: placeholders, pick: pick }
+    render: { escText: escText, escAttr: escAttr, safeHref: safeHref, parse: parse, text: text, rich: rich, fill: fill, placeholders: placeholders, pick: pick, hideLinks: hideLinks }
   };
+
+  /* ---------- the announcement banner ---------- */
+  // Shown or hidden by its days (New York, inclusive) when the page loads, as the server drew it for its own day: a page
+  // kept on the CDN overnight still starts and ends the banner on the right day. rules.js loads after this file.
+  function banner() {
+    var b = document.querySelector('[data-sc-banner]');
+    if (!b) return;
+    var R = window.SCRULES;
+    if (R && R.bannerShows && R.venueToday) b.hidden = !R.bannerShows(b.getAttribute('data-starts') || '', b.getAttribute('data-ends') || '', R.venueToday());
+    function size() { document.documentElement.style.setProperty('--sc-banner-h', (b.hidden ? 0 : b.offsetHeight) + 'px'); }
+    size();
+    window.addEventListener('resize', size, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner); else banner();
+  }
 
   /* ---------- Editor Mode's preview frame ---------- */
   if (!data.preview || typeof window === 'undefined' || !window.parent || window.parent === window) return;
@@ -175,7 +218,7 @@
     if (el) { el.style.outline = style; el.style.outlineOffset = '3px'; }
   }
   function showKey(key) {
-    var el = marked(key)[0] || withAttr(key)[0] || document.querySelector('[data-sc-section="' + String(key).replace(/[^a-z]/g, '') + '"]');
+    var el = marked(key)[0] || withAttr(key)[0] || document.querySelector('[data-sc-section="' + String(key).replace(/[^a-z0-9-]/g, '') + '"]');
     if (!el) return;
     el.scrollIntoView({ block: 'center' });
     light(el, '3px solid #FFC61A');
@@ -200,6 +243,9 @@
       if (key) tell({ type: 'sc-pick', key: key });
       return;
     }
+    // A tap elsewhere in a section selects its row in the Editor's arrangement (step 13).
+    var sec = t.closest('[data-sc-section]');
+    if (sec) tell({ type: 'sc-section', id: sec.getAttribute('data-sc-section') });
     var a = t.closest('a[href]');
     if (a && (a.getAttribute('href') || '').charAt(0) !== '#') e.preventDefault();
   }, true);

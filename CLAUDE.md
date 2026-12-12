@@ -25,7 +25,10 @@ goes beside the site, not into it.
 From step 11 every word on the three public pages comes from the published site document, and the pages are drawn on
 the server by `api/page.js` from `site/templates/` (see "The site document"). With the default document the pages are
 the same as before, word for word and pixel for pixel. Data still comes from `/api/*` as below. From step 12 the team
-changes those words in the portal's Editor Mode (see "Editor Mode").
+changes those words in the portal's Editor Mode (see "Editor Mode"), and from step 13 it also arranges the home page
+there: the sections' order, where each shows, their layouts, sections from a library and an announcement banner (see
+"Schema 2" and "Arranging the home page"). The default document, and any schema 1 document brought up to schema 2,
+still draw the same pages, pixel for pixel; each 0.2 section's first layout adds no class and no markup.
 
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
@@ -92,17 +95,18 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | Path | What it holds |
 |---|---|
 | `public/` | Layer 1, the public site's files. Vercel serves this folder as the site root, so nothing outside it can be downloaded. No build step. From step 11 the three pages themselves are drawn by `api/page.js` |
-| `site/templates/` | The three pages as templates: `home.html` (with the Start Line styles), `gallery.html`, `pay.html`, `header.html`, `footer.html` and one file per section in `sections/`. `{{t key}}` text, `{{a key}}` attribute, `{{r key}}` rich text, `{{v ...}}` and `{{x ...}}` the renderer's own slots. Outside `public/`, bundled with `api/page.js` |
-| `public/site.js` | `window.SCSITE`: `t(key, vars)`, `rich`, `list`, `fill`, `render`, from the `#sc-site` block the server writes. A classic script, loaded first on every public page (and in the portal, for Editor Mode's "As it will look"). Its rich-text copy agrees with `lib/site/rich.js` (a test). From step 12, in Editor Mode's frame only (`preview: true` in the block), it also takes the Editor's live words and reports taps (see "Editor Mode") |
-| `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound, and from step 9 the photos and video (`SCUI.media`: the tiles, the viewer, the reel and the drone line, which the gallery page reuses). The team's tools are in the portal, not here |
+| `site/templates/` | The three pages as templates: `home.html` (with the Start Line styles), `gallery.html`, `pay.html`, `header.html`, `footer.html` and one file per section in `sections/`: the ten 0.2 sections and, from step 13, the eight library types (`text.html`, `text_image.html`, `photos.html`, `video.html`, `cta.html`, `sponsors.html`, `quote.html`, `numbers.html`), whose `{{t c.<field>}}`, `{{r c.<field>}}` and `{{a c.<field>}}` are the section's own content. `{{t key}}` text, `{{a key}}` attribute, `{{r key}}` rich text, `{{v ...}}` and `{{x ...}}` the renderer's own slots. Outside `public/`, bundled with `api/page.js` |
+| `public/sections.css` | Step 13: the layouts other than each type's first (`l-<id>`), the library sections, the banner and the device classes (`sc-phone` hides from 901 px up, `sc-computer` up to 900 px). Start Line custom properties only. Linked only by a page whose document needs it, so the default document's pages load nothing new |
+| `public/site.js` | `window.SCSITE`: `t(key, vars)`, `rich`, `list`, `fill`, `render`, from the `#sc-site` block the server writes. A classic script, loaded first on every public page (and in the portal, for Editor Mode's "As it will look"). Its rich-text copy agrees with `lib/site/rich.js` (a test). From step 12, in Editor Mode's frame only (`preview: true` in the block), it also takes the Editor's live words and reports taps (see "Editor Mode"). From step 13 it also shows a banner drawn `hidden` once its first day comes, leaves out (or marks for one device) the links to sections not shown everywhere, and hands the library sections' photos to the viewer (`SCSITE.media()`) |
+| `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound, and from step 9 the photos and video (`SCUI.media`: the tiles, the viewer, the reel and the drone line, which the gallery page reuses). From step 13 also the records strip's carousel arrows (`l-carousel`) and the library photos in the viewer. The team's tools are in the portal, not here |
 | `public/api.js` | `window.SCAPI`: every call the page and the pay page make to `/api`, in small named functions. Load it before `ui.js` |
-| `public/rules.js` | `window.SCRULES`: the rules the page and the portal share, pure: `venueToday`, `listed`, `featured`, `parseValue`, `formatValue`, `points`, `rank`. Load it before `ui.js` and `admin.js`. `test/rules.test.js` checks it agrees with `lib/challenges.js` |
+| `public/rules.js` | `window.SCRULES`: the rules the page and the portal share, pure: `venueToday`, `listed`, `featured`, `parseValue`, `formatValue`, `points`, `rank`, and from step 13 `bannerShows` (the banner's days, as `bannerState` in `lib/site/render.js`). Load it before `ui.js` and `admin.js`. `test/rules.test.js` checks it agrees with `lib/challenges.js`, and `test/site-layout.test.js` that `bannerShows` agrees with `lib/site/render.js` |
 | `public/shore.js` | The particle water (WebGL) |
 | `public/data.js` | Only fallbacks, and the seeds' source: events, results, records, photos, the gallery and the reel (no headcounts). `SC.schedule` is Dec 19's running order (`SC.scheduleEvent`), for the seed and the fallback. The FAQ, roles, offers, extras, prize and the design catalogue (0.2's `records.js`) are in the site document |
 | `public/media/` | Photos, logo and the reel. The media seed's rows point here (`storage` `site`); uploads from the portal go to Vercel Blob |
 | `public/gallery/` | The gallery at `/gallery` (drawn from `site/templates/gallery.html`): `gallery.css` and `gallery.js` (`window.SCGALLERY` holds its pure parts, for the tests). Grouped by event, newest first, then the items on no event. It loads `/site.js`, `/data.js`, `/api.js`, `/rules.js`, `/ui.js` and `/ui.css`: no keys, no Blob library |
 | `public/pay/` | The pay page at `/pay` (drawn from `site/templates/pay.html`): `pay.css` and `pay.js` (`window.SCPAY` holds its pure parts, for the tests). It loads `/ui.css`, `/site.js`, `/api.js` and itself: no PayPal script, no keys |
-| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT), and from step 12 Editor Mode: `editor.js` (`window.SCEDITOR`, the screen), `editor-core.js` (`window.SCEDITCORE`: the fields built from the spec, the checks, the changes list, ids, undo, save timing and search, pure functions) and `editor.css`. It also loads `/rules.js` and `/site.js`. Classic scripts, no keys, no Blob library |
+| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT), and from step 12 Editor Mode: `editor.js` (`window.SCEDITOR`, the screen), `editor-core.js` (`window.SCEDITCORE`: the fields built from the spec, the checks, the changes list, ids, undo, save timing and search, pure functions) and `editor.css`, and from step 13 `editor-layout.js` (`window.SCEDITLAYOUT`: "Arrange the home page", the library picker, the library sections' photo and video pickers, the banner's status line and the search and shared-link previews; its pure parts are in `editor-core.js`). It also loads `/rules.js` and `/site.js`. Classic scripts, no keys, no Blob library |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
 | `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> }, paypal: { configured, env }, media: { configured } }`, or a 500 with a plain message |
 | `api/events.js` | `GET /api/events`: the open and closed events dated today or later in New York, with fees, capacity, `going`, `spots_left`, `volunteers` (`{ <role id>: <count> }`, or `null` if the counts could not be read) and, from step 8, `schedule` (`[{ time, title, note }]`). Never drafts |
@@ -135,16 +139,16 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/pay/routes.js` | The pay routes: start, the capture shared by the page and the webhook, and the webhook events |
 | `lib/pay/store.js` | The `pay_*` functions of migration 0007 |
 | `lib/http.js` | JSON answers, error answers and a request body reader capped at 10 KB |
-| `lib/site/spec.js` | The site document's spec: every section, key and list with its label, kind, limits, placeholders and where it shows; which keys and lists each page's scripts get. `specJson()` for the portal |
+| `lib/site/spec.js` | The site document's spec: every section, key and list with its label, kind, limits, placeholders and where it shows; which keys and lists each page's scripts get. From step 13 also each type's layouts (`LAYOUTS`), the library (`LIBRARY`), the reserved ids, the show choices and the banner. `specJson()` for the portal |
 | `lib/site/schema.js` | `validate(doc)` → `{ ok, errors }` (pure), `countChanges` (the audit's changed-key count, mirrored by `site_changed_keys` in 0010) and `docBytes` (the size as Postgres measures it) |
 | `lib/site/default.js` | The default document: 0.2's words, lists, nav and footer exactly. It validates |
-| `lib/site/upgrade.js` | Brings an older document to the current schema. Schema 1 is the only one, so it changes nothing yet |
+| `lib/site/upgrade.js` | Brings an older document to the current schema, one step at a time. From step 13 the step from 1 to 2 (see "Schema 2"); a schema 2 document passes unchanged |
 | `lib/site/rich.js` | Escaping for text and attributes, the safe rich-text marks, targets, placeholders and plurals. Pure; `public/site.js` holds the browser copy |
-| `lib/site/render.js` | Draws a page from a document and the templates, and writes the `#sc-site` block. Pure |
+| `lib/site/render.js` | Draws a page from a document and the templates, and writes the `#sc-site` block. From step 13 also the sections in their order with their show and layout classes, the library sections, the banner (`bannerState`), the `og:` and `twitter:` lines, and `mediaIdsOf` and `mediaUsesOf` (which media a document names, and where, in words). Pure |
 | `lib/site/templates.js` | Reads `site/templates/` once per function instance |
-| `lib/site/page.js` | `handlePage`: which page, which document (published, default or fallback), the headers and the logs; from step 12 the preview mode (`?preview=`), its headers, banner and "preview has ended" page. Every dependency is injectable |
+| `lib/site/page.js` | `handlePage`: which page, which document (published, default or fallback), the headers and the logs; from step 12 the preview mode (`?preview=`), its headers, banner and "preview has ended" page; from step 13 the one media read for the media a document names (`readMedia`). Every dependency is injectable |
 | `lib/site/preview.js` | Editor Mode's preview tokens (step 12): `previewKey` (derived from `SUPABASE_SECRET_KEY` under its own label), `makeToken`, `verifyToken`, `previewPath`. Pure apart from `node:crypto` |
-| `lib/site/versions.js` | The portal's site routes' readers (`readPreviewLink` from step 12), the check before a save or publish (upgrade, then validate), the answer shapes (with each version's changed-key count) and `publishAllowed` (not on a preview). Pure |
+| `lib/site/versions.js` | The portal's site routes' readers (`readPreviewLink` from step 12), the check before a save or publish (upgrade, then validate), the answer shapes (with each version's changed-key count, and from step 13 `first_version` from `firstsOf`) and `publishAllowed` (not on a preview). Pure |
 | `lib/site/purge.js` | Clears the tag `site` from Vercel's CDN after a publish with `dangerouslyDeleteByTag` (`@vercel/functions`); throws a code when it cannot |
 | `lib/admin/router.js` | The portal's dispatcher: route name, POST checks, session, staff row, role, then the handler. Every dependency is injectable |
 | `lib/admin/routes.js` | The route table and one handler per route |
@@ -161,9 +165,9 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/admin/mail.js` | Emailing from the portal: the request readers, who gets a message (one email per address), the batch sender with its pacing and quota stop, which failures are final, and the answer shapes. Pure: the sender is passed in |
 | `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js`, `public/admin/media.js`, `public/rules.js`, the seeds, the dev server's `vercel.json` routing, the CI artifact scrubber and the pure parts of `public/pay/pay.js` and `public/gallery/gallery.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
 | `test/db/` | The database tests (step 10): the migrations from scratch, the lockdown, the races and a sample of refusals, against the local stack. They skip without `SC_TEST_DB_URL`. `helpers.js` refuses any address not on this machine. Run `npm run test:db` |
-| `test/fixtures/` | `seed.json`: the test data `scripts/test-seed.mjs` loads. Events in 2030, made-up names, `@example.com` addresses only. `v0.2/`: 0.2's three pages as they were, for the test that the default document draws them again |
+| `test/fixtures/` | `seed.json`: the test data `scripts/test-seed.mjs` loads. Events in 2030, made-up names, `@example.com` addresses only. `v0.2/`: 0.2's three pages as they were, for the test that the default document draws them again. From step 13 `site-v1.json`, a schema 1 document (step 12's default), for the upgrade tests and the restore journey, and `arranged.js`, a schema 2 document using every library type, layout and the banner, for the unit tests |
 | `test/site-window.js` | For the tests: runs `public/site.js` in a window with a page's `#sc-site` block, and draws a page from the default document |
-| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at. From step 12 `journeys/portal-editor.spec.js` (Editor Mode) and `visual/marks.spec.js` (the frame's click-to-edit marks change no pixel) |
+| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at. From step 12 `journeys/portal-editor.spec.js` (Editor Mode) and `visual/marks.spec.js` (the frame's click-to-edit marks change no pixel); from step 13 `journeys/portal-layout.spec.js` (arranging the home page, the library, the banner, the used-photo warning and restoring a schema 1 version) |
 | `scripts/` | One-off Node scripts run from a terminal |
 | `scripts/seed-events.mjs` | Adds the events in `public/data.js` that the table does not have, and fills an existing event's empty running order. `--overwrite` also writes the existing events' `data.js` columns again (never status or running order). `--dry-run`, `--sql` |
 | `scripts/seed-results.mjs` | Adds the past events in `public/data.js`, their results (published, "Unknown Athlete" unclaimed) and the four records, skipping an event that has results and a record that exists. `--dry-run`, `--sql` |
@@ -575,11 +579,11 @@ checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `1`. A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (for 1 it changes nothing) |
+| `schema` | `2` from step 13 (`1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2") |
 | `theme` | `"start-line"`, the only theme until step 14 |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
-| `nav` | The header's `links` (`{ id, label, target }`) and the Register button's words |
-| `sections` | `[{ id, type, visible }]`: the ten types `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq`, each once, all visible, in 0.2's order. Reordering and hiding are for a later step |
+| `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
+| `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the ten 0.2 types `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 30 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
 | `words` | A flat map of key to text (473 keys). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
 | `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
 | `footer` | `columns`, each `{ id, title, links: [{ id, label, target }] }` |
@@ -603,6 +607,44 @@ checks one. A document is:
   uses, a word-like literal left in `ui.js`, `shore.js`, `gallery.js` or `pay.js`, and a key the browser reads but the
   page does not send.
 
+### Schema 2 (step 13)
+
+Schema 2 is the home page's arrangement, kept in the same jsonb column: no migration, and 0011 stays free for step 15.
+Nothing in `site_changed_keys` (0010) or `countChanges` changed: they count `sections` and `nav` as one key each.
+
+- **The upgrade** (`lib/site/upgrade.js`, 1 to 2): `visible: true` becomes `show: 'all'` and `false` `'none'`; each
+  section gets its type's first layout and its type as its id; `nav` gains the banner, off and empty. It runs before
+  every check and every drawing, in `api/page.js` and in `GET site` and `GET site/version`, so the Editor only ever
+  sees schema 2. A schema 1 version stays as it was in the database until it is saved again: restored, it becomes
+  schema 2 at its first save. `test/site-layout.test.js` draws a schema 1 document, upgraded, byte for byte as the
+  default document; `test/site-render.test.js` holds the default's pages to 0.2's, apart from the head's share lines
+  (below), which change no pixel.
+- **Layouts** (`LAYOUTS` in `spec.js`): each type's first is its default, and for the ten 0.2 sections it is 0.2's own
+  and adds no class and no markup. Any other is the class `l-<id>` on the section's root, CSS only, in
+  `public/sections.css`: hero left or centred; intro split or centred; records strip, grid or carousel; lanes stacked
+  or across; board standard only; events, book and crew right or left; reel beside or above; faq two columns or one.
+- **Show**: `phone` draws the section with `sc-phone` (hidden from 901 px up), `computer` with `sc-computer` (hidden up
+  to 900 px), `none` not at all. 900 px is where 0.2's bottom bar with Register appears. Hiding a section breaks
+  nothing on the page.
+- **The checks** (`validate`), beyond step 11's: the hero is first (`hero_first`) and shown everywhere (`hero_shown`);
+  each 0.2 type is there exactly once (`missing_section`: "cannot be deleted. Hide it instead.", `duplicate_type`);
+  at most 20 library sections (`too_many_library`) and 30 in all (`too_many`); every id unique (`duplicate_id`); a
+  library id matches `^[a-z][a-z0-9-]{1,31}$` (`bad_id`) and is not reserved (`reserved_id`); the layout is one of the
+  type's (`bad_layout`); the content passes its type's fields (`LIBRARY` in `spec.js`); a `#id` target is a 0.2 anchor
+  or a library section's id; `window:signup` only on a call to action's button; and the banner has words while on and
+  does not end before it starts (`ends_before_starts`).
+- **Reserved ids** (`RESERVED_IDS`): a library section's id is its anchor on the page (`#text-1`), so it may never be
+  an id the page already has: every fixed `id="..."` in `site/templates/` (`top`, `main`, `marks`, `sc-reg` and the
+  rest), the ten 0.2 types, and `gallery`, `pay`, `admin`, `api`, `media`. `test/site-reserved.test.js` reads every
+  template and fails for an id missing from the list. The Editor makes new ids as `<type>-<n>` (`text-image-1`) and
+  never changes one.
+- **The banner lives under `nav`** because it is part of the header, and because 0010's `site_changed_keys` and
+  `countChanges` already count `nav` as one key: a banner at the top level would have needed a migration to be counted.
+- **Library content**: every field is optional where it names media (a photo, a video, a logo). Media must be ready and
+  shown on the site; anything else is left out when drawing. A section with nothing to show (a photos section none of
+  whose photos is ready and shown, a video section without its video) is not drawn, and the Editor says why. A quote "With
+  photo" whose photo is not on the site draws as Large; a text-and-image section without its photo draws as text.
+
 ### How a page is drawn
 
 - `vercel.json` rewrites `/` to `/api/page?p=home`, `/gallery` and `/gallery/` to `?p=gallery`, `/pay` and `/pay/` to
@@ -620,6 +662,19 @@ checks one. A document is:
 - `public/site.js`, loaded first, reads that block into `window.SCSITE` (`t`, `rich`, `list`, `fill`, `render`).
   `ui.js`, `shore.js`, `gallery.js` and `pay.js` take every word from it. `public/data.js` keeps only fallbacks.
 - GET and HEAD only (405 with `Allow` otherwise), 404 for an unknown `p`, `text/html; charset=utf-8`.
+- **From step 13**, the sections are drawn in the document's order with their show and layout classes, the library
+  sections from `site/templates/sections/<type>.html`, and `public/sections.css` linked only when the document needs
+  it. When the document names media (the share picture, the library sections' photos, videos and logos), `api/page.js`
+  reads those rows once, ready and shown only, with the same 3 second limit (`readMedia`). If that read fails the page
+  is drawn without them, `site_media_unreadable <code>` is logged, and the page is cached as the fallback is (below).
+  A document that names no media makes no read.
+- **The head** carries `og:type`, `og:site_name`, `og:title`, `og:description` and `og:image` (the share picture, when
+  there is one) and `twitter:card` (`summary_large_image` with a picture, `summary` without), from the page's title and
+  description and the site's name: no new words.
+- **Links to sections** (the header, the footer and rich text): a link to a section that is not drawn is left out (its
+  words stay, as plain text in rich text), and a link to a section shown on one device only carries that device's
+  class, so no link ever points at a section that is not on the screen. `hideLinks` in `rich.js` does it on the
+  server; `site.js` does the same for the words the browser draws, from `hidden` in the `#sc-site` block.
 
 **Caching.** A drawn page is kept on Vercel's CDN, so the function runs about once an hour per page:
 
@@ -627,6 +682,7 @@ checks one. A document is:
 |---|---|
 | A published version (or nothing published), on an address with no query | `Cache-Control: public, max-age=0, must-revalidate`, `Vercel-CDN-Cache-Control: public, max-age=3600, stale-if-error=86400`, `Vercel-Cache-Tag: site` |
 | The fallback (database unreadable, version refused) | The same, with `Vercel-CDN-Cache-Control: public, max-age=60`: the published version is back within a minute of the database |
+| The published version, but its media read failed (step 13) | As the fallback (`max-age=60`): the version is drawn without the media it names, and with them again within a minute |
 | Any query string (`/pay?paypal=return&token=...`, `/?x=1`) | `Cache-Control: no-store`, no CDN header, no tag |
 | `?preview=<token>` (step 12, see "Editor Mode") | `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`, `X-Frame-Options: SAMEORIGIN`, no CDN header, no tag |
 
@@ -666,16 +722,20 @@ stated; it was checked on the preview (see "Search engines").
 
 The portal's "Editor" tab, for owners and staff, on a phone or a computer: every word on `/`, its windows, `/gallery`
 and `/pay`, the lists (the FAQ and the rest), the header and footer, the share picture and the search words, with a
-live preview, publishing and the history. Not layouts, section order or new sections (step 13), themes (step 14) or the
-forms' questions (step 15). The document never holds HTML, CSS or script: only step 11's rich marks.
+live preview, publishing and the history, and from step 13 the home page's arrangement (see "Arranging the home
+page"). Not themes (step 14) or the forms' questions (step 15). The document never holds HTML, CSS or script: only
+step 11's rich marks.
 
 ### The tab and its addresses
 
-- `#editor` (the outline), `#editor/<group>` (a group's fields, such as `#editor/section-faq`), `#editor/history` and
-  `#editor/search?q=<words>` (kept through a reload). The screen's title is "Editor Mode".
-- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): 38 groups and 500 fields. The
-  outline: the pages (the home page's ten sections with "Windows" under them, the gallery, the pay page, "Every
-  page"), Header and footer, Lists, Sharing and search, Photos and video, and the history.
+- `#editor` (the outline), `#editor/<group>` (a group's fields, such as `#editor/section-faq`), `#editor/history`,
+  `#editor/search?q=<words>` (kept through a reload) and from step 13 `#editor/arrange` and `#editor/lib-<section id>`
+  (a library section's fields). The screen's title is "Editor Mode".
+- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 39
+  groups and 505 fields (step 13 added the announcement banner's group), plus one group per library section; a change
+  to the arrangement builds them again. The outline: the pages (the home page with "Arrange the home page", its
+  sections in their order with "Windows" under them, the gallery, the pay page, "Every page"), Header and footer (with
+  "Announcement banner"), Lists, Sharing and search, Photos and video, and the history.
 - Starting: with a draft, it opens the draft and says who saved it last and when; otherwise it starts from the
   published version (or the default document) and the first save makes the draft.
 - From 1024 px wide: three panes, the outline, the fields and the live preview. Narrower: one column, and "Preview"
@@ -777,6 +837,85 @@ Each field shows its label, then where it shows, then the box.
 Drafts save there (previews share the live database, so it is the live draft) and publishing is refused. The Editor
 says "This is a preview of the code. Drafts you save here are the live draft; publish from the live site's portal."
 
+## Arranging the home page (step 13)
+
+Editor Mode's additions for the home page's arrangement. The document's side is "Schema 2" above; the Editor's code is
+`public/admin/editor-layout.js` (`SCEDITLAYOUT`), with its pure parts (moves, show, layouts, ids, adding, duplicating,
+deleting, the link picker's sections, the hidden-link notes, the banner's status, the empty-section reasons and the
+changes list's wording) in `editor-core.js`. Nothing about publishing, conflicts or previews changed.
+
+### Arrange the home page (`#editor/arrange`)
+
+- One row per section, top to bottom, in a list ("The home page's sections, top to bottom"): its name, a **Show**
+  select (Everywhere, Phones only, Computers only, Hidden), a **Layout** select (only when the type has more than one),
+  **Move up** and **Move down**, "Its words" (its fields), and on a computer drag. Library rows also have **Edit**,
+  **Duplicate** and **Delete**. Every button's name says which section it is for ("Move up: The FAQ").
+- The top has no Show and cannot move: "The top always comes first: it carries the next date and Register." The ten
+  0.2 sections cannot be deleted, only hidden.
+- **Moves are announced** in the Editor's toast, a status that screen readers hear ("Moved below Pick your lane"),
+  and focus stays on the button pressed. Move up and Move down are drag's keyboard way.
+- **Delete** of a library section takes it out with Undo in the toast. If links point at it (the header, the footer, a
+  call to action or rich text), the row first names them, and a second tap deletes the section and takes those links
+  out in the same step (a call to action's button then goes to `#top`).
+- **"Add a section here"** under each row opens the library picker: the eight types, each with a small drawing, its
+  name and one line. The new section goes below that row, starts with its type's starter words, gets an id
+  (`<type>-<n>`), and its fields open: "Added Text below The FAQ. Write its words here." **Duplicate** copies a library
+  section below itself with a new id. A page with 20 library sections or 30 in all says "The page holds as many
+  sections as it can."
+- **Phones** (under 768 px) get Show only, with "Reorder, layouts and new sections are on a tablet or computer." The
+  page's own split is different: Show's "phones" are screens up to 900 px, "computers" 901 px and up.
+- **Saving**: a change to the arrangement saves one second after the last one (`SOON_MS` in `SCEDITCORE.saver`), then
+  the preview reloads, keeping its place. Undo and redo cover arrangement changes like any other.
+- **The preview**: a tap on a section in the frame selects its row (each section's root carries `data-sc-section`).
+- **The changes list** reads: "Moved: The FAQ, now above Book the Circuit", "Hidden on phones: The reel", "Shown
+  everywhere: …", "Layout: Records to beat, now Grid", "Added: Text and image, Our story", "Deleted: Quote", and for a
+  library section's words the usual label, old and new. Key order is never a change (a jsonb round trip reorders
+  object keys).
+
+### Library sections
+
+- Each library section is its own group (`#editor/lib-<id>`) under the home page, with its fields from `LIBRARY` in
+  `spec.js`: kicker (the eyebrow line), heading (an h2), rich text, a photo or video picker (ready, shown items from
+  `GET site/media`; "None"; "Upload a new one" opens the Media tab), a list of photos (2 to 12, in order), sponsors
+  (name, logo shown on white, `https://` site), numbers, a quote with who said it, and a call to action's button and
+  target.
+- **A call to action's target** can be `window:signup` ("Opens: sign-up for the next event"): only there. Its button opens
+  sign-up for the featured event and hides, like every Register button, while no event is ahead.
+- **Empty**: a photos section none of whose photos is on the site, or a video section without its video, is not
+  drawn; its group says why ("Not on the page: none of its photos is on the site. Choose photos that are shown.").
+- Photos in a library section open the page's viewer on a tap; videos have their poster and `preload="metadata"`.
+  Photos prepared in the portal are drawn on white before they are encoded (`SCMEDIA`), so a transparent PNG logo
+  stays readable on the sponsors' white tiles.
+
+### The announcement banner
+
+- **Header and footer › Announcement banner** (`#editor/banner`): Show the banner, the words (rich text, one
+  line, at most 120 characters, bold and links only), its colour (Gold, Coral or Night, each meeting WCAG AA for its
+  text and links), Starts on and Ends after (optional New York days, both included).
+- The group's status line says "Showing now" (and ", until the end of Sunday, January 20" with an end), "Starts Friday,
+  January 15", "Ended on January 9", "Off: the banner is not shown." or "Off until it has words."
+- **On the page**: the home page and the gallery, never the pay page. It is the first thing in the header, so it moves
+  with the header and covers nothing: `site.js` keeps `--sc-banner-h` at its height, and the hero and the section
+  anchors make room for it. The server draws it `hidden` before its first day and leaves it out after its last; a page
+  kept on the CDN overnight is put right by `site.js` with `SCRULES.bannerShows(starts, ends, venueToday())`, which
+  `test/site-layout.test.js` keeps equal to `bannerState` in `render.js`. With the banner off, the pages are the same
+  pixels as before.
+
+### Links, sharing, media and history
+
+- **The link picker** offers the library sections beside the 0.2 anchors. A field with a link to a section not shown
+  everywhere gets a note: "Hidden with The reel (phones)" (the link shows only on computers), or "Hidden with The
+  reel: the section is hidden, so the link is not shown."
+- **Sharing and search** shows how the home page may look in search results (its title and description, with a note
+  past 60 and 155 characters, where results usually cut them) and as a shared link (with the share picture, or small
+  without one).
+- **The Media tab**: `GET media` answers, for each item, `on_site: { published, draft }`, where the live version and the
+  draft use it, in words. Hiding or deleting an item the site uses first shows a warning ("Used on the site: the share
+  picture. Hiding it takes it off the page.") and needs a second tap. A change to an item the published version uses
+  (`media/update`, `media/delete`) clears the tag `site` as a publish does, so the page follows at the next visit.
+- **History** says "N changes" for each version, from its audit row, or "The first version" for one there was no live
+  version to compare with (from the audit rows' `previous` and `based_on`, `firstsOf` in `versions.js`; no SQL change).
+
 ## The team portal (Layer 2)
 
 `/admin` is a signed-in portal for the Sunset Circuit team, built phone first. It is plain markup in `public/admin/`
@@ -829,22 +968,22 @@ and every answer `Cache-Control: no-store`.
 | `POST email/retry` | owner | `{ id }`. Puts the failures that may yet work back in the queue; Continue sends them |
 | `POST passes/send` | owner | `{ event, after }`, both optional. Sends the next batch of waiting pass emails: `{ batch, after, left, pass_emails }` |
 | `POST pass/resend` | owner, staff | `{ registration_id, request_id }`. One sign-up's pass, to its address now |
-| `GET media?event=` | owner, staff | An event's Photos part, or without `event` the Media tab: `{ event, items, places, storage, unfinished, events, permission, media: { configured }, limits }`. Each item has its words, places, files, who uploaded and changed it, and `can_delete` for the person asking |
+| `GET media?event=` | owner, staff | An event's Photos part, or without `event` the Media tab: `{ event, items, places, storage, unfinished, events, permission, media: { configured }, limits }`. Each item has its words, places, files, who uploaded and changed it, and `can_delete` for the person asking; from step 13 also `on_site: { published, draft }`, where the live version and the draft of the site document use it, in words (empty lists when the document could not be read) |
 | `POST media/upload` | owner, staff | `{ request_id, event, kind, width, height, duration, files: [{ role, type, size }] }`. A hidden `uploading` row and `uploads: [{ role, url, type, size, valid_until }]`, one presigned PUT per file. 503 `media_off`, 409 `storage_full` |
 | `POST media/confirm` | owner, staff | `{ id }`. Checks both files with `head()`; 409 `upload_incomplete` with `problem`, or the row ready and hidden |
-| `POST media/update` | owner, staff | `{ id, ...changed }`: any of `caption`, `alt`, `note`, `date_label`, `credit`, `focus`, `visible`, `event`. 409 `alt_required`, `caption_required`, `not_ready` |
+| `POST media/update` | owner, staff | `{ id, ...changed }`: any of `caption`, `alt`, `note`, `date_label`, `credit`, `focus`, `visible`, `event`. 409 `alt_required`, `caption_required`, `not_ready`. From step 13 a change to an item the published site document uses clears the tag `site` (a failed purge is logged and the change stands) |
 | `POST media/place` | owner, staff | `{ list, event, ids }`: `event` (exactly that event's ready items, 409 `list_changed`), `gallery`, or `home` (at most four photos, 409 `photos_only`) |
 | `POST media/feature` | owner, staff | `{ id, feature }`: `reel`, `drone` or null. Ready videos only (409 `videos_only`) |
-| `POST media/delete` | owner, staff | `{ id }`. Owners anything; staff only their own upload that has never been shown (403). Blob first, then the row; 502 `storage_unavailable` leaves the row |
+| `POST media/delete` | owner, staff | `{ id }`. Owners anything; staff only their own upload that has never been shown (403). Blob first, then the row; 502 `storage_unavailable` leaves the row. From step 13 deleting an item the published site document uses clears the tag `site` |
 | `POST media/clear` | owner | Deletes the uploads unfinished for more than 24 hours, files first |
-| `GET site` | owner, staff | The site document: `{ draft, published, versions, spec, default, publish_here }`. The draft and the published version with their documents, the last 50 versions without, the spec the editor follows, the default document, and false on a preview. From step 12 each version also has `changed_keys` (from its audit row, or null) |
+| `GET site` | owner, staff | The site document: `{ draft, published, versions, spec, default, publish_here }`. The draft and the published version with their documents, the last 50 versions without, the spec the editor follows, the default document, and false on a preview. From step 12 each version also has `changed_keys` (from its audit row, or null), and from step 13 `first_version` (true when there was no live version to compare it with). Every document is upgraded to the current schema first |
 | `GET site/version?id=` | owner, staff | One version with its document: `{ version }` |
 | `POST site/draft` | owner, staff | `{ doc, updated_at, note }`, a body of up to 272 KB. The document is upgraded and checked first: 400 `invalid_document` with `errors` (every one) and nothing saved. `updated_at` is the draft's as loaded, or null when there was none; 409 `changed_elsewhere` with `draft` otherwise. Answers `{ created, draft }` |
 | `POST site/publish` | owner, staff | `{ id, updated_at }`. Checked again, published (the old published version archived), and the tag `site` cleared: `{ published, previous, cache: 'cleared' or 'not_cleared' }`. 409 `publish_on_live_site` on a preview, `changed_elsewhere` for a stale `updated_at` |
 | `POST site/discard` | owner, staff | `{ id, updated_at }`. The draft is archived, not deleted: `{ discarded }` |
 | `POST site/restore` | owner, staff | `{ id }` of any version. A new draft with its document: `{ draft }`. 409 `draft_exists` while there is a draft |
 | `POST site/preview-link` | owner, staff | `{ id, kind, page }`: `kind` `frame` (2 hours, the Editor's own pane) or `share` (24 hours), `page` `home` (the default), `gallery` or `pay`. `{ url, expires_at }`, the version's preview address on this site. 404 `not_found`, 503 `preview_off` without `SUPABASE_SECRET_KEY`. One `site_preview_link` audit row |
-| `GET site/media` | owner, staff | Editor Mode's photo picker: `{ photos, showing: { home, reel, drone, gallery }, media: { configured } }`. The ready, shown photos (`id`, `kind`, `visible`, `thumb_url`, `url`, `caption`, `alt`, `event_name`, `event_date`), what the four home places, the reel and the drone slot show, and how many items the gallery shows. Nothing about who uploaded or changed an item |
+| `GET site/media` | owner, staff | Editor Mode's photo picker: `{ photos, videos, showing: { home, reel, drone, gallery }, media: { configured } }`. The ready, shown photos (`id`, `kind`, `visible`, `thumb_url`, `url`, `caption`, `alt`, `event_name`, `event_date`) and from step 13 the ready, shown videos (the same, with `url` null), for the library sections, what the four home places, the reel and the drone slot show, and how many items the gallery shows. Nothing about who uploaded or changed an item |
 
 The dispatcher checks, in this order: the route (404, or 405 with `Allow`); for a POST, that it comes from this
 site and is JSON (403 `cross_origin`, 415 `not_json`) before anything is read; the session (401 `signed_out`, or 503
@@ -1224,6 +1363,15 @@ panes and bar are sized to the screen. The preview's page is left blank in them 
 are pinned to the fixed clock. The portal's views from before step 12 hide the Editor tab through the element's own
 style (the portal's CSP refuses the inline styles that `still.css` arrives as), so their screenshots are unchanged.
 
+From step 13 the screenshots also take, from a published version made through the portal's own routes (`siteDoc` in
+`views.js`, removed after each view): each 0.2 section's layouts other than its first (`layout-<type>-<layout>`, 10
+views), every library type in every layout (`library-<type>-<layout>`, 17), the banner in each colour
+(`banner-gold`, `banner-coral`, `banner-night`, the top of the screen), each at 390 and 1440; and the Editor's
+`editor-arrange` (390 and 1440), `editor-picker` (1440) and `editor-banner` (390). A view's `only` keeps it to the
+screenshots (`'screens'`) or to axe (`'a11y'`). The 42 baselines of the public pages and the portal from before stay
+as they were: with the default document the pages are the same pixels. Step 12's Editor views change only where the
+Editor gained something ("Arrange the home page", the banner's group, "The first version").
+
 - **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
   (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f
   ref=<branch>`), or add the label `update-screenshots` to the branch's pull request (it takes the label off when
@@ -1237,6 +1385,10 @@ style (the portal's CSP refuses the inline styles that `still.css` arrives as), 
 critical problem. `e2e/a11y/known.json` lists the ones that were already there (one entry per rule and place, with
 what it is); they are for 0.4 to fix. A problem is new when its rule has no entry at that place, or covers more
 elements than the entry says. Take an entry out when it is fixed.
+
+From step 13 `home-everything` (axe only, 390 and 1440) is the home page with every library type, layouts other than
+the first, sections shown on one device and the banner on. It is held to the home page's own entries (`known:
+'home'`), so nothing was added to `known.json` for it.
 
 ### CI
 

@@ -10,7 +10,14 @@
 
   var has = function (o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); };
   function clone(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
-  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  // Equal values, whatever the order of an object's keys: Postgres's jsonb hands a saved document back with its keys
+  // reordered, and that is not a change (step 13; before, every list counted as changed against the default document).
+  function canon(v) {
+    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(v[k]); }).join(',') + '}';
+    return v === undefined ? 'null' : JSON.stringify(v);
+  }
+  function same(a, b) { return canon(a) === canon(b); }
   function chars(s) { return Array.from(String(s == null ? '' : s)).length; }
 
   // Lower case with accents taken away, so "cafe" finds "Café".
@@ -68,7 +75,8 @@
   var NOUNS = {
     faq: ['group', 'groups'], 'faq.items': ['question', 'questions'], offers: ['offer', 'offers'], extras: ['extra', 'extras'],
     roles: ['role', 'roles'], short_cities: ['city', 'cities'], fixes: ['fix', 'fixes'], catalogue: ['record', 'records'],
-    'nav.links': ['link', 'links'], 'footer.columns': ['column', 'columns'], 'footer.columns.links': ['link', 'links']
+    'nav.links': ['link', 'links'], 'footer.columns': ['column', 'columns'], 'footer.columns.links': ['link', 'links'],
+    sponsors: ['sponsor', 'sponsors'], numbers: ['number', 'numbers']
   };
   var LIST_LABEL = {
     faq: 'FAQ', offers: 'Offers', extras: 'Extras', roles: 'Volunteer roles', prize: 'The prize', circuit: 'A booked Circuit',
@@ -112,11 +120,22 @@
     }
 
     var pageHome = addGroup({ id: 'page-home', part: 'pages', label: 'Home page', page: 'home', at: ['home/page'] });
-    var sections = (doc && Array.isArray(doc.sections) && doc.sections.length ? doc.sections.map(function (s) { return s.type; })
-      : spec.section_types || []).filter(function (t) { return (spec.section_types || []).indexOf(t) >= 0; });
-    sections.forEach(function (t) {
-      addGroup({ id: 'section-' + t, part: 'sections', label: (spec.section_labels || {})[t] || t, page: 'home', section: t,
-        anchor: SECTION_ANCHOR[t] || null, at: ['home/' + t] });
+    // The home page's sections in the document's order: the ten 0.2 sections, and (step 13) each library section as a
+    // group of its own, its fields at its place in sections[] (the model is built again when the sections change).
+    var secs = doc && Array.isArray(doc.sections) && doc.sections.length ? doc.sections
+      : (spec.section_types || []).map(function (t) { return { id: t, type: t }; });
+    var libFields = [];
+    secs.forEach(function (s, i) {
+      if (!s) return;
+      if ((spec.section_types || []).indexOf(s.type) >= 0) {
+        if (byGroup['section-' + s.type]) return;
+        addGroup({ id: 'section-' + s.type, part: 'sections', label: (spec.section_labels || {})[s.type] || s.type, page: 'home', section: s.type,
+          anchor: SECTION_ANCHOR[s.type] || null, at: ['home/' + s.type] });
+      } else if (spec.library && has(spec.library, s.type) && typeof s.id === 'string' && !byGroup['lib-' + s.id]) {
+        var lg = addGroup({ id: 'lib-' + s.id, part: 'sections', label: sectionName(spec, s), page: 'home', section: s.id, library: s.type,
+          anchor: '#' + s.id, at: [] });
+        libFields.push({ g: lg, s: s, i: i });
+      }
     });
     WINDOW_GROUPS.forEach(function (w) {
       addGroup({ id: w.id, part: 'windows', label: w.label, page: 'home', at: [w.at], prefixes: w.prefixes || null });
@@ -125,6 +144,7 @@
     addGroup({ id: 'page-pay', part: 'pages', label: 'Pay page', page: 'pay', at: ['pay'] });
     addGroup({ id: 'every-page', part: 'pages', label: 'Every page', page: 'home', at: ['site'] });
     var chrome = addGroup({ id: 'header-footer', part: 'chrome', label: 'Header and footer', page: 'home', at: ['home/header', 'home/footer', 'home/dock'] });
+    var bannerGroup = spec.banner ? addGroup({ id: 'banner', part: 'chrome', label: 'Announcement banner', page: 'home', at: [] }) : null;
     Object.keys(spec.lists || {}).forEach(function (name) {
       var l = spec.lists[name];
       addGroup({ id: 'list-' + name, part: 'lists', label: LIST_LABEL[name] || l.label, page: 'home', list: name, at: [] });
@@ -165,6 +185,26 @@
     if (NAV.links) addField(chrome, { id: '/nav/links', path: ['nav', 'links'], kind: 'list', label: NAV.links.label, max: NAV.links.max, item: NAV.links.item, noun: 'nav.links', place: places['home/header'] });
     if (FOOTER.columns) addField(chrome, { id: '/footer/columns', path: ['footer', 'columns'], kind: 'list', label: FOOTER.columns.label, max: FOOTER.columns.max, item: FOOTER.columns.item, noun: 'footer.columns', place: places['home/footer'] });
 
+    // The announcement banner (step 13): above the header on the home page and the gallery.
+    if (bannerGroup) Object.keys(spec.banner).forEach(function (k) {
+      var x = spec.banner[k];
+      addField(bannerGroup, { id: '/nav/banner/' + k, path: ['nav', 'banner', k], kind: x.kind, label: x.label, max: x.max, empty: !!x.empty,
+        lines: false, marks: x.marks || null, vars: [], choices: x.choices || null, choiceSet: k === 'tone' ? 'tone' : null,
+        choiceWords: k === 'tone' ? spec.banner_tones || null : null,
+        place: 'Above the header, on the home page and the gallery' });
+    });
+
+    // Each library section's fields (step 13). The marks in the preview's frame are lib:<section id>.<field>.
+    libFields.forEach(function (o) {
+      var L = spec.library[o.s.type];
+      Object.keys(L.fields).forEach(function (k) {
+        var x = L.fields[k];
+        addField(o.g, { id: 'lib:' + o.s.id + '.' + k, path: ['sections', o.i, 'content', k], kind: x.kind, label: x.label, max: x.max, min: x.min,
+          empty: !!x.empty, lines: !!x.lines, marks: x.marks || null, vars: [], need: x.need || null, signup: !!x.signup, https: !!x.https,
+          item: x.item || null, noun: x.kind === 'list' ? k : null, choices: x.choices || null, lib: o.s.id, place: 'Home page \u00b7 ' + L.label + ' section' });
+      });
+    });
+
     // The lists, and the groups of values (the prize, a booked Circuit...).
     Object.keys(spec.lists || {}).forEach(function (name) {
       var l = spec.lists[name], g = byGroup['list-' + name];
@@ -197,7 +237,9 @@
     sharing.links = [];
     groups.forEach(function (g) { if (g.part === 'sections' || g.id === 'header-footer') g.links = g.links.filter(function (x, i, a) { return a.indexOf(x) === i; }); });
 
-    return { groups: groups, byGroup: byGroup, fields: fields, order: order };
+    var byPath = {};
+    order.forEach(function (id) { byPath[ptr(fields[id].path)] = id; });
+    return { groups: groups, byGroup: byGroup, fields: fields, order: order, byPath: byPath, spec: spec };
   }
 
   // The fields of a group, in order.
@@ -226,6 +268,7 @@
     for (var n = segs.length; n > 0; n--) {
       var id = ptr(segs.slice(0, n));
       if (has(model.fields, id)) return { field: model.fields[id], sub: segs.slice(n) };
+      if (model.byPath && has(model.byPath, id)) return { field: model.fields[model.byPath[id]], sub: segs.slice(n) };
     }
     return null;
   }
@@ -259,7 +302,7 @@
 
   // Where a link may go. Rich words: a #section, one of the site's own pages, or https://. The header's and footer's
   // links may also open a window (window:contact).
-  function targets(spec, allowWindows) {
+  function targets(spec, allowWindows, doc, signup) {
     var out = [];
     var labels = spec.section_labels || {};
     (spec.section_anchors || []).forEach(function (a) {
@@ -267,15 +310,20 @@
       Object.keys(SECTION_ANCHOR).forEach(function (t) { if (SECTION_ANCHOR[t] === a) type = t; });
       out.push({ value: a, label: a === '#main' ? 'The start of the page' : (labels[type] || a), kind: 'section' });
     });
+    // step 13: the library sections in this document, by their heading
+    (doc && Array.isArray(doc.sections) ? doc.sections : []).forEach(function (s) {
+      if (s && spec.library && has(spec.library, s.type) && typeof s.id === 'string') out.push({ value: '#' + s.id, label: sectionName(spec, s) + ' (' + spec.library[s.type].label + ')', kind: 'section', library: true });
+    });
     (spec.site_paths || []).forEach(function (p) { out.push({ value: p, label: PAGE_LABEL[p] || p, kind: 'page' }); });
+    if (signup) out.push({ value: 'window:signup', label: 'Opens: sign-up for the next event', kind: 'window' });
     if (allowWindows) Object.keys(spec.windows || {}).forEach(function (w) { out.push({ value: 'window:' + w, label: 'Opens: ' + spec.windows[w], kind: 'window' }); });
     return out;
   }
   // null when the target is allowed, or what is wrong, in plain words.
-  function checkTarget(spec, value, allowWindows) {
+  function checkTarget(spec, value, allowWindows, doc, signup) {
     var v = String(value == null ? '' : value).trim();
     if (!v) return 'Choose where it goes.';
-    var known = targets(spec, allowWindows).some(function (t) { return t.value === v; });
+    var known = targets(spec, allowWindows, doc, signup).some(function (t) { return t.value === v; });
     if (known) return null;
     if (/^window:/.test(v)) return allowWindows ? 'There is no window called "' + v.slice(7) + '".' : 'A link in the text cannot open a window.';
     if (v.charAt(0) === '#') return 'There is no section ' + v + ' on the page.';
@@ -315,9 +363,10 @@
         var mk = marks(v);
         mk.bad.forEach(function (b) { errors.push(b === '**' ? 'A ** for bold is not closed.' : 'A == for gold is not closed.'); });
         mk.links.forEach(function (href) {
-          var why = checkTarget(spec, href, false);
+          var why = checkTarget(spec, href, false, field.doc);
           if (why) errors.push('The link to "' + href + '": ' + why);
         });
+        if (field.marks && field.marks.indexOf('g') < 0 && /==[^=]/.test(v)) errors.push('Gold highlight cannot be used here: only bold and links.');
       }
       if (field.count) {
         var names = v.split(' ');
@@ -329,8 +378,18 @@
     } else if (k === 'choice') {
       if ((field.choices || []).indexOf(value) < 0) errors.push('Choose one.');
     } else if (k === 'target') {
-      var t = checkTarget(spec, value, true);
+      var t = checkTarget(spec, value, !field.lib, field.doc, field.signup);
       if (t) errors.push(t);
+    } else if (k === 'date') {
+      if (value != null && value !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(String(value))) errors.push('Choose a day, or leave it empty.');
+      if (field.after && value && field.after > value) errors.push('The banner cannot end before it starts.');
+    } else if (k === 'url') {
+      var u = String(value == null ? '' : value).trim();
+      if (u && (!/^https:\/\//i.test(u) || checkTarget(spec, u, false))) errors.push('Only an https:// address, like https://example.com.');
+      else if (!u && !field.empty) errors.push('This cannot be empty.');
+    } else if (k === 'media_list') {
+      if (!Array.isArray(value)) errors.push('Choose the photos.');
+      else if (field.max && value.length > field.max) errors.push('At most ' + field.max + ' photos.');
     } else if (k === 'flag') {
       if (value !== undefined && typeof value !== 'boolean') errors.push('Choose yes or no.');
     } else if (k === 'media') {
@@ -349,10 +408,19 @@
       var f = model.fields[id];
       var v = getAt(doc, f.path);
       if (f.kind === 'list') return checkList(spec, f, f.item, v, f.path, f.label, out, id);
-      var r = check(spec, f, v, getAt(def, f.path));
+      var r = check(spec, fieldIn(f, doc), v, getAt(def, f.path));
       r.errors.forEach(function (e) { out.push({ id: id, pointer: ptr(f.path), message: f.label + ': ' + e }); });
     });
     return out;
+  }
+  // A field as check() needs it for this document: #<id> links may go to its library sections, and the banner's end
+  // may not come before its start.
+  function fieldIn(f, doc) {
+    var o = {};
+    Object.keys(f).forEach(function (k) { o[k] = f[k]; });
+    o.doc = doc;
+    if (f.id === '/nav/banner/ends') o.after = getAt(doc, ['nav', 'banner', 'starts']) || null;
+    return o;
   }
   function checkList(spec, field, item, list, path, label, out, id) {
     if (!Array.isArray(list)) return;
@@ -378,7 +446,7 @@
   //   { kind: 'value', id, group, label, place, before, after }   a word or a value
   //   { kind: 'list', id, group, label, counts: { added, removed, changed, moved }, nouns, summary }
   function choiceText(field, v) {
-    var set = field.choiceSet && CHOICE_WORDS[field.choiceSet];
+    var set = field.choiceWords || (field.choiceSet && CHOICE_WORDS[field.choiceSet]);
     if (set && has(set, v)) return set[v];
     return v === '' ? '(none)' : String(v);
   }
@@ -417,10 +485,16 @@
     return parts.join(', ');
   }
   function changes(model, before, after) {
-    var out = [];
+    var out = model.spec ? sectionChanges(model.spec, before, after) : [];
     model.order.forEach(function (id) {
       var f = model.fields[id];
-      var x = getAt(before, f.path), y = getAt(after, f.path);
+      var x, y;
+      if (f.lib) {
+        // by the section's id, wherever it now stands; an added section is listed as added, not field by field
+        var bs = sectionById(before, f.lib);
+        if (!bs) return;
+        x = getAt(bs, f.path.slice(2)); y = getAt(after, f.path);
+      } else { x = getAt(before, f.path); y = getAt(after, f.path); }
       if (same(x, y)) return;
       var g = model.byGroup[f.group];
       if (f.kind === 'list') {
@@ -428,7 +502,7 @@
         listDiff(x, y, f.item, f.noun, counts);
         var total = 0;
         Object.keys(counts).forEach(function (k) { var c = counts[k]; total += c.added + c.removed + c.changed + c.moved; });
-        var label = g.part === 'lists' ? g.label : f.label;
+        var label = g.part === 'lists' ? g.label : f.lib ? g.label + ': ' + f.label : f.label;
         out.push({ kind: 'list', id: id, group: g.id, groupLabel: g.label, label: label, counts: counts, total: Math.max(total, 1), summary: summary(counts) || 'changed' });
       } else {
         out.push({ kind: 'value', id: id, group: g.id, groupLabel: g.label, label: f.label, place: f.place, before: shown(f, x), after: shown(f, y), total: 1 });
@@ -501,19 +575,22 @@
   // ---------------------------------------------------------------- when to save
   // While typing, at most one save every 20 seconds; once typing stops, 3 seconds after the last change. Save, Publish,
   // leaving the Editor and leaving the tab save at once (the screen calls save itself for those).
-  var QUIET_MS = 3000, GAP_MS = 20000;
+  var QUIET_MS = 3000, GAP_MS = 20000, SOON_MS = 1000;
   function saver(opts) {
     var quiet = (opts && opts.quiet) || QUIET_MS, gap = (opts && opts.gap) || GAP_MS;
-    var first = null, last = null, saved = -Infinity;
+    var soon = (opts && opts.soon) || SOON_MS;
+    var first = null, last = null, saved = -Infinity, shape = null;
     return {
-      change: function (now) { if (first === null) first = now; last = now; },
+      // structural: the home page's arrangement changed (step 13), saved SOON_MS after the last such change
+      change: function (now, structural) { if (first === null) first = now; last = now; if (structural) shape = now; },
       // When the next save is due, or null with nothing to save.
       due: function () {
         if (first === null) return null;
-        return Math.min(last + quiet, Math.max(first, saved) + gap);
+        var d = Math.min(last + quiet, Math.max(first, saved) + gap);
+        return shape === null ? d : Math.min(d, shape + soon);
       },
       // A save was sent at now with everything changed so far.
-      sent: function (now) { first = null; last = null; saved = now; },
+      sent: function (now) { first = null; last = null; shape = null; saved = now; },
       // A save failed: what it carried is unsaved again.
       failed: function (now) { if (first === null) { first = now; last = now; } },
       dirty: function () { return first !== null; }
@@ -573,13 +650,226 @@
     return { value: v.slice(0, s) + '\n' + v.slice(e), start: s + 1, end: s + 1 };
   }
 
+  // ---------------------------------------------------------------- the home page's arrangement (step 13)
+  // Pure helpers for "Arrange the home page": names, ids, moving, adding, duplicating, deleting (with the links that
+  // point to a section), the changes list's lines, the link picker's note and the banner's status line. Each answers a
+  // new document and never changes the one it is given.
+  function isLibrary(spec, s) { return !!(s && spec && spec.library && has(spec.library, s.type)); }
+  function sectionById(doc, id) {
+    var list = doc && Array.isArray(doc.sections) ? doc.sections : [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+    return null;
+  }
+  // A section's name in the Editor: a 0.2 section's own ("The FAQ"), a library section's heading (or a quote's person).
+  function sectionName(spec, s) {
+    if (!s) return '';
+    if (isLibrary(spec, s)) {
+      var c = s.content || {};
+      var t = String(c.heading || c.who || '').trim();
+      if (t.length > 48) t = t.slice(0, 47) + '…';
+      return t || spec.library[s.type].label;
+    }
+    return (spec.section_names || {})[s.type] || (spec.section_labels || {})[s.type] || s.type;
+  }
+  function typeLabel(spec, s) { return isLibrary(spec, s) ? spec.library[s.type].label : sectionName(spec, s); }
+  function layoutsOf(spec, type) { return (spec.layouts && spec.layouts[type]) || []; }
+  function layoutShort(spec, type, id) {
+    var l = layoutsOf(spec, type).filter(function (x) { return x.id === id; })[0];
+    return l ? (l.short || l.label) : String(id);
+  }
+  function anchorOf(s) { return s ? (has(SECTION_ANCHOR, s.type) ? SECTION_ANCHOR[s.type] : (/^[a-z]+$/.test(s.type) && s.id === s.type ? null : '#' + s.id)) : null; }
+
+  // An id for a new library section: its type and the first free number (text-1, text-image-2), never a reserved id.
+  function newSectionId(spec, doc, type) {
+    var taken = {};
+    (doc && Array.isArray(doc.sections) ? doc.sections : []).forEach(function (s) { if (s && s.id) taken[s.id] = true; });
+    (spec.reserved_ids || []).forEach(function (r) { taken[r] = true; });
+    var base = String(type).replace(/_/g, '-');
+    for (var n = 1; n < 1000; n++) if (!taken[base + '-' + n]) return base + '-' + n;
+    return null;
+  }
+  function copyDoc(doc) { var d = clone(doc); d.sections = Array.isArray(d.sections) ? d.sections : []; return d; }
+
+  // Adds a library section of type at index at (never above the top). { doc, id } or null when the page is full.
+  function addSection(spec, doc, type, at) {
+    if (!isLibrary(spec, { type: type })) return null;
+    var d = copyDoc(doc);
+    var lib = d.sections.filter(function (s) { return isLibrary(spec, s); }).length;
+    if (lib >= (spec.library_max || 20) || d.sections.length >= (spec.sections_max || 30)) return null;
+    var id = newSectionId(spec, d, type);
+    var s = { id: id, type: type, show: 'all', layout: (layoutsOf(spec, type)[0] || {}).id, content: clone(spec.library[type].starter || {}) };
+    var i = Math.max(1, Math.min(typeof at === 'number' ? at : d.sections.length, d.sections.length));
+    d.sections.splice(i, 0, s);
+    return { doc: d, id: id, index: i };
+  }
+  // A copy of a library section, just below it, with a new id. { doc, id } or null.
+  function duplicateSection(spec, doc, i) {
+    var src = doc && doc.sections && doc.sections[i];
+    if (!isLibrary(spec, src)) return null;
+    var r = addSection(spec, doc, src.type, i + 1);
+    if (!r) return null;
+    var s = r.doc.sections[r.index];
+    s.show = src.show; s.layout = src.layout; s.content = clone(src.content);
+    return r;
+  }
+  // Moves the section at from to index to (the top never moves, and nothing goes above it). { doc, said } or null.
+  function moveSection(spec, doc, from, to) {
+    var n = doc && Array.isArray(doc.sections) ? doc.sections.length : 0;
+    if (from < 1 || from >= n || to < 1 || to >= n || from === to) return null;
+    var d = copyDoc(doc);
+    var s = d.sections.splice(from, 1)[0];
+    d.sections.splice(to, 0, s);
+    return { doc: d, said: 'Moved below ' + sectionName(spec, d.sections[to - 1]) };
+  }
+
+  // Every link that points to a section, in words and with its place: [{ where, path, kind }]. kind is 'link' (a
+  // header or footer link: deleted with the section), 'rich' (a link in words: the words stay) or 'button' (a call to
+  // action's button: sent to the top of the page instead).
+  function linksTo(spec, doc, id) {
+    var out = [], href = '#' + id;
+    var inRich = function (v) { return typeof v === 'string' && v.indexOf('](' + href + ')') >= 0; };
+    ((doc.nav && doc.nav.links) || []).forEach(function (l, i) { if (l && l.target === href) out.push({ where: 'Header', path: ['nav', 'links', i], kind: 'link' }); });
+    ((doc.footer && doc.footer.columns) || []).forEach(function (c, ci) {
+      ((c && c.links) || []).forEach(function (l, li) { if (l && l.target === href) out.push({ where: 'Footer › ' + (c.title || 'a column'), path: ['footer', 'columns', ci, 'links', li], kind: 'link' }); });
+    });
+    if (doc.nav && doc.nav.banner && inRich(doc.nav.banner.words)) out.push({ where: 'The announcement banner', path: ['nav', 'banner', 'words'], kind: 'rich' });
+    Object.keys(doc.words || {}).forEach(function (k) {
+      if (inRich(doc.words[k])) out.push({ where: ((spec.words || {})[k] || {}).label || k, path: ['words', k], kind: 'rich' });
+    });
+    (doc.sections || []).forEach(function (s, si) {
+      if (!isLibrary(spec, s) || s.id === id || !s.content) return;
+      Object.keys(s.content).forEach(function (k) {
+        var v = s.content[k];
+        if (k === 'target' && v === href) out.push({ where: sectionName(spec, s) + ' (its button)', path: ['sections', si, 'content', k], kind: 'button' });
+        else if (inRich(v)) out.push({ where: sectionName(spec, s), path: ['sections', si, 'content', k], kind: 'rich' });
+      });
+    });
+    return out;
+  }
+  // Deletes a library section and the links to it, in one step. { doc, links } (the links' places, in words) or null.
+  function deleteSection(spec, doc, i) {
+    var s = doc && doc.sections && doc.sections[i];
+    if (!isLibrary(spec, s)) return null;
+    var links = linksTo(spec, doc, s.id);
+    var d = copyDoc(doc);
+    var href = '#' + s.id;
+    var unlink = function (v) {
+      return String(v).replace(/\[([^\]]*)\]\(([^)]*)\)/g, function (all, text, t) { return t === href ? text : all; });
+    };
+    // links lists from the end, so the indexes stay right
+    links.filter(function (l) { return l.kind === 'link'; }).reverse().forEach(function (l) {
+      var list = getAt(d, l.path.slice(0, -1));
+      if (Array.isArray(list)) list.splice(l.path[l.path.length - 1], 1);
+    });
+    links.forEach(function (l) {
+      if (l.kind === 'rich') setAt(d, l.path, unlink(getAt(d, l.path)));
+      else if (l.kind === 'button') setAt(d, l.path, '#top');
+    });
+    d.sections.splice(i, 1);
+    return { doc: d, links: links.map(function (l) { return l.where; }) };
+  }
+
+  // Which screens a section shows on, in words.
+  var SHOW_LINE = { all: 'Shown everywhere', phone: 'Hidden on computers', computer: 'Hidden on phones', none: 'Hidden' };
+  function showOf(doc, anchor) {
+    var id = String(anchor || '').charAt(0) === '#' ? String(anchor).slice(1) : null;
+    if (!id) return null;
+    var list = doc && Array.isArray(doc.sections) ? doc.sections : [];
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (s && (anchorOf(s) === '#' + id)) return { section: s, show: s.show || 'all' };
+    }
+    return null;
+  }
+  // The link picker's note for a link to a section that is not on every screen: "Hidden with The reel (phones)".
+  function hiddenNote(spec, doc, target) {
+    var o = showOf(doc, target);
+    if (!o || o.show === 'all') return null;
+    var name = sectionName(spec, o.section);
+    if (o.show === 'none') return 'Hidden with ' + name + ': the section is hidden, so the link is not shown.';
+    return 'Hidden with ' + name + ' (' + (o.show === 'computer' ? 'phones' : 'computers') + ')';
+  }
+
+  // The arrangement's changes, as lines for the changes list: moved, hidden or shown, a new layout, added, deleted.
+  function lisKeep(seq) {
+    // which entries of seq (numbers) stay put: the longest increasing run, the rest moved
+    var n = seq.length, len = [], prev = [];
+    for (var i = 0; i < n; i++) {
+      len[i] = 1; prev[i] = -1;
+      for (var j = 0; j < i; j++) if (seq[j] < seq[i] && len[j] + 1 > len[i]) { len[i] = len[j] + 1; prev[i] = j; }
+    }
+    var best = -1;
+    for (var k = 0; k < n; k++) if (best < 0 || len[k] > len[best]) best = k;
+    var keep = {};
+    while (best >= 0) { keep[best] = true; best = prev[best]; }
+    return keep;
+  }
+  function sectionChanges(spec, before, after) {
+    var b = (before && before.sections) || [], a = (after && after.sections) || [];
+    var bIds = b.map(function (s) { return s && s.id; }), aIds = a.map(function (s) { return s && s.id; });
+    var out = [];
+    var line = function (text, group) { out.push({ kind: 'line', id: null, group: group || 'arrange', groupLabel: 'Arrange the home page', label: text, total: 1 }); };
+    var common = aIds.filter(function (id) { return bIds.indexOf(id) >= 0; });
+    var keep = lisKeep(common.map(function (id) { return bIds.indexOf(id); }));
+    common.forEach(function (id, i) {
+      if (keep[i]) return;
+      var s = a[aIds.indexOf(id)], next = null;
+      for (var j = aIds.indexOf(id) + 1; j < a.length && !next; j++) next = a[j];
+      line('Moved: ' + sectionName(spec, s) + ', now ' + (next ? 'above ' + sectionName(spec, next) : 'last'));
+    });
+    common.forEach(function (id) {
+      var x = b[bIds.indexOf(id)], y = a[aIds.indexOf(id)];
+      if ((x.show || 'all') !== (y.show || 'all')) line((y.show === 'all' ? 'Shown everywhere' : SHOW_LINE[y.show] || 'Shown') + ': ' + sectionName(spec, y));
+      if (x.layout !== y.layout) line('Layout: ' + sectionName(spec, y) + ', now ' + layoutShort(spec, y.type, y.layout));
+    });
+    a.forEach(function (s) { if (s && bIds.indexOf(s.id) < 0) line('Added: ' + typeLabel(spec, s) + (sectionName(spec, s) !== typeLabel(spec, s) ? ', ' + sectionName(spec, s) : '')); });
+    b.forEach(function (s) { if (s && aIds.indexOf(s.id) < 0) line('Deleted: ' + typeLabel(spec, s) + (sectionName(spec, s) !== typeLabel(spec, s) ? ', ' + sectionName(spec, s) : '')); });
+    return out;
+  }
+
+  // Why a library section shows nothing (and so is not drawn), or null. media: GET site/media's answer, or null when it
+  // is not known yet.
+  function emptyReason(spec, s, media) {
+    if (!isLibrary(spec, s) || !media) return null;
+    var c = s.content || {};
+    var shownIds = function (list) { return (list || []).map(function (m) { return m.id; }); };
+    var photos = shownIds(media.photos), videos = shownIds(media.videos);
+    if (s.type === 'photos') {
+      var n = (c.photos || []).filter(function (id) { return photos.indexOf(id) >= 0; }).length;
+      return n ? null : 'Not on the page: none of its photos is on the site. Choose photos that are shown.';
+    }
+    if (s.type === 'video') return c.video && videos.indexOf(c.video) >= 0 ? null : 'Not on the page: choose a video that is on the site.';
+    return null;
+  }
+
+  // The banner's state in words, for its group: "Showing now", "Starts Friday, January 15", "Ended on January 9".
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function dayText(iso, weekday) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if (!m) return '';
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return (weekday ? DAYS[d.getUTCDay()] + ', ' : '') + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate();
+  }
+  function bannerStatus(b, today) {
+    if (!b || b.on !== true) return { state: 'off', text: 'Off: the banner is not shown.' };
+    if (!String(b.words || '').trim()) return { state: 'off', text: 'Off until it has words.' };
+    if (b.ends && today > b.ends) return { state: 'ended', text: 'Ended on ' + dayText(b.ends) };
+    if (b.starts && today < b.starts) return { state: 'waiting', text: 'Starts ' + dayText(b.starts, true) };
+    return { state: 'showing', text: 'Showing now' + (b.ends ? ', until the end of ' + dayText(b.ends, true) : '') };
+  }
+
   root.SCEDITCORE = {
     fold: fold, clone: clone, same: same, chars: chars, unptr: unptr, ptr: ptr, getAt: getAt, setAt: setAt,
     build: build, fieldsIn: fieldsIn, resolve: resolve, fieldOfPointer: fieldOfPointer,
     placeholders: placeholders, varText: varText, targets: targets, checkTarget: checkTarget, check: check, checkDoc: checkDoc,
     changes: changes, changeCount: changeCount, choiceText: choiceText, shown: shown,
     nameKey: nameKey, idFrom: idFrom, newItem: newItem, move: move, nouns: NOUNS,
-    history: history, saver: saver, QUIET_MS: QUIET_MS, GAP_MS: GAP_MS,
+    history: history, saver: saver, QUIET_MS: QUIET_MS, GAP_MS: GAP_MS, SOON_MS: SOON_MS,
+    sectionName: sectionName, typeLabel: typeLabel, layoutsOf: layoutsOf, newSectionId: newSectionId, addSection: addSection,
+    duplicateSection: duplicateSection, moveSection: moveSection, linksTo: linksTo, deleteSection: deleteSection,
+    sectionChanges: sectionChanges, hiddenNote: hiddenNote, showOf: showOf, bannerStatus: bannerStatus, dayText: dayText,
+    emptyReason: emptyReason, sectionById: sectionById, isLibrary: isLibrary,
     search: search, wrap: wrap, insertLink: insertLink, insertBreak: insertBreak,
     SECTION_ANCHOR: SECTION_ANCHOR, WINDOW_GROUPS: WINDOW_GROUPS
   };

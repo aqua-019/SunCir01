@@ -1,0 +1,418 @@
+/* SCEDITLAYOUT: Editor Mode's home page arrangement (step 13), drawn into the Editor's middle pane by editor.js.
+   A classic script: load it after editor-core.js and before editor.js. No calls of its own: editor.js hands it an api
+   (init) with the state, the element maker and the change functions; the pure parts are in editor-core.js.
+
+   - "Arrange the home page" (#editor/arrange): one row per section with Show, Layout, Move up and down, drag on a
+     computer, and for library sections Edit, Duplicate and Delete (Undo in the toast). "Add a section here" between
+     rows opens the library picker. Phones (under 768 px) get Show only. Every move is said in the toast (a status, so screen readers hear it).
+   - The library sections' own fields: a photo or video picker, a list of photos, an https address.
+   - The announcement banner's status line, and the search and shared-link previews in Sharing and search. */
+(function () {
+  'use strict';
+
+  var C = window.SCEDITCORE;
+  var api = null;          // from editor.js: see init
+  var selected = null;     // the row a tap in the preview chose
+  var confirmDelete = null; // the id of a section waiting for its second tap (it has links)
+  var TABLET = '(min-width: 768px)';
+
+  function h() { return api.h.apply(null, arguments); }
+  function ed() { return api.ed(); }
+  function spec() { return ed().spec; }
+  function tablet() { return window.matchMedia ? window.matchMedia(TABLET).matches : true; }
+  function today() { return window.SCRULES && SCRULES.venueToday ? SCRULES.venueToday() : new Date().toISOString().slice(0, 10); }
+
+  function init(a) { api = a; }
+
+  // ---------------------------------------------------------------- Arrange the home page
+  // Said once, in the Editor's toast (a status: screen readers hear it), never twice.
+  function say(text) { api.toast(text, false); }
+
+  function drawArrange(main) {
+    var S = spec(), doc = ed().doc, list = doc.sections || [];
+    var full = tablet();
+    var kids = [api.backToOutline(), h('h2', { class: 'ed-group-h', text: 'Arrange the home page' })];
+    kids.push(h('p', { class: 'hint', text: full ? 'Choose where each section shows, its layout and its place. Changes save a second after the last one, and the preview follows.'
+      : 'Choose where each section shows. Changes save a second after the last one.' }));
+    if (!full) kids.push(h('p', { class: 'notice ed-arr-phone', text: 'Reorder, layouts and new sections are on a tablet or computer.' }));
+    var ol = h('ol', { class: 'ed-arr', 'aria-label': 'The home page\'s sections, top to bottom' });
+    // Each section is one item of the list; "Add a section here" sits under its box, adding below it.
+    list.forEach(function (s, i) { ol.appendChild(row(s, i, full)); });
+    kids.push(ol);
+    kids.push(h('p', { class: 'hint ed-show-note', text: S.show_note + ' Hidden on one kind of screen, a section is still on the page and the screen hides it; hidden everywhere, it is not drawn at all. Links to a section go with it.' }));
+    kids.forEach(function (k) { if (k) main.appendChild(k); });
+    if (selected) {
+      var on = main.querySelector('[data-sec="' + selected + '"]');
+      if (on) { on.classList.add('on'); on.scrollIntoView({ block: 'center' }); }
+    }
+  }
+
+  function addHere(i) {
+    var S = spec(), doc = ed().doc;
+    var lib = (doc.sections || []).filter(function (s) { return C.isLibrary(S, s); }).length;
+    var full = lib >= (S.library_max || 20) || (doc.sections || []).length >= (S.sections_max || 30);
+    return h('div', { class: 'ed-arr-add' }, [
+      h('button', { type: 'button', class: 'lnk', disabled: full || null, text: 'Add a section here',
+        'aria-label': 'Add a section here, below ' + C.sectionName(S, doc.sections[i - 1]),
+        onclick: function () { openPicker(i); } }),
+      full ? h('span', { class: 'hint', text: ' The page holds as many sections as it can.' }) : null
+    ]);
+  }
+
+  function row(s, i, full) {
+    var S = spec(), doc = ed().doc, n = (doc.sections || []).length;
+    var name = C.sectionName(S, s), lib = C.isLibrary(S, s), hero = i === 0;
+    var id = api.nextId('ed-arr');
+    var bits = [h('div', { class: 'ed-arr-h' }, [
+      h('h3', { id: id + '-n', text: name }),
+      lib ? h('span', { class: 'ed-arr-type', text: C.typeLabel(S, s) }) : null
+    ])];
+    if (hero) bits.push(h('p', { class: 'hint', text: 'The top always comes first: it carries the next date and Register.' }));
+    var ctrls = h('div', { class: 'ed-arr-c' });
+    if (!hero) {
+      var show = h('select', { id: id + '-s', class: 'ed-box', 'aria-describedby': id + '-n' }, (S.show || []).map(function (v) {
+        return h('option', { value: v, text: (S.show_labels || {})[v] || v });
+      }));
+      show.value = s.show || 'all';
+      show.addEventListener('change', function () { setShow(i, show.value); });
+      ctrls.appendChild(h('div', { class: 'fld' }, [h('label', { for: id + '-s', text: 'Show' }), show]));
+    }
+    var layouts = C.layoutsOf(S, s.type);
+    if (full && layouts.length > 1) {
+      var lay = h('select', { id: id + '-l', class: 'ed-box', 'aria-describedby': id + '-n' }, layouts.map(function (l) { return h('option', { value: l.id, text: l.label }); }));
+      lay.value = s.layout || layouts[0].id;
+      lay.addEventListener('change', function () { setLayout(i, lay.value); });
+      ctrls.appendChild(h('div', { class: 'fld' }, [h('label', { for: id + '-l', text: 'Layout' }), lay]));
+    }
+    if (ctrls.firstChild) bits.push(ctrls);
+    var acts = h('div', { class: 'ed-arr-a' });
+    if (full && !hero) {
+      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Move up', 'aria-label': 'Move up: ' + name, disabled: i <= 1 || null, onclick: function () { move(i, i - 1); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Move down', 'aria-label': 'Move down: ' + name, disabled: i >= n - 1 || null, onclick: function () { move(i, i + 1); } }));
+    }
+    if (lib) {
+      acts.appendChild(h('a', { href: '#editor/lib-' + s.id, class: 'btn alt sm', text: 'Edit', 'aria-label': 'Edit: ' + name }));
+      if (full) acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Duplicate', 'aria-label': 'Duplicate: ' + name, onclick: function () { duplicate(i); } }));
+      if (full) acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Delete', 'aria-label': 'Delete: ' + name, onclick: function () { remove(i); } }));
+    } else {
+      var g = ed().model.byGroup['section-' + s.type];
+      if (g) acts.appendChild(h('a', { href: '#editor/' + g.id, class: 'lnk', text: 'Its words', 'aria-label': 'Its words: ' + name }));
+    }
+    if (acts.firstChild) bits.push(acts);
+    if (lib && confirmDelete === s.id) bits.push(deleteConfirm(i, s));
+    var why = C.emptyReason(S, s, ed().media);
+    if (why) bits.push(h('p', { class: 'ed-note', text: why }));
+    if (lib && !ed().media && !ed().mediaLoading) api.loadMedia();
+    var box = h('div', { class: 'ed-arr-row' + (s.show === 'none' ? ' off' : ''), 'data-sec': s.id }, bits);
+    if (full && !hero) drag(box, i);
+    return h('li', { class: 'ed-arr-item', 'aria-labelledby': id + '-n' }, [box, full ? addHere(i + 1) : null]);
+  }
+
+  // Drag and drop on a computer; Move up and Move down are the keyboard's way, and say where it went.
+  var dragFrom = -1;
+  function drag(li, i) {
+    li.setAttribute('draggable', 'true');
+    li.addEventListener('dragstart', function (e) {
+      if (e.target.closest && e.target.closest('select, button, a, input')) { e.preventDefault(); return; }
+      dragFrom = i; li.classList.add('dragging');
+      try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); } catch (x) { /* old browsers */ }
+    });
+    li.addEventListener('dragend', function () { li.classList.remove('dragging'); dragFrom = -1; });
+    li.addEventListener('dragover', function (e) { if (dragFrom > 0) { e.preventDefault(); li.classList.add('over'); } });
+    li.addEventListener('dragleave', function () { li.classList.remove('over'); });
+    li.addEventListener('drop', function (e) {
+      e.preventDefault(); li.classList.remove('over');
+      if (dragFrom > 0 && dragFrom !== i) move(dragFrom, Math.max(1, i));
+      dragFrom = -1;
+    });
+  }
+
+  function apply(doc, said, focusId) {
+    api.structural(doc, said); // the toast says it
+    if (focusId) {
+      selected = focusId;
+      var el = document.querySelector('[data-sec="' + focusId + '"] button:not([disabled]), [data-sec="' + focusId + '"] select');
+      if (el) el.focus({ preventScroll: false });
+    }
+  }
+  function move(from, to) {
+    var r = C.moveSection(spec(), ed().doc, from, to);
+    if (!r) return;
+    var id = r.doc.sections[to].id;
+    apply(r.doc, r.said, id);
+    // keep the focus on the same button where it can
+    var btn = document.querySelector('[data-sec="' + id + '"] button[aria-label^="' + (to < from ? 'Move up: ' : 'Move down: ') + '"]');
+    if (btn && !btn.disabled) btn.focus();
+  }
+  function setShow(i, value) {
+    var d = C.clone(ed().doc);
+    d.sections[i].show = value;
+    var s = d.sections[i];
+    apply(d, C.sectionName(spec(), s) + ': ' + ((spec().show_labels || {})[value] || value), s.id);
+  }
+  function setLayout(i, value) {
+    var d = C.clone(ed().doc);
+    d.sections[i].layout = value;
+    apply(d, 'Layout of ' + C.sectionName(spec(), d.sections[i]) + ' changed', d.sections[i].id);
+  }
+  function duplicate(i) {
+    var r = C.duplicateSection(spec(), ed().doc, i);
+    if (!r) { api.toast('The page holds as many sections as it can.', false); return; }
+    apply(r.doc, 'Duplicated: the copy is below it', r.id);
+  }
+  function remove(i) {
+    var s = ed().doc.sections[i];
+    var links = C.linksTo(spec(), ed().doc, s.id);
+    if (links.length && confirmDelete !== s.id) { confirmDelete = s.id; api.redraw(); focusIn(s.id, '.ed-arr-del button'); return; }
+    confirmDelete = null;
+    var r = C.deleteSection(spec(), ed().doc, i);
+    if (!r) return;
+    var name = C.sectionName(spec(), s);
+    api.structural(r.doc, null);
+    var text = 'Deleted ' + name + (r.links.length ? ', and ' + (r.links.length === 1 ? 'the link' : 'the ' + r.links.length + ' links') + ' to it' : '') + '.';
+    api.toast(text, true);
+  }
+  function deleteConfirm(i, s) {
+    var links = C.linksTo(spec(), ed().doc, s.id);
+    return h('div', { class: 'ed-arr-del notice', role: 'group', 'aria-label': 'Delete ' + C.sectionName(spec(), s) }, [
+      h('p', { text: (links.length === 1 ? '1 link points' : links.length + ' links point') + ' to this section: ' + links.map(function (l) { return l.where; }).join(', ') + '. Deleting the section deletes them too (links in words keep their words).' }),
+      h('button', { type: 'button', class: 'btn sm', text: links.length === 1 ? 'Delete it and its link' : 'Delete it and its links', onclick: function () { remove(i); } }),
+      ' ',
+      h('button', { type: 'button', class: 'btn alt sm', text: 'Keep it', onclick: function () { confirmDelete = null; api.redraw(); } })
+    ]);
+  }
+  function focusIn(id, sel) {
+    var el = document.querySelector('[data-sec="' + id + '"] ' + sel);
+    if (el) el.focus();
+  }
+
+  // A tap on a section in the preview selects its row.
+  function select(id) {
+    selected = id;
+    var all = document.querySelectorAll('.ed-arr-row');
+    for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i].getAttribute('data-sec') === id);
+    var on = document.querySelector('.ed-arr-row[data-sec="' + String(id).replace(/[^a-z0-9-]/g, '') + '"]');
+    if (on) { on.scrollIntoView({ block: 'center' }); var f = on.querySelector('select, button'); if (f) f.focus({ preventScroll: true }); }
+  }
+
+  // ---------------------------------------------------------------- the library picker
+  // Small drawings of each type, in the Start Line colours (currentColor and the page's tokens only).
+  var DRAW = {
+    text: '<rect x="8" y="10" width="40" height="5"/><rect x="8" y="20" width="64" height="3"/><rect x="8" y="27" width="60" height="3"/><rect x="8" y="34" width="52" height="3"/>',
+    text_image: '<rect x="8" y="12" width="30" height="5"/><rect x="8" y="22" width="32" height="3"/><rect x="8" y="29" width="28" height="3"/><rect x="46" y="10" width="26" height="30" class="f"/>',
+    photos: '<rect x="8" y="12" width="20" height="24" class="f"/><rect x="30" y="12" width="20" height="24" class="f"/><rect x="52" y="12" width="20" height="24" class="f"/>',
+    video: '<rect x="8" y="8" width="64" height="34" class="f"/><path d="M36 18l10 7-10 7z" class="k"/>',
+    cta: '<rect x="4" y="10" width="72" height="30" class="g"/><rect x="12" y="17" width="34" height="5" class="k"/><rect x="12" y="28" width="16" height="6" class="k"/>',
+    sponsors: '<rect x="8" y="16" width="14" height="16" class="w"/><rect x="25" y="16" width="14" height="16" class="w"/><rect x="42" y="16" width="14" height="16" class="w"/><rect x="59" y="16" width="14" height="16" class="w"/>',
+    quote: '<path d="M10 14h8v8h-4l-4 6zM22 14h8v8h-4l-4 6z" class="g"/><rect x="34" y="16" width="38" height="4"/><rect x="34" y="24" width="30" height="4"/><rect x="34" y="34" width="20" height="3"/>',
+    numbers: '<rect x="8" y="14" width="14" height="10"/><rect x="28" y="14" width="14" height="10"/><rect x="48" y="14" width="14" height="10"/><rect x="8" y="28" width="12" height="3"/><rect x="28" y="28" width="12" height="3"/><rect x="48" y="28" width="12" height="3"/>'
+  };
+  function drawing(type) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 80 50');
+    svg.setAttribute('class', 'ed-lib-draw');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.innerHTML = DRAW[type] || '';
+    return svg;
+  }
+  function openPicker(at) {
+    var S = spec(), doc = ed().doc;
+    var dlg = h('dialog', { class: 'ed-lib-pick', 'aria-labelledby': 'ed-lib-h' });
+    var types = S.library_types || Object.keys(S.library || {});
+    dlg.appendChild(h('h2', { id: 'ed-lib-h', text: 'Add a section' }));
+    dlg.appendChild(h('p', { class: 'hint', text: 'It goes below ' + C.sectionName(S, doc.sections[at - 1]) + '. You can move it afterwards.' }));
+    var grid = h('ul', { class: 'ed-lib-grid' });
+    types.forEach(function (t) {
+      var L = S.library[t];
+      var b = h('button', { type: 'button', class: 'ed-lib-o', onclick: function () { dlg.close(); add(t, at); } }, [
+        drawing(t), h('b', { text: L.label }), h('span', { class: 'hint', text: L.description })
+      ]);
+      grid.appendChild(h('li', null, [b]));
+    });
+    dlg.appendChild(grid);
+    dlg.appendChild(h('p', null, [h('button', { type: 'button', class: 'btn alt sm', text: 'Cancel', onclick: function () { dlg.close(); } })]));
+    dlg.addEventListener('close', function () { if (dlg.parentNode) dlg.parentNode.removeChild(dlg); });
+    document.body.appendChild(dlg);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    var first = dlg.querySelector('.ed-lib-o');
+    if (first) first.focus();
+  }
+  function add(type, at) {
+    var r = C.addSection(spec(), ed().doc, type, at);
+    if (!r) { api.toast('The page holds as many sections as it can.', false); return; }
+    api.structural(r.doc, null);
+    selected = r.id;
+    api.toast('Added ' + spec().library[type].label + ' below ' + C.sectionName(spec(), r.doc.sections[r.index - 1]) + '. Write its words here.', false);
+    location.hash = '#editor/lib-' + r.id;
+  }
+
+  // ---------------------------------------------------------------- a library section's own group
+  function groupExtras(g) {
+    var S = spec(), s = C.sectionById(ed().doc, g.section);
+    if (!s) return [];
+    var out = [h('p', { class: 'ed-links' }, [h('a', { href: '#editor/arrange', text: 'Arrange the home page' }), ' · ' + C.typeLabel(S, s)
+      + ' · ' + ((S.show_labels || {})[s.show] || s.show)])];
+    var why = C.emptyReason(S, s, ed().media);
+    if (why) out.push(h('p', { class: 'ed-note', text: why }));
+    if (s.type === 'quote' && s.layout === 'photo' && !(s.content && s.content.photo)) out.push(h('p', { class: 'ed-note', text: 'With photo, but no photo is chosen: it shows as Large until there is one.' }));
+    return out;
+  }
+
+  // ---------------------------------------------------------------- fields the library adds
+  function handles(f) { return f.kind === 'date' || f.kind === 'url' || f.kind === 'media_list' || (f.kind === 'media' && !!f.need); }
+
+  function control(f, path, id, key, msgs) {
+    var v = api.valueOf(f, path);
+    if (f.kind === 'date') {
+      var input = h('input', { id: id, 'data-k': key, class: 'ed-box', type: 'date' });
+      input.value = v || '';
+      var clear = h('button', { type: 'button', class: 'lnk', text: 'No day', 'aria-label': f.label + ': no day' });
+      var check = function () { api.writeMsgs(msgs, C.check(spec(), withDoc(f), api.valueOf(f, path)), key); };
+      input.addEventListener('change', function () { api.change(key, path, input.value || null, f); api.closeHist(); check(); refreshLive(); });
+      clear.addEventListener('click', function () { input.value = ''; api.change(key, path, null, f); check(); refreshLive(); });
+      input.setAttribute('aria-describedby', id + '-m');
+      check();
+      return [input, ' ', clear, h('p', { class: 'hint', text: 'A New York day. Leave it empty for no limit.' })];
+    }
+    if (f.kind === 'url') {
+      var u = h('input', { id: id, 'data-k': key, class: 'ed-box', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://' });
+      u.value = v || '';
+      u.addEventListener('input', function () { api.change(key, path, u.value.trim(), f); api.writeMsgs(msgs, C.check(spec(), f, u.value.trim()), key); });
+      u.addEventListener('blur', function () { api.closeHist(); });
+      u.setAttribute('aria-describedby', id + '-m');
+      api.writeMsgs(msgs, C.check(spec(), f, v || ''), key);
+      return [u];
+    }
+    if (f.kind === 'media') return mediaPick(f, path, key);
+    return photoList(f, path, key);
+  }
+  function withDoc(f) {
+    var o = {};
+    Object.keys(f).forEach(function (k) { o[k] = f[k]; });
+    o.doc = ed().doc;
+    if (f.id === '/nav/banner/ends' || /\/nav\/banner\/ends$/.test(C.ptr(f.path))) o.after = C.getAt(ed().doc, ['nav', 'banner', 'starts']) || null;
+    return o;
+  }
+
+  function mediaItems(need) {
+    var m = ed().media;
+    return m ? (need === 'video' ? m.videos || [] : m.photos || []) : null;
+  }
+  function itemName(p) { return p.caption || p.alt || (p.kind === 'video' ? 'A video' : 'A photo') + (p.event_name ? ' from ' + p.event_name : ''); }
+  // One photo or video, from those ready and shown on the site, or none.
+  function mediaPick(f, path, key) {
+    var cur = api.valueOf(f, path) || null;
+    var items = mediaItems(f.need);
+    if (!items && !ed().mediaLoading) api.loadMedia();
+    var box = h('div', { class: 'ed-pick', role: 'radiogroup', 'aria-label': f.label });
+    var name = api.nextId('ed-mp');
+    function option(value, kids) {
+      var r = h('input', { type: 'radio', name: name, value: value || '', 'data-k': key + '#' + (value || 'none') });
+      r.checked = (value || null) === cur;
+      r.addEventListener('change', function () { api.change(key, path, value || null, f); api.closeHist(); api.redraw(); });
+      return h('label', { class: 'ed-pick-o' + (r.checked ? ' on' : '') }, [r].concat(kids));
+    }
+    box.appendChild(option(null, [h('span', { class: 'ed-pick-none', text: 'None' })]));
+    if (!items) box.appendChild(h('p', { class: 'hint', text: ed().mediaLoading ? 'Loading…' : 'The photos and videos could not be loaded.' }));
+    else {
+      if (cur && !items.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note', text: 'The chosen ' + (f.need === 'video' ? 'video' : 'photo') + ' is not on the site now, so it does not show. Choose another, or None.' }));
+      items.forEach(function (p) {
+        box.appendChild(option(p.id, [p.thumb_url ? h('img', { src: p.thumb_url, alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null, h('span', { text: itemName(p) })]));
+      });
+      if (!items.length) box.appendChild(h('p', { class: 'hint', text: f.need === 'video' ? 'No videos are on the site yet.' : 'No photos are on the site yet.' }));
+    }
+    return [box, h('p', null, [h('a', { href: '#media/upload', class: 'btn alt sm', text: 'Upload a new one', onclick: function () { api.rememberBack(); } })]),
+      h('p', { class: 'hint', text: 'Only a ' + (f.need === 'video' ? 'video' : 'photo') + ' that is ready and shown on the site can be chosen. Its words (alt text, caption) are changed on the Media tab.' })];
+  }
+  // The photos of a Photos section, in order: up, down, take out, and add from those on the site.
+  function photoList(f, path, key) {
+    var ids = (api.valueOf(f, path) || []).slice();
+    var items = mediaItems('photo');
+    if (!items && !ed().mediaLoading) api.loadMedia();
+    var byId = {};
+    (items || []).forEach(function (p) { byId[p.id] = p; });
+    var put = function (next, said) { api.change(key, path, next, f); api.closeHist(); api.redraw(); if (said) say(said); };
+    var ol = h('ol', { class: 'ed-plist', 'data-k': key });
+    ids.forEach(function (pid, i) {
+      var p = byId[pid];
+      var label = p ? itemName(p) : 'A photo that is not on the site now (it does not show)';
+      ol.appendChild(h('li', null, [p && p.thumb_url ? h('img', { src: p.thumb_url, alt: '', width: 64, height: 48, loading: 'lazy' }) : null,
+        h('span', { text: label }),
+        h('button', { type: 'button', class: 'btn alt sm', text: 'Up', 'aria-label': 'Up: ' + label, disabled: i === 0 || null, onclick: function () { put(C.move(ids, i, i - 1), 'Moved up'); } }),
+        h('button', { type: 'button', class: 'btn alt sm', text: 'Down', 'aria-label': 'Down: ' + label, disabled: i === ids.length - 1 || null, onclick: function () { put(C.move(ids, i, i + 1), 'Moved down'); } }),
+        h('button', { type: 'button', class: 'btn alt sm', text: 'Take out', 'aria-label': 'Take out: ' + label, onclick: function () { put(ids.filter(function (x, j) { return j !== i; }), 'Taken out'); } })
+      ]));
+    });
+    var out = [ol];
+    if (!ids.length) out.push(h('p', { class: 'hint', text: 'No photos yet. Until it has one that is on the site, the section is not on the page.' }));
+    if (items) {
+      var rest = items.filter(function (p) { return ids.indexOf(p.id) < 0; });
+      if (rest.length && (!f.max || ids.length < f.max)) {
+        var sid = api.nextId('ed-padd');
+        var sel = h('select', { id: sid, class: 'ed-box' }, [h('option', { value: '', text: 'Choose a photo…' })].concat(rest.map(function (p) { return h('option', { value: p.id, text: itemName(p) }); })));
+        sel.addEventListener('change', function () { if (sel.value) put(ids.concat([sel.value]), 'Photo added'); });
+        out.push(h('div', { class: 'fld' }, [h('label', { for: sid, text: 'Add a photo' }), sel]));
+      }
+    } else out.push(h('p', { class: 'hint', text: ed().mediaLoading ? 'Loading the photos…' : 'The photos could not be loaded.' }));
+    out.push(h('p', { class: 'hint', text: 'From ' + (f.min || 1) + ' to ' + (f.max || 12) + ' photos that are ready and shown on the site. A tap on one opens it large.' }));
+    return out;
+  }
+
+  // ---------------------------------------------------------------- the link picker's note
+  function targetNote(value) {
+    var t = C.hiddenNote(spec(), ed().doc, value);
+    return t ? h('p', { class: 'ed-note', 'data-ed-live': 'target', text: t }) : null;
+  }
+
+  // ---------------------------------------------------------------- the banner's group
+  function bannerExtras() {
+    var st = C.bannerStatus((ed().doc.nav || {}).banner, today());
+    return [h('p', { class: 'ed-banner-st st-' + st.state, 'data-ed-live': 'banner', role: 'status', text: st.text }),
+      h('p', { class: 'hint', text: 'A thin line above the header on the home page and the gallery (not the pay page), moving with the header. Its days are New York days and include both ends.' })];
+  }
+
+  // ---------------------------------------------------------------- search and sharing previews
+  function sharingExtras() {
+    var box = h('div', { class: 'ed-share', 'data-ed-live': 'share' });
+    drawShare(box);
+    return [box];
+  }
+  function drawShare(box) {
+    var doc = ed().doc, m = (doc.meta && doc.meta.pages && doc.meta.pages.home) || {};
+    var title = m.title || '', desc = m.description || '';
+    var photo = null;
+    if (doc.meta && doc.meta.share_image && ed().media) (ed().media.photos || []).forEach(function (p) { if (p.id === doc.meta.share_image) photo = p; });
+    if (doc.meta && doc.meta.share_image && !ed().media && !ed().mediaLoading) api.loadMedia();
+    box.textContent = '';
+    var host = location.host.replace(/^suncirc-git-[^.]+\.vercel\.app$/, 'sunset-circuit.com');
+    box.appendChild(h('h3', { class: 'ed-share-h', text: 'In search results (the home page)' }));
+    box.appendChild(h('div', { class: 'ed-serp', role: 'img', 'aria-label': 'How the home page may look in search results: ' + title + '. ' + desc }, [
+      h('p', { class: 'ed-serp-u', text: host }),
+      h('p', { class: 'ed-serp-t', text: title.length > 60 ? title.slice(0, 59) + '…' : title }),
+      h('p', { class: 'ed-serp-d', text: desc.length > 155 ? desc.slice(0, 154) + '…' : desc })
+    ]));
+    if (title.length > 60) box.appendChild(h('p', { class: 'ed-note', text: 'The title is ' + title.length + ' characters: search results usually show about 60, so the end may be cut.' }));
+    if (desc.length > 155) box.appendChild(h('p', { class: 'ed-note', text: 'The description is ' + desc.length + ' characters: search results usually show about 155.' }));
+    box.appendChild(h('h3', { class: 'ed-share-h', text: 'When a link is shared' }));
+    box.appendChild(h('div', { class: 'ed-card' + (photo ? '' : ' small'), role: 'img', 'aria-label': 'How a shared link to the home page may look: ' + title + (photo ? ', with the share picture' : ', with no picture') }, [
+      photo ? h('img', { src: photo.url || photo.thumb_url, alt: '', loading: 'lazy' }) : null,
+      h('div', { class: 'ed-card-b' }, [h('p', { class: 'ed-card-u', text: host.toUpperCase() }), h('p', { class: 'ed-card-t', text: title }), desc ? h('p', { class: 'ed-card-d', text: desc }) : null])
+    ]));
+    box.appendChild(h('p', { class: 'hint', text: 'Each app draws its own card; this is the usual shape. With no share picture, the link shows as a small card.' }));
+  }
+
+  // After any change: the status lines and previews follow.
+  function refreshLive() {
+    var b = document.querySelector('[data-ed-live="banner"]');
+    if (b) { var st = C.bannerStatus((ed().doc.nav || {}).banner, today()); b.textContent = st.text; b.className = 'ed-banner-st st-' + st.state; }
+    var sh = document.querySelector('[data-ed-live="share"]');
+    if (sh) drawShare(sh);
+  }
+
+  window.SCEDITLAYOUT = {
+    init: init, drawArrange: drawArrange, select: select, groupExtras: groupExtras, handles: handles, control: control,
+    targetNote: targetNote, bannerExtras: bannerExtras, sharingExtras: sharingExtras, refreshLive: refreshLive,
+    selected: function () { return selected; }
+  };
+})();
