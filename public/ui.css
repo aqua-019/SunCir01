@@ -231,3 +231,12 @@ dialog.sc-dlg.wide{width:min(900px,100% - 1.5rem)}
 .done .sent{margin-top:.9rem;overflow-wrap:anywhere} .q-done .sent{overflow-wrap:anywhere}
 .role .volf{flex-wrap:wrap} .role .volf .fld{min-width:min(100%,180px)}
 .faq-ask{margin-top:1.4rem}
+
+/* Preview links (Editor Mode): the thin line a shared preview carries, and the page an ended preview shows. Neither
+   is ever on the live site. */
+.sc-preview-bar{position:sticky;top:0;z-index:100;display:block;min-height:28px;padding:.3rem 1rem;background:#FFC61A;color:#151C28;font:600 .85rem/1.35 Barlow,system-ui,sans-serif;text-align:center}
+.sc-preview-bar~.top{top:28px}
+.sc-preview-end{min-height:100vh;margin:0;background:#0E121B;color:#F4EFE6;font-family:Barlow,system-ui,sans-serif}
+.sc-preview-end main{width:min(36rem,100% - 2.5rem);margin:0 auto;padding:18vh 0 3rem}
+.sc-preview-end h1{font-size:2rem;margin-bottom:1rem} .sc-preview-end p{margin:0 0 1rem;color:#C9C3B8}
+.sc-preview-end a{color:#FFC61A;font-weight:700}

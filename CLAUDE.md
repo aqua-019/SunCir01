@@ -24,7 +24,8 @@ goes beside the site, not into it.
 
 From step 11 every word on the three public pages comes from the published site document, and the pages are drawn on
 the server by `api/page.js` from `site/templates/` (see "The site document"). With the default document the pages are
-the same as before, word for word and pixel for pixel. Data still comes from `/api/*` as below.
+the same as before, word for word and pixel for pixel. Data still comes from `/api/*` as below. From step 12 the team
+changes those words in the portal's Editor Mode (see "Editor Mode").
 
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
@@ -92,7 +93,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 |---|---|
 | `public/` | Layer 1, the public site's files. Vercel serves this folder as the site root, so nothing outside it can be downloaded. No build step. From step 11 the three pages themselves are drawn by `api/page.js` |
 | `site/templates/` | The three pages as templates: `home.html` (with the Start Line styles), `gallery.html`, `pay.html`, `header.html`, `footer.html` and one file per section in `sections/`. `{{t key}}` text, `{{a key}}` attribute, `{{r key}}` rich text, `{{v ...}}` and `{{x ...}}` the renderer's own slots. Outside `public/`, bundled with `api/page.js` |
-| `public/site.js` | `window.SCSITE`: `t(key, vars)`, `rich`, `list`, `fill`, `render`, from the `#sc-site` block the server writes. A classic script, loaded first on every public page. Its rich-text copy agrees with `lib/site/rich.js` (a test) |
+| `public/site.js` | `window.SCSITE`: `t(key, vars)`, `rich`, `list`, `fill`, `render`, from the `#sc-site` block the server writes. A classic script, loaded first on every public page (and in the portal, for Editor Mode's "As it will look"). Its rich-text copy agrees with `lib/site/rich.js` (a test). From step 12, in Editor Mode's frame only (`preview: true` in the block), it also takes the Editor's live words and reports taps (see "Editor Mode") |
 | `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound, and from step 9 the photos and video (`SCUI.media`: the tiles, the viewer, the reel and the drone line, which the gallery page reuses). The team's tools are in the portal, not here |
 | `public/api.js` | `window.SCAPI`: every call the page and the pay page make to `/api`, in small named functions. Load it before `ui.js` |
 | `public/rules.js` | `window.SCRULES`: the rules the page and the portal share, pure: `venueToday`, `listed`, `featured`, `parseValue`, `formatValue`, `points`, `rank`. Load it before `ui.js` and `admin.js`. `test/rules.test.js` checks it agrees with `lib/challenges.js` |
@@ -101,7 +102,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `public/media/` | Photos, logo and the reel. The media seed's rows point here (`storage` `site`); uploads from the portal go to Vercel Blob |
 | `public/gallery/` | The gallery at `/gallery` (drawn from `site/templates/gallery.html`): `gallery.css` and `gallery.js` (`window.SCGALLERY` holds its pure parts, for the tests). Grouped by event, newest first, then the items on no event. It loads `/site.js`, `/data.js`, `/api.js`, `/rules.js`, `/ui.js` and `/ui.css`: no keys, no Blob library |
 | `public/pay/` | The pay page at `/pay` (drawn from `site/templates/pay.html`): `pay.css` and `pay.js` (`window.SCPAY` holds its pure parts, for the tests). It loads `/ui.css`, `/site.js`, `/api.js` and itself: no PayPal script, no keys |
-| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) and `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT). It also loads `/rules.js`. Classic scripts, no keys, no Blob library |
+| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT), and from step 12 Editor Mode: `editor.js` (`window.SCEDITOR`, the screen), `editor-core.js` (`window.SCEDITCORE`: the fields built from the spec, the checks, the changes list, ids, undo, save timing and search, pure functions) and `editor.css`. It also loads `/rules.js` and `/site.js`. Classic scripts, no keys, no Blob library |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
 | `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> }, paypal: { configured, env }, media: { configured } }`, or a 500 with a plain message |
 | `api/events.js` | `GET /api/events`: the open and closed events dated today or later in New York, with fees, capacity, `going`, `spots_left`, `volunteers` (`{ <role id>: <count> }`, or `null` if the counts could not be read) and, from step 8, `schedule` (`[{ time, title, note }]`). Never drafts |
@@ -111,7 +112,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `api/message.js` | `POST /api/message`: a contact message, booking request, volunteer offer or (step 8) a claim on an unclaimed result. Saves it through `submit_message`, then emails the team inbox |
 | `api/admin.js` | Every `/api/admin/<route>`: one function for the whole portal. It only calls `handleAdmin` in `lib/admin/router.js` |
 | `api/pay.js` | Every `/api/pay/<route>`: the pay page's `info`, `start` and `capture`, and PayPal's `webhook`. It only calls `handlePay` in `lib/pay/router.js` |
-| `api/page.js` | `/`, `/gallery` and `/pay`, rewritten to `/api/page?p=<page>`: the page drawn from the published site document (or the default), cached on Vercel's CDN. It only calls `handlePage` in `lib/site/page.js` |
+| `api/page.js` | `/`, `/gallery` and `/pay`, rewritten to `/api/page?p=<page>`: the page drawn from the published site document (or the default), cached on Vercel's CDN; from step 12, with `?preview=<token>`, one version for Editor Mode, never cached. It only calls `handlePage` in `lib/site/page.js` |
 | `lib/` | Server-only modules shared by `api/` and `scripts/`. Never imported from `public/` |
 | `lib/db.js` | The one Supabase client, built from the environment with the secret key |
 | `lib/fields.js` | Shared field rules: request ids, names, email, phone, CR/LF stripping and the honeypot check |
@@ -128,7 +129,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/passcode.js` | Pass codes: `SC-XXXX-XXXX-XXXX` from 17 characters that are hard to mishear or misread |
 | `lib/events.js` | Turns event rows into the public `/api/events` shape, running order included |
 | `lib/blob.js` | Vercel Blob, server only: the settings (`blobConfig`, `mediaHealth`), and `vercelBlob()` with `presignPut`, `head` and `del` through `@vercel/blob`, loaded only when a call needs it. Errors become codes; never logs a pathname or a token |
-| `lib/media.js` | Media in the portal and on the site: the request readers, the confirm check, the storage meter, the answer shapes and the public `/api/media` shape. Pure |
+| `lib/media.js` | Media in the portal and on the site: the request readers, the confirm check, the storage meter, the answer shapes, the public `/api/media` shape and (step 12) `sitePickerOf`, Editor Mode's photo picker. Pure |
 | `lib/paypal.js` | PayPal's REST API with plain `fetch`: the settings, the access token, orders, capture, webhook verification, and readers that keep only ids, statuses, amounts, the fee and times from PayPal's answers. Never logs a body, a token or a link |
 | `lib/pay/router.js` | The pay dispatcher: the route, then for the page's routes the same-origin and JSON checks, the rate limit and the body. The webhook reads its own raw body. Every dependency is injectable |
 | `lib/pay/routes.js` | The pay routes: start, the capture shared by the page and the webhook, and the webhook events |
@@ -141,8 +142,9 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/site/rich.js` | Escaping for text and attributes, the safe rich-text marks, targets, placeholders and plurals. Pure; `public/site.js` holds the browser copy |
 | `lib/site/render.js` | Draws a page from a document and the templates, and writes the `#sc-site` block. Pure |
 | `lib/site/templates.js` | Reads `site/templates/` once per function instance |
-| `lib/site/page.js` | `handlePage`: which page, which document (published, default or fallback), the headers and the logs. Every dependency is injectable |
-| `lib/site/versions.js` | The portal's site routes' readers, the check before a save or publish (upgrade, then validate), the answer shapes and `publishAllowed` (not on a preview). Pure |
+| `lib/site/page.js` | `handlePage`: which page, which document (published, default or fallback), the headers and the logs; from step 12 the preview mode (`?preview=`), its headers, banner and "preview has ended" page. Every dependency is injectable |
+| `lib/site/preview.js` | Editor Mode's preview tokens (step 12): `previewKey` (derived from `SUPABASE_SECRET_KEY` under its own label), `makeToken`, `verifyToken`, `previewPath`. Pure apart from `node:crypto` |
+| `lib/site/versions.js` | The portal's site routes' readers (`readPreviewLink` from step 12), the check before a save or publish (upgrade, then validate), the answer shapes (with each version's changed-key count) and `publishAllowed` (not on a preview). Pure |
 | `lib/site/purge.js` | Clears the tag `site` from Vercel's CDN after a publish with `dangerouslyDeleteByTag` (`@vercel/functions`); throws a code when it cannot |
 | `lib/admin/router.js` | The portal's dispatcher: route name, POST checks, session, staff row, role, then the handler. Every dependency is injectable |
 | `lib/admin/routes.js` | The route table and one handler per route |
@@ -161,7 +163,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `test/db/` | The database tests (step 10): the migrations from scratch, the lockdown, the races and a sample of refusals, against the local stack. They skip without `SC_TEST_DB_URL`. `helpers.js` refuses any address not on this machine. Run `npm run test:db` |
 | `test/fixtures/` | `seed.json`: the test data `scripts/test-seed.mjs` loads. Events in 2030, made-up names, `@example.com` addresses only. `v0.2/`: 0.2's three pages as they were, for the test that the default document draws them again |
 | `test/site-window.js` | For the tests: runs `public/site.js` in a window with a page's `#sc-site` block, and draws a page from the default document |
-| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at |
+| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at. From step 12 `journeys/portal-editor.spec.js` (Editor Mode) and `visual/marks.spec.js` (the frame's click-to-edit marks change no pixel) |
 | `scripts/` | One-off Node scripts run from a terminal |
 | `scripts/seed-events.mjs` | Adds the events in `public/data.js` that the table does not have, and fills an existing event's empty running order. `--overwrite` also writes the existing events' `data.js` columns again (never status or running order). `--dry-run`, `--sql` |
 | `scripts/seed-results.mjs` | Adds the past events in `public/data.js`, their results (published, "Unknown Athlete" unclaimed) and the four records, skipping an event that has results and a record that exists. `--dry-run`, `--sql` |
@@ -178,7 +180,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `supabase/config.toml` | The Supabase CLI's local stack only (ports, Auth with public sign-up off). Changes nothing about the hosted project |
 | `playwright.config.js` | The browser projects: `chromium` (1440 wide), `webkit` (an iPhone, `@phone` journeys only), `visual` and `a11y` |
 | `.github/workflows/` | `ci.yml` (every pull request and push to main) and `update-screenshots.yml` (by hand, or the `update-screenshots` label on a pull request). See "Testing" |
-| `vercel.json` | The `X-Robots-Tag: noindex, nofollow` rules (see "Search engines"). Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, `/api/pay/:path*` to `/api/pay?route=:path*`, and `/`, `/gallery`, `/gallery/`, `/pay` and `/pay/` to `/api/page?p=<page>`; redirects `/index.html` to `/`; adds the framing, referrer and content-security headers for `/admin`, `/api/admin`, `/pay` and `/api/pay`; gives `api/admin.js` and `api/pay.js` a `maxDuration` of 60 seconds; and bundles `site/templates/**` with `api/page.js` (`includeFiles`) |
+| `vercel.json` | The `X-Robots-Tag: noindex, nofollow` rules (see "Search engines"). Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, `/api/pay/:path*` to `/api/pay?route=:path*`, and `/`, `/gallery`, `/gallery/`, `/pay` and `/pay/` to `/api/page?p=<page>`; redirects `/index.html` to `/`; adds the framing, referrer and content-security headers for `/admin` (whose CSP has `frame-src 'self'` from step 12, for Editor Mode's preview), `/api/admin`, `/pay` and `/api/pay`; gives `api/admin.js` and `api/pay.js` a `maxDuration` of 60 seconds; and bundles `site/templates/**` with `api/page.js` (`includeFiles`) |
 
 Code under `public/` is browser code: classic scripts, no imports from `lib/` or `api/`, no keys. Browser code
 reaches the back end only by calling `/api/...`.
@@ -203,7 +205,8 @@ home page.
 From step 11 `/`, `/gallery` and `/pay` are rewritten to `/api/page`. Header rules match the path the browser asked
 for, not the rewritten one, so after launch `/` and `/gallery` get no `X-Robots-Tag` (the `/api/(.*)` rule does not
 reach them) while `/pay` and every `/api/...` keep theirs. `scripts/dev-server.mjs` does the same, and
-`test/dev-server.test.js` checks the after-launch headers with the site-wide rule taken out. There is no `robots.txt`
+`test/dev-server.test.js` checks the after-launch headers with the site-wide rule taken out. From step 12 a preview page (`?preview=<token>`) sends `X-Robots-Tag: noindex, nofollow` itself, so it stays out
+after launch too. There is no `robots.txt`
 entry for `/admin` (a `robots.txt` would only advertise where the portal is), and none is to be added.
 
 ## Environment
@@ -562,8 +565,8 @@ then rebuild each `blob` row's `file_url` and `thumb_url` as `https://<new store
 Every word a visitor can read on `/`, `/gallery` and `/pay` lives in one JSON document, kept in versions in
 `site_versions` (migration 0010): the sections' copy, every window, toasts, empty states, placeholders and buttons,
 the `alt`, `aria-label`, `title` and `placeholder` attributes, `<title>` and the meta description. Not in it: data from
-`/api/*` and its fallbacks in `public/data.js`, messages the server answers with, and the portal. There is no editor
-yet (step 12): versions are saved and published through the portal's API.
+`/api/*` and its fallbacks in `public/data.js`, messages the server answers with, and the portal. From step 12 the
+portal's Editor Mode edits it (see "Editor Mode").
 
 ### What is in it
 
@@ -625,6 +628,7 @@ checks one. A document is:
 | A published version (or nothing published), on an address with no query | `Cache-Control: public, max-age=0, must-revalidate`, `Vercel-CDN-Cache-Control: public, max-age=3600, stale-if-error=86400`, `Vercel-Cache-Tag: site` |
 | The fallback (database unreadable, version refused) | The same, with `Vercel-CDN-Cache-Control: public, max-age=60`: the published version is back within a minute of the database |
 | Any query string (`/pay?paypal=return&token=...`, `/?x=1`) | `Cache-Control: no-store`, no CDN header, no tag |
+| `?preview=<token>` (step 12, see "Editor Mode") | `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`, `X-Frame-Options: SAMEORIGIN`, no CDN header, no tag |
 
 **Publishing clears the cache.** `POST site/publish` deletes the tag `site` with `dangerouslyDeleteByTag` from
 `@vercel/functions` (`lib/site/purge.js`, injected as `purgeSite`). Invalidating would mark the pages stale and the
@@ -657,6 +661,121 @@ stated; it was checked on the preview (see "Search engines").
   portal."); drafts still save.
 - Every save, publish, discard and restore is one `audit_log` row (`site_draft_saved`, `site_published`,
   `site_discarded`, `site_restored`) with version numbers and how many keys changed, never words.
+
+## Editor Mode (step 12)
+
+The portal's "Editor" tab, for owners and staff, on a phone or a computer: every word on `/`, its windows, `/gallery`
+and `/pay`, the lists (the FAQ and the rest), the header and footer, the share picture and the search words, with a
+live preview, publishing and the history. Not layouts, section order or new sections (step 13), themes (step 14) or the
+forms' questions (step 15). The document never holds HTML, CSS or script: only step 11's rich marks.
+
+### The tab and its addresses
+
+- `#editor` (the outline), `#editor/<group>` (a group's fields, such as `#editor/section-faq`), `#editor/history` and
+  `#editor/search?q=<words>` (kept through a reload). The screen's title is "Editor Mode".
+- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): 38 groups and 500 fields. The
+  outline: the pages (the home page's ten sections with "Windows" under them, the gallery, the pay page, "Every
+  page"), Header and footer, Lists, Sharing and search, Photos and video, and the history.
+- Starting: with a draft, it opens the draft and says who saved it last and when; otherwise it starts from the
+  published version (or the default document) and the first save makes the draft.
+- From 1024 px wide: three panes, the outline, the fields and the live preview. Narrower: one column, and "Preview"
+  opens the preview full screen, with "Back to editing" returning to the same place. The bottom bar holds the save
+  state, the changes count, Undo, Redo, Save, Publish and More (History, "Copy a preview link (24 hours)", "Discard the
+  draft").
+- `admin.js` only adds the tab and hands `#editor` to `SCEDITOR`; the Editor's code is in `editor.js`,
+  `editor-core.js` and `editor.css`. `#media/home`, `#media/reel`, `#media/drone`, `#media/gallery` and `#media/upload`
+  open the Media tab at that place, and the Media tab then offers "Back to Editor Mode".
+
+### Fields
+
+Each field shows its label, then where it shows, then the box.
+
+- **Text and labels**: a count against the limit ("34 of 80"), gold from 90%, and the box stops at the limit; "This
+  cannot be empty" unless the spec allows it.
+- **Placeholders** are explained under the box ("`{date}` becomes the event's date"). One the spec does not allow is
+  marked as it is typed; removing one the original has gets a gentle note and is allowed.
+- **Plurals** are shown together, "With 1" and "With more than 1".
+- **Rich text** has Bold, Gold highlight, Link and (where the key allows lines) Line break. The link picker offers
+  the home page's sections, the site's pages and an `https://` address, checked as it is typed (windows only for the
+  header and footer). Under the box, "As it will look", drawn by `SCSITE.render`.
+- **Numbers** have their least and most; **choices** are a select in words; the **share picture** is a picker of
+  the ready, shown photos (`GET site/media`), "None", and "Upload a new one" (the Media tab's uploader, and back).
+- **Lists**: add, remove (with an Undo toast), up and down, drag on a computer. A new item's id is made from its name
+  (`SCEDITCORE.idFrom`, "Parking & rides?" is `parking-rides`) and never changes after the first save.
+- "Back to the original" on every field shows the original first, then "Put the original back".
+- The validator's errors (JSON Pointer paths) show on their fields after a save or publish is refused, with links to
+  them; the Editor runs the same kind of checks (`SCEDITCORE.checkDoc`) before it sends a save.
+
+### The live preview
+
+- The frame shows the draft (or the version being looked at) through a preview token: `/?preview=<token>`,
+  `/gallery?preview=<token>`, and for the pay page `/api/page?p=pay&preview=<token>` (`/pay` sends `X-Frame-Options:
+  DENY`). Before the first save there is no version, and the frame shows the live page.
+- **The rewrites keep the visitor's query.** Checked on the step 12 preview deployment (December 12, 2026): Vercel
+  passes `?preview=` through the rewrites of `/`, `/gallery` and `/pay` to `api/page`, and where the address and the
+  rewrite both name `p`, the rewrite's wins (`/?p=pay` draws the home page). `scripts/dev-server.mjs` does the same,
+  and `test/dev-server.test.js` holds it. Vercel's runtime logs record the request's path without its query.
+- **Tokens** (`lib/site/preview.js`): `v1.<version id>.<expires>.<signature>`, the signature HMAC-SHA256 over the id,
+  the expiry and the kind with a key derived from `SUPABASE_SECRET_KEY` under its own label. The kind is signed, not
+  written: `frame` lives 2 hours, `share` 24 hours, and an expiry further ahead than its kind allows is refused. The
+  signature is compared as text, so only the exact token made is accepted. `POST site/preview-link` makes them.
+- **What a token opens**: that one version, as it is now (a draft's link shows the draft's latest save). A shared link
+  carries a thin banner, "Preview of version N (draft), not live. Made {date}.", or "Version N, now live." once it is
+  published; the Editor's frame has no banner. An expired, altered or unknown token gets a plain "This preview has
+  ended" page with a 404.
+- **Headers**: `Cache-Control: no-store` and no CDN header or tag, `X-Robots-Tag: noindex, nofollow`,
+  `Referrer-Policy: no-referrer` (and the meta), `X-Frame-Options: SAMEORIGIN`. These come from `lib/site/page.js`
+  itself, so they stay after launch.
+- **Logs**: codes only (`preview_ended <reason>` at info level, `preview_unreadable <code>`), never a token and never
+  the address of a preview request.
+- **Click to edit**: in the frame only, each element holding a word carries `data-sc-key` (and `data-sc-attr` for
+  `alt` and `aria-label`), and each home section `data-sc-section`. Attributes only: `e2e/visual/marks.spec.js` checks
+  the three pages at 390 and 1440 are the same pixels with and without them. A tap on a marked word opens its field;
+  on a computer, hovering outlines it.
+- **Live typing**: the Editor sends each word to the frame with `postMessage` (`sc-word`), and `site.js` redraws it
+  at once; it acts only when the page's block says `preview: true` and the message comes from its same-origin parent,
+  and sets only text attributes. A word the page fills in itself, a list, the header, the footer or the meta reloads
+  the frame after the next save, keeping the scroll place (`sc-reload`, `sc-at`). The frame tells the Editor
+  `sc-ready` and `sc-pick`; the Editor tells it `sc-show` (outline a word) and `sc-scroll`.
+- Widths: Phone 390, Tablet 768 and Computer 1440, scaled to fit the pane, remembered in page memory only.
+- The portal's CSP gains `frame-src 'self'` and nothing else.
+
+### Saving, conflicts and publishing
+
+- **Saving** goes through `POST site/draft` with the `updated_at` it loaded. While typing: at most one save every 20
+  seconds (counted from the first change the last save did not carry), and 3 seconds after the last change
+  (`SCEDITCORE.saver`, `QUIET_MS` and `GAP_MS`). At once on Save, Publish, leaving the Editor, hiding the tab and
+  leaving the page. The bar says "Saved 12:04", "Saving…", "Not saved: <why>" or "Changes not saved yet"; a failed save
+  is tried again 20 seconds later.
+- **Undo and redo** for the visit: the buttons, Ctrl/Cmd+Z and Shift+Ctrl/Cmd+Z (or Ctrl+Y). Typing on in one field is
+  one step.
+- **Two people**: a save answered `changed_elsewhere` says who saved and when, lists your unsaved changes, and offers
+  "Load theirs" (their draft opens, your changes are dropped) or "Keep mine" (a second tap saves over theirs). Nothing is
+  overwritten without one of those taps.
+- **The changes list** (from the bar's count) compares the draft with the published version by label, old and new side
+  by side, with counts for lists ("FAQ: 1 question added, 2 changed").
+- **Publish**: a sheet with the changes and an optional note ("What changed, for the history", at most 120
+  characters); "Publish now" saves, then publishes. Afterwards the Editor reads `<meta name="sc-version">` from `/`: "Version N is
+  live on the site.", or, if `/` still shows an older one, "Published. The site will show it within the hour."
+- **Discard** asks for a second tap and lists what will be lost.
+- **History**: every version's number, status (Live, Draft, Earlier), who and when, its note and how many keys
+  changed. "Preview" shows it in the pane; "Restore" makes it the draft (first offering to discard an open draft,
+  listing what would be lost); "Copy a preview link (24 hours)" on the draft and on any version. "To undo a bad
+  publish, restore the version before it, then publish."
+- **Every page says its version**: `<meta name="sc-version" content="N">` (0 for the default document).
+
+### Find any text, and Photos and video
+
+- "Find any text" searches every word's value, label and place and the lists' text, ignoring case and accents
+  (`SCEDITCORE.search`). Choosing a match opens its field, scrolls the preview to it and outlines it.
+- The "Photos and video" group shows the home strip's four photos, the reel, the drone video and how many items the
+  gallery shows, with "Photos change the site as soon as you place them; they are not part of the draft." "Change"
+  opens the Media tab at that place. The share picture is part of the draft.
+
+### On a preview deployment
+
+Drafts save there (previews share the live database, so it is the live draft) and publishing is refused. The Editor
+says "This is a preview of the code. Drafts you save here are the live draft; publish from the live site's portal."
 
 ## The team portal (Layer 2)
 
@@ -718,12 +837,14 @@ and every answer `Cache-Control: no-store`.
 | `POST media/feature` | owner, staff | `{ id, feature }`: `reel`, `drone` or null. Ready videos only (409 `videos_only`) |
 | `POST media/delete` | owner, staff | `{ id }`. Owners anything; staff only their own upload that has never been shown (403). Blob first, then the row; 502 `storage_unavailable` leaves the row |
 | `POST media/clear` | owner | Deletes the uploads unfinished for more than 24 hours, files first |
-| `GET site` | owner, staff | The site document: `{ draft, published, versions, spec, default, publish_here }`. The draft and the published version with their documents, the last 50 versions without, the spec the editor follows, the default document, and false on a preview |
+| `GET site` | owner, staff | The site document: `{ draft, published, versions, spec, default, publish_here }`. The draft and the published version with their documents, the last 50 versions without, the spec the editor follows, the default document, and false on a preview. From step 12 each version also has `changed_keys` (from its audit row, or null) |
 | `GET site/version?id=` | owner, staff | One version with its document: `{ version }` |
 | `POST site/draft` | owner, staff | `{ doc, updated_at, note }`, a body of up to 272 KB. The document is upgraded and checked first: 400 `invalid_document` with `errors` (every one) and nothing saved. `updated_at` is the draft's as loaded, or null when there was none; 409 `changed_elsewhere` with `draft` otherwise. Answers `{ created, draft }` |
 | `POST site/publish` | owner, staff | `{ id, updated_at }`. Checked again, published (the old published version archived), and the tag `site` cleared: `{ published, previous, cache: 'cleared' or 'not_cleared' }`. 409 `publish_on_live_site` on a preview, `changed_elsewhere` for a stale `updated_at` |
 | `POST site/discard` | owner, staff | `{ id, updated_at }`. The draft is archived, not deleted: `{ discarded }` |
 | `POST site/restore` | owner, staff | `{ id }` of any version. A new draft with its document: `{ draft }`. 409 `draft_exists` while there is a draft |
+| `POST site/preview-link` | owner, staff | `{ id, kind, page }`: `kind` `frame` (2 hours, the Editor's own pane) or `share` (24 hours), `page` `home` (the default), `gallery` or `pay`. `{ url, expires_at }`, the version's preview address on this site. 404 `not_found`, 503 `preview_off` without `SUPABASE_SECRET_KEY`. One `site_preview_link` audit row |
+| `GET site/media` | owner, staff | Editor Mode's photo picker: `{ photos, showing: { home, reel, drone, gallery }, media: { configured } }`. The ready, shown photos (`id`, `kind`, `visible`, `thumb_url`, `url`, `caption`, `alt`, `event_name`, `event_date`), what the four home places, the reel and the drone slot show, and how many items the gallery shows. Nothing about who uploaded or changed an item |
 
 The dispatcher checks, in this order: the route (404, or 405 with `Allow`); for a POST, that it comes from this
 site and is JSON (403 `cross_origin`, 415 `not_json`) before anything is read; the session (401 `signed_out`, or 503
@@ -738,7 +859,7 @@ history, taking results down and setting a record by hand are for `owner` only; 
 sign-up its pass again. From step 9 staff also upload photos and videos, write their words, show and hide them, set
 every place and slot, and delete their own uploads that have never been shown; owners delete any item and clear
 unfinished uploads. From step 11 owners and staff both save, publish, discard and restore versions of the site
-document. An owner cannot demote,
+document, and from step 12 both use Editor Mode and make preview links. An owner cannot demote,
 deactivate or reset themself, at least one active owner always remains, and nobody is ever deleted.
 
 ### Entrants, payments and check-in
@@ -937,7 +1058,8 @@ Never anything unpublished, a claim, an entered-by, or anything from sign-ups.
   dismissed, with ids, counts, challenges and field names. From step 9 also every upload started and confirmed,
   item changed (with the field names), list reordered, slot set, item deleted and batch of unfinished uploads
   cleared, with ids, kinds, counts, bytes and field names. From step 11 also every site draft saved, version
-  published, draft discarded and version restored, with version numbers and changed-key counts. Never an address, a
+  published, draft discarded and version restored, with version numbers and changed-key counts, and from step 12 every
+preview link made (`site_preview_link`, with the version number and the kind; never the token or the link). Never an address, a
   subject or a body, never an athlete's or entrant's name, never a caption, alt text, note, credit or file name, and
   never a word of the site document.
 
@@ -1078,6 +1200,8 @@ would.
   public host and PayPal's approval page (which sends the browser back to `/pay?paypal=return&token=<order id>`).
 - **On or off per test.** `/__test/settings` turns email, PayPal and Blob on or off by setting or removing the same
   environment variables the code reads (fake values). Each is tested both ways; after every test all three are on.
+  From step 12 `{ preview: true }` sets `VERCEL_ENV=preview`, so publishing is refused as on a preview deployment;
+  after every test it is off again.
   `{ database: false }` makes every request from the server to Supabase fail as with the database stopped (the stack
   keeps running); after every test it is reachable again.
 
@@ -1092,6 +1216,13 @@ controls are hidden, so are the fixed header and the phone's bottom bar in a win
 image and the API placeholders. `toHaveScreenshot` takes stylesheets only as files (`stylePath`).
 No pixel may differ beyond rounding (`maxDiffPixels: 0`, `threshold: 0.01`; Playwright's default 0.2 would let a new
 shade of a colour pass). The seed pins every time the portal shows, and the media rows' order.
+
+From step 12 Editor Mode's views (`editor-outline`, `editor-fields`, `editor-rich`, `editor-publish` and
+`editor-history` at 390 and 1440, `editor-panes` at 1440) are taken as the screen shows them (`screen: true`): its
+panes and bar are sized to the screen. The preview's page is left blank in them (the frame is photographed whole in
+`editor-panes`), axe leaves the frame out (`exclude`; its pages are checked as themselves), and the versions' times
+are pinned to the fixed clock. The portal's views from before step 12 hide the Editor tab through the element's own
+style (the portal's CSP refuses the inline styles that `still.css` arrives as), so their screenshots are unchanged.
 
 - **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
   (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f

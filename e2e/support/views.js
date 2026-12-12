@@ -5,18 +5,24 @@
 //   { scope }   the CSS selector of that window or section, for the accessibility scan (none: the whole page);
 //   { mask }    locators covered in screenshots (times from the real clock). The particle water is hidden in every
 //               screenshot by e2e/visual/screens.spec.js, since it sits behind the hero's text.
-// Views marked portal are taken at 390 only; the public ones at 390 and 1440.
+//   { exclude } a CSS selector the accessibility scan leaves out (Editor Mode's preview frame: the public page in it
+//               is checked as itself);
+//   { screen }  true to photograph the screen as it is shown rather than the page full length (Editor Mode: its panes
+//               and its bar are sized to the screen);
+//   { done }    what to put back afterwards.
+// Views marked portal are taken at 390 only; the public ones at 390 and 1440; Editor Mode's at 390 and 1440, and its
+// three panes at 1440 only.
 //
 // The browser clock is fixed (page.clock.setFixedTime) relative to the 2030 test events, so the countdown and the
 // featured event never move; the times the portal shows come from the seed's fixed moments.
-import { expect, signIn, registerByApi, sql, homeReady } from './fixtures.js';
+import { expect, signIn, registerByApi, sql, homeReady, adminCall } from './fixtures.js';
 import { regDialog } from './site.js';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
 const AFTER_ALL = new Date('2031-01-10T17:00:00Z'); // no test event ahead: "Coming soon"
 const BEFORE_DATA = new Date('2026-12-01T17:00:00Z'); // data.js's own events are still ahead, for the fallback
 
-export const WIDTHS = { public: [390, 1440], portal: [390] };
+export const WIDTHS = { public: [390, 1440], portal: [390], editor: [390, 1440], 'editor-wide': [1440] };
 
 /** Waits for the fonts and every image, scrolling once through the page so lazy images load. */
 export async function settle(page) {
@@ -100,11 +106,119 @@ async function portal(page, hash, role = 'owner') {
   await page.goto(`/admin/${hash}`);
   await expect(page.getByRole('main')).toBeVisible();
   await page.waitForFunction(() => !document.querySelector('.ld, [aria-busy="true"]'));
+  // Editor Mode's tab (step 12) is left out of the portal's views from before it, so their screenshots stay as they
+  // were; Editor Mode's own views show the tab bar with it. (The portal's CSP refuses the inline styles that
+  // still.css arrives as, so it is hidden here, through the element's own style.)
+  if (!hash.startsWith('#editor')) await page.locator('.ad-tabs a[data-tab="editor"]').evaluate((el) => { el.style.display = 'none'; });
   await settle(page);
 }
 
 // Times from the real clock in the portal: when someone last signed in.
 const lastSeen = (page) => [page.getByText(/^Last seen /)];
+
+// ------------------------------------------------------------------ Editor Mode (step 12)
+// Every site version is removed afterwards (and the numbers start again at 1), so the other views see the default
+// document. The versions' times are pinned to NOW, so the start line, the bar and the history never move.
+const clearSite = () => sql.run('truncate table public.site_versions restart identity;');
+const pinSite = () => sql.run(`update public.site_versions set created_at = ${sql.literal(NOW.toISOString())}, updated_at = ${sql.literal(NOW.toISOString())},
+  published_at = case when published_at is null then null else ${sql.literal(NOW.toISOString())}::timestamptz end;`);
+const frameOf = (page) => page.getByTitle(/^Preview of the site/);
+/** The preview's page is left blank in these views (a mask would also cover the bar, which the frame runs under); it
+ *  is photographed in editor-panes, and checked as itself by the public views. */
+const blankFrame = (page) => frameOf(page).evaluate((el) => { el.style.visibility = 'hidden'; });
+
+/** Opens Editor Mode at `hash`, signed in as the owner, after `versions()` has made the site versions it should show. */
+async function editor(page, hash, versions) {
+  clearSite();
+  await page.clock.setFixedTime(NOW);
+  await signIn(page, 'owner');
+  if (versions) { await versions(); pinSite(); }
+  await portal(page, hash, null);
+  await expect(page.getByRole('heading', { name: 'Editor Mode', level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Save and publish' }).getByRole('status')).not.toBeEmpty();
+  await settle(page);
+}
+/** A version saved (and published unless `publish` is false) through the API: the current one with `change` made. */
+async function siteVersion(page, change, { publish = true, note = null } = {}) {
+  const site = (await adminCall(page, 'site')).data;
+  const doc = structuredClone(site.draft?.doc || site.published?.doc || site.default);
+  Object.assign(doc.words, change);
+  const saved = await adminCall(page, 'site/draft', { doc, updated_at: site.draft?.updated_at ?? null, note });
+  expect(saved.status, 'site/draft').toBe(200);
+  if (publish) {
+    const pub = await adminCall(page, 'site/publish', { id: saved.data.draft.id, updated_at: saved.data.draft.updated_at });
+    expect(pub.status, 'site/publish').toBe(200);
+  }
+}
+
+const EDITOR = [
+  // One column on a phone (the outline), three panes on a computer. The preview is masked: the frame's page is
+  // photographed as itself, and once whole in editor-panes.
+  { name: 'editor-outline', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor');
+    await expect(page.getByRole('navigation', { name: 'Editor outline' }).getByRole('link', { name: 'Home page' })).toBeVisible();
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-fields', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/section-faq');
+    await expect(page.getByRole('heading', { name: 'The FAQ', level: 2 })).toBeVisible();
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  // A rich field with its marks, the link picker open on a section, and the text as it will look. Nothing is changed,
+  // so nothing is saved.
+  { name: 'editor-rich', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/section-intro');
+    const box = page.getByRole('textbox', { name: 'The big line under the hero' });
+    const text = await box.inputValue();
+    const at = text.indexOf('next month');
+    await box.evaluate((el, [s, e]) => { el.focus(); el.setSelectionRange(s, e); }, [at, at + 'next month'.length]);
+    await page.getByRole('toolbar', { name: 'Marks for The big line under the hero' }).getByRole('button', { name: 'Link' }).click();
+    await page.getByRole('combobox', { name: 'The link goes to' }).selectOption({ label: 'Book the Circuit: offers and the quote form' });
+    await expect(page.getByRole('button', { name: 'Add the link' })).toBeEnabled();
+    await page.evaluate(() => document.activeElement?.blur());
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-publish', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/section-hero', async () => {
+      await siteVersion(page, {});
+      await siteVersion(page, { 'hero.title': 'Four challenges. ==One sunset, every month.==', 'hero.kicker': 'Jacksonville Beach · first Saturday' }, { publish: false });
+    });
+    await page.getByRole('region', { name: 'Save and publish' }).getByRole('button', { name: 'Publish', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Publish' });
+    await sheet.getByRole('textbox', { name: 'What changed, for the history' }).fill('The top says every month');
+    return { target: sheet, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-history', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/history', async () => {
+      await siteVersion(page, {}, { note: 'The site as it came' });
+      await siteVersion(page, { 'hero.kicker': 'Jacksonville Beach · first Saturday' }, { note: 'A new line at the top' });
+      await siteVersion(page, { 'hero.kicker': 'Jacksonville Beach · every month' }, { publish: false });
+    });
+    await expect(page.getByRole('listitem').filter({ hasText: 'Version 3' })).toContainText('Draft');
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  // The three panes with the preview in them, on a computer.
+  { name: 'editor-panes', kind: 'editor-wide', open: async ({ page }) => {
+    await editor(page, '#editor/section-hero');
+    const frame = frameOf(page).contentFrame();
+    await expect(frame.getByRole('heading', { level: 1 })).toBeVisible();
+    await frame.locator('body').evaluate(async () => {
+      const style = document.createElement('style');
+      style.textContent = '#sea { visibility: hidden !important; }';
+      document.head.appendChild(style);
+      for (const v of document.querySelectorAll('video')) v.controls = false;
+      while (document.querySelector('.ld')) await new Promise((r) => setTimeout(r, 50));
+      await document.fonts.ready;
+      await Promise.all([...document.images].filter((i) => !i.complete && i.loading !== 'lazy').map((i) => new Promise((r) => { i.onload = i.onerror = r; })));
+    });
+    await page.waitForLoadState('networkidle');
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+];
 
 export const VIEWS = [
   // ------------------------------------------------------------------ the public site
@@ -229,4 +343,7 @@ export const VIEWS = [
     await expect(page.getByRole('heading', { name: 'Photos and video', exact: true })).toBeVisible();
     return {};
   } },
+
+  // ------------------------------------------------------------------ Editor Mode
+  ...EDITOR,
 ];

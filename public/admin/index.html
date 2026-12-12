@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/ui.css">
 <link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/admin/editor.css">
 </head>
 <body>
 <header class="ad-bar">
@@ -30,6 +31,7 @@
    <a href="#overview" data-tab="overview">Overview</a>
    <a href="#messages" data-tab="messages">Messages <span class="count" data-bind="new-count" hidden></span></a>
    <a href="#media" data-tab="media">Media</a>
+   <a href="#editor" data-tab="editor">Editor</a>
    <a href="#email" data-tab="email" data-owner hidden>Email</a>
    <a href="#team" data-tab="team" data-owner hidden>Team</a>
   </div>
@@ -160,6 +162,12 @@
   <div class="md" data-bind="media"></div>
  </section>
 
+ <!-- Editor Mode: every word on the public site, its lists and the share picture, with a live preview (owners and
+      staff). Drawn by /admin/editor.js from the spec GET site answers. -->
+ <section class="screen" data-screen="editor" hidden aria-labelledby="ed-h">
+  <div data-bind="editor"></div>
+ </section>
+
  <!-- A new event (owners). It starts as a draft; the rest is filled in on its Details. -->
  <section class="screen narrow-ish" data-screen="new-event" hidden aria-labelledby="ne-h">
   <p class="ev-back"><a href="#overview">&larr; Overview</a></p>
@@ -270,6 +278,9 @@
 <script src="/admin/api.js"></script>
 <script src="/admin/entrants.js"></script>
 <script src="/admin/media.js"></script>
+<script src="/site.js"></script>
+<script src="/admin/editor-core.js"></script>
+<script src="/admin/editor.js"></script>
 <script src="/admin/admin.js"></script>
 </body>
 </html>

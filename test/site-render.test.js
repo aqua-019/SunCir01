@@ -15,6 +15,9 @@ const norm = (s) => s.replace(/>\s+</g, '><').trim();
 // What the renderer adds to every page: the words block and site.js, before the page's first script.
 const DATA_BLOCK = /<script type="application\/json" id="sc-site">[^<]*<\/script>\n<script src="\/?site\.js"><\/script>\n/;
 
+// Step 12: every page names the version drawn, 0 for the default document, right before its description.
+const VERSION_LINE = /<meta name="sc-version" content="0">\n/;
+
 // Every way the drawn home page differs from 0.2's, each [0.2's text, the new text]. Nothing else may differ.
 const HOME_CHANGES = [
   // The design catalogue's records are in the document's lists (catalogue), so records.js is gone.
@@ -41,7 +44,9 @@ for (const page of ['home', 'gallery', 'pay']) {
   test(`the default document draws 0.2's ${page} page`, () => {
     const html = render(defaultDocument(), page, { templates: T });
     assert.match(html, DATA_BLOCK);
-    assert.equal(norm(html.replace(DATA_BLOCK, '')), norm(expected(page)));
+    assert.equal(html.split('name="sc-version"').length, 2, 'the version line, once');
+    assert.match(html, VERSION_LINE);
+    assert.equal(norm(html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '')), norm(expected(page)));
   });
 }
 

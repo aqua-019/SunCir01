@@ -1,5 +1,6 @@
 // Screenshots of every page and window in e2e/support/views.js: the public ones at 390 and 1440, the portal at 390.
-// Pages are taken full length; a window (a dialog, or the section an inline form opens in) on its own.
+// Pages are taken full length; a window (a dialog, or the section an inline form opens in) on its own; Editor Mode, whose
+// panes and bar are sized to the screen, as the screen shows it.
 // The particle water and the videos' own controls are hidden, and so are the fixed header and bottom bar in a window
 // taken on its own; "Last seen" times are masked.
 //
@@ -22,7 +23,7 @@ for (const view of VIEWS) {
       await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
       const shown = await view.open({ page, request, settings });
       try {
-        const opts = { fullPage: !shown.target, mask: shown.mask || [], stylePath: shown.target ? ON_ITS_OWN : PAGE, timeout: 20_000 };
+        const opts = { fullPage: !shown.target && !shown.screen, mask: shown.mask || [], stylePath: shown.target ? ON_ITS_OWN : PAGE, timeout: 20_000 };
         const name = `${view.name}-${width}.png`;
         await noVideoControls(page);
         if (shown.target) await expect(shown.target).toHaveScreenshot(name, opts);

@@ -93,6 +93,33 @@ test('after launch: no X-Robots-Tag on / and /gallery; /pay and /api/* keep thei
   assert.equal(pay.get('referrer-policy'), 'no-referrer');
 });
 
+// Editor Mode's preview (step 12) relies on this: a rewrite keeps the visitor's query, so /?preview=<token> reaches
+// /api/page?p=home&preview=<token>. Where the destination names a parameter itself, its own value wins, so ?p= in the
+// address cannot turn the home page into another. Vercel does both: checked on the step 12 preview deployment on
+// December 12, 2026, /?preview=, /gallery?preview= and /pay?preview= reached api/page with the token, and /?p=pay drew
+// the home page.
+test('a rewrite keeps the visitor\'s query: ?preview= reaches /api/page, and the destination\'s own p wins', () => {
+  for (const [path, p] of [['/', 'home'], ['/gallery', 'gallery'], ['/gallery/', 'gallery'], ['/pay', 'pay']]) {
+    const hit = at(path + '?preview=v1.abc.123.sig');
+    assert.equal(hit.url.pathname, '/api/page', path);
+    assert.deepEqual(hit.url.searchParams.getAll('p'), [p], path);
+    assert.deepEqual(hit.url.searchParams.getAll('preview'), ['v1.abc.123.sig'], path);
+  }
+  const sneaky = at('/?p=pay&preview=x');
+  assert.deepEqual(sneaky.url.searchParams.getAll('p'), ['home']);
+  assert.deepEqual(sneaky.url.searchParams.getAll('preview'), ['x']);
+});
+
+test('the portal may frame its own site (frame-src \'self\'), and nothing else', () => {
+  for (const source of ['/admin', '/admin/(.*)']) {
+    const rule = RAW.headers.find((h) => h.source === source && h.headers.some((x) => x.key === 'Content-Security-Policy'));
+    assert.ok(rule, source);
+    const csp = rule.headers.find((x) => x.key === 'Content-Security-Policy').value;
+    assert.match(csp, /(^|; )frame-src 'self'(;|$)/, source);
+    assert.match(csp, /frame-ancestors 'none'/, `${source}: the portal itself is never framed`);
+  }
+});
+
 function get(port, path, method = 'GET') {
   return new Promise((ok, fail) => {
     const req = httpsRequest({ host: '127.0.0.1', port, path, method, rejectUnauthorized: false }, (res) => {
@@ -133,6 +160,13 @@ test('the server applies headers by the browser\'s path, redirects /index.html, 
     const head = await get(port, '/gallery/', 'HEAD');
     assert.equal(head.status, 200);
     assert.equal(head.body, '');
+    const ended = await get(port, '/?preview=v1.not-a-real-token');
+    assert.equal(ended.status, 404);
+    assert.match(ended.body, /This preview has ended/);
+    assert.equal(ended.headers['cache-control'], 'no-store');
+    assert.equal(ended.headers['referrer-policy'], 'no-referrer');
+    assert.match(ended.headers['x-robots-tag'], /noindex, nofollow/);
+    assert.equal(ended.headers['vercel-cdn-cache-control'], undefined);
     assert.ok(errors.every((e) => /^page: site_unreadable db_not_configured$/.test(e)), 'codes only in the logs');
   } finally {
     console.error = origError;

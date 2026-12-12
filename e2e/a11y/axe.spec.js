@@ -29,6 +29,7 @@ for (const view of VIEWS) {
       try {
         let axe = new AxeBuilder({ page });
         if (shown.scope) axe = axe.include(shown.scope);
+        if (shown.exclude) axe = axe.exclude(shown.exclude);
         const { violations } = await axe.analyze();
         const found = violations.filter((v) => GATED.includes(v.impact)).map((v) => ({
           rule: v.id, place: view.name, width, impact: v.impact, nodes: v.nodes.length, help: v.help,
