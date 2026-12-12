@@ -476,6 +476,8 @@ export function installFakes({ log = console, siteOrigin } = {}) {
       }
       if (p === '/__fakes/blob/put' && (req.method === 'PUT' || req.method === 'POST')) {
         const r = fakes.putFile(url.searchParams, await bodyOf(req));
+        // The browser tests send the presigned PUT (to vercel.com) on to here: answer as vercel.com would, with CORS.
+        res.setHeader('access-control-allow-origin', '*');
         sendJson(res, r.status, r.body);
         return true;
       }

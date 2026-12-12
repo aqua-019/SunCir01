@@ -104,11 +104,9 @@ export async function routeBlob(page) {
   await page.route(/^https:\/\/vercel\.com\/api\/blob\//, async (route) => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
-    const r = await page.request.put(`/__fakes/blob/put${new URL(req.url()).search}`, {
-      data: req.postDataBuffer() || Buffer.alloc(0),
-      headers: { 'content-type': req.headers()['content-type'] || 'application/octet-stream' },
-    });
-    return route.fulfill({ status: r.status(), headers: { ...CORS, 'content-type': 'application/json' }, body: await r.body() });
+    // On to the Blob fake with the browser's own body: WebKit does not hand a test the body of a request sent from a
+    // Blob, so it cannot be read here and sent on. The fake answers with the CORS headers vercel.com would.
+    return route.continue({ url: `${BASE}/__fakes/blob/put${new URL(req.url()).search}` });
   });
   await page.route(/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//, async (route) => {
     const pathname = decodeURIComponent(new URL(route.request().url()).pathname.slice(1));
@@ -127,7 +125,8 @@ export async function routePayPal(page, outcome = 'approve') {
     const token = new URL(route.request().url()).searchParams.get('token');
     const r = await page.request.post('/__fakes/paypal/approve', { data: { token, outcome: ref.outcome } });
     const { location } = await r.json();
-    return route.fulfill({ status: 302, headers: { location } });
+    // A page that sends the browser on, as PayPal's does: WebKit refuses a redirect status from route.fulfill.
+    return route.fulfill({ status: 200, contentType: 'text/html', body: `<!doctype html><title>PayPal</title><script>location.replace(${JSON.stringify(location)})</script>` });
   });
   return ref;
 }

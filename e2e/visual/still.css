@@ -1,0 +1,4 @@
+/* Applied to every screenshot (stylePath in e2e/visual/screens.spec.js). The particle water moves on every frame and
+   sits behind the hero's text: it is hidden, not masked, so the hero (the featured event, the countdown, "Coming soon")
+   stays in the picture. */
+#sea { visibility: hidden !important; }

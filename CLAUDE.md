@@ -943,8 +943,10 @@ would.
 `e2e/visual/screens.spec.js` photographs every page and window in `e2e/support/views.js`: the public ones at 390 and
 1440, the portal at 390. Pages are taken full length; a window (the sign-up steps, the message, booking, volunteer and
 claim forms, the viewer) on its own. The browser clock is fixed at January 10, 2030, before every test event;
-motion is reduced, animations and the caret are off, the particle water and the videos' own controls are hidden,
-"Last seen" times are masked, and each waits for the fonts (from Google Fonts), every image and the API placeholders.
+motion is reduced, animations and the caret are off, the particle water (`e2e/visual/still.css`) and the videos' own
+controls are hidden, so are the fixed header and the phone's bottom bar in a window taken on its own
+(`e2e/visual/on-its-own.css`), "Last seen" times are masked, and each waits for the fonts (from Google Fonts), every
+image and the API placeholders. `toHaveScreenshot` takes stylesheets only as files (`stylePath`).
 No pixel may differ beyond rounding (`maxDiffPixels: 0`, `threshold: 0.01`; Playwright's default 0.2 would let a new
 shade of a colour pass). The seed pins every time the portal shows, and the media rows' order.
 
