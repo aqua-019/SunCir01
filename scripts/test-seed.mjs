@@ -101,7 +101,7 @@ export async function seed({ log = console } = {}) {
   //    back to its date afterwards.
   const events = {};
   for (const e of FIXTURES.events) {
-    const { past, ...row } = e;
+    const { past, about, ...row } = e;
     const insert = past ? { ...row, event_date: `2030${row.event_date.slice(4)}`, status: 'open' } : row;
     events[e.slug] = check(await db.from('events').insert(insert).select('*').single(), `event ${e.slug}`);
   }
@@ -171,6 +171,18 @@ export async function seed({ log = console } = {}) {
     update public.email_log set created_at = ${literal(FIXED_MOMENT)}::timestamptz;
     update public.staff set last_seen_at = null, created_at = ${literal(FIXED_MOMENT)}::timestamptz;
     update public.events set created_at = ${literal(FIXED_MOMENT)}::timestamptz;
+    -- The results seed publishes at now(): pin it to the event's own evening (it shows on the Results screen).
+    update public.events
+       set results_published_at = (event_date + time '21:00') at time zone 'America/New_York'
+     where results_published_at is not null;
+    -- The media seed inserts every row in one statement, so they share one created_at and the Media tab's newest
+    -- first would follow their random ids: give them one minute each, in the order of their files.
+    with m as (select id, row_number() over (order by file_url, id) as n from public.media)
+    update public.media x
+       set created_at = ${literal(FIXED_MOMENT)}::timestamptz + (m.n || ' minutes')::interval,
+           changed_at = case when x.changed_at is null then null else ${literal(FIXED_MOMENT)}::timestamptz end,
+           first_shown_at = case when x.first_shown_at is null then null else ${literal(FIXED_MOMENT)}::timestamptz end
+      from m where m.id = x.id;
     truncate table public.rate_limit_hits;
     truncate table public.audit_log;
   `);

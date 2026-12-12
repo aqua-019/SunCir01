@@ -1,0 +1,99 @@
+# Makes the screenshots in e2e/visual/screenshots on the same runner image as CI, and commits them to the branch it
+# was started on. Start it from the Actions tab (Run workflow, pick the branch), or:
+#   gh api -X POST repos/<owner>/<repo>/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>
+# A pull request that changes a screenshot says which one and why. Never run on main: screenshots reach main only
+# through a reviewed pull request. No secrets: the local stack and the fakes, as in ci.yml.
+name: Update screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update screenshots on ${{ github.ref_name }}
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      SC_RUN: visual
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Versions pinned in package.json
+        id: pins
+        run: |
+          echo "supabase=$(node -p "require('./package.json').config.supabase_cli")" >> "$GITHUB_OUTPUT"
+          echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ steps.pins.outputs.supabase }}
+
+      - name: Cache Playwright's browsers
+        id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pins.outputs.playwright }}
+      - name: Install Playwright's browsers
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium webkit
+      - name: Install the browsers' system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium webkit
+
+      - name: Start the local Supabase stack
+        run: node scripts/local-stack.mjs
+      - name: Make the screenshots
+        run: npx playwright test --project=visual --update-snapshots=changed
+
+      - name: Commit them to ${{ github.ref_name }}
+        id: commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add e2e/visual/screenshots
+          if git diff --cached --quiet; then
+            echo "No screenshot changed."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --cached --stat
+          git commit -m "Update screenshots from the CI runner" -m "Made by the update-screenshots workflow, run ${{ github.run_id }}. They show only test data."
+          git push origin "HEAD:${{ github.ref_name }}"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      # A commit pushed with this workflow's token starts no other workflow, so start CI on the branch by hand.
+      - name: Run CI on the new commit
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/ci.yml/dispatches" -f ref="${{ github.ref_name }}"
+
+      - name: Take the passwords and keys out of the report
+        id: scrub
+        if: failure()
+        run: node scripts/scrub-artifacts.mjs
+      - name: Upload the report on failure
+        if: failure() && steps.scrub.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-screenshots-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -63,6 +63,14 @@
       "venue": "Oceanfront Park", "address": "429 1st St S", "city": "Jacksonville Beach, FL",
       "kind": "free", "fee_adult_cents": 0, "fee_youth_cents": 0, "capacity": 40, "status": "past",
       "challenges": ["run", "pushups", "squats", "plank"], "schedule": []
+    },
+    {
+      "about": "Left open after its date, as a forgotten event would be: the page never lists it, and a sign-up for it is refused with \"This event has already taken place.\"",
+      "slug": "may25", "name": "Spring Circuit", "event_date": "2025-05-17", "past": true,
+      "checkin_time": "15:30", "start_time": "16:00", "sunset_time": "20:05",
+      "venue": "Oceanfront Park", "address": "429 1st St S", "city": "Jacksonville Beach, FL",
+      "kind": "paid", "fee_adult_cents": 2000, "fee_youth_cents": 1000, "capacity": 60, "status": "open",
+      "challenges": ["run", "pushups", "squats", "plank"], "schedule": []
     }
   ],
   "signups": [

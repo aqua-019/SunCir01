@@ -1,0 +1,49 @@
+// Accessibility: axe on every page and window in e2e/support/views.js, at the same widths as the screenshots.
+//
+// The gate: no new serious or critical problem. A problem is a rule at a place (a view): it is new when known.json has
+// no entry for that rule there, or when it now covers more elements than known.json says. The problems that were
+// already there when this check was added are listed in known.json, one entry per rule and place with a line on what
+// it is; they are for 0.4 to fix. When one is fixed, take its entry out (a smaller count is never a failure).
+//
+// SC_A11Y_RECORD=1 writes what it finds to test-results/a11y-found.json as well, to help write known.json.
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect } from '../support/fixtures.js';
+import { VIEWS, WIDTHS } from '../support/views.js';
+
+const KNOWN = JSON.parse(readFileSync(new URL('./known.json', import.meta.url), 'utf8')).problems;
+const GATED = ['serious', 'critical'];
+const RECORD = 'test-results/a11y-found.json'; // beside the runs' own folders
+
+function record(found) {
+  mkdirSync('test-results', { recursive: true });
+  const all = existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : [];
+  writeFileSync(RECORD, JSON.stringify(all.concat(found), null, 2));
+}
+
+for (const view of VIEWS) {
+  for (const width of WIDTHS[view.kind]) {
+    test(`${view.name} at ${width}`, async ({ page, request, settings }, info) => {
+      await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
+      const shown = await view.open({ page, request, settings });
+      try {
+        let axe = new AxeBuilder({ page });
+        if (shown.scope) axe = axe.include(shown.scope);
+        const { violations } = await axe.analyze();
+        const found = violations.filter((v) => GATED.includes(v.impact)).map((v) => ({
+          rule: v.id, place: view.name, width, impact: v.impact, nodes: v.nodes.length, help: v.help,
+          targets: v.nodes.map((n) => n.target.join(' ')),
+        }));
+        await info.attach('axe-serious-and-critical.json', { body: JSON.stringify(found, null, 2), contentType: 'application/json' });
+        if (process.env.SC_A11Y_RECORD === '1') record(found);
+        const fresh = found.filter((f) => {
+          const known = KNOWN.find((k) => k.rule === f.rule && k.place === f.place);
+          return !known || f.nodes > known.nodes;
+        }).map(({ rule, impact, nodes, help, targets }) => ({ rule, impact, nodes, help, targets }));
+        expect(fresh, `new serious or critical problems on ${view.name} at ${width}`).toEqual([]);
+      } finally {
+        shown.done?.();
+      }
+    });
+  }
+}
