@@ -22,6 +22,10 @@ The public site's look is "Start Line", approved on the December 8, 2026 call. D
 behaves (colours, type, layout, motion, sound, copy, the sign-up flow) unless you are asked to. Back-end work
 goes beside the site, not into it.
 
+From step 11 every word on the three public pages comes from the published site document, and the pages are drawn on
+the server by `api/page.js` from `site/templates/` (see "The site document"). With the default document the pages are
+the same as before, word for word and pixel for pixel. Data still comes from `/api/*` as below.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the
@@ -38,8 +42,9 @@ From step 8:
 - **Claims** on an unclaimed result post to `POST /api/message` with kind `claim`. Once saved, that visitor's board
   shows the name with "Claimed · staff to confirm" (in page memory only); nothing changes for anyone else, and there is
   no Undo.
-- **Still from `public/data.js`**: the FAQ, offers, extras, volunteer roles, the prize, the copy, and the fallbacks
-  above. From step 9 the photos, the gallery and the reel come from `GET /api/media`, with `data.js` as their fallback.
+- **From the site document** (step 11): the FAQ, offers, extras, volunteer roles, the prize, the Circuit's length
+  and every word. **Still from `public/data.js`**: only the fallbacks above. From step 9 the photos, the gallery and the
+  reel come from `GET /api/media`, with `data.js` as their fallback.
 
 **The featured event.** The page leads with one event, worked out in the browser by `SCRULES.featured()` in
 `public/rules.js` from the live list (or from `data.js` when the live list cannot be reached): the earliest `open`
@@ -59,7 +64,8 @@ rather than `fetch` directly.
 From step 7 the page has two additions, and nothing else about it changed. When paying online is on and the sign-up
 owes money, the confirmation says "You owe $30. Pay at check-in, or pay now online." with a "Pay now online" link to
 `/pay#<pay token>` (a new tab). The footer's "More" column links to `/admin` as "Team portal", a plain text link like
-its neighbours. The pay page itself is `public/pay/`, in the Start Line colours and type (see "Paying online").
+its neighbours. The pay page itself is `site/templates/pay.html` with `public/pay/`, in the Start Line colours and
+type (see "Paying online").
 
 From step 9 the photos and videos come from `GET /api/media`, in the same four places as before, and nothing else about
 the page changed but two quiet links:
@@ -75,7 +81,8 @@ the page changed but two quiet links:
 - Until `/api/media` answers, those spots are grey placeholders; if it cannot be reached, the photos and the reel in
   `public/data.js` show instead, with nothing said.
 - **The links**: "Gallery" in the footer's "More" column, before "Team portal", and "See every photo and video" under
-  the home strip, both to `/gallery`. The gallery page is `public/gallery/` (see "Photos and video").
+  the home strip, both to `/gallery`. The gallery page is `site/templates/gallery.html` with `public/gallery/` (see
+  "Photos and video").
 
 With the seed run, the page is the same as before step 9, pixel for pixel, apart from the two links.
 
@@ -83,17 +90,17 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 
 | Path | What it holds |
 |---|---|
-| `public/` | Layer 1, the public site. Vercel serves this folder as the site root, so nothing outside it can be downloaded. No build step. |
-| `public/index.html` | The page and the Start Line styles |
+| `public/` | Layer 1, the public site's files. Vercel serves this folder as the site root, so nothing outside it can be downloaded. No build step. From step 11 the three pages themselves are drawn by `api/page.js` |
+| `site/templates/` | The three pages as templates: `home.html` (with the Start Line styles), `gallery.html`, `pay.html`, `header.html`, `footer.html` and one file per section in `sections/`. `{{t key}}` text, `{{a key}}` attribute, `{{r key}}` rich text, `{{v ...}}` and `{{x ...}}` the renderer's own slots. Outside `public/`, bundled with `api/page.js` |
+| `public/site.js` | `window.SCSITE`: `t(key, vars)`, `rich`, `list`, `fill`, `render`, from the `#sc-site` block the server writes. A classic script, loaded first on every public page. Its rich-text copy agrees with `lib/site/rich.js` (a test) |
 | `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound, and from step 9 the photos and video (`SCUI.media`: the tiles, the viewer, the reel and the drone line, which the gallery page reuses). The team's tools are in the portal, not here |
 | `public/api.js` | `window.SCAPI`: every call the page and the pay page make to `/api`, in small named functions. Load it before `ui.js` |
 | `public/rules.js` | `window.SCRULES`: the rules the page and the portal share, pure: `venueToday`, `listed`, `featured`, `parseValue`, `formatValue`, `points`, `rank`. Load it before `ui.js` and `admin.js`. `test/rules.test.js` checks it agrees with `lib/challenges.js` |
 | `public/shore.js` | The particle water (WebGL) |
-| `public/data.js` | FAQ, roles, offers, photos and sample prices. For events, results, records, photos, the gallery and the reel it is only the fallback (no headcounts). `SC.schedule` is Dec 19's running order (`SC.scheduleEvent`), for the seed and the fallback |
-| `public/records.js` | The design-catalogue records applied on the page |
+| `public/data.js` | Only fallbacks, and the seeds' source: events, results, records, photos, the gallery and the reel (no headcounts). `SC.schedule` is Dec 19's running order (`SC.scheduleEvent`), for the seed and the fallback. The FAQ, roles, offers, extras, prize and the design catalogue (0.2's `records.js`) are in the site document |
 | `public/media/` | Photos, logo and the reel. The media seed's rows point here (`storage` `site`); uploads from the portal go to Vercel Blob |
-| `public/gallery/` | The gallery at `/gallery`: `index.html`, `gallery.css` and `gallery.js` (`window.SCGALLERY` holds its pure parts, for the tests). Grouped by event, newest first, then the items on no event. It loads `/data.js`, `/api.js`, `/rules.js`, `/ui.js` and `/ui.css`: no keys, no Blob library |
-| `public/pay/` | The pay page at `/pay`: `index.html`, `pay.css` and `pay.js` (`window.SCPAY` holds its pure parts, for the tests). It loads `/ui.css`, `/api.js` and itself: no PayPal script, no keys |
+| `public/gallery/` | The gallery at `/gallery` (drawn from `site/templates/gallery.html`): `gallery.css` and `gallery.js` (`window.SCGALLERY` holds its pure parts, for the tests). Grouped by event, newest first, then the items on no event. It loads `/site.js`, `/data.js`, `/api.js`, `/rules.js`, `/ui.js` and `/ui.css`: no keys, no Blob library |
+| `public/pay/` | The pay page at `/pay` (drawn from `site/templates/pay.html`): `pay.css` and `pay.js` (`window.SCPAY` holds its pure parts, for the tests). It loads `/ui.css`, `/site.js`, `/api.js` and itself: no PayPal script, no keys |
 | `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) and `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT). It also loads `/rules.js`. Classic scripts, no keys, no Blob library |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
 | `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> }, paypal: { configured, env }, media: { configured } }`, or a 500 with a plain message |
@@ -104,6 +111,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `api/message.js` | `POST /api/message`: a contact message, booking request, volunteer offer or (step 8) a claim on an unclaimed result. Saves it through `submit_message`, then emails the team inbox |
 | `api/admin.js` | Every `/api/admin/<route>`: one function for the whole portal. It only calls `handleAdmin` in `lib/admin/router.js` |
 | `api/pay.js` | Every `/api/pay/<route>`: the pay page's `info`, `start` and `capture`, and PayPal's `webhook`. It only calls `handlePay` in `lib/pay/router.js` |
+| `api/page.js` | `/`, `/gallery` and `/pay`, rewritten to `/api/page?p=<page>`: the page drawn from the published site document (or the default), cached on Vercel's CDN. It only calls `handlePage` in `lib/site/page.js` |
 | `lib/` | Server-only modules shared by `api/` and `scripts/`. Never imported from `public/` |
 | `lib/db.js` | The one Supabase client, built from the environment with the secret key |
 | `lib/fields.js` | Shared field rules: request ids, names, email, phone, CR/LF stripping and the honeypot check |
@@ -126,11 +134,21 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/pay/routes.js` | The pay routes: start, the capture shared by the page and the webhook, and the webhook events |
 | `lib/pay/store.js` | The `pay_*` functions of migration 0007 |
 | `lib/http.js` | JSON answers, error answers and a request body reader capped at 10 KB |
+| `lib/site/spec.js` | The site document's spec: every section, key and list with its label, kind, limits, placeholders and where it shows; which keys and lists each page's scripts get. `specJson()` for the portal |
+| `lib/site/schema.js` | `validate(doc)` → `{ ok, errors }` (pure), `countChanges` (the audit's changed-key count, mirrored by `site_changed_keys` in 0010) and `docBytes` (the size as Postgres measures it) |
+| `lib/site/default.js` | The default document: 0.2's words, lists, nav and footer exactly. It validates |
+| `lib/site/upgrade.js` | Brings an older document to the current schema. Schema 1 is the only one, so it changes nothing yet |
+| `lib/site/rich.js` | Escaping for text and attributes, the safe rich-text marks, targets, placeholders and plurals. Pure; `public/site.js` holds the browser copy |
+| `lib/site/render.js` | Draws a page from a document and the templates, and writes the `#sc-site` block. Pure |
+| `lib/site/templates.js` | Reads `site/templates/` once per function instance |
+| `lib/site/page.js` | `handlePage`: which page, which document (published, default or fallback), the headers and the logs. Every dependency is injectable |
+| `lib/site/versions.js` | The portal's site routes' readers, the check before a save or publish (upgrade, then validate), the answer shapes and `publishAllowed` (not on a preview). Pure |
+| `lib/site/purge.js` | Clears the tag `site` from Vercel's CDN after a publish with `dangerouslyDeleteByTag` (`@vercel/functions`); throws a code when it cannot |
 | `lib/admin/router.js` | The portal's dispatcher: route name, POST checks, session, staff row, role, then the handler. Every dependency is injectable |
 | `lib/admin/routes.js` | The route table and one handler per route |
 | `lib/admin/session.js` | Who is asking: checks the access token with Supabase Auth, refreshes once when it has expired |
 | `lib/admin/auth.js` | Supabase Auth calls. Sign-in, refresh and token checks on a new short-lived client with the publishable key; `auth.admin.*` on the secret-key client. Never throws |
-| `lib/admin/store.js` | The portal's database reads and the `admin_*` functions of migrations 0004 to 0008 |
+| `lib/admin/store.js` | The portal's database reads and the `admin_*` functions of migrations 0004 to 0010 |
 | `lib/admin/events.js` | Events in the portal: the create and update readers, the rules (mirrors of 0008, for the tests), the warnings and the answer shapes. Pure |
 | `lib/admin/cookies.js` | The two session cookies: reading, writing, clearing |
 | `lib/admin/origin.js` | The same-origin and JSON checks every portal POST passes first |
@@ -141,14 +159,15 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/admin/mail.js` | Emailing from the portal: the request readers, who gets a message (one email per address), the batch sender with its pacing and quota stop, which failures are final, and the answer shapes. Pure: the sender is passed in |
 | `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js`, `public/admin/media.js`, `public/rules.js`, the seeds, the dev server's `vercel.json` routing, the CI artifact scrubber and the pure parts of `public/pay/pay.js` and `public/gallery/gallery.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
 | `test/db/` | The database tests (step 10): the migrations from scratch, the lockdown, the races and a sample of refusals, against the local stack. They skip without `SC_TEST_DB_URL`. `helpers.js` refuses any address not on this machine. Run `npm run test:db` |
-| `test/fixtures/` | `seed.json`: the test data `scripts/test-seed.mjs` loads. Events in 2030, made-up names, `@example.com` addresses only |
+| `test/fixtures/` | `seed.json`: the test data `scripts/test-seed.mjs` loads. Events in 2030, made-up names, `@example.com` addresses only. `v0.2/`: 0.2's three pages as they were, for the test that the default document draws them again |
+| `test/site-window.js` | For the tests: runs `public/site.js` in a window with a page's `#sc-site` block, and draws a page from the default document |
 | `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at |
 | `scripts/` | One-off Node scripts run from a terminal |
 | `scripts/seed-events.mjs` | Adds the events in `public/data.js` that the table does not have, and fills an existing event's empty running order. `--overwrite` also writes the existing events' `data.js` columns again (never status or running order). `--dry-run`, `--sql` |
 | `scripts/seed-results.mjs` | Adds the past events in `public/data.js`, their results (published, "Unknown Athlete" unclaimed) and the four records, skipping an event that has results and a record that exists. `--dry-run`, `--sql` |
 | `scripts/seed-media.mjs` | Adds the 15 photos and the reel in `public/data.js` that the table does not have (by file), shown, with their places where those are free. `--dry-run`, `--sql` |
 | `scripts/send-pending-passes.mjs` | Emails the pass to every registration that has none recorded as sent. Prints counts only |
-| `scripts/dev-server.mjs` | The local server for the tests and `npm run dev:local`: HTTPS on `https://localhost:3443` with a throwaway self-signed certificate, `public/` as the site root, `/api/<name>` to the `fetch` handler of `api/<name>.js`, and every rewrite and header in `vercel.json`, read from the file. With `SC_FAKES=1` it loads `scripts/fakes.mjs` and adds `/__fakes/*` and `/__test/settings`. Never deployed |
+| `scripts/dev-server.mjs` | The local server for the tests and `npm run dev:local`: HTTPS on `https://localhost:3443` with a throwaway self-signed certificate, `public/` as the site root, `/api/<name>` to the `fetch` handler of `api/<name>.js`, and every rewrite, redirect and header in `vercel.json`, read from the file (headers by the path the browser asked for, as on Vercel). With `SC_FAKES=1` it loads `scripts/fakes.mjs` and adds `/__fakes/*` and `/__test/settings`. Never deployed |
 | `scripts/fakes.mjs`, `scripts/fakes-undici-shim.mjs` | The fakes for Resend, PayPal and Vercel Blob, server side, under `SC_FAKES=1` only (see "Testing") |
 | `scripts/local-stack.mjs` | Starts the Supabase CLI's local stack (Docker) with the migrations, and writes `.env.test`. `--reset`, `--stop` |
 | `scripts/test-seed.mjs` | Empties the LOCAL database and loads the test data: the three seeds' past events, results, records and media, `test/fixtures/seed.json`, and an owner and a staff member made through Auth with fresh passwords in `.env.test`. `--limits` only empties `rate_limit_hits`. Refuses a database not on this machine |
@@ -159,12 +178,12 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `supabase/config.toml` | The Supabase CLI's local stack only (ports, Auth with public sign-up off). Changes nothing about the hosted project |
 | `playwright.config.js` | The browser projects: `chromium` (1440 wide), `webkit` (an iPhone, `@phone` journeys only), `visual` and `a11y` |
 | `.github/workflows/` | `ci.yml` (every pull request and push to main) and `update-screenshots.yml` (by hand, or the `update-screenshots` label on a pull request). See "Testing" |
-| `vercel.json` | The `X-Robots-Tag: noindex, nofollow` rules (see "Search engines"). Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, `/api/pay/:path*` to `/api/pay?route=:path*`, `/pay` to `/pay/index.html` and `/gallery` to `/gallery/index.html`, adds the framing, referrer and content-security headers for `/admin`, `/api/admin`, `/pay` and `/api/pay`, and gives `api/admin.js` and `api/pay.js` a `maxDuration` of 60 seconds |
+| `vercel.json` | The `X-Robots-Tag: noindex, nofollow` rules (see "Search engines"). Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, `/api/pay/:path*` to `/api/pay?route=:path*`, and `/`, `/gallery`, `/gallery/`, `/pay` and `/pay/` to `/api/page?p=<page>`; redirects `/index.html` to `/`; adds the framing, referrer and content-security headers for `/admin`, `/api/admin`, `/pay` and `/api/pay`; gives `api/admin.js` and `api/pay.js` a `maxDuration` of 60 seconds; and bundles `site/templates/**` with `api/page.js` (`includeFiles`) |
 
 Code under `public/` is browser code: classic scripts, no imports from `lib/` or `api/`, no keys. Browser code
 reaches the back end only by calling `/api/...`.
 
-There are eight functions: `health`, `events`, `results`, `media`, `register`, `message`, `admin` and `pay`. The Hobby
+There are nine functions: `health`, `events`, `results`, `media`, `register`, `message`, `admin`, `pay` and `page`. The Hobby
 plan allows 12, so new portal routes go in `lib/admin/routes.js` and new pay routes in `lib/pay/routes.js`, never in a new
 file under `api/`.
 
@@ -179,7 +198,12 @@ file under `api/`.
 
 The portal and the pay page also carry `<meta name="robots" content="noindex, nofollow">`. The gallery at `/gallery`
 has no rule and no meta of its own: the site-wide rule covers it until launch, and after that it is listed like the
-home page. There is no `robots.txt`
+home page.
+
+From step 11 `/`, `/gallery` and `/pay` are rewritten to `/api/page`. Header rules match the path the browser asked
+for, not the rewritten one, so after launch `/` and `/gallery` get no `X-Robots-Tag` (the `/api/(.*)` rule does not
+reach them) while `/pay` and every `/api/...` keep theirs. `scripts/dev-server.mjs` does the same, and
+`test/dev-server.test.js` checks the after-launch headers with the site-wide rule taken out. There is no `robots.txt`
 entry for `/admin` (a `robots.txt` would only advertise where the portal is), and none is to be added.
 
 ## Environment
@@ -194,7 +218,7 @@ Variables live in the Vercel project. Pull them into `.env.local` (git-ignored) 
 | `EMAIL_FROM` | `lib/email.js`: the sender, such as `Sunset Circuit <passes@sunset-circuit.com>`, on a domain verified in Resend. Email is off without it |
 | `EMAIL_REPLY_TO` | Optional. Where replies to the pass email go. Unset: no reply-to, and the email does not invite replies |
 | `EMAIL_DAILY_LIMIT` | Optional. How many emails a day the Resend plan sends, for the composer's warning that a message will not all go today. Unset: 100 (the Free plan). `0`: no daily limit. It never stops a send; Resend's own quota answer does |
-| `TEAM_INBOX` | Optional. One or more addresses, comma-separated, that get a notice for every saved message. Unset or empty: notices are recorded as skipped |
+| `TEAM_INBOX` | Optional. One or more addresses, comma-separated, that get a notice for every saved message. Unset or empty: notices are recorded as skipped, `no_team_inbox` |
 | `SUPABASE_PUBLISHABLE_KEY` | `lib/admin/auth.js`: the key for signing in, refreshing and checking a person's token. `SUPABASE_ANON_KEY` works in its place. Without either, the portal answers 503 `not_configured` and names the variable |
 | `PAYPAL_CLIENT_ID` | `lib/paypal.js`: the PayPal REST app's client id. Server only. Paying online is off without it |
 | `PAYPAL_CLIENT_SECRET` | `lib/paypal.js`: the app's secret. Server only. Paying online is off without it |
@@ -204,6 +228,7 @@ Variables live in the Vercel project. Pull them into `.env.local` (git-ignored) 
 | `BLOB_STORE_ID` | Set by a store connection that uses OIDC, Vercel's default. `lib/blob.js` then uses the function's OIDC token instead of a static one. With both set, the token is used |
 | `MEDIA_STORAGE_MB` | Optional. The store's size in MB, for the meter and the 95% stop. Unset or not a whole number: 1000. `0`: no limit |
 | `MEDIA_VIDEO_MAX_MB` | Optional. The largest video, in MB. Unset (or `0`): 100 |
+| `VERCEL_ENV` | Set by Vercel (`production`, `preview` or `development`). On `preview`, publishing the site document is refused (409 `publish_on_live_site`). Never set it by hand |
 | `SITE_URL` | Optional. The site's own address, such as `https://sunset-circuit.com`, for the "Pay now online" link in emails. Unset (or not `https`): emails carry no pay link. The pay page itself never needs it |
 
 The two Supabase variables are set for Production and Preview by the Supabase integration, which also adds other
@@ -215,7 +240,8 @@ brings down neither: check database work on a preview deployment, or pull the pr
 ### Turn email on
 
 Everything works with no email settings: sign-ups and messages are saved, and each email is recorded in
-`email_log` as `skipped` with the reason `not_configured`. In the portal the composer still previews, but sending, the
+`email_log` as `skipped`: a pass email with the reason `not_configured`, a team notice with `no_team_inbox` while
+`TEAM_INBOX` is unset (with `TEAM_INBOX` set and email off, `not_configured`). In the portal the composer still previews, but sending, the
 test, the waiting passes and "Email the pass again" answer 409 `email_off`, say so in plain words, and save nothing.
 To turn email on, with no code change:
 
@@ -531,6 +557,107 @@ there, copy every file across under the same pathname (the `file_pathname` and `
 then rebuild each `blob` row's `file_url` and `thumb_url` as `https://<new store id>.public.blob.vercel-storage.com/
 <pathname>`. Seeded rows (`storage` `site`) need nothing. The CSP's wildcard already allows the new host.
 
+## The site document (step 11)
+
+Every word a visitor can read on `/`, `/gallery` and `/pay` lives in one JSON document, kept in versions in
+`site_versions` (migration 0010): the sections' copy, every window, toasts, empty states, placeholders and buttons,
+the `alt`, `aria-label`, `title` and `placeholder` attributes, `<title>` and the meta description. Not in it: data from
+`/api/*` and its fallbacks in `public/data.js`, messages the server answers with, and the portal. There is no editor
+yet (step 12): versions are saved and published through the portal's API.
+
+### What is in it
+
+`lib/site/spec.js` says what may be in a document; `lib/site/default.js` is 0.2's words exactly; `lib/site/schema.js`
+checks one. A document is:
+
+| Part | What |
+|---|---|
+| `schema` | `1`. A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (for 1 it changes nothing) |
+| `theme` | `"start-line"`, the only theme until step 14 |
+| `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
+| `nav` | The header's `links` (`{ id, label, target }`) and the Register button's words |
+| `sections` | `[{ id, type, visible }]`: the ten types `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq`, each once, all visible, in 0.2's order. Reordering and hiding are for a later step |
+| `words` | A flat map of key to text (473 keys). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
+| `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
+| `footer` | `columns`, each `{ id, title, links: [{ id, label, target }] }` |
+
+- **Placeholders.** Numbers and dates are worked out in code; a word names them, `{date}`, `{n}`, `{name}`, and only
+  those its spec lists. A plural is two keys, `<key>.one` and `<key>.other`, chosen by `{n}`. The browser fills them
+  in (`SCSITE.t(key, vars)`), the server for the words it draws.
+- **Rich text** (kind `rich`): only what 0.2's own markup used: `**bold**`, `==gold highlight==` (0.2's
+  `<span>` highlight), `[text](target)` and, where the key allows lines, a line break. Everything else is shown as
+  typed: `<b>` and `<script>` are text. `lib/site/rich.js` is the one implementation; `public/site.js` holds a browser
+  copy, and a test keeps the two in agreement.
+- **Targets** (links and `[text](target)`): `https://...`, a `#section` on the page, one of the site's own paths
+  (`/`, `/gallery`, `/admin` and the like, `SITE_PATHS`), or `window:contact`, `window:privacy`, `window:notes`. Never
+  `javascript:`, `http:` or anything else.
+- **The check** (`validate(doc)`) answers `{ ok, errors }`, every error `{ path, code, message }` with `path` a JSON
+  Pointer (`/words/hero.title`). It refuses unknown and missing keys, text over its limit, a line break where none is
+  allowed, a placeholder the key does not take, a bad target, a list item missing a field, a duplicate id, a section
+  twice or missing, and a document over 256 KB (measured as Postgres measures `octet_length(doc::text)`).
+- **Adding a word** means a row in `spec.js`, its text in `default.js`, and using it in a template or a browser file.
+  `test/site-keys.test.js` fails for a key used but not in the spec or the default, a key in the spec that nothing
+  uses, a word-like literal left in `ui.js`, `shore.js`, `gallery.js` or `pay.js`, and a key the browser reads but the
+  page does not send.
+
+### How a page is drawn
+
+- `vercel.json` rewrites `/` to `/api/page?p=home`, `/gallery` and `/gallery/` to `?p=gallery`, `/pay` and `/pay/` to
+  `?p=pay`, and redirects `/index.html` to `/` (308). The templates are `site/templates/` (outside `public/`, so they
+  are never served as files), bundled with the function by `includeFiles`.
+- `api/page.js` (`lib/site/page.js`) reads `public_site()` with a 3 second limit. A published version that upgrades and
+  passes the check is drawn. With nothing published the default document is drawn (log `site_none_published`); if the
+  database cannot be read, the version does not pass, or drawing fails, the default is drawn too (log
+  `site_unreadable <code>`, `site_invalid <count>`, `site_upgrade_failed` or `site_render_failed`). Logs carry codes
+  and counts only.
+- `lib/site/render.js` is pure and escapes every word for where it lands: element text, an attribute, or rich text.
+  The words the page's scripts use go in once, as `<script type="application/json" id="sc-site">` before the first
+  script, with `<`, U+2028 and U+2029 escaped: only the keys that page's scripts read (`browser` in the spec), plus the
+  lists on the home page.
+- `public/site.js`, loaded first, reads that block into `window.SCSITE` (`t`, `rich`, `list`, `fill`, `render`).
+  `ui.js`, `shore.js`, `gallery.js` and `pay.js` take every word from it. `public/data.js` keeps only fallbacks.
+- GET and HEAD only (405 with `Allow` otherwise), 404 for an unknown `p`, `text/html; charset=utf-8`.
+
+**Caching.** A drawn page is kept on Vercel's CDN, so the function runs about once an hour per page:
+
+| Case | Headers |
+|---|---|
+| A published version (or nothing published), on an address with no query | `Cache-Control: public, max-age=0, must-revalidate`, `Vercel-CDN-Cache-Control: public, max-age=3600, stale-if-error=86400`, `Vercel-Cache-Tag: site` |
+| The fallback (database unreadable, version refused) | The same, with `Vercel-CDN-Cache-Control: public, max-age=60`: the published version is back within a minute of the database |
+| Any query string (`/pay?paypal=return&token=...`, `/?x=1`) | `Cache-Control: no-store`, no CDN header, no tag |
+
+**Publishing clears the cache.** `POST site/publish` deletes the tag `site` with `dangerouslyDeleteByTag` from
+`@vercel/functions` (`lib/site/purge.js`, injected as `purgeSite`). Invalidating would mark the pages stale and the
+next visitor would still get the old page while a new one is drawn in the background; deleting makes the next request
+draw the page before it answers, so the first visit after a publish shows the new version. Vercel warns that a delete
+can send many requests to the origin at once; one tag here covers three addresses. If the purge fails (Vercel's 429,
+or no purge API, as locally and in CI) the publish still stands, the answer says `cache: 'not_cleared'` and a code is
+logged; the pages catch up within the hour.
+
+**What Vercel's docs say (read December 12, 2026):** a cache tag is set with the `Vercel-Cache-Tag` header; tags are
+scoped to the environment, so a preview's purge never touches production's pages; `invalidateByTag` serves stale and
+refreshes in the background, `dangerouslyDeleteByTag` refreshes in the foreground; purges are rate limited per
+project and a refused one throws with 429 in its message; `Vercel-CDN-Cache-Control` takes priority over
+`Cache-Control` for Vercel's CDN, is not passed on, and `Cache-Control` is passed to the browser as it is; the CDN
+supports `stale-if-error` (the docs show it in `Cache-Control`; here it is in `Vercel-CDN-Cache-Control`, the header
+Vercel's CDN reads first). Whether header rules match the address the browser asked for or the rewritten one is not
+stated; it was checked on the preview (see "Search engines").
+
+### Versions
+
+- At most one draft and one published version (partial unique indexes); every other version is `archived` and kept.
+  Numbers count up from 1.
+- A save carries the `updated_at` of the draft as the portal loaded it, or null when there was none. If the draft has
+  changed since (or a draft appeared), nothing is saved: 409 `changed_elsewhere` with the draft as it is now. Publish
+  and discard carry the draft's id and `updated_at` the same way.
+- Restore makes a new draft from any version (409 `draft_exists` while there is a draft). Publishing it is a new
+  publish.
+- **Previews share the live database**, so a draft saved on a preview is the live draft. Publishing there is refused
+  (`VERCEL_ENV=preview`: 409 `publish_on_live_site`, "Previews share the live database. Publish from the live site's
+  portal."); drafts still save.
+- Every save, publish, discard and restore is one `audit_log` row (`site_draft_saved`, `site_published`,
+  `site_discarded`, `site_restored`) with version numbers and how many keys changed, never words.
+
 ## The team portal (Layer 2)
 
 `/admin` is a signed-in portal for the Sunset Circuit team, built phone first. It is plain markup in `public/admin/`
@@ -591,6 +718,12 @@ and every answer `Cache-Control: no-store`.
 | `POST media/feature` | owner, staff | `{ id, feature }`: `reel`, `drone` or null. Ready videos only (409 `videos_only`) |
 | `POST media/delete` | owner, staff | `{ id }`. Owners anything; staff only their own upload that has never been shown (403). Blob first, then the row; 502 `storage_unavailable` leaves the row |
 | `POST media/clear` | owner | Deletes the uploads unfinished for more than 24 hours, files first |
+| `GET site` | owner, staff | The site document: `{ draft, published, versions, spec, default, publish_here }`. The draft and the published version with their documents, the last 50 versions without, the spec the editor follows, the default document, and false on a preview |
+| `GET site/version?id=` | owner, staff | One version with its document: `{ version }` |
+| `POST site/draft` | owner, staff | `{ doc, updated_at, note }`, a body of up to 272 KB. The document is upgraded and checked first: 400 `invalid_document` with `errors` (every one) and nothing saved. `updated_at` is the draft's as loaded, or null when there was none; 409 `changed_elsewhere` with `draft` otherwise. Answers `{ created, draft }` |
+| `POST site/publish` | owner, staff | `{ id, updated_at }`. Checked again, published (the old published version archived), and the tag `site` cleared: `{ published, previous, cache: 'cleared' or 'not_cleared' }`. 409 `publish_on_live_site` on a preview, `changed_elsewhere` for a stale `updated_at` |
+| `POST site/discard` | owner, staff | `{ id, updated_at }`. The draft is archived, not deleted: `{ discarded }` |
+| `POST site/restore` | owner, staff | `{ id }` of any version. A new draft with its document: `{ draft }`. 409 `draft_exists` while there is a draft |
 
 The dispatcher checks, in this order: the route (404, or 405 with `Allow`); for a POST, that it comes from this
 site and is JSON (403 `cross_origin`, 415 `not_json`) before anything is read; the session (401 `signed_out`, or 503
@@ -604,7 +737,8 @@ deleting events, corrections, removals, comp and refunded, exports, emailing ent
 history, taking results down and setting a record by hand are for `owner` only; anyone on the team may email one
 sign-up its pass again. From step 9 staff also upload photos and videos, write their words, show and hide them, set
 every place and slot, and delete their own uploads that have never been shown; owners delete any item and clear
-unfinished uploads. An owner cannot demote,
+unfinished uploads. From step 11 owners and staff both save, publish, discard and restore versions of the site
+document. An owner cannot demote,
 deactivate or reset themself, at least one active owner always remains, and nobody is ever deleted.
 
 ### Entrants, payments and check-in
@@ -802,8 +936,10 @@ Never anything unpublished, a claim, an entered-by, or anything from sign-ups.
   deleted (with the field names), result saved or removed, publish and take-down, record set and claim assigned or
   dismissed, with ids, counts, challenges and field names. From step 9 also every upload started and confirmed,
   item changed (with the field names), list reordered, slot set, item deleted and batch of unfinished uploads
-  cleared, with ids, kinds, counts, bytes and field names. Never an address, a subject or a body, never an athlete's
-  or entrant's name, and never a caption, alt text, note, credit or file name.
+  cleared, with ids, kinds, counts, bytes and field names. From step 11 also every site draft saved, version
+  published, draft discarded and version restored, with version numbers and changed-key counts. Never an address, a
+  subject or a body, never an athlete's or entrant's name, never a caption, alt text, note, credit or file name, and
+  never a word of the site document.
 
 ### Supabase Auth settings
 
@@ -826,7 +962,9 @@ vercel dev
 Then open http://localhost:3000 for the site and http://localhost:3000/admin/ for the portal. The portal's
 `__Host-` cookies are `Secure`: Chrome and Firefox keep them on `http://localhost`, Safari does not. http://localhost:3000/api/health answers 500 here until
 `SUPABASE_URL` and `SUPABASE_SECRET_KEY` are set for Development; until then check it on the preview deployment.
-To look at the static site alone, `npx serve public` works too.
+The pages are drawn by `api/page.js`, so `npx serve public` no longer shows them. `node scripts/dev-server.mjs`
+serves everything at https://localhost:3443 with no accounts: with no database it draws the default document (and logs
+`page: site_unreadable db_not_configured`), with the local stack whatever is published there.
 
 Run the tests (no database needed):
 
@@ -895,11 +1033,14 @@ npm test && npm run test:db && npm run test:e2e && npm run test:a11y
 `npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
 around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
-- **The database tests** cover: all nine migrations applied from scratch, in order, on an empty database; the lockdown
+- **The database tests** cover: all ten migrations applied from scratch, in order, on an empty database; the lockdown
   (with the publishable key every table answers nothing and every function is refused, and `anon` and `authenticated`
   hold no privilege on any table, sequence or function); the races (two sign-ups for the last spot, two check-ins of
   one person, two saves of one event with the same `updated_at`, three tabs taking one message's recipients); and a
-  sample of refusals (`date_passed`, `has_signups`, `payment_online`, `alt_required`, `storage_full`).
+  sample of refusals (`date_passed`, `has_signups`, `payment_online`, `alt_required`, `storage_full`). From step 11
+  `test/db/site.test.js`: 0010 in place and locked down, one draft and one published at most, two publishes and two
+  saves at once, restore, the table's checks, and audit rows with numbers only. It removes every site version before
+  and after, so the browser tests start with nothing published.
 - **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone (WebKit runs in CI;
   install it locally to run it there). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
@@ -918,7 +1059,7 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
 `supabase/config.toml` is for the local stack only, with public sign-up off in Auth. The CLI version is pinned in
 `package.json` (`config.supabase_cli`, 3.6.0) and CI installs that one. The CLI takes each migration's number as its
-version: `0001_init.sql` to `0009_media.sql` apply as they are, as versions 0001 to 0009, and are not renamed.
+version: `0001_init.sql` to `0010_site.sql` apply as they are, as versions 0001 to 0010, and are not renamed.
 `scripts/local-stack.mjs` writes `.env.test` from `supabase status -o env --override-name ...`.
 
 ### The fakes
@@ -937,6 +1078,8 @@ would.
   public host and PayPal's approval page (which sends the browser back to `/pay?paypal=return&token=<order id>`).
 - **On or off per test.** `/__test/settings` turns email, PayPal and Blob on or off by setting or removing the same
   environment variables the code reads (fake values). Each is tested both ways; after every test all three are on.
+  `{ database: false }` makes every request from the server to Supabase fail as with the database stopped (the stack
+  keeps running); after every test it is reachable again.
 
 ### Screenshots
 
@@ -1047,6 +1190,13 @@ elements than the entry says. Take an entry out when it is fixed.
   `paypal_webhook_events` has one row per verified webhook event, by PayPal's event id. Nothing about a payer is stored
   anywhere. The `pay_*` functions lock the sign-up's row, then the payment's, and write their `audit_log` row with
   no staff member in the same transaction.
+- From step 11 `site_versions` holds one row per version of the site document: `number` (an identity, counting up),
+  `status` (`draft`, `published` or `archived`), `doc` (`jsonb`, an object of at most 256 KB as `octet_length(doc::text)`),
+  `schema` (equal to `doc->'schema'`), `note`, `based_on`, who made, changed and published it and when. Partial unique
+  indexes allow one draft and one published row. The `admin_site_*` functions take one transaction lock for the
+  document (`pg_advisory_xact_lock(hashtext('public.site_versions'))`), check `updated_at`, and write their
+  `audit_log` row in the same transaction. `public_site()` answers the published version (and its share image's URL)
+  or null. `site_versions_number_seq` is revoked from anon and authenticated.
 
 Migrations, in order:
 
@@ -1061,3 +1211,4 @@ Migrations, in order:
 | `0007_paypal.sql` | Additive, one transaction, safe to apply while production runs the step 6 code: `registrations.pay_token` (backfilled), the `payments` and `paypal_webhook_events` tables, the functions `pay_info`, `pay_info_json`, `pay_start`, `pay_order_created`, `pay_order_status`, `pay_capture_begin`, `pay_capture_record`, `pay_refund_record`, `pay_flag_record`, `pay_webhook_seen`, `pay_webhook_record`, `pay_tokens`, `admin_registration_payments`, `admin_payment_flags`, `admin_payment_resolve`, `record_email_attempt` (`record_email` with Resend's HTTP status), `pass_undeliverable` and `admin_pass_counts`; `admin_set_payment`, `admin_pass_waiting` and `admin_pass_take` replaced with the same name, arguments and answer |
 | `0008_events_results.sql` | Additive, one transaction, safe to apply while production runs the step 7 code: the `events` columns `challenges`, `schedule`, `updated_at`, `results_published_at` and `results_published_by` with the `events_touch_updated_at` trigger; the `results` and `records` tables; `claim` in `messages.kind`; the functions `event_schedule_ok`, `short_name`, `admin_event_json`, `admin_event_fields`, `admin_event_check`, `admin_event_create`, `admin_event_update`, `admin_event_delete`, `admin_results_summary`, `admin_records_json`, `admin_results`, `admin_result_save`, `admin_result_remove`, `admin_results_publish`, `admin_record_set`, `admin_claim_assign`, `admin_claim_dismiss` and `public_results`; `list_public_events` (the date filter and `schedule`), `register_signup`, `submit_message`, `admin_overview` and `admin_event` replaced with the same name and arguments, their answers only gaining columns or keys |
 | `0009_media.sql` | Additive, one transaction, safe to apply while production runs the step 8 code: the `media` table and its checks; the functions `admin_media_item_json`, `admin_media_used_bytes`, `admin_media_places`, `admin_media_permission`, `admin_media`, `admin_media_files_json`, `admin_media_upload`, `admin_media_confirm`, `admin_media_update`, `admin_media_place`, `admin_media_feature`, `admin_media_deletable`, `admin_media_delete`, `admin_media_unfinished`, `admin_media_clear` and `public_media`; `admin_event_json` (`can_delete` false with media), `admin_event_delete` (409 `in_use` with media), `admin_event` and `admin_overview` (a `media` count) replaced with the same name and arguments |
+| `0010_site.sql` | Additive, one transaction, safe to apply while production runs the step 10 code: the `site_versions` table with its checks, partial unique indexes and sequence (revoked from anon and authenticated); the functions `site_changed_keys`, `site_doc_check`, `admin_site_version_json`, `public_site`, `admin_site`, `admin_site_version`, `admin_site_save`, `admin_site_publish`, `admin_site_discard` and `admin_site_restore`; the comment on `audit_log.action` lists the four new actions. No function is replaced |

@@ -6,25 +6,35 @@ It starts from "Start Line", the direction Sasha Hodder chose on December 8, 202
 scoreboard type, results up front. The first commit is the pitched mockup exactly as shown
 (`aqua-019/sunset2` at `eb43a1c`).
 
-The site is still plain static files with no build step. They live in `public/`, which Vercel serves as the
-site root. Beside it sits the back end: server functions in `api/`, shared server code in `lib/`, and SQL
-migrations in `supabase/`. See `CLAUDE.md` for the architecture and the folder layout.
+There is no build step. The scripts, styles and photos are plain files in `public/`, which Vercel serves as the site
+root. From step 11 the three public pages (`/`, `/gallery` and `/pay`) are drawn on the server by `api/page.js`, from
+the templates in `site/templates/` and the words in the published site document (see "The site document" in
+`CLAUDE.md`), and cached on Vercel's CDN. Beside them sits the rest of the back end: server functions in `api/`,
+shared server code in `lib/`, and SQL migrations in `supabase/`. See `CLAUDE.md` for the architecture and the folder
+layout.
 
 ## Run it
 
-Serve the site alone:
+The pages are drawn by a function now, so `npx serve public` no longer shows them. To see the site with the default
+document and no accounts at all:
 
+```bash
+node scripts/dev-server.mjs
 ```
-npx serve public
-```
+
+and open https://localhost:3443 (the browser warns about the certificate once: it is made fresh every run). With no
+database it draws the default document from `lib/site/default.js`, logs `page: site_unreadable db_not_configured`, and
+the page says sign-up is unavailable, as it would on Vercel with the database down. With the local stack below it
+draws whatever is published there.
 
 Or run the site and the functions together with `vercel dev` (see `CLAUDE.md`).
 
 On Vercel, the project uses the "Other" preset and no build command. `vercel.json` adds a no-index header so
 search engines leave the site alone until it launches (and a separate one that keeps `/admin`, `/api` and `/pay` out
 of search engines for good: see "Search engines" in `CLAUDE.md` for which rule goes at launch), sends every
-`/api/admin/...` call to the one portal function and every `/api/pay/...` call to the one pay function, serves the
-gallery at `/gallery`, and adds framing and referrer headers to the portal and the pay page.
+`/api/admin/...` call to the one portal function and every `/api/pay/...` call to the one pay function, draws `/`,
+`/gallery` and `/pay` with `api/page.js` (and sends `/index.html` to `/`), bundles `site/templates/` with that
+function, and adds framing and referrer headers to the portal and the pay page.
 
 ### Run it on your own machine, with no accounts (Docker)
 
@@ -78,16 +88,17 @@ A pull request that changes a screenshot says which one and why.
 
 | File | What it holds |
 |---|---|
-| `public/index.html` | The page and the Start Line styles |
+| `site/templates/` | The three pages and the Start Line styles, as templates the server fills from the site document. Outside `public/`, so they cannot be downloaded as they are |
+| `lib/site/` | The site document: what may be in it (`spec.js`), the check (`schema.js`), 0.2's words (`default.js`), the safe markup (`rich.js`) and the drawing (`render.js`, `page.js`) |
+| `public/site.js` | `window.SCSITE`: the words the page's scripts show, read from the page itself. Loaded first |
 | `public/ui.css`, `public/ui.js` | Sign-up, results, booking, volunteers, contact, FAQ, sound |
 | `public/api.js` | The page's calls to `/api`, in small named functions any markup can reuse |
 | `public/rules.js` | The rules the page and the portal share: "today" in New York, the featured event, reading and ranking results |
 | `public/shore.js` | The particle water (WebGL, one draw call) |
-| `public/data.js` | FAQ, roles, offers, photos and sample prices. The fallback events list and the fallback results and records. The prize and the Circuit length are set at the top |
-| `public/records.js` | The design-catalogue records applied on this page |
+| `public/data.js` | Only what shows when `/api` cannot be reached: the fallback events, running order, results, records, photos, gallery and reel. The FAQ, roles, offers, extras, prize and every word are in the site document |
 | `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com. The media seed puts them in the database as they are; photos uploaded from the portal go to Vercel Blob instead |
-| `public/gallery/` | The gallery at `/gallery`: every photo and video the team chose, grouped by event |
-| `public/pay/` | The pay page at `/pay`, where someone who signed up can pay online with PayPal |
+| `public/gallery/` | The gallery's script and styles; the page at `/gallery` (every photo and video the team chose, grouped by event) is drawn from `site/templates/gallery.html` |
+| `public/pay/` | The pay page's script and styles; the page at `/pay`, where someone who signed up can pay online with PayPal, is drawn from `site/templates/pay.html` |
 | `public/admin/` | The team portal at `/admin`: sign in, overview, events, each event's entrants with payments and check-in, its results, photos and details, emailing entrants, the email history, photos and video, messages and team |
 | `api/`, `lib/`, `scripts/`, `supabase/`, `test/` | The back end: events, results, sign-up, messages, email, paying online, the portal, migrations and tests. See `CLAUDE.md` |
 | `e2e/`, `test/db/`, `.github/workflows/` | The safety net: browser journeys, screenshots and accessibility checks (Playwright), database tests, and CI. See "Tests" above |
@@ -418,7 +429,10 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 - The photos, the board's photos, the reel and the drone recap come from `/api/media`: what the team chose in the
   portal, uploaded from a phone to Vercel Blob. The gallery at `/gallery` has everything chosen for it, by event.
   See "Photos and video" above.
-- Migrations `0001` to `0009` have to be applied, in order, before any of this works on a deployment.
+- Every word on the three public pages is in the site document. The portal's API saves drafts, publishes them and
+  restores old versions (owners and staff); a publish clears the pages from Vercel's CDN, so the next visit shows it.
+  With nothing published, or the database unreachable, the pages show the default document, 0.2's words.
+- Migrations `0001` to `0010` have to be applied, in order, before any of this works on a deployment.
 
 ## Not built yet
 
@@ -430,7 +444,8 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 - Videos are not converted on the server: export a web version before uploading. A video's location data is not
   removed. There are no embeds (YouTube and the like), no tagging or blurring of people, and no comments or likes.
 - The board has no divisions, times have no tenths, and there are four challenges only.
-- The FAQ, offers, volunteer roles and the page's copy still come from `public/data.js` and are changed in code.
+- The Editor tab (step 12): until then a version of the site document is saved and published through the portal's
+  API only. Sections cannot be reordered yet, and there is one theme.
 - The redesign of the portal and the site's main navigation.
 - The pass on screen and in the email has a decorative code drawing, not a real QR code.
 - The waiver, the photography advisory, the message to parents and the privacy policy are bracketed

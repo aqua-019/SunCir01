@@ -16,7 +16,7 @@
 // TypeError, as a network failure would be, so no test can reach a real service.
 //
 // /__fakes/* (what the fakes saw, PayPal's approval, Blob's files) and /__test/settings (email, PayPal and Blob on or
-// off) are added to the dev server. Settings are the environment variables the code already reads, set to fake
+// off, and the database reachable or not) are added to the dev server. Settings are the environment variables the code already reads, set to fake
 // values: nothing about them is secret, and none of them works anywhere real.
 
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -363,8 +363,20 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     return hosts;
   };
 
+  // The database setting: off makes every request to the Supabase host fail as a stopped database would, without
+  // touching the stack itself.
+  let databaseDown = false;
+  const supabaseOrigin = () => {
+    try {
+      return new URL(env.SUPABASE_URL).origin;
+    } catch {
+      return null;
+    }
+  };
+
   async function fakeFetch(input, init) {
     const url = new URL(input instanceof Request ? input.url : String(input));
+    if (databaseDown && url.origin === supabaseOrigin()) throw new TypeError('fetch failed: the database is stopped (test setting)');
     const method = String(init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
     const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
     if (url.hostname === FAKE_HOSTS.resend) return resend(url, method, headers, await readBody(input, init));
@@ -375,6 +387,10 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
   }
 
   function setting(name, on) {
+    if (name === 'database') {
+      databaseDown = !on;
+      return;
+    }
     for (const k of SETTING_VARS[name]) delete env[k];
     if (on) Object.assign(env, settingValues(name, siteOrigin()));
   }
@@ -383,6 +399,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
       email: Boolean(env.RESEND_API_KEY && env.EMAIL_FROM),
       paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_ENV),
       blob: Boolean(env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID),
+      database: !databaseDown,
     };
   }
 
@@ -448,7 +465,7 @@ export function installFakes({ log = console, siteOrigin } = {}) {
       if (p === '/__test/settings') {
         if (req.method === 'POST') {
           const b = JSON.parse((await bodyOf(req, 10_000)).toString('utf8') || '{}');
-          for (const name of ['email', 'paypal', 'blob']) if (typeof b[name] === 'boolean') fakes.setting(name, b[name]);
+          for (const name of ['email', 'paypal', 'blob', 'database']) if (typeof b[name] === 'boolean') fakes.setting(name, b[name]);
         }
         sendJson(res, 200, fakes.settings());
         return true;

@@ -7,11 +7,13 @@
    SAMPLE (labelled in the UI): every price and start time, how many volunteers each role needs,
      booking prices and the points rule.
    The page lists events, headcounts and volunteer counts from GET /api/events. The events here are only the fallback
-   when that cannot be reached, and they carry no headcounts. */
+   when that cannot be reached, and they carry no headcounts.
+   From step 11 this file holds only fallbacks and shared constants: the events, the Dec 19 running order, the
+   challenges (kept equal to lib/challenges.js and public/rules.js by a test), the past results, the records, the
+   photos, the gallery and the reel. Every word the page shows, and the FAQ, offers, extras, roles, prize and the
+   rest, are in the site document (lib/site/default.js), read through window.SCSITE. */
 window.SC = (function () {
   var M = 'media/';
-  var PRIZE = 100;        /* flat prize in USD, set on the Dec 8 call */
-  var CIRCUIT_MINS = 60;  /* a booked Circuit is always this long, for every audience */
   var events = [
     { id: 'dec19', name: 'December Circuit', iso: '2026-12-19', dow: 'Sat', md: 'Dec 19', bucket: 'This month',
       place: 'Oceanfront Park', addr: '429 1st St S', city: 'Jacksonville Beach, FL', sunset: '5:29 pm', kind: 'public',
@@ -60,32 +62,6 @@ window.SC = (function () {
     { c: 'squats', who: 'Ben S.', v: '55', when: 'Oct 14, 2026' },
     { c: 'plank', who: 'Trey', v: '3:43', when: 'Oct 14, 2026' }
   ];
-  var evening = [
-    ['The Circuit', '400m sprint, pushups, squat jumps and a plank. Every result is timed, counted and scored.'],
-    ['Kickball', 'Coached games for the kids after the races.'],
-    ['Stretch Circle', 'Cool down together with guided stretching.'],
-    ['Intention Circle', 'Share the intentions you want the community to hold with you.'],
-    ['Sound Bath', 'Meditative sounds as the sun sets.'],
-    ['Podium Photos', 'Medals, a crate podium and a photo you will want to share.']
-  ];
-  var roles = [
-    { id: 'timers',  name: 'Timers',       what: 'Run a stopwatch at the 400m finish line.', need: 4 },
-    { id: 'reps',    name: 'Rep counters', what: 'Count pushups and squat jumps, call the plank.', need: 6 },
-    { id: 'checkin', name: 'Check-in',     what: 'Scan passes and hand out bibs as people arrive.', need: 2 },
-    { id: 'setup',   name: 'Setup',        what: 'Lay out the course and stations before the start.', need: 4 },
-    { id: 'dj',      name: 'DJ or emcee',  what: 'Run the music and call the heats.', need: 1 }
-  ];
-  var offers = [
-    { id: 'school', name: 'Schools', line: 'A field day where every kid gets a score to beat next time.', base: 950, incl: 120 },
-    { id: 'gym', name: 'Gyms', line: 'A member challenge night with a leaderboard on the wall by morning.', base: 750, incl: 60 },
-    { id: 'conference', name: 'Conferences', line: 'A sunrise or sunset session that gets attendees out of their chairs.', base: 1800, incl: 150 },
-    { id: 'birthday', name: 'Birthday parties', line: 'A party where the guests run, jump and leave with a podium photo.', base: 350, incl: 20 }
-  ];
-  var extras = [
-    { id: 'dj', name: 'DJ or emcee', price: 250 }, { id: 'drone', name: 'Drone recap video', price: 300 },
-    { id: 'photo', name: 'Podium photographer', price: 200 }, { id: 'medals', name: 'Medals and podium kit', price: 120 },
-    { id: 'bath', name: 'Sound bath cooldown', price: 150 }, { id: 'tees', name: 'Event T-shirts', price: 14, each: true }
-  ];
   /* Photos taken from the current site's own gallery and home page. Dates as the site labels them. */
   var P = function (f, w, h, alt, cap, when, pos) { return { src: M + f + '.jpg', w: w, h: h, alt: alt, cap: cap, when: when, pos: pos }; };
   var photos = {
@@ -110,56 +86,6 @@ window.SC = (function () {
     reel: { title: 'Start line to sprint', note: 'From the promo reel on the current site. 12 seconds, muted.', src: M + 'reel.mp4', poster: M + 'reel-poster.jpg', w: 928, h: 604 },
     drone: { title: 'Drone recap', note: 'No drone footage on the current site yet. A generated shoreline holds the slot.', src: null }
   };
-  /* FAQ. s = where the answer comes from: site (wording on the live site today), new (how this design works),
-     sample (a number assumed for the demo), ask (the team has to decide), call (decided on the Dec 8 call). */
-  var faq = [
-    { g: 'Before you come', q: [
-      ['What is Sunset Circuit?', 'A monthly fitness challenge on the sand at Jacksonville Beach, for kids and adults. You run 400 meters, then take on pushups, squat jumps and a plank. Each result is timed or counted, and the scores add up to an overall standing.', 'site'],
-      ['Do I have to be fit to join?', 'No. The current site says it plainly: everyone is welcome and the event is built for all fitness levels. Walk the 400 if you like. Your score is yours to beat next month.', 'site'],
-      ['Can my kids take part?', 'Yes. Kids compete in the Youth division and there are coached kickball games after the races. One adult can register the whole family and sign the waiver for each child.', 'new'],
-      ['Where is it, and where do I park?', 'Oceanfront Park, 429 1st St S, Jacksonville Beach, FL 32250. Street parking is free along 1st Street and the nearby residential streets, so arrive early for the best spots. The course is set up on the sand.', 'site'],
-      ['What should I wear and bring?', 'Athletic clothes and footwear you can run in on sand. Bring water. Your check-in pass is on your phone.', 'site']
-    ] },
-    { g: 'On the day', q: [
-      ['When should I arrive?', 'At least 30 minutes before the start, so check-in is done before the first heat. For Dec 19 that means check-in from 3:30 pm for a 4:00 pm start.', 'sample'],
-      ['How does check-in work?', 'Show the pass you got when you registered. One scan checks in everyone on that sign-up, kids included.', 'new'],
-      ['What happens across the evening?', 'The four challenges first, then kickball for the kids and a stretch circle for adults, awards and podium photos, and an intention circle with a sound bath as the sun goes down.', 'site'],
-      ['What if the weather turns?', 'If an event is cancelled for weather you get a full refund or a transfer to the next event. That is the wording on the rules page. The waiver page currently says the opposite, so the team needs to pick one.', 'ask']
-    ] },
-    { g: 'Cost, prizes and results', q: [
-      ['What does it cost?', 'It depends on the event, and the full price shows before you start. Free events ask for an email and nothing else. For Dec 19 the demo uses $20 for adults and $10 for youth.', 'sample'],
-      ['Is there prize money?', 'Yes. The prize is a flat $' + PRIZE + '.', 'call'],
-      ['How is the overall standing worked out?', 'Each challenge gives points by finishing place, and the points add up. The demo uses 10 for first and one fewer for each place after that.', 'sample'],
-      ['My result is missing or under the wrong name.', 'Tap Claim on any result marked unclaimed, add your name, and staff confirm it. Timing disputes go to the organizers within one hour of results being posted.', 'new'],
-      ['Where do results, photos and video go?', 'Each event gets one page: results for every challenge, the points and standings, the photos and the recap video from that evening.', 'new']
-    ] },
-    { g: 'Photos, privacy and getting involved', q: [
-      ['Will my photo be posted?', 'Only with your permission. When you sign the waiver there is a separate box that gives permission for photos and video taken at the event to be used on the Sunset Circuit website and social media. Leave it unticked and you have not given permission. You can also tell the team about a privacy concern right there.', 'call'],
-      ['What do you do with my email?', 'It is used to send your pass and day-of changes for the event you signed up for. Future dates and results are a separate box, left unticked unless you tick it.', 'new'],
-      ['Can I book the Circuit for my own group?', 'Yes. Schools, gyms, conferences and birthday parties can see what is included and ask for a quote. Every booking is one ' + CIRCUIT_MINS + '-minute Circuit. The host can pay one flat fee so guests register free, or guests can pay an entry fee.', 'new'],
-      ['How do I volunteer?', 'Pick a role for a specific event: timer, rep counter, check-in, setup, or DJ and emcee. Each role shows how many spots are left.', 'new'],
-      ['Do I need bitcoin?', 'No. Sunset Circuit began as a bitcoin-themed beach sprint and prizes are still paid in bitcoin, but you can register and pay without it.', 'site']
-    ] }
-  ];
-  /* What the live site shows today, and what each mockup shows instead. */
-  var fixes = [
-    ['The footer and the Events page both link to an FAQ, and /faq returns Not Found.', 'A full FAQ, written from the rules, event and registration copy already on the site.', 'faq'],
-    ['Events says "No upcoming events found" and the home page says "Next Event TBA".', 'Sat Dec 19 and Tampa Apr 10 are listed, each with its own sign-up.', 'events'],
-    ['The Oct 14 squat-jump board lists "Unknown Athlete" in second place with 52.', 'The row is flagged as unclaimed. Anyone can claim it, staff confirm, and the standings recount.', 'results'],
-    ['Names on the leaderboard print with a stray full stop, such as "Spencer .".', 'Names print clean, with a last initial only where one was entered.', 'results'],
-    ['"Current Leaders" on the home page shows the same athlete four times.', 'Records show one best mark per challenge, and standings list each athlete once.', 'results'],
-    ['The headline still reads "The Bitcoin Race, Jacksonville Beach\'s Monthly 400m Sprint".', 'Fitness and community lead. Four challenges are named. Bitcoin stays as the prize and a line in the footer.', 'top'],
-    ['Registration shows a $30 fee split with TABConf, left over from October.', 'Each event carries its own price, shown in full before you start.', 'events'],
-    ['The waiver in the sign-up is the Atlanta one, and it asks every signer to be 18 or older.', 'A waiver slot per event, with a guardian signature for each child.', 'events'],
-    ['Badges promise "Instant confirmation" while payment is checked by hand within 24 hours.', 'Free sign-ups confirm at once. The paid step says plainly what happens and when.', 'events'],
-    ['The rules page offers a weather refund and the waiver page says no refunds.', 'One answer in the FAQ, marked for the team to confirm.', 'faq'],
-    ['Eleven navigation items, wrapping to two lines on a tablet. Several lead to empty pages (Merch, tour dates).', 'Five destinations. Pages with nothing on them yet stay out of the menu.', 'top'],
-    ['Updates sign-up sends people away to a Constant Contact page.', 'Email is captured on the page, with updates as a separate opt-in.', 'events'],
-    ['White text on the coral buttons measures 2.89 to 1.', 'Dark ink on coral measures 5.95 to 1.', 'top'],
-    ['Results are taken down by hand: the gallery includes a photo of a notebook page of times.', 'Staff post a result from a phone and the standings update on the spot.', 'team'],
-    ['The home page video is a 45-second talking clip, not event footage.', 'The shoreline and the start-line reel lead. Drone footage has a named slot.', 'watch']
-  ];
-  return { events: events, schedule: schedule, scheduleEvent: 'dec19', challenges: challenges, past: past, records: records, evening: evening, roles: roles,
-           offers: offers, extras: extras, photos: photos, gallery: gallery, videos: videos, faq: faq, fixes: fixes,
-           stats: { races: 8, athletes: 47 }, prize: PRIZE, circuitMins: CIRCUIT_MINS };
+  return { events: events, schedule: schedule, scheduleEvent: 'dec19', challenges: challenges, past: past, records: records,
+           photos: photos, gallery: gallery, videos: videos };
 })();

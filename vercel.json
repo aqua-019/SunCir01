@@ -2,8 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/admin.js": { "maxDuration": 60 },
-    "api/pay.js": { "maxDuration": 60 }
+    "api/pay.js": { "maxDuration": 60 },
+    "api/page.js": { "includeFiles": "site/templates/**" }
   },
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/api/admin/:path*",
@@ -13,14 +17,11 @@
       "source": "/api/pay/:path*",
       "destination": "/api/pay?route=:path*"
     },
-    {
-      "source": "/pay",
-      "destination": "/pay/index.html"
-    },
-    {
-      "source": "/gallery",
-      "destination": "/gallery/index.html"
-    }
+    { "source": "/", "destination": "/api/page?p=home" },
+    { "source": "/gallery", "destination": "/api/page?p=gallery" },
+    { "source": "/gallery/", "destination": "/api/page?p=gallery" },
+    { "source": "/pay", "destination": "/api/page?p=pay" },
+    { "source": "/pay/", "destination": "/api/page?p=pay" }
   ],
   "headers": [
     {

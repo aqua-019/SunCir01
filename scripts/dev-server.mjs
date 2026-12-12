@@ -6,7 +6,10 @@
 //
 // What it does, in Vercel's order:
 //   1. Headers: every rule in vercel.json's "headers" whose source matches the path the browser asked for, in order
-//      (a later rule wins for the same header), on every answer: files, functions and 404s.
+//      (a later rule wins for the same header), on every answer: files, functions, redirects and 404s. The path a
+//      rewrite leads to never picks up headers of its own: / drawn by /api/page has /'s headers, not /api/(.*)'s.
+//   1b. Redirects: the first rule in vercel.json's "redirects" whose source matches answers 308 (permanent) or 307
+//      with the destination, and the request's query.
 //   2. The filesystem: a file under public/ (a folder answers its index.html), or /api/<name> when api/<name>.js
 //      exists. A function is called through the `fetch` handler it exports, with a Web Request.
 //   3. Otherwise vercel.json's "rewrites", in order: the first match is resolved against the filesystem again, its
@@ -113,6 +116,7 @@ export function loadVercelConfig(file = join(ROOT, 'vercel.json')) {
   const config = JSON.parse(readFileSync(file, 'utf8'));
   return {
     rewrites: (config.rewrites || []).map((r) => ({ ...r, re: sourceToRegExp(r.source) })),
+    redirects: (config.redirects || []).map((r) => ({ ...r, re: sourceToRegExp(r.source) })),
     headers: (config.headers || []).map((h) => ({ ...h, re: sourceToRegExp(h.source) })),
   };
 }
@@ -125,6 +129,19 @@ export function headersFor(config, pathname) {
     for (const { key, value } of rule.headers) out.set(key.toLowerCase(), value);
   }
   return out;
+}
+
+// The redirect vercel.json gives this address: { status, location } or null. The request's query goes along.
+export function redirectFor(config, url) {
+  for (const r of config.redirects || []) {
+    const m = r.re.exec(url.pathname);
+    if (!m) continue;
+    const dest = new URL(fillDestination(r.destination, m), url);
+    for (const [k, v] of url.searchParams) if (!dest.searchParams.has(k)) dest.searchParams.append(k, v);
+    const status = r.statusCode || (r.permanent === false ? 307 : 308);
+    return { status, location: dest.origin === url.origin ? dest.pathname + dest.search : dest.href };
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------- the filesystem
@@ -284,6 +301,12 @@ export async function startServer({ port = Number(process.env.SC_PORT || 3443), 
     try {
       if (control && quiet && (await control.handle(req, res, url))) return;
       const extra = headersFor(config, url.pathname);
+      const moved = redirectFor(config, url);
+      if (moved) {
+        res.writeHead(moved.status, { ...Object.fromEntries(extra), location: moved.location });
+        res.end();
+        return;
+      }
       const found = route(config, url);
       if (!found) return notFound(req, res, extra);
       if (found.target.kind === 'file') return sendFile(req, res, found.target.file, extra);
