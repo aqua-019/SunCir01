@@ -158,7 +158,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `supabase/migrations/` | SQL migrations, numbered in order |
 | `supabase/config.toml` | The Supabase CLI's local stack only (ports, Auth with public sign-up off). Changes nothing about the hosted project |
 | `playwright.config.js` | The browser projects: `chromium` (1440 wide), `webkit` (an iPhone, `@phone` journeys only), `visual` and `a11y` |
-| `.github/workflows/` | `ci.yml` (every pull request and push to main) and `update-screenshots.yml` (by hand). See "Testing" |
+| `.github/workflows/` | `ci.yml` (every pull request and push to main) and `update-screenshots.yml` (by hand, or the `update-screenshots` label on a pull request). See "Testing" |
 | `vercel.json` | The `X-Robots-Tag: noindex, nofollow` rules (see "Search engines"). Rewrites `/api/admin/:path*` to `/api/admin?route=:path*`, `/api/pay/:path*` to `/api/pay?route=:path*`, `/pay` to `/pay/index.html` and `/gallery` to `/gallery/index.html`, adds the framing, referrer and content-security headers for `/admin`, `/api/admin`, `/pay` and `/api/pay`, and gives `api/admin.js` and `api/pay.js` a `maxDuration` of 60 seconds |
 
 Code under `public/` is browser code: classic scripts, no imports from `lib/` or `api/`, no keys. Browser code
@@ -950,7 +950,9 @@ shade of a colour pass). The seed pins every time the portal shows, and the medi
 
 - **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
   (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f
-  ref=<branch>`). It commits them to that branch and runs CI again. It refuses to run on main.
+  ref=<branch>`), or add the label `update-screenshots` to the branch's pull request (it takes the label off when
+  done). It commits them to that branch and starts CI again. It refuses to run on main. GitHub offers Run workflow
+  only for a workflow that is on main; the label works before that too.
 - **A pull request that changes a screenshot says which one and why.** They show only test data.
 
 ### Accessibility

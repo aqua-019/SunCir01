@@ -67,8 +67,10 @@ pictures are only ever made on CI's own runner:
 
 1. Push the branch.
 2. In GitHub, Actions, "Update screenshots", Run workflow, and pick the branch (or `gh api -X POST
-   repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>`).
-3. It makes the screenshots, commits the ones that changed to that branch, and runs CI again. It never runs on main.
+   repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>`). Or add the label
+   `update-screenshots` to the branch's pull request; the workflow takes it off again when it is done.
+3. It makes the screenshots, commits the ones that changed to that branch, and starts CI again. It never runs on
+   main.
 
 A pull request that changes a screenshot says which one and why.
 
