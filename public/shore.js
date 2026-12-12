@@ -130,7 +130,7 @@
   function vsFor(mode) { return HEAD.concat(BODY[mode], TAIL).join('\n'); }
   var FS = 'precision mediump float;varying vec3 vC;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d);if(r>.25)discard;float a=vA*smoothstep(.25,.1,r);gl_FragColor=vec4(vC*a,a);}';
 
-  function hex(h) { h = h.replace('#', ''); return [parseInt(h.substr(0, 2), 16) / 255, parseInt(h.substr(2, 2), 16) / 255, parseInt(h.substr(4, 2), 16) / 255]; }
+  function hex(h) { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); return [parseInt(h.substr(0, 2), 16) / 255, parseInt(h.substr(2, 2), 16) / 255, parseInt(h.substr(4, 2), 16) / 255]; }
   var all = [];
 
   function mount(canvas, o) {
@@ -157,10 +157,11 @@
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, ids, gl.STATIC_DRAW); ids = null;
     var loc = gl.getAttribLocation(pr, 'aId'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 1, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
-    var C = o.colors || {};
-    function col(k, d) { var v = hex(C[k] || d); gl.uniform3f(U[k], v[0], v[1], v[2]); }
-    col('cDeep', '#081C45'); col('cSea', '#13406C'); col('cCoral', '#F37149'); col('cGold', '#FFC61A');
-    col('cFoam', '#FFFFFF'); col('cSand', '#CFC6B8'); col('cWet', '#A0ADB7');
+    /* The water's seven colours are the page's tokens (--water-deep and the rest: Start Line's, or a theme's). */
+    var C = o.colors || {}, css = window.getComputedStyle ? getComputedStyle(document.documentElement) : null;
+    function col(k, name) { var v = hex(C[k] || (css && css.getPropertyValue(name).trim()) || '#000000'); gl.uniform3f(U[k], v[0], v[1], v[2]); }
+    col('cDeep', '--water-deep'); col('cSea', '--water-sea'); col('cCoral', '--water-coral'); col('cGold', '--water-gold');
+    col('cFoam', '--water-foam'); col('cSand', '--water-sand'); col('cWet', '--water-wet');
     var W = 1, H = 1, aspect = 1, tAcc = o.still != null ? o.still : 3.3;
     var ptr = [-9, -9], pAmt = 0, pTarget = 0, aud = [0, 0, 0];
     function layout() {

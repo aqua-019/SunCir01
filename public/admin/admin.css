@@ -1,11 +1,14 @@
 /* The team portal. Start Line colours and type (the tokens are the public page's :root), plain layout, phone first.
-   /ui.css supplies the reset, buttons, fields, tags and the segmented control. */
+   /ui.css supplies the reset, buttons, fields, tags and the segmented control. The portal is never themed (step 14): it
+   keeps Start Line's tokens here, every one ui.css reads. */
 :root{color-scheme:dark;
  --bg:#0E121B;--surface:#171C26;--surface-2:#222938;--field:#0E121B;--ink:#F7F3ED;--ink-2:#B8A994;--line:#29303D;--line-strong:#6B7689;
  --coral:#F37149;--coral-hi:#FF9D80;--on-coral:#151C28;--gold:#FFC61A;--navy:#FFC61A;--on-navy:#151C28;--deep:#081C45;--sea:#13406C;
  --focus:#9EC5FF;--err:#FFB4A8;--tag-bg:#FFC61A;--tag-ink:#151C28;
+ --ink-hi:#FFFFFF;--paper:#FFFFFF;--on-paper:#151C28;--on-paper-2:#525F7A;--cream:#FCFAF8;--shade:rgba(8,28,69,.4);--scrim:rgba(8,28,69,.6);
+ --photo-fade:rgba(8,28,69,.88);--toast-bg:#151C28;--toast-line:rgba(255,255,255,.16);
  --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
- --r:0;--r-btn:0;--ease:cubic-bezier(0,0,.2,1)}
+ --text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;--ease:cubic-bezier(0,0,.2,1)}
 h1,h2,h3,h4{text-transform:uppercase;letter-spacing:.005em}
 h1{font-size:clamp(2.1rem,9vw,3.2rem);font-weight:800}
 h2{font-size:1.45rem;font-weight:800}
