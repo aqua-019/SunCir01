@@ -14,6 +14,9 @@
 // panes and the section picker at 1440 only, and the banner's group at 390 only.
 //   { only } on a view: 'screens' (a screenshot only: one section on its own, whose page the accessibility check sees
 //            whole in home-everything) or 'a11y' (the accessibility check only).
+//   { known } on a view: the place whose known accessibility problems it has (a view of the home page in other words).
+//   { theme } on a view (step 14): the theme it is drawn in. The accessibility check allows no color-contrast problem at
+//            all there, known or not.
 //
 // The browser clock is fixed (page.clock.setFixedTime) relative to the 2030 test events, so the countdown and the
 // featured event never move; the times the portal shows come from the seed's fixed moments.
@@ -158,6 +161,7 @@ async function siteDoc(page, change, { publish = true, note = null } = {}) {
   const site = (await adminCall(page, 'site')).data;
   const doc = structuredClone(site.draft?.doc || site.published?.doc || site.default);
   await change(doc, await mediaOf(page));
+  if (LOOK) doc.theme = { ...doc.theme, ...LOOK };
   const saved = await adminCall(page, 'site/draft', { doc, updated_at: site.draft?.updated_at ?? null, note });
   expect(saved.status, `site/draft ${JSON.stringify(saved.data?.error || {})} ${JSON.stringify(saved.data?.errors || [])}`).toBe(200);
   if (publish) {
@@ -258,6 +262,48 @@ const STEP13 = [
   } },
 ];
 
+// ------------------------------------------------------------------ themes and switches (step 14)
+// While LOOK is set, every version siteDoc makes is drawn in that theme (a view's own document change included).
+let LOOK = null;
+// With Start Line: the top of the home page with the particle water off, and the reel with the sound off.
+const STEP14 = [
+  { name: 'water-off-top', kind: 'public', known: 'home', open: async ({ page }) => {
+    await homeWith(page, (doc) => { doc.theme.water = false; });
+    await expect(page.locator('#sea')).toHaveCount(0);
+    await expect(page.locator('#meter')).toHaveCount(0);
+    return { screen: true, scope: '#top', done: clearSite };
+  } },
+  { name: 'sound-off-reel', kind: 'public', known: 'home', open: async ({ page }) => {
+    await homeWith(page, (doc) => { doc.theme.sound = false; });
+    const reel = page.locator('#reel');
+    await expect(reel.locator('[data-sc-sound], [data-sc-vol]')).toHaveCount(0);
+    await expect(reel.locator('[data-sc="drone"]')).toBeVisible();
+    await reel.scrollIntoViewIfNeeded();
+    return { target: reel, scope: '#reel', done: clearSite };
+  } },
+];
+// Every public view the accessibility check looks at, again in each new theme. Screenshots of these in each theme:
+// the home page, the gallery and the pay page full length, sign-up's first step, and everything at once.
+const THEMES_14 = ['blue-hour', 'low-tide', 'high-contrast'];
+const THEME_SHOTS = ['home', 'gallery', 'pay-payable', 'signup-step-1', 'home-everything'];
+function themed(view, id) {
+  return { ...view, name: `${id}-${view.name}`, theme: id, known: view.known || view.name, only: THEME_SHOTS.includes(view.name) ? undefined : 'a11y',
+    open: async (args) => {
+      LOOK = { id };
+      try {
+        clearSite();
+        await args.page.clock.setFixedTime(NOW);
+        await signIn(args.page, 'owner');
+        await siteDoc(args.page, () => {});
+        const shown = await view.open(args);
+        await expect(args.page.locator(`link[href="/themes/${id}.css"]`)).toBeAttached();
+        return { ...shown, done: () => { try { shown.done?.(); } finally { clearSite(); } } };
+      } finally {
+        LOOK = null;
+      }
+    } };
+}
+
 const EDITOR = [
   // One column on a phone (the outline), three panes on a computer. The preview is masked: the frame's page is
   // photographed as itself, and once whole in editor-panes.
@@ -331,6 +377,21 @@ const EDITOR = [
     await expect(picker.getByRole('button', { name: /^Text and image/ })).toBeFocused({ timeout: 2000 }).catch(() => {});
     await page.evaluate(() => document.activeElement?.blur());
     return { target: picker, scope: '.ed-lib-pick', exclude: 'iframe', done: clearSite };
+  } },
+  // Step 14: the Look group, with Blue Hour and the water off in the draft while Start Line is on the site.
+  { name: 'editor-look', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/look', async () => {
+      await siteDoc(page, () => {});
+      await siteDoc(page, (doc) => { doc.theme = { ...doc.theme, id: 'blue-hour', water: false }; }, { publish: false });
+    });
+    const themes = page.getByRole('radiogroup', { name: 'Theme' });
+    await expect(themes.getByRole('radio')).toHaveCount(4);
+    await expect(themes.getByRole('radio', { name: 'Blue Hour', exact: true })).toBeChecked();
+    await expect(themes.getByRole('radio', { name: 'Start Line Now on the site' })).not.toBeChecked();
+    for (const name of ['Motion', 'Particle water', 'Sound']) await expect(page.getByRole('switch', { name, exact: true })).toBeAttached();
+    await expect(page.getByRole('switch', { name: 'Particle water' })).not.toBeChecked();
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
   } },
   { name: 'editor-banner', kind: 'editor-phone', open: async ({ page }) => {
     await editor(page, '#editor/banner', async () => {
@@ -488,4 +549,9 @@ export const VIEWS = [
 
   // ------------------------------------------------------------------ layouts, the library and the banner (step 13)
   ...STEP13,
+
+  // ------------------------------------------------------------------ the switches with Start Line (step 14)
+  ...STEP14,
 ];
+// ------------------------------------------------------------------ the three new themes (step 14)
+VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => v.kind === 'public' && v.only !== 'screens' && !v.theme && !STEP14.includes(v)).map((v) => themed(v, id))));
