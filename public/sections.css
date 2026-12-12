@@ -1,9 +1,9 @@
 /* Step 13: arranging the home page. Linked only when the published document uses something the default never has (a
-   layout that is not 0.2's, a section shown on one kind of screen, a library section, the announcement banner), so the
-   default document draws exactly as 0.2 did. Start Line custom properties only: no fonts, colours or libraries of its
-   own. The one exception is --paper, white, the colour sponsor logos are drawn on (public/admin/media.js fills every
-   photo's canvas white first), for their tiles. */
-:root{--paper:#fff;--sc-banner-h:2.3rem}
+   layout that is not 0.2's, a section shown on one kind of screen, a library section, the announcement banner, and from
+   step 14 the reel with the Sound switch off), so the default document draws exactly as 0.2 did. The page's custom properties only (the theme's tokens, step 14): no fonts,
+   colours or libraries of its own. Sponsor logos sit on --paper, white in every theme (public/admin/media.js fills every
+   photo's canvas white first). */
+:root{--sc-banner-h:2.3rem}
 
 /* Where a section shows. Phones are up to 900px wide (the bar with Register shows), computers wider. A link to a
    section shown on one kind of screen carries the same class. */
@@ -50,6 +50,9 @@ section.l-across .lane .btn{justify-self:start}
 }
 /* reel: the video above the player */
 #reel.l-above .watch-g{grid-template-columns:1fr}
+/* reel with the Sound switch off (step 14): no player, the video and the drone line under it, in one column */
+.watch-g.one{grid-template-columns:1fr}
+.watch-v{display:grid;gap:1.25rem;min-width:0}
 /* faq: one column */
 #faq.l-one .faq-g{grid-template-columns:1fr;max-width:52rem}
 
@@ -95,7 +98,7 @@ section.l-across .lane .btn{justify-self:start}
 /* sponsors: logos on white tiles, in a row or a grid */
 .lib-logos{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1.4rem;list-style:none;padding:0}
 .lib-sponsors.l-grid .lib-logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
-.lib-logo{display:flex;align-items:center;justify-content:center;min-width:150px;min-height:96px;padding:.9rem 1.1rem;background:var(--paper);color:var(--on-navy);font-family:var(--font-d);font-weight:800;font-size:1.25rem;text-transform:uppercase;text-align:center;text-decoration:none}
+.lib-logo{display:flex;align-items:center;justify-content:center;min-width:150px;min-height:96px;padding:.9rem 1.1rem;border-radius:var(--r);background:var(--paper);color:var(--on-paper);font-family:var(--font-d);font-weight:800;font-size:1.25rem;text-transform:uppercase;text-align:center;text-decoration:none}
 .lib-logo img{display:block;max-width:170px;max-height:72px;width:auto;height:auto;object-fit:contain}
 a.lib-logo:hover{outline:2px solid var(--gold);outline-offset:2px}
 /* quote: large, or with the person's photo */
@@ -106,7 +109,7 @@ a.lib-logo:hover{outline:2px solid var(--gold);outline-offset:2px}
 .lib-q figcaption b{font-family:var(--font-d);font-size:1.25rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
 .lib-q figcaption span{color:var(--ink-2)}
 .lib-quote.l-photo .lib-q{grid-template-columns:minmax(0,220px) 1fr;align-items:center;gap:clamp(1.2rem,3vw,2.6rem)}
-.lib-q-photo{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.lib-q-photo{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:var(--r)}
 @media(max-width:700px){.lib-quote.l-photo .lib-q{grid-template-columns:1fr}.lib-q-photo{max-width:180px}}
 /* numbers: in a row, or two by two */
 .lib-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:1px;margin-top:1.4rem;background:var(--line);border:1px solid var(--line)}

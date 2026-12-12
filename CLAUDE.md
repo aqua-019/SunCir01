@@ -30,6 +30,11 @@ there: the sections' order, where each shows, their layouts, sections from a lib
 "Schema 2" and "Arranging the home page"). The default document, and any schema 1 document brought up to schema 2,
 still draw the same pages, pixel for pixel; each 0.2 section's first layout adds no class and no markup.
 
+From step 14 the team can also choose the whole site's look in Editor Mode: one of four ready-made themes (Start Line,
+Blue Hour, Low Tide, High contrast) and three switches (motion, particle water, sound), see "Themes (step 14)". Start
+Line stays the default and the approved look: with Start Line and every switch on, the pages are the same as before,
+pixel for pixel, with no stylesheet link and no attribute added. The portal itself is never themed.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the
@@ -95,9 +100,10 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | Path | What it holds |
 |---|---|
 | `public/` | Layer 1, the public site's files. Vercel serves this folder as the site root, so nothing outside it can be downloaded. No build step. From step 11 the three pages themselves are drawn by `api/page.js` |
-| `site/templates/` | The three pages as templates: `home.html` (with the Start Line styles), `gallery.html`, `pay.html`, `header.html`, `footer.html` and one file per section in `sections/`: the ten 0.2 sections and, from step 13, the eight library types (`text.html`, `text_image.html`, `photos.html`, `video.html`, `cta.html`, `sponsors.html`, `quote.html`, `numbers.html`), whose `{{t c.<field>}}`, `{{r c.<field>}}` and `{{a c.<field>}}` are the section's own content. `{{t key}}` text, `{{a key}}` attribute, `{{r key}}` rich text, `{{v ...}}` and `{{x ...}}` the renderer's own slots. Outside `public/`, bundled with `api/page.js` |
+| `site/templates/` | The three pages as templates: `home.html` (with the Start Line styles), `gallery.html`, `pay.html`, `header.html`, `footer.html` and one file per section in `sections/`: the ten 0.2 sections and, from step 13, the eight library types (`text.html`, `text_image.html`, `photos.html`, `video.html`, `cta.html`, `sponsors.html`, `quote.html`, `numbers.html`), whose `{{t c.<field>}}`, `{{r c.<field>}}` and `{{a c.<field>}}` are the section's own content. `{{t key}}` text, `{{a key}}` attribute, `{{r key}}` rich text, `{{v ...}}` and `{{x ...}}` the renderer's own slots. From step 14 `<!--sc:water-->...<!--/sc:water-->` (and `motion`, `sound`, or `!name` for "while off") marks a block drawn only while that switch is on (or off); the markers are never written to the page. Outside `public/`, bundled with `api/page.js` |
+| `public/themes/` | Step 14: one stylesheet per theme other than Start Line (`blue-hour.css`, `low-tide.css`, `high-contrast.css`), each a single `:root` rule setting every Start Line token and nothing else. Linked last in `<head>` only on a page whose document chooses that theme (see "Themes (step 14)") |
 | `public/sections.css` | Step 13: the layouts other than each type's first (`l-<id>`), the library sections, the banner and the device classes (`sc-phone` hides from 901 px up, `sc-computer` up to 900 px). Start Line custom properties only. Linked only by a page whose document needs it, so the default document's pages load nothing new |
-| `public/site.js` | `window.SCSITE`: `t(key, vars)`, `rich`, `list`, `fill`, `render`, from the `#sc-site` block the server writes. A classic script, loaded first on every public page (and in the portal, for Editor Mode's "As it will look"). Its rich-text copy agrees with `lib/site/rich.js` (a test). From step 12, in Editor Mode's frame only (`preview: true` in the block), it also takes the Editor's live words and reports taps (see "Editor Mode"). From step 13 it also shows a banner drawn `hidden` once its first day comes, leaves out (or marks for one device) the links to sections not shown everywhere, and hands the library sections' photos to the viewer (`SCSITE.media()`) |
+| `public/site.js` | `window.SCSITE`: `t(key, vars)`, `rich`, `list`, `fill`, `render`, from the `#sc-site` block the server writes. A classic script, loaded first on every public page (and in the portal, for Editor Mode's "As it will look"). Its rich-text copy agrees with `lib/site/rich.js` (a test). From step 12, in Editor Mode's frame only (`preview: true` in the block), it also takes the Editor's live words and reports taps (see "Editor Mode"). From step 13 it also shows a banner drawn `hidden` once its first day comes, leaves out (or marks for one device) the links to sections not shown everywhere, and hands the library sections' photos to the viewer (`SCSITE.media()`). From step 14 `SCSITE.reduced()`: the site's Motion switch is off (`data-motion="off"` on `<html>`) or the visitor prefers reduced motion |
 | `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound, and from step 9 the photos and video (`SCUI.media`: the tiles, the viewer, the reel and the drone line, which the gallery page reuses). From step 13 also the records strip's carousel arrows (`l-carousel`) and the library photos in the viewer. The team's tools are in the portal, not here |
 | `public/api.js` | `window.SCAPI`: every call the page and the pay page make to `/api`, in small named functions. Load it before `ui.js` |
 | `public/rules.js` | `window.SCRULES`: the rules the page and the portal share, pure: `venueToday`, `listed`, `featured`, `parseValue`, `formatValue`, `points`, `rank`, and from step 13 `bannerShows` (the banner's days, as `bannerState` in `lib/site/render.js`). Load it before `ui.js` and `admin.js`. `test/rules.test.js` checks it agrees with `lib/challenges.js`, and `test/site-layout.test.js` that `bannerShows` agrees with `lib/site/render.js` |
@@ -106,7 +112,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `public/media/` | Photos, logo and the reel. The media seed's rows point here (`storage` `site`); uploads from the portal go to Vercel Blob |
 | `public/gallery/` | The gallery at `/gallery` (drawn from `site/templates/gallery.html`): `gallery.css` and `gallery.js` (`window.SCGALLERY` holds its pure parts, for the tests). Grouped by event, newest first, then the items on no event. It loads `/site.js`, `/data.js`, `/api.js`, `/rules.js`, `/ui.js` and `/ui.css`: no keys, no Blob library |
 | `public/pay/` | The pay page at `/pay` (drawn from `site/templates/pay.html`): `pay.css` and `pay.js` (`window.SCPAY` holds its pure parts, for the tests). It loads `/ui.css`, `/site.js`, `/api.js` and itself: no PayPal script, no keys |
-| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT), and from step 12 Editor Mode: `editor.js` (`window.SCEDITOR`, the screen), `editor-core.js` (`window.SCEDITCORE`: the fields built from the spec, the checks, the changes list, ids, undo, save timing and search, pure functions) and `editor.css`, and from step 13 `editor-layout.js` (`window.SCEDITLAYOUT`: "Arrange the home page", the library picker, the library sections' photo and video pickers, the banner's status line and the search and shared-link previews; its pure parts are in `editor-core.js`). It also loads `/rules.js` and `/site.js`. Classic scripts, no keys, no Blob library |
+| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT), and from step 12 Editor Mode: `editor.js` (`window.SCEDITOR`, the screen), `editor-core.js` (`window.SCEDITCORE`: the fields built from the spec, the checks, the changes list, ids, undo, save timing and search, pure functions) and `editor.css`, and from step 13 `editor-layout.js` (`window.SCEDITLAYOUT`: "Arrange the home page", the library picker, the library sections' photo and video pickers, the banner's status line and the search and shared-link previews, and from step 14 the Look group's theme cards and switches; its pure parts are in `editor-core.js`). It also loads `/rules.js` and `/site.js`. Classic scripts, no keys, no Blob library |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
 | `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> }, paypal: { configured, env }, media: { configured } }`, or a 500 with a plain message |
 | `api/events.js` | `GET /api/events`: the open and closed events dated today or later in New York, with fees, capacity, `going`, `spots_left`, `volunteers` (`{ <role id>: <count> }`, or `null` if the counts could not be read) and, from step 8, `schedule` (`[{ time, title, note }]`). Never drafts |
@@ -139,12 +145,13 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/pay/routes.js` | The pay routes: start, the capture shared by the page and the webhook, and the webhook events |
 | `lib/pay/store.js` | The `pay_*` functions of migration 0007 |
 | `lib/http.js` | JSON answers, error answers and a request body reader capped at 10 KB |
-| `lib/site/spec.js` | The site document's spec: every section, key and list with its label, kind, limits, placeholders and where it shows; which keys and lists each page's scripts get. From step 13 also each type's layouts (`LAYOUTS`), the library (`LIBRARY`), the reserved ids, the show choices and the banner. `specJson()` for the portal |
+| `lib/site/spec.js` | The site document's spec: every section, key and list with its label, kind, limits, placeholders and where it shows; which keys and lists each page's scripts get. From step 13 also each type's layouts (`LAYOUTS`), the library (`LIBRARY`), the reserved ids, the show choices and the banner; from step 14 the theme ids (`THEMES`, from `themes.js`), the switches with their lines (`SWITCHES`) and `THEME_DEFAULT`. `specJson()` for the portal |
+| `lib/site/themes.js` | Step 14: each theme's id, name, one-line description, five swatches (token and colour), theme-color and stylesheet (`null` for Start Line), and `themeOf(id)`. `test/site-themes.test.js` checks the swatches and theme-color against the stylesheets |
 | `lib/site/schema.js` | `validate(doc)` → `{ ok, errors }` (pure), `countChanges` (the audit's changed-key count, mirrored by `site_changed_keys` in 0010) and `docBytes` (the size as Postgres measures it) |
 | `lib/site/default.js` | The default document: 0.2's words, lists, nav and footer exactly. It validates |
-| `lib/site/upgrade.js` | Brings an older document to the current schema, one step at a time. From step 13 the step from 1 to 2 (see "Schema 2"); a schema 2 document passes unchanged |
+| `lib/site/upgrade.js` | Brings an older document to the current schema, one step at a time. From step 13 the step from 1 to 2 (see "Schema 2"), from step 14 the step from 2 to 3 (see "Themes (step 14)"); a schema 3 document passes unchanged |
 | `lib/site/rich.js` | Escaping for text and attributes, the safe rich-text marks, targets, placeholders and plurals. Pure; `public/site.js` holds the browser copy |
-| `lib/site/render.js` | Draws a page from a document and the templates, and writes the `#sc-site` block. From step 13 also the sections in their order with their show and layout classes, the library sections, the banner (`bannerState`), the `og:` and `twitter:` lines, and `mediaIdsOf` and `mediaUsesOf` (which media a document names, and where, in words). Pure |
+| `lib/site/render.js` | Draws a page from a document and the templates, and writes the `#sc-site` block. From step 13 also the sections in their order with their show and layout classes, the library sections, the banner (`bannerState`), the `og:` and `twitter:` lines, and `mediaIdsOf` and `mediaUsesOf` (which media a document names, and where, in words). From step 14 `lookOf` (the theme and switches, with Start Line and all on for anything else), `switchBlocks`, the theme's link and theme-color, and `data-motion="off"`. Pure |
 | `lib/site/templates.js` | Reads `site/templates/` once per function instance |
 | `lib/site/page.js` | `handlePage`: which page, which document (published, default or fallback), the headers and the logs; from step 12 the preview mode (`?preview=`), its headers, banner and "preview has ended" page; from step 13 the one media read for the media a document names (`readMedia`). Every dependency is injectable |
 | `lib/site/preview.js` | Editor Mode's preview tokens (step 12): `previewKey` (derived from `SUPABASE_SECRET_KEY` under its own label), `makeToken`, `verifyToken`, `previewPath`. Pure apart from `node:crypto` |
@@ -165,9 +172,9 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/admin/mail.js` | Emailing from the portal: the request readers, who gets a message (one email per address), the batch sender with its pacing and quota stop, which failures are final, and the answer shapes. Pure: the sender is passed in |
 | `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js`, `public/admin/media.js`, `public/rules.js`, the seeds, the dev server's `vercel.json` routing, the CI artifact scrubber and the pure parts of `public/pay/pay.js` and `public/gallery/gallery.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
 | `test/db/` | The database tests (step 10): the migrations from scratch, the lockdown, the races and a sample of refusals, against the local stack. They skip without `SC_TEST_DB_URL`. `helpers.js` refuses any address not on this machine. Run `npm run test:db` |
-| `test/fixtures/` | `seed.json`: the test data `scripts/test-seed.mjs` loads. Events in 2030, made-up names, `@example.com` addresses only. `v0.2/`: 0.2's three pages as they were, for the test that the default document draws them again. From step 13 `site-v1.json`, a schema 1 document (step 12's default), for the upgrade tests and the restore journey, and `arranged.js`, a schema 2 document using every library type, layout and the banner, for the unit tests |
+| `test/fixtures/` | `seed.json`: the test data `scripts/test-seed.mjs` loads. Events in 2030, made-up names, `@example.com` addresses only. `v0.2/`: 0.2's three pages as they were, for the test that the default document draws them again. From step 13 `site-v1.json`, a schema 1 document (step 12's default), for the upgrade tests and the restore journey, and `arranged.js`, a schema 2 document using every library type, layout and the banner, for the unit tests (from step 14 it is upgraded to schema 3 like any other) |
 | `test/site-window.js` | For the tests: runs `public/site.js` in a window with a page's `#sc-site` block, and draws a page from the default document |
-| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at. From step 12 `journeys/portal-editor.spec.js` (Editor Mode) and `visual/marks.spec.js` (the frame's click-to-edit marks change no pixel); from step 13 `journeys/portal-layout.spec.js` (arranging the home page, the library, the banner, the used-photo warning and restoring a schema 1 version) |
+| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at. From step 12 `journeys/portal-editor.spec.js` (Editor Mode) and `visual/marks.spec.js` (the frame's click-to-edit marks change no pixel); from step 13 `journeys/portal-layout.spec.js` (arranging the home page, the library, the banner, the used-photo warning and restoring a schema 1 version); from step 14 `journeys/portal-look.spec.js` (a theme published and Start Line restored, and each switch off) |
 | `scripts/` | One-off Node scripts run from a terminal |
 | `scripts/seed-events.mjs` | Adds the events in `public/data.js` that the table does not have, and fills an existing event's empty running order. `--overwrite` also writes the existing events' `data.js` columns again (never status or running order). `--dry-run`, `--sql` |
 | `scripts/seed-results.mjs` | Adds the past events in `public/data.js`, their results (published, "Unknown Athlete" unclaimed) and the four records, skipping an event that has results and a record that exists. `--dry-run`, `--sql` |
@@ -579,8 +586,8 @@ checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `2` from step 13 (`1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2") |
-| `theme` | `"start-line"`, the only theme until step 14 |
+| `schema` | `3` from step 14 (`2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2" and "Themes (step 14)") |
+| `theme` | From step 14 `{ id, motion, water, sound }`: the theme (`start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see "Themes (step 14)"). Schemas 1 and 2 had the string `"start-line"` |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
 | `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
 | `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the ten 0.2 types `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 30 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
@@ -615,8 +622,8 @@ Nothing in `site_changed_keys` (0010) or `countChanges` changed: they count `sec
 - **The upgrade** (`lib/site/upgrade.js`, 1 to 2): `visible: true` becomes `show: 'all'` and `false` `'none'`; each
   section gets its type's first layout and its type as its id; `nav` gains the banner, off and empty. It runs before
   every check and every drawing, in `api/page.js` and in `GET site` and `GET site/version`, so the Editor only ever
-  sees schema 2. A schema 1 version stays as it was in the database until it is saved again: restored, it becomes
-  schema 2 at its first save. `test/site-layout.test.js` draws a schema 1 document, upgraded, byte for byte as the
+  sees the current schema (3 from step 14). A schema 1 version stays as it was in the database until it is saved
+  again: restored, it becomes the current schema at its first save. `test/site-layout.test.js` draws a schema 1 document, upgraded, byte for byte as the
   default document; `test/site-render.test.js` holds the default's pages to 0.2's, apart from the head's share lines
   (below), which change no pixel.
 - **Layouts** (`LAYOUTS` in `spec.js`): each type's first is its default, and for the ten 0.2 sections it is 0.2's own
@@ -730,12 +737,13 @@ step 11's rich marks.
 
 - `#editor` (the outline), `#editor/<group>` (a group's fields, such as `#editor/section-faq`), `#editor/history`,
   `#editor/search?q=<words>` (kept through a reload) and from step 13 `#editor/arrange` and `#editor/lib-<section id>`
-  (a library section's fields). The screen's title is "Editor Mode".
-- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 39
-  groups and 505 fields (step 13 added the announcement banner's group), plus one group per library section; a change
-  to the arrangement builds them again. The outline: the pages (the home page with "Arrange the home page", its
-  sections in their order with "Windows" under them, the gallery, the pay page, "Every page"), Header and footer (with
-  "Announcement banner"), Lists, Sharing and search, Photos and video, and the history.
+  (a library section's fields), and from step 14 `#editor/look`. The screen's title is "Editor Mode".
+- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 40
+  groups and 505 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
+  fields), plus one group per library section; a change to the arrangement builds them again. The outline: the pages
+  (the home page with "Arrange the home page", its sections in their order with "Windows" under them, the gallery, the
+  pay page, "Every page"), Header and footer (with "Announcement banner"), Look, Lists, Sharing and search, Photos and
+  video, and the history.
 - Starting: with a draft, it opens the draft and says who saved it last and when; otherwise it starts from the
   published version (or the default document) and the first save makes the draft.
 - From 1024 px wide: three panes, the outline, the fields and the live preview. Narrower: one column, and "Preview"
@@ -915,6 +923,101 @@ changes list's wording) in `editor-core.js`. Nothing about publishing, conflicts
   (`media/update`, `media/delete`) clears the tag `site` as a publish does, so the page follows at the next visit.
 - **History** says "N changes" for each version, from its audit row, or "The first version" for one there was no live
   version to compare with (from the audit rows' `previous` and `based_on`, `firstsOf` in `versions.js`; no SQL change).
+
+## Themes (step 14)
+
+The team changes the whole public site's look without a developer: a theme and three switches, chosen in Editor Mode's
+Look group (`#editor/look`). Ready-made themes only: no colour pickers, no free CSS, no fonts but Barlow Condensed and
+Barlow. The portal is not themed, and a theme is never per page or per section.
+
+### The document (schema 3)
+
+- `theme` is `{ id, motion, water, sound }`. The id is one of `THEMES` in `spec.js` (`start-line`, `blue-hour`,
+  `low-tide`, `high-contrast`); the switches are booleans, all `true` by default. `validate` refuses an unknown id
+  (`/theme/id`, `bad_theme`), a switch that is not a boolean (`bad_switch`) and unknown or missing keys.
+- **The upgrade** (`lib/site/upgrade.js`, 2 to 3): the string becomes `{ id: <that string>, motion: true, water: true,
+  sound: true }`. A schema 1 document comes up through both steps. Production's version 1 and every step 13 version
+  draw exactly as before (`test/site-look.test.js` holds them byte for byte).
+- No migration: it is the same jsonb column, `site_changed_keys` (0010) and `countChanges` already count `theme` as one
+  key, and 0011 stays free for step 15.
+
+### The tokens
+
+Every colour a visitor can see (photos and the logo apart) is a custom property, set once in the same `:root` block in
+`site/templates/home.html`, `public/gallery/gallery.css` and `public/pay/pay.css` (a test keeps the three equal), and
+used by those files, `public/ui.css` and `public/sections.css`; `public/shore.js` reads the water's colours from them
+and `public/ui.js` the canvas art's. The groups: surfaces and ink (`--bg`, `--surface`, `--surface-2`, `--field`,
+`--ink`, `--ink-2`, `--line`, `--line-strong`), accents (`--coral`, `--on-coral`, `--gold`, `--navy`, `--on-navy`,
+`--deep`, `--sea`, `--coral-hi`, `--coral-lo`), states (`--focus`, `--err`, `--bar`, `--tag-bg`, `--tag-ink`), paper
+(`--ink-hi`, `--paper`, `--on-paper`, `--on-paper-2`, `--cream`), the sky and sea behind the hero (`--sky-1` to
+`--sky-5`, `--sea-1`, `--sea-2`), the sun (`--sun-1` to `--sun-3`, `--sun-glow`), the particle water (`--water-*`), the
+overlays (`--top-bg`, `--dock-bg`, `--band-card`, `--meter-bg`, `--meter-line`, `--shade`, `--scrim`, `--photo-fade`,
+`--toast-bg`, `--toast-line`), and type and shape (`--font-d`, `--font-b`, `--text-size`, `--r`, `--r-btn`, `--focus-w`,
+`--link-deco`, `--ease`, `--dur-sheet`). Start Line's values are the approved look's, unchanged. `public/admin/admin.css`
+sets the ones `ui.css` needs at Start Line's values, so the portal never changes. The Editor frame's own highlight and
+the "preview has ended" page keep their literal colours: neither is part of the site's look.
+
+### The themes
+
+| Theme | Line | File |
+|---|---|---|
+| Start Line | The approved look: night navy, coral and gold, with the sun going down over the water. | none |
+| Blue Hour | After sunset: deep indigo and violet, with pink-coral and amber accents. | `public/themes/blue-hour.css` |
+| Low Tide | The ocean: deep teal and sea green, with sand accents. | `public/themes/low-tide.css` |
+| High contrast | Near-black, white and gold, with larger type: the most readable, in bright sun or for low vision. | `public/themes/high-contrast.css` |
+
+- A theme's file is one `:root` rule that sets every token Start Line defines, and nothing else: no other selector, no
+  `var()`, `url()` or `!important`, the fonts, `--ease` and `--dur-sheet` as Start Line's (`test/site-themes.test.js`).
+- The renderer links it last in `<head>` on all three pages, a same-origin stylesheet (the pay page's CSP has no
+  `'unsafe-inline'`), and writes the theme's `theme-color` meta. Start Line has no file and no link.
+- High contrast also underlines every link (`--link-deco`), keeps the hero's words on a plain, near-black sky, has
+  4 px focus rings (`--focus-w`) and 112.5% type (`--text-size`); its layout is checked at 390 px.
+- `lib/site/themes.js` holds each theme's name, line, five swatches and theme-color (its `--bg`).
+
+**Adding a theme**: its file in `public/themes/` (copy one and change the values); a row in `THEME_LIST` in
+`lib/site/themes.js` (id, name, line, five swatches from its file, theme-color, stylesheet); then run
+`SC_CONTRAST=1 node --test test/site-themes.test.js` until every pair passes; add its id to `THEMES_14` in
+`e2e/support/views.js` for the screenshots and axe, and make the baselines with the "Update screenshots" label.
+
+### The switches
+
+All on by default. Drawn on the server where possible, and the browser obeys too. Words the page no longer shows stay
+in the document.
+
+- **Motion off**: what `prefers-reduced-motion` gives, for every visitor. The server writes `data-motion="off"` on
+  `<html>`; `ui.css` treats it exactly like the media query (no animation or transition); `ui.js`, `shore.js` and
+  `site.js` (`SCSITE.reduced()`) treat it as reduced motion, so the reveals, the counters and the reel's autoplay never
+  start. The gallery has no motion of its own beyond `ui.css`.
+- **Particle water off**: the painted sky, sun and sea stay; `shore.js` is not loaded, the canvas and the particle meter
+  are not drawn, and no WebGL context is ever asked for. Lighter on phones.
+- **Sound off**: the reel's sound player is not drawn (the start button, the wave bars, the volume and its words), so
+  no AudioContext is ever made. The reel's video and the drone line stay, the line under the video (`.watch-g.one` in
+  `sections.css`, which is then linked).
+- The Editor's reel and top groups say in one line when a switch leaves their part out.
+
+### Contrast
+
+`test/site-themes.test.js` computes WCAG contrast for every theme from its stylesheet (Start Line from its `:root`
+block): 4.5:1 for text, 3:1 for large text, control borders and the focus ring. The pairs: `--ink` and `--ink-2` on
+`--bg`, `--surface`, `--surface-2` (and on `--sea` and `--deep`, the band); `--gold` on the surfaces and `--coral` on
+`--bg`; `--on-coral` on `--coral`, `--on-navy` on `--gold` and `--navy`, `--tag-ink` on `--tag-bg`; the three banner
+tones; `--err` on `--bg` and `--surface`; `--on-paper` and `--on-paper-2` on `--paper`; `--line-strong` and `--focus`
+on the surfaces; and the hero's kicker (`--gold`, on `--sky-1` and `--sky-2`, 4.5:1) and heading (`--ink-hi` and
+`--gold`, on `--sky-1` to `--sky-4`, 3:1), every stop of the sky behind them. Start Line takes the same test and is not
+changed: its heading against `--sky-4` (2.88:1 white, 1.83:1 gold) is below 3:1, recorded in the test as it is.
+`SC_CONTRAST=1` prints every ratio. Axe checks the pages themselves (see "Accessibility").
+
+### In Editor Mode (the Look group)
+
+- After "Header and footer" in the outline, on phones too. Four theme cards in one radio group ("Theme"): name, line,
+  five swatches and "Now on the site" on the published one; choosing one is announced in the toast. Three switches
+  (`role="switch"`), each with its line: Motion "Off: nothing moves or fades in, for everyone.", Particle water "Off:
+  the top shows a still painted sunset. Lighter on phones.", Sound "Off: the sound player is not shown, and no sound
+  can start."
+- A change is structural, as in step 13: it saves one second after the last change, and the preview reloads in the
+  chosen theme. Undo and redo cover it.
+- The changes list reads "Theme: Start Line → Blue Hour" and "Particle water: on → off" (`lookChanges` in
+  `editor-core.js`).
 
 ## The team portal (Layer 2)
 
@@ -1372,6 +1475,13 @@ screenshots (`'screens'`) or to axe (`'a11y'`). The 42 baselines of the public p
 as they were: with the default document the pages are the same pixels. Step 12's Editor views change only where the
 Editor gained something ("Arrange the home page", the banner's group, "The first version").
 
+From step 14 the screenshots also take, at 390 and 1440, each new theme's `<theme>-home`, `<theme>-gallery` and
+`<theme>-pay-payable` (full length), `<theme>-signup-step-1` and `<theme>-home-everything`; with Start Line,
+`water-off-top` (the top of the home page with the particle water off) and `sound-off-reel` (the reel with the sound
+off); and the Editor's `editor-look`. A view's `theme` draws it in that theme: `views.js` publishes a version in it
+first (`themed()`, and `LOOK` for the views that publish their own). The public baselines from before stay as they
+were.
+
 - **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
   (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f
   ref=<branch>`), or add the label `update-screenshots` to the branch's pull request (it takes the label off when
@@ -1389,6 +1499,10 @@ elements than the entry says. Take an entry out when it is fixed.
 From step 13 `home-everything` (axe only, 390 and 1440) is the home page with every library type, layouts other than
 the first, sections shown on one device and the banner on. It is held to the home page's own entries (`known:
 'home'`), so nothing was added to `known.json` for it.
+
+From step 14 every public view axe checks is checked again in each new theme (`<theme>-<view>`, 20 views each, at 390
+and 1440), held to that view's own entries, with one rule more: no `color-contrast` problem at all, whatever its
+impact, known or not. Nothing was added to `known.json` for them.
 
 ### CI
 

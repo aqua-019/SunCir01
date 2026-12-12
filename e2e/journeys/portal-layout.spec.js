@@ -263,7 +263,9 @@ test('a version saved before step 13 is restored, arranged and published', async
   await page.getByRole('button', { name: 'Restore version 1' }).click();
   await expect(page.getByText('Version 1 is now the draft. Publish it to put it back on the site.')).toBeVisible();
   const draft = (await adminCall(page, 'site')).data.draft;
-  expect(draft.doc.schema).toBe(2);
+  // Brought up to the current schema: from step 14 that is 3, with Start Line and every switch on.
+  expect(draft.doc.schema).toBe(3);
+  expect(draft.doc.theme).toEqual({ id: 'start-line', motion: true, water: true, sound: true });
   expect(draft.doc.sections.map((s) => s.show)).toEqual(Array(10).fill('all'));
 
   await openEditor(page, 'arrange');

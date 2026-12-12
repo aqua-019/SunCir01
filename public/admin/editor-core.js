@@ -145,6 +145,8 @@
     addGroup({ id: 'every-page', part: 'pages', label: 'Every page', page: 'home', at: ['site'] });
     var chrome = addGroup({ id: 'header-footer', part: 'chrome', label: 'Header and footer', page: 'home', at: ['home/header', 'home/footer', 'home/dock'] });
     var bannerGroup = spec.banner ? addGroup({ id: 'banner', part: 'chrome', label: 'Announcement banner', page: 'home', at: [] }) : null;
+    // The look (step 14): the theme and the three switches, drawn by editor-layout.js (no word fields of its own).
+    if (spec.themes) addGroup({ id: 'look', part: 'look', label: 'Look', linkLabel: 'Theme, motion, water and sound', page: 'home', at: [] });
     Object.keys(spec.lists || {}).forEach(function (name) {
       var l = spec.lists[name];
       addGroup({ id: 'list-' + name, part: 'lists', label: LIST_LABEL[name] || l.label, page: 'home', list: name, at: [] });
@@ -485,7 +487,7 @@
     return parts.join(', ');
   }
   function changes(model, before, after) {
-    var out = model.spec ? sectionChanges(model.spec, before, after) : [];
+    var out = model.spec ? sectionChanges(model.spec, before, after).concat(lookChanges(model.spec, before, after)) : [];
     model.order.forEach(function (id) {
       var f = model.fields[id];
       var x, y;
@@ -842,6 +844,29 @@
     return null;
   }
 
+  // ---------------------------------------------------------------- the look (step 14)
+  // A theme's name by id, from the spec (lib/site/themes.js through specJson).
+  function themeName(spec, id) {
+    var t = (spec.themes || []).filter(function (x) { return x.id === id; })[0];
+    return t ? t.name : String(id);
+  }
+  // The theme as the document has it, each switch on unless false (as the renderer reads it).
+  function lookOf(doc) {
+    var t = doc && doc.theme && typeof doc.theme === 'object' ? doc.theme : {};
+    return { id: t.id || 'start-line', motion: t.motion !== false, water: t.water !== false, sound: t.sound !== false };
+  }
+  // The changes list's lines for the look: "Theme: Start Line \u2192 Blue Hour", "Particle water: on \u2192 off".
+  function lookChanges(spec, before, after) {
+    if (!spec.themes) return [];
+    var b = lookOf(before), a = lookOf(after), out = [];
+    var line = function (text) { out.push({ kind: 'line', id: null, group: 'look', groupLabel: 'Look', label: text, total: 1 }); };
+    if (b.id !== a.id) line('Theme: ' + themeName(spec, b.id) + ' \u2192 ' + themeName(spec, a.id));
+    (spec.switches || []).forEach(function (w) {
+      if (b[w.id] !== a[w.id]) line(w.label + ': ' + (b[w.id] ? 'on' : 'off') + ' \u2192 ' + (a[w.id] ? 'on' : 'off'));
+    });
+    return out;
+  }
+
   // The banner's state in words, for its group: "Showing now", "Starts Friday, January 15", "Ended on January 9".
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -868,7 +893,7 @@
     history: history, saver: saver, QUIET_MS: QUIET_MS, GAP_MS: GAP_MS, SOON_MS: SOON_MS,
     sectionName: sectionName, typeLabel: typeLabel, layoutsOf: layoutsOf, newSectionId: newSectionId, addSection: addSection,
     duplicateSection: duplicateSection, moveSection: moveSection, linksTo: linksTo, deleteSection: deleteSection,
-    sectionChanges: sectionChanges, hiddenNote: hiddenNote, showOf: showOf, bannerStatus: bannerStatus, dayText: dayText,
+    sectionChanges: sectionChanges, lookChanges: lookChanges, lookOf: lookOf, themeName: themeName, hiddenNote: hiddenNote, showOf: showOf, bannerStatus: bannerStatus, dayText: dayText,
     emptyReason: emptyReason, sectionById: sectionById, isLibrary: isLibrary,
     search: search, wrap: wrap, insertLink: insertLink, insertBreak: insertBreak,
     SECTION_ANCHOR: SECTION_ANCHOR, WINDOW_GROUPS: WINDOW_GROUPS

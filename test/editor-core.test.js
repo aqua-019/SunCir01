@@ -24,7 +24,7 @@ const field = (m, id) => m.fields[id];
 
 test('the fields come from the spec: every word once, the lists, the header and footer, sharing and search', () => {
   const m = model();
-  assert.equal(m.groups.length, 39, "38, and from step 13 the announcement banner");
+  assert.equal(m.groups.length, 40, "38, from step 13 the announcement banner, and from step 14 the look");
   assert.equal(m.order.length, 505, "500, and from step 13 the banner's five");
   const words = Object.keys(SPEC.words);
   for (const k of words) assert.ok(m.fields[k], k);
@@ -281,4 +281,43 @@ test('find any text: values, labels and places, the lists, ignoring case and acc
   assert.deepEqual(plain(C.search(m, doc, '   ')), []);
   assert.equal(C.search(m, doc, 'e', 5).length, 5, 'at most the limit');
   assert.equal(C.fold('Ünïcödé ÉTÉ'), 'unicode ete');
+});
+
+test('the look (step 14): its own group after the header and footer, and its changes read as one line each', () => {
+  const m = model();
+  const ids = m.groups.map((g) => g.id);
+  const look = m.byGroup.look;
+  assert.ok(look, 'the Look group');
+  assert.equal(look.label, 'Look');
+  assert.equal(look.part, 'look');
+  assert.deepEqual(plain(look.fields), [], 'its controls are the cards and switches, not word fields');
+  assert.ok(ids.indexOf('look') > ids.indexOf('header-footer'));
+  assert.deepEqual(plain(SPEC.themes.map((t) => t.name)), ['Start Line', 'Blue Hour', 'Low Tide', 'High contrast']);
+  for (const t of SPEC.themes) {
+    assert.ok(t.line.length > 10, t.id);
+    assert.equal(t.swatches.length, 5, t.id);
+  }
+  assert.deepEqual(plain(SPEC.switches.map((w) => w.label)), ['Motion', 'Particle water', 'Sound']);
+
+  assert.deepEqual(plain(C.lookOf(DEF)), { id: 'start-line', motion: true, water: true, sound: true });
+  assert.deepEqual(plain(C.lookOf({ theme: 'blue-hour' })), { id: 'start-line', motion: true, water: true, sound: true }, 'only the object counts');
+  assert.equal(C.themeName(SPEC, 'low-tide'), 'Low Tide');
+
+  const doc = plain(DEF);
+  doc.theme = { id: 'blue-hour', motion: true, water: false, sound: true };
+  const lines = plain(C.changes(m, DEF, doc)).filter((c) => c.group === 'look');
+  assert.deepEqual(lines.map((c) => c.label), ['Theme: Start Line → Blue Hour', 'Particle water: on → off']);
+  for (const c of lines) {
+    assert.equal(c.kind, 'line');
+    assert.equal(c.groupLabel, 'Look');
+  }
+  const back = plain(doc);
+  back.theme = { sound: false, id: 'start-line', water: true, motion: false };
+  assert.deepEqual(plain(C.changes(m, doc, back)).filter((c) => c.group === 'look').map((c) => c.label),
+    ['Theme: Blue Hour → Start Line', 'Motion: on → off', 'Particle water: off → on', 'Sound: on → off']);
+  // Key order is never a change.
+  const same = plain(DEF);
+  same.theme = { sound: true, water: true, motion: true, id: 'start-line' };
+  assert.deepEqual(plain(C.changes(m, DEF, same)), []);
+  assert.equal(validate(doc).ok, true);
 });

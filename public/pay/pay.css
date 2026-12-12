@@ -1,11 +1,17 @@
 /* The pay page. Start Line colours and type (the tokens are the public page's :root), phone first.
    /ui.css supplies the reset and the buttons. */
 :root{color-scheme:dark;
- --bg:#0E121B;--surface:#171C26;--surface-2:#222938;--ink:#F7F3ED;--ink-2:#B8A994;--line:#29303D;--line-strong:#6B7689;
- --coral:#F37149;--coral-hi:#FF9D80;--on-coral:#151C28;--gold:#FFC61A;--on-navy:#151C28;--sea:#13406C;
- --focus:#9EC5FF;--err:#FFB4A8;--tag-bg:#FFC61A;--tag-ink:#151C28;
+ --bg:#0E121B;--surface:#171C26;--surface-2:#222938;--field:#0E121B;--ink:#F7F3ED;--ink-2:#B8A994;--line:#29303D;--line-strong:#6B7689;
+ --coral:#F37149;--coral-hi:#FF9D80;--coral-lo:#FF9D80;--on-coral:#151C28;--gold:#FFC61A;--navy:#FFC61A;--on-navy:#151C28;--deep:#081C45;--sea:#13406C;
+ --focus:#9EC5FF;--err:#FFB4A8;--bar:rgba(243,113,73,.42);--tag-bg:#FFC61A;--tag-ink:#151C28;
+ --ink-hi:#FFFFFF;--paper:#FFFFFF;--on-paper:#151C28;--on-paper-2:#525F7A;--cream:#FCFAF8;
+ --sky-1:#081C45;--sky-2:#13406C;--sky-3:#8A5A66;--sky-4:#F37149;--sky-5:#FB9851;--sea-1:#0C2552;--sea-2:#081C45;
+ --sun-1:#FFF3C4;--sun-2:#FFC61A;--sun-3:#FB9851;--sun-glow:rgba(255,198,26,.35);
+ --water-deep:#081C45;--water-sea:#13406C;--water-coral:#F37149;--water-gold:#FFC61A;--water-foam:#FFFFFF;--water-sand:#CFC6B8;--water-wet:#A0ADB7;
+ --top-bg:rgba(14,18,27,.94);--dock-bg:rgba(14,18,27,.96);--band-card:rgba(14,18,27,.55);--meter-bg:rgba(8,28,69,.82);--meter-line:rgba(255,255,255,.55);
+ --shade:rgba(8,28,69,.4);--scrim:rgba(8,28,69,.6);--photo-fade:rgba(8,28,69,.88);--toast-bg:#151C28;--toast-line:rgba(255,255,255,.16);
  --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
- --r:0;--r-btn:0;--ease:cubic-bezier(0,0,.2,1)}
+ --text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}
 h1,h2{text-transform:uppercase;letter-spacing:.005em}
 h1{font-size:clamp(2.1rem,9vw,3rem);font-weight:800}
 .btn{text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-d);font-size:1.15rem;font-weight:700}
@@ -15,12 +21,12 @@ h1{font-size:clamp(2.1rem,9vw,3rem);font-weight:800}
 
 .pay-bar{border-bottom:1px solid var(--line)}
 .pay-bar-in{display:flex;align-items:center;min-height:60px;padding-top:env(safe-area-inset-top)}
-.logo{display:inline-flex;align-items:center;gap:.6rem;min-height:48px;font-family:var(--font-d);font-weight:800;font-size:1.3rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+.logo{display:inline-flex;align-items:center;gap:.6rem;min-height:48px;font-family:var(--font-d);font-weight:800;font-size:1.3rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:var(--link-deco)}
 .logo img{display:block;width:36px;height:36px}
 
 .pay{padding:1.8rem 0 4rem}
 .pay h1{margin-bottom:1.1rem}
-.pay-card{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--coral);padding:1.1rem 1.2rem}
+.pay-card{border-radius:var(--r);background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--coral);padding:1.1rem 1.2rem}
 .pay-ev{display:grid;gap:.15rem}
 .pay-ev b{font-family:var(--font-d);font-size:1.5rem;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1.1}
 .pay-ev span{color:var(--ink-2);font-weight:600}
@@ -37,7 +43,7 @@ h1{font-size:clamp(2.1rem,9vw,3rem);font-weight:800}
 
 .pay-state{margin-top:1.2rem}
 .pay-state:empty{display:none}
-.pay-msg{padding:.85rem 1rem;border-left:4px solid var(--gold);background:var(--surface);font-weight:600}
+.pay-msg{padding:.85rem 1rem;border-radius:var(--r);border-left:4px solid var(--gold);background:var(--surface);font-weight:600}
 .pay-msg.ok{border-left-color:var(--sea);background:color-mix(in srgb,var(--sea) 30%,var(--surface))}
 .pay-msg.ok b{display:block;font-family:var(--font-d);font-size:1.6rem;font-weight:800;text-transform:uppercase;line-height:1.1;margin-bottom:.25rem}
 .pay-msg.bad{border-left-color:var(--err)}

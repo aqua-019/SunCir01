@@ -43,7 +43,7 @@ function rootOf(html, id) {
 
 /* ---------- the upgrade ---------- */
 
-test('schema 1 (step 12\'s default, what production\'s version 1 started from) upgrades to the schema 2 default exactly', () => {
+test('schema 1 (step 12\'s default, what production\'s version 1 started from) upgrades through schema 2 to the schema 3 default exactly', () => {
   assert.equal(V1.schema, 1);
   assert.deepEqual(upgrade(clone(V1)), defaultDocument());
   assert.deepEqual(V1.schema, 1, 'the upgrade leaves its argument alone');
@@ -59,7 +59,7 @@ test('the upgrade: visible true is everywhere, false is hidden, each its first l
   v1.sections.find((s) => s.type === 'reel').visible = false;
   v1.words['hero.title'] = 'Changed <b>words</b>';
   const up = upgrade(v1);
-  assert.equal(up.schema, 2);
+  assert.equal(up.schema, 3);
   for (const s of up.sections) {
     assert.deepEqual(Object.keys(s).sort(), ['id', 'layout', 'show', 'type']);
     assert.equal(s.layout, LAYOUTS[s.type][0].id);
@@ -71,7 +71,7 @@ test('the upgrade: visible true is everywhere, false is hidden, each its first l
   assert.doesNotMatch(draw(up), /id="reel"/);
 });
 
-test('a schema 2 document goes through the upgrade unchanged', () => {
+test('a schema 3 document goes through the upgrade unchanged', () => {
   const doc = arrangedDocument(IDS);
   assert.deepEqual(upgrade(clone(doc)), doc);
 });

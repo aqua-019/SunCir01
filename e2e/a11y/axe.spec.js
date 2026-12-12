@@ -5,6 +5,8 @@
 // already there when this check was added are listed in known.json, one entry per rule and place with a line on what
 // it is; they are for 0.4 to fix. When one is fixed, take its entry out (a smaller count is never a failure).
 //
+// From step 14 every public view is also checked in each new theme, where no color-contrast problem is allowed at all.
+//
 // SC_A11Y_RECORD=1 writes what it finds to test-results/a11y-found.json as well, to help write known.json.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
@@ -44,6 +46,11 @@ for (const view of VIEWS.filter((v) => v.only !== 'screens')) {
           return !known || f.nodes > known.nodes;
         }).map(({ rule, impact, nodes, help, targets }) => ({ rule, impact, nodes, help, targets }));
         expect(fresh, `new serious or critical problems on ${view.name} at ${width}`).toEqual([]);
+        // In a new theme (step 14) no color-contrast problem at all, whatever its impact.
+        if (view.theme) {
+          const contrast = violations.filter((v) => v.id === 'color-contrast').map((v) => ({ impact: v.impact, targets: v.nodes.map((n) => n.target.join(' ')) }));
+          expect(contrast, `color-contrast in ${view.theme} on ${view.name} at ${width}`).toEqual([]);
+        }
       } finally {
         shown.done?.();
       }

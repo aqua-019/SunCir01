@@ -281,3 +281,24 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-card-u{font-size:.74rem;letter-spacing:.06em}
 .ed-card-t{font-weight:700}
 .ed-card-d{font-size:.86rem}
+
+/* the look (step 14): the theme cards are one radio group, the switches are switches */
+.ed-look-set{margin:1rem 0 0;padding:0;border:0;min-width:0}
+.ed-look-set>legend{padding:0;margin:0 0 .5rem;font-weight:700;font-size:1.15rem}
+.ed-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.6rem}
+.ed-theme{position:relative;display:grid;gap:.45rem;align-content:start;padding:.75rem .8rem;background:var(--surface);border:2px solid var(--line);cursor:pointer}
+.ed-theme input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.ed-theme:has(input:checked){border-color:var(--gold)}
+.ed-theme:has(input:checked){box-shadow:inset 0 0 0 2px var(--gold)}
+.ed-theme-ck{display:none;color:var(--gold);font-weight:700}
+.ed-theme:has(input:checked) .ed-theme-ck{display:inline}
+.ed-theme:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.ed-theme-h{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem}
+.ed-theme-n{font-weight:700;font-size:1.05rem}
+.ed-tag{padding:.1rem .45rem;background:var(--gold);color:var(--on-navy);font-size:.75rem;font-weight:700}
+.ed-theme-d{font-size:.9rem;line-height:1.35;color:var(--ink-2)}
+.ed-sws{display:flex;gap:4px}
+.ed-sws i{flex:1 1 0;height:26px;border:1px solid rgba(255,255,255,.25)}
+.ed-look-sw{display:grid}
+.ed-look-wr{display:flex;align-items:center;gap:.75rem}
+.ed-look-wr label{font-weight:700;font-size:.98rem}

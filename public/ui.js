@@ -34,7 +34,8 @@
     lock: svg('<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 018 0v3"/>', 16),
     prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>')
   };
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Reduced motion: the visitor's setting, or the site's Motion switch off (data-motion="off" on <html>, step 14).
+  var reduce = document.documentElement.getAttribute('data-motion') === 'off' || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var S = { reg: null, events: RULES.listed(clone(SC.events), RULES.venueToday()), volEv: null, volPicked: false, past: clone(SC.past), evKey: 'oct14', tab: null, video: 'reel',
     records: SC.records, claimed: {} };
   pickFeatured();
@@ -345,7 +346,7 @@
   function prng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function drawCode(c, seed) {
     var N = 21, q = 2, m = c.width / (N + q * 2), x = c.getContext('2d'), rnd = prng(fnv(seed));
-    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#151C28';
+    x.fillStyle = token('--paper'); x.fillRect(0, 0, c.width, c.height); x.fillStyle = token('--on-paper');
     function fin(r, cc) { for (var y = 0; y < 7; y++) for (var k = 0; k < 7; k++) { var on = y === 0 || y === 6 || k === 0 || k === 6 || (y > 1 && y < 5 && k > 1 && k < 5); if (on) x.fillRect((cc + k + q) * m, (r + y + q) * m, m + .5, m + .5); } }
     for (var r = 0; r < N; r++) for (var k2 = 0; k2 < N; k2++) {
       var inF = (r < 8 && k2 < 8) || (r < 8 && k2 > N - 9) || (r > N - 9 && k2 < 8);
@@ -712,22 +713,25 @@
     d.classList.add('wide'); d.showModal();
   }
 
-  /* ---------- generated event art: a seeded sunset in the brand colours, halftone sea (D4116, D1870, D4039) ---------- */
+  /* A colour token of the page (Start Line's, or a theme's), for what is drawn on a canvas. */
+  function token(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  /* ---------- generated event art: a seeded sunset in the theme's water colours, halftone sea (D4116, D1870, D4039) ---------- */
   function art(root) {
+    var DEEP = token('--water-deep'), SEA = token('--water-sea'), CORAL = token('--water-coral'), GOLD = token('--water-gold'), CREAM = token('--cream');
     $$('canvas[data-sc-art]', root).forEach(function (c) {
       if (c.getAttribute('data-done')) return; c.setAttribute('data-done', '1');
       var W = c.width, H = c.height, x = c.getContext('2d'), R = prng(fnv(c.getAttribute('data-sc-art'))), light = c.getAttribute('data-tone') === 'light';
       var hz = H * (.44 + .14 * R()), sx = W * (.2 + .6 * R()), sr = Math.min(W, H) * (.11 + .07 * R());
       var g = x.createLinearGradient(0, 0, 0, hz);
-      if (light) { g.addColorStop(0, '#FCFAF8'); g.addColorStop(.6, '#FFC61A'); g.addColorStop(1, '#F37149'); }
-      else { g.addColorStop(0, '#081C45'); g.addColorStop(.5, '#13406C'); g.addColorStop(.86, '#F37149'); g.addColorStop(1, '#FFC61A'); }
+      if (light) { g.addColorStop(0, CREAM); g.addColorStop(.6, GOLD); g.addColorStop(1, CORAL); }
+      else { g.addColorStop(0, DEEP); g.addColorStop(.5, SEA); g.addColorStop(.86, CORAL); g.addColorStop(1, GOLD); }
       x.fillStyle = g; x.fillRect(0, 0, W, hz);
-      x.fillStyle = light ? '#F37149' : '#FFC61A'; x.beginPath(); x.arc(sx, hz - sr * (.05 + .5 * R()), sr, 0, 6.2832); x.fill();
-      x.fillStyle = '#081C45'; x.fillRect(0, hz, W, H - hz);
+      x.fillStyle = light ? CORAL : GOLD; x.beginPath(); x.arc(sx, hz - sr * (.05 + .5 * R()), sr, 0, 6.2832); x.fill();
+      x.fillStyle = DEEP; x.fillRect(0, hz, W, H - hz);
       var rows = 9 + Math.floor(R() * 7), k = 1.5 + R() * 3, ph = R() * 6.2832, u = W / 320;
       for (var j = 0; j < rows; j++) { var t = j / (rows - 1), y = hz + (H - hz) * Math.pow(t, 1.45) * .97 + 2 * u, st = (3.2 + 9 * t) * u;
         for (var px = (j % 2 ? st : st / 2); px < W; px += st) { var w = .5 + .5 * Math.sin(px / W * 6.2832 * k + ph + j * .9), dd = (px - sx) / W, warm = Math.exp(-dd * dd * (30 + 60 * (1 - t))) * (.55 + .45 * w);
-          x.fillStyle = warm > .42 ? (warm > .72 ? '#FFC61A' : '#F37149') : (w > .55 ? '#FCFAF8' : '#13406C');
+          x.fillStyle = warm > .42 ? (warm > .72 ? GOLD : CORAL) : (w > .55 ? CREAM : SEA);
           x.beginPath(); x.arc(px, y, st * .5 * (.22 + .62 * w), 0, 6.2832); x.fill(); } }
     });
   }

@@ -3,7 +3,7 @@
 // test/site-reserved.test.js).
 //
 // arrangedDocument({ photos, video, banner, layouts }) takes media ids (photos: at least four photo ids, video: a video
-// id), and answers a fresh schema 2 document.
+// id), and answers a fresh document of the current schema (3, from step 14).
 
 import { defaultDocument } from '../../lib/site/default.js';
 import { LIBRARY } from '../../lib/site/spec.js';

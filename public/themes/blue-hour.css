@@ -1,0 +1,16 @@
+/* Blue Hour: after sunset, deep indigo and violet, with pink-coral and amber accents.
+   A theme sets every token Start Line defines (the :root block of site/templates/home.html, gallery.css and pay.css)
+   and nothing else: custom properties on :root only. The page links it last in <head>, after its own styles.
+   test/site-themes.test.js holds that, and the contrast of every pair the page draws text or controls with. */
+:root{
+ --bg:#120F24;--surface:#1C1836;--surface-2:#282347;--field:#120F24;--ink:#F4F0FA;--ink-2:#B9AECF;--line:#2E2850;--line-strong:#7D74A6;
+ --coral:#FF7A9C;--coral-hi:#FFA3BA;--coral-lo:#FFA3BA;--on-coral:#1A1030;--gold:#FFB86B;--navy:#FFB86B;--on-navy:#1A1030;--deep:#1B1340;--sea:#3A2A6E;
+ --focus:#B9C8FF;--err:#FFB4A8;--bar:rgba(255,122,156,.42);--tag-bg:#FFB86B;--tag-ink:#1A1030;
+ --ink-hi:#FFFFFF;--paper:#FFFFFF;--on-paper:#1A1030;--on-paper-2:#5B5278;--cream:#FBF8FD;
+ --sky-1:#1B1340;--sky-2:#3A2A6E;--sky-3:#7A4C8F;--sky-4:#A84D66;--sky-5:#FFB86B;--sea-1:#251A52;--sea-2:#1B1340;
+ --sun-1:#FFF0D9;--sun-2:#FFB86B;--sun-3:#FF7A9C;--sun-glow:rgba(255,184,107,.35);
+ --water-deep:#1B1340;--water-sea:#3A2A6E;--water-coral:#FF7A9C;--water-gold:#FFB86B;--water-foam:#FFFFFF;--water-sand:#C2B3CC;--water-wet:#9A8FB0;
+ --top-bg:rgba(18,15,36,.94);--dock-bg:rgba(18,15,36,.96);--band-card:rgba(18,15,36,.55);--meter-bg:rgba(27,19,64,.82);--meter-line:rgba(255,255,255,.55);
+ --shade:rgba(27,19,64,.4);--scrim:rgba(27,19,64,.6);--photo-fade:rgba(27,19,64,.88);--toast-bg:#1A1030;--toast-line:rgba(255,255,255,.16);
+ --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
+ --text-size:100%;--r:10px;--r-btn:10px;--focus-w:3px;--link-deco:none;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}

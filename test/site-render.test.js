@@ -33,10 +33,39 @@ const HOME_CHANGES = [
   [" if(!sea.ok)meter.hidden=true;else paint=SCShore.meter(sea,meter);\n", " if(!sea.ok)meter.hidden=true;else paint=SCShore.meter(sea,meter);}\n"],
 ];
 
+// Step 14: the page's colours are tokens (custom properties), so a theme can reach them. Each pair is 0.2's text and the
+// token that replaced it, whose Start Line value is the same colour; boxes take the theme's roundness (--r and --r-btn,
+// 0 in Start Line) and text links its underline (--link-deco, none in Start Line). The screenshots hold the pixels.
+const STEP14_TOKENS = [
+  [" --focus:#9EC5FF;--err:#FFB4A8;--bar:rgba(243,113,73,.42);--tag-bg:#FFC61A;--tag-ink:#151C28;\n --font-d:\"Barlow Condensed\",\"Arial Narrow\",\"Roboto Condensed\",Impact,sans-serif;--font-b:\"Barlow\",\"Segoe UI\",system-ui,sans-serif;\n --r:0;--r-btn:0;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}",
+   " --focus:#9EC5FF;--err:#FFB4A8;--bar:rgba(243,113,73,.42);--tag-bg:#FFC61A;--tag-ink:#151C28;\n --ink-hi:#FFFFFF;--paper:#FFFFFF;--on-paper:#151C28;--on-paper-2:#525F7A;--cream:#FCFAF8;\n --sky-1:#081C45;--sky-2:#13406C;--sky-3:#8A5A66;--sky-4:#F37149;--sky-5:#FB9851;--sea-1:#0C2552;--sea-2:#081C45;\n --sun-1:#FFF3C4;--sun-2:#FFC61A;--sun-3:#FB9851;--sun-glow:rgba(255,198,26,.35);\n --water-deep:#081C45;--water-sea:#13406C;--water-coral:#F37149;--water-gold:#FFC61A;--water-foam:#FFFFFF;--water-sand:#CFC6B8;--water-wet:#A0ADB7;\n --top-bg:rgba(14,18,27,.94);--dock-bg:rgba(14,18,27,.96);--band-card:rgba(14,18,27,.55);--meter-bg:rgba(8,28,69,.82);--meter-line:rgba(255,255,255,.55);\n --shade:rgba(8,28,69,.4);--scrim:rgba(8,28,69,.6);--photo-fade:rgba(8,28,69,.88);--toast-bg:#151C28;--toast-line:rgba(255,255,255,.16);\n --font-d:\"Barlow Condensed\",\"Arial Narrow\",\"Roboto Condensed\",Impact,sans-serif;--font-b:\"Barlow\",\"Segoe UI\",system-ui,sans-serif;\n --text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}"],
+  ["option{color:#151C28}", "option{color:var(--on-paper)}"],
+  [".top.stuck{background:rgba(14,18,27,.94);", ".top.stuck{background:var(--top-bg);"],
+  ["letter-spacing:.06em;text-transform:uppercase;text-decoration:none;min-height:44px}", "letter-spacing:.06em;text-transform:uppercase;text-decoration:var(--link-deco);min-height:44px}"],
+  ["letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border-bottom:2px solid transparent;", "letter-spacing:.08em;text-transform:uppercase;text-decoration:var(--link-deco);border-bottom:2px solid transparent;"],
+  ["background:linear-gradient(180deg,#081C45 0%,#13406C 30%,#8a5a66 46%,#F37149 53.6%,#FB9851 55.7%,#0c2552 56%,#081C45 100%)}", "background:linear-gradient(180deg,var(--sky-1) 0%,var(--sky-2) 30%,var(--sky-3) 46%,var(--sky-4) 53.6%,var(--sky-5) 55.7%,var(--sea-1) 56%,var(--sea-2) 100%)}"],
+  ["background:radial-gradient(circle,#FFF3C4 0 30%,#FFC61A 62%,#FB9851 100%);box-shadow:0 0 90px 30px rgba(255,198,26,.35);", "background:radial-gradient(circle,var(--sun-1) 0 30%,var(--sun-2) 62%,var(--sun-3) 100%);box-shadow:0 0 90px 30px var(--sun-glow);"],
+  ["background:linear-gradient(180deg,#0c2552,#081C45);z-index:-2}", "background:linear-gradient(180deg,var(--sea-1),var(--sea-2));z-index:-2}"],
+  ["font-weight:800;line-height:.84;color:#fff}", "font-weight:800;line-height:.84;color:var(--ink-hi)}"],
+  ["padding:.3rem .35rem .3rem .9rem;background:rgba(8,28,69,.82);color:#fff;", "padding:.3rem .35rem .3rem .9rem;border-radius:var(--r);background:var(--meter-bg);color:var(--ink-hi);"],
+  ["padding:0 .9rem;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;", "padding:0 .9rem;border-radius:var(--r-btn);border:1.5px solid var(--meter-line);background:transparent;color:var(--ink-hi);"],
+  ["font-weight:800;line-height:.9;color:#fff}", "font-weight:800;line-height:.9;color:var(--ink-hi)}"],
+  [".band{background:linear-gradient(180deg,#13406C,#081C45)}", ".band{background:linear-gradient(180deg,var(--sea),var(--deep))}"],
+  ["padding:.6rem 1rem;min-width:104px;background:var(--surface);", "padding:.6rem 1rem;min-width:104px;border-radius:var(--r);background:var(--surface);"],
+  ["background:var(--gold);color:#151C28;border-color:var(--gold)}", "background:var(--gold);color:var(--on-navy);border-color:var(--gold)}"],
+  [".band .role{background:rgba(14,18,27,.55)}", ".band .role{background:var(--band-card)}"],
+  [".side{padding:1.4rem;border:1px solid var(--line);", ".side{padding:1.4rem;border-radius:var(--r);border:1px solid var(--line);"],
+  [".player{display:grid;gap:1.1rem;align-content:start;padding:1.4rem;", ".player{display:grid;gap:1.1rem;align-content:start;padding:1.4rem;border-radius:var(--r);"],
+  [".slot{padding:1rem;border:1.5px dashed", ".slot{padding:1rem;border-radius:var(--r);border:1.5px dashed"],
+  [".card{padding:clamp(1.1rem,2.5vw,1.8rem);", ".card{padding:clamp(1.1rem,2.5vw,1.8rem);border-radius:var(--r);"],
+  ["min-height:40px;color:var(--ink);text-decoration:none;font-weight:600;", "min-height:40px;color:var(--ink);text-decoration:var(--link-deco);font-weight:600;"],
+  ["background:rgba(14,18,27,.96);border-top:2px solid var(--gold)}", "background:var(--dock-bg);border-top:2px solid var(--gold)}"],
+];
+
 function expected(page) {
   let s = fixture(page);
   if (page === 'home') {
-    for (const [from, to] of HOME_CHANGES) {
+    for (const [from, to] of HOME_CHANGES.concat(STEP14_TOKENS)) {
       assert.equal(s.split(from).length, 2, 'a listed change is not in 0.2 exactly once: ' + from.slice(0, 60));
       s = s.replace(from, to);
     }
@@ -162,9 +191,9 @@ test('words with placeholders show the starting values 0.2 showed before its scr
 test('an unknown page is refused; every template tag names a word in the spec or a slot the renderer fills', () => {
   assert.throws(() => render(defaultDocument(), 'admin', { templates: T }), /page_unknown/);
   const all = [T.home, T.gallery, T.pay, T.header, T.footer, ...Object.values(T.sections)];
-  const slots = new Set(['robots', 'description', 'share', 'site_data', 'nav', 'header', 'footer_columns', 'footer', 'sections', 'banner', 'styles',
+  const slots = new Set(['robots', 'description', 'share', 'site_data', 'nav', 'header', 'footer_columns', 'footer', 'sections', 'banner', 'styles', 'theme',
     'photo', 'photos', 'video', 'button', 'sponsors', 'numbers']);
-  const values = new Set(['title', 'register', 'prize', 'id']);
+  const values = new Set(['title', 'register', 'prize', 'id', 'theme_color']);
   for (const [type, tpl] of Object.entries(T.sections)) {
     if (!LIBRARY[type]) continue;
     // a library template's own words are its type's fields, and its root carries the section's id

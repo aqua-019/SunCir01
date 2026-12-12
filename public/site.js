@@ -13,6 +13,8 @@
      SCSITE.list(name)            a list from the document: faq, offers, extras, roles, prize and the rest.
      SCSITE.fill(text, vars)      {placeholders} in a list's text filled from vars.
      SCSITE.media()               the photos the page's library sections show, by id (step 13), for the viewer.
+     SCSITE.reduced()             true when nothing should move: the visitor asks for reduced motion, or the site's
+                                  Motion switch is off (step 14: the server writes data-motion="off" on <html>).
 
    From step 13 the block may also name the sections not shown everywhere (hidden): SCSITE.rich leaves out a link to
    one that is not drawn, or gives it the same screen class, as the server does (hideLinks). On the home page and the
@@ -146,11 +148,18 @@
     return w;
   }
 
+  // Step 14: the Motion switch off is reduced motion for every visitor, as prefers-reduced-motion is for one.
+  function reduced() {
+    return document.documentElement.getAttribute('data-motion') === 'off'
+      || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
   window.SCSITE = {
     t: function (key, vars) { return fill(word(key, vars), vars); },
     rich: function (key, vars, html) { return hideLinks(rich(word(key, vars), vars, html), data.hidden); },
     list: function (name) { return has(data.lists, name) ? data.lists[name] : null; },
     media: function () { return data.media; },
+    reduced: reduced,
     fill: fill,
     render: { escText: escText, escAttr: escAttr, safeHref: safeHref, parse: parse, text: text, rich: rich, fill: fill, placeholders: placeholders, pick: pick, hideLinks: hideLinks }
   };

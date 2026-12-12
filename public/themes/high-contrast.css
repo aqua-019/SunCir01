@@ -1,0 +1,18 @@
+/* High contrast: near-black, white and gold, with larger type: the most readable, in bright sun or for low vision.
+   A theme sets every token Start Line defines (the :root block of site/templates/home.html, gallery.css and pay.css)
+   and nothing else: custom properties on :root only. The page links it last in <head>, after its own styles.
+   test/site-themes.test.js holds that, and the contrast of every pair the page draws text or controls with.
+   Here the sky is a plain dark one behind the top's words, every text link is underlined (--link-deco), the focus
+   ring is thicker (--focus-w) and the type is larger (--text-size). */
+:root{
+ --bg:#000000;--surface:#111111;--surface-2:#1C1C1C;--field:#000000;--ink:#FFFFFF;--ink-2:#E6E6E6;--line:#5C5C5C;--line-strong:#FFFFFF;
+ --coral:#FFD400;--coral-hi:#FFE566;--coral-lo:#FFE566;--on-coral:#000000;--gold:#FFD400;--navy:#FFD400;--on-navy:#000000;--deep:#000000;--sea:#0A1A33;
+ --focus:#FFFFFF;--err:#FFB4A8;--bar:rgba(255,212,0,.5);--tag-bg:#FFD400;--tag-ink:#000000;
+ --ink-hi:#FFFFFF;--paper:#FFFFFF;--on-paper:#000000;--on-paper-2:#333333;--cream:#FFFFFF;
+ --sky-1:#000000;--sky-2:#000000;--sky-3:#04090F;--sky-4:#07111F;--sky-5:#0A1A33;--sea-1:#0A1A33;--sea-2:#000000;
+ --sun-1:#FFF0A0;--sun-2:#FFD400;--sun-3:#FFD400;--sun-glow:rgba(255,212,0,.25);
+ --water-deep:#000000;--water-sea:#0A1A33;--water-coral:#FFD400;--water-gold:#FFD400;--water-foam:#FFFFFF;--water-sand:#BFBFBF;--water-wet:#8C8C8C;
+ --top-bg:rgba(0,0,0,.96);--dock-bg:rgba(0,0,0,.98);--band-card:rgba(0,0,0,.7);--meter-bg:rgba(0,0,0,.88);--meter-line:#FFFFFF;
+ --shade:rgba(0,0,0,.5);--scrim:rgba(0,0,0,.75);--photo-fade:rgba(0,0,0,.92);--toast-bg:#000000;--toast-line:#FFFFFF;
+ --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
+ --text-size:112.5%;--r:0;--r-btn:0;--focus-w:4px;--link-deco:underline;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}
