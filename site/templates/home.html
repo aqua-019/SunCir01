@@ -133,7 +133,7 @@ footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
 @media(max-width:900px){.dock{display:flex}}
 .dlg-h h2,.done h2{font-size:2rem}
 </style>
-{{x styles}}</head>
+{{x styles}}{{x theme}}</head>
 <body>
 <a class="sr" href="#main">{{t page.skip}}</a>
 {{x header}}
@@ -144,7 +144,9 @@ footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
 {{x footer}}<div class="dock" data-per="P0043" data-sc-feat><div><b data-sc-bind="featdate">{{t initial.date}}</b><small data-sc-bind="price">{{t initial.price}}</small></div><button class="btn sm" data-sc-open="reg" data-ev="dec19">{{t dock.register}}</button></div>
 
 {{x site_data}}<script src="data.js"></script>
+<!--sc:water-->
 <script src="shore.js"></script>
+<!--/sc:water-->
 <script src="api.js"></script>
 <script src="rules.js"></script>
 <script src="ui.js"></script>
@@ -152,8 +154,10 @@ footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
 (function(){
  SCUI.init();
  var hero=document.querySelector('.hero'),meter=document.getElementById('meter'),paint;
+<!--sc:water-->
  if(hero){var sea=SCShore.mount(document.getElementById('sea'),{mode:1,horizon:.56,sunX:.76,count:3000000,countPhone:750000,pointerHost:hero,onStats:function(){if(paint)paint()},onLost:function(){meter.hidden=true}});
  if(!sea.ok)meter.hidden=true;else paint=SCShore.meter(sea,meter);}
+<!--/sc:water-->
  var top=document.querySelector('.top');function st(){top.classList.toggle('stuck',scrollY>40)}addEventListener('scroll',st,{passive:true});st();
 })();
 </script>

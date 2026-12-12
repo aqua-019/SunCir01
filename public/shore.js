@@ -135,7 +135,8 @@
 
   function mount(canvas, o) {
     o = o || {};
-    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Still water under reduced motion: the visitor's setting, or the site's Motion switch off (data-motion="off", step 14).
+    var reduce = document.documentElement.getAttribute('data-motion') === 'off' || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     var gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance' }) ||
              canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true });
     var api = { ok: false, n: 0, target: 0, px: 0, phone: false, reduced: false, playing: false, play: function () {}, pause: function () {}, toggle: function () {}, audio: function () {} };

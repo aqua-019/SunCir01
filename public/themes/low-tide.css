@@ -1,0 +1,16 @@
+/* Low Tide: the ocean, deep teal and sea green, with sand accents.
+   A theme sets every token Start Line defines (the :root block of site/templates/home.html, gallery.css and pay.css)
+   and nothing else: custom properties on :root only. The page links it last in <head>, after its own styles.
+   test/site-themes.test.js holds that, and the contrast of every pair the page draws text or controls with. */
+:root{
+ --bg:#08171A;--surface:#10252A;--surface-2:#1A333A;--field:#08171A;--ink:#F2F5F0;--ink-2:#A9BDB5;--line:#1F3A40;--line-strong:#5E7F80;
+ --coral:#E9C98F;--coral-hi:#F4DDB4;--coral-lo:#F4DDB4;--on-coral:#08171A;--gold:#7FE0C4;--navy:#7FE0C4;--on-navy:#08171A;--deep:#062A30;--sea:#0B4D51;
+ --focus:#9EE6FF;--err:#FFB4A8;--bar:rgba(233,201,143,.42);--tag-bg:#7FE0C4;--tag-ink:#08171A;
+ --ink-hi:#FFFFFF;--paper:#FFFFFF;--on-paper:#08171A;--on-paper-2:#4A605C;--cream:#FAF7F0;
+ --sky-1:#062A30;--sky-2:#0E5A5E;--sky-3:#2F756D;--sky-4:#467A6B;--sky-5:#E9C98F;--sea-1:#0A3A40;--sea-2:#062A30;
+ --sun-1:#FFF8E6;--sun-2:#F4E3C1;--sun-3:#E9C98F;--sun-glow:rgba(244,227,193,.35);
+ --water-deep:#062A30;--water-sea:#0E5A5E;--water-coral:#E9C98F;--water-gold:#7FE0C4;--water-foam:#FFFFFF;--water-sand:#D9CBB0;--water-wet:#9FB5AE;
+ --top-bg:rgba(8,23,26,.94);--dock-bg:rgba(8,23,26,.96);--band-card:rgba(8,23,26,.55);--meter-bg:rgba(6,42,48,.82);--meter-line:rgba(255,255,255,.55);
+ --shade:rgba(6,42,48,.4);--scrim:rgba(6,42,48,.6);--photo-fade:rgba(6,42,48,.88);--toast-bg:#0F2328;--toast-line:rgba(255,255,255,.16);
+ --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
+ --text-size:100%;--r:14px;--r-btn:999px;--focus-w:3px;--link-deco:none;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}

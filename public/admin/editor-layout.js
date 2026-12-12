@@ -6,7 +6,10 @@
      computer, and for library sections Edit, Duplicate and Delete (Undo in the toast). "Add a section here" between
      rows opens the library picker. Phones (under 768 px) get Show only. Every move is said in the toast (a status, so screen readers hear it).
    - The library sections' own fields: a photo or video picker, a list of photos, an https address.
-   - The announcement banner's status line, and the search and shared-link previews in Sharing and search. */
+   - The announcement banner's status line, and the search and shared-link previews in Sharing and search.
+   - The Look group (#editor/look, step 14): the four themes as cards in one radio group (name, line, five swatches,
+     "Now on the site" on the published one) and the three switches. Each change is saved a second after the last one,
+     like an arrangement change, and the preview reloads in it. */
 (function () {
   'use strict';
 
@@ -372,6 +375,55 @@
       h('p', { class: 'hint', text: 'A thin line above the header on the home page and the gallery (not the pay page), moving with the header. Its days are New York days and include both ends.' })];
   }
 
+  // ---------------------------------------------------------------- the look (step 14)
+  // The swatches are coloured through element.style: the portal's CSP drops a style attribute.
+  function lookExtras() {
+    var S = spec(), e = ed(), look = C.lookOf(e.doc), live = C.lookOf(e.pub || e.def).id;
+    var kids = [h('p', { class: 'hint', text: 'Ready-made looks for the whole public site: the home page, the gallery and the pay page. Each sets the colours, the corners and the size of the type; the words and photos stay as they are. Changes save a second after the last one, and the preview follows.' })];
+    var list = h('div', { class: 'ed-themes' });
+    (S.themes || []).forEach(function (t) {
+      var id = 'ed-th-' + t.id;
+      var input = h('input', { type: 'radio', name: 'ed-theme', id: id, value: t.id, 'data-k': 'look:theme:' + t.id,
+        'aria-labelledby': id + '-n' + (t.id === live ? ' ' + id + '-live' : ''), 'aria-describedby': id + '-d' });
+      input.checked = look.id === t.id;
+      input.addEventListener('change', function () { if (input.checked) setTheme(t.id); });
+      var sw = h('span', { class: 'ed-sws', 'aria-hidden': 'true' }, t.swatches.map(function (s) {
+        var i = h('i'); i.style.backgroundColor = s.color; return i;
+      }));
+      list.appendChild(h('label', { class: 'ed-theme', for: id }, [
+        input,
+        h('span', { class: 'ed-theme-h' }, [h('span', { class: 'ed-theme-ck', 'aria-hidden': 'true', text: '\u2713' }),
+          h('span', { class: 'ed-theme-n', id: id + '-n', text: t.name }),
+          t.id === live ? h('span', { class: 'ed-tag', id: id + '-live', text: 'Now on the site' }) : null]),
+        sw,
+        h('span', { class: 'ed-theme-d', id: id + '-d', text: t.line })
+      ]));
+    });
+    kids.push(h('fieldset', { class: 'ed-look-set', role: 'radiogroup' }, [h('legend', { text: 'Theme' }), list]));
+    var sw = h('div', { class: 'ed-look-sw' });
+    (S.switches || []).forEach(function (w) {
+      var id = 'ed-sw-' + w.id;
+      var input = h('input', { type: 'checkbox', role: 'switch', class: 'ed-switch', id: id, 'data-k': 'look:' + w.id, 'aria-describedby': id + '-d' });
+      input.checked = look[w.id];
+      input.addEventListener('change', function () { setSwitch(w, input.checked); });
+      var lines = [h('p', { class: 'hint', id: id + '-d', text: w.line + (w.id === 'sound' ? ' The drone video\'s line stays, under the reel.' : '') })];
+      sw.appendChild(h('div', { class: 'ed-f ed-look-w' }, [h('div', { class: 'ed-look-wr' }, [input, h('label', { for: id, text: w.label })])].concat(lines)));
+    });
+    kids.push(h('fieldset', { class: 'ed-look-set' }, [h('legend', { text: 'Switches' }), h('p', { class: 'hint', text: 'All on is the site as designed.' }), sw]));
+    return kids;
+  }
+  function setTheme(id) {
+    var d = C.clone(ed().doc);
+    d.theme = Object.assign({}, C.lookOf(d), { id: id });
+    api.structural(d, 'Theme: ' + C.themeName(spec(), id) + '. The preview follows once it is saved.');
+  }
+  function setSwitch(w, on) {
+    var d = C.clone(ed().doc);
+    d.theme = Object.assign({}, C.lookOf(d));
+    d.theme[w.id] = on;
+    api.structural(d, w.label + ': ' + (on ? 'on' : 'off') + '.');
+  }
+
   // ---------------------------------------------------------------- search and sharing previews
   function sharingExtras() {
     var box = h('div', { class: 'ed-share', 'data-ed-live': 'share' });
@@ -412,7 +464,7 @@
 
   window.SCEDITLAYOUT = {
     init: init, drawArrange: drawArrange, select: select, groupExtras: groupExtras, handles: handles, control: control,
-    targetNote: targetNote, bannerExtras: bannerExtras, sharingExtras: sharingExtras, refreshLive: refreshLive,
+    targetNote: targetNote, bannerExtras: bannerExtras, sharingExtras: sharingExtras, lookExtras: lookExtras, refreshLive: refreshLive,
     selected: function () { return selected; }
   };
 })();

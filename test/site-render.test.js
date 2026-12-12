@@ -191,7 +191,7 @@ test('words with placeholders show the starting values 0.2 showed before its scr
 test('an unknown page is refused; every template tag names a word in the spec or a slot the renderer fills', () => {
   assert.throws(() => render(defaultDocument(), 'admin', { templates: T }), /page_unknown/);
   const all = [T.home, T.gallery, T.pay, T.header, T.footer, ...Object.values(T.sections)];
-  const slots = new Set(['robots', 'description', 'share', 'site_data', 'nav', 'header', 'footer_columns', 'footer', 'sections', 'banner', 'styles',
+  const slots = new Set(['robots', 'description', 'share', 'site_data', 'nav', 'header', 'footer_columns', 'footer', 'sections', 'banner', 'styles', 'theme',
     'photo', 'photos', 'video', 'button', 'sponsors', 'numbers']);
   const values = new Set(['title', 'register', 'prize', 'id', 'theme_color']);
   for (const [type, tpl] of Object.entries(T.sections)) {

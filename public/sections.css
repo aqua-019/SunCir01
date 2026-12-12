@@ -1,6 +1,6 @@
 /* Step 13: arranging the home page. Linked only when the published document uses something the default never has (a
-   layout that is not 0.2's, a section shown on one kind of screen, a library section, the announcement banner), so the
-   default document draws exactly as 0.2 did. The page's custom properties only (the theme's tokens, step 14): no fonts,
+   layout that is not 0.2's, a section shown on one kind of screen, a library section, the announcement banner, and from
+   step 14 the reel with the Sound switch off), so the default document draws exactly as 0.2 did. The page's custom properties only (the theme's tokens, step 14): no fonts,
    colours or libraries of its own. Sponsor logos sit on --paper, white in every theme (public/admin/media.js fills every
    photo's canvas white first). */
 :root{--sc-banner-h:2.3rem}
@@ -50,6 +50,9 @@ section.l-across .lane .btn{justify-self:start}
 }
 /* reel: the video above the player */
 #reel.l-above .watch-g{grid-template-columns:1fr}
+/* reel with the Sound switch off (step 14): no player, the video and the drone line under it, in one column */
+.watch-g.one{grid-template-columns:1fr}
+.watch-v{display:grid;gap:1.25rem;min-width:0}
 /* faq: one column */
 #faq.l-one .faq-g{grid-template-columns:1fr;max-width:52rem}
 

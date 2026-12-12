@@ -276,7 +276,7 @@
   function groupLink(g, current, counts) {
     var n = counts[g.id] || 0, bad = errorCount(g.id);
     return h('li', null, [h('a', { href: '#editor/' + g.id, 'aria-current': current === g.id ? 'page' : null }, [
-      h('span', { text: g.label }),
+      h('span', { text: g.linkLabel || g.label }),
       bad ? h('span', { class: 'ed-badge bad', text: plural(bad, 'problem', 'problems') }) : n ? h('span', { class: 'ed-badge', text: plural(n, 'change', 'changes') }) : null
     ])]);
   }
@@ -303,6 +303,10 @@
     tree.appendChild(h('ul', null, [homeLi].concat(['page-gallery', 'page-pay', 'every-page'].map(function (id) { return groupLink(m.byGroup[id], cur, counts); }))));
     tree.appendChild(h('h2', { class: 'ed-part', text: 'Header and footer' }));
     tree.appendChild(h('ul', null, by('chrome').map(function (g) { return groupLink(g, cur, counts); })));
+    if (by('look').length) {
+      tree.appendChild(h('h2', { class: 'ed-part', text: 'Look' }));
+      tree.appendChild(h('ul', null, by('look').map(function (g) { return groupLink(g, cur, counts); })));
+    }
     tree.appendChild(h('h2', { class: 'ed-part', text: 'Lists' }));
     tree.appendChild(h('ul', null, by('lists').map(function (g) { return groupLink(g, cur, counts); })));
     tree.appendChild(h('h2', { class: 'ed-part', text: 'Sharing and search' }));
@@ -363,12 +367,16 @@
     var kids = [backToOutline(), h('h2', { class: 'ed-group-h', text: g.label })];
     if (g.part === 'windows') kids.push(h('p', { class: 'hint', text: 'These words show in a window over the home page. Open it in the preview to see them.' }));
     if (g.section) kids.push(h('p', null, [h('button', { type: 'button', class: 'lnk', text: 'Show it in the preview', onclick: function () { showInFrame(g.section); } })]));
+    var lk = C.lookOf(ed.doc);
+    if (g.section === 'reel' && !lk.sound) kids.push(lookNote('Sound is off: the sound player is not shown. Its words are kept for when it is back on.'));
+    if (g.section === 'hero' && !lk.water) kids.push(lookNote('Particle water is off: the particle meter is not shown. Its words are kept for when it is back on.'));
     if (g.links && g.links.length) {
       kids.push(h('p', { class: 'ed-links' }, ['Also here: '].concat(g.links.map(function (id, i) {
         return h('span', null, [i ? ', ' : '', h('a', { href: '#editor/' + id, text: ed.model.byGroup[id].label })]);
       }))));
     }
     if (g.part === 'media') { kids.forEach(function (k) { if (k) ui.main.appendChild(k); }); return drawMedia(); }
+    if (g.id === 'look') { kids.concat(L.lookExtras()).forEach(function (k) { if (k) ui.main.appendChild(k); }); return; }
     if (g.library) kids = kids.concat(L.groupExtras(g));
     else if (g.part === 'sections') kids.push(h('p', { class: 'ed-links' }, [h('a', { href: '#editor/arrange', text: 'Arrange the home page' }), ': where it shows, its layout and its place']));
     if (g.id === 'banner') kids = kids.concat(L.bannerExtras());
@@ -381,6 +389,11 @@
     kids.push(box);
     if (g.id === 'sharing') kids = kids.concat(L.sharingExtras());
     kids.forEach(function (k) { if (k) ui.main.appendChild(k); });
+  }
+
+  // A section whose part the Look's switches leave out says so (step 14).
+  function lookNote(text) {
+    return h('p', { class: 'ed-note' }, [text + ' ', h('a', { href: '#editor/look', text: 'Change it in Look' })]);
   }
 
   // ---------------------------------------------------------------- one field
@@ -886,6 +899,7 @@
     var before = ed.doc;
     ed.doc = JSON.parse(json);
     if (!C.same(before.sections, ed.doc.sections)) { ed.model = C.build(ed.spec, ed.doc); ed.saver.change(Date.now(), true); }
+    else if (!C.same(before.theme, ed.doc.theme)) ed.saver.change(Date.now(), true);
     pushWords(before);
     afterChange();
     drawMain();
@@ -897,7 +911,7 @@
   function pushWords(before) {
     var W = ed.doc.words || {}, B = (before && before.words) || {};
     Object.keys(W).forEach(function (k) { if (W[k] !== B[k]) sendWord(k, W[k], ed.model.fields[k] && ed.model.fields[k].kind === 'rich'); });
-    ['meta', 'nav', 'footer', 'lists', 'sections'].forEach(function (k) { if (!C.same(ed.doc[k], before && before[k])) ed.frame.needsReload = true; });
+    ['theme', 'meta', 'nav', 'footer', 'lists', 'sections'].forEach(function (k) { if (!C.same(ed.doc[k], before && before[k])) ed.frame.needsReload = true; });
   }
 
   // ---------------------------------------------------------------- saving
@@ -1041,7 +1055,7 @@
         e.preventDefault(); closeSheet(); goField(c.id, null);
       } });
       if (c.kind === 'list') return h('li', null, [link, ': ' + c.summary]);
-      if (c.kind === 'line') return h('li', null, [h('a', { href: '#editor/arrange', text: c.label, onclick: function () { closeSheet(); } })]);
+      if (c.kind === 'line') return h('li', null, [h('a', { href: '#editor/' + (c.group === 'look' ? 'look' : 'arrange'), text: c.label, onclick: function () { closeSheet(); } })]);
       return h('li', null, [h('span', { class: 'ed-ch-where', text: c.groupLabel }), link,
         h('span', { class: 'ed-ch-pair' }, [h('span', { class: 'ed-ch-old', text: c.before }), h('span', { class: 'ed-ch-arrow', 'aria-label': 'becomes', text: ' \u2192 ' }), h('span', { class: 'ed-ch-new', text: c.after })])]);
     }));
@@ -1568,7 +1582,7 @@
         Object.keys(W).forEach(function (k) {
           if (W[k] !== B[k]) { ed.frame.sent[k] = B[k]; sendWord(k, W[k], ed.model.fields[k] && ed.model.fields[k].kind === 'rich'); }
         });
-        ['meta', 'nav', 'footer', 'lists', 'sections'].forEach(function (k) { if (!C.same(ed.doc[k], ed.frame.base[k])) ed.frame.needsReload = true; });
+        ['theme', 'meta', 'nav', 'footer', 'lists', 'sections'].forEach(function (k) { if (!C.same(ed.doc[k], ed.frame.base[k])) ed.frame.needsReload = true; });
       }
     } else if (m.type === 'sc-at' && typeof m.y === 'number') ed.frame.y = m.y;
     else if (m.type === 'sc-reload') ed.frame.needsReload = true;

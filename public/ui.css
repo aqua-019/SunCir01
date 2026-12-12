@@ -19,6 +19,8 @@ canvas,svg{max-width:100%}
 [hidden]{display:none!important}
 .wrap{width:min(1180px,100% - 2.5rem);margin-inline:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+/* The site's Motion switch off (step 14): the same as reduced motion, for every visitor. */
+html[data-motion=off],html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important}html[data-motion=off]{scroll-behavior:auto}
 
 /* buttons: colour-only hover, pressed state is instant */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.65rem 1.3rem;border-radius:var(--r-btn);border:2px solid transparent;font-weight:700;text-decoration:none;background:var(--coral);color:var(--on-coral);transition:background-color .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease);white-space:nowrap}

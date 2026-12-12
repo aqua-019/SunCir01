@@ -34,7 +34,8 @@
     lock: svg('<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 018 0v3"/>', 16),
     prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>')
   };
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Reduced motion: the visitor's setting, or the site's Motion switch off (data-motion="off" on <html>, step 14).
+  var reduce = document.documentElement.getAttribute('data-motion') === 'off' || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var S = { reg: null, events: RULES.listed(clone(SC.events), RULES.venueToday()), volEv: null, volPicked: false, past: clone(SC.past), evKey: 'oct14', tab: null, video: 'reel',
     records: SC.records, claimed: {} };
   pickFeatured();
