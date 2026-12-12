@@ -225,6 +225,22 @@
   /* POST media/clear (owners): every upload started more than 24 hours ago and never finished. */
   function mediaClear() { return request('POST', 'media/clear', {}); }
 
+  /* The site document and Editor Mode (owners and staff). GET site: { draft, published, versions, spec, default,
+     publish_here }; each version { id, number, status, note, updated_at, updated_by, published_at, published_by,
+     changed_keys, doc (the draft and the published version only) }. */
+  function site() { return request('GET', 'site'); }
+  function siteVersion(id) { return request('GET', 'site/version?id=' + encodeURIComponent(id)); }
+  /* POST site/draft: the whole document, with the draft's updated_at as loaded (null when there was none). 409
+     changed_elsewhere with the draft as it is now; 400 invalid_document with every error. */
+  function siteDraft(doc, updatedAt, note) { return request('POST', 'site/draft', { doc: doc, updated_at: updatedAt || null, note: note || null }); }
+  function sitePublish(id, updatedAt) { return request('POST', 'site/publish', { id: id, updated_at: updatedAt }); }
+  function siteDiscard(id, updatedAt) { return request('POST', 'site/discard', { id: id, updated_at: updatedAt }); }
+  function siteRestore(id) { return request('POST', 'site/restore', { id: id }); }
+  /* POST site/preview-link: { id, kind: 'frame' | 'share', page: 'home' | 'gallery' | 'pay' }: { url, expires_at }. */
+  function sitePreviewLink(id, kind, page) { return request('POST', 'site/preview-link', { id: id, kind: kind, page: page || 'home' }); }
+  /* GET site/media: the ready photos for the share picture, and what the site's photo places show. */
+  function siteMedia() { return request('GET', 'site/media'); }
+
   /* A random request id (a UUID), so a repeated request is recognised and never acted on twice. */
   function newId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -253,6 +269,8 @@
     assignClaim: assignClaim, dismissClaim: dismissClaim,
     media: media, mediaUpload: mediaUpload, mediaConfirm: mediaConfirm, mediaUpdate: mediaUpdate, mediaPlace: mediaPlace,
     mediaFeature: mediaFeature, mediaDelete: mediaDelete, mediaClear: mediaClear,
+    site: site, siteVersion: siteVersion, siteDraft: siteDraft, sitePublish: sitePublish, siteDiscard: siteDiscard,
+    siteRestore: siteRestore, sitePreviewLink: sitePreviewLink, siteMedia: siteMedia,
     newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange
   };
 })();

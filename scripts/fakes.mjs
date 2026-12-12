@@ -16,7 +16,7 @@
 // TypeError, as a network failure would be, so no test can reach a real service.
 //
 // /__fakes/* (what the fakes saw, PayPal's approval, Blob's files) and /__test/settings (email, PayPal and Blob on or
-// off, and the database reachable or not) are added to the dev server. Settings are the environment variables the code already reads, set to fake
+// off, the database reachable or not, and VERCEL_ENV=preview or not) are added to the dev server. Settings are the environment variables the code already reads, set to fake
 // values: nothing about them is secret, and none of them works anywhere real.
 
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -391,6 +391,12 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
       databaseDown = !on;
       return;
     }
+    // A preview deployment, as Vercel marks one: publishing the site document is refused (step 12).
+    if (name === 'preview') {
+      if (on) env.VERCEL_ENV = 'preview';
+      else delete env.VERCEL_ENV;
+      return;
+    }
     for (const k of SETTING_VARS[name]) delete env[k];
     if (on) Object.assign(env, settingValues(name, siteOrigin()));
   }
@@ -400,6 +406,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
       paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_ENV),
       blob: Boolean(env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID),
       database: !databaseDown,
+      preview: env.VERCEL_ENV === 'preview',
     };
   }
 
@@ -465,7 +472,7 @@ export function installFakes({ log = console, siteOrigin } = {}) {
       if (p === '/__test/settings') {
         if (req.method === 'POST') {
           const b = JSON.parse((await bodyOf(req, 10_000)).toString('utf8') || '{}');
-          for (const name of ['email', 'paypal', 'blob', 'database']) if (typeof b[name] === 'boolean') fakes.setting(name, b[name]);
+          for (const name of ['email', 'paypal', 'blob', 'database', 'preview']) if (typeof b[name] === 'boolean') fakes.setting(name, b[name]);
         }
         sendJson(res, 200, fakes.settings());
         return true;

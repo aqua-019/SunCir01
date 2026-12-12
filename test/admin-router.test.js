@@ -281,17 +281,17 @@ const HOUR = 3600 * 1000;
 
 // ---------------------------------------------------------------- the routes
 
-test('the route table: fifty-two routes, login the only public one', () => {
+test('the route table: fifty-four routes, login the only public one', () => {
   assert.deepEqual(Object.keys(ROUTES).sort(), [
     'GET email', 'GET emails', 'GET event', 'GET export', 'GET me', 'GET media', 'GET messages', 'GET overview',
-    'GET results', 'GET site', 'GET site/version', 'GET staff', 'POST checkin', 'POST claims/assign', 'POST claims/dismiss', 'POST email/continue',
+    'GET results', 'GET site', 'GET site/media', 'GET site/version', 'GET staff', 'POST checkin', 'POST claims/assign', 'POST claims/dismiss', 'POST email/continue',
     'POST email/preview', 'POST email/retry', 'POST email/send', 'POST email/stop', 'POST email/test',
     'POST event/create', 'POST event/delete', 'POST event/update', 'POST login', 'POST logout', 'POST media/clear',
     'POST media/confirm', 'POST media/delete', 'POST media/feature', 'POST media/place', 'POST media/update',
     'POST media/upload', 'POST messages/status', 'POST pass/resend', 'POST passes/send',
     'POST password', 'POST payment', 'POST payments/resolve', 'POST record/set', 'POST registration/remove',
     'POST registration/update', 'POST results/publish', 'POST results/remove', 'POST results/save', 'POST site/discard',
-    'POST site/draft', 'POST site/publish', 'POST site/restore', 'POST staff', 'POST staff/reset', 'POST staff/update',
+    'POST site/draft', 'POST site/preview-link', 'POST site/publish', 'POST site/restore', 'POST staff', 'POST staff/reset', 'POST staff/update',
   ]);
   for (const [k, r] of Object.entries(ROUTES)) assert.equal(r.access === 'public', k === 'POST login', k);
   const ownerOnly = Object.entries(ROUTES).filter(([, r]) => r.roles && !r.roles.includes('staff')).map(([k]) => k).sort();

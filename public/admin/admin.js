@@ -89,9 +89,10 @@
     if (screen !== 'event') stopEventTimer();
     if (screen !== 'media') stopMediaTimer();
     if (screen !== 'password') unmountPassword();
+    if (state.screen === 'editor' && screen !== 'editor' && window.SCEDITOR) window.SCEDITOR.leave();
     state.screen = screen;
     document.body.setAttribute('data-now', screen);
-    if (screen !== 'event') document.title = screen === 'new-event' ? 'New event · Sunset Circuit Team' : 'Sunset Circuit Team';
+    if (screen !== 'event') document.title = screen === 'new-event' ? 'New event · Sunset Circuit Team' : screen === 'editor' ? 'Editor Mode · Sunset Circuit Team' : 'Sunset Circuit Team';
     $all('[data-screen]').forEach(function (el) { el.hidden = el.getAttribute('data-screen') !== screen; });
     var signedIn = !!state.me;
     $all('[data-when="in"]').forEach(function (el) { el.hidden = !signedIn; });
@@ -112,6 +113,19 @@
     var tab = (location.hash || '#overview').slice(1);
     var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos))?$/.exec(tab);
     if (m) return openEvent(m[1], m[2] || 'signups');
+    // Editor Mode (editor.js) has its own addresses: #editor, #editor/<group>, #editor/history, #editor/search?q=.
+    var ed = /^editor(?:\/(.*))?$/.exec(tab);
+    // The Media tab at one of its places, from Editor Mode's "Change".
+    var mp = /^media\/(home|reel|drone|gallery|upload)$/.exec(tab);
+    if (!mp && window.SCEDITOR) window.SCEDITOR.clearBack();
+    if (ed && window.SCEDITOR) {
+      show('editor');
+      return window.SCEDITOR.open(ed[1] || '', { me: state.me });
+    }
+    if (mp) {
+      show('media');
+      return openMedia(null, mp[1]);
+    }
     if (tab === 'new-event' && state.me.role === 'owner') {
       show('new-event');
       drawNewEvent();
@@ -164,6 +178,7 @@
     closeTemp();
     clearEvent();
     clearMedia();
+    if (window.SCEDITOR) window.SCEDITOR.wipe();
     nev = { dd: {}, slugTyped: false, busy: false, msg: null, field: null };
     bound('new-event').forEach(function (el) { el.textContent = ''; });
     setText('name', '');
@@ -2967,13 +2982,14 @@
     return md.scope === null ? state.screen === 'media' : (md.scope !== undefined && state.screen === 'event' && ev.part === 'photos' && ev.slug === md.scope);
   }
   function mediaHost() { return md.scope === null ? bound('media')[0] : bound('photos')[0]; }
-  function openMedia(scope) {
+  function openMedia(scope, at) {
     if (md.scope !== scope) {
       stopMediaTimer();
       md = freshMedia(scope);
       // the other screen's list goes, so no field or file input is on the page twice
       ['media', 'photos'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
     }
+    md.place = at || null;
     // The Photos part reloads on the event's own timer; the Media tab has its own.
     if (scope === null && !md.timer) md.timer = setInterval(function () { if (!document.hidden && !typing() && !md.saving && onMediaScreen()) loadMedia(false); }, REFRESH_MS);
     drawMedia();
@@ -3382,20 +3398,22 @@
     }
     var keep = keepPlace(host, 'data-mid');
     host.textContent = '';
+    var back = md.scope === null && window.SCEDITOR ? window.SCEDITOR.backLink() : null;
+    if (back) host.appendChild(h('p', { class: 'md-back' }, [h('a', { href: back, class: 'btn alt sm', text: 'Back to Editor Mode' })]));
     host.appendChild(meterBox(d.storage));
     if (md.scope) {
       var perm = permissionBox(d.permission);
       if (perm) host.appendChild(perm);
     }
-    host.appendChild(uploadBox(d));
+    host.appendChild(placed(uploadBox(d), 'upload'));
     var order = md.scope ? eventOrder(d) : [];
     var list;
     if (md.scope === null) {
-      host.appendChild(slotsBox(d));
-      host.appendChild(orderBox(d, 'home', 'Home strip', 'Four photos under "Records to beat" on the home page, left to right.',
-        'No photos on the home strip: it shows nothing. Pick photos below with "Put on the home strip".'));
-      host.appendChild(orderBox(d, 'gallery', 'Gallery', 'The gallery page, grouped by event and in this order within each.',
-        'The gallery is empty. Add photos and videos below with "Add to the gallery".'));
+      host.appendChild(placed(slotsBox(d), 'reel drone'));
+      host.appendChild(placed(orderBox(d, 'home', 'Home strip', 'Four photos under "Records to beat" on the home page, left to right.',
+        'No photos on the home strip: it shows nothing. Pick photos below with "Put on the home strip".'), 'home'));
+      host.appendChild(placed(orderBox(d, 'gallery', 'Gallery', 'The gallery page, grouped by event and in this order within each.',
+        'The gallery is empty. Add photos and videos below with "Add to the gallery".'), 'gallery'));
       var unf = unfinishedBox(d);
       if (unf) host.appendChild(unf);
       host.appendChild(h('h2', { class: 'md-all-h', text: 'Every photo and video' }));
@@ -3413,7 +3431,14 @@
     writeMediaUpdated();
     drawUploads();
     putBack(host, 'data-mid', keep);
+    // Opened at a place from Editor Mode: that box is brought into view once.
+    if (md.place && md.scope === null) {
+      var at = $all('[data-place]', host).filter(function (el) { return el.getAttribute('data-place').split(' ').indexOf(md.place) >= 0; })[0];
+      md.place = null;
+      if (at) at.scrollIntoView({ block: 'start' });
+    }
   }
+  function placed(el, names) { el.setAttribute('data-place', names); return el; }
 
   // ---- the upload queue
   var STEP_WORD = { waiting: 'Waiting', preparing: 'Getting it ready', starting: 'Starting', sending: 'Sending', checking: 'Checking' };

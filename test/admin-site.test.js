@@ -73,8 +73,13 @@ function makeStore(clock) {
     versions.push(v);
     return v;
   };
+  const mediaRows = [];
+  const mediaPlaces = { home: [], gallery: [], reel: null, drone: null };
   return {
-    staff, versions, auditRows,
+    staff, versions, auditRows, mediaRows, mediaPlaces,
+    // admin_audit, for the rows a route writes itself (site/preview-link).
+    async audit(staffId, action, targetType, targetId, details) { auditRows.push({ staffId, action, targetType, targetId, details }); },
+    async media() { return { items: structuredClone(mediaRows), places: structuredClone(mediaPlaces) }; },
     addStaff(user, name, role) {
       const row = { id: uuid(), user_id: user.id, email: user.email, display_name: name, role, active: true, must_change_password: false, last_seen_at: null };
       staff.push(row);
@@ -483,4 +488,102 @@ test('a database error is a plain 500 with only its code logged', async () => {
   assert.equal(r.status, 500);
   assert.equal(r.code, 'unavailable');
   assert.deepEqual(w.lines.filter((l) => !/^admin: (GET|POST) /.test(l)), ['admin: database error during site: ECONNREFUSED']);
+});
+
+// ---------------------------------------------------------------- step 12: preview links and the photo picker
+
+const SECRET_ENV = { SUPABASE_SECRET_KEY: 'sb_secret_for_the_tests_only' };
+
+test('site/preview-link and site/media are for owners and staff, signed in', () => {
+  for (const k of ['POST site/preview-link', 'GET site/media']) {
+    assert.ok(ROUTES[k], k);
+    assert.equal(ROUTES[k].access, 'signed_in', k);
+    assert.deepEqual([...ROUTES[k].roles].sort(), ['owner', 'staff'], k);
+    assert.equal(ROUTES[k].maxBody, undefined, k);
+  }
+});
+
+test('site/preview-link answers a link to that version on this site, for 2 hours (frame) or 24 (share)', async () => {
+  const w = world({ env: SECRET_ENV });
+  const d = await w.call('POST', 'site/draft', { as: 'staff', body: { doc: withHero('Linked line'), updated_at: null } });
+  for (const [kind, page, path, hours] of [['share', undefined, '/?preview=', 24], ['frame', 'home', '/?preview=', 2],
+    ['share', 'gallery', '/gallery?preview=', 24], ['share', 'pay', '/pay?preview=', 24], ['frame', 'pay', '/api/page?p=pay&preview=', 2]]) {
+    const r = await w.call('POST', 'site/preview-link', { as: 'staff', body: { id: d.data.draft.id, kind, page } });
+    assert.equal(r.status, 200, r.message);
+    assert.ok(r.data.url.startsWith(SITE + path), r.data.url);
+    const token = new URL(r.data.url).searchParams.get('preview');
+    assert.match(token, new RegExp(`^v1\\.${d.data.draft.id}\\.\\d+\\.[A-Za-z0-9_-]{43}$`));
+    assert.equal(Date.parse(r.data.expires_at) - START, hours * 3600 * 1000);
+  }
+});
+
+test('site/preview-link writes one audit row with the version number and the kind, never the token or the address', async () => {
+  const w = world({ env: SECRET_ENV });
+  const d = await w.call('POST', 'site/draft', { body: { doc: withHero('Audited line'), updated_at: null } });
+  const before = w.store.auditRows.length;
+  const r = await w.call('POST', 'site/preview-link', { as: 'staff', body: { id: d.data.draft.id, kind: 'share' } });
+  assert.equal(r.status, 200, r.message);
+  const rows = w.store.auditRows.slice(before);
+  assert.deepEqual(rows, [{ staffId: w.staffer.id, action: 'site_preview_link', targetType: 'site_version', targetId: d.data.draft.id, details: { version: 1, kind: 'share' } }]);
+  const token = new URL(r.data.url).searchParams.get('preview');
+  const text = JSON.stringify(w.store.auditRows) + w.lines.join('\n');
+  assert.ok(!text.includes(token), 'no token');
+  assert.ok(!text.includes(token.split('.')[3]), 'no signature');
+  assert.ok(!text.includes('preview='), 'no address');
+});
+
+test('site/preview-link refuses a bad request, a version that is not there, and answers 503 with no secret key', async () => {
+  const w = world({ env: SECRET_ENV });
+  const d = await w.call('POST', 'site/draft', { body: { doc: withHero('A line'), updated_at: null } });
+  const bad = [
+    [{ id: 'nope', kind: 'share' }, 'id'],
+    [{ id: d.data.draft.id, kind: 'forever' }, 'kind'],
+    [{ id: d.data.draft.id }, 'kind'],
+    [{ id: d.data.draft.id, kind: 'share', page: 'admin' }, 'page'],
+  ];
+  for (const [body, field] of bad) {
+    const r = await w.call('POST', 'site/preview-link', { body });
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.equal(r.field, field, JSON.stringify(body));
+  }
+  const gone = await w.call('POST', 'site/preview-link', { body: { id: '00000000-0000-4000-8000-999999999999', kind: 'share' } });
+  assert.equal(gone.status, 404);
+  const off = world();
+  const d2 = await off.call('POST', 'site/draft', { body: { doc: withHero('A line'), updated_at: null } });
+  const r = await off.call('POST', 'site/preview-link', { body: { id: d2.data.draft.id, kind: 'share' } });
+  assert.equal(r.status, 503);
+  assert.equal(r.code, 'preview_off');
+  assert.equal(off.store.auditRows.filter((x) => x.action === 'site_preview_link').length, 0, 'nothing recorded for a link not made');
+  const out = await w.call('POST', 'site/preview-link', { as: null, body: { id: d.data.draft.id, kind: 'share' } });
+  assert.equal(out.status, 401);
+});
+
+test('site/media answers the ready, shown photos and what the site\'s places show: only what a picker needs', async () => {
+  const w = world();
+  const id = (n) => `11111111-1111-4111-8111-${String(n).padStart(12, '0')}`;
+  const row = (n, over) => ({
+    id: id(n), kind: 'photo', status: 'ready', visible: true, storage: 'blob', event: 'dec19', event_name: 'December Circuit', event_date: '2026-12-19',
+    url: `https://abc.public.blob.vercel-storage.com/media/dec19/${n}.jpg`, thumb_url: `https://abc.public.blob.vercel-storage.com/media/dec19/${n}-thumb.jpg`,
+    file_type: 'image/jpeg', bytes: 123456, width: 2048, height: 1365, alt: `Alt ${n}`, caption: `Caption ${n}`, note: 'A private note',
+    credit: 'Photographer Name', uploaded_by: 'Uploader Name', uploaded_by_id: w.staffer.id, changed_by: 'Changer Name', created_at: '2026-12-01T00:00:00Z',
+    file_pathname: `media/dec19/${n}.jpg`, ...over,
+  });
+  w.store.mediaRows.push(row(1), row(2, { visible: false }), row(3, { status: 'uploading' }),
+    row(4, { kind: 'video', url: 'https://abc.public.blob.vercel-storage.com/media/dec19/4.mp4', caption: 'The reel' }), row(5));
+  Object.assign(w.store.mediaPlaces, { home: [id(1), id(5), id(3)], gallery: [id(1), id(2), id(5)], reel: id(4), drone: null });
+  const r = await w.call('GET', 'site/media', { as: 'staff' });
+  assert.equal(r.status, 200, r.message);
+  assert.deepEqual(r.data.photos.map((p) => p.id), [id(1), id(5)], 'ready and shown photos only');
+  assert.deepEqual(Object.keys(r.data.photos[0]).sort(), ['alt', 'caption', 'event_date', 'event_name', 'id', 'kind', 'thumb_url', 'url', 'visible']);
+  assert.deepEqual(r.data.showing.home.map((p) => p && p.id), [id(1), id(5), null, null], 'an unfinished upload is not shown');
+  assert.equal(r.data.showing.reel.id, id(4));
+  assert.equal(r.data.showing.reel.url, null, 'a video\'s own file is not needed');
+  assert.equal(r.data.showing.drone, null);
+  assert.equal(r.data.showing.gallery, 2, 'hidden items are not counted');
+  assert.deepEqual(r.data.media, { configured: false });
+  const text = JSON.stringify(r.data);
+  for (const word of ['Uploader', 'Changer', 'Photographer', 'private', 'pathname', 'bytes', 'uploaded', 'can_delete', 'status']) assert.ok(!text.includes(word), word);
+  const on = world({ env: { BLOB_STORE_ID: 'store_abc123' } });
+  assert.deepEqual((await on.call('GET', 'site/media')).data.media, { configured: true });
+  assert.equal((await w.call('GET', 'site/media', { as: null })).status, 401);
 });

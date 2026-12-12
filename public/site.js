@@ -14,7 +14,12 @@
      SCSITE.fill(text, vars)      {placeholders} in a list's text filled from vars.
 
    The functions under SCSITE.render are a copy of lib/site/rich.js; test/site-rich.test.js keeps the two in
-   agreement. A word that is missing shows as its key, and its key is logged once, so a gap is seen at once. */
+   agreement. A word that is missing shows as its key, and its key is logged once, so a gap is seen at once.
+
+   In Editor Mode's preview frame only (the server says preview: true in the block, which it does only for the
+   Editor's own frame), this file also takes the words being typed from the Editor that framed the page, from the
+   same origin and nobody else: it redraws the marked elements (data-sc-key) and its own words, tells the Editor which
+   word was tapped, and asks for a reload when a change cannot be shown in place. */
 (function () {
   'use strict';
   var PLACEHOLDER = /\{([a-z][a-z0-9_]*)\}/g;
@@ -100,10 +105,10 @@
   }
 
   /* ---------- the page's words ---------- */
-  var data = { words: {}, lists: {} };
+  var data = { words: {}, lists: {}, preview: false };
   var node = typeof document !== 'undefined' && document.getElementById ? document.getElementById('sc-site') : null;
   if (node) {
-    try { var d = JSON.parse(node.textContent); if (d && typeof d === 'object') data = { words: d.words || {}, lists: d.lists || {} }; }
+    try { var d = JSON.parse(node.textContent); if (d && typeof d === 'object') data = { words: d.words || {}, lists: d.lists || {}, preview: d.preview === true }; }
     catch (e) { if (typeof console !== 'undefined') console.error('site_data_unreadable'); }
   }
   var missing = {};
@@ -123,4 +128,92 @@
     fill: fill,
     render: { escText: escText, escAttr: escAttr, safeHref: safeHref, parse: parse, text: text, rich: rich, fill: fill, placeholders: placeholders, pick: pick }
   };
+
+  /* ---------- Editor Mode's preview frame ---------- */
+  if (!data.preview || typeof window === 'undefined' || !window.parent || window.parent === window) return;
+  var origin = location.origin;
+  function tell(msg) { try { window.parent.postMessage(msg, origin); } catch (e) { /* the Editor has gone */ } }
+  function keysOf(el) { return (el.getAttribute('data-sc-key') || '').split(' ').filter(Boolean); }
+  function attrsOf(el) {
+    return (el.getAttribute('data-sc-attr') || '').split(' ').filter(Boolean).map(function (p) { var i = p.indexOf('='); return { name: p.slice(0, i), key: p.slice(i + 1) }; });
+  }
+  function all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function marked(key) { return all('[data-sc-key]').filter(function (el) { return keysOf(el).indexOf(key) >= 0; }); }
+  function withAttr(key) { return all('[data-sc-attr]').filter(function (el) { return attrsOf(el).some(function (a) { return a.key === key; }); }); }
+
+  // One word, as it is typed. Elements that hold only that word are redrawn; a word beside other content is changed
+  // in its text node. Anything else (a word with placeholders the page fills in, an element the page's script
+  // rewrites, a word only the page's script draws) waits for the reload after the Editor's next save.
+  function showWord(key, value, previous, isRich) {
+    var reload = false;
+    if (has(data.words, key)) { data.words[key] = value; reload = true; }
+    var filled = placeholders(value).length || placeholders(previous).length;
+    marked(key).forEach(function (el) {
+      if (filled || el.closest('[data-sc-bind]')) { reload = true; return; }
+      if (el.hasAttribute('data-sc-whole') && keysOf(el).length === 1) {
+        el.innerHTML = isRich ? rich(value) : escText(value);
+        reload = false;
+        return;
+      }
+      var kids = Array.prototype.slice.call(el.childNodes).filter(function (n) { return n.nodeType === 3 && n.nodeValue.trim() && n.nodeValue.trim() === String(previous).trim(); });
+      if (!isRich && kids.length === 1) {
+        var n = kids[0], lead = n.nodeValue.match(/^\s*/)[0], trail = n.nodeValue.match(/\s*$/)[0];
+        n.nodeValue = lead + value + trail;
+        reload = false;
+      } else reload = true;
+    });
+    // Only attributes that hold text: a word never becomes an address (href, src) as it is typed.
+    withAttr(key).forEach(function (el) { attrsOf(el).forEach(function (a) { if (a.key === key && TEXT_ATTRS.indexOf(a.name) >= 0) el.setAttribute(a.name, value); }); reload = false; });
+    if (reload) tell({ type: 'sc-reload' });
+  }
+
+  var TEXT_ATTRS = ['alt', 'aria-label', 'title', 'placeholder'];
+  var lit = null;
+  function light(el, style) {
+    if (lit && lit !== el) { lit.style.outline = ''; lit.style.outlineOffset = ''; }
+    lit = el;
+    if (el) { el.style.outline = style; el.style.outlineOffset = '3px'; }
+  }
+  function showKey(key) {
+    var el = marked(key)[0] || withAttr(key)[0] || document.querySelector('[data-sc-section="' + String(key).replace(/[^a-z]/g, '') + '"]');
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    light(el, '3px solid #FFC61A');
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== window.parent || e.origin !== origin || !e.data || typeof e.data.type !== 'string') return;
+    var m = e.data;
+    if (m.type === 'sc-word' && typeof m.key === 'string' && typeof m.value === 'string') showWord(m.key, m.value, String(m.previous == null ? '' : m.previous), m.rich === true);
+    else if (m.type === 'sc-show' && typeof m.key === 'string') showKey(m.key);
+    else if (m.type === 'sc-scroll' && typeof m.y === 'number') window.scrollTo(0, m.y);
+  });
+  // A tap on a marked word opens its field in the Editor; nothing in the frame navigates away.
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    var el = t.closest('[data-sc-key],[data-sc-attr]');
+    if (el) {
+      e.preventDefault();
+      e.stopPropagation();
+      var key = keysOf(el)[0] || (attrsOf(el)[0] || {}).key;
+      if (key) tell({ type: 'sc-pick', key: key });
+      return;
+    }
+    var a = t.closest('a[href]');
+    if (a && (a.getAttribute('href') || '').charAt(0) !== '#') e.preventDefault();
+  }, true);
+  if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+    document.addEventListener('mouseover', function (e) {
+      var el = e.target && e.target.closest ? e.target.closest('[data-sc-key],[data-sc-attr]') : null;
+      light(el, el ? '2px dashed #FFC61A' : '');
+    });
+  }
+  var scrollTimer = 0;
+  window.addEventListener('scroll', function () {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(function () { tell({ type: 'sc-at', y: window.scrollY }); }, 200);
+  }, { passive: true });
+  function ready() { tell({ type: 'sc-ready', y: window.scrollY }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
