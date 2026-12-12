@@ -80,6 +80,19 @@ function makeStore(clock) {
     // admin_audit, for the rows a route writes itself (site/preview-link).
     async audit(staffId, action, targetType, targetId, details) { auditRows.push({ staffId, action, targetType, targetId, details }); },
     async media() { return { items: structuredClone(mediaRows), places: structuredClone(mediaPlaces) }; },
+    // media/update and media/delete, as far as step 13's purge needs them
+    async mediaUpdate(staffId, id, fields) {
+      const m = mediaRows.find((x) => x.id === id) || raise('media_not_found');
+      Object.assign(m, fields);
+      return { changed: true, fields: Object.keys(fields), media: structuredClone(m) };
+    },
+    async mediaDeletable() { return { pathnames: [] }; },
+    async mediaDelete(staffId, id) {
+      const i = mediaRows.findIndex((x) => x.id === id);
+      if (i < 0) raise('media_not_found');
+      mediaRows.splice(i, 1);
+      return { places: structuredClone(mediaPlaces) };
+    },
     addStaff(user, name, role) {
       const row = { id: uuid(), user_id: user.id, email: user.email, display_name: name, role, active: true, must_change_password: false, last_seen_at: null };
       staff.push(row);
@@ -205,7 +218,7 @@ test('GET site answers the versions, the spec, the default document and whether 
   assert.equal(r.data.published, null);
   assert.deepEqual(r.data.versions, []);
   assert.deepEqual(r.data.default, defaultDocument());
-  assert.equal(r.data.spec.schema, 1);
+  assert.equal(r.data.spec.schema, 2);
   assert.ok(r.data.spec.words['hero.title'], 'the spec names every word');
   assert.equal(r.data.publish_here, true);
   const p = await world({ env: { VERCEL_ENV: 'preview' } }).call('GET', 'site');
@@ -586,4 +599,128 @@ test('site/media answers the ready, shown photos and what the site\'s places sho
   const on = world({ env: { BLOB_STORE_ID: 'store_abc123' } });
   assert.deepEqual((await on.call('GET', 'site/media')).data.media, { configured: true });
   assert.equal((await w.call('GET', 'site/media', { as: null })).status, 401);
+});
+
+// ---------------------------------------------------------------- step 13
+
+const V1_DOC = () => {
+  const doc = defaultDocument();
+  doc.schema = 1;
+  doc.sections = doc.sections.map((x) => ({ id: x.id, type: x.type, visible: x.type !== 'reel' }));
+  delete doc.nav.banner;
+  return doc;
+};
+const PHOTO = '11111111-1111-4111-8111-000000000077';
+const photoRow = (over = {}) => ({
+  id: PHOTO, kind: 'photo', status: 'ready', visible: true, storage: 'blob', event: null, event_name: null, event_date: null,
+  url: 'https://abc.public.blob.vercel-storage.com/media/site/77.jpg', thumb_url: 'https://abc.public.blob.vercel-storage.com/media/site/77-thumb.jpg',
+  file_type: 'image/jpeg', bytes: 1000, width: 800, height: 600, alt: 'Alt', caption: 'Caption', created_at: '2026-12-01T00:00:00Z', ...over,
+});
+const withStory = (photo = PHOTO) => {
+  const doc = defaultDocument();
+  doc.sections.splice(2, 0, { id: 'text-image-1', type: 'text_image', show: 'all', layout: 'right', content: { kicker: '', heading: 'Our story', body: 'Words.', photo, caption: '' } });
+  return doc;
+};
+
+test('GET site and GET site/version answer every document upgraded to schema 2; restoring a schema 1 version does too', async () => {
+  const w = world();
+  const saved = await w.call('POST', 'site/draft', { body: { doc: withHero('Before'), updated_at: null } });
+  assert.equal(saved.status, 200, saved.message);
+  // a version saved before step 13, as production's version 1 is
+  w.store.versions[0].doc = V1_DOC();
+  w.store.versions[0].schema = 1;
+  const g = await w.call('GET', 'site');
+  assert.equal(g.data.draft.doc.schema, 2);
+  assert.equal(g.data.draft.schema, 1, 'the row says how it is stored');
+  assert.equal(g.data.draft.doc.sections.find((x) => x.type === 'reel').show, 'none');
+  assert.deepEqual(g.data.draft.doc.nav.banner, { on: false, words: '', tone: 'gold', starts: null, ends: null });
+  const one = await w.call('GET', `site/version?id=${w.store.versions[0].id}`);
+  assert.equal(one.data.version.doc.schema, 2);
+  const pub = await w.call('POST', 'site/publish', { body: { id: g.data.draft.id, updated_at: g.data.draft.updated_at } });
+  assert.equal(pub.status, 200, pub.message);
+  const restored = await w.call('POST', 'site/restore', { body: { id: w.store.versions[0].id } });
+  assert.equal(restored.status, 200, restored.message);
+  assert.equal(restored.data.draft.doc.schema, 2);
+  assert.equal(restored.data.draft.doc.sections.length, 10);
+});
+
+test('the history says which version had no live version to compare with ("The first version")', async () => {
+  const w = world();
+  const a = await w.call('POST', 'site/draft', { body: { doc: withHero('One'), updated_at: null } });
+  await w.call('POST', 'site/publish', { body: { id: a.data.draft.id, updated_at: a.data.draft.updated_at } });
+  const b = await w.call('POST', 'site/draft', { body: { doc: withHero('Two'), updated_at: null } });
+  await w.call('POST', 'site/publish', { body: { id: b.data.draft.id, updated_at: b.data.draft.updated_at } });
+  const g = await w.call('GET', 'site');
+  const by = Object.fromEntries(g.data.versions.map((v) => [v.number, v.first_version]));
+  assert.deepEqual(by, { 1: true, 2: false });
+  // with the audit rows: published with no previous version, or a new draft when nothing was live
+  const { firstsOf, siteOf } = await import('../lib/site/versions.js');
+  const rows = [
+    { target_id: 'a', action: 'site_draft_saved', details: { version: 1, based_on: null, new_draft: true, changed_keys: 496 } },
+    { target_id: 'a', action: 'site_published', details: { version: 1, previous: null, changed_keys: 496 } },
+    { target_id: 'b', action: 'site_draft_saved', details: { version: 2, based_on: 1, new_draft: true, changed_keys: 3 } },
+    { target_id: 'b', action: 'site_published', details: { version: 2, previous: 1, changed_keys: 3 } },
+    { target_id: 'c', action: 'site_draft_saved', details: { version: 3, based_on: 2, new_draft: true, changed_keys: 1 } },
+  ];
+  assert.deepEqual(firstsOf(rows), { a: true, b: false, c: false });
+  const site = siteOf({ versions: [{ id: 'a', number: 1, based_on: null }, { id: 'd', number: 4, based_on: null }] }, {}, firstsOf(rows));
+  assert.deepEqual(site.versions.map((v) => v.first_version), [true, true]);
+});
+
+test('GET media says where the live version and the draft use each item, in words only', async () => {
+  const w = world();
+  w.store.mediaRows.push(photoRow(), photoRow({ id: '11111111-1111-4111-8111-000000000078' }));
+  const a = await w.call('POST', 'site/draft', { body: { doc: withStory(), updated_at: null } });
+  assert.equal(a.status, 200, a.message);
+  await w.call('POST', 'site/publish', { body: { id: a.data.draft.id, updated_at: a.data.draft.updated_at } });
+  const draft = withStory();
+  draft.meta.share_image = PHOTO;
+  await w.call('POST', 'site/draft', { body: { doc: draft, updated_at: null } });
+  const r = await w.call('GET', 'media', { as: 'staff' });
+  assert.equal(r.status, 200, r.message);
+  const item = r.data.items.find((x) => x.id === PHOTO);
+  assert.deepEqual(item.on_site, { published: ['the Text and image section “Our story”'], draft: ['the share picture', 'the Text and image section “Our story”'] });
+  assert.deepEqual(r.data.items.find((x) => x.id !== PHOTO).on_site, { published: [], draft: [] });
+});
+
+test('changing or deleting an item the published version uses clears the site\'s pages; any other item does not', async () => {
+  const w = world();
+  const other = '11111111-1111-4111-8111-000000000079';
+  w.store.mediaRows.push(photoRow(), photoRow({ id: other }));
+  const a = await w.call('POST', 'site/draft', { body: { doc: withStory(), updated_at: null } });
+  await w.call('POST', 'site/publish', { body: { id: a.data.draft.id, updated_at: a.data.draft.updated_at } });
+  w.purged.length = 0;
+  const off = await w.call('POST', 'media/update', { body: { id: other, visible: false } });
+  assert.equal(off.status, 200, off.message);
+  assert.deepEqual(w.purged, []);
+  const hide = await w.call('POST', 'media/update', { body: { id: PHOTO, visible: false } });
+  assert.equal(hide.status, 200, hide.message);
+  assert.deepEqual(w.purged, ['site']);
+  const del = await w.call('POST', 'media/delete', { body: { id: PHOTO } });
+  assert.equal(del.status, 200, del.message);
+  assert.deepEqual(w.purged, ['site', 'site']);
+});
+
+test('when the purge after a media change fails, the change stands and only a code is logged', async () => {
+  const w = world({ purge: async () => { throw Object.assign(new Error('Too many requests 429'), { code: 'purge_rate_limited' }); } });
+  w.store.mediaRows.push(photoRow());
+  const a = await w.call('POST', 'site/draft', { body: { doc: withStory(), updated_at: null } });
+  await w.call('POST', 'site/publish', { body: { id: a.data.draft.id, updated_at: a.data.draft.updated_at } });
+  w.lines.length = 0;
+  const r = await w.call('POST', 'media/update', { body: { id: PHOTO, caption: 'New words' } });
+  assert.equal(r.status, 200, r.message);
+  assert.equal(r.data.changed, true);
+  assert.equal(w.store.mediaRows[0].caption, 'New words');
+  assert.deepEqual(w.lines.filter((l) => !/^admin: POST /.test(l)), ['admin: site cache not cleared: purge_rate_limited']);
+});
+
+test('site/media also answers the ready, shown videos', async () => {
+  const w = world();
+  const vid = '11111111-1111-4111-8111-000000000080';
+  w.store.mediaRows.push(photoRow(), photoRow({ id: vid, kind: 'video', url: 'https://abc.public.blob.vercel-storage.com/media/site/80.mp4', caption: 'The reel' }),
+    photoRow({ id: '11111111-1111-4111-8111-000000000081', kind: 'video', visible: false }));
+  const r = await w.call('GET', 'site/media');
+  assert.deepEqual(r.data.videos.map((v) => v.id), [vid]);
+  assert.equal(r.data.videos[0].url, null);
+  assert.deepEqual(r.data.photos.map((v) => v.id), [PHOTO]);
 });

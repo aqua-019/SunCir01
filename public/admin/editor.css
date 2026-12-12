@@ -186,7 +186,7 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 
 @media (max-width:1023px){
  .ed[data-view="outline"] .ed-main{display:none}
- .ed[data-view="group"] .ed-outline,.ed[data-view="history"] .ed-outline{display:none}
+ .ed[data-view="group"] .ed-outline,.ed[data-view="history"] .ed-outline,.ed[data-view="arrange"] .ed-outline{display:none}
  .ed[data-view="search"] .ed-tree{display:none}
  .ed-main{padding-top:.25rem}
 }
@@ -216,3 +216,68 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 @media (prefers-reduced-motion:no-preference){
  .ed-hit{transition:outline-color .3s}
 }
+
+/* ---------- step 13: arranging the home page, the library picker, the banner and the sharing previews.
+   Start Line custom properties only. */
+.ed-arr{list-style:none;margin:1rem 0;padding:0;display:grid;gap:.25rem}
+.ed-arr-item{display:grid;gap:.25rem}
+.ed-arr-row{display:grid;gap:.5rem;padding:.8rem .9rem;background:var(--surface);border:2px solid var(--line)}
+.ed-arr-row.on{border-color:var(--gold)}
+.ed-arr-row.off{border-style:dashed}
+.ed-arr-row.off .ed-arr-h h3{color:var(--ink-2)}
+.ed-arr-row[draggable="true"]{cursor:grab}
+.ed-arr-row.dragging{opacity:.55}
+.ed-arr-row.over{border-color:var(--coral)}
+.ed-arr-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem}
+.ed-arr-h h3{margin:0;font-size:1.25rem}
+.ed-arr-type{font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.ed-arr-c{display:flex;flex-wrap:wrap;gap:.5rem 1rem}
+.ed-arr-c .fld{display:grid;gap:.2rem;min-width:12rem;flex:1 1 12rem}
+.ed-arr-c label{font-weight:700;font-size:.9rem}
+.ed-arr-a{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.ed-arr-add{display:flex;justify-content:center;align-items:center;min-height:44px}
+.ed-arr-add .lnk{min-height:44px;padding:0 .6rem}
+.ed-arr-del{display:grid;gap:.5rem}
+.ed-arr-del p{margin:0}
+.ed-arr-phone{margin-top:.6rem}
+.ed-show-note{margin-top:1rem}
+
+.ed-lib-pick{width:min(46rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.2rem;background:var(--bg);color:var(--ink);border:2px solid var(--line-strong)}
+.ed-lib-pick::backdrop{background:color-mix(in srgb,var(--bg) 78%,transparent)}
+.ed-lib-pick h2{margin:0 0 .3rem;font-size:1.8rem}
+.ed-lib-grid{list-style:none;margin:1rem 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:.6rem}
+.ed-lib-o{display:grid;align-content:start;gap:.35rem;width:100%;height:100%;padding:.7rem;text-align:left;background:var(--surface);color:var(--ink);border:2px solid var(--line);font:inherit;cursor:pointer}
+.ed-lib-o:hover,.ed-lib-o:focus-visible{border-color:var(--gold)}
+.ed-lib-o b{font-family:var(--font-d);font-size:1.15rem;letter-spacing:.04em;text-transform:uppercase}
+.ed-lib-o .hint{font-size:.84rem;margin:0}
+.ed-lib-draw{display:block;width:100%;height:auto;aspect-ratio:8/5;background:var(--surface-2);fill:var(--ink-2)}
+.ed-lib-draw .f{fill:var(--line-strong)}
+.ed-lib-draw .g{fill:var(--gold)}
+.ed-lib-draw .k{fill:var(--bg)}
+.ed-lib-draw .w{fill:var(--ink)}
+
+.ed-plist{list-style:none;margin:.3rem 0;padding:0;display:grid;gap:.35rem}
+.ed-plist li{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;padding:.4rem;background:var(--surface);border:1px solid var(--line)}
+.ed-plist img{width:64px;height:48px;object-fit:cover;background:var(--surface-2)}
+.ed-plist span{flex:1 1 10rem}
+
+.ed-banner-st{margin:.4rem 0;padding:.45rem .7rem;font-weight:700;border-left:4px solid var(--line-strong);background:var(--surface)}
+.ed-banner-st.st-showing{border-color:var(--gold)}
+.ed-banner-st.st-waiting{border-color:var(--coral)}
+
+.ed-share{display:grid;gap:.5rem;margin-top:1.2rem}
+.ed-share-h{margin:.6rem 0 0;font-size:1.05rem}
+.ed-serp,.ed-card{max-width:36rem;background:var(--ink);color:var(--bg)}
+.ed-serp{padding:.8rem 1rem;font-family:var(--font-b)}
+.ed-serp p{margin:0;text-transform:none;letter-spacing:0}
+.ed-serp-u{font-size:.8rem}
+.ed-serp-t{font-size:1.15rem;font-weight:500;color:var(--deep);text-decoration:underline}
+.ed-serp-d{font-size:.88rem;line-height:1.4}
+.ed-card{border:1px solid var(--line-strong);overflow:hidden}
+.ed-card img{display:block;width:100%;aspect-ratio:1.91/1;object-fit:cover}
+.ed-card.small{display:flex}
+.ed-card-b{padding:.6rem .8rem;display:grid;gap:.15rem}
+.ed-card-b p{margin:0}
+.ed-card-u{font-size:.74rem;letter-spacing:.06em}
+.ed-card-t{font-weight:700}
+.ed-card-d{font-size:.86rem}

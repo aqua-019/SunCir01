@@ -12,12 +12,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/ui.css">
 <link rel="stylesheet" href="/gallery/gallery.css">
-</head>
+{{x styles}}</head>
 <body>
 <!-- The gallery: every photo and video the team put in the gallery, by event, newest first. The tiles and the viewer
      are the home page's (ui.js); gallery.js reads /api/media and lays them out. -->
 <header class="gal-bar">
- <div class="wrap gal-bar-in">
+{{x banner}} <div class="wrap gal-bar-in">
   <a class="logo" href="/"><img src="/media/logo.jpg" alt="" width="36" height="36"><span>{{t site.name}}</span></a>
   <a class="gal-home" href="/">{{t gallery.home}}</a>
  </div>

@@ -21,7 +21,8 @@ function record(found) {
   writeFileSync(RECORD, JSON.stringify(all.concat(found), null, 2));
 }
 
-for (const view of VIEWS) {
+// A section photographed on its own is checked in home-everything, its page whole.
+for (const view of VIEWS.filter((v) => v.only !== 'screens')) {
   for (const width of WIDTHS[view.kind]) {
     test(`${view.name} at ${width}`, async ({ page, request, settings }, info) => {
       await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
@@ -38,7 +39,8 @@ for (const view of VIEWS) {
         await info.attach('axe-serious-and-critical.json', { body: JSON.stringify(found, null, 2), contentType: 'application/json' });
         if (process.env.SC_A11Y_RECORD === '1') record(found);
         const fresh = found.filter((f) => {
-          const known = KNOWN.find((k) => k.rule === f.rule && k.place === f.place);
+          // A view of the home page in other words (home-everything) has the home page's known problems.
+          const known = KNOWN.find((k) => k.rule === f.rule && k.place === (view.known || f.place));
           return !known || f.nodes > known.nodes;
         }).map(({ rule, impact, nodes, help, targets }) => ({ rule, impact, nodes, help, targets }));
         expect(fresh, `new serious or critical problems on ${view.name} at ${width}`).toEqual([]);

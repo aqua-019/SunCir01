@@ -24,8 +24,8 @@ const field = (m, id) => m.fields[id];
 
 test('the fields come from the spec: every word once, the lists, the header and footer, sharing and search', () => {
   const m = model();
-  assert.equal(m.groups.length, 38);
-  assert.equal(m.order.length, 500);
+  assert.equal(m.groups.length, 39, "38, and from step 13 the announcement banner");
+  assert.equal(m.order.length, 505, "500, and from step 13 the banner's five");
   const words = Object.keys(SPEC.words);
   for (const k of words) assert.ok(m.fields[k], k);
   assert.equal(new Set(m.order).size, m.order.length, 'no field twice');

@@ -10,8 +10,10 @@
 //   { screen }  true to photograph the screen as it is shown rather than the page full length (Editor Mode: its panes
 //               and its bar are sized to the screen);
 //   { done }    what to put back afterwards.
-// Views marked portal are taken at 390 only; the public ones at 390 and 1440; Editor Mode's at 390 and 1440, and its
-// three panes at 1440 only.
+// Views marked portal are taken at 390 only; the public ones at 390 and 1440; Editor Mode's at 390 and 1440, its three
+// panes and the section picker at 1440 only, and the banner's group at 390 only.
+//   { only } on a view: 'screens' (a screenshot only: one section on its own, whose page the accessibility check sees
+//            whole in home-everything) or 'a11y' (the accessibility check only).
 //
 // The browser clock is fixed (page.clock.setFixedTime) relative to the 2030 test events, so the countdown and the
 // featured event never move; the times the portal shows come from the seed's fixed moments.
@@ -22,7 +24,7 @@ export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five m
 const AFTER_ALL = new Date('2031-01-10T17:00:00Z'); // no test event ahead: "Coming soon"
 const BEFORE_DATA = new Date('2026-12-01T17:00:00Z'); // data.js's own events are still ahead, for the fallback
 
-export const WIDTHS = { public: [390, 1440], portal: [390], editor: [390, 1440], 'editor-wide': [1440] };
+export const WIDTHS = { public: [390, 1440], portal: [390], editor: [390, 1440], 'editor-wide': [1440], 'editor-phone': [390] };
 
 /** Waits for the fonts and every image, scrolling once through the page so lazy images load. */
 export async function settle(page) {
@@ -151,12 +153,117 @@ async function siteVersion(page, change, { publish = true, note = null } = {}) {
   }
 }
 
+/** A version saved (and published unless `publish` is false) through the API: the current one, changed by `change`. */
+async function siteDoc(page, change, { publish = true, note = null } = {}) {
+  const site = (await adminCall(page, 'site')).data;
+  const doc = structuredClone(site.draft?.doc || site.published?.doc || site.default);
+  await change(doc, await mediaOf(page));
+  const saved = await adminCall(page, 'site/draft', { doc, updated_at: site.draft?.updated_at ?? null, note });
+  expect(saved.status, `site/draft ${JSON.stringify(saved.data?.error || {})} ${JSON.stringify(saved.data?.errors || [])}`).toBe(200);
+  if (publish) {
+    const pub = await adminCall(page, 'site/publish', { id: saved.data.draft.id, updated_at: saved.data.draft.updated_at });
+    expect(pub.status, 'site/publish').toBe(200);
+  }
+}
+
+// ------------------------------------------------------------------ layouts, the library and the banner (step 13)
+// The seed's photos and its reel, by file, for the library's sections.
+async function mediaOf(page) {
+  const m = (await adminCall(page, 'site/media')).data;
+  const photo = (file) => {
+    const p = m.photos.find((x) => x.url === `/media/${file}`);
+    expect(p, `the seed's ${file}`).toBeTruthy();
+    return p.id;
+  };
+  return { photo, video: m.videos[0]?.id };
+}
+// Each library type's words (and, given the seed's media, its photos), the same in every view.
+const LIB = {
+  text: () => ({ kicker: 'Our story', heading: 'Four challenges, one beach',
+    body: 'It started with a stopwatch, a crate of medals and twelve people on the sand.\n\nNow it is the **first Saturday** of every month, ==whatever the weather==. [Book the Circuit](#book) for your school or team.' }),
+  text_image: (m) => ({ kicker: 'Since 2025', heading: 'Every result is kept',
+    body: 'Times and reps go on the board the same night, so next month you race **your own number**.', photo: m ? m.photo('a25.jpg') : null, caption: 'First place, October' }),
+  photos: (m) => ({ kicker: 'Last month', heading: 'On the sand', photos: ['a01.jpg', 'a13.jpg', 'a20.jpg', 'c29.jpg', 'b03.jpg', 's7-ocean.jpg'].map((f) => m.photo(f)), captions: true }),
+  video: (m) => ({ kicker: 'Watch', heading: 'Start line to sprint', video: m.video, words: 'Ninety seconds of the September Circuit, from the start line to the last plank.' }),
+  cta: () => ({ heading: 'Race the next sunset', words: 'Sign up in a minute. Pay at check-in, or **online**.', button: 'Register', target: 'window:signup' }),
+  sponsors: (m) => ({ kicker: 'With thanks', heading: 'The people who make it happen', sponsors: [
+    { id: 'shoreline', name: 'Shoreline Running Co.', logo: m.photo('c42.jpg'), link: 'https://example.com/shoreline' },
+    { id: 'pier', name: 'Pier Street Coffee', logo: null, link: '' },
+    { id: 'dune', name: 'Dune Physio', logo: m.photo('s7-sasha.jpg'), link: '' },
+    { id: 'tide', name: 'Tide Table Kitchen', logo: null, link: 'https://example.com/tide' }] }),
+  quote: (m) => ({ quote: 'My daughter beat my plank time in March. I have not lived it down, and I am back every month to try.', who: 'Jordan Reyes', role: 'Runs the 400m every month', photo: m ? m.photo('s7-groupbeach.jpg') : null }),
+  numbers: () => ({ kicker: 'So far', heading: 'The Circuit in numbers', numbers: [
+    { id: 'events', value: '14', label: 'Circuits run on the beach' }, { id: 'people', value: '412', label: 'People on the board' },
+    { id: 'kids', value: '96', label: 'Kids who raced' }, { id: 'best', value: '0:58', label: 'The fastest 400m' }] }),
+};
+const BANNER = { on: true, words: '**Sign-up for the February Circuit is open.** [See the dates](#events)', tone: 'gold', starts: null, ends: null };
+// The 0.2 sections' layouts other than their first, and where each sits on the page.
+const LAYOUTS_02 = [['hero', 'centred', '#top'], ['intro', 'centred', 'section.intro'], ['records', 'grid', 'section:has(#marks)'],
+  ['records', 'carousel', 'section:has(#marks)'], ['lanes', 'across', '#lanes'], ['events', 'left', '#events'], ['reel', 'above', '#reel'],
+  ['book', 'left', '#book'], ['crew', 'left', '#crew'], ['faq', 'one', '#faq']];
+
+/** The home page with a published version made from the default by `change`; every version is removed by done(). */
+async function homeWith(page, change) {
+  clearSite();
+  await page.clock.setFixedTime(NOW);
+  await signIn(page, 'owner');
+  await siteDoc(page, change);
+  await home(page);
+}
+const libSection = (type, layout, content) => ({ id: `${type.replace(/_/g, '-')}-1`, type, show: 'all', layout, content });
+
+const STEP13 = [
+  ...LAYOUTS_02.map(([type, layout, where]) => ({ name: `layout-${type}-${layout}`, kind: 'public', only: 'screens', open: async ({ page }) => {
+    await homeWith(page, (doc) => { doc.sections.find((x) => x.type === type).layout = layout; });
+    const section = page.locator(where);
+    await expect(section).toHaveClass(new RegExp(`(^| )l-${layout}( |$)`));
+    await section.scrollIntoViewIfNeeded();
+    return { target: section, scope: where, done: clearSite };
+  } })),
+  ...Object.entries({ text: ['narrow', 'centred'], text_image: ['right', 'left'], photos: ['three', 'two', 'four'], video: ['wide', 'beside'],
+    cta: ['band', 'quiet'], sponsors: ['row', 'grid'], quote: ['large', 'photo'], numbers: ['row', 'two'] }).flatMap(([type, layouts]) => layouts.map((layout) => ({
+    name: `library-${type.replace(/_/g, '-')}-${layout}`, kind: 'public', only: 'screens', open: async ({ page }) => {
+      const id = `${type.replace(/_/g, '-')}-1`;
+      await homeWith(page, (doc, media) => { doc.sections.splice(2, 0, libSection(type, layout, LIB[type](media))); });
+      const section = page.locator(`#${id}`);
+      await expect(section).toBeVisible();
+      await section.scrollIntoViewIfNeeded();
+      return { target: section, scope: `#${id}`, done: clearSite };
+    } }))),
+  // The banner in each tone: the top of the page as the screen shows it.
+  ...['gold', 'coral', 'night'].map((tone) => ({ name: `banner-${tone}`, kind: 'public', open: async ({ page }) => {
+    await homeWith(page, (doc) => { doc.nav.banner = { ...BANNER, tone }; });
+    await expect(page.getByRole('note')).toBeVisible();
+    return { screen: true, scope: '[data-sc-banner]', done: clearSite };
+  } })),
+  // Everything at once, for the accessibility check: the banner, every library section, and the 0.2 sections in a
+  // layout other than their first.
+  { name: 'home-everything', kind: 'public', only: 'a11y', known: 'home', open: async ({ page }) => {
+    await homeWith(page, (doc, media) => {
+      doc.nav.banner = { ...BANNER };
+      for (const [type, layout] of LAYOUTS_02) if (!(type === 'records' && layout === 'carousel')) doc.sections.find((x) => x.type === type).layout = layout;
+      const more = [['text', 'narrow'], ['text', 'centred'], ['text_image', 'right'], ['text_image', 'left'], ['photos', 'three'], ['photos', 'two'],
+        ['photos', 'four'], ['video', 'wide'], ['video', 'beside'], ['cta', 'band'], ['cta', 'quiet'], ['sponsors', 'row'], ['sponsors', 'grid'],
+        ['quote', 'large'], ['quote', 'photo'], ['numbers', 'row'], ['numbers', 'two']];
+      const count = {};
+      more.forEach(([type, layout], i) => {
+        count[type] = (count[type] || 0) + 1;
+        const s = libSection(type, layout, LIB[type](media));
+        s.id = `${type.replace(/_/g, '-')}-${count[type]}`;
+        doc.sections.splice(2 + i, 0, s);
+      });
+    });
+    await expect(page.getByRole('note')).toBeVisible();
+    return { done: clearSite };
+  } },
+];
+
 const EDITOR = [
   // One column on a phone (the outline), three panes on a computer. The preview is masked: the frame's page is
   // photographed as itself, and once whole in editor-panes.
   { name: 'editor-outline', kind: 'editor', open: async ({ page }) => {
     await editor(page, '#editor');
-    await expect(page.getByRole('navigation', { name: 'Editor outline' }).getByRole('link', { name: 'Home page' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Editor outline' }).getByRole('link', { name: 'Home page', exact: true })).toBeVisible();
     await blankFrame(page);
     return { screen: true, exclude: 'iframe', done: clearSite };
   } },
@@ -198,6 +305,38 @@ const EDITOR = [
       await siteVersion(page, { 'hero.kicker': 'Jacksonville Beach · every month' }, { publish: false });
     });
     await expect(page.getByRole('listitem').filter({ hasText: 'Version 3' })).toContainText('Draft');
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  // Step 13: Arrange the home page, with a section added from the library, the reel on computers only and Volunteer
+  // hidden (a phone shows Show only); the library picker; the banner's group, on a phone.
+  { name: 'editor-arrange', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/arrange', async () => {
+      await siteDoc(page, () => {});
+      await siteDoc(page, (doc) => {
+        doc.sections.find((x) => x.type === 'reel').show = 'computer';
+        doc.sections.find((x) => x.type === 'crew').show = 'none';
+        doc.sections.find((x) => x.type === 'records').layout = 'grid';
+        doc.sections.splice(2, 0, { id: 'text-image-1', type: 'text_image', show: 'all', layout: 'right', content: { ...LIB.text_image(), photo: null } });
+      }, { publish: false });
+    });
+    await expect(page.getByRole('heading', { name: 'Arrange the home page', level: 2 })).toBeVisible();
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-picker', kind: 'editor-wide', open: async ({ page }) => {
+    await editor(page, '#editor/arrange');
+    await page.getByRole('button', { name: 'Add a section here, below The line under the top' }).click();
+    const picker = page.getByRole('dialog', { name: 'Add a section' });
+    await expect(picker.getByRole('button', { name: /^Text and image/ })).toBeFocused({ timeout: 2000 }).catch(() => {});
+    await page.evaluate(() => document.activeElement?.blur());
+    return { target: picker, scope: '.ed-lib-pick', exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-banner', kind: 'editor-phone', open: async ({ page }) => {
+    await editor(page, '#editor/banner', async () => {
+      await siteDoc(page, (doc) => { doc.nav.banner = { ...BANNER, tone: 'coral', ends: '2030-01-20' }; }, { publish: false });
+    });
+    await expect(page.getByRole('status').filter({ hasText: 'Showing now, until the end of Sunday, January 20' })).toBeVisible();
     await blankFrame(page);
     return { screen: true, exclude: 'iframe', done: clearSite };
   } },
@@ -346,4 +485,7 @@ export const VIEWS = [
 
   // ------------------------------------------------------------------ Editor Mode
   ...EDITOR,
+
+  // ------------------------------------------------------------------ layouts, the library and the banner (step 13)
+  ...STEP13,
 ];

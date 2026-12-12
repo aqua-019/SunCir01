@@ -3041,6 +3041,17 @@
   function applyPlaces(p) { if (md.data && p) { md.data.places = p; md.sig = null; } }
 
   // Sends one change. key marks what is busy; done(data) returns the note to show.
+  // Where the site document uses an item (step 13: GET media's on_site, live and in the draft), in words, or null.
+  var mwarn = {};
+  function usedOn(m) {
+    var o = m && m.on_site, live = o && Array.isArray(o.published) ? o.published : [], draft = o && Array.isArray(o.draft) ? o.draft : [];
+    var onlyDraft = draft.filter(function (x) { return live.indexOf(x) < 0; });
+    if (!live.length && !onlyDraft.length) return null;
+    var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+    return (live.length ? 'Used on the site: ' + live.join(', ') + '.' : '') + (onlyDraft.length ? (live.length ? ' ' : '') + 'In the draft: ' + cap(onlyDraft.join(', ')) + '.' : '');
+  }
+  function focusWarn(id) { var w = document.querySelector('[data-warn="' + id + '"]'); if (w) w.focus(); }
+
   function mrun(key, call, done) {
     var mine = md;
     if (mine.busy[key]) return;
@@ -3190,8 +3201,12 @@
           if (!Object.keys(ch).length) return;
           mrun(key('save'), function () { return A.mediaUpdate(m.id, ch); }, function (r) { dropMediaDrafts(m, Object.keys(ch)); applyItem(r.media); return 'Saved.'; });
         } }));
+      var used = usedOn(m);
       acts.push(h('button', { type: 'button', class: 'btn alt sm', disabled: isBusy('vis'),
-        text: m.visible ? 'Hide' : 'Show on the site', onclick: function () {
+        text: m.visible ? (mwarn[m.id] === 'hide' ? 'Hide it anyway' : 'Hide') : 'Show on the site', onclick: function () {
+          // step 13: an item the site document uses needs a second tap, after the warning says where
+          if (m.visible && used && mwarn[m.id] !== 'hide') { mwarn[m.id] = 'hide'; drawMedia(); focusWarn(m.id); return; }
+          delete mwarn[m.id];
           var ch = m.visible ? {} : mchanges(m);
           ch.visible = !m.visible;
           mrun(key('vis'), function () { return A.mediaUpdate(m.id, ch); }, function (r) {
@@ -3233,7 +3248,9 @@
       }
     }
     if (m.can_delete) {
-      acts.push(h('button', { type: 'button', class: 'btn alt sm danger', disabled: isBusy('del'), text: isBusy('del') ? 'Deleting…' : 'Delete', onclick: function () {
+      acts.push(h('button', { type: 'button', class: 'btn alt sm danger', disabled: isBusy('del'), text: isBusy('del') ? 'Deleting…' : mwarn[m.id] === 'del' ? 'Delete it anyway' : 'Delete', onclick: function () {
+        if (usedOn(m) && mwarn[m.id] !== 'del') { mwarn[m.id] = 'del'; drawMedia(); focusWarn(m.id); return; }
+        delete mwarn[m.id];
         var what = m.kind === 'video' ? 'this video' : 'this photo';
         var warn = m.storage === 'site' ? ' It comes off the site; its file stays in the site\'s own folder.' : ' Its files are deleted from the photo store for good.';
         if (!window.confirm('Delete ' + what + '?' + warn)) return;
@@ -3246,6 +3263,12 @@
       } }));
     }
     if (m.status === 'ready' && m.url) acts.push(h('a', { class: 'lnk', href: m.url, target: '_blank', rel: 'noopener', text: 'Open the file' }));
+    if (mwarn[m.id] && usedOn(m)) {
+      body.appendChild(h('div', { class: 'notice md-warn', role: 'alert', 'data-warn': m.id, tabindex: '-1' }, [
+        h('p', { text: usedOn(m) + (mwarn[m.id] === 'hide' ? ' Hiding it takes it off the page.' : ' Deleting it takes it off the page for good.') }),
+        h('button', { type: 'button', class: 'btn alt sm', text: mwarn[m.id] === 'hide' ? 'Keep it shown' : 'Keep it', onclick: function () { delete mwarn[m.id]; drawMedia(); } })
+      ]));
+    }
     body.appendChild(h('div', { class: 'md-acts' }, acts));
     var err = ['save', 'vis', 'up', 'down', 'recap', 'home', 'gal', 'feat', 'del'].map(function (k) { return md.err[key(k)]; }).filter(Boolean)[0];
     if (err) body.appendChild(h('p', { class: 'msg-err', role: 'alert', text: err }));

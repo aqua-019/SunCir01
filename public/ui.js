@@ -683,6 +683,22 @@
       host.innerHTML = d ? '<b>' + esc(d.cap) + '</b><button type="button" class="lnk in" data-light="' + esc(d.key) + '">' + esc(T('reel.drone.watch')) + '</button>' : DRONE_WAS;
     });
   }
+  /* Step 13: the photos the library sections show (the server drew their tiles) open in the same viewer. */
+  function libMedia() {
+    var m = window.SCSITE && SCSITE.media ? SCSITE.media() : null;
+    if (m) Object.keys(m).forEach(function (k) { if (m[k] && m[k].id) itemFromApi(m[k]); });
+  }
+  /* The records strip as a carousel: swiped on phones, with arrows on computers (sections.css hides them on phones). */
+  function carousel() {
+    $$('section.l-carousel [data-sc="media"]').forEach(function (host) {
+      if (host.nextElementSibling && host.nextElementSibling.classList.contains('car-nav')) return;
+      var nav = document.createElement('div');
+      nav.className = 'car-nav';
+      nav.innerHTML = '<button type="button" class="btn alt sm" data-car="-1" aria-label="' + esc(T('viewer.prev')) + '">' + I.prev + '</button><button type="button" class="btn alt sm" data-car="1" aria-label="' + esc(T('viewer.next')) + '">' + I.next + '</button>';
+      nav.onclick = function (e) { var b = e.target.closest('[data-car]'); if (b) host.scrollBy({ left: +b.getAttribute('data-car') * host.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' }); };
+      host.parentNode.insertBefore(nav, host.nextSibling);
+    });
+  }
   function lightOpen(host, key) {
     var keys = $$('[data-light]', host).map(function (n) { return n.getAttribute('data-light'); }), i = Math.max(0, keys.indexOf(key)), d = dlg('sc-light', T('viewer.window.label'));
     function draw() { var m = itemOf(keys[i]), body; if (!m) return;
@@ -1030,7 +1046,7 @@
     var host = document.getElementById('offers'); if (!host) return;
     host.innerHTML = L('offers').map(function (o) { return '<li><b>' + esc(o.name) + '</b><span>' + esc(o.line) + '</span><em class="num">' + esc(T('book.offers.from', { price: money(o.base) })) + '</em></li>'; }).join('');
   }
-  function init() { renderOffers(); renderMarks(); renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderDrone(); renderFaq(); art(); refresh(); reveals(); loadEvents(); loadResults(); loadMedia(); }
+  function init() { libMedia(); carousel(); renderOffers(); renderMarks(); renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderDrone(); renderFaq(); art(); refresh(); reveals(); loadEvents(); loadResults(); loadMedia(); }
   /* media: the tiles and the viewer, for the gallery page (gallery.js), which loads this file without init() */
   window.SCUI = { init: init, state: S, toast: toast, refresh: refresh, art: art,
     media: { fromApi: itemFromApi, photoOf: photoOf, videoOf: videoOf, tiles: tiles, waiting: waiting, mediaOf: mediaOf } };

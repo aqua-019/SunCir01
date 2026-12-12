@@ -38,6 +38,7 @@
   var PLAY_WAIT_MS = 4000;
   // The poster when no frame can be taken: the portal's background colour, at most 640 px.
   var PLAIN_POSTER_COLOUR = '#0E121B';
+  var PHOTO_BACKGROUND = '#FFFFFF';
   var PLAIN_POSTER_SIDE = 640;
 
   var UNREADABLE = "This photo can't be read here. Share it as a JPEG and try again.";
@@ -181,11 +182,17 @@
     };
   }
 
-  function draw(env, source, sw, sh, max, q) {
+  function draw(env, source, sw, sh, max, q, white) {
     var size = fitSize(sw, sh, max);
     if (!size) return Promise.resolve(null);
     var c = env.canvas(size.width, size.height), x = c.getContext('2d');
     x.imageSmoothingQuality = 'high';
+    // A JPEG has no see-through parts: a photo's (a PNG logo's) clear background would come out black. White first
+    // (step 13), so a logo sits on white as on the sponsors' tiles. A video's poster frame has no clear parts.
+    if (white) {
+      x.fillStyle = PHOTO_BACKGROUND;
+      x.fillRect(0, 0, size.width, size.height);
+    }
     x.drawImage(source, 0, 0, size.width, size.height);
     return env.toBytes(c, q).then(function (bytes) {
       var clean = bytes && stripMetadata(bytes);
@@ -204,7 +211,7 @@
     if (!env.createImageBitmap) return refuse();
     return Promise.resolve().then(function () { return env.createImageBitmap(file, { imageOrientation: 'from-image' }); }).then(function (bmp) {
       var w = bmp.width, h = bmp.height;
-      return Promise.all([draw(env, bmp, w, h, PHOTO_MAX_SIDE, PHOTO_QUALITY), draw(env, bmp, w, h, THUMB_MAX_SIDE, THUMB_QUALITY)]).then(function (two) {
+      return Promise.all([draw(env, bmp, w, h, PHOTO_MAX_SIDE, PHOTO_QUALITY, true), draw(env, bmp, w, h, THUMB_MAX_SIDE, THUMB_QUALITY, true)]).then(function (two) {
         if (bmp.close) bmp.close();
         if (!two[0] || !two[1]) return refuse();
         return { kind: 'photo', type: 'image/jpeg', width: two[0].width, height: two[0].height, file: jpegOf(env, two[0].bytes),
