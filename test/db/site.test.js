@@ -9,6 +9,9 @@ import { skip, rows, value, run, lit, actors, refusal, anonClient } from './help
 import { defaultDocument } from '../../lib/site/default.js';
 import { countChanges, docBytes } from '../../lib/site/schema.js';
 
+// The default document's own schema number: the column must agree with it.
+const SCHEMA = defaultDocument().schema;
+
 const { db } = skip ? {} : await import('../../lib/db.js');
 const { supabaseStore } = skip ? {} : await import('../../lib/admin/store.js');
 
@@ -77,7 +80,7 @@ test('save, change, publish: public_site answers the published document; one dra
     assert.equal(stale.draft.doc.words['hero.title'], 'Database line two');
   }
   // The partial unique indexes: a second draft cannot be made, whatever writes it.
-  assert.throws(() => run(`insert into public.site_versions (status, schema, doc) values ('draft', 1, ${lit(JSON.stringify(defaultDocument()))}::jsonb);`),
+  assert.throws(() => run(`insert into public.site_versions (status, schema, doc) values ('draft', ${SCHEMA}, ${lit(JSON.stringify(defaultDocument()))}::jsonb);`),
     /site_versions_one_draft/);
 
   const p = await store.sitePublish(owner, { id: b.draft.id, updatedAt: b.draft.updated_at });
@@ -85,11 +88,11 @@ test('save, change, publish: public_site answers the published document; one dra
   assert.equal(p.previous, null);
   const { data } = await db().rpc('public_site');
   assert.equal(data.number, b.draft.number);
-  assert.equal(data.schema, 1);
+  assert.equal(data.schema, SCHEMA);
   assert.equal(data.doc.words['hero.title'], 'Database line two');
   assert.equal(data.share_image_url, null);
   assert.ok(Object.keys(data).every((k) => ['number', 'schema', 'doc', 'published_at', 'share_image_url'].includes(k)), Object.keys(data).join());
-  assert.throws(() => run(`insert into public.site_versions (status, schema, doc, published_at) values ('published', 1, ${lit(JSON.stringify(defaultDocument()))}::jsonb, now());`),
+  assert.throws(() => run(`insert into public.site_versions (status, schema, doc, published_at) values ('published', ${SCHEMA}, ${lit(JSON.stringify(defaultDocument()))}::jsonb, now());`),
     /site_versions_one_published/);
   assert.equal(value(`select count(*) from public.site_versions where status = 'published'`), '1');
   assert.equal(value(`select count(*) from public.site_versions where status = 'draft'`), '0');
@@ -164,7 +167,7 @@ test('the table and the functions refuse what the validator would: too large, no
   const wrong = defaultDocument();
   wrong.schema = 'one';
   assert.equal(await refusal(store.siteSave(owner, { doc: wrong, updatedAt: null, note: null })), 'invalid_document');
-  assert.throws(() => run(`insert into public.site_versions (status, schema, doc) values ('draft', 2, ${lit(JSON.stringify(defaultDocument()))}::jsonb);`),
+  assert.throws(() => run(`insert into public.site_versions (status, schema, doc) values ('draft', ${SCHEMA + 1}, ${lit(JSON.stringify(defaultDocument()))}::jsonb);`),
     /site_versions_doc_schema_check/);
   // The size the database measures is the size docBytes measures.
   const d = await store.siteSave(owner, { doc: defaultDocument(), updatedAt: null, note: null });
