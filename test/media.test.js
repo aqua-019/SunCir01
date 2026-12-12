@@ -14,6 +14,7 @@ import {
 import { blobConfig, mediaHealth, blobErrorCode, vercelBlob, PUT_TTL_MS, MB } from '../lib/blob.js';
 import { handleMedia } from '../api/media.js';
 import { loadSiteData, planMedia, mediaItemsOf, mediaFilesOf, mediaSql, HOME_ORDER, MEDIA_CREDIT } from '../lib/seed.js';
+import { siteWindow, renderedPage } from './site-window.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SC = loadSiteData(ROOT + 'public/data.js');
@@ -741,8 +742,8 @@ test('public_media() reads only ready, visible items and none of the uploader co
 
 // ---------------------------------------------------------------- the gallery page
 
-test('the gallery groups by event, newest first, then the items on no event; and is not noindexed', () => {
-  const window = {};
+test('the gallery groups by event, newest first, then the items on no event; and is not noindexed', async () => {
+  const window = siteWindow('gallery');
   vm.runInNewContext(readFileSync(ROOT + 'public/gallery/gallery.js', 'utf8'), { window, document: { querySelector: () => null } }, { filename: 'gallery.js' });
   const G = window.SCGALLERY;
   const e = (slug, date) => ({ slug, name: slug.toUpperCase(), date });
@@ -752,10 +753,10 @@ test('the gallery groups by event, newest first, then the items on no event; and
   assert.equal(G.esc('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
   const fallback = plain(G.fallbackItems(SC));
   assert.equal(fallback.length, SC.gallery.length);
-  const html = readFileSync(ROOT + 'public/gallery/index.html', 'utf8');
+  const html = await renderedPage('gallery');
   assert.doesNotMatch(html, /noindex|name="robots"/);
   assert.match(html, /href="\/"/, 'a way back home');
-  const index = readFileSync(ROOT + 'public/index.html', 'utf8');
+  const index = await renderedPage('home');
   assert.match(index, /href="\/gallery"[^>]*>Gallery</);
   assert.ok(index.indexOf('>Gallery<') < index.indexOf('>Team portal<'), 'Gallery comes before Team portal');
   assert.match(index, /See every photo and video/);
@@ -881,7 +882,7 @@ test('0009: every audit row is built from ids, counts, kinds and field names, ne
 
 test('vercel.json: /gallery is served, the portal CSP gains only the Blob hosts and blob:, and nothing else changed', () => {
   const v = JSON.parse(readFileSync(ROOT + 'vercel.json', 'utf8'));
-  assert.ok(v.rewrites.some((r) => r.source === '/gallery' && r.destination === '/gallery/index.html'));
+  assert.ok(v.rewrites.some((r) => r.source === '/gallery' && r.destination === '/api/page?p=gallery'));
   const csp = (src) => v.headers.filter((h) => h.source === src).flatMap((h) => h.headers).find((x) => x.key === 'Content-Security-Policy')?.value;
   const admin = csp('/admin');
   assert.equal(csp('/admin/(.*)'), admin);
@@ -893,7 +894,7 @@ test('vercel.json: /gallery is served, the portal CSP gains only the Blob hosts 
   assert.doesNotMatch(csp('/pay'), /blob/, 'the pay page is unchanged');
   // the gallery is listed once the site launches: no rule of its own
   assert.ok(!v.headers.some((h) => /gallery/.test(h.source)));
-  // eight functions
+  // nine functions (step 11 added page.js)
   const fns = readdirSync(ROOT + 'api').filter((f) => f.endsWith('.js'));
-  assert.deepEqual(fns.sort(), ['admin.js', 'events.js', 'health.js', 'media.js', 'message.js', 'pay.js', 'register.js', 'results.js']);
+  assert.deepEqual(fns.sort(), ['admin.js', 'events.js', 'health.js', 'media.js', 'message.js', 'page.js', 'pay.js', 'register.js', 'results.js']);
 });

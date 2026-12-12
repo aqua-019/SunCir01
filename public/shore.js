@@ -227,13 +227,15 @@
     all.push(api);
     return api;
   }
-  /* A page-level meter: "3,000,000 particles" plus a pause control, wired the same way on every mockup. */
+  /* A page-level meter: "3,000,000 particles" plus a pause control, wired the same way on every mockup. Its words come
+     from the site document through window.SCSITE (public/site.js, loaded first). */
   function meter(api, root) {
     if (!root) return;
+    var T = window.SCSITE.t;
     var nEl = root.querySelector('[data-shore-n]'), note = root.querySelector('[data-shore-note]'), tg = root.querySelector('[data-shore-toggle]');
     function paint() { if (nEl) nEl.textContent = api.n.toLocaleString('en-US');
-      if (note) note.textContent = api.reduced ? 'reduced for this device' : api.phone ? 'phone count' : 'fixed'; }
-    function lab() { if (!tg) return; tg.textContent = api.playing ? 'Pause' : 'Play'; tg.setAttribute('aria-pressed', String(!api.playing)); }
+      if (note) note.textContent = api.reduced ? T('hero.meter.note.reduced') : api.phone ? T('hero.meter.note.phone') : T('hero.meter.note.fixed'); }
+    function lab() { if (!tg) return; tg.textContent = api.playing ? T('hero.meter.pause') : T('hero.meter.play'); tg.setAttribute('aria-pressed', String(!api.playing)); }
     paint(); lab();
     if (tg) tg.addEventListener('click', function () { api.toggle(); lab(); });
     return paint;

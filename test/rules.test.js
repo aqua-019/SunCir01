@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { CHALLENGES, CHALLENGE_IDS, VALUE_LIMITS, parseValue, formatValue, pointsFor, rankResults } from '../lib/challenges.js';
+import { renderedPage } from './site-window.js';
 
 function load(file) {
   const window = {};
@@ -96,7 +97,7 @@ test('the challenges in data.js are the server\'s four, with the same name, unit
   }
 });
 
-test('the page and the portal load rules.js before the code that uses it, and it holds no keys or calls', () => {
+test('the page and the portal load rules.js before the code that uses it, and it holds no keys or calls', async () => {
   const src = readFileSync(new URL('../public/rules.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /\bfetch\s*\(|XMLHttpRequest|createClient|sendBeacon|^\s*import\s/m);
   const order = (html, before, after) => {
@@ -104,6 +105,7 @@ test('the page and the portal load rules.js before the code that uses it, and it
     const j = html.indexOf(`src="${after}"`);
     assert.ok(i > 0 && j > i, `${before} loads before ${after}`);
   };
-  order(readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'), 'rules.js', 'ui.js');
+  order(await renderedPage('home'), 'rules.js', 'ui.js');
+  order(await renderedPage('home'), 'site.js', 'data.js');
   order(readFileSync(new URL('../public/admin/index.html', import.meta.url), 'utf8'), '/rules.js', '/admin/admin.js');
 });

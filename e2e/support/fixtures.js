@@ -34,15 +34,19 @@ export const sql = { run: runSql, rows, value, literal };
 export const unique = () => randomUUID().slice(0, 8);
 
 export const test = base.extend({
-  // Before every test: no rate-limit counts and nothing in the fakes. After it: email, PayPal and Blob on again.
+  // Before every test: no rate-limit counts and nothing in the fakes. After it: email, PayPal and Blob on again, and the
+  // database reachable.
   resetEach: [async ({ request }, use) => {
     runSql('truncate table public.rate_limit_hits;');
     await request.post('/__fakes/reset');
     await use();
-    await request.post('/__test/settings', { data: { email: true, paypal: true, blob: true } });
+    await request.post('/__test/settings', { data: { email: true, paypal: true, blob: true, database: true } });
   }, { auto: true }],
 
-  /** settings({ email: false }): turns a fake service off (or on) through the variables the code already reads. */
+  /**
+   * settings({ email: false }): turns a fake service off (or on) through the variables the code already reads.
+   * settings({ database: false }): every request from the server to Supabase fails, as with the database stopped.
+   */
   settings: async ({ request }, use) => {
     await use(async (s) => {
       const r = await request.post('/__test/settings', { data: s });

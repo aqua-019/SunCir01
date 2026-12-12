@@ -6,12 +6,13 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
+import { siteWindow, renderedPage } from './site-window.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 
 function loadPay() {
-  const window = {};
+  const window = siteWindow('pay');
   vm.runInNewContext(read('public/pay/pay.js'), { window, document: { querySelector: () => null }, URL }, { filename: 'pay.js' });
   // Objects made in the vm have its prototypes: plain copies compare with deepEqual.
   const plain = (f) => (...a) => JSON.parse(JSON.stringify(f(...a)) ?? 'null');
@@ -90,14 +91,17 @@ test('pay page: what each sign-up is told, and when there is a button', () => {
   assert.equal(v(null).text, P.BAD_LINK);
 });
 
-test('pay page markup: noindex, no referrer, no PayPal script, absolute paths, calls through SCAPI', () => {
-  const html = read('public/pay/index.html');
+test('pay page markup: noindex, no referrer, no PayPal script, absolute paths, calls through SCAPI', async () => {
+  const html = await renderedPage('pay');
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
   assert.match(html, /<meta name="referrer" content="no-referrer">/);
   assert.ok(!/paypalobjects|paypal\.com\/sdk|<script[^>]+paypal/i.test(html), 'no PayPal JavaScript SDK');
   const scripts = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(scripts, ['/api.js', '/pay/pay.js']);
+  assert.deepEqual(scripts, ['/site.js', '/api.js', '/pay/pay.js']);
   assert.ok(!/<script>(?!<\/script>)/.test(html) && !/style="/.test(html), 'nothing inline: the CSP allows none');
+  // the one script without src is the words, a data block the browser never runs
+  const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/g)].map((m) => m[1].trim());
+  assert.deepEqual(inline, ['type="application/json" id="sc-site"']);
   const js = read('public/pay/pay.js');
   assert.ok(!/fetch\(/.test(js), 'every call goes through window.SCAPI');
   assert.ok(!/localStorage/.test(js));
@@ -108,16 +112,18 @@ test('the sign-up confirmation offers "Pay now online" only when the server send
   const ui = read('public/ui.js');
   assert.ok(ui.includes("(reg.pay_token && reg.total_cents > 0 ? "));
   assert.ok(ui.includes("href=\"/pay#' + esc(reg.pay_token) + '\""));
-  assert.ok(ui.includes('>Pay now online</a>'));
+  assert.ok(ui.includes(">' + esc(T('signup.done.pay')) + '</a>"));
+  assert.equal(siteWindow('home').SCSITE.t('signup.done.pay'), 'Pay now online');
 });
 
-test('tidy-ups: the footer has a quiet "Team portal" link in More, and the media placeholder text', () => {
-  const html = read('public/index.html');
+test('tidy-ups: the footer has a quiet "Team portal" link in More, and the media placeholder text', async () => {
+  const html = await renderedPage('home');
   const more = /<div><h3>More<\/h3>(.*?)<\/div>/.exec(html)[1];
   assert.ok(more.endsWith('<a href="/admin">Team portal</a>'), 'a plain text link, styled like the others in More');
   assert.ok(!html.includes('Team sign-in'));
   const ui = read('public/ui.js');
-  assert.ok(ui.includes('<small>Photos go up here after the event.</small>'));
+  assert.ok(ui.includes("<small>' + esc(T('board.media.later')) + '</small>"));
+  assert.equal(siteWindow('home').SCSITE.t('board.media.later'), 'Photos go up here after the event.');
   assert.ok(!ui.includes('From Team view, straight from a phone'));
 });
 
@@ -142,9 +148,9 @@ test('noindex: a rule of its own for /admin, /api and /pay, kept apart from the 
   assert.equal(pay('X-Frame-Options'), 'DENY');
 });
 
-test('eight functions, and nothing under public/ holds a key or talks to PayPal, Supabase or Vercel Blob', () => {
+test('nine functions, and nothing under public/ holds a key or talks to PayPal, Supabase or Vercel Blob', () => {
   const fns = readdirSync(join(ROOT, 'api')).filter((f) => f.endsWith('.js')).sort();
-  assert.deepEqual(fns, ['admin.js', 'events.js', 'health.js', 'media.js', 'message.js', 'pay.js', 'register.js', 'results.js']);
+  assert.deepEqual(fns, ['admin.js', 'events.js', 'health.js', 'media.js', 'message.js', 'page.js', 'pay.js', 'register.js', 'results.js']);
   const walk = (dir) => readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
     return statSync(p).isDirectory() ? walk(p) : [p];

@@ -1,0 +1,19 @@
+<section class="hero" id="top" data-per="D0060 D0114 V1285 D1865">
+ <div class="sea-mask" aria-hidden="true"></div><div class="sun" aria-hidden="true"></div>
+ <canvas id="sea" aria-hidden="true"></canvas>
+ <div class="wrap hero-in">
+  <p class="eyebrow">{{t hero.kicker}}</p>
+  <h1>{{r hero.title}}</h1>
+ </div>
+ <div class="shore-meta" id="meter"><span><span class="num" data-shore-n>3,000,000</span> {{t hero.meter.particles}} <small data-shore-note>{{t hero.meter.note.fixed}}</small></span><button type="button" data-shore-toggle aria-pressed="false">{{t hero.meter.pause}}</button></div>
+ <div class="board" data-per="D3815">
+  <dl class="wrap">
+   <div><dt>{{t hero.board.next}}</dt><dd data-sc-bind="featdate">{{t initial.date}}</dd></div>
+   <div><dt>{{t hero.board.start}}</dt><dd data-sc-bind="start">{{t initial.start}}</dd></div>
+   <div class="b-where"><dt>{{t hero.board.where}}</dt><dd data-sc-bind="where">{{t initial.where}}</dd></div>
+   <div data-sc-feat><dt>{{t hero.board.countdown}}</dt><dd class="big num" data-sc-bind="days">{{t initial.days}}</dd></div>
+   <div><dt>{{t hero.board.entry}}</dt><dd data-sc-bind="price">{{t initial.price}}</dd></div>
+   <div data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">{{t hero.board.register}}</button></div>
+  </dl>
+ </div>
+</section>

@@ -71,7 +71,7 @@ jobs:
         if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium webkit
 
-      - name: Start the local Supabase stack (migrations 0001 to 0009)
+      - name: Start the local Supabase stack (migrations 0001 to 0010)
         run: node scripts/local-stack.mjs
       - name: Seed the test data
         run: node scripts/test-seed.mjs
