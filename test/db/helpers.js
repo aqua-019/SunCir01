@@ -95,6 +95,8 @@ export function cleanup() {
     delete from public.results where event_id in (select id from dbt_events);
     delete from public.registrations where id in (select id from dbt_regs);
     delete from public.events where id in (select id from dbt_events);
+    -- waiver wordings the tests made (their words carry dbt-) that no sign-up holds any longer
+    delete from public.waiver_texts as w where w.title like 'dbt-%' and not exists (select 1 from public.registrations as r where r.waiver_id = w.id);
     commit;`);
 }
 

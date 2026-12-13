@@ -83,8 +83,10 @@ function makeStore(clock) {
       privacy_note: r.privacy_note, waiver_signed_name: r.waiver_signed_name, waiver_signed_at: r.created_at,
       total_cents: r.total_cents, payment_status: r.payment_status, payment_method: r.payment_method,
       payment_note: r.payment_note, paid_at: r.paid_at, paid_by: nameOf(r.paid_by),
+      answers: r.answers || [], form_version: r.form_version ?? null, waiver: r.waiver ?? null,
       people: people.filter((p) => p.registration_id === r.id).sort((a, b) => a.seq - b.seq).map((p) => ({
         id: p.id, name: p.full_name, division: p.division, checked_in_at: p.checked_in_at, checked_in_by: nameOf(p.checked_in_by),
+        answers: p.answers || [],
       })),
     };
   }
@@ -105,8 +107,13 @@ function makeStore(clock) {
   const answer = (r, changed) => ({ changed, registration: regJson(r), totals: totals(r.event_id) });
   const findReg = (id) => regs.find((r) => r.id === id) || raise('registration_not_found');
 
+  const waivers = new Map();
+  let published = null;
   return {
-    staff, events, regs, people, auditRows, calls, down,
+    staff, events, regs, people, auditRows, calls, down, waivers,
+    publish(doc) { published = doc; },
+    async site() { if (down.site) throw Object.assign(new Error('x'), { code: 'ECONNRESET' }); return { published: published ? { id: uuid(), number: 3, doc: published } : null, draft: null, versions: [] }; },
+    async waiver(id) { calls.push('waiver'); if (down.on) throw Object.assign(new Error('x'), { code: 'ECONNRESET' }); return waivers.get(id) || null; },
     addStaff(user, name, role) {
       const row = { id: uuid(), user_id: user.id, email: user.email, display_name: name, role, active: true, must_change_password: false, last_seen_at: new Date(START).toISOString() };
       staff.push(row);
@@ -649,14 +656,14 @@ test('export: a CSV download, one row per person, Excel-ready, formulas made saf
 
   const lines = r.text.slice(1).split('\r\n');
   assert.equal(lines.pop(), '');
-  assert.equal(lines[0], 'Event,Pass code,Name,Adult or youth,Contact email,Phone,Payment status,Payment method,Sign-up total (USD),Checked in (New York),Photo permission,News opt-in,Signed up (New York)');
+  assert.equal(lines[0], 'Event,Pass code,Name,Adult or youth,Contact email,Phone,Payment status,Payment method,Sign-up total (USD),Checked in (New York),Photo permission,News opt-in,Signed up (New York),Waiver version');
   assert.equal(lines.length, 5, 'a header and one row per person');
-  assert.equal(lines[1], "December Circuit,SC-2345-6789-AFHK,Ana Ruiz,Adult,ana@example.com,'+1 904 555 0100,Unpaid,,40.00,2026-12-19 16:01,No,Yes,2026-12-19 16:00");
+  assert.equal(lines[1], "December Circuit,SC-2345-6789-AFHK,Ana Ruiz,Adult,ana@example.com,'+1 904 555 0100,Unpaid,,40.00,2026-12-19 16:01,No,Yes,2026-12-19 16:00,", 'signed before waiver versions were kept: no version');
   assert.ok(lines[2].startsWith('December Circuit,SC-2345-6789-AFHK,Leo Ruiz,Youth,'));
   // The sign-up's total is on its first person's row only: adding up the column counts each sign-up once.
   assert.equal(lines[2].split(',')[8], '', 'no total on the second person of a sign-up');
   assert.equal(lines[3].split(',')[8], '', 'nor on the third');
-  assert.equal(lines[4], `December Circuit,SC-MRWX-Y234-5678,"'=HYPERLINK(""http://evil"")",Adult,x@example.com,,Unpaid,,20.00,,Yes,No,2026-12-19 16:01`);
+  assert.equal(lines[4], `December Circuit,SC-MRWX-Y234-5678,"'=HYPERLINK(""http://evil"")",Adult,x@example.com,,Unpaid,,20.00,,Yes,No,2026-12-19 16:01,`);
 
   const audit = w.store.auditRows.find((a) => a.action === 'export');
   assert.equal(audit.staffId, w.owner.id);
@@ -676,6 +683,75 @@ test('export: unknown event, no event, and an audit row that cannot be written m
   assert.equal(r.status, 500);
   assert.ok(r.headers.get('content-type').startsWith('application/json'));
   assert.ok(!r.text.includes('ana@example.com'));
+});
+
+// ---------------------------------------------------------------- answers and the waiver (step 15)
+
+const WAIVER_ID = '7b9a6c1e-3f2d-4a5b-8c7d-112233445566';
+function withAnswers(w) {
+  const shirt = (shown, value) => ({ id: 'shirt', label: 'T-shirt size', type: 'choice', value, shown });
+  Object.assign(w.ruiz, {
+    form_version: 3, waiver: { id: WAIVER_ID, version: 2 },
+    answers: [{ id: 'heard', label: 'How did you hear about us?', type: 'choices', value: ['friend'], shown: 'A friend' }, { id: 'rules', label: 'Rules read', type: 'tick', value: true, shown: 'Yes' }],
+  });
+  const ps = w.store.peopleOf(w.ruiz.id);
+  ps[0].answers = [shirt('M', 'md')];
+  ps[1].answers = [shirt('S', 'sm'), { id: 'school', label: 'School', type: 'short', value: '=1+1', shown: '=1+1' }];
+  w.store.waivers.set(WAIVER_ID, { id: WAIVER_ID, title: 'Waiver for December Circuit', text: 'I agree.', full: 'Line one.\nLine two.', first_used_at: '2026-12-13T15:00:00+00:00' });
+  const doc = { schema: 4, forms: { signup: { questions: [{ id: 'shirt' }, { id: 'school' }, { id: 'heard' }] }, booking: { questions: [] }, volunteer: { questions: [] }, contact: { questions: [] } } };
+  w.store.publish(doc);
+}
+
+test('GET event: each sign-up\'s answers, each person\'s, the form version and the waiver accepted', async () => {
+  const w = world();
+  withAnswers(w);
+  const r = await w.call('GET', 'event?slug=dec19', { as: 'staff' });
+  assert.equal(r.status, 200);
+  const ruiz = r.data.registrations.find((x) => x.id === w.ruiz.id);
+  assert.deepEqual(ruiz.waiver, { id: WAIVER_ID, version: 2 });
+  assert.equal(ruiz.form_version, 3);
+  assert.deepEqual(ruiz.answers.map((a) => a.shown), ['A friend', 'Yes']);
+  assert.deepEqual(ruiz.people[1].answers.map((a) => [a.label, a.shown]), [['T-shirt size', 'S'], ['School', '=1+1']]);
+  const other = r.data.registrations.find((x) => x.id === w.formula.id);
+  assert.equal(other.waiver, null, 'signed before waiver versions were kept');
+  assert.deepEqual(other.answers, []);
+});
+
+test('GET waiver: the words a sign-up accepted, word for word, for owners and staff', async () => {
+  const w = world();
+  withAnswers(w);
+  for (const as of ['owner', 'staff']) {
+    const r = await w.call('GET', `waiver?id=${WAIVER_ID}`, { as });
+    assert.equal(r.status, 200, as);
+    assert.deepEqual(r.data.waiver, { id: WAIVER_ID, title: 'Waiver for December Circuit', text: 'I agree.', full: 'Line one.\nLine two.', first_used_at: '2026-12-13T15:00:00+00:00' });
+  }
+  const bad = await w.call('GET', 'waiver?id=nope');
+  assert.deepEqual([bad.status, bad.code, bad.field], [400, 'invalid', 'id']);
+  const none = await w.call('GET', 'waiver?id=8b9a6c1e-3f2d-4a5b-8c7d-112233445566');
+  assert.deepEqual([none.status, none.code], [404, 'not_found']);
+  w.store.down.on = true;
+  assert.equal((await w.call('GET', `waiver?id=${WAIVER_ID}`)).status >= 500, true);
+  assert.ok(!w.lines.join('\n').includes('I agree'), 'the waiver\'s words are never logged');
+});
+
+test('export: a waiver version column, then the questions in the published order, answers on their rows', async () => {
+  const w = world();
+  withAnswers(w);
+  const r = await w.call('GET', 'export?event=dec19');
+  assert.equal(r.status, 200);
+  const lines = r.text.slice(1).split('\r\n');
+  assert.ok(lines[0].endsWith(',Signed up (New York),Waiver version,T-shirt size,School,How did you hear about us?,Rules read'), lines[0]);
+  assert.ok(lines[1].endsWith(',2,M,,A friend,Yes'), lines[1]);
+  assert.ok(lines[2].endsWith(",2,S,'=1+1,A friend,Yes"), 'a person\'s answers on their row, the formula guard on every cell');
+  assert.ok(lines[3].endsWith(',2,,,A friend,Yes'));
+  assert.ok(lines[4].endsWith(',2026-12-19 16:01,,,,,'), 'signed before: empty cells');
+  // The published document cannot be read: the columns follow the order the answers first appear in, and the file still goes.
+  w.store.down.site = true;
+  const later = await w.call('GET', 'export?event=dec19');
+  assert.equal(later.status, 200);
+  assert.ok(later.text.split('\r\n')[0].endsWith(',Waiver version,How did you hear about us?,Rules read,T-shirt size,School'));
+  const audit = w.store.auditRows.filter((a) => a.action === 'export').pop();
+  assert.deepEqual(Object.keys(audit.details).sort(), ['event', 'people', 'registrations'], 'no answers in the audit row');
 });
 
 // ---------------------------------------------------------------- logs

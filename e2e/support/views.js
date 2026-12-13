@@ -20,7 +20,8 @@
 //
 // The browser clock is fixed (page.clock.setFixedTime) relative to the 2030 test events, so the countdown and the
 // featured event never move; the times the portal shows come from the seed's fixed moments.
-import { expect, signIn, registerByApi, sql, homeReady, adminCall } from './fixtures.js';
+import { randomUUID } from 'node:crypto';
+import { expect, signIn, registerByApi, sql, homeReady, adminCall, BASE } from './fixtures.js';
 import { regDialog } from './site.js';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
@@ -60,8 +61,9 @@ async function home(page, at = NOW) {
   await settle(page);
 }
 
-/** Opens sign-up from the featured event and fills the steps before `step`, with made-up names. */
-async function signUpAt(page, step) {
+/** Opens sign-up from the featured event and fills the steps before `step`, with made-up names. `step1` and `step2`
+ *  (step 15) answer the questions on those steps, after their own fields. */
+async function signUpAt(page, step, { step1, step2 } = {}) {
   await home(page);
   await page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'June Circuit', exact: true }) })
     .getByRole('button', { name: 'Register' }).click();
@@ -71,10 +73,12 @@ async function signUpAt(page, step) {
   await d.getByRole('button', { name: 'Add a child or family member' }).click();
   await d.getByLabel('Name of person 2', { exact: true }).fill('Rowan Dunewood');
   await d.locator('.pp').nth(1).getByRole('radio', { name: 'Youth' }).check();
+  if (step1) await step1(d);
   if (step > 1) {
     await d.getByRole('button', { name: 'Continue' }).click();
     await expect(d.getByText('Step 2 of 4', { exact: true })).toBeVisible();
     await d.getByRole('textbox', { name: 'Email' }).fill('avery.dunewood@example.com');
+    if (step2) await step2(d);
   }
   if (step > 2) {
     await d.getByRole('button', { name: 'Continue' }).click();
@@ -420,6 +424,189 @@ const EDITOR = [
   } },
 ];
 
+// ------------------------------------------------------------------ the forms' questions and the waiver (step 15)
+// With no questions the forms are as before (the views above). These views publish questions on all four forms first.
+const SIZES = [{ id: 'size-s', label: 'S' }, { id: 'size-m', label: 'M' }, { id: 'size-l', label: 'L' }, { id: 'size-xl', label: 'XL' }];
+const Q15 = {
+  signup: [
+    { id: 'shirt', label: 'T-shirt size', help: 'Ours run small: **size up** if in doubt.', type: 'choice', required: true, ask: 'person', people: 'everyone', events: [], options: SIZES },
+    { id: 'swim', label: 'I can swim 50 metres', type: 'tick', required: true, ask: 'person', people: 'adults', events: [] },
+    { id: 'club', label: 'Club or gym', type: 'short', required: false, ask: 'signup', events: [] },
+    { id: 'here-for', label: 'Which challenges are you here for?', type: 'choices', required: true, ask: 'signup', events: [],
+      options: [{ id: 'run', label: 'Run' }, { id: 'push-ups', label: 'Push-ups' }, { id: 'squats', label: 'Squats' }, { id: 'plank', label: 'Plank' }] },
+  ],
+  booking: [
+    { id: 'group-size', label: 'Expected group size', type: 'number', required: true, min: 1, max: 500 },
+    { id: 'group-notes', label: 'Anything we should know about the group?', type: 'long', required: false },
+  ],
+  volunteer: [
+    { id: 'shirt', label: 'T-shirt size', type: 'choice', required: true, options: SIZES },
+    { id: 'before', label: 'I have volunteered at a Circuit before', type: 'tick', required: false },
+  ],
+  contact: [
+    { id: 'best-time', label: 'Best time to reach you', type: 'choice', required: false,
+      options: [{ id: 'morning', label: 'Morning' }, { id: 'afternoon', label: 'Afternoon' }, { id: 'evening', label: 'Evening' }] },
+  ],
+};
+const withQuestions = (doc) => { for (const [form, list] of Object.entries(Q15)) doc.forms[form].questions = structuredClone(list); };
+/** Signed in as the owner, with a version that asks Q15 published (in the LOOK theme while one is set). */
+async function formsLive(page) {
+  clearSite();
+  await page.clock.setFixedTime(NOW);
+  await signIn(page, 'owner');
+  await siteDoc(page, withQuestions);
+}
+// Each person's questions answered on step 1; the sign-up's own on step 2.
+const ANSWER_STEP1 = async (d) => {
+  await d.locator('.pp').nth(0).getByRole('group', { name: /^T-shirt size/ }).getByRole('radio', { name: 'M', exact: true }).check();
+  await d.locator('.pp').nth(1).getByRole('group', { name: /^T-shirt size/ }).getByRole('radio', { name: 'S', exact: true }).check();
+  await d.locator('.pp').nth(0).getByRole('checkbox', { name: 'I can swim 50 metres' }).check();
+};
+const ANSWER_STEP2 = async (d) => {
+  await d.getByRole('textbox', { name: /^Club or gym/ }).fill('Harbor Barbell');
+  const here = d.getByRole('group', { name: /^Which challenges are you here for\?/ });
+  await here.getByRole('checkbox', { name: 'Run' }).check();
+  await here.getByRole('checkbox', { name: 'Plank' }).check();
+};
+const formsStep = (step) => async ({ page }) => {
+  await formsLive(page);
+  const shown = await signUpAt(page, step, { step1: ANSWER_STEP1, step2: ANSWER_STEP2 });
+  if (step === 4) await expect(shown.target.getByText('Which challenges are you here for?: Run; Plank')).toBeVisible();
+  return { ...shown, done: clearSite };
+};
+const FORMS_STEP_2 = { name: 'forms-signup-step-2', kind: 'public', known: 'signup-step-2', open: formsStep(2) };
+
+/** A sign-up on June Circuit with answers and the waiver of version 1, its moments and pass code pinned; done() removes it. */
+async function signUpWithAnswers(page) {
+  await formsLive(page);
+  const reg = await registerByApi(page.request, {
+    event: 'jun15', email: 'marin.coastly@example.com', site_version: 1,
+    people: [{ name: 'Marin Coastly', division: 'adult', answers: { shirt: 'size-l', swim: true } }, { name: 'Pip Coastly', division: 'youth', answers: { shirt: 'size-s' } }],
+    answers: { club: 'Harbor Barbell', 'here-for': ['run', 'plank'] },
+  });
+  const at = sql.literal(NOW.toISOString());
+  sql.run(`update public.registrations set pass_code = 'SC-2345-6789-AFHK', created_at = ${at}, waiver_signed_at = ${at} where pass_code = ${sql.literal(reg.pass_code)};
+    update public.waiver_texts set created_at = ${at} where id = (select waiver_id from public.registrations where pass_code = 'SC-2345-6789-AFHK');`);
+  await portal(page, '#event/jun15', null);
+  const toggle = page.getByRole('button', { name: /^Marin Coastly/ }).first();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const item = page.locator('li[data-reg]').filter({ has: toggle });
+  await expect(item.getByRole('region', { name: 'Answers' })).toContainText('Which challenges are you here for?');
+  await expect(item.getByText('Accepted the waiver of version 1')).toBeVisible();
+  return { item, done: () => { sql.run(`delete from public.registrations where pass_code = 'SC-2345-6789-AFHK'`); clearSite(); } };
+}
+
+const STEP15 = [
+  // The public forms with questions, at 390 and 1440 (each held to its form's own known problems).
+  { name: 'forms-signup-step-1', kind: 'public', known: 'signup-step-1', open: formsStep(1) },
+  FORMS_STEP_2,
+  { name: 'forms-signup-step-4', kind: 'public', known: 'signup-step-4', open: formsStep(4) },
+  { name: 'forms-booking', kind: 'public', known: 'booking-window', open: async ({ page }) => {
+    await formsLive(page);
+    await home(page);
+    const form = page.locator('#book');
+    await form.getByRole('group', { name: 'What are you planning?' }).getByRole('radio', { name: /^Gyms / }).check();
+    await form.getByRole('textbox', { name: 'Expected group size' }).fill('40');
+    await form.scrollIntoViewIfNeeded();
+    return { target: form, scope: '#book', done: clearSite };
+  } },
+  { name: 'forms-volunteer', kind: 'public', known: 'volunteer-window', open: async ({ page }) => {
+    await formsLive(page);
+    await home(page);
+    const role = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Setup', exact: true }) });
+    await role.getByRole('button', { name: 'Take a spot' }).click();
+    await expect(role.getByRole('group', { name: /^T-shirt size/ })).toBeVisible();
+    const board = page.locator('#crew');
+    await board.scrollIntoViewIfNeeded();
+    return { target: board, scope: '#crew', done: clearSite };
+  } },
+  { name: 'forms-contact', kind: 'public', known: 'message-window', open: async ({ page }) => {
+    await formsLive(page);
+    await home(page);
+    await page.getByRole('button', { name: 'Message the team' }).click();
+    const d = page.getByRole('dialog', { name: 'Message the team' });
+    await expect(d.getByRole('group', { name: /^Best time to reach you/ })).toBeVisible();
+    return { target: d, scope: '#sc-contact', done: clearSite };
+  } },
+  // Sign-up's second step in High contrast: a screenshot as well as the accessibility check.
+  { ...themed(FORMS_STEP_2, 'high-contrast'), only: undefined },
+
+  // The portal at 390: a sign-up with its answers and the waiver line, the waiver it accepted, and a message with answers.
+  { name: 'portal-signup-answers', kind: 'portal', known: 'portal-event-signups', open: async ({ page }) => {
+    const { item, done } = await signUpWithAnswers(page);
+    await item.scrollIntoViewIfNeeded();
+    return { target: item, scope: 'li[data-reg]:has(.reg-answers)', done };
+  } },
+  { name: 'portal-waiver-window', kind: 'portal', open: async ({ page }) => {
+    const { item, done } = await signUpWithAnswers(page);
+    await item.getByRole('button', { name: 'Read the waiver this sign-up accepted' }).click();
+    const w = page.getByRole('dialog', { name: 'The waiver they accepted' });
+    await expect(w).toContainText('Waiver, version 1');
+    await expect(w).toContainText('First accepted');
+    return { target: w, scope: '#waiver-dlg', done };
+  } },
+  { name: 'portal-messages-answers', kind: 'portal', known: 'portal-messages', open: async ({ page }) => {
+    await formsLive(page);
+    const r = await page.request.post('/api/message', { headers: { origin: BASE }, data: {
+      request_id: randomUUID(), kind: 'contact', name: 'Lena Harbor', email: 'lena.harbor@example.com', website: '', site_version: 1,
+      message: 'Is the Circuit still on if it rains? We are bringing six from the running club.', answers: { 'best-time': 'evening' } } });
+    expect(r.status(), 'api/message').toBe(201);
+    sql.run(`update public.messages set created_at = ${sql.literal(NOW.toISOString())} where from_name = 'Lena Harbor'`);
+    await portal(page, '#messages', null);
+    const item = page.getByRole('region', { name: 'Messages' }).getByRole('listitem').filter({ hasText: 'Lena Harbor' });
+    await item.locator('summary').click();
+    await expect(item.getByRole('region', { name: 'Answers' })).toContainText('Evening');
+    await settle(page);
+    return { target: item, scope: 'li.msg:has(.reg-answers)',
+      done: () => { sql.run(`delete from public.messages where from_name = 'Lena Harbor'`); clearSite(); } };
+  } },
+
+  // Editor Mode: the sign-up form's questions (a phone edits their words only), one question open, the question
+  // picker, and the publish sheet when the waiver has changed.
+  { name: 'editor-forms', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/form-signup', async () => {
+      await siteDoc(page, () => {});
+      await siteDoc(page, withQuestions, { publish: false });
+    });
+    await expect(page.getByRole('list', { name: /: the questions, in the order they are asked$/ }).getByRole('listitem')).toHaveCount(4);
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-question', kind: 'editor-wide', open: async ({ page }) => {
+    await editor(page, '#editor/form-signup', async () => {
+      await siteDoc(page, () => {});
+      await siteDoc(page, withQuestions, { publish: false });
+    });
+    const toggle = page.getByRole('button', { name: /^T-shirt size/ }).first();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await page.evaluate(() => document.activeElement?.blur());
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-question-picker', kind: 'editor-wide', open: async ({ page }) => {
+    await editor(page, '#editor/form-signup');
+    await page.getByRole('button', { name: 'Add a question' }).click();
+    const picker = page.getByRole('dialog', { name: 'Add a question' });
+    await expect(picker.getByRole('button', { name: /^Short answer/ })).toBeVisible();
+    await page.evaluate(() => document.activeElement?.blur());
+    return { target: picker, scope: '.ed-q-pick', exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-publish-waiver', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/window-signup', async () => {
+      await siteVersion(page, {});
+      await siteVersion(page, { 'signup.step3.waiver.full': 'Swimmers wear a bright cap. Everyone stays between the flags, and a parent or guardian stays on the beach for every child.' }, { publish: false });
+    });
+    await page.getByRole('region', { name: 'Save and publish' }).getByRole('button', { name: 'Publish', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Publish' });
+    await expect(sheet.getByText('The waiver changed')).toBeVisible();
+    await expect(sheet.getByRole('checkbox', { name: 'I have read the new waiver' })).not.toBeChecked();
+    await expect(sheet.getByRole('button', { name: 'Publish now' })).toBeDisabled();
+    return { target: sheet, exclude: 'iframe', done: clearSite };
+  } },
+];
+
 export const VIEWS = [
   // ------------------------------------------------------------------ the public site
   { name: 'home', kind: 'public', open: async ({ page }) => { await home(page); return {}; } },
@@ -552,6 +739,10 @@ export const VIEWS = [
 
   // ------------------------------------------------------------------ the switches with Start Line (step 14)
   ...STEP14,
+
+  // ------------------------------------------------------------------ the forms' questions and the waiver (step 15)
+  ...STEP15,
 ];
 // ------------------------------------------------------------------ the three new themes (step 14)
-VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => v.kind === 'public' && v.only !== 'screens' && !v.theme && !STEP14.includes(v)).map((v) => themed(v, id))));
+// (The step 15 views are not repeated in every theme: sign-up's second step is taken in High contrast above.)
+VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => v.kind === 'public' && v.only !== 'screens' && !v.theme && !STEP14.includes(v) && !STEP15.includes(v)).map((v) => themed(v, id))));

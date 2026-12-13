@@ -218,7 +218,7 @@ test('GET site answers the versions, the spec, the default document and whether 
   assert.equal(r.data.published, null);
   assert.deepEqual(r.data.versions, []);
   assert.deepEqual(r.data.default, defaultDocument());
-  assert.equal(r.data.spec.schema, 3);
+  assert.equal(r.data.spec.schema, 4);
   assert.ok(r.data.spec.words['hero.title'], 'the spec names every word');
   assert.equal(r.data.publish_here, true);
   const p = await world({ env: { VERCEL_ENV: 'preview' } }).call('GET', 'site');
@@ -622,7 +622,7 @@ const withStory = (photo = PHOTO) => {
   return doc;
 };
 
-test('GET site and GET site/version answer every document upgraded to schema 3; restoring a schema 1 version does too', async () => {
+test('GET site and GET site/version answer every document upgraded to schema 4; restoring a schema 1 version does too', async () => {
   const w = world();
   const saved = await w.call('POST', 'site/draft', { body: { doc: withHero('Before'), updated_at: null } });
   assert.equal(saved.status, 200, saved.message);
@@ -630,18 +630,18 @@ test('GET site and GET site/version answer every document upgraded to schema 3; 
   w.store.versions[0].doc = V1_DOC();
   w.store.versions[0].schema = 1;
   const g = await w.call('GET', 'site');
-  assert.equal(g.data.draft.doc.schema, 3);
+  assert.equal(g.data.draft.doc.schema, 4);
   assert.deepEqual(g.data.draft.doc.theme, { id: 'start-line', motion: true, water: true, sound: true });
   assert.equal(g.data.draft.schema, 1, 'the row says how it is stored');
   assert.equal(g.data.draft.doc.sections.find((x) => x.type === 'reel').show, 'none');
   assert.deepEqual(g.data.draft.doc.nav.banner, { on: false, words: '', tone: 'gold', starts: null, ends: null });
   const one = await w.call('GET', `site/version?id=${w.store.versions[0].id}`);
-  assert.equal(one.data.version.doc.schema, 3);
+  assert.equal(one.data.version.doc.schema, 4);
   const pub = await w.call('POST', 'site/publish', { body: { id: g.data.draft.id, updated_at: g.data.draft.updated_at } });
   assert.equal(pub.status, 200, pub.message);
   const restored = await w.call('POST', 'site/restore', { body: { id: w.store.versions[0].id } });
   assert.equal(restored.status, 200, restored.message);
-  assert.equal(restored.data.draft.doc.schema, 3);
+  assert.equal(restored.data.draft.doc.schema, 4);
   assert.equal(restored.data.draft.doc.sections.length, 10);
 });
 

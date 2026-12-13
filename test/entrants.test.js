@@ -193,9 +193,14 @@ test('registrationOf and eventDetailOf: what GET event answers', () => {
   assert.equal(r.photo_permission, false);
   assert.equal(r.people.length, 2);
   assert.deepEqual(Object.keys(r).sort(), [
-    'contact_email', 'contact_phone', 'id', 'news_opt_in', 'paid_at', 'paid_by', 'pass_code', 'payment_method', 'payment_note',
-    'payment_status', 'people', 'photo_permission', 'privacy_note', 'signed_up_at', 'total_cents', 'waiver_name',
+    'answers', 'contact_email', 'contact_phone', 'form_version', 'id', 'news_opt_in', 'paid_at', 'paid_by', 'pass_code', 'payment_method', 'payment_note',
+    'payment_status', 'people', 'photo_permission', 'privacy_note', 'signed_up_at', 'total_cents', 'waiver', 'waiver_name',
   ]);
+  // Signed before step 15: no answers, no version, no waiver version.
+  assert.deepEqual(r.answers, []);
+  assert.equal(r.form_version, null);
+  assert.equal(r.waiver, null);
+  assert.deepEqual(r.people[0].answers, []);
   const d = eventDetailOf(DETAIL);
   assert.equal(d.event.start_time, '16:00');
   assert.equal(d.event.checkin_time, '15:30');
@@ -240,15 +245,15 @@ test('toCsv: a byte-order mark first, CRLF line ends', () => {
 
 test('exportRows: one row per person with the agreed columns, dollars and New York times', () => {
   const rows = exportRows(eventDetailOf(DETAIL));
-  assert.deepEqual(rows[0], EXPORT_COLUMNS);
+  assert.deepEqual(rows[0], [...EXPORT_COLUMNS, 'Waiver version']);
   assert.deepEqual(rows[0], [
     'Event', 'Pass code', 'Name', 'Adult or youth', 'Contact email', 'Phone', 'Payment status', 'Payment method',
-    'Sign-up total (USD)', 'Checked in (New York)', 'Photo permission', 'News opt-in', 'Signed up (New York)',
+    'Sign-up total (USD)', 'Checked in (New York)', 'Photo permission', 'News opt-in', 'Signed up (New York)', 'Waiver version',
   ]);
   assert.equal(rows.length, 3);
   assert.deepEqual(rows[1], [
     'December Circuit', 'SC-2345-6789-AFHK', '=HYPERLINK("http://x")', 'Adult', 'ana@example.com', '+1 904 555 0100',
-    'Paid', 'Venmo', '40.00', '2026-12-19 16:05', 'No', 'Yes', '2026-12-01 09:14',
+    'Paid', 'Venmo', '40.00', '2026-12-19 16:05', 'No', 'Yes', '2026-12-01 09:14', '',
   ]);
   assert.equal(rows[2][9], '', 'not checked in');
   assert.equal(rows[2][3], 'Youth');
@@ -257,6 +262,50 @@ test('exportRows: one row per person with the agreed columns, dollars and New Yo
   assert.ok(csv.includes(`"'=HYPERLINK(""http://x"")"`), 'the formula is made safe');
   assert.ok(csv.includes(`"Leo, ""the kid"" Ruiz"`));
   assert.ok(csv.includes(",'+1 904 555 0100,"));
+});
+
+// Step 15: a sign-up's answers, each person's, the waiver it accepted, and the CSV's question columns.
+const W1 = '3b9a6c1e-3f2d-4a5b-8c7d-112233445566';
+const ans = (id, label, type, value, shown) => ({ id, label, type, value, shown });
+const SHIRT = (shown, value) => ans('shirt', 'T-shirt size', 'choice', value, shown);
+const ROW2 = {
+  ...ROW, id: '4b9a6c1e-3f2d-4a5b-8c7d-112233445566', pass_code: 'SC-MRWX-Y234-5678', form_version: 3,
+  waiver: { id: W1, version: 2 },
+  answers: [ans('heard', 'How did you hear?', 'choices', ['friend', 'radio'], 'A friend; Radio'), ans('rules', 'I read the rules', 'tick', true, 'Yes'),
+    ans('old', 'Old question', 'short', 'kept', 'kept'), { not: 'an answer' }],
+  people: [
+    { ...ROW.people[0], answers: [SHIRT('M', 'md')] },
+    { ...ROW.people[1], answers: [SHIRT('=S', 'sm'), ans('school', 'School', 'short', null, '')] },
+  ],
+};
+
+test('registrationOf: the answers as saved, the form version and the waiver accepted (step 15)', () => {
+  const r = registrationOf(ROW2);
+  assert.equal(r.form_version, 3);
+  assert.deepEqual(r.waiver, { id: W1, version: 2 });
+  assert.equal(r.answers.length, 3, 'anything that is not an answer is left out');
+  assert.deepEqual(r.answers[0], { id: 'heard', label: 'How did you hear?', type: 'choices', value: ['friend', 'radio'], shown: 'A friend; Radio' });
+  assert.equal(r.people[1].answers[1].shown, '', 'not answered');
+  assert.equal(registrationOf({ ...ROW2, waiver: { id: 'not-a-uuid', version: 2 } }).waiver, null);
+  assert.deepEqual(registrationOf({ ...ROW2, waiver: { id: W1, version: 'x' } }).waiver, { id: W1, version: null });
+});
+
+test('exportRows: a waiver version column, then one column per question, published order first (step 15)', () => {
+  const detail = eventDetailOf({ ...DETAIL, registrations: [ROW, ROW2] });
+  // the published form asks school, shirt and heard (rules and old are no longer asked)
+  const rows = exportRows(detail, ['school', 'shirt', 'heard', 'nothing-answered']);
+  assert.deepEqual(rows[0].slice(EXPORT_COLUMNS.length), ['Waiver version', 'School', 'T-shirt size', 'How did you hear?', 'I read the rules', 'Old question']);
+  assert.equal(rows.length, 5);
+  const tail = (row) => row.slice(EXPORT_COLUMNS.length);
+  assert.deepEqual(tail(rows[1]), ['', '', '', '', '', ''], 'signed before step 15: every new column empty');
+  assert.deepEqual(tail(rows[3]), ['2', '', 'M', 'A friend; Radio', 'Yes', 'kept'], 'a sign-up question on every row of its sign-up');
+  assert.deepEqual(tail(rows[4]), ['2', '', '=S', 'A friend; Radio', 'Yes', 'kept'], "a person question on that person's row");
+  const csv = toCsv(rows);
+  assert.ok(csv.includes(",'=S,"), 'the formula guard on every cell');
+  // A label changed since: the most recent one heads the column.
+  const later = { ...ROW2, id: '5b9a6c1e-3f2d-4a5b-8c7d-112233445566', people: [{ ...ROW.people[0], answers: [ans('shirt', 'Shirt size', 'choice', 'lg', 'L')] }] };
+  const again = exportRows(eventDetailOf({ ...DETAIL, registrations: [ROW2, later] }), ['shirt']);
+  assert.equal(again[0][EXPORT_COLUMNS.length + 1], 'Shirt size');
 });
 
 test('dollarsOf and exportFileName', () => {
