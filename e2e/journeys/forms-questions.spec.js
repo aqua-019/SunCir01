@@ -60,12 +60,13 @@ test('a T-shirt and a "how did you hear" question: a family answers, the event s
 
   // The second question is added in Editor Mode: Add a question, Short answer, its words; then published.
   await openEditor(page, 'form-signup');
-  const list = page.getByRole('list', { name: /: the questions, in the order they are asked$/ });
-  await expect(list.getByRole('listitem')).toHaveCount(1);
+  // The questions are the list's own items: an open question's fields hold lists of their own (its options, the events).
+  const questions = page.getByRole('list', { name: /: the questions, in the order they are asked$/ }).locator(':scope > li');
+  await expect(questions).toHaveCount(1);
   await page.getByRole('button', { name: 'Add a question' }).click();
   await page.getByRole('dialog', { name: 'Add a question' }).getByRole('button', { name: /^Short answer/ }).click();
   await page.getByRole('textbox', { name: 'Question', exact: true }).last().fill('How did you hear about us?');
-  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await expect(questions).toHaveCount(2);
   await bar(page).getByRole('button', { name: 'Publish', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Publish' });
   await expect(sheet.getByText('The waiver changed')).toHaveCount(0);
@@ -185,10 +186,16 @@ test('booking and "Message the team" answers arrive in Messages and in the team 
 
   await page.goto('/admin/#messages');
   const messages = page.getByRole('region', { name: 'Messages' });
-  const bookingItem = messages.getByRole('listitem').filter({ hasText: names.booking });
-  await expect(bookingItem.getByRole('region', { name: 'Answers' })).toContainText('Expected group size');
-  await expect(bookingItem.getByRole('region', { name: 'Answers' })).toContainText('40');
-  await expect(messages.getByRole('listitem').filter({ hasText: names.contact }).getByRole('region', { name: 'Answers' })).toContainText('Evening');
+  // A message opens on a tap on its summary; its answers are under the message.
+  const opened = async (name) => {
+    const item = messages.getByRole('listitem').filter({ hasText: name });
+    await item.locator('summary').click();
+    return item.getByRole('region', { name: 'Answers' });
+  };
+  const bookingAnswers = await opened(names.booking);
+  await expect(bookingAnswers).toContainText('Expected group size');
+  await expect(bookingAnswers).toContainText('40');
+  await expect(await opened(names.contact)).toContainText('Evening');
   expect(sql.value(`select form_version from public.messages where from_name = ${sql.literal(names.booking)}`)).toBe('1');
 });
 
@@ -201,7 +208,7 @@ test('the waiver changes between two sign-ups: publishing asks for "I have read 
 
   // The full waiver is changed in Editor Mode. The publish sheet says so and waits for the tick.
   await openEditor(page, 'window-signup');
-  await page.getByRole('textbox', { name: 'The full waiver' }).fill(NEW);
+  await page.getByRole('textbox', { name: 'The full waiver', exact: true }).fill(NEW);
   await bar(page).getByRole('button', { name: 'Publish', exact: true }).click();
   const sheet = page.getByRole('dialog', { name: 'Publish' });
   await expect(sheet.getByText('The waiver changed')).toBeVisible();
