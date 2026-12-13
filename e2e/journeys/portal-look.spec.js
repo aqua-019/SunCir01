@@ -36,11 +36,12 @@ async function publishNow(page) {
   await expect(page.getByText(/Version \d+ is live/).first()).toBeVisible();
 }
 const said = (page, text) => page.getByRole('status').filter({ hasText: new RegExp(`^${text}`) });
-/** A page as the server draws it, without the version number it carries. */
+/** A page as the server draws it, without the version number it carries (its meta, and from step 15 the home page's
+ *  `#sc-site` block, which ends with it). */
 async function drawn(page, path) {
   const r = await page.request.get(path);
   expect(r.status()).toBe(200);
-  return (await r.text()).replace(/<meta name="sc-version" content="\d+">/, '');
+  return (await r.text()).replace(/<meta name="sc-version" content="\d+">/, '').replace(/,"version":\d+\}<\/script>/, '}</script>');
 }
 /** The theme's stylesheet link, if any, and whether it is the last thing in <head>. */
 const themeLink = (page) => page.evaluate(() => {

@@ -35,6 +35,11 @@ Blue Hour, Low Tide, High contrast) and three switches (motion, particle water, 
 Line stays the default and the approved look: with Start Line and every switch on, the pages are the same as before,
 pixel for pixel, with no stylesheet link and no attribute added. The portal itself is never themed.
 
+From step 15 the team also adds questions to the four public forms in Editor Mode (sign-up, the booking request, the
+volunteer form and "Message the team"), and changes the waiver there; each sign-up keeps the waiver it accepted, word for
+word (see "Forms and the waiver (step 15)"). With no questions the public pages are the same as before, pixel for pixel:
+the forms add no markup. The core sign-up fields stay as they are, and no answer ever changes a price.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the
@@ -103,23 +108,23 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `site/templates/` | The three pages as templates: `home.html` (with the Start Line styles), `gallery.html`, `pay.html`, `header.html`, `footer.html` and one file per section in `sections/`: the ten 0.2 sections and, from step 13, the eight library types (`text.html`, `text_image.html`, `photos.html`, `video.html`, `cta.html`, `sponsors.html`, `quote.html`, `numbers.html`), whose `{{t c.<field>}}`, `{{r c.<field>}}` and `{{a c.<field>}}` are the section's own content. `{{t key}}` text, `{{a key}}` attribute, `{{r key}}` rich text, `{{v ...}}` and `{{x ...}}` the renderer's own slots. From step 14 `<!--sc:water-->...<!--/sc:water-->` (and `motion`, `sound`, or `!name` for "while off") marks a block drawn only while that switch is on (or off); the markers are never written to the page. Outside `public/`, bundled with `api/page.js` |
 | `public/themes/` | Step 14: one stylesheet per theme other than Start Line (`blue-hour.css`, `low-tide.css`, `high-contrast.css`), each a single `:root` rule setting every Start Line token and nothing else. Linked last in `<head>` only on a page whose document chooses that theme (see "Themes (step 14)") |
 | `public/sections.css` | Step 13: the layouts other than each type's first (`l-<id>`), the library sections, the banner and the device classes (`sc-phone` hides from 901 px up, `sc-computer` up to 900 px). Start Line custom properties only. Linked only by a page whose document needs it, so the default document's pages load nothing new |
-| `public/site.js` | `window.SCSITE`: `t(key, vars)`, `rich`, `list`, `fill`, `render`, from the `#sc-site` block the server writes. A classic script, loaded first on every public page (and in the portal, for Editor Mode's "As it will look"). Its rich-text copy agrees with `lib/site/rich.js` (a test). From step 12, in Editor Mode's frame only (`preview: true` in the block), it also takes the Editor's live words and reports taps (see "Editor Mode"). From step 13 it also shows a banner drawn `hidden` once its first day comes, leaves out (or marks for one device) the links to sections not shown everywhere, and hands the library sections' photos to the viewer (`SCSITE.media()`). From step 14 `SCSITE.reduced()`: the site's Motion switch is off (`data-motion="off"` on `<html>`) or the visitor prefers reduced motion |
-| `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound, and from step 9 the photos and video (`SCUI.media`: the tiles, the viewer, the reel and the drone line, which the gallery page reuses). From step 13 also the records strip's carousel arrows (`l-carousel`) and the library photos in the viewer. The team's tools are in the portal, not here |
+| `public/site.js` | `window.SCSITE`: `t(key, vars)`, `rich`, `list`, `fill`, `render`, from the `#sc-site` block the server writes. A classic script, loaded first on every public page (and in the portal, for Editor Mode's "As it will look"). Its rich-text copy agrees with `lib/site/rich.js` (a test). From step 12, in Editor Mode's frame only (`preview: true` in the block), it also takes the Editor's live words and reports taps (see "Editor Mode"). From step 13 it also shows a banner drawn `hidden` once its first day comes, leaves out (or marks for one device) the links to sections not shown everywhere, and hands the library sections' photos to the viewer (`SCSITE.media()`). From step 14 `SCSITE.reduced()`: the site's Motion switch is off (`data-motion="off"` on `<html>`) or the visitor prefers reduced motion. From step 15 `SCSITE.form(name)` (a form's questions, home page only) and `SCSITE.version()` (the number of the version the page was drawn from, 0 for the default document, sent back with every form), and in the Editor's frame the `sc-open` message (opens a form) |
+| `public/ui.js`, `public/ui.css` | Sign-up, results, booking, volunteers, contact, FAQ, sound, and from step 9 the photos and video (`SCUI.media`: the tiles, the viewer, the reel and the drone line, which the gallery page reuses). From step 13 also the records strip's carousel arrows (`l-carousel`) and the library photos in the viewer. From step 15 the forms' questions, drawn, read and checked by one set of helpers (`qDraw`, `qRead`, `qCheck`, `qSend`, `qReview`) in all four forms, and `site_version` and `answers` on every form's post. The team's tools are in the portal, not here |
 | `public/api.js` | `window.SCAPI`: every call the page and the pay page make to `/api`, in small named functions. Load it before `ui.js` |
-| `public/rules.js` | `window.SCRULES`: the rules the page and the portal share, pure: `venueToday`, `listed`, `featured`, `parseValue`, `formatValue`, `points`, `rank`, and from step 13 `bannerShows` (the banner's days, as `bannerState` in `lib/site/render.js`). Load it before `ui.js` and `admin.js`. `test/rules.test.js` checks it agrees with `lib/challenges.js`, and `test/site-layout.test.js` that `bannerShows` agrees with `lib/site/render.js` |
+| `public/rules.js` | `window.SCRULES`: the rules the page and the portal share, pure: `venueToday`, `listed`, `featured`, `parseValue`, `formatValue`, `points`, `rank`, and from step 13 `bannerShows` (the banner's days, as `bannerState` in `lib/site/render.js`), and from step 15 `questionsFor(form, { event, division })` (which questions a form asks, as `questionsFor` in `lib/forms.js`). Load it before `ui.js` and `admin.js`. `test/rules.test.js` checks it agrees with `lib/challenges.js` and `lib/forms.js`, and `test/site-layout.test.js` that `bannerShows` agrees with `lib/site/render.js` |
 | `public/shore.js` | The particle water (WebGL) |
 | `public/data.js` | Only fallbacks, and the seeds' source: events, results, records, photos, the gallery and the reel (no headcounts). `SC.schedule` is Dec 19's running order (`SC.scheduleEvent`), for the seed and the fallback. The FAQ, roles, offers, extras, prize and the design catalogue (0.2's `records.js`) are in the site document |
 | `public/media/` | Photos, logo and the reel. The media seed's rows point here (`storage` `site`); uploads from the portal go to Vercel Blob |
 | `public/gallery/` | The gallery at `/gallery` (drawn from `site/templates/gallery.html`): `gallery.css` and `gallery.js` (`window.SCGALLERY` holds its pure parts, for the tests). Grouped by event, newest first, then the items on no event. It loads `/site.js`, `/data.js`, `/api.js`, `/rules.js`, `/ui.js` and `/ui.css`: no keys, no Blob library |
 | `public/pay/` | The pay page at `/pay` (drawn from `site/templates/pay.html`): `pay.css` and `pay.js` (`window.SCPAY` holds its pure parts, for the tests). It loads `/ui.css`, `/site.js`, `/api.js` and itself: no PayPal script, no keys |
-| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT), and from step 12 Editor Mode: `editor.js` (`window.SCEDITOR`, the screen), `editor-core.js` (`window.SCEDITCORE`: the fields built from the spec, the checks, the changes list, ids, undo, save timing and search, pure functions) and `editor.css`, and from step 13 `editor-layout.js` (`window.SCEDITLAYOUT`: "Arrange the home page", the library picker, the library sections' photo and video pickers, the banner's status line and the search and shared-link previews, and from step 14 the Look group's theme cards and switches; its pure parts are in `editor-core.js`). It also loads `/rules.js` and `/site.js`. Classic scripts, no keys, no Blob library |
+| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT), and from step 12 Editor Mode: `editor.js` (`window.SCEDITOR`, the screen), `editor-core.js` (`window.SCEDITCORE`: the fields built from the spec, the checks, the changes list, ids, undo, save timing and search, pure functions) and `editor.css`, and from step 13 `editor-layout.js` (`window.SCEDITLAYOUT`: "Arrange the home page", the library picker, the library sections' photo and video pickers, the banner's status line and the search and shared-link previews, and from step 14 the Look group's theme cards and switches; its pure parts are in `editor-core.js`), and from step 15 `editor-forms.js` (`window.SCEDITFORMS`: the four Forms groups, the question picker, each question's fields and the waiver note; its pure parts, new questions, ids, a new type, copies, the checks, the changes list's lines and where a question is asked in words, are in `editor-core.js`). It also loads `/rules.js` and `/site.js`. Classic scripts, no keys, no Blob library |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
 | `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> }, paypal: { configured, env }, media: { configured } }`, or a 500 with a plain message |
 | `api/events.js` | `GET /api/events`: the open and closed events dated today or later in New York, with fees, capacity, `going`, `spots_left`, `volunteers` (`{ <role id>: <count> }`, or `null` if the counts could not be read) and, from step 8, `schedule` (`[{ time, title, note }]`). Never drafts |
 | `api/results.js` | `GET /api/results`: `{ events, records }`, the published results of every listed event newest first and the four records. Nothing unpublished, no claims, nothing from sign-ups. `Cache-Control: no-store` |
 | `api/media.js` | `GET /api/media`: `{ home, gallery, events, reel, drone }`, the items that are ready and visible, with nothing about who uploaded them. `Cache-Control: no-store`. The files are served by Blob's CDN (or the site), never through here |
-| `api/register.js` | `POST /api/register`: validates a sign-up, prices it from the event row, saves it through `register_signup`, then sends the pass email. The answer's `registration.email` is `sent`, `skipped` or `failed`, and `registration.pay_token` is there only when paying online is on and the sign-up owes money |
-| `api/message.js` | `POST /api/message`: a contact message, booking request, volunteer offer or (step 8) a claim on an unclaimed result. Saves it through `submit_message`, then emails the team inbox |
+| `api/register.js` | `POST /api/register`: validates a sign-up, prices it from the event row, saves it through `register_signup` (from step 15 `register_signup_v2`, with the answers checked against the page's version and the waiver it showed), then sends the pass email. The answer's `registration.email` is `sent`, `skipped` or `failed`, and `registration.pay_token` is there only when paying online is on and the sign-up owes money |
+| `api/message.js` | `POST /api/message`: a contact message, booking request, volunteer offer or (step 8) a claim on an unclaimed result. Saves it through `submit_message` (from step 15 `submit_message_v2`, with the answers checked against the page's version), then emails the team inbox |
 | `api/admin.js` | Every `/api/admin/<route>`: one function for the whole portal. It only calls `handleAdmin` in `lib/admin/router.js` |
 | `api/pay.js` | Every `/api/pay/<route>`: the pay page's `info`, `start` and `capture`, and PayPal's `webhook`. It only calls `handlePay` in `lib/pay/router.js` |
 | `api/page.js` | `/`, `/gallery` and `/pay`, rewritten to `/api/page?p=<page>`: the page drawn from the published site document (or the default), cached on Vercel's CDN; from step 12, with `?preview=<token>`, one version for Editor Mode, never cached. It only calls `handlePage` in `lib/site/page.js` |
@@ -128,6 +133,8 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/fields.js` | Shared field rules: request ids, names, email, phone, CR/LF stripping and the honeypot check |
 | `lib/signup.js` | Sign-up validation: pure functions, one error `{ code, message, field }` at a time, in step order |
 | `lib/messages.js` | `/api/message` validation per kind, the same way |
+| `lib/forms.js` | Step 15: the forms' questions on the server. `questionsFor` (the same rule as `SCRULES.questionsFor`), `readAnswers` (the answers a visitor sent, checked against the questions of the version they saw), `shownOf` (an answer in words), `readSiteVersion`, `versionState` and `resolveFormVersion` (which version a form may still be sent from), `waiverOf` and `waiverSha` (the waiver as a version words it, and its sha256 with `node:crypto`), `formQuestions` and `answersOf` (saved answers as the portal reads them). Pure apart from the hash |
+| `lib/form-store.js` | Step 15: the two reads `resolveFormVersion` takes, `readFormVersion` (`site_form_version`) and `versionExists`. Server only; nothing about the visitor goes in or out |
 | `lib/challenges.js` | The four challenges (`run`, `pushups`, `squats`, `plank`) with name, unit and which way is best; reading a typed value, showing it, ranking with shared places, points, result names and the record offer. Pure |
 | `lib/results.js` | The results requests' readers and the answer shapes: the portal's Results screen, the records and the public `/api/results`. Pure |
 | `lib/seed.js` | The three seed scripts' rows from `public/data.js`, what a run would change, and the SQL `--sql` prints. Pure apart from reading `data.js` |
@@ -149,7 +156,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/site/themes.js` | Step 14: each theme's id, name, one-line description, five swatches (token and colour), theme-color and stylesheet (`null` for Start Line), and `themeOf(id)`. `test/site-themes.test.js` checks the swatches and theme-color against the stylesheets |
 | `lib/site/schema.js` | `validate(doc)` → `{ ok, errors }` (pure), `countChanges` (the audit's changed-key count, mirrored by `site_changed_keys` in 0010) and `docBytes` (the size as Postgres measures it) |
 | `lib/site/default.js` | The default document: 0.2's words, lists, nav and footer exactly. It validates |
-| `lib/site/upgrade.js` | Brings an older document to the current schema, one step at a time. From step 13 the step from 1 to 2 (see "Schema 2"), from step 14 the step from 2 to 3 (see "Themes (step 14)"); a schema 3 document passes unchanged |
+| `lib/site/upgrade.js` | Brings an older document to the current schema, one step at a time. From step 13 the step from 1 to 2 (see "Schema 2"), from step 14 the step from 2 to 3 (see "Themes (step 14)"), from step 15 the step from 3 to 4 (see "Forms and the waiver (step 15)"); a schema 4 document passes unchanged |
 | `lib/site/rich.js` | Escaping for text and attributes, the safe rich-text marks, targets, placeholders and plurals. Pure; `public/site.js` holds the browser copy |
 | `lib/site/render.js` | Draws a page from a document and the templates, and writes the `#sc-site` block. From step 13 also the sections in their order with their show and layout classes, the library sections, the banner (`bannerState`), the `og:` and `twitter:` lines, and `mediaIdsOf` and `mediaUsesOf` (which media a document names, and where, in words). From step 14 `lookOf` (the theme and switches, with Start Line and all on for anything else), `switchBlocks`, the theme's link and theme-color, and `data-motion="off"`. Pure |
 | `lib/site/templates.js` | Reads `site/templates/` once per function instance |
@@ -171,10 +178,10 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/admin/payments.js` | The portal's PayPal shapes: a sign-up's payments and open flags, the overview's flag list, and `{ id }` for `payments/resolve`. Pure |
 | `lib/admin/mail.js` | Emailing from the portal: the request readers, who gets a message (one email per address), the batch sender with its pacing and quota stop, which failures are final, and the answer shapes. Pure: the sender is passed in |
 | `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js`, `public/admin/media.js`, `public/rules.js`, the seeds, the dev server's `vercel.json` routing, the CI artifact scrubber and the pure parts of `public/pay/pay.js` and `public/gallery/gallery.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
-| `test/db/` | The database tests (step 10): the migrations from scratch, the lockdown, the races and a sample of refusals, against the local stack. They skip without `SC_TEST_DB_URL`. `helpers.js` refuses any address not on this machine. Run `npm run test:db` |
+| `test/db/` | The database tests (step 10): the migrations from scratch, the lockdown, the races and a sample of refusals, against the local stack, and from step 15 `forms.test.js` (0011: answers, the shared waiver rows, the old functions and the version rules). They skip without `SC_TEST_DB_URL`. `helpers.js` refuses any address not on this machine. Run `npm run test:db` |
 | `test/fixtures/` | `seed.json`: the test data `scripts/test-seed.mjs` loads. Events in 2030, made-up names, `@example.com` addresses only. `v0.2/`: 0.2's three pages as they were, for the test that the default document draws them again. From step 13 `site-v1.json`, a schema 1 document (step 12's default), for the upgrade tests and the restore journey, and `arranged.js`, a schema 2 document using every library type, layout and the banner, for the unit tests (from step 14 it is upgraded to schema 3 like any other) |
 | `test/site-window.js` | For the tests: runs `public/site.js` in a window with a page's `#sc-site` block, and draws a page from the default document |
-| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at. From step 12 `journeys/portal-editor.spec.js` (Editor Mode) and `visual/marks.spec.js` (the frame's click-to-edit marks change no pixel); from step 13 `journeys/portal-layout.spec.js` (arranging the home page, the library, the banner, the used-photo warning and restoring a schema 1 version); from step 14 `journeys/portal-look.spec.js` (a theme published and Start Line restored, and each switch off) |
+| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at. From step 12 `journeys/portal-editor.spec.js` (Editor Mode) and `visual/marks.spec.js` (the frame's click-to-edit marks change no pixel); from step 13 `journeys/portal-layout.spec.js` (arranging the home page, the library, the banner, the used-photo warning and restoring a schema 1 version); from step 14 `journeys/portal-look.spec.js` (a theme published and Start Line restored, and each switch off); from step 15 `journeys/forms-questions.spec.js` (questions added and answered on all four forms, the portal and the CSV, the waiver changing between two sign-ups, a tab left open across a publish, a form sent from a preview, and every question type on a phone) |
 | `scripts/` | One-off Node scripts run from a terminal |
 | `scripts/seed-events.mjs` | Adds the events in `public/data.js` that the table does not have, and fills an existing event's empty running order. `--overwrite` also writes the existing events' `data.js` columns again (never status or running order). `--dry-run`, `--sql` |
 | `scripts/seed-results.mjs` | Adds the past events in `public/data.js`, their results (published, "Unknown Athlete" unclaimed) and the four records, skipping an event that has results and a record that exists. `--dry-run`, `--sql` |
@@ -586,14 +593,15 @@ checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `3` from step 14 (`2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2" and "Themes (step 14)") |
+| `schema` | `4` from step 15 (`3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Themes (step 14)" and "Forms and the waiver (step 15)") |
 | `theme` | From step 14 `{ id, motion, water, sound }`: the theme (`start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see "Themes (step 14)"). Schemas 1 and 2 had the string `"start-line"` |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
 | `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
 | `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the ten 0.2 types `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 30 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
-| `words` | A flat map of key to text (473 keys). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
+| `words` | A flat map of key to text (488 keys from step 15). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
 | `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
 | `footer` | `columns`, each `{ id, title, links: [{ id, label, target }] }` |
+| `forms` | From step 15 `{ signup, booking, volunteer, contact }`, each `{ questions }`: the questions each form asks after its own fields (see "Forms and the waiver (step 15)") |
 
 - **Placeholders.** Numbers and dates are worked out in code; a word names them, `{date}`, `{n}`, `{name}`, and only
   those its spec lists. A plural is two keys, `<key>.one` and `<key>.other`, chosen by `{n}`. The browser fills them
@@ -616,7 +624,7 @@ checks one. A document is:
 
 ### Schema 2 (step 13)
 
-Schema 2 is the home page's arrangement, kept in the same jsonb column: no migration, and 0011 stays free for step 15.
+Schema 2 is the home page's arrangement, kept in the same jsonb column: no migration (0011 is step 15's).
 Nothing in `site_changed_keys` (0010) or `countChanges` changed: they count `sections` and `nav` as one key each.
 
 - **The upgrade** (`lib/site/upgrade.js`, 1 to 2): `visible: true` becomes `show: 'all'` and `false` `'none'`; each
@@ -730,20 +738,23 @@ stated; it was checked on the preview (see "Search engines").
 The portal's "Editor" tab, for owners and staff, on a phone or a computer: every word on `/`, its windows, `/gallery`
 and `/pay`, the lists (the FAQ and the rest), the header and footer, the share picture and the search words, with a
 live preview, publishing and the history, and from step 13 the home page's arrangement (see "Arranging the home
-page"). Not themes (step 14) or the forms' questions (step 15). The document never holds HTML, CSS or script: only
+page"), from step 14 the look (see "Themes (step 14)") and from step 15 the forms' questions and the waiver (see "Forms
+and the waiver (step 15)"). The document never holds HTML, CSS or script: only
 step 11's rich marks.
 
 ### The tab and its addresses
 
 - `#editor` (the outline), `#editor/<group>` (a group's fields, such as `#editor/section-faq`), `#editor/history`,
   `#editor/search?q=<words>` (kept through a reload) and from step 13 `#editor/arrange` and `#editor/lib-<section id>`
-  (a library section's fields), and from step 14 `#editor/look`. The screen's title is "Editor Mode".
-- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 40
-  groups and 505 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
-  fields), plus one group per library section; a change to the arrangement builds them again. The outline: the pages
-  (the home page with "Arrange the home page", its sections in their order with "Windows" under them, the gallery, the
-  pay page, "Every page"), Header and footer (with "Announcement banner"), Look, Lists, Sharing and search, Photos and
-  video, and the history.
+  (a library section's fields), from step 14 `#editor/look`, and from step 15 `#editor/form-<form>` (a form's
+  questions). The screen's title is "Editor Mode".
+- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 44
+  groups and 524 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
+  fields, and step 15 the four Forms groups, with the forms' 15 words and their four question lists), plus one group
+  per library section; a change to the arrangement builds them again. The outline: the pages (the home page with
+  "Arrange the home page", its sections in their order with "Windows" under them, the gallery, the pay page, "Every
+  page"), Header and footer (with "Announcement banner"), Look, Lists, Forms, Sharing and search, Photos and video, and
+  the history.
 - Starting: with a draft, it opens the draft and says who saved it last and when; otherwise it starts from the
   published version (or the default document) and the first save makes the draft.
 - From 1024 px wide: three panes, the outline, the fields and the live preview. Narrower: one column, and "Preview"
@@ -939,7 +950,7 @@ Barlow. The portal is not themed, and a theme is never per page or per section.
   sound: true }`. A schema 1 document comes up through both steps. Production's version 1 and every step 13 version
   draw exactly as before (`test/site-look.test.js` holds them byte for byte).
 - No migration: it is the same jsonb column, `site_changed_keys` (0010) and `countChanges` already count `theme` as one
-  key, and 0011 stays free for step 15.
+  key (0011 is step 15's).
 
 ### The tokens
 
@@ -1019,6 +1030,139 @@ changed: its heading against `--sky-4` (2.88:1 white, 1.83:1 gold) is below 3:1,
 - The changes list reads "Theme: Start Line → Blue Hour" and "Particle water: on → off" (`lookChanges` in
   `editor-core.js`).
 
+## Forms and the waiver (step 15)
+
+The team adds questions to the four public forms in Editor Mode, without a developer: sign-up, the booking request, the
+volunteer form and "Message the team" (the claim window and the pay page take none). The answers are kept with the
+sign-up, each person or the message, as they were asked, and each sign-up keeps the waiver it accepted, word for word.
+The decisions of December 12, 2026: one answers field, saved with the questions as asked; the server checks each answer
+against the questions of the version the visitor saw; the core sign-up fields stay locked; a question never changes a
+price; owners and staff both edit and publish.
+
+**Answers are personal information**, handled like contact details: never logged, never in an `audit_log` row, never in
+any public route's answer; removed with their sign-up or message; shown only in the portal, the CSV and the team's
+emails. The Editor says so above every form's questions: "Ask only what you need, and never for card, bank or ID
+numbers."
+
+### The document (schema 4)
+
+- `forms` is `{ signup, booking, volunteer, contact }`, each `{ questions }`, at most 10 a form (`QUESTIONS_MAX` in
+  `spec.js`).
+- A question is `{ id, label, help, type, required }` and, by its type and form, only:
+  - `options` for `choice` and `choices`: 2 to 20, each `{ id, label }`, the label at most 60 characters;
+  - `min` and `max` for `number`: whole numbers from -1,000,000 to 1,000,000, or null;
+  - `from` and `to` for `date`: `YYYY-MM-DD`, or null;
+  - on sign-up only, `ask` (`signup`, once per sign-up, or `person`, for each person), `people` (with `person`:
+    `everyone`, `adults` or `youth`) and `events` (empty for every event, or up to 20 event slugs).
+- The label is one plain line of at most 120 characters, `help` at most 200 (rich, bold and links only). The seven types:
+  `short` (one line, at most 120), `long` (lines, at most 1,000), `choice` (buttons for up to 6 options, a select for
+  more), `choices` (tick any), `tick` (one box; required means it must be ticked), `number` and `date`.
+- Ids (a question's and an option's) match `^[a-z][a-z0-9-]{1,31}$` and are unique in their form or question. The Editor
+  makes a question's id from its first label (`SCEDITCORE.idFrom`) and never changes it after the first save.
+- **The core sign-up fields are not questions** and cannot be changed or moved: the names, adult or youth, email, phone,
+  the waiver and its signature, the guardian box, photo permission and the privacy note. No answer changes a price.
+- **The checks** (`validate`), beyond step 14's: `too_many_questions`, `bad_question_id`, `duplicate_question`,
+  `bad_question_type`, `not_flag` (required), `bad_options`, `duplicate_option`, `bad_range` (min after max, from after
+  to), `bad_scope` (ask, people, events), and a field the type or form does not take (`bad_range`, `bad_options` or
+  `bad_scope` for those, `unknown_key` for anything else).
+- **The upgrade** (`lib/site/upgrade.js`, 3 to 4): `forms` with four empty lists, and the 15 words step 15 added
+  (`WORDS_15`: the browser's checks on answers, "Not answered", "Your answers") with their default text where the
+  document lacks them. With no questions none of them shows, so every earlier version draws as before, and a schema 1, 2
+  or 3 version comes up through each step in turn.
+- No new column for the document: `site_changed_keys` (replaced in 0011) and `countChanges` count `forms` as one key,
+  and a test holds them equal.
+
+### On the page
+
+- With no questions nothing changes, pixel for pixel: the forms add no markup and no class, and the earlier screenshots
+  pass unchanged.
+- The home page's `#sc-site` block carries `forms` (the four forms' questions) and `version` (the number of the version
+  drawn, 0 for the default document). The gallery and the pay page carry neither.
+- `SCRULES.questionsFor(form, { event, division })` decides which questions apply, the same rule as `questionsFor` in
+  `lib/forms.js` (`test/rules.test.js` keeps them equal). A sign-up question with events is asked only on those
+  events.
+- `ui.js` draws them with one set of helpers, after each form's own fields:
+  - sign-up: each person's questions under that person on step 1 (for their division and the event), the sign-up's own
+    on step 2 after the contact details, and every answer in step 4's review ("Your answers", with "Change" back to
+    the step);
+  - booking: after the request's fields;
+  - volunteer: in the role's form, after "Take a spot";
+  - "Message the team": in the window, after the message.
+- The browser checks each answer in the page's words ("Answer this question.", "Tick this box to go on.", "Choose at
+  least one.", "Use a whole number.", "Use a number from 1 to 500.", and the date checks), shows the first problem and
+  focuses its field. The server checks again.
+- Every form posts `site_version` (when the page has one) and `answers`, `{ <question id>: value }`; on sign-up each
+  person's go in `people[i].answers`. `POST /api/register` and `POST /api/message` take bodies of up to 32 KB (10 KB
+  before). A claim that sends either is refused (`invalid_claim`).
+
+### The version rules
+
+The server never takes the questions from the browser. It reads the version the page names (`site_form_version` in
+0011, through `lib/form-store.js`) and checks every answer against that version's questions (`resolveFormVersion` and
+`readAnswers` in `lib/forms.js`):
+
+| The page's version | Answer |
+|---|---|
+| The live version, or none named | Checked against its questions |
+| Stopped being live (the next publish) less than 24 hours ago (`LIVE_GRACE_MS`) | Checked against its questions: a tab left open across a publish still sends |
+| Stopped more than 24 hours ago, or a number no version has | 409 `form_changed`, "This form has changed. Reload the page and try again." |
+| A version never published (a draft, in the Editor's frame or a shared preview link) | 409 `preview_only`: sign-up "This is a preview, so nothing was sent. Sign up on the live page.", messages "This is a preview, so nothing was sent. Send it from the live page." Nothing is saved |
+
+- 0 is the default document: live while nothing is published, and for 24 hours after the first publish.
+- An answer to a question that version does not ask (or does not ask this person, or on this event) is refused with
+  `form_changed`; a required question left empty, a value of the wrong kind or out of its range is a 400 on that
+  answer's field (`answers.<id>` or `people.<n>.answers.<id>`), in the browser's words.
+- **Saved answers** are every question asked, in the form's order, each `{ id, label, type, value, shown }`: the label as
+  it was asked, the value as read (text, an option id, option ids in the options' order, `true` or `false`, a whole
+  number, `YYYY-MM-DD`, or null) and `shown`, the answer in words (a choice's label, choices' labels joined by "; ",
+  "Yes" or "No"), `''` when not answered. At most 32 KB as text (`ANSWERS_MAX_BYTES`), on the sign-up, each person and
+  the message, with `form_version`.
+
+### The waiver
+
+- The waiver a sign-up accepts is the version's own words for it: step 3's heading (with the event's name filled in),
+  the short text and the full text (`waiverOf` in `lib/forms.js`). `/api/register` hashes `[title, text, full]` as JSON
+  in UTF-8 with sha256 (`node:crypto`).
+- `waiver_texts` keeps one row per wording ever accepted, by its sha256. `register_signup_v2` inserts it `on conflict
+  (sha256) do nothing` and links the sign-up to it (`waiver_id`), with the version whose words they were
+  (`waiver_version`). Rows are only ever added: service_role may select and insert, never update or delete, and a
+  wording in use cannot be deleted (`on delete restrict`). Sign-ups from before step 15 have none.
+- In the Editor, the sign-up window's group (`#editor/window-signup`) says "Changing the waiver changes what new entrants
+  agree to. Everyone who signed up before keeps the waiver they accepted." When the draft's waiver differs from the live
+  one, the publish sheet says "The waiver changed" and "Publish now" waits for "I have read the new waiver".
+
+### In the portal
+
+- **Sign-ups**: an open sign-up shows its answers ("Answers": the sign-up's own, then each person's under their name),
+  and "Accepted the waiver of version N" with "Read it", which opens "The waiver they accepted": the heading, the short
+  text and the full text exactly as step 3 showed them, and when the wording was first accepted (`GET waiver?id=`).
+  Before step 15: "Signed before waiver versions were kept." The search also finds a sign-up by an answer, as shown.
+- **Messages**: a booking request, volunteer offer or message with answers shows them under the message. The team's
+  notice email lists them too ("Answers", each "label: answer", in the text and the HTML).
+- **The CSV** gains "Waiver version" after "Signed up (New York)", then one column per question asked on the event,
+  headed by its label as last asked: the published sign-up form's questions first, in its order, then those no longer
+  asked, in the order they first appear. A sign-up question's answer is on each of its people's rows, a person's on
+  theirs. The same leading-character rule applies to answers as to every value.
+
+### In Editor Mode (the Forms groups)
+
+- "Forms" in the outline, after Lists: one group per form, `#editor/form-signup`, `form-booking`, `form-volunteer` and
+  `form-contact`, named as `FORM_NAMES` in `spec.js`. Each has "Its words" (the form's own window or section group),
+  "Show in the preview" (the frame opens the form, `sc-open`), the privacy line, and the questions in order: each row
+  with its label, its type in words, Required (or "Must be ticked") and, on sign-up, where it is asked ("Each person:
+  youth only · jun15"); Up, Down, Duplicate and Delete (Undo in the toast); drag on a computer; open for its fields.
+- **Add a question** opens a picker of the seven types, each with its name and one line. A question's fields: the
+  label, help, Required, the options (add, remove, up and down), the least and the most or the earliest and the latest
+  day, and on sign-up "Asked" (once per sign-up or for each person), "Who" (everyone, adults only, youth only) and
+  "Events" (every event, or the events chosen from the overview's list, newest first). A question the live version asks
+  says "Answers already given stay with their sign-ups, as they were asked."
+- **Phones** (under 768 px) edit the words only: "Adding and arranging questions is on a tablet or computer."
+- **Saving**: adding, moving, deleting and changing a type or a choice are structural, saved one second after the last
+  change, and the preview reloads; typing in a question's words saves on the usual timer.
+- **The changes list** reads "Sign-up: question added, T-shirt size", "question removed, …", "question changed, …" and
+  "questions reordered". "Find any text" also searches each question's label, help and options' labels.
+- **On a preview deployment**, as before: drafts save (the live draft), publishing is refused.
+
 ## The team portal (Layer 2)
 
 `/admin` is a signed-in portal for the Sunset Circuit team, built phone first. It is plain markup in `public/admin/`
@@ -1038,13 +1182,13 @@ and every answer `Cache-Control: no-store`.
 | `GET me` | signed in | `{ me }` |
 | `POST password` | signed in | `{ current, new }`. Clears `must_change_password` and signs every other session out |
 | `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages, and from step 8 `updated_at`, `results` (how many), `results_published_at`, `open_claims` and `date_passed` (open or closed after its date), and from step 9 `media` (how many items); also whether email is on, `pass_emails: { waiting, test_addresses, undeliverable }`, `paypal: { configured, env, webhook, links_in_email }`, `media: { configured }` and, for owners only, `payment_flags` (the flagged PayPal payments nobody has dealt with, or null if they could not be read) |
-| `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }` |
+| `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }`. From step 15 every message carries `answers` (its saved answers, `[]` for none) |
 | `POST messages/status` | owner, staff | `{ id, status }` with `new`, `read` or `done` |
 | `GET staff` | owner | The team: name, email, role, active, `must_change_password`, last seen |
 | `POST staff` | owner | `{ name, email, role }`. Answers a temporary password once. An address that already has an account (someone deactivated, or an Auth user with no staff row) is re-activated or reused with a new temporary password instead of failing |
 | `POST staff/reset` | owner | `{ id }`. A new temporary password, answered once. Not for yourself: use `POST password` |
 | `POST staff/update` | owner | `{ id, name, role, active }`. Deactivating ends their sessions at once; re-activating answers a temporary password once |
-| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations, email: { configured }, paypal: { configured, env } }`, every sign-up with its people, `pass_email` (how its latest pass email went) and `paypal` (null, or `{ paid_online, payments, flags }`). From step 8 `event` holds every field, `updated_at` and `can_delete`, and the answer a short `results` summary; from step 9 also `media` (how many items), and `can_delete` is false while the event has any |
+| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations, email: { configured }, paypal: { configured, env } }`, every sign-up with its people, `pass_email` (how its latest pass email went) and `paypal` (null, or `{ paid_online, payments, flags }`). From step 8 `event` holds every field, `updated_at` and `can_delete`, and the answer a short `results` summary; from step 9 also `media` (how many items), and `can_delete` is false while the event has any. From step 15 each sign-up also has `answers`, `form_version` and `waiver` (`{ id, version }`, or null before step 15), and each person `answers` |
 | `POST event/create` | owner | `{ slug, name, event_date, ... }`: any of the event's fields. Always a draft. Answers `{ event }`. 409 `slug_taken` |
 | `POST event/update` | owner | `{ slug, updated_at, ...changed }`: only the fields that changed, with the `updated_at` it loaded. Answers `{ event, warnings }`, or 409 `changed_elsewhere` with `event` as it is now and nothing saved |
 | `POST event/delete` | owner | `{ slug }`. Only a draft with no sign-ups, messages, emails or results (409 `in_use`) |
@@ -1060,7 +1204,8 @@ and every answer `Cache-Control: no-store`.
 | `POST payments/resolve` | owner | `{ id }` of a flagged PayPal payment: it has been dealt with in PayPal. Answers `{ changed, payment_flags }` |
 | `POST registration/update` | owner | `{ registration_id, contact_email, contact_phone, people: [{ id, name }] }` |
 | `POST registration/remove` | owner | `{ registration_id, reason, payment_status }`. Deletes the sign-up and its people; its places are free at once |
-| `GET export?event=` | owner | The event's entrants as a CSV download, one row per person |
+| `GET export?event=` | owner | The event's entrants as a CSV download, one row per person. From step 15 with "Waiver version" and a column per question |
+| `GET waiver?id=` | owner, staff | Step 15: one waiver wording a sign-up accepted, `{ waiver: { id, title, text, full, first_used_at } }`, word for word. 400 `invalid`, 404 `not_found` |
 | `GET emails` | owner | The email history, newest first, 50 at a time: `{ emails, next, unfinished, email }`. Optional `?event=`, `?kind=` (`event_message`, `pass`, `team_notice`, `test`) and `?before=` |
 | `GET email?id=` | owner | One email with its subject, body and every recipient's address, status, reason and time |
 | `POST email/preview` | owner | `{ event, audience, registration_ids, subject, body, include_pass }`. Saves nothing. Answers how many emails and sign-ups, the test addresses left out, the text as the first recipient gets it, the daily count and whether email is on |
@@ -1111,7 +1256,8 @@ The event screen is `/admin/#event/<slug>`, reached from an event's card on the 
 - `GET event` answers, per sign-up: `id`, `pass_code`, `signed_up_at`, `contact_email`, `contact_phone`, `news_opt_in`,
   `photo_permission`, `privacy_note`, `waiver_name`, `total_cents`, `payment_status`, `payment_method`,
   `payment_note`, `paid_at`, `paid_by` (a name) and `people` in sign-up order, each with `id`, `name`, `division`,
-  `checked_in_at` and `checked_in_by` (a name). `totals`: registrations, people, adults, youth, checked_in,
+  `checked_in_at` and `checked_in_by` (a name), and from step 15 the sign-up's `answers`, `form_version` and `waiver`,
+  and each person's `answers`. `totals`: registrations, people, adults, youth, checked_in,
   unpaid_registrations, owed_cents, capacity, spots_left.
 - Every change answers `{ changed, registration, totals }`: the sign-up as saved and the event's numbers. For a
   check-in `changed` is how many people changed; otherwise true or false. A change that changes nothing adds no
@@ -1146,7 +1292,8 @@ The event screen is `/admin/#event/<slug>`, reached from an event's card on the 
   CRLF lines, one row per person: event, pass code, name, adult or youth, contact email, phone, payment status,
   method, sign-up total in dollars (on the sign-up's first row only, so the column adds up to the event's total),
   checked-in time in New York, photo permission, news opt-in, signed-up time in New
-  York. A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe. The export is
+  York; from step 15 the waiver version, then one column per question asked on the event (see "Forms and the waiver
+  (step 15)"). A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe. The export is
   written to `audit_log` first; if that fails, no file leaves.
 - A sign-up that is gone answers 404 `not_found`. Every change locks the sign-up's row, so of two phones at once the
   second waits, sees the first's result, changes nothing more, and both end with the same state.
@@ -1397,14 +1544,19 @@ npm test && npm run test:db && npm run test:e2e && npm run test:a11y
 `npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
 around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
-- **The database tests** cover: all ten migrations applied from scratch, in order, on an empty database; the lockdown
+- **The database tests** cover: all eleven migrations applied from scratch, in order, on an empty database; the lockdown
   (with the publishable key every table answers nothing and every function is refused, and `anon` and `authenticated`
   hold no privilege on any table, sequence or function); the races (two sign-ups for the last spot, two check-ins of
   one person, two saves of one event with the same `updated_at`, three tabs taking one message's recipients); and a
   sample of refusals (`date_passed`, `has_signups`, `payment_online`, `alt_required`, `storage_full`). From step 11
   `test/db/site.test.js`: 0010 in place and locked down, one draft and one published at most, two publishes and two
   saves at once, restore, the table's checks, and audit rows with numbers only. It removes every site version before
-  and after, so the browser tests start with nothing published.
+  and after, so the browser tests start with nothing published. From step 15 `test/db/forms.test.js`: 0011 in place and
+  locked down (service_role cannot update or delete a `waiver_texts` row, and the old functions keep their argument
+  lists), answers and the waiver saved by `register_signup_v2`, one shared waiver row however many sign-ups race to
+  accept a new wording, the last spot with answers, the old `register_signup` and `submit_message` still saving as
+  before, answers in the team notice and in Messages, a removal taking the answers with it, `site_form_version` with the
+  version rules, and `site_changed_keys` equal to `countChanges`.
 - **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone (WebKit runs in CI;
   install it locally to run it there). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
@@ -1423,7 +1575,7 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
 `supabase/config.toml` is for the local stack only, with public sign-up off in Auth. The CLI version is pinned in
 `package.json` (`config.supabase_cli`, 3.6.0) and CI installs that one. The CLI takes each migration's number as its
-version: `0001_init.sql` to `0010_site.sql` apply as they are, as versions 0001 to 0010, and are not renamed.
+version: `0001_init.sql` to `0011_forms.sql` apply as they are, as versions 0001 to 0011, and are not renamed.
 `scripts/local-stack.mjs` writes `.env.test` from `supabase status -o env --override-name ...`.
 
 ### The fakes
@@ -1482,6 +1634,15 @@ off); and the Editor's `editor-look`. A view's `theme` draws it in that theme: `
 first (`themed()`, and `LOOK` for the views that publish their own). The public baselines from before stay as they
 were.
 
+From step 15 the screenshots also take, from a published version that asks questions on all four forms (`Q15` in
+`views.js`): `forms-signup-step-1`, `forms-signup-step-2`, `forms-signup-step-4`, `forms-booking`, `forms-volunteer`
+and `forms-contact` at 390 and 1440, and `high-contrast-forms-signup-step-2`; in the portal at 390,
+`portal-signup-answers` (a sign-up with its answers and the waiver line), `portal-waiver-window` and
+`portal-messages-answers`, from a sign-up and a message made through the public routes with their moments and pass code
+pinned; and the Editor's `editor-forms` (390 and 1440), `editor-question` and `editor-question-picker` (1440) and
+`editor-publish-waiver` (390 and 1440, the sheet waiting for "I have read the new waiver"). Every baseline from before
+stays as it was: with no questions the forms add no markup.
+
 - **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
   (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f
   ref=<branch>`), or add the label `update-screenshots` to the branch's pull request (it takes the label off when
@@ -1503,6 +1664,10 @@ the first, sections shown on one device and the banner on. It is held to the hom
 From step 14 every public view axe checks is checked again in each new theme (`<theme>-<view>`, 20 views each, at 390
 and 1440), held to that view's own entries, with one rule more: no `color-contrast` problem at all, whatever its
 impact, known or not. Nothing was added to `known.json` for them.
+
+From step 15 axe checks the same step 15 views, each held to its form's own entries (`known`: `signup-step-1`,
+`booking-window` and the rest), and High contrast's sign-up step 2 with the theme rule. They are not repeated in every
+theme. Nothing was added to `known.json` for them.
 
 ### CI
 
@@ -1535,9 +1700,9 @@ impact, known or not. Nothing was added to `known.json` for them.
   place.") and `submit_message` refuses a volunteer offer for it. Migration 0002 sets dec17 to draft and tampa
   to closed on rows the step 1 seed made; on a database that was never seeded, run the seed and set the statuses
   by hand.
-- Sign-ups are saved only by `public.register_signup(...)`, one transaction that locks the event row. Only
-  `service_role` may execute it and `list_public_events()`.
-- Messages are saved only by `public.submit_message(...)`. It checks a volunteer's event is listed, and a repeated
+- Sign-ups are saved only by `public.register_signup(...)` (from step 15 `register_signup_v2`), one transaction that
+  locks the event row. Only `service_role` may execute it and `list_public_events()`.
+- Messages are saved only by `public.submit_message(...)` (from step 15 `submit_message_v2`). It checks a volunteer's event is listed, and a repeated
   `request_id` returns the first message instead of saving another (`messages.request_id` is unique).
 - Every email attempt is one `email_log` row and one `email_log_recipients` row, written by `public.record_email(...)`
   with its status (`sent`, `skipped`, `failed`), error code and idempotency key.
@@ -1594,6 +1759,18 @@ impact, known or not. Nothing was added to `known.json` for them.
   document (`pg_advisory_xact_lock(hashtext('public.site_versions'))`), check `updated_at`, and write their
   `audit_log` row in the same transaction. `public_site()` answers the published version (and its share image's URL)
   or null. `site_versions_number_seq` is revoked from anon and authenticated.
+- From step 15 `registrations` also holds `answers` (`jsonb`, an array, default `[]`, at most 32 KB as text),
+  `form_version` (the site version the sign-up was sent from, 0 for the default document), `waiver_id` (to
+  `waiver_texts`, `on delete restrict`) and `waiver_version`; `entrants` holds `answers`; `messages` holds `answers` and
+  `form_version`. All are null (or `[]`) before step 15. `waiver_texts` holds one row per waiver wording ever accepted:
+  `sha256` (unique), `title`, `text`, `full_text`, `created_at` (when a sign-up first accepted it); service_role may
+  only select and insert. Sign-ups are saved by `register_signup_v2` (the 13 arguments, then `answers` and each
+  person's `answers` inside the people, `form_version` and the waiver), messages by `submit_message_v2` (the 8, then
+  `answers` and `form_version`). `register_signup` and `submit_message` keep their names, arguments and answers as thin
+  calls to the `_v2` with no answers and no waiver, so code from before step 15 saves exactly what it saved; a later
+  migration may drop them once nothing deployed calls them. `site_form_version(p_number)` answers which questions a
+  form sent from that version is checked against (see "Forms and the waiver (step 15)"). Answers never go into
+  `audit_log` and leave with their sign-up or message.
 
 Migrations, in order:
 
@@ -1609,3 +1786,4 @@ Migrations, in order:
 | `0008_events_results.sql` | Additive, one transaction, safe to apply while production runs the step 7 code: the `events` columns `challenges`, `schedule`, `updated_at`, `results_published_at` and `results_published_by` with the `events_touch_updated_at` trigger; the `results` and `records` tables; `claim` in `messages.kind`; the functions `event_schedule_ok`, `short_name`, `admin_event_json`, `admin_event_fields`, `admin_event_check`, `admin_event_create`, `admin_event_update`, `admin_event_delete`, `admin_results_summary`, `admin_records_json`, `admin_results`, `admin_result_save`, `admin_result_remove`, `admin_results_publish`, `admin_record_set`, `admin_claim_assign`, `admin_claim_dismiss` and `public_results`; `list_public_events` (the date filter and `schedule`), `register_signup`, `submit_message`, `admin_overview` and `admin_event` replaced with the same name and arguments, their answers only gaining columns or keys |
 | `0009_media.sql` | Additive, one transaction, safe to apply while production runs the step 8 code: the `media` table and its checks; the functions `admin_media_item_json`, `admin_media_used_bytes`, `admin_media_places`, `admin_media_permission`, `admin_media`, `admin_media_files_json`, `admin_media_upload`, `admin_media_confirm`, `admin_media_update`, `admin_media_place`, `admin_media_feature`, `admin_media_deletable`, `admin_media_delete`, `admin_media_unfinished`, `admin_media_clear` and `public_media`; `admin_event_json` (`can_delete` false with media), `admin_event_delete` (409 `in_use` with media), `admin_event` and `admin_overview` (a `media` count) replaced with the same name and arguments |
 | `0010_site.sql` | Additive, one transaction, safe to apply while production runs the step 10 code: the `site_versions` table with its checks, partial unique indexes and sequence (revoked from anon and authenticated); the functions `site_changed_keys`, `site_doc_check`, `admin_site_version_json`, `public_site`, `admin_site`, `admin_site_version`, `admin_site_save`, `admin_site_publish`, `admin_site_discard` and `admin_site_restore`; the comment on `audit_log.action` lists the four new actions. No function is replaced |
+| `0011_forms.sql` | Additive, one transaction, safe to apply while production runs the step 14 code: the `waiver_texts` table (select and insert only, for service_role); `registrations.answers`, `form_version`, `waiver_id` and `waiver_version`, `entrants.answers`, `messages.answers` and `form_version`, all with defaults; the functions `register_signup_v2`, `submit_message_v2`, `site_form_version` and `admin_waiver`; `register_signup` and `submit_message` replaced with the same name, arguments and answer, as thin calls to their `_v2`; `admin_registration_json`, `message_for_notice` and `site_changed_keys` (which counts `forms`) replaced with the same name and arguments; `admin_list_messages` dropped and made again in the same transaction with the same name and arguments, its answer gaining `answers` (a table function's columns cannot change in place). No table or column is dropped or renamed |

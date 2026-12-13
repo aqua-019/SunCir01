@@ -302,3 +302,26 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-look-sw{display:grid}
 .ed-look-wr{display:flex;align-items:center;gap:.75rem}
 .ed-look-wr label{font-weight:700;font-size:.98rem}
+/* the forms' questions (step 15) */
+.ed-form-top{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem}
+.ed-form-privacy,.ed-form-phone{margin:.6rem 0}
+.ed-form-waiver{margin:.6rem 0}
+.ed-qs .ed-item-t{flex-wrap:wrap;row-gap:.15rem}
+.ed-q-name{flex:1 1 60%}
+.ed-q-meta{flex:1 1 100%;padding-left:1rem;font-weight:400;font-size:.86rem;color:var(--ink-2)}
+.ed-q-kept{margin-top:.6rem}
+.ed-check{display:flex;align-items:center;gap:.5rem;min-height:44px;font-weight:700;font-size:.98rem;cursor:pointer}
+.ed-check input{width:22px;height:22px;margin:0;accent-color:var(--gold);flex:0 0 auto}
+.ed-check.gone{color:var(--ink-2);font-weight:400}
+.ed-q-optlist,.ed-q-evlist{list-style:none;margin:.3rem 0 .6rem;padding:0;display:grid;gap:.4rem}
+.ed-q-opt{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.ed-q-opt>.ed-box{flex:1 1 12rem;min-width:0}
+.ed-q-opt>.ed-msgs{flex:1 1 100%}
+.ed-q-opt .btn{min-height:44px;padding:.3rem .65rem}
+.ed-q-range-r{display:flex;flex-wrap:wrap;gap:.6rem 1rem}
+.ed-q-range-r .fld{display:grid;gap:4px;margin:0}
+.ed-q-range-r label{font-size:.9rem;font-weight:700;color:var(--ink-2)}
+.ed-q-grid .ed-lib-o{min-height:6.5rem}
+.ed-waiver-pub{display:grid;gap:.3rem;margin:0 0 .8rem}
+.ed-waiver-pub p{margin:0}
+.ed-waiver-h{font-size:1.1rem}

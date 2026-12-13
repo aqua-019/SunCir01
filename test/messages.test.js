@@ -24,7 +24,7 @@ test('a contact message is cleaned and accepted', () => {
   assert.equal(r.ok, true);
   assert.deepEqual(r.value, {
     requestId: RID.toLowerCase(), kind: 'contact', eventSlug: null, name: 'Ana Ruiz', email: 'ana@sunsetfamily.org', phone: null,
-    body: 'Is there\nparking?', details: {},
+    body: 'Is there\nparking?', details: {}, answers: [],
   });
 });
 

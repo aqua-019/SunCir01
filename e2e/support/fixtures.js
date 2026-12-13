@@ -85,7 +85,7 @@ export async function adminCall(page, route, body) {
 }
 
 /** A sign-up made through POST /api/register, as the page makes one. */
-export async function registerByApi(request, { event, people, email, photo = true }) {
+export async function registerByApi(request, { event, people, email, photo = true, site_version, answers }) {
   const youth = people.some((p) => p.division === 'youth');
   const r = await request.post('/api/register', {
     headers: { origin: BASE },
@@ -93,6 +93,8 @@ export async function registerByApi(request, { event, people, email, photo = tru
       request_id: randomUUID(), event, people, email, phone: '', news_opt_in: false,
       waiver_agreed: true, waiver_name: people[0].name, guardian_confirmed: youth,
       photo_permission: photo, privacy_note: '', website: '',
+      // Step 15: the version the form was drawn from and the sign-up's answers (each person's go in people[i].answers).
+      ...(site_version === undefined ? {} : { site_version }), ...(answers === undefined ? {} : { answers }),
     },
   });
   const data = await r.json();

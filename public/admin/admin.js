@@ -998,10 +998,78 @@
     kv = kv.concat(row('Signed up', when(r.signed_up_at)));
     kv = kv.concat(row('Total', dollars(r.total_cents) + ' for ' + plural(r.people.length, 'person', 'people')));
     kv = kv.concat(row('Waiver signed by', r.waiver_name || 'Not recorded'));
+    kv = kv.concat(row('Waiver', waiverLine(r)));
     kv = kv.concat(row('Photos', r.photo_permission ? 'Allowed' : h('b', { class: 'no-photos', text: 'No photos of anyone on this sign-up' })));
     kv = kv.concat(row('News emails', r.news_opt_in ? 'Yes' : 'No'));
     kv = kv.concat(row('Privacy note', r.privacy_note ? h('span', { class: 'pre', text: r.privacy_note }) : 'None'));
-    return h('dl', { class: 'kv reg-kv' }, kv);
+    var box = h('dl', { class: 'kv reg-kv' }, kv);
+    var ans = answersBox(r);
+    return ans ? h('div', null, [ans, box]) : box;
+  }
+
+  // Step 15: the waiver this sign-up accepted, with "Read it" (its words exactly as step 3 showed them).
+  function waiverLine(r) {
+    if (!r.waiver || r.waiver.version == null) return 'Signed before waiver versions were kept.';
+    var k = r.id + ':waiver';
+    return h('span', { class: 'waiver-line' }, [
+      h('span', { text: 'Accepted the waiver of version ' + r.waiver.version + (r.waiver.version === 0 ? ' (the original words)' : '') + ' ' }),
+      button('Read it', 'alt sm', k, function () { waiverOpen(r.waiver.id, r.waiver.version, k); }, 'Read it: the waiver this sign-up accepted')
+    ]);
+  }
+
+  // The waiver window: a dialog with the title, the short text and the full text, as plain text with line breaks.
+  function waiverOpen(id, version, k) {
+    var d = $('#waiver-dlg');
+    if (!d) {
+      d = h('dialog', { id: 'waiver-dlg', class: 'adm-dlg', 'aria-labelledby': 'waiver-dlg-h' });
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+      document.body.appendChild(d);
+    }
+    // The list may have been drawn again meanwhile: focus goes back to the button as it is now.
+    d.onclose = function () { var b = $('[data-k="' + k + '"]'); if (b) b.focus(); };
+    function fill(kids) {
+      d.textContent = '';
+      d.appendChild(h('div', { class: 'adm-dlg-in' }, [
+        h('header', { class: 'adm-dlg-h' }, [
+          h('div', null, [h('p', { class: 'kicker', text: 'Waiver, version ' + version }), h('h2', { id: 'waiver-dlg-h', tabindex: '-1', text: 'The waiver they accepted' })]),
+          h('button', { type: 'button', class: 'btn alt sm', text: 'Close', onclick: function () { d.close(); } })
+        ]),
+        h('div', { class: 'adm-dlg-b' }, kids)
+      ]));
+    }
+    fill([h('p', { class: 'hint', text: 'Loading…' })]);
+    if (!d.open) d.showModal();
+    $('#waiver-dlg-h').focus();
+    A.waiver(id).then(function (res) {
+      if (!d.open) return;
+      var w = res.ok && res.data && res.data.waiver;
+      if (!w) {
+        var e = A.errorOf(res);
+        fill([h('p', { class: 'msg-err', role: 'alert', text: (e && e.message) || (res.status ? 'The waiver could not be loaded. Try again.' : 'The portal could not be reached. Check the connection and try again.') })]);
+        return;
+      }
+      fill([
+        h('h3', { class: 'pre', text: w.title }),
+        h('p', { class: 'pre', text: w.text }),
+        h('p', { class: 'pre', text: w.full }),
+        w.first_used_at ? h('p', { class: 'hint', text: 'First accepted ' + when(w.first_used_at) + '.' }) : null
+      ]);
+      $('#waiver-dlg-h').focus();
+    });
+  }
+
+  // Step 15: the answers to the forms' questions, as they were asked: the sign-up's own, then each person's under their
+  // name. "–" for a question left unanswered. Nothing when the sign-up was asked nothing.
+  function answerRows(list) {
+    return h('dl', { class: 'kv ans-kv' }, list.reduce(function (kv, a) { return kv.concat(row(a.label, a.shown ? h('span', { class: 'pre', text: a.shown }) : '–')); }, []));
+  }
+  function answersBox(r) {
+    var own = r.answers || [], people = r.people.filter(function (p) { return p.answers && p.answers.length; });
+    if (!own.length && !people.length) return null;
+    var kids = [h('h3', { class: 'ans-h', text: 'Answers' })];
+    if (own.length) kids.push(answerRows(own));
+    people.forEach(function (p) { kids.push(h('h4', { class: 'ans-who', text: p.name })); kids.push(answerRows(p.answers)); });
+    return h('section', { class: 'reg-answers', 'aria-label': 'Answers' }, kids);
   }
 
   // Owners: correct the contact email, the phone and each person's name.
@@ -3707,6 +3775,8 @@
       ]),
       h('div', { class: 'msg-body' }, [
         m.text ? h('p', { class: 'msg-text', text: m.text }) : null,
+        // Step 15: the answers to the form's questions, as they were asked.
+        m.answers && m.answers.length ? h('section', { class: 'reg-answers', 'aria-label': 'Answers' }, [h('h3', { class: 'ans-h', text: 'Answers' }), answerRows(m.answers)]) : null,
         h('dl', { class: 'kv' }, kv),
         acts
       ])

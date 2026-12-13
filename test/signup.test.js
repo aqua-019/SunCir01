@@ -38,8 +38,8 @@ test('a complete family sign-up is accepted and cleaned', () => {
     requestId: RID,
     eventSlug: 'dec19',
     people: [
-      { name: 'Ana Ruiz', division: 'adult' },
-      { name: 'Leo Ruiz', division: 'youth' },
+      { name: 'Ana Ruiz', division: 'adult', answers: [] },
+      { name: 'Leo Ruiz', division: 'youth', answers: [] },
     ],
     email: 'ana@example.com',
     phone: '(904) 555-0100',
@@ -48,6 +48,7 @@ test('a complete family sign-up is accepted and cleaned', () => {
     guardianConfirmed: true,
     photoPermission: false,
     privacyNote: 'Please keep Leo out of photos.',
+    answers: [],
   });
 });
 

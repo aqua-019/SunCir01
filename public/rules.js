@@ -114,8 +114,28 @@
     return !(starts && t < starts) && !(ends && t > ends);
   }
 
+  // Which of a form's questions apply (step 15). form is a form ({ questions }) or its list of questions. A sign-up
+  // question applies when its events are empty or hold the event's slug. With a division ('adult' or 'youth', any
+  // case), the questions asked of a person of that division: asked for each person, for everyone or that division.
+  // Without one, the questions asked once (on sign-up, ask 'signup'; on the other forms, every one). The server's copy
+  // is questionsFor in lib/forms.js; test/rules.test.js keeps the two in agreement.
+  function questionsFor(form, opts) {
+    var o = opts || {};
+    var qs = Array.isArray(form) ? form : (form && Array.isArray(form.questions) ? form.questions : []);
+    var event = o.event == null ? null : String(o.event);
+    var d = typeof o.division === 'string' && o.division ? o.division.toLowerCase() : null;
+    return qs.filter(function (q) {
+      if (!q || typeof q !== 'object') return false;
+      if (Array.isArray(q.events) && q.events.length && q.events.indexOf(event) < 0) return false;
+      if (d === null) return q.ask !== 'person';
+      if (q.ask !== 'person') return false;
+      var p = q.people || 'everyone';
+      return p === 'everyone' || (p === 'adults' && d === 'adult') || (p === 'youth' && d === 'youth');
+    });
+  }
+
   window.SCRULES = {
     LIMITS: LIMITS, venueToday: venueToday, bannerShows: bannerShows, dayOf: dayOf, listed: listed, featured: featured, isValue: isValue,
-    parseValue: parseValue, formatValue: formatValue, points: points, beats: beats, rank: rank
+    parseValue: parseValue, formatValue: formatValue, points: points, beats: beats, rank: rank, questionsFor: questionsFor
   };
 })();

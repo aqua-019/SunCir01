@@ -114,6 +114,9 @@
   }
   /* GET export (owners): the entrants as CSV. Answers { ok, file: { blob, name } }, or a refusal like any other call. */
   function exportCsv(slug) { return request('GET', 'export?event=' + encodeURIComponent(slug), null, true); }
+  /* GET waiver (owners, staff, step 15): the waiver a sign-up accepted, word for word: { waiver: { id, title, text, full,
+     first_used_at } }. */
+  function waiver(id) { return request('GET', 'waiver?id=' + encodeURIComponent(id)); }
 
   /* Email (owners, except resendPass). m is the composer's message: { event, audience, registration_ids, subject, body,
      include_pass }. While email is off, everything that would send answers 409 email_off and saves nothing. */
@@ -261,7 +264,7 @@
     request: request, login: login, logout: logout, me: me, changePassword: changePassword, overview: overview,
     messages: messages, setMessageStatus: setMessageStatus, staff: staff, addStaff: addStaff, resetStaff: resetStaff,
     updateStaff: updateStaff, eventDetail: eventDetail, checkin: checkin, setPayment: setPayment,
-    updateRegistration: updateRegistration, removeRegistration: removeRegistration, exportCsv: exportCsv,
+    updateRegistration: updateRegistration, removeRegistration: removeRegistration, exportCsv: exportCsv, waiver: waiver,
     emails: emails, email: email, emailPreview: emailPreview, emailTest: emailTest, emailSend: emailSend,
     emailContinue: emailContinue, emailStop: emailStop, emailRetry: emailRetry, sendPasses: sendPasses, resendPass: resendPass,
     resolvePayment: resolvePayment, createEvent: createEvent, updateEvent: updateEvent, deleteEvent: deleteEvent,

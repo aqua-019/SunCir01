@@ -139,8 +139,10 @@ const claim = (over = {}) => ({ request_id: RID, kind: 'claim', name: 'Dana L.',
 test('a claim: a name by the results\' rules and a result id, nothing else', () => {
   const r = validateMessage(claim({ name: '  Dana   L. ' }));
   assert.equal(r.ok, true);
-  assert.deepEqual(r.value, { requestId: RID, kind: 'claim', eventSlug: null, name: 'Dana L.', email: null, phone: null, body: null, details: { result_id: R1 } });
+  assert.deepEqual(r.value, { requestId: RID, kind: 'claim', eventSlug: null, name: 'Dana L.', email: null, phone: null, body: null, details: { result_id: R1 }, answers: [] }, 'a claim asks no questions (step 15)');
   const bad = [
+    [{ answers: { shirt: 'md' } }, 'invalid_claim', 'answers'],
+    [{ site_version: 3 }, 'invalid_claim', 'site_version'],
     [{ name: '' }, 'invalid_name', 'name'],
     [{ name: 'n'.repeat(41) }, 'name_too_long', 'name'],
     [{ email: 'dana@example.com' }, 'invalid_claim', 'email'],

@@ -551,3 +551,19 @@ a.tile:hover{border-color:var(--line-strong)}
  .md-order>li.md-mini{grid-template-columns:56px minmax(0,1fr) auto}
  .md-order .md-mini-acts{grid-column:auto;justify-content:flex-end}
 }
+
+/* step 15: a sign-up's answers to the forms' questions, its waiver line, and the window with the waiver it accepted */
+.reg-answers{margin-top:1rem;padding-top:.2rem}
+.reg-answers .ans-h{font-size:1rem;margin:0}
+.reg-answers .ans-who{font-size:.95rem;margin:1rem 0 0}
+.reg-answers .ans-kv{margin-top:.5rem}
+.waiver-line{display:inline-flex;flex-wrap:wrap;gap:.4rem .6rem;align-items:center}
+.adm-dlg{width:min(40rem,100% - 1.5rem);max-height:min(44rem,100% - 2rem);padding:0;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink)}
+.adm-dlg::backdrop{background:var(--scrim)}
+.adm-dlg-in{display:flex;flex-direction:column;max-height:inherit}
+.adm-dlg-h{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:1rem 1.2rem;border-bottom:1px solid var(--line)}
+.adm-dlg-h h2{font-size:1.3rem;margin:0}
+.adm-dlg-h .kicker{margin:0 0 .2rem;color:var(--ink-2);font-size:.85rem;font-weight:700}
+.adm-dlg-b{padding:1rem 1.2rem 1.4rem;overflow:auto}
+.adm-dlg-b h3{font-size:1.05rem;margin:0 0 .6rem}
+.adm-dlg-b p{margin:0 0 .9rem}

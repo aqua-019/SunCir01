@@ -151,6 +151,10 @@
       var l = spec.lists[name];
       addGroup({ id: 'list-' + name, part: 'lists', label: LIST_LABEL[name] || l.label, page: 'home', list: name, at: [] });
     });
+    // The forms' own questions (step 15): one group per form, after the lists, with one field holding its questions.
+    var formGroups = (spec.forms || []).map(function (name) {
+      return addGroup({ id: 'form-' + name, part: 'forms', label: formName(spec, name), page: 'home', form: name, words: FORM_WORDS[name] || null, at: [] });
+    });
     var sharing = addGroup({ id: 'sharing', part: 'sharing', label: 'Sharing and search', page: 'home', at: [] });
     addGroup({ id: 'media', part: 'media', label: 'Photos and video', page: 'home', at: [] });
 
@@ -222,6 +226,11 @@
       // The section the list shows in links to it.
       var sec = /^home\/([a-z]+)$/.exec(l.at || '');
       if (sec && byGroup['section-' + sec[1]]) byGroup['section-' + sec[1]].links.push(g.id);
+    });
+
+    formGroups.forEach(function (g) {
+      addField(g, { id: '/forms/' + g.form + '/questions', path: ['forms', g.form, 'questions'], kind: 'questions', form: g.form,
+        label: 'Questions', place: FORM_PLACE[g.form] || g.label });
     });
 
     // Sharing and search: each page's title and description, the share picture and the robots line.
@@ -410,6 +419,7 @@
       var f = model.fields[id];
       var v = getAt(doc, f.path);
       if (f.kind === 'list') return checkList(spec, f, f.item, v, f.path, f.label, out, id);
+      if (f.kind === 'questions') return checkQuestions(spec, f, v).forEach(function (e) { out.push({ id: id, pointer: e.pointer, message: e.message }); });
       var r = check(spec, fieldIn(f, doc), v, getAt(def, f.path));
       r.errors.forEach(function (e) { out.push({ id: id, pointer: ptr(f.path), message: f.label + ': ' + e }); });
     });
@@ -488,8 +498,10 @@
   }
   function changes(model, before, after) {
     var out = model.spec ? sectionChanges(model.spec, before, after).concat(lookChanges(model.spec, before, after)) : [];
+    if (model.spec) out = out.concat(formChanges(model.spec, before, after));
     model.order.forEach(function (id) {
       var f = model.fields[id];
+      if (f.kind === 'questions') return;
       var x, y;
       if (f.lib) {
         // by the section's id, wherever it now stands; an added section is listed as added, not field by field
@@ -624,6 +636,20 @@
       var f = model.fields[id];
       var v = getAt(doc, f.path);
       if (f.kind === 'list') return walk(f, f.item, v, f.path, model.byGroup[f.group].label);
+      if (f.kind === 'questions') {
+        // A question's label, its help and its options' labels.
+        var gl = model.byGroup[f.group].label;
+        (Array.isArray(v) ? v : []).forEach(function (q, i) {
+          if (!q) return;
+          var hits = [['label', 'Question', q.label], ['help', 'Help', q.help]];
+          (Array.isArray(q.options) ? q.options : []).forEach(function (o, j) { if (o) hits.push([['options', j, 'label'], 'Option', o.label]); });
+          hits.forEach(function (x) {
+            if (out.length >= max || typeof x[2] !== 'string' || !x[2]) return;
+            if (hit([x[2], gl, 'question'].join(' '))) out.push({ id: id, group: f.group, label: gl + ': ' + x[1], place: f.place || '', text: x[2], path: f.path.concat([i]).concat(x[0]) });
+          });
+        });
+        return;
+      }
       var text = v == null ? '' : String(v);
       if (hit([text, f.label, f.place, f.help].join(' '))) out.push({ id: id, group: f.group, label: f.label, place: f.place || '', text: text, path: f.path });
     });
@@ -868,6 +894,133 @@
   }
 
   // The banner's state in words, for its group: "Showing now", "Starts Friday, January 15", "Ended on January 9".
+  // ---------------------------------------------------------------- the forms' questions (step 15)
+  // Each form's group links to the window group holding its words.
+  var FORM_WORDS = { signup: 'window-signup', booking: 'window-booking', volunteer: 'window-volunteer', contact: 'window-contact' };
+  var FORM_OF_GROUP = { 'window-signup': 'signup', 'window-booking': 'booking', 'window-volunteer': 'volunteer', 'window-contact': 'contact' };
+  var FORM_PLACE = { signup: 'The sign-up window', booking: 'Book the Circuit, the booking form', volunteer: 'The volunteer board, each role\'s form', contact: 'The Message the team window' };
+  var QID = /^[a-z][a-z0-9-]{1,31}$/;
+  function formName(spec, name) { return (spec && spec.form_names && spec.form_names[name]) || name; }
+  function typeName(spec, t) { var i = spec && spec.question_type_info && spec.question_type_info[t]; return i ? i.label : String(t); }
+  function questionsIn(doc, form) {
+    var f = doc && doc.forms && doc.forms[form];
+    return f && Array.isArray(f.questions) ? f.questions : [];
+  }
+  // An id made from a label that fits a question's or an option's rule: 2 to 32 lower-case letters, digits or dashes,
+  // starting with a letter ("T-shirt size" is t-shirt-size, "S" is opt-s, "5K time" is q-5k-time), unique among taken.
+  function idOf(text, taken, prefix) {
+    var base = fold(text).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!/^[a-z]/.test(base) || base.length < 2) base = prefix + (base ? '-' + base : '');
+    base = base.slice(0, 28).replace(/-+$/, '');
+    var used = taken || [], id = base, n = 2;
+    while (used.indexOf(id) >= 0) { id = base + '-' + n; n += 1; }
+    return id;
+  }
+  function questionId(label, taken) { return idOf(label, taken, 'question'); }
+  function optionId(label, taken) { return idOf(label, taken, 'option'); }
+  // A new question of a type, as "Add a question" makes it: "New question", not required, two options for a choice,
+  // asked once per sign-up on every event for the sign-up form.
+  function newQuestion(spec, form, type, taken) {
+    var q = { id: questionId('New question', taken), label: 'New question', type: type, required: false };
+    if (type === 'choice' || type === 'choices') q.options = [{ id: 'option-1', label: 'Option 1' }, { id: 'option-2', label: 'Option 2' }];
+    if (form === 'signup') { q.ask = 'signup'; q.events = []; }
+    return q;
+  }
+  // The same question with a new type: what the new type does not use goes, what it needs is added.
+  function retype(form, q, type) {
+    var n = clone(q);
+    n.type = type;
+    var opt = type === 'choice' || type === 'choices';
+    if (!opt) delete n.options;
+    else if (!Array.isArray(n.options) || n.options.length < 2) n.options = [{ id: 'option-1', label: 'Option 1' }, { id: 'option-2', label: 'Option 2' }];
+    if (type !== 'number') { delete n.min; delete n.max; }
+    if (type !== 'date') { delete n.from; delete n.to; }
+    return n;
+  }
+  // A copy of a question below itself: "(copy)" after its label, a new id, the same options.
+  function duplicateQuestion(list, i) {
+    var q = list[i];
+    if (!q) return null;
+    var c = clone(q), taken = list.map(function (x) { return x && x.id; });
+    var label = String(q.label || '');
+    c.label = (label.length > 113 ? label.slice(0, 113) : label) + ' (copy)';
+    c.id = questionId(c.label, taken);
+    var out = list.slice();
+    out.splice(i + 1, 0, c);
+    return out;
+  }
+  // Where a question is asked, in words: "Every event", "Each person: youth only · jan16, feb20".
+  function scopeText(spec, form, q) {
+    if (form !== 'signup' || !q) return '';
+    var who = q.ask === 'person' ? 'Each person' + (q.people && q.people !== 'everyone' ? ': ' + ((spec.people_labels || {})[q.people] || q.people).toLowerCase() : '') : 'Once per sign-up';
+    var ev = Array.isArray(q.events) && q.events.length ? q.events.join(', ') : 'every event';
+    return who + ' \u00b7 ' + ev;
+  }
+  // A form's questions as the Editor checks them before a save: [{ pointer, message }]. The server checks again.
+  function checkQuestions(spec, f, list) {
+    var out = [], L = (spec && spec.question_limits) || {}, max = (spec && spec.questions_max) || 10, name = formName(spec, f.form);
+    if (!Array.isArray(list)) return out;
+    var base = ptr(f.path);
+    function add(p, m) { out.push({ pointer: p, message: m }); }
+    if (list.length > max) add(base, name + ': at most ' + max + ' questions.');
+    var seen = {};
+    list.forEach(function (q, i) {
+      var p = base + '/' + i, lab = name + ', question ' + (i + 1);
+      if (!q || typeof q !== 'object') return add(p, lab + ': cannot be read.');
+      if (typeof q.id !== 'string' || !QID.test(q.id)) add(p + '/id', lab + ': its id cannot be used. Delete it and add it again.');
+      else if (seen[q.id]) add(p + '/id', lab + ': two questions have the same id. Delete one and add it again.');
+      seen[q.id] = true;
+      var t = String(q.label == null ? '' : q.label);
+      if (!t.trim()) add(p + '/label', lab + ': write the question.');
+      else if (chars(t) > (L.label || 120)) add(p + '/label', lab + ': the question can be up to ' + (L.label || 120) + ' characters.');
+      else if (/[\r\n]/.test(t)) add(p + '/label', lab + ': the question is one line.');
+      if (q.help != null && chars(q.help) > (L.help || 200)) add(p + '/help', lab + ': the help can be up to ' + (L.help || 200) + ' characters.');
+      if (q.type === 'choice' || q.type === 'choices') {
+        var o = Array.isArray(q.options) ? q.options : [];
+        if (o.length < (L.options_min || 2) || o.length > (L.options_max || 20)) add(p + '/options', lab + ': needs ' + (L.options_min || 2) + ' to ' + (L.options_max || 20) + ' options.');
+        var oseen = {};
+        o.forEach(function (x, j) {
+          var ol = String(x && x.label != null ? x.label : '');
+          if (!ol.trim()) add(p + '/options/' + j + '/label', lab + ', option ' + (j + 1) + ': write the option.');
+          else if (chars(ol) > (L.option || 60)) add(p + '/options/' + j + '/label', lab + ', option ' + (j + 1) + ': can be up to ' + (L.option || 60) + ' characters.');
+          if (!x || typeof x.id !== 'string' || !QID.test(x.id) || oseen[x.id]) add(p + '/options/' + j + '/id', lab + ', option ' + (j + 1) + ': delete it and add it again.');
+          if (x) oseen[x.id] = true;
+        });
+      }
+      var whole = function (v) { return v == null || (typeof v === 'number' && Math.floor(v) === v && v >= (L.number_min || -1000000) && v <= (L.number_max || 1000000)); };
+      if (q.type === 'number') {
+        if (!whole(q.min)) add(p + '/min', lab + ': the least must be a whole number from ' + (L.number_min || -1000000) + ' to ' + (L.number_max || 1000000) + '.');
+        if (!whole(q.max)) add(p + '/max', lab + ': the most must be a whole number from ' + (L.number_min || -1000000) + ' to ' + (L.number_max || 1000000) + '.');
+        if (typeof q.min === 'number' && typeof q.max === 'number' && q.min > q.max) add(p + '/max', lab + ': the most cannot be less than the least.');
+      }
+      if (q.type === 'date' && q.from && q.to && q.from > q.to) add(p + '/to', lab + ': the latest day cannot be before the earliest.');
+    });
+    return out;
+  }
+  // The changes list's lines for the forms: "Sign-up: question added, T-shirt size", "question removed", "question
+  // changed", "questions reordered". Key order inside a question is never a change.
+  function formChanges(spec, before, after) {
+    var out = [];
+    (spec.forms || []).forEach(function (name) {
+      var b = questionsIn(before, name), a = questionsIn(after, name), fn = formName(spec, name);
+      var bIds = b.map(function (q) { return q && q.id; }), aIds = a.map(function (q) { return q && q.id; });
+      var line = function (text) { out.push({ kind: 'line', id: '/forms/' + name + '/questions', group: 'form-' + name, groupLabel: fn, label: fn + ': ' + text, total: 1 }); };
+      a.forEach(function (q) { if (q && bIds.indexOf(q.id) < 0) line('question added, ' + q.label); });
+      b.forEach(function (q) { if (q && aIds.indexOf(q.id) < 0) line('question removed, ' + q.label); });
+      var common = aIds.filter(function (id) { return bIds.indexOf(id) >= 0; });
+      common.forEach(function (id) { if (!same(b[bIds.indexOf(id)], a[aIds.indexOf(id)])) line('question changed, ' + a[aIds.indexOf(id)].label); });
+      var bCommon = bIds.filter(function (id) { return aIds.indexOf(id) >= 0; });
+      if (common.join(' ') !== bCommon.join(' ')) line('questions reordered');
+    });
+    return out;
+  }
+  // The waiver's own words (its title, short text and full text: what a sign-up accepts, lib/forms.js waiverOf).
+  var WAIVER_KEYS = ['signup.step3.waiver.title', 'signup.step3.waiver.text', 'signup.step3.waiver.full'];
+  function waiverChanged(before, after) {
+    var b = (before && before.words) || {}, a = (after && after.words) || {};
+    return WAIVER_KEYS.some(function (k) { return b[k] !== a[k]; });
+  }
+
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   function dayText(iso, weekday) {
@@ -895,6 +1048,9 @@
     duplicateSection: duplicateSection, moveSection: moveSection, linksTo: linksTo, deleteSection: deleteSection,
     sectionChanges: sectionChanges, lookChanges: lookChanges, lookOf: lookOf, themeName: themeName, hiddenNote: hiddenNote, showOf: showOf, bannerStatus: bannerStatus, dayText: dayText,
     emptyReason: emptyReason, sectionById: sectionById, isLibrary: isLibrary,
+    formName: formName, typeName: typeName, questionsIn: questionsIn, questionId: questionId, optionId: optionId,
+    newQuestion: newQuestion, retype: retype, duplicateQuestion: duplicateQuestion, scopeText: scopeText,
+    checkQuestions: checkQuestions, formChanges: formChanges, waiverChanged: waiverChanged, WAIVER_KEYS: WAIVER_KEYS, FORM_OF_GROUP: FORM_OF_GROUP,
     search: search, wrap: wrap, insertLink: insertLink, insertBreak: insertBreak,
     SECTION_ANCHOR: SECTION_ANCHOR, WINDOW_GROUPS: WINDOW_GROUPS
   };

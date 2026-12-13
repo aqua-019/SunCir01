@@ -109,3 +109,28 @@ test('the page and the portal load rules.js before the code that uses it, and it
   order(await renderedPage('home'), 'site.js', 'data.js');
   order(readFileSync(new URL('../public/admin/index.html', import.meta.url), 'utf8'), '/rules.js', '/admin/admin.js');
 });
+
+// Step 15: which questions a form asks, the same in the browser (SCRULES.questionsFor) as on the server (lib/forms.js).
+test('questionsFor agrees with lib/forms.js for every scope, division and event', async () => {
+  const { questionsFor } = await import('../lib/forms.js');
+  const q = (id, over) => ({ id, label: id, type: 'short', required: false, ...over });
+  const form = { questions: [
+    q('a', { ask: 'signup', events: [] }), q('b', { ask: 'signup', events: ['jan16'] }), q('c', { ask: 'person', people: 'everyone', events: [] }),
+    q('d', { ask: 'person', people: 'adults', events: ['dec19', 'jan16'] }), q('e', { ask: 'person', people: 'youth', events: [] }), q('f', { ask: 'person', events: [] }),
+    q('g', {}), null, 'x', q('h', { events: 'dec19' }),
+  ] };
+  for (const event of [undefined, null, 'dec19', 'jan16', 'feb20']) {
+    for (const division of [undefined, null, '', 'adult', 'youth', 'ADULT', 'other']) {
+      const opts = { event, division };
+      assert.deepEqual(plain(R.questionsFor(form, opts)).map((x) => x.id), questionsFor(form, opts).map((x) => x.id), JSON.stringify(opts));
+      assert.deepEqual(plain(R.questionsFor(form.questions, opts)).map((x) => x.id), questionsFor(form.questions, opts).map((x) => x.id));
+    }
+  }
+  assert.deepEqual(plain(R.questionsFor(null)), []);
+  assert.deepEqual(plain(R.questionsFor({ questions: 'x' })), []);
+  // and the two are the same text, apart from how each file declares it
+  const body = (src) => /function questionsFor\(form, opts\) \{([\s\S]*?)\n {0,2}\}\n/.exec(src)[1].replace(/\s+/g, ' ').trim();
+  const server = readFileSync(new URL('../lib/forms.js', import.meta.url), 'utf8');
+  const browser = readFileSync(new URL('../public/rules.js', import.meta.url), 'utf8');
+  assert.equal(body(browser), body(server));
+});

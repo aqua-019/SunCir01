@@ -11,9 +11,10 @@ export const regDialog = (page) => page.getByRole('dialog', { name: 'Register' }
 /**
  * Goes through the four steps of sign-up in the open dialog and presses Register.
  * people: [{ name, youth }], the first is the person signing up. photo: tick photo permission (else the privacy
- * pop-up is skipped). Answers nothing: the caller checks what the dialog then says.
+ * pop-up is skipped). step1 and step2 (step 15), if given, answer that step's questions in the dialog before Continue.
+ * Answers nothing: the caller checks what the dialog then says.
  */
-export async function fillSignUp(page, { people, email, photo = true }) {
+export async function fillSignUp(page, { people, email, photo = true, step1, step2 }) {
   const d = regDialog(page);
   await expect(d.getByText('Step 1 of 4', { exact: true })).toBeVisible();
   for (let i = 0; i < people.length; i++) {
@@ -23,10 +24,12 @@ export async function fillSignUp(page, { people, email, photo = true }) {
     const row = d.locator('.pp').nth(i);
     await row.getByRole('radio', { name: people[i].youth ? 'Youth' : 'Adult' }).check();
   }
+  if (step1) await step1(d);
   await d.getByRole('button', { name: 'Continue' }).click();
 
   await expect(d.getByText('Step 2 of 4', { exact: true })).toBeVisible();
   await d.getByRole('textbox', { name: 'Email' }).fill(email);
+  if (step2) await step2(d);
   await d.getByRole('button', { name: 'Continue' }).click();
 
   await expect(d.getByText('Step 3 of 4', { exact: true })).toBeVisible();

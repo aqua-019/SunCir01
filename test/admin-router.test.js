@@ -281,10 +281,10 @@ const HOUR = 3600 * 1000;
 
 // ---------------------------------------------------------------- the routes
 
-test('the route table: fifty-four routes, login the only public one', () => {
+test('the route table: fifty-five routes, login the only public one', () => {
   assert.deepEqual(Object.keys(ROUTES).sort(), [
     'GET email', 'GET emails', 'GET event', 'GET export', 'GET me', 'GET media', 'GET messages', 'GET overview',
-    'GET results', 'GET site', 'GET site/media', 'GET site/version', 'GET staff', 'POST checkin', 'POST claims/assign', 'POST claims/dismiss', 'POST email/continue',
+    'GET results', 'GET site', 'GET site/media', 'GET site/version', 'GET staff', 'GET waiver', 'POST checkin', 'POST claims/assign', 'POST claims/dismiss', 'POST email/continue',
     'POST email/preview', 'POST email/retry', 'POST email/send', 'POST email/stop', 'POST email/test',
     'POST event/create', 'POST event/delete', 'POST event/update', 'POST login', 'POST logout', 'POST media/clear',
     'POST media/confirm', 'POST media/delete', 'POST media/feature', 'POST media/place', 'POST media/update',

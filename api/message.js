@@ -1,8 +1,9 @@
 // POST /api/message: the contact form, a booking request, a volunteer offer or a claim on a result.
 //
-// Request: Content-Type application/json, at most 10 KB.
-//   { request_id, kind: 'contact' | 'booking' | 'volunteer', name, email, phone, message, event, details, website }
-//   { request_id, kind: 'claim', name, details: { result_id }, website }
+// Request: Content-Type application/json, at most 32 KB.
+//   { request_id, kind: 'contact' | 'booking' | 'volunteer', name, email, phone, message, event, details, site_version,
+//     answers, website }
+//   { request_id, kind: 'claim', name, details: { result_id }, website }   (never site_version or answers)
 //   See lib/messages.js for every field and rule.
 // Answers:
 //   201 { ok: true, message: { kind, replayed: false } }   saved
@@ -14,13 +15,18 @@
 //   409 claimed                                             a claim on a result that already has a name
 //   409 name_taken                                          a claim by a name that has a result in that challenge
 //   409 request_conflict                                    this request_id was used for another kind of message
+//   409 form_changed                                        the page's version stopped being live over 24 hours ago
+//   409 preview_only                                        sent from a preview of a version never published
 //   429 rate_limited (with Retry-After)                     6 messages per 10 minutes per connection
 //   405, 413 too_large, 415 not_json, 500 unavailable
 //
 // The message is saved first, by public.submit_message (supabase/migrations/0003_email_forms.sql, replaced in 0008).
 // Then each TEAM_INBOX address gets one notice with reply_to set to the sender (a claim has none). A notice that
 // fails, times out or is switched off never fails the request: the outcome is recorded in email_log. Nothing personal
-// is written to the logs.
+// is written to the logs: never an answer.
+//
+// From step 15 the answers are checked against the questions of the site version the page was drawn from
+// (site_form_version, migration 0011), never against the body, and saved with the message by submit_message_v2.
 
 import { db } from '../lib/db.js';
 import { readJsonBody, json, errorResponse, codeOf } from '../lib/http.js';
@@ -28,8 +34,13 @@ import { isHoneypotFilled } from '../lib/fields.js';
 import { validateMessage } from '../lib/messages.js';
 import { checkRateLimit, rateLimitedResponse } from '../lib/ratelimit.js';
 import { sendTeamNotices } from '../lib/notify.js';
+import { readSiteVersion, resolveFormVersion, formQuestions } from '../lib/forms.js';
+import { readFormVersion, versionExists } from '../lib/form-store.js';
 
 const TIMEOUT_MS = 8000;
+const MESSAGE_BODY_BYTES = 32 * 1024;
+// The form each kind's questions come from. A claim takes none.
+const FORM_OF = { contact: 'contact', booking: 'booking', volunteer: 'volunteer' };
 
 function todayInNewYork() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -41,7 +52,7 @@ export default {
       return errorResponse(405, 'method_not_allowed', 'Use POST.', null, { allow: 'POST' });
     }
 
-    const body = await readJsonBody(request);
+    const body = await readJsonBody(request, MESSAGE_BODY_BYTES);
     if (!body.ok) return errorResponse(body.status, body.code, body.message);
 
     // Only a bot fills the hidden field. Answer as if all is well and save nothing.
@@ -50,7 +61,29 @@ export default {
       return json(200, { ok: true });
     }
 
-    const checked = validateMessage(body.value, { today: todayInNewYork() });
+    // The version the page was drawn from, and so the questions it asked (step 15). A claim has none: it may send
+    // neither, which validateMessage checks.
+    const form = body.value && FORM_OF[body.value.kind];
+    let version = null;
+    if (form) {
+      const asked = readSiteVersion(body.value.site_version);
+      if (!asked.ok) return errorResponse(400, asked.error.code, asked.error.message, asked.error.field);
+      try {
+        version = await resolveFormVersion(asked.value, { read: readFormVersion, exists: versionExists, kind: form });
+      } catch (err) {
+        console.error('message: version not read:', codeOf(err));
+        return errorResponse(500, 'unavailable', 'Your message could not be sent just now. Press Send again in a minute.');
+      }
+      if (!version.ok) {
+        console.info('message: refused,', version.error.code);
+        return errorResponse(version.status, version.error.code, version.error.message, version.error.field);
+      }
+    }
+
+    const checked = validateMessage(body.value, {
+      today: todayInNewYork(),
+      form: version ? { questions: formQuestions(version.doc, form) } : null,
+    });
     if (!checked.ok) {
       const { code, message, field } = checked.error;
       return errorResponse(400, code, message, field);
@@ -61,7 +94,7 @@ export default {
 
     let saved;
     try {
-      saved = await save(checked.value);
+      saved = await save(checked.value, version);
     } catch (err) {
       console.error('message: could not save:', codeOf(err));
       return errorResponse(500, 'unavailable', 'Your message could not be sent just now. Press Send again in a minute.');
@@ -80,9 +113,9 @@ export default {
   },
 };
 
-async function save(m) {
+async function save(m, version) {
   const { data, error } = await db()
-    .rpc('submit_message', {
+    .rpc('submit_message_v2', {
       p_request_id: m.requestId,
       p_kind: m.kind,
       p_event_slug: m.eventSlug,
@@ -91,6 +124,8 @@ async function save(m) {
       p_from_phone: m.phone,
       p_body: m.body,
       p_details: m.details,
+      p_answers: m.answers || [],
+      p_form_version: version ? version.number : null,
     })
     .abortSignal(AbortSignal.timeout(TIMEOUT_MS));
 
