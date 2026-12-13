@@ -21,7 +21,7 @@
 // The browser clock is fixed (page.clock.setFixedTime) relative to the 2030 test events, so the countdown and the
 // featured event never move; the times the portal shows come from the seed's fixed moments.
 import { randomUUID } from 'node:crypto';
-import { expect, signIn, registerByApi, sql, homeReady, adminCall, BASE } from './fixtures.js';
+import { expect, signIn, registerByApi, sql, homeReady, adminCall, account, BASE } from './fixtures.js';
 import { regDialog } from './site.js';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
@@ -136,10 +136,12 @@ const frameOf = (page) => page.getByTitle(/^Preview of the site/);
  *  is photographed in editor-panes, and checked as itself by the public views. */
 const blankFrame = (page) => frameOf(page).evaluate((el) => { el.style.visibility = 'hidden'; });
 
-/** Opens Editor Mode at `hash`, signed in as the owner, after `versions()` has made the site versions it should show. */
-async function editor(page, hash, versions) {
+/** Opens Editor Mode at `hash`, signed in as the owner, after `versions()` has made the site versions it should show.
+ *  Step 16's "New to Editor Mode?" card is left out (as after "Got it") unless `card` is true. */
+async function editor(page, hash, versions, { card = false } = {}) {
   clearSite();
   await page.clock.setFixedTime(NOW);
+  if (!card) await page.addInitScript(() => { try { localStorage.setItem('sc-editor-help-seen', '1'); } catch { /* storage refused */ } });
   await signIn(page, 'owner');
   if (versions) { await versions(); pinSite(); }
   await portal(page, hash, null);
@@ -172,6 +174,27 @@ async function siteDoc(page, change, { publish = true, note = null } = {}) {
     const pub = await adminCall(page, 'site/publish', { id: saved.data.draft.id, updated_at: saved.data.draft.updated_at });
     expect(pub.status, 'site/publish').toBe(200);
   }
+}
+
+// ------------------------------------------------------------------ help, the checklist and two editors (step 16)
+/** "Before you publish" has its photos, the events and the link check's answers (the footer's own links to
+ *  sunset-circuit.com cannot be checked under the fakes, so they are always "Good to know"). */
+async function checklistReady(sheet) {
+  await expect(sheet.getByRole('region', { name: 'Before you publish' })).toBeVisible();
+  await expect(sheet.locator('[aria-busy="true"]')).toHaveCount(0);
+  await expect(sheet.getByText('Checking links…')).toHaveCount(0);
+}
+/** The staff member saves the draft from their own session (another phone), changed by `change`; the save's time is
+ *  then pinned to 12:04 in New York, four minutes after the versions the owner's Editor loaded. */
+async function staffSaves(request, change) {
+  const login = await request.post('/api/admin/login', { data: account('staff'), headers: { origin: BASE } });
+  expect(login.status(), 'sign-in as staff').toBe(200);
+  const site = await (await request.get('/api/admin/site')).json();
+  const doc = structuredClone(site.draft?.doc || site.published?.doc || site.default);
+  change(doc);
+  const r = await request.post('/api/admin/site/draft', { data: { doc, updated_at: site.draft?.updated_at ?? null }, headers: { origin: BASE } });
+  expect(r.status(), 'site/draft as staff').toBe(200);
+  sql.run(`update public.site_versions set updated_at = ${sql.literal(new Date(NOW.getTime() + 4 * 60000).toISOString())} where status = 'draft';`);
 }
 
 // ------------------------------------------------------------------ layouts, the library and the banner (step 13)
@@ -345,6 +368,7 @@ const EDITOR = [
     });
     await page.getByRole('region', { name: 'Save and publish' }).getByRole('button', { name: 'Publish', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Publish' });
+    await checklistReady(sheet);
     await sheet.getByRole('textbox', { name: 'What changed, for the history' }).fill('The top says every month');
     return { target: sheet, exclude: 'iframe', done: clearSite };
   } },
@@ -607,10 +631,70 @@ const STEP15 = [
     });
     await page.getByRole('region', { name: 'Save and publish' }).getByRole('button', { name: 'Publish', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Publish' });
+    await checklistReady(sheet);
     await expect(sheet.getByText('The waiver changed')).toBeVisible();
     await expect(sheet.getByRole('checkbox', { name: 'I have read the new waiver' })).not.toBeChecked();
     await expect(sheet.getByRole('button', { name: 'Publish now' })).toBeDisabled();
     return { target: sheet, exclude: 'iframe', done: clearSite };
+  } },
+
+  // Step 16: the help panel with "New to Editor Mode?" in the outline (over the preview on a computer, the whole screen
+  // on a phone), one topic open on a phone, the publish checklist with a Check and Good to know, and the line that says
+  // someone else saved the draft.
+  { name: 'editor-help', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor', null, { card: true });
+    await expect(page.getByRole('region', { name: 'New to Editor Mode?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Help: how do I…' }).click();
+    const panel = page.getByRole('dialog', { name: 'Help: how do I…' });
+    await expect(panel.getByRole('searchbox', { name: 'Search the help' })).toBeVisible();
+    await expect(panel.getByRole('heading', { level: 3 })).toHaveCount(16);
+    await page.evaluate(() => document.activeElement?.blur());
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-help-topic', kind: 'editor-phone', open: async ({ page }) => {
+    await editor(page, '#editor');
+    await page.getByRole('button', { name: 'Help: how do I…' }).click();
+    const panel = page.getByRole('dialog', { name: 'Help: how do I…' });
+    await panel.getByRole('button', { name: 'How do I publish, and what does the checklist mean?' }).click();
+    await expect(panel.getByRole('heading', { name: 'How do I publish, and what does the checklist mean?', level: 3 })).toBeFocused();
+    await page.evaluate(() => document.activeElement?.blur());
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-checklist', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/section-hero', async () => {
+      await siteDoc(page, () => {});
+      await siteDoc(page, (doc) => {
+        doc.words['hero.kicker'] = 'Jacksonville Beach · every month';
+        doc.sections.splice(3, 0, { id: 'photos-1', type: 'photos', show: 'all', layout: 'three', content: { kicker: '', heading: 'From the sand', photos: [], captions: false } });
+      }, { publish: false });
+    });
+    await page.getByRole('region', { name: 'Save and publish' }).getByRole('button', { name: 'Publish', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Publish' });
+    await checklistReady(sheet);
+    await expect(sheet.getByRole('heading', { name: 'Check (1)' })).toBeVisible();
+    await expect(sheet.getByRole('heading', { name: /^Good to know \(\d+\)$/ })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Publish anyway' })).toBeEnabled();
+    await page.evaluate(() => document.activeElement?.blur());
+    return { target: sheet, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-elsewhere', kind: 'editor-wide', open: async ({ page, request }) => {
+    await editor(page, '#editor/section-hero', async () => {
+      await siteDoc(page, () => {});
+      await siteDoc(page, (doc) => { doc.words['hero.kicker'] = 'Jacksonville Beach · first Saturday'; }, { publish: false });
+    });
+    await staffSaves(request, (doc) => { doc.words['hero.kicker'] = 'Jacksonville Beach · every month'; });
+    // Editor Mode asks every 30 seconds, and at once when the tab is looked at again.
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    const line = page.locator('.ed-else');
+    await expect(line).toContainText(/Jordan Saltmarsh saved the draft at 12:04\sPM\. Their changes are in your editor now\./);
+    await expect(page.getByRole('textbox', { name: 'The small line above the big line' })).toHaveValue('Jacksonville Beach · every month');
+    await expect(page.getByText(/^Draft saved by Jordan Saltmarsh/)).toBeVisible();
+    // The preview reloads with their draft; it is left blank here, so the screen does not wait for its page.
+    await blankFrame(page);
+    await page.evaluate(() => document.fonts.ready);
+    return { screen: true, exclude: 'iframe', done: clearSite };
   } },
 ];
 

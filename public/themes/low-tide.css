@@ -13,4 +13,4 @@
  --top-bg:rgba(8,23,26,.94);--dock-bg:rgba(8,23,26,.96);--band-card:rgba(8,23,26,.55);--meter-bg:rgba(6,42,48,.82);--meter-line:rgba(255,255,255,.55);
  --shade:rgba(6,42,48,.4);--scrim:rgba(6,42,48,.6);--photo-fade:rgba(6,42,48,.88);--toast-bg:#0F2328;--toast-line:rgba(255,255,255,.16);
  --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
- --text-size:100%;--r:14px;--r-btn:999px;--focus-w:3px;--link-deco:none;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}
+ --text-size:100%;--r:14px;--r-btn:999px;--focus-w:3px;--link-deco:none;--foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}

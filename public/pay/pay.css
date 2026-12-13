@@ -11,7 +11,7 @@
  --top-bg:rgba(14,18,27,.94);--dock-bg:rgba(14,18,27,.96);--band-card:rgba(14,18,27,.55);--meter-bg:rgba(8,28,69,.82);--meter-line:rgba(255,255,255,.55);
  --shade:rgba(8,28,69,.4);--scrim:rgba(8,28,69,.6);--photo-fade:rgba(8,28,69,.88);--toast-bg:#151C28;--toast-line:rgba(255,255,255,.16);
  --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
- --text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}
+ --text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;--foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}
 h1,h2{text-transform:uppercase;letter-spacing:.005em}
 h1{font-size:clamp(2.1rem,9vw,3rem);font-weight:800}
 .btn{text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-d);font-size:1.15rem;font-weight:700}

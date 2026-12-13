@@ -49,6 +49,7 @@ legend.lbl{margin-bottom:8px}
 .seg label:has(input:checked){background:var(--navy);color:var(--on-navy)}
 .seg label:has(input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .seg.sm{display:inline-grid}
+@media(max-width:359px){.seg:not(.sm){grid-auto-flow:var(--seg-narrow-flow,column);grid-template-columns:var(--seg-narrow-cols,none)}}
 .chk{display:grid;grid-template-columns:26px 1fr;gap:.7rem;align-items:start;padding:.8rem .9rem;margin-top:10px;border:1.5px solid var(--line);border-radius:var(--r);cursor:pointer}
 .chk input{width:24px;height:24px;margin:1px 0 0;accent-color:var(--navy)}
 .chk small{display:block;color:var(--ink-2);font-size:.86rem;margin-top:.15rem}

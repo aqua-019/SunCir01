@@ -8,10 +8,15 @@
    sends goes on the page as text.
 
    Addresses: #editor, #editor/<group>, #editor/history and #editor/search?q=. The Forms groups (step 15,
-   #editor/form-<form>) are drawn by editor-forms.js (SCEDITFORMS). */
+   #editor/form-<form>) are drawn by editor-forms.js (SCEDITFORMS).
+
+   Step 16: "Help: how do I…" and each group's "?" (editor-help.js, SCEDITHELP, with the topics in help.js); the
+   publish sheet's "Before you publish" (SCEDITCORE.checklist, with POST site/check-links for the https links); and
+   GET site/state every 30 seconds while the Editor is on show, to tell what someone else saved, published or
+   discarded (SCEDITCORE.elsewhere). */
 (function () {
   'use strict';
-  var A = window.SCADMIN, C = window.SCEDITCORE, L = window.SCEDITLAYOUT, F = window.SCEDITFORMS;
+  var A = window.SCADMIN, C = window.SCEDITCORE, L = window.SCEDITLAYOUT, F = window.SCEDITFORMS, HP = window.SCEDITHELP;
   var R = window.SCSITE && window.SCSITE.render;
   var NY = 'America/New_York';
   var fmtClock = new Intl.DateTimeFormat('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' });
@@ -20,6 +25,9 @@
   var WIDE = '(min-width: 1024px)';
   var PREVIEW_DEPLOY = 'This is a preview of the code. Drafts you save here are the live draft; publish from the live site\'s portal.';
   var PAGE_NAMES = { home: 'Home page', gallery: 'Gallery page', pay: 'Pay page' };
+  // Step 16: how often Editor Mode asks GET site/state, and how long a link's check is kept for the visit.
+  var POLL_MS = 30000;
+  var LINK_KEEP_MS = 10 * 60 * 1000;
 
   var ctx = null;          // what admin.js hands over: { me, status, note }
   var ed = blank();
@@ -35,6 +43,10 @@
       stateKind: 'idle', timer: 0, saver: C.saver(), hist: C.history(), view: 'outline', group: null, q: '', errors: {},
       sheet: null, keepMine: false, discardArmed: false, media: null, mediaLoading: false, fresh: {}, open: {},
       toastUndo: false, preview: false, pendingFocus: null,
+      // step 16: what GET site/state last told (its signature), the line on show, a new draft to start at the next
+      // save, a count that moves with every save, publish and reload (an answer from before is dropped), and how many
+      // publishes, discards or reloads are under way (no asking meanwhile)
+      seen: null, told: null, restart: null, epoch: 0, busy: 0,
       frame: { page: 'home', mode: 'work', versionId: null, url: null, base: null, sent: {}, ready: false, needsReload: false, y: 0, links: {} }
     };
   }
@@ -79,6 +91,7 @@
 
   // ---------------------------------------------------------------- opening and leaving
   // sub: '' (the outline), a group's id, 'history' or 'search?q=...'.
+  var onEditorBefore = false;
   function open(sub, helpers) {
     ctx = helpers || ctx;
     shell();
@@ -90,16 +103,21 @@
     else if (sub && ed.model && ed.model.byGroup[sub]) { ed.view = 'group'; ed.group = sub; }
     else if (sub && !ed.model) { ed.view = 'group'; ed.group = sub; }
     else { ed.view = 'outline'; }
-    if (!ed.loaded) { load(); return; }
+    startPolling();
+    if (!ed.loaded) { onEditorBefore = true; load(); return; }
+    if (!onEditorBefore) poll();
     if (ed.view === 'group' && !ed.model.byGroup[ed.group]) ed.view = 'outline';
     // Another view starts at its top (step 13: a new section's group used to open at the Arrange view's scroll place).
     if (ui && ui.main && was !== ed.view + '|' + ed.group) ui.main.scrollTop = 0;
+    onEditorBefore = true;
     drawAll();
   }
   function safeDecode(s) { try { return decodeURIComponent(String(s).replace(/\+/g, ' ')); } catch (e) { return String(s); } }
 
   // Leaving the Editor for another tab saves at once.
   function leave() {
+    onEditorBefore = false;
+    HP.close(true);
     ed.preview = false;
     if (ui) ui.root.classList.remove('ed-full');
     if (ed.loaded && dirty()) save('leave');
@@ -108,6 +126,9 @@
   // Signed out: nothing typed or loaded stays.
   function wipe() {
     clearTimeout(ed.timer);
+    stopPolling();
+    HP.close(true);
+    linkCache = {};
     ed = blank();
     if (ui && ui.host) ui.host.textContent = '';
     ui = null;
@@ -148,6 +169,8 @@
     ed.errors = {};
     ed.fresh = {};
     if (first) { ed.hist.clear(); ed.saver = C.saver(); }
+    ed.restart = null;
+    ed.epoch += 1;
     ed.loaded = true;
     setState('idle', ed.draft ? 'Saved ' + clock(ed.draft.updated_at) : 'No changes yet');
   }
@@ -169,6 +192,8 @@
       placeholder: 'A word, a label or a place', oninput: onSearchInput });
     ui.outlineList = h('div', { class: 'ed-tree' });
     ui.outline = h('nav', { class: 'ed-outline', 'aria-label': 'Editor outline' }, [
+      h('div', { class: 'ed-hp-row' }, [HP.button()]),
+      HP.card(),
       h('form', { class: 'ed-find', role: 'search', onsubmit: function (e) { e.preventDefault(); onSearchInput(); } }, [
         h('label', { for: 'ed-q', text: 'Find any text' }), ui.search
       ]),
@@ -200,7 +225,7 @@
     ui.redo = h('button', { type: 'button', class: 'btn alt sm', text: 'Redo', 'aria-keyshortcuts': 'Control+Shift+Z Meta+Shift+Z', onclick: redo });
     ui.previewBtn = h('button', { type: 'button', class: 'btn alt sm ed-preview-btn', text: 'Preview', onclick: openPreview });
     ui.saveBtn = h('button', { type: 'button', class: 'btn alt sm', text: 'Save', onclick: function () { save('button'); } });
-    ui.publishBtn = h('button', { type: 'button', class: 'btn sm', text: 'Publish', onclick: function () { openSheet('publish'); } });
+    ui.publishBtn = h('button', { type: 'button', class: 'btn sm', text: 'Publish', onclick: openPublish });
     ui.moreBtn = h('button', { type: 'button', class: 'btn alt sm', text: 'More', 'aria-expanded': 'false', 'aria-controls': 'ed-more', onclick: toggleMore });
     ui.more = h('div', { id: 'ed-more', class: 'ed-more', hidden: true }, [
       h('a', { href: '#editor/history', class: 'btn alt sm', text: 'History', onclick: closeMore }),
@@ -216,8 +241,12 @@
     ]);
     ui.toast = h('div', { class: 'ed-toast', role: 'status', 'aria-live': 'polite' });
     ui.sheet = h('div', { class: 'ed-sheet', hidden: true });
+    // Step 16: what someone else saved, published or discarded. A status screen readers hear; it stays until it is
+    // closed or the next such line replaces it.
+    ui.elsewhere = h('div', { class: 'ed-else', role: 'status', 'aria-live': 'polite' });
     ui.root = h('div', { class: 'ed' }, [
       h('div', { class: 'ed-head' }, [h('h1', { id: 'ed-h', text: 'Editor Mode' }), ui.start]),
+      ui.elsewhere,
       ui.deploy,
       ui.panes,
       ui.bar,
@@ -236,7 +265,7 @@
         if (wide() === wasWide) return;
         wasWide = wide();
         if (wasWide) closePreview();
-        drawMain(); placeFrame();
+        drawMain(); placeFrame(); HP.relayout();
       };
       if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
     }
@@ -267,7 +296,8 @@
 
   function drawStart() {
     var t;
-    if (ed.draft) t = 'Draft saved by ' + (ed.draft.updated_by || 'someone on the team') + ', ' + when(ed.draft.updated_at) + '. Your changes go into it.';
+    if (ed.restart) t = 'No draft now: your changes will start a new draft when you save, compared with ' + (ed.pubVersion ? 'version ' + ed.pubVersion.number : 'the original words') + '.';
+    else if (ed.draft) t = 'Draft saved by ' + (ed.draft.updated_by || 'someone on the team') + ', ' + when(ed.draft.updated_at) + '. Your changes go into it.';
     else if (ed.pubVersion) t = 'No draft yet: you start from version ' + ed.pubVersion.number + ', live since ' + when(ed.pubVersion.published_at) + '. The first save makes the draft.';
     else t = 'Nothing has been published yet: you start from the site\'s original words. The first save makes the draft.';
     ui.start.textContent = t;
@@ -369,7 +399,7 @@
 
   function drawGroup(g) {
     if (!g) return drawWelcome();
-    var kids = [backToOutline(), h('h2', { class: 'ed-group-h', text: g.label })];
+    var kids = [backToOutline(), groupTitle(g.label, g.id)];
     if (g.part === 'windows') kids.push(h('p', { class: 'hint', text: 'These words show in a window over the home page. Open it in the preview to see them.' }));
     if (g.section) kids.push(h('p', null, [h('button', { type: 'button', class: 'lnk', text: 'Show it in the preview', onclick: function () { showInFrame(g.section); } })]));
     var lk = C.lookOf(ed.doc);
@@ -397,6 +427,12 @@
     kids.push(box);
     if (g.id === 'sharing') kids = kids.concat(L.sharingExtras());
     kids.forEach(function (k) { if (k) ui.main.appendChild(k); });
+  }
+
+  // A group's title with its "?" beside it (step 16): the help topic for it. A sibling of the heading, so the heading's
+  // name stays the group's.
+  function groupTitle(label, id) {
+    return h('div', { class: 'ed-group-top' }, [h('h2', { class: 'ed-group-h', text: label }), HP.mark(id)]);
   }
 
   // A section whose part the Look's switches leave out says so (step 14).
@@ -941,6 +977,13 @@
       if (reason === 'button') setState('saved', ed.draft ? 'Saved ' + clock(ed.draft.updated_at) : 'Nothing to save yet');
       return Promise.resolve(true);
     }
+    // Someone published or discarded the draft while there were changes here (step 16): the next save starts a new
+    // draft, after a sheet that lists them. Nothing is saved by the timer or on leaving meanwhile.
+    if (ed.restart && reason !== 'restart') {
+      setState('dirty', 'Not saved yet: saving starts a new draft');
+      if (reason === 'button' || reason === 'publish') openSheet('restart');
+      return Promise.resolve(false);
+    }
     var local = C.checkDoc(ed.spec, ed.model, ed.doc, ed.def);
     if (local.length) {
       if (reason === 'timer' || reason === 'hidden' || reason === 'leave') { ed.errors = {}; local.forEach(function (e) { addError(e.pointer, e.message); }); drawOutline(); }
@@ -950,10 +993,12 @@
     }
     var sent = docString(), at = Date.now();
     ed.saver.sent(at);
+    ed.epoch += 1;
     setState('saving', 'Saving…');
     var call = A.siteDraft(JSON.parse(sent), ed.draft ? ed.draft.updated_at : null, note || null);
     ed.saving = call.then(function (res) {
       ed.saving = null;
+      ed.epoch += 1;
       if (res.ok && res.data && res.data.draft) {
         var created = res.data.created;
         ed.draft = res.data.draft;
@@ -964,6 +1009,7 @@
         setState('saved', 'Saved ' + clock(ed.draft.updated_at));
         drawStart();
         updateVersions(ed.draft);
+        if (created && ed.told && !ed.told.load) drawElsewhere(null);
         if (created) { ed.frame.mode = 'work'; loadFrame(); }
         else if (ed.frame.needsReload) reloadFrame();
         if (dirty()) { ed.saver.change(Date.now()); schedule(); }
@@ -1099,39 +1145,11 @@
       var since = ed.pubVersion ? 'Changes since version ' + ed.pubVersion.number + ' went live' : 'Changes from the original words';
       sheetFrame(since, [changesList(ed.pub, ed.doc, false), h('div', { class: 'row' }, [h('button', { type: 'button', class: 'btn alt', text: 'Close', onclick: closeSheet })])]);
     } else if (s.kind === 'publish') {
-      var noteId = nextId('ed-note');
-      var noteIn = h('input', { id: noteId, type: 'text', maxlength: 120, autocomplete: 'off', class: 'ed-box', 'aria-describedby': noteId + '-c' });
-      noteIn.value = s.note || '';
-      var noteCount = h('span', { class: 'ed-count', id: noteId + '-c', text: (s.note || '').length + ' of 120' });
-      noteIn.addEventListener('input', function () { s.note = noteIn.value; noteCount.textContent = C.chars(noteIn.value) + ' of 120'; });
-      var waiver = C.waiverChanged(ed.pub, ed.doc);
-      var go = h('button', { type: 'button', class: 'btn', text: 'Publish now', disabled: waiver && !s.waiverRead ? true : null, onclick: function () {
-        if (waiver && !s.waiverRead) return;
-        publish(go, noteIn.value.trim());
-      } });
-      var kids = [];
-      // A new waiver is what new entrants agree to: the sheet says so first, and waits for the tick (step 15).
-      if (waiver) {
-        var wid = nextId('ed-wv');
-        var tick = h('input', { id: wid, type: 'checkbox', 'data-k': 'publish#waiver' });
-        tick.checked = !!s.waiverRead;
-        tick.addEventListener('change', function () { s.waiverRead = tick.checked; go.disabled = !tick.checked; });
-        kids.push(h('div', { class: 'notice ed-waiver-pub' }, [
-          h('p', { class: 'ed-waiver-h' }, [h('b', { text: 'The waiver changed' })]),
-          h('p', { text: 'Changing the waiver changes what new entrants agree to. Everyone who signed up before keeps the waiver they accepted.' }),
-          h('p', null, [h('a', { href: '#editor/window-signup', text: 'Read the new waiver', onclick: function () { closeSheet(); } })]),
-          h('label', { class: 'ed-check', for: wid }, [tick, ' I have read the new waiver'])
-        ]));
-      }
-      if (!ed.publishHere) kids.push(h('p', { class: 'notice', text: PREVIEW_DEPLOY }));
-      kids.push(h('p', { class: 'hint', text: 'Everything below goes live on the site. Anyone on the team can restore an earlier version from the history.' }));
-      kids.push(changesList(ed.pub, ed.doc, true));
-      kids.push(h('div', { class: 'fld' }, [h('label', { for: noteId, text: 'What changed, for the history' }), noteIn, noteCount]));
-      if (s.error) kids.push(h('p', { class: 'msg-err', role: 'alert', text: s.error }));
-      var links = errorLinks();
-      if (links && s.error) kids.push(links);
-      kids.push(h('div', { class: 'row' }, [cancel, go]));
-      sheetFrame('Publish', kids);
+      drawPublish(s, cancel);
+    } else if (s.kind === 'restart') {
+      drawRestart(s, cancel);
+    } else if (s.kind === 'theirs') {
+      drawTheirs(s);
     } else if (s.kind === 'discard') {
       var btn = h('button', { type: 'button', class: 'btn danger', text: s.armed ? 'Tap again to discard' : 'Discard the draft', onclick: function () {
         if (!s.armed) { s.armed = true; drawSheet(); return; }
@@ -1160,16 +1178,157 @@
     }
   }
 
+  // ---- the publish sheet: "Before you publish" (step 16), the changes and the note
+  // The sheet opens at once; the photos, the events and the link check fill "Before you publish" in as they come.
+  var linkCache = {};      // url -> { state, status, at }: a link's check, kept for the visit
+  function openPublish() {
+    if (ed.restart) { openSheet('restart'); return; }
+    openSheet('publish');
+    var s = ed.sheet;
+    s.events = null;
+    s.links = { state: 'none', results: {} };
+    if (!C.changes(ed.model, ed.pub, ed.doc).length) { drawChecklist(s); return; }
+    s.mediaWait = true;
+    A.siteMedia().then(function (res) {
+      if (res.ok && res.data) ed.media = res.data;
+      s.mediaWait = false;
+      if (ed.sheet === s) drawChecklist(s);
+    });
+    A.overview().then(function (res) {
+      if (ed.sheet !== s) return;
+      s.events = res.ok && res.data && Array.isArray(res.data.events)
+        ? res.data.events.map(function (e) { return { slug: e.slug, name: e.name, date: e.event_date, status: e.status }; }) : [];
+      drawChecklist(s);
+    });
+    checkLinks(s);
+  }
+  // The https links the page shows, checked on the server (POST site/check-links). A link checked in the last ten
+  // minutes is not asked again. If the check cannot run, "Links were not checked" and nothing is blocked.
+  function checkLinks(s) {
+    var now = Date.now(), results = {}, ask = [];
+    C.checkUrls(ed.spec, ed.model, ed.doc, ed.media).forEach(function (u) {
+      var c = linkCache[u];
+      if (c && now - c.at < LINK_KEEP_MS) results[u] = c; else ask.push(u);
+    });
+    if (!ask.length) { s.links = { state: 'done', results: results }; drawChecklist(s); return; }
+    s.links = { state: 'checking', results: results };
+    drawChecklist(s);
+    A.siteCheckLinks(ask).then(function (res) {
+      var ok = res.ok && res.data && Array.isArray(res.data.results);
+      if (ok) res.data.results.forEach(function (r) {
+        var c = { url: r.url, state: r.state, status: r.status == null ? null : r.status, at: Date.now() };
+        results[r.url] = c;
+        if (r.state !== 'could_not_check') linkCache[r.url] = c;
+      });
+      if (ed.sheet !== s) return;
+      s.links = { state: ok ? 'done' : 'failed', results: results };
+      drawChecklist(s);
+    });
+  }
+  function venueToday() { return window.SCRULES && SCRULES.venueToday ? SCRULES.venueToday() : ''; }
+
+  function drawPublish(s, cancel) {
+    var noteId = nextId('ed-note');
+    var noteIn = h('input', { id: noteId, type: 'text', maxlength: 120, autocomplete: 'off', class: 'ed-box', 'aria-describedby': noteId + '-c' });
+    noteIn.value = s.note || '';
+    var noteCount = h('span', { class: 'ed-count', id: noteId + '-c', text: (s.note || '').length + ' of 120' });
+    noteIn.addEventListener('input', function () { s.note = noteIn.value; noteCount.textContent = C.chars(noteIn.value) + ' of 120'; });
+    s.go = h('button', { type: 'button', class: 'btn', text: 'Publish now', onclick: function () {
+      var cl = s.cl;
+      if (!cl || cl.nothing || (cl.counts.tick && !s.waiverRead)) return;
+      publish(s.go, noteIn.value.trim());
+    } });
+    s.box = h('section', { class: 'ed-cl' });
+    var kids = [];
+    if (!ed.publishHere) kids.push(h('p', { class: 'notice', text: PREVIEW_DEPLOY }));
+    kids.push(s.box);
+    kids.push(h('h3', { text: 'What goes live' }));
+    kids.push(h('p', { class: 'hint', text: 'Everything below goes live on the site. Anyone on the team can restore an earlier version from the history.' }));
+    kids.push(changesList(ed.pub, ed.doc, true));
+    kids.push(h('div', { class: 'fld' }, [h('label', { for: noteId, text: 'What changed, for the history' }), noteIn, noteCount]));
+    if (s.error) kids.push(h('p', { class: 'msg-err', role: 'alert', text: s.error }));
+    var links = errorLinks();
+    if (links && s.error) kids.push(links);
+    kids.push(h('div', { class: 'row' }, [cancel, s.go]));
+    drawChecklist(s, true);
+    sheetFrame('Publish', kids);
+  }
+
+  var KINDS = [['tick', 'Needs your tick'], ['check', 'Check'], ['info', 'Good to know']];
+  // "Before you publish", drawn again as the photos, the events and the link check come in. Only this part is drawn
+  // again, so the note and the buttons keep their focus; a box in it keeps its own.
+  function drawChecklist(s, first) {
+    if (ed.sheet !== s || !s.box) return;
+    var cl = C.checklist({ spec: ed.spec, model: ed.model, doc: ed.doc, pub: ed.pub, media: ed.media, events: s.events || [], today: venueToday(), links: s.links });
+    s.cl = cl;
+    var a = document.activeElement, keep = a && s.box.contains(a) ? a.getAttribute('data-k') : null;
+    var box = s.box;
+    box.textContent = '';
+    // Busy while the photos, the events or the link check are still to come.
+    if (!cl.nothing && (s.mediaWait || s.events === null || cl.checking)) box.setAttribute('aria-busy', 'true'); else box.removeAttribute('aria-busy');
+    var hid = nextId('ed-cl-h');
+    box.setAttribute('aria-labelledby', hid);
+    box.appendChild(h('h3', { id: hid, text: 'Before you publish' }));
+    if (cl.nothing) {
+      box.appendChild(h('p', { class: 'ed-cl-none', text: 'Nothing has changed since the live version.' }));
+    } else {
+      if (cl.clear && !cl.checking) box.appendChild(h('p', { class: 'ed-cl-clear' }, [h('b', { text: 'All clear' }), ' Nothing needs a tick or a check.']));
+      KINDS.forEach(function (k) {
+        var items = cl.items.filter(function (x) { return x.kind === k[0]; });
+        if (!items.length) return;
+        box.appendChild(h('h4', { class: 'ed-cl-k k-' + k[0], text: k[1] + ' (' + items.length + ')' }));
+        box.appendChild(h('ul', { class: 'ed-cl-list' }, items.map(function (x) { return checkItem(s, x); })));
+      });
+      if (cl.checking) box.appendChild(h('p', { class: 'hint ed-cl-wait', role: 'status', text: 'Checking links…' }));
+      if (cl.notChecked) box.appendChild(h('p', { class: 'hint ed-cl-wait', role: 'status', text: 'Links were not checked: the check could not run. Nothing is blocked; open them yourself if you need to.' }));
+    }
+    var go = s.go;
+    if (go && !go.getAttribute('aria-busy')) {
+      go.textContent = cl.counts.check ? 'Publish anyway' : 'Publish now';
+      go.disabled = cl.nothing || (cl.counts.tick > 0 && !s.waiverRead);
+    }
+    if (keep && !first) { var el = box.querySelector('[data-k="' + cssEsc(keep) + '"]'); if (el) el.focus({ preventScroll: true }); }
+  }
+  function checkItem(s, x) {
+    var tid = nextId('ed-cl-t');
+    var kids = [];
+    if (x.title) kids.push(h('p', { class: 'ed-cl-title' }, [h('b', { text: x.title })]));
+    kids.push(h('p', { id: tid, class: 'ed-cl-text', text: x.text }));
+    if (x.url && x.kind === 'info') kids.push(h('p', { class: 'ed-cl-url' }, [h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer', text: x.url })]));
+    if (x.where) kids.push(h('p', { class: 'ed-where', text: x.where }));
+    var acts = [];
+    if (x.kind === 'tick' && x.key === 'waiver') {
+      var wid = nextId('ed-wv');
+      var tick = h('input', { id: wid, type: 'checkbox', 'data-k': 'publish#waiver' });
+      tick.checked = !!s.waiverRead;
+      tick.addEventListener('change', function () { s.waiverRead = tick.checked; drawChecklist(s); });
+      acts.push(h('label', { class: 'ed-check', for: wid }, [tick, ' I have read the new waiver']));
+    }
+    if (x.fix) acts.push(h('button', { type: 'button', class: 'btn alt sm', text: 'Fix it', 'data-k': 'fix#' + x.key, 'aria-describedby': tid, onclick: function () { fixIt(x.fix); } }));
+    if (acts.length) kids.push(h('div', { class: 'ed-cl-acts' }, acts));
+    return h('li', { class: 'ed-cl-item k-' + x.kind }, kids);
+  }
+  // "Fix it": the sheet closes and the field opens, outlined (or the group, for a whole part).
+  function fixIt(fix) {
+    closeSheet();
+    if (fix.field && ed.model.fields[fix.field]) { goField(fix.field, fix.path || null); return; }
+    var target = '#editor/' + (fix.group || '');
+    if (location.hash === target) open(fix.group || ''); else location.hash = target;
+  }
+
   // ---- publishing
   function publish(btn, noteText) {
     btn.disabled = true;
     btn.setAttribute('aria-busy', 'true');
+    ed.busy += 1;
+    var done = function () { ed.busy = Math.max(0, ed.busy - 1); ed.epoch += 1; };
     ed.sheet.error = null;
     var noteGiven = noteText || null;
     var forceSave = !!noteGiven || !ed.draft;
     var saved = forceSave && !dirty() && !ed.draft ? Promise.resolve(false) : save('publish', noteGiven);
     saved.then(function (ok) {
       if (!ok || !ed.draft) {
+        done();
         btn.disabled = false; btn.removeAttribute('aria-busy');
         if (ed.sheet && ed.sheet.kind === 'publish') {
           ed.sheet.error = !ed.draft ? 'There is nothing new to publish.' : (ed.stateText || 'The draft could not be saved, so nothing was published.');
@@ -1185,9 +1344,10 @@
           closeSheet();
           setState('saved', 'Version ' + v.number + ' is live');
           toast('Version ' + v.number + ' is live.', false);
-          afterPublish(v.number, res.data.cache);
+          afterPublish(v.number, res.data.cache).then(done, done);
           return;
         }
+        done();
         var e = errorOf(res);
         if (res.status === 409 && e.code === 'changed_elsewhere') { closeSheet(); conflict(res.data.draft || null, ed.saved); return; }
         if (res.status === 400 && e.code === 'invalid_document' && Array.isArray(res.data.errors)) showErrors(res.data.errors);
@@ -1200,7 +1360,7 @@
 
   // After a publish: GET site again (the draft is now the live version), then look at what the site itself serves.
   function afterPublish(number, cache) {
-    A.site().then(function (res) {
+    var got = A.site().then(function (res) {
       if (res.ok && res.data) {
         var keepView = { view: ed.view, group: ed.group, q: ed.q };
         adopt(res.data, false);
@@ -1215,6 +1375,7 @@
       if (n == null || n < number) toast('Published. The site will show it within the hour.', false, 9000);
       else toast('Version ' + number + ' is live on the site.', false, 6000);
     });
+    return got;
   }
   // The version the home page says it shows: <meta name="sc-version">.
   function liveVersion() {
@@ -1229,8 +1390,10 @@
   function discard(btn) {
     if (!ed.draft) return closeSheet();
     btn.disabled = true;
+    ed.busy += 1;
     A.siteDiscard(ed.draft.id, ed.draft.updated_at).then(function (res) {
       btn.disabled = false;
+      ed.busy = Math.max(0, ed.busy - 1);
       if (res.ok) {
         closeSheet();
         reloadSite('The draft was discarded. You are back to ' + (ed.pubVersion ? 'version ' + ed.pubVersion.number : 'the original words') + '.');
@@ -1245,7 +1408,10 @@
   }
 
   function reloadSite(said) {
+    ed.busy += 1;
     return A.site().then(function (res) {
+      ed.busy = Math.max(0, ed.busy - 1);
+      ed.epoch += 1;
       if (!res.ok || !res.data) { if (!handled(res)) setState('error', messageFor(res)); return; }
       var keepView = { view: ed.view, group: ed.group, q: ed.q };
       adopt(res.data, true);
@@ -1261,6 +1427,7 @@
   // ---- two people at once: nothing is overwritten without "Load theirs" or a second tap on "Keep mine"
   function conflict(theirs, mineSent) {
     clearTimeout(ed.timer);
+    drawElsewhere(null); // the sheet says it all now, with the same two choices
     setState('error', 'Not saved: someone else saved the draft');
     openSheet('conflict', { theirs: theirs, base: ed.saved });
   }
@@ -1295,9 +1462,131 @@
     save('button');
   }
 
+  // ---- two people at once (step 16): GET site/state every 30 seconds while the Editor is on show and the tab is
+  // looked at, at once on coming back, never while a save, a publish or a reload is under way.
+  var pollTimer = 0, asking = false;
+  function startPolling() { if (!pollTimer) pollTimer = setInterval(poll, POLL_MS); }
+  function stopPolling() { clearInterval(pollTimer); pollTimer = 0; asking = false; }
+  function known() {
+    return { draftId: ed.draft ? ed.draft.id : null, draftAt: ed.draft ? ed.draft.updated_at : null, publishedId: ed.pubVersion ? ed.pubVersion.id : null };
+  }
+  function poll() {
+    if (!ed.loaded || asking || ed.saving || ed.busy || !onEditor() || document.visibilityState === 'hidden') return;
+    asking = true;
+    var epoch = ed.epoch;
+    A.siteState().then(function (res) {
+      asking = false;
+      if (!res.ok || !res.data || epoch !== ed.epoch || ed.saving || ed.busy || !ed.loaded) return;
+      var told = C.elsewhere(known(), res.data, dirty(), ed.seen, clock);
+      if (!told) return;
+      ed.seen = told.sig;
+      elsewhere(told);
+    });
+  }
+  // What happened elsewhere, and what this tab does about it: with nothing unsaved here the latest loads, keeping the
+  // place; with unsaved changes, a saved draft offers "See what they changed", "Load theirs" and "Keep mine for now"
+  // (the step 12 choice still comes at the next save), and a publish or a discard starts a new draft at the next save.
+  function elsewhere(told) {
+    if (told.load) {
+      followLatest().then(function (ok) { if (ok) drawElsewhere(told); });
+      return;
+    }
+    if (told.restart) {
+      ed.busy += 1;
+      A.site().then(function (res) {
+        ed.busy = Math.max(0, ed.busy - 1);
+        ed.epoch += 1;
+        if (!res.ok || !res.data) { if (!handled(res)) drawElsewhere(told); return; }
+        var d = res.data;
+        ed.pub = d.published && d.published.doc ? d.published.doc : d['default'];
+        ed.pubVersion = d.published || null;
+        ed.versions = d.versions || [];
+        ed.publishHere = d.publish_here !== false;
+        ed.draft = null;
+        ed.restart = { number: ed.pubVersion ? ed.pubVersion.number : null };
+        ed.saved = JSON.stringify(ed.pub);
+        clearTimeout(ed.timer);
+        setState('dirty', 'Not saved yet: saving starts a new draft');
+        drawAll();
+        drawElsewhere(told);
+      });
+      return;
+    }
+    drawElsewhere(told);
+  }
+  // The latest from GET site, kept at the same place: the view, the scroll and the preview's scroll.
+  function followLatest() {
+    ed.busy += 1;
+    var before = workVersionId();
+    return A.site().then(function (res) {
+      ed.busy = Math.max(0, ed.busy - 1);
+      if (!res.ok || !res.data) { if (!handled(res)) setState('error', messageFor(res)); return false; }
+      if (dirty()) return false;   // typed meanwhile: nothing is overwritten; the next save meets step 12's choice
+      var keepView = { view: ed.view, group: ed.group, q: ed.q };
+      adopt(res.data, true);
+      ed.view = keepView.view; ed.group = keepView.group; ed.q = keepView.q;
+      if (ed.view === 'group' && !ed.model.byGroup[ed.group]) ed.view = 'outline';
+      drawAll();
+      if (ed.frame.mode === 'work') { if (workVersionId() !== before) loadFrame(); else reloadFrame(); }
+      return true;
+    });
+  }
+  function drawElsewhere(told) {
+    ed.told = told || null;
+    if (!ui) return;
+    var box = ui.elsewhere;
+    box.textContent = '';
+    if (!told) return;
+    var acts = [];
+    if (told.kind === 'saved' && !told.load) {
+      acts.push(h('button', { type: 'button', class: 'btn alt sm', text: told.you ? 'See what changed' : 'See what they changed', onclick: seeTheirs }));
+      acts.push(h('button', { type: 'button', class: 'btn alt sm', text: 'Load theirs', onclick: function () { drawElsewhere(null); loadTheirs({}); } }));
+      acts.push(h('button', { type: 'button', class: 'btn alt sm', text: 'Keep mine for now', onclick: function () { drawElsewhere(null); toast('Your changes stay here. Saving asks whether to keep yours or load theirs.', false, 6000); } }));
+    }
+    acts.push(h('button', { type: 'button', class: 'lnk ed-else-x', 'aria-label': 'Close this note', text: 'Close', onclick: function () { drawElsewhere(null); } }));
+    box.appendChild(h('div', { class: 'ed-else-in notice' }, [
+      h('p', { class: 'ed-else-t' }, [h('b', { text: told.text }), told.more ? ' ' + told.more : '']),
+      h('div', { class: 'ed-else-a' }, acts)
+    ]));
+  }
+  // "See what they changed": their draft against the one this tab last saved or loaded.
+  function seeTheirs() {
+    A.site().then(function (res) {
+      if (!res.ok || !res.data || !res.data.draft) { if (!handled(res)) toast(res.ok ? 'There is no draft to compare now.' : messageFor(res), false); return; }
+      openSheet('theirs', { told: ed.told, base: JSON.parse(ed.saved || 'null') || ed.pub, theirs: res.data.draft });
+    });
+  }
+  function drawTheirs(s) {
+    var t = s.data.told || {}, who = t.you ? 'You' : (t.who || 'Someone on the team');
+    sheetFrame(t.you ? 'What changed in your other tab' : 'What ' + who + ' changed', [
+      h('p', { text: (t.text || '') + ' These are their changes to the draft you had; your own unsaved changes are not in this list.' }),
+      changesList(s.data.base, s.data.theirs.doc, false),
+      h('div', { class: 'row' }, [
+        h('button', { type: 'button', class: 'btn alt', text: 'Keep mine for now', onclick: function () { closeSheet(); drawElsewhere(null); } }),
+        h('button', { type: 'button', class: 'btn', text: 'Load theirs', onclick: function () { closeSheet(); drawElsewhere(null); loadTheirs({}); } })
+      ])
+    ]);
+  }
+  // Before the first save after someone published or discarded the draft: the changes that will start a new draft.
+  function drawRestart(s, cancel) {
+    var base = ed.pubVersion ? 'version ' + ed.pubVersion.number : 'the original words';
+    var go = h('button', { type: 'button', class: 'btn', text: 'Save as a new draft', onclick: function () {
+      closeSheet();
+      ed.restart = null;
+      drawStart();
+      save('restart').then(function (ok) { if (ok) drawElsewhere(null); });
+    } });
+    sheetFrame('Start a new draft?', [
+      h('p', { text: (ed.told && ed.told.text ? ed.told.text + ' ' : '') + 'Saving starts a new draft with your changes, compared with ' + base + '.' }),
+      h('h3', { text: 'Your changes' }),
+      changesList(ed.pub, ed.doc, false),
+      h('div', { class: 'row' }, [cancel, go])
+    ]);
+  }
+
   // ---------------------------------------------------------------- history
   function drawHistory() {
-    var kids = [backToOutline(), h('h2', { class: 'ed-group-h', text: 'History' }),
+    var kids = [backToOutline(), groupTitle('History', 'history'),
       h('p', { class: 'notice', text: 'To undo a bad publish, restore the version before it, then publish.' })];
     if (ed.frame.mode === 'version') kids.push(h('p', null, [h('button', { type: 'button', class: 'btn alt sm', text: 'Back to the draft in the preview', onclick: function () { ed.frame.mode = 'work'; loadFrame(); drawMain(); } })]));
     var list = h('ul', { class: 'ed-hist' });
@@ -1401,7 +1690,7 @@
     }, 200);
   }
   function drawSearch() {
-    var kids = [backToOutline(), h('h2', { class: 'ed-group-h', text: 'Find any text' })];
+    var kids = [backToOutline(), groupTitle('Find any text', 'search')];
     var res = ed.q ? C.search(ed.model, ed.doc, ed.q, 80) : [];
     kids.push(h('p', { class: 'hint', role: 'status', text: !ed.q ? 'Type in the search box.' : res.length ? plural(res.length, 'match', 'matches') + ' for "' + ed.q + '"' + (res.length >= 80 ? ' (the first 80)' : '') : 'Nothing matches "' + ed.q + '".' }));
     var list = h('ul', { class: 'ed-results' });
@@ -1646,6 +1935,7 @@
   // ---------------------------------------------------------------- keys and leaving the tab
   document.addEventListener('keydown', function (e) {
     if (!onEditor() || !ed.loaded) return;
+    if (e.key === 'Escape' && HP.isOpen() && !ed.sheet) { HP.close(); return; }
     if (e.key === 'Escape' && ed.preview) { closePreview(); return; }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     if (e.target && e.target.closest && e.target.closest('.ed-sheet, .ed-find')) return;
@@ -1656,6 +1946,7 @@
   });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden' && ed.loaded && dirty()) save('hidden');
+    if (document.visibilityState === 'visible') poll();
   });
   window.addEventListener('pagehide', function () { if (ed.loaded && dirty() && !ed.saving) save('hidden'); });
   document.addEventListener('click', function (e) {
@@ -1666,8 +1957,10 @@
   L.init({
     h: h, ed: function () { return ed; }, nextId: nextId, toast: toast, valueOf: valueOf, writeMsgs: writeMsgs,
     change: change, closeHist: function () { ed.hist.close(); }, structural: structural, redraw: drawMain, loadMedia: loadMedia,
-    rememberBack: rememberBack, backToOutline: backToOutline
+    rememberBack: rememberBack, backToOutline: backToOutline, groupTitle: groupTitle
   });
+
+  HP.init({ h: h, wide: wide, viewPane: function () { return ui && ui.view; }, root: function () { return ui && ui.root; }, rememberBack: rememberBack });
 
   // "Show in the preview" on a form's group: the frame opens that form (sc-open), and opens it again after a reload
   // while the group is still on show.
