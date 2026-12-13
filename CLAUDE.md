@@ -1277,7 +1277,8 @@ of this file). The help's words are portal words, in portal code: none of them i
 ### Polish
 
 - **Sponsors**: one tile size in both layouts (row and grid), logos fitted to one greatest height, names centred, and
-  the same gap under the heading as other sections' headings (`public/sections.css`). Only `library-sponsors-*` change.
+  the same gap under the heading as other sections' headings (`public/sections.css`). Only `library-sponsors-*` and
+  the three themes' `home-everything` views, which carry both Sponsors sections, change.
 - **Banner days** in the changes list and the Publish sheet read "Sunday, December 13", and "(nothing)" for no day.
 - **High contrast at 320 px**: the footer's headings were cut by about 5 px. Below 360 px the footer's columns follow
   `--foot-narrow` (`site/templates/home.html`), which is `1fr` only in High contrast. A row of choices (the volunteer
@@ -1778,7 +1779,8 @@ Mode?" in the outline), `editor-help-topic` (390), `editor-checklist` (390 and 1
 the "New to Editor Mode?" card out (as after "Got it"), and the Publish sheet views wait for the checklist to fill in
 (`aria-busy`). What changed from before: every Editor view (the outline's "Help: how do I…" and each group's "?"), the
 Publish sheet views (`editor-publish`, `editor-publish-waiver`: "Before you publish") and `library-sponsors-row` and
-`library-sponsors-grid` (the tiles). Every public baseline but those two is unchanged.
+`library-sponsors-grid` (the tiles), and `blue-hour-`, `low-tide-` and `high-contrast-home-everything` (their Sponsors
+sections). Every other public baseline is unchanged.
 
 - **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
   (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f
