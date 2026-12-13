@@ -485,8 +485,12 @@ async function signUpWithAnswers(page) {
     answers: { club: 'Harbor Barbell', 'here-for': ['run', 'plank'] },
   });
   const at = sql.literal(NOW.toISOString());
+  // Its pass email's record too (skipped, a test address): the sign-up says when it was tried.
   sql.run(`update public.registrations set pass_code = 'SC-2345-6789-AFHK', created_at = ${at}, waiver_signed_at = ${at} where pass_code = ${sql.literal(reg.pass_code)};
-    update public.waiver_texts set created_at = ${at} where id = (select waiver_id from public.registrations where pass_code = 'SC-2345-6789-AFHK');`);
+    update public.waiver_texts set created_at = ${at} where id = (select waiver_id from public.registrations where pass_code = 'SC-2345-6789-AFHK');
+    update public.email_log set created_at = ${at} where registration_id = (select id from public.registrations where pass_code = 'SC-2345-6789-AFHK');
+    update public.email_log_recipients set created_at = ${at}, attempted_at = case when attempted_at is null then null else ${at}::timestamptz end
+     where log_id in (select l.id from public.email_log as l join public.registrations as r on r.id = l.registration_id where r.pass_code = 'SC-2345-6789-AFHK');`);
   await portal(page, '#event/jun15', null);
   const toggle = page.getByRole('button', { name: /^Marin Coastly/ }).first();
   await toggle.click();
@@ -535,6 +539,9 @@ const STEP15 = [
   // The portal at 390: a sign-up with its answers and the waiver line, the waiver it accepted, and a message with answers.
   { name: 'portal-signup-answers', kind: 'portal', known: 'portal-event-signups', open: async ({ page }) => {
     const { item, done } = await signUpWithAnswers(page);
+    // The search bar sticks to the top of the screen, over a sign-up photographed on its own: here it stays in its
+    // place (through the element's own style: the portal's CSP refuses inline styles).
+    await page.locator('.ev-tools').evaluate((el) => { el.style.position = 'static'; });
     await item.scrollIntoViewIfNeeded();
     return { target: item, scope: 'li[data-reg]:has(.reg-answers)', done };
   } },
