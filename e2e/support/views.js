@@ -547,7 +547,7 @@ const STEP15 = [
   } },
   { name: 'portal-waiver-window', kind: 'portal', open: async ({ page }) => {
     const { item, done } = await signUpWithAnswers(page);
-    await item.getByRole('button', { name: 'Read the waiver this sign-up accepted' }).click();
+    await item.getByRole('button', { name: 'Read it: the waiver this sign-up accepted' }).click();
     const w = page.getByRole('dialog', { name: 'The waiver they accepted' });
     await expect(w).toContainText('Waiver, version 1');
     await expect(w).toContainText('First accepted');

@@ -234,7 +234,7 @@ test('the waiver changes between two sign-ups: publishing asks for "I have read 
   for (const [name, version, has, hasNot] of [[`Wren Before ${u}`, 1, '[Full waiver text]', NEW], [`Ash After ${u}`, 2, NEW, '[Full waiver text]']]) {
     await openSignUp(page, name);
     await expect(page.getByText(`Accepted the waiver of version ${version}`)).toBeVisible();
-    await page.getByRole('button', { name: 'Read the waiver this sign-up accepted' }).click();
+    await page.getByRole('button', { name: 'Read it: the waiver this sign-up accepted' }).click();
     const w = page.getByRole('dialog', { name: 'The waiver they accepted' });
     await expect(w).toContainText(`Waiver, version ${version}`);
     await expect(w).toContainText(has);

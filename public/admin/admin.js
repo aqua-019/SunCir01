@@ -1013,7 +1013,7 @@
     var k = r.id + ':waiver';
     return h('span', { class: 'waiver-line' }, [
       h('span', { text: 'Accepted the waiver of version ' + r.waiver.version + (r.waiver.version === 0 ? ' (the original words)' : '') + ' ' }),
-      button('Read it', 'alt sm', k, function () { waiverOpen(r.waiver.id, r.waiver.version, k); }, 'Read the waiver this sign-up accepted')
+      button('Read it', 'alt sm', k, function () { waiverOpen(r.waiver.id, r.waiver.version, k); }, 'Read it: the waiver this sign-up accepted')
     ]);
   }
 
