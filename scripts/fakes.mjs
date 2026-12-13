@@ -12,6 +12,7 @@
 //   vercel.com/api/blob            signed-token, head and delete, for the store named in BLOB_READ_WRITE_TOKEN. Files
 //                                  arrive through POST /__fakes/blob/put (the browser tests forward the presigned PUT
 //                                  there) and are kept in memory, so head() tells the truth.
+//   ok.links.example               Editor Mode's link check (step 16): 200 to anything. missing.links.example: 404.
 // Requests to the Supabase host (SUPABASE_URL) and to loopback go through. Every other host is refused with a
 // TypeError, as a network failure would be, so no test can reach a real service.
 //
@@ -382,6 +383,9 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     if (url.hostname === FAKE_HOSTS.resend) return resend(url, method, headers, await readBody(input, init));
     if (url.hostname === FAKE_HOSTS.paypal) return paypal(url, method, headers, await readBody(input, init));
     if (url.hostname === FAKE_HOSTS.blob && url.pathname.startsWith('/api/blob')) return blob(url, method, headers, await readBody(input, init));
+    // Editor Mode's link check (step 16): one host that answers and one whose pages are gone. No body is ever read.
+    if (url.hostname === 'ok.links.example') return new Response(null, { status: 200 });
+    if (url.hostname === 'missing.links.example') return new Response(null, { status: 404 });
     if (passHosts().has(url.hostname)) return realFetch(input, init);
     throw new TypeError(`fetch failed: ${url.hostname} is not reachable while the test fakes are on`);
   }

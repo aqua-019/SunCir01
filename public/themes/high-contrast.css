@@ -3,7 +3,9 @@
    and nothing else: custom properties on :root only. The page links it last in <head>, after its own styles.
    test/site-themes.test.js holds that, and the contrast of every pair the page draws text or controls with.
    Here the sky is a plain dark one behind the top's words, every text link is underlined (--link-deco), the focus
-   ring is thicker (--focus-w) and the type is larger (--text-size). */
+   ring is thicker (--focus-w) and the type is larger (--text-size). Below 360 px the footer's columns stack
+   (--foot-narrow) and a row of choices wraps (--seg-narrow-flow, --seg-narrow-cols), so the larger type is never cut
+   and the page is never wider than the screen. */
 :root{
  --bg:#000000;--surface:#111111;--surface-2:#1C1C1C;--field:#000000;--ink:#FFFFFF;--ink-2:#E6E6E6;--line:#5C5C5C;--line-strong:#FFFFFF;
  --coral:#FFD400;--coral-hi:#FFE566;--coral-lo:#FFE566;--on-coral:#000000;--gold:#FFD400;--navy:#FFD400;--on-navy:#000000;--deep:#000000;--sea:#0A1A33;
@@ -15,4 +17,4 @@
  --top-bg:rgba(0,0,0,.96);--dock-bg:rgba(0,0,0,.98);--band-card:rgba(0,0,0,.7);--meter-bg:rgba(0,0,0,.88);--meter-line:#FFFFFF;
  --shade:rgba(0,0,0,.5);--scrim:rgba(0,0,0,.75);--photo-fade:rgba(0,0,0,.92);--toast-bg:#000000;--toast-line:#FFFFFF;
  --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
- --text-size:112.5%;--r:0;--r-btn:0;--focus-w:4px;--link-deco:underline;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}
+ --text-size:112.5%;--r:0;--r-btn:0;--focus-w:4px;--link-deco:underline;--foot-narrow:1fr;--seg-narrow-flow:row;--seg-narrow-cols:repeat(auto-fit,minmax(4.5rem,1fr));--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}

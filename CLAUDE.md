@@ -40,6 +40,13 @@ volunteer form and "Message the team"), and changes the waiver there; each sign-
 word (see "Forms and the waiver (step 15)"). With no questions the public pages are the same as before, pixel for pixel:
 the forms add no markup. The core sign-up fields stay as they are, and no answer ever changes a price.
 
+Step 16 changes Editor Mode only: help ("Help: how do I…"), a checklist before every publish and a line when someone
+else saves, publishes or discards the draft (see "Help, the publish checklist and two editors (step 16)"). On the public
+site only two things changed: the Sponsors library section's tiles (one size, logos at one height, names centred), and
+High contrast below 360 px, where the footer's columns now stack (its larger headings were cut) and a row of choices
+wraps (the volunteer board's events overflowed with six), so the page is never wider than the screen. Every other page,
+Start Line's included, is the same as before, pixel for pixel.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the
@@ -117,7 +124,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `public/media/` | Photos, logo and the reel. The media seed's rows point here (`storage` `site`); uploads from the portal go to Vercel Blob |
 | `public/gallery/` | The gallery at `/gallery` (drawn from `site/templates/gallery.html`): `gallery.css` and `gallery.js` (`window.SCGALLERY` holds its pure parts, for the tests). Grouped by event, newest first, then the items on no event. It loads `/site.js`, `/data.js`, `/api.js`, `/rules.js`, `/ui.js` and `/ui.css`: no keys, no Blob library |
 | `public/pay/` | The pay page at `/pay` (drawn from `site/templates/pay.html`): `pay.css` and `pay.js` (`window.SCPAY` holds its pure parts, for the tests). It loads `/ui.css`, `/site.js`, `/api.js` and itself: no PayPal script, no keys |
-| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT), and from step 12 Editor Mode: `editor.js` (`window.SCEDITOR`, the screen), `editor-core.js` (`window.SCEDITCORE`: the fields built from the spec, the checks, the changes list, ids, undo, save timing and search, pure functions) and `editor.css`, and from step 13 `editor-layout.js` (`window.SCEDITLAYOUT`: "Arrange the home page", the library picker, the library sections' photo and video pickers, the banner's status line and the search and shared-link previews, and from step 14 the Look group's theme cards and switches; its pure parts are in `editor-core.js`), and from step 15 `editor-forms.js` (`window.SCEDITFORMS`: the four Forms groups, the question picker, each question's fields and the waiver note; its pure parts, new questions, ids, a new type, copies, the checks, the changes list's lines and where a question is asked in words, are in `editor-core.js`). It also loads `/rules.js` and `/site.js`. Classic scripts, no keys, no Blob library |
+| `public/admin/` | Layer 2, the team portal at `/admin`: `index.html`, `admin.js` (the screens: the overview, the new event, an event's Sign-ups, Results, Photos and Details, the email composer, the Email tab, the Media tab, messages and team), `admin.css`, `api.js` (`window.SCADMIN`, one small function per `/api/admin` route), `entrants.js` (`window.SCENTRANTS`: the event screen's search, filters and sorting, pure functions) `media.js` (`window.SCMEDIA`: getting a photo or video ready in the browser, re-encoding photos without their metadata, and the presigned PUT), and from step 12 Editor Mode: `editor.js` (`window.SCEDITOR`, the screen), `editor-core.js` (`window.SCEDITCORE`: the fields built from the spec, the checks, the changes list, ids, undo, save timing and search, pure functions) and `editor.css`, and from step 13 `editor-layout.js` (`window.SCEDITLAYOUT`: "Arrange the home page", the library picker, the library sections' photo and video pickers, the banner's status line and the search and shared-link previews, and from step 14 the Look group's theme cards and switches; its pure parts are in `editor-core.js`), and from step 15 `editor-forms.js` (`window.SCEDITFORMS`: the four Forms groups, the question picker, each question's fields and the waiver note; its pure parts, new questions, ids, a new type, copies, the checks, the changes list's lines and where a question is asked in words, are in `editor-core.js`), and from step 16 `help.js` (`window.SCHELP`: the help topics as data and their search, pure, portal words only) and `editor-help.js` (`window.SCEDITHELP`: "Help: how do I…", each group's "?", the panel and the "New to Editor Mode?" card); the checklist and the two-editors decision are pure parts of `editor-core.js` (`checklist`, `checkUrls`, `elsewhere`). It also loads `/rules.js` and `/site.js`. Classic scripts, no keys, no Blob library |
 | `api/` | Vercel Functions. The only code that holds secrets or talks to Supabase, Resend or PayPal |
 | `api/health.js` | `GET /api/health`: `{ ok: true, events: <count>, email: { configured, team_inbox: <count> }, paypal: { configured, env }, media: { configured } }`, or a 500 with a plain message |
 | `api/events.js` | `GET /api/events`: the open and closed events dated today or later in New York, with fees, capacity, `going`, `spots_left`, `volunteers` (`{ <role id>: <count> }`, or `null` if the counts could not be read) and, from step 8, `schedule` (`[{ time, title, note }]`). Never drafts |
@@ -164,6 +171,7 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/site/preview.js` | Editor Mode's preview tokens (step 12): `previewKey` (derived from `SUPABASE_SECRET_KEY` under its own label), `makeToken`, `verifyToken`, `previewPath`. Pure apart from `node:crypto` |
 | `lib/site/versions.js` | The portal's site routes' readers (`readPreviewLink` from step 12), the check before a save or publish (upgrade, then validate), the answer shapes (with each version's changed-key count, and from step 13 `first_version` from `firstsOf`) and `publishAllowed` (not on a preview). Pure |
 | `lib/site/purge.js` | Clears the tag `site` from Vercel's CDN after a publish with `dangerouslyDeleteByTag` (`@vercel/functions`); throws a code when it cannot |
+| `lib/site/links.js` | Step 16: the publish checklist's link check (`POST site/check-links`): `readCheckLinks`, the refused hosts and address ranges (`refusedUrl`, `publicAddress`), `checkOne` and `checkLinks` (dns and fetch passed in), `countsOf` for the log. Server only, built-in modules only (`node:dns`, `node:net`) |
 | `lib/admin/router.js` | The portal's dispatcher: route name, POST checks, session, staff row, role, then the handler. Every dependency is injectable |
 | `lib/admin/routes.js` | The route table and one handler per route |
 | `lib/admin/session.js` | Who is asking: checks the access token with Supabase Auth, refreshes once when it has expired |
@@ -178,10 +186,10 @@ With the seed run, the page is the same as before step 9, pixel for pixel, apart
 | `lib/admin/payments.js` | The portal's PayPal shapes: a sign-up's payments and open flags, the overview's flag list, and `{ id }` for `payments/resolve`. Pure |
 | `lib/admin/mail.js` | Emailing from the portal: the request readers, who gets a message (one email per address), the batch sender with its pacing and quota stop, which failures are final, and the answer shapes. Pure: the sender is passed in |
 | `test/` | `node:test` tests for the `lib/` modules, `public/admin/entrants.js`, `public/admin/media.js`, `public/rules.js`, the seeds, the dev server's `vercel.json` routing, the CI artifact scrubber and the pure parts of `public/pay/pay.js` and `public/gallery/gallery.js`, with stand-ins for Supabase, Resend and PayPal. Run `npm test` |
-| `test/db/` | The database tests (step 10): the migrations from scratch, the lockdown, the races and a sample of refusals, against the local stack, and from step 15 `forms.test.js` (0011: answers, the shared waiver rows, the old functions and the version rules). They skip without `SC_TEST_DB_URL`. `helpers.js` refuses any address not on this machine. Run `npm run test:db` |
+| `test/db/` | The database tests (step 10): the migrations from scratch, the lockdown, the races and a sample of refusals, against the local stack, and from step 15 `forms.test.js` (0011: answers, the shared waiver rows, the old functions and the version rules). From step 16 `site.test.js` also covers `GET site/state`'s store read. They skip without `SC_TEST_DB_URL`. `helpers.js` refuses any address not on this machine. Run `npm run test:db` |
 | `test/fixtures/` | `seed.json`: the test data `scripts/test-seed.mjs` loads. Events in 2030, made-up names, `@example.com` addresses only. `v0.2/`: 0.2's three pages as they were, for the test that the default document draws them again. From step 13 `site-v1.json`, a schema 1 document (step 12's default), for the upgrade tests and the restore journey, and `arranged.js`, a schema 2 document using every library type, layout and the banner, for the unit tests (from step 14 it is upgraded to schema 3 like any other) |
 | `test/site-window.js` | For the tests: runs `public/site.js` in a window with a page's `#sc-site` block, and draws a page from the default document |
-| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at. From step 12 `journeys/portal-editor.spec.js` (Editor Mode) and `visual/marks.spec.js` (the frame's click-to-edit marks change no pixel); from step 13 `journeys/portal-layout.spec.js` (arranging the home page, the library, the banner, the used-photo warning and restoring a schema 1 version); from step 14 `journeys/portal-look.spec.js` (a theme published and Start Line restored, and each switch off); from step 15 `journeys/forms-questions.spec.js` (questions added and answered on all four forms, the portal and the CSV, the waiver changing between two sign-ups, a tab left open across a publish, a form sent from a preview, and every question type on a phone) |
+| `e2e/` | The browser tests (Playwright, step 10). `journeys/` the public and portal journeys, `visual/` the screenshots (`screenshots/` holds the baselines, made on CI only), `a11y/` the axe checks and `known.json`, `support/` what they share: the fixtures, the fakes' browser side and `views.js`, every page and window the screenshots and axe look at. From step 12 `journeys/portal-editor.spec.js` (Editor Mode) and `visual/marks.spec.js` (the frame's click-to-edit marks change no pixel); from step 13 `journeys/portal-layout.spec.js` (arranging the home page, the library, the banner, the used-photo warning and restoring a schema 1 version); from step 14 `journeys/portal-look.spec.js` (a theme published and Start Line restored, and each switch off); from step 15 `journeys/forms-questions.spec.js` (questions added and answered on all four forms, the portal and the CSV, the waiver changing between two sign-ups, a tab left open across a publish, a form sent from a preview, and every question type on a phone); from step 16 `journeys/portal-help.spec.js` (the publish checklist with Fix it and Publish anyway, All clear, the help and its search, two people at once, and High contrast at 320 px) |
 | `scripts/` | One-off Node scripts run from a terminal |
 | `scripts/seed-events.mjs` | Adds the events in `public/data.js` that the table does not have, and fills an existing event's empty running order. `--overwrite` also writes the existing events' `data.js` columns again (never status or running order). `--dry-run`, `--sql` |
 | `scripts/seed-results.mjs` | Adds the past events in `public/data.js`, their results (published, "Unknown Athlete" unclaimed) and the four records, skipping an event that has results and a record that exists. `--dry-run`, `--sql` |
@@ -834,7 +842,8 @@ Each field shows its label, then where it shows, then the box.
 - **The changes list** (from the bar's count) compares the draft with the published version by label, old and new side
   by side, with counts for lists ("FAQ: 1 question added, 2 changed").
 - **Publish**: a sheet with the changes and an optional note ("What changed, for the history", at most 120
-  characters); "Publish now" saves, then publishes. Afterwards the Editor reads `<meta name="sc-version">` from `/`: "Version N is
+  characters), and from step 16 "Before you publish" first (see "Help, the publish checklist and two editors (step
+  16)"); "Publish now" saves, then publishes. Afterwards the Editor reads `<meta name="sc-version">` from `/`: "Version N is
   live on the site.", or, if `/` still shows an older one, "Published. The site will show it within the hour."
 - **Discard** asks for a second tap and lists what will be lost.
 - **History**: every version's number, status (Live, Draft, Earlier), who and when, its note and how many keys
@@ -964,7 +973,11 @@ and `public/ui.js` the canvas art's. The groups: surfaces and ink (`--bg`, `--su
 `--sky-5`, `--sea-1`, `--sea-2`), the sun (`--sun-1` to `--sun-3`, `--sun-glow`), the particle water (`--water-*`), the
 overlays (`--top-bg`, `--dock-bg`, `--band-card`, `--meter-bg`, `--meter-line`, `--shade`, `--scrim`, `--photo-fade`,
 `--toast-bg`, `--toast-line`), and type and shape (`--font-d`, `--font-b`, `--text-size`, `--r`, `--r-btn`, `--focus-w`,
-`--link-deco`, `--ease`, `--dur-sheet`). Start Line's values are the approved look's, unchanged. `public/admin/admin.css`
+`--link-deco`, `--ease`, `--dur-sheet`, and from step 16 three for screens below 360 px: `--foot-narrow`, the footer's
+columns, `1fr 1fr` in Start Line, Blue Hour and Low Tide, which is how the footer already was, and `1fr` in High
+contrast; `--seg-narrow-flow` and `--seg-narrow-cols`, a row of choices (`.seg` in `ui.css`), `column` and `none` (one
+row, as before) except in High contrast, `row` and `repeat(auto-fit,minmax(4.5rem,1fr))`, so it wraps). `ui.css` gives
+the last two fallbacks equal to Start Line's, so the portal, which does not set them, is unchanged. Start Line's values are the approved look's, unchanged. `public/admin/admin.css`
 sets the ones `ui.css` needs at Start Line's values, so the portal never changes. The Editor frame's own highlight and
 the "preview has ended" page keep their literal colours: neither is part of the site's look.
 
@@ -1163,6 +1176,116 @@ The server never takes the questions from the browser. It reads the version the 
   "questions reordered". "Find any text" also searches each question's label, help and options' labels.
 - **On a preview deployment**, as before: drafts save (the live draft), publishing is refused.
 
+## Help, the publish checklist and two editors (step 16)
+
+Editor Mode's last step for 0.3: help written for the team, a checklist before every publish, and a line when someone
+else changes the draft. No migration, no new function file, no new library; the public site is as before (see the top
+of this file). The help's words are portal words, in portal code: none of them is in the site document.
+
+### Before you publish (the checklist)
+
+- The Publish sheet opens with **"Before you publish"**, above "What goes live" and the note. It is worked out in the
+  browser by `SCEDITCORE.checklist` from the draft, the live version, the spec, `GET site/media`, the overview's events
+  and the link check. Every item says what is wrong in plain words and where it is ("Header and footer › The links in
+  the header › Reel"), and has **"Fix it"**, which closes the sheet and opens that field (outlined) or group. The kinds
+  are headings with their counts ("Check (3)"), each item a list item:
+  - **Needs your tick**: Publish now waits for it. Only the waiver today: "The waiver changed", with "I have read the new
+    waiver" (step 15's tick, now inside the checklist).
+  - **Check**: allowed, but "Publish now" becomes **"Publish anyway"** while any is left. A library section with nothing
+    to show (step 13's reason); a link (the header, the footer, a call to action's button, rich text) to a section that
+    is hidden or not drawn ("A link goes to The reel, which is hidden, so the link is not shown."); a link the check
+    found broken ("Not found", "The site had an error", "No such site", then the address); a photo or video the draft
+    names that is not on the site ("It will not show until it is shown on the Media tab.").
+  - **Good to know**: blocks nothing. A link to a section shown on one kind of screen ("Shows on computers only, with
+    The reel."); no share picture ("Shared links will show without a picture."); a search title over 60 characters or a
+    description over 155; the banner on but out of its days (its status line's words); a new theme or switch ("The
+    whole site changes look: …"); a required question new to sign-up while an event is open ("People who already
+    signed up for … were not asked it."); a question no longer asked ("Answers already given stay with their
+    sign-ups."); a link the check could not test ("Could not be checked: open it yourself to check.", with the link).
+- With nothing in the first two kinds it says **"All clear"**. With no change since the live version: "Nothing has
+  changed since the live version.", and Publish is disabled.
+- The sheet opens at once; the photos, the events and the link check fill it in (the section is `aria-busy` until they
+  have, "Checking links…" while the check runs, at most about 20 seconds). If the check cannot run: "Links were not
+  checked", and nothing is blocked. A link's answer is kept in page memory for 10 minutes (not "could not check").
+- The same sheet comes up when publishing a restored version. Items in a section that is not drawn are not listed again.
+
+### The link check (`POST site/check-links`)
+
+`lib/site/links.js`, with `node:dns` and `fetch` passed in, so the tests never reach the network.
+
+- **The request**: `{ urls }`, 1 to 40 distinct `https://` addresses (up to 200 sent with repeats, each at most 2,048
+  characters). Anything else is 400: `invalid_request`, `not_https` ("Only https:// addresses can be checked.") or
+  `too_many`. The answer: `{ results: [{ url, state, status }] }`, `state` one of `ok`, `not_found` (404, 410),
+  `server_error` (5xx), `no_such_site` (the name does not resolve) or `could_not_check` (anything else: a refused host,
+  a timeout, 401, 403, 429, a redirect to a refused place, too many redirects).
+- **Refused without a request**: a port other than 443, a user name or password in the address, an IP address, a
+  single-label name, and names ending `localhost`, `.local`, `.internal`, `.test`, `.example` or `.invalid`. Every
+  address the name resolves to (`dns.lookup`, all of them) must be public: no loopback, private, link-local, shared
+  (CGNAT), multicast, documentation, benchmarking or reserved range, IPv4 or IPv6, IPv4-mapped included. Each redirect
+  (at most 3) is checked by the same rules before it is followed.
+- **The requests**: HEAD, then GET when the site answers 405 or 501; the body is never read. 6 seconds per address, 5 at
+  a time, the whole call at most 20 seconds, `User-Agent: SunsetCircuitLinkCheck/1.0`.
+- **Kept**: nothing. No audit row. The log says how many were checked and the count of each state, never an address.
+- **Rate limit**: 10 calls per 10 minutes per staff member (`site_links` in `lib/ratelimit.js`), 429 with
+  `Retry-After`.
+- **The gap**: the built-in `fetch` looks the name up again when it connects, so a name whose answer changes between the
+  two lookups could reach an address the first did not show. The check answers only a state, never a body or a header,
+  and only to someone signed in.
+- **Under the fakes** (`SC_FAKES=1` only): `https://ok.links.example/…` answers 200 and `https://missing.links.example/
+  …` 404 (the `.example` refusal is lifted for those two names only); no name is looked up and every other host fails
+  as the fakes make it ("could not be checked").
+
+### Help in Editor Mode
+
+- **"Help: how do I…"** at the top of the outline (phones too), and a **"?"** beside each group's title ("Help: How do I
+  change the look?") that opens that group's topic (`SCHELP.topicFor`). On a computer the panel covers the preview pane,
+  with "Back to the preview"; on a phone it is a full-screen sheet with "Back to editing". Escape closes it and focus
+  goes back to the button that opened it.
+- A search box ("Search the help") over the topics' titles, keywords and steps, ignoring case and accents. Each topic:
+  its title as a question (a heading), 2 to 6 short steps, and **"Take me there"** (an Editor or portal address; the
+  Media tab then offers "Back to Editor Mode").
+- The topics, in order: How do I change words on the site?; How do I find a word quickly?; How do I add or replace a
+  photo or a video?; How do I choose the home strip, the reel and the drone video?; How do I move, hide or show a
+  section, or show it on phones or computers only?; How do I add a section?; How do I show an announcement with dates?;
+  How do I change the look?; How do I add questions to a form?; How do I change the waiver?; How do I see it on a phone
+  before it goes live?; How do I share a preview with someone?; How do I publish, and what does the checklist mean?;
+  How do I undo a publish?; What happens when two of us edit at once?; What can't I change here, and where do I change
+  it? (prices, dates and spots in the event's Details, results in Results, photo captions in the Media tab; the core
+  sign-up fields and the portal itself not at all).
+- **"New to Editor Mode?"** at the top of the outline the first time, offering the first, the eleventh and the
+  thirteenth topics; "Got it" hides it for good on that browser (`localStorage` `sc-editor-help-seen`, inside a
+  try/catch: a browser that refuses storage just shows it again).
+
+### Two people at once (`GET site/state`)
+
+- `GET site/state` (owners and staff, `no-store`): `{ draft: { id, number, updated_at, updated_by, updated_by_you } |
+  null, published: { id, number, published_at, published_by, published_by_you } | null, discarded: { id, number,
+  discarded_at, discarded_by, discarded_by_you } | null }`, names only, no documents (`discarded` is the latest version
+  archived without being published).
+- Editor Mode asks every 30 seconds while it is open and the tab is shown, at once when the tab is shown again, and
+  never while a save or a publish is on its way. `SCEDITCORE.elsewhere` decides from what this tab knows:
+  - **Saved**, nothing unsaved here: their draft loads, keeping the place: "Morgan Tidewell saved the draft at 12:04.
+    Their changes are in your editor now." With unsaved changes: "Morgan Tidewell saved the draft at 12:04." with "See
+    what they changed", "Load theirs" and "Keep mine for now" (step 12's choice still comes at the next save).
+  - **Published** (or **discarded**), nothing unsaved: the live version loads: "Morgan Tidewell published version 6 at
+    12:05." With unsaved changes, also "Your changes will start a new draft when you save, compared with version 6.";
+    the next save first shows "Start a new draft?" with the changes, and "Save as a new draft" sends `updated_at: null`.
+  - **You**, in another tab: "You saved the draft in another tab at 12:04." and the like.
+- The line is a status (screen readers hear it) under the title, and stays until it is closed or the next change. The
+  conflict sheet clears it, since it offers the same choices. "Draft saved by …" under the title follows.
+
+### Polish
+
+- **Sponsors**: one tile size in both layouts (row and grid), logos fitted to one greatest height, names centred, and
+  the same gap under the heading as other sections' headings (`public/sections.css`). Only `library-sponsors-*` change.
+- **Banner days** in the changes list and the Publish sheet read "Sunday, December 13", and "(nothing)" for no day.
+- **High contrast at 320 px**: the footer's headings were cut by about 5 px. Below 360 px the footer's columns follow
+  `--foot-narrow` (`site/templates/home.html`), which is `1fr` only in High contrast. A row of choices (the volunteer
+  board's events, `.seg` in `ui.css`) was wider than the screen there once six events were listed; below 360 px it
+  follows `--seg-narrow-flow` and `--seg-narrow-cols`, which wrap it only in High contrast. Nothing moves at 390 or
+  1440, in any theme, or in any other theme at any width (Start Line's own 2 px at 320 px with six events is as it
+  was).
+
 ## The team portal (Layer 2)
 
 `/admin` is a signed-in portal for the Sunset Circuit team, built phone first. It is plain markup in `public/admin/`
@@ -1231,6 +1354,8 @@ and every answer `Cache-Control: no-store`.
 | `POST site/discard` | owner, staff | `{ id, updated_at }`. The draft is archived, not deleted: `{ discarded }` |
 | `POST site/restore` | owner, staff | `{ id }` of any version. A new draft with its document: `{ draft }`. 409 `draft_exists` while there is a draft |
 | `POST site/preview-link` | owner, staff | `{ id, kind, page }`: `kind` `frame` (2 hours, the Editor's own pane) or `share` (24 hours), `page` `home` (the default), `gallery` or `pay`. `{ url, expires_at }`, the version's preview address on this site. 404 `not_found`, 503 `preview_off` without `SUPABASE_SECRET_KEY`. One `site_preview_link` audit row |
+| `GET site/state` | owner, staff | Step 16: where the draft and the live version stand, for Editor Mode's check every 30 seconds: `{ draft, published, discarded }` with numbers, times and names (and `*_by_you`), no documents. `no-store` |
+| `POST site/check-links` | owner, staff | Step 16: `{ urls }`, 1 to 40 distinct `https://` addresses. `{ results: [{ url, state, status }] }` (`ok`, `not_found`, `server_error`, `no_such_site`, `could_not_check`). 400 `not_https`, `too_many`; 429 after 10 calls in 10 minutes per staff member. Keeps nothing, no audit row (see "The link check") |
 | `GET site/media` | owner, staff | Editor Mode's photo picker: `{ photos, videos, showing: { home, reel, drone, gallery }, media: { configured } }`. The ready, shown photos (`id`, `kind`, `visible`, `thumb_url`, `url`, `caption`, `alt`, `event_name`, `event_date`) and from step 13 the ready, shown videos (the same, with `url` null), for the library sections, what the four home places, the reel and the drone slot show, and how many items the gallery shows. Nothing about who uploaded or changed an item |
 
 The dispatcher checks, in this order: the route (404, or 405 with `Allow`); for a POST, that it comes from this
@@ -1448,7 +1573,8 @@ Never anything unpublished, a claim, an entered-by, or anything from sign-ups.
   item changed (with the field names), list reordered, slot set, item deleted and batch of unfinished uploads
   cleared, with ids, kinds, counts, bytes and field names. From step 11 also every site draft saved, version
   published, draft discarded and version restored, with version numbers and changed-key counts, and from step 12 every
-preview link made (`site_preview_link`, with the version number and the kind; never the token or the link). Never an address, a
+preview link made (`site_preview_link`, with the version number and the kind; never the token or the link). Step 16's
+`site/state` and `site/check-links` write no audit row. Never an address, a
   subject or a body, never an athlete's or entrant's name, never a caption, alt text, note, credit or file name, and
   never a word of the site document.
 
@@ -1590,6 +1716,9 @@ would.
 - **PayPal** makes orders and captures; an order waits for approval, which says how its capture goes: approved,
   pending or declined. The same `PayPal-Request-Id` answers the first result, so nothing is captured twice.
 - **Blob** signs uploads, keeps the bytes sent to the presigned URL and answers `head()` truthfully.
+- **The link check** (step 16): `https://ok.links.example/…` answers 200 and `https://missing.links.example/…` 404;
+  no name is looked up, and every other address is "could not be checked" (the default document's footer links to
+  `sunset-circuit.com` are always "Good to know" in the tests).
 - **In the browser** Playwright's `page.route` stands in for the presigned `PUT` to `vercel.com/api/blob`, Blob's
   public host and PayPal's approval page (which sends the browser back to `/pay?paypal=return&token=<order id>`).
 - **On or off per test.** `/__test/settings` turns email, PayPal and Blob on or off by setting or removing the same
@@ -1643,6 +1772,14 @@ pinned; and the Editor's `editor-forms` (390 and 1440), `editor-question` and `e
 `editor-publish-waiver` (390 and 1440, the sheet waiting for "I have read the new waiver"). Every baseline from before
 stays as it was: with no questions the forms add no markup.
 
+From step 16 the screenshots also take the Editor's `editor-help` (390 and 1440: the panel open, with "New to Editor
+Mode?" in the outline), `editor-help-topic` (390), `editor-checklist` (390 and 1440: a Check and Good to know) and
+`editor-elsewhere` (1440: the staff member's save, pinned to 12:04, told to the owner). Editor Mode's other views leave
+the "New to Editor Mode?" card out (as after "Got it"), and the Publish sheet views wait for the checklist to fill in
+(`aria-busy`). What changed from before: every Editor view (the outline's "Help: how do I…" and each group's "?"), the
+Publish sheet views (`editor-publish`, `editor-publish-waiver`: "Before you publish") and `library-sponsors-row` and
+`library-sponsors-grid` (the tiles). Every public baseline but those two is unchanged.
+
 - **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
   (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f
   ref=<branch>`), or add the label `update-screenshots` to the branch's pull request (it takes the label off when
@@ -1668,6 +1805,10 @@ impact, known or not. Nothing was added to `known.json` for them.
 From step 15 axe checks the same step 15 views, each held to its form's own entries (`known`: `signup-step-1`,
 `booking-window` and the rest), and High contrast's sign-up step 2 with the theme rule. They are not repeated in every
 theme. Nothing was added to `known.json` for them.
+
+From step 16 axe checks the help panel (`editor-help`, `editor-help-topic`), the checklist (`editor-checklist`) and the
+line (`editor-elsewhere`). The help's search has a label, each topic is a heading, and the checklist's kinds are headings
+with their counts. Nothing was added to `known.json` for them.
 
 ### CI
 
@@ -1710,7 +1851,7 @@ theme. Nothing was added to `known.json` for them.
   `public.rate_limit_hit(...)` counts a request and removes rows older than an hour as it runs. Limits are constants
   in `lib/ratelimit.js`: 20 sign-ups and 6 messages per 10 minutes per connection, and for the portal 20 sign-in
   tries per 10 minutes per connection and 10 per 15 minutes per email address (an HMAC of the address, never the
-  address). If the limiter fails, the
+  address), and from step 16 10 link checks per 10 minutes per staff member (an HMAC of their id). If the limiter fails, the
   request goes through and a code is logged.
 - Every function is `security invoker` with `set search_path = ''`, and only `service_role` may execute it.
 - From step 4 `staff` also holds `email` (lower case, unique), `active`, `must_change_password` and `last_seen_at`.
@@ -1787,3 +1928,16 @@ Migrations, in order:
 | `0009_media.sql` | Additive, one transaction, safe to apply while production runs the step 8 code: the `media` table and its checks; the functions `admin_media_item_json`, `admin_media_used_bytes`, `admin_media_places`, `admin_media_permission`, `admin_media`, `admin_media_files_json`, `admin_media_upload`, `admin_media_confirm`, `admin_media_update`, `admin_media_place`, `admin_media_feature`, `admin_media_deletable`, `admin_media_delete`, `admin_media_unfinished`, `admin_media_clear` and `public_media`; `admin_event_json` (`can_delete` false with media), `admin_event_delete` (409 `in_use` with media), `admin_event` and `admin_overview` (a `media` count) replaced with the same name and arguments |
 | `0010_site.sql` | Additive, one transaction, safe to apply while production runs the step 10 code: the `site_versions` table with its checks, partial unique indexes and sequence (revoked from anon and authenticated); the functions `site_changed_keys`, `site_doc_check`, `admin_site_version_json`, `public_site`, `admin_site`, `admin_site_version`, `admin_site_save`, `admin_site_publish`, `admin_site_discard` and `admin_site_restore`; the comment on `audit_log.action` lists the four new actions. No function is replaced |
 | `0011_forms.sql` | Additive, one transaction, safe to apply while production runs the step 14 code: the `waiver_texts` table (select and insert only, for service_role); `registrations.answers`, `form_version`, `waiver_id` and `waiver_version`, `entrants.answers`, `messages.answers` and `form_version`, all with defaults; the functions `register_signup_v2`, `submit_message_v2`, `site_form_version` and `admin_waiver`; `register_signup` and `submit_message` replaced with the same name, arguments and answer, as thin calls to their `_v2`; `admin_registration_json`, `message_for_notice` and `site_changed_keys` (which counts `forms`) replaced with the same name and arguments; `admin_list_messages` dropped and made again in the same transaction with the same name and arguments, its answer gaining `answers` (a table function's columns cannot change in place). No table or column is dropped or renamed |
+
+## After 0.3
+
+Step 16 closes 0.3. What comes next, so nobody starts it by accident inside 0.3:
+
+- **0.4**: StartLine2 as a theme that brings its own layouts; the portal's redesign (the Layer 2 redesign happening
+  elsewhere); extra pages beyond the three; a design decision on Start Line's hero heading against the sky's coral stop
+  (`--sky-4`, 2.88:1 white and 1.83:1 gold, below 3:1, recorded in `test/site-themes.test.js`); the entries in
+  `e2e/a11y/known.json`; and a migration that drops the old `register_signup` and `submit_message` once nothing deployed
+  calls them.
+- **0.5**: the team's own tools.
+- **1.0**: the handover to Sasha's own accounts: the Vercel project, the Supabase project, the Blob store (see "Moving
+  the store"), Resend and PayPal.

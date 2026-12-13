@@ -33,9 +33,13 @@ const preview = (page) => page.getByTitle(/^Preview of the site/).contentFrame()
 async function saved(page) {
   await expect(bar(page).getByRole('status')).toHaveText(/^Saved \d/);
 }
-async function publishNow(page) {
+/** Publishes from the sheet. `anyway`: step 16's checklist has a Check (a link to a hidden section), so the button
+ *  says "Publish anyway". */
+async function publishNow(page, { anyway = false } = {}) {
   await bar(page).getByRole('button', { name: 'Publish', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Publish' }).getByRole('button', { name: 'Publish now' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Publish' });
+  await expect(sheet.locator('[aria-busy="true"]')).toHaveCount(0);
+  await sheet.getByRole('button', { name: anyway ? 'Publish anyway' : 'Publish now' }).click();
   await expect(page.getByText(/Version \d+ is live/).first()).toBeVisible();
 }
 /** A row of "Arrange the home page", by the section's name. */
@@ -88,7 +92,13 @@ test('a staff member hides Volunteer: the section and every link to it leave the
   await openEditor(page, 'header-footer');
   await page.getByRole('button', { name: 'Volunteer', exact: true }).first().click();
   await expect(page.getByText(/^Hidden with Volunteer: /).first()).toBeVisible();
-  await publishNow(page);
+  // Before you publish says so too, as a Check: publishing is still allowed.
+  await bar(page).getByRole('button', { name: 'Publish', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Publish' });
+  await expect(sheet.getByRole('region', { name: 'Before you publish' }).getByRole('listitem')
+    .filter({ hasText: 'A link goes to Volunteer, which is hidden, so the link is not shown.' }).first()).toBeVisible();
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await publishNow(page, { anyway: true });
 
   await page.goto('/');
   await homeReady(page);

@@ -110,6 +110,31 @@ test('two publishes of one draft at once: exactly one goes through, with one aud
   assert.equal(value(`select count(*) from public.audit_log where action = 'site_published' and target_id = ${lit(d.draft.id)}`), '1');
 });
 
+test('site state (step 16): the draft, the published version and the last discarded draft, with names, no documents', { skip }, async () => {
+  clear();
+  const { siteStateOf } = await import('../../lib/site/versions.js');
+  const { owner, staff } = actors();
+  const store = supabaseStore();
+  assert.deepEqual(siteStateOf(await store.siteState(), owner), { draft: null, published: null, discarded: null });
+  const one = await store.siteSave(owner, { doc: withHero('State one'), updatedAt: null, note: null });
+  const p = await store.sitePublish(staff, { id: one.draft.id, updatedAt: one.draft.updated_at });
+  const two = await store.siteSave(owner, { doc: withHero('State two'), updatedAt: null, note: null });
+  await store.siteDiscard(staff, { id: two.draft.id, updatedAt: two.draft.updated_at });
+  const three = await store.siteSave(owner, { doc: withHero('State three'), updatedAt: null, note: null });
+  const raw = await store.siteState();
+  assert.ok(raw.versions.every((v) => !('doc' in v)), 'no documents');
+  const names = Object.fromEntries(rows(`select id, display_name from public.staff where id in (${lit(owner)}, ${lit(staff)})`));
+  const s = siteStateOf(raw, owner);
+  assert.deepEqual(s.draft, { id: three.draft.id, number: three.draft.number, updated_at: three.draft.updated_at, updated_by: names[owner], updated_by_you: true });
+  assert.equal(s.published.id, one.draft.id);
+  assert.equal(s.published.number, p.version.number);
+  assert.equal(s.published.published_by, names[staff]);
+  assert.equal(s.published.published_by_you, false);
+  assert.equal(s.discarded.id, two.draft.id);
+  assert.equal(s.discarded.discarded_by, names[staff]);
+  assert.equal(Date.parse(s.discarded.discarded_at) >= Date.parse(two.draft.updated_at), true);
+});
+
 test('two saves of one draft with the same updated_at: exactly one goes through', { skip }, async () => {
   clear();
   const { owner, staff } = actors();

@@ -62,10 +62,19 @@ const STEP14_TOKENS = [
   ["background:rgba(14,18,27,.96);border-top:2px solid var(--gold)}", "background:var(--dock-bg);border-top:2px solid var(--gold)}"],
 ];
 
+// Step 16: below 360 px the footer's columns are a token (--foot-narrow), two as before in Start Line, one in High
+// contrast, whose larger type did not fit two at 320 px; and a row of choices (.seg in ui.css) follows two more
+// (--seg-narrow-flow, --seg-narrow-cols), one row as before in Start Line, wrapping in High contrast. Nothing changes
+// from 360 px up.
+const STEP16 = [
+  ['--focus-w:3px;--link-deco:none;--ease', '--focus-w:3px;--link-deco:none;--foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;--ease'],
+  ['@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n', '@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n@media(max-width:359px){.foot-g{grid-template-columns:var(--foot-narrow)}}\n'],
+];
+
 function expected(page) {
   let s = fixture(page);
   if (page === 'home') {
-    for (const [from, to] of HOME_CHANGES.concat(STEP14_TOKENS)) {
+    for (const [from, to] of HOME_CHANGES.concat(STEP14_TOKENS, STEP16)) {
       assert.equal(s.split(from).length, 2, 'a listed change is not in 0.2 exactly once: ' + from.slice(0, 60));
       s = s.replace(from, to);
     }

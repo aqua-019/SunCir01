@@ -243,6 +243,12 @@
   function sitePreviewLink(id, kind, page) { return request('POST', 'site/preview-link', { id: id, kind: kind, page: page || 'home' }); }
   /* GET site/media: the ready photos for the share picture, and what the site's photo places show. */
   function siteMedia() { return request('GET', 'site/media'); }
+  /* GET site/state (step 16): who saved the draft and who published last, with no documents: { draft, published,
+     discarded }. Editor Mode asks every 30 seconds, to tell what changed on another phone or tab. */
+  function siteState() { return request('GET', 'site/state'); }
+  /* POST site/check-links (step 16): { urls } (1 to 40 https addresses): { results: [{ url, state, status }] }. The
+     server takes up to 20 seconds; the call waits a little longer. */
+  function siteCheckLinks(urls) { return request('POST', 'site/check-links', { urls: urls }, false, 30000); }
 
   /* A random request id (a UUID), so a repeated request is recognised and never acted on twice. */
   function newId() {
@@ -273,7 +279,7 @@
     media: media, mediaUpload: mediaUpload, mediaConfirm: mediaConfirm, mediaUpdate: mediaUpdate, mediaPlace: mediaPlace,
     mediaFeature: mediaFeature, mediaDelete: mediaDelete, mediaClear: mediaClear,
     site: site, siteVersion: siteVersion, siteDraft: siteDraft, sitePublish: sitePublish, siteDiscard: siteDiscard,
-    siteRestore: siteRestore, sitePreviewLink: sitePreviewLink, siteMedia: siteMedia,
+    siteRestore: siteRestore, sitePreviewLink: sitePreviewLink, siteMedia: siteMedia, siteState: siteState, siteCheckLinks: siteCheckLinks,
     newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange
   };
 })();

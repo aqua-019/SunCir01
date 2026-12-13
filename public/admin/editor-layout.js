@@ -34,7 +34,7 @@
   function drawArrange(main) {
     var S = spec(), doc = ed().doc, list = doc.sections || [];
     var full = tablet();
-    var kids = [api.backToOutline(), h('h2', { class: 'ed-group-h', text: 'Arrange the home page' })];
+    var kids = [api.backToOutline(), api.groupTitle ? api.groupTitle('Arrange the home page', 'arrange') : h('h2', { class: 'ed-group-h', text: 'Arrange the home page' })];
     kids.push(h('p', { class: 'hint', text: full ? 'Choose where each section shows, its layout and its place. Changes save a second after the last one, and the preview follows.'
       : 'Choose where each section shows. Changes save a second after the last one.' }));
     if (!full) kids.push(h('p', { class: 'notice ed-arr-phone', text: 'Reorder, layouts and new sections are on a tablet or computer.' }));

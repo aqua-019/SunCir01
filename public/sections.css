@@ -95,11 +95,16 @@ section.l-across .lane .btn{justify-self:start}
 .lib-cta.l-quiet h2{color:var(--ink)}
 .lib-cta.l-quiet .lib-body{color:var(--ink-2)}
 .lib-cta.l-quiet .btn{background:var(--coral);color:var(--on-coral)}
-/* sponsors: logos on white tiles, in a row or a grid */
-.lib-logos{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1.4rem;list-style:none;padding:0}
-.lib-sponsors.l-grid .lib-logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr))}
-.lib-logo{display:flex;align-items:center;justify-content:center;min-width:150px;min-height:96px;padding:.9rem 1.1rem;border-radius:var(--r);background:var(--paper);color:var(--on-paper);font-family:var(--font-d);font-weight:800;font-size:1.25rem;text-transform:uppercase;text-align:center;text-decoration:none}
-.lib-logo img{display:block;max-width:170px;max-height:72px;width:auto;height:auto;object-fit:contain}
+/* sponsors: logos on white tiles, in a row or a grid. Every tile is one size (step 16): in a row a fixed width, two
+   across on phones; in a grid the column's width. Logos fit one greatest height, names are centred, and the heading
+   has the gap below it that the other sections' headings have (.sec-h). */
+.lib-logos{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:clamp(1.6rem,3vw,2.6rem);list-style:none;padding:0}
+.lib-logos>li{display:flex;flex:0 0 12.5rem;min-width:0}
+@media(max-width:700px){.lib-logos>li{flex-basis:calc(50% - .4rem)}}
+.lib-sponsors.l-grid .lib-logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12.5rem),1fr))}
+.lib-logo{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:7rem;padding:.9rem 1rem;overflow:hidden;border-radius:var(--r);background:var(--paper);color:var(--on-paper);font-family:var(--font-d);font-weight:800;font-size:1.25rem;line-height:1.1;text-transform:uppercase;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.lib-logo span{display:block;width:100%;text-align:center}
+.lib-logo img{display:block;max-width:100%;max-height:4.5rem;width:auto;height:auto;object-fit:contain}
 a.lib-logo:hover{outline:2px solid var(--gold);outline-offset:2px}
 /* quote: large, or with the person's photo */
 .lib-q{display:grid;gap:1.2rem;max-width:58rem}
