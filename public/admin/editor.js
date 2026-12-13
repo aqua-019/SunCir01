@@ -7,10 +7,11 @@
    their box with SCSITE.render (site.js), which escapes everything but its own marks. Everything else the server
    sends goes on the page as text.
 
-   Addresses: #editor, #editor/<group>, #editor/history and #editor/search?q=. */
+   Addresses: #editor, #editor/<group>, #editor/history and #editor/search?q=. The Forms groups (step 15,
+   #editor/form-<form>) are drawn by editor-forms.js (SCEDITFORMS). */
 (function () {
   'use strict';
-  var A = window.SCADMIN, C = window.SCEDITCORE, L = window.SCEDITLAYOUT;
+  var A = window.SCADMIN, C = window.SCEDITCORE, L = window.SCEDITLAYOUT, F = window.SCEDITFORMS;
   var R = window.SCSITE && window.SCSITE.render;
   var NY = 'America/New_York';
   var fmtClock = new Intl.DateTimeFormat('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' });
@@ -309,6 +310,10 @@
     }
     tree.appendChild(h('h2', { class: 'ed-part', text: 'Lists' }));
     tree.appendChild(h('ul', null, by('lists').map(function (g) { return groupLink(g, cur, counts); })));
+    if (by('forms').length) {
+      tree.appendChild(h('h2', { class: 'ed-part', text: 'Forms' }));
+      tree.appendChild(h('ul', null, by('forms').map(function (g) { return groupLink(g, cur, counts); })));
+    }
     tree.appendChild(h('h2', { class: 'ed-part', text: 'Sharing and search' }));
     tree.appendChild(h('ul', null, by('sharing').map(function (g) { return groupLink(g, cur, counts); })));
     tree.appendChild(h('h2', { class: 'ed-part', text: 'Photos and video' }));
@@ -377,6 +382,9 @@
     }
     if (g.part === 'media') { kids.forEach(function (k) { if (k) ui.main.appendChild(k); }); return drawMedia(); }
     if (g.id === 'look') { kids.concat(L.lookExtras()).forEach(function (k) { if (k) ui.main.appendChild(k); }); return; }
+    if (g.part === 'forms') { kids.concat(F.groupExtras(g)).forEach(function (k) { if (k) ui.main.appendChild(k); }); return; }
+    if (g.id === 'window-signup') kids.push(F.waiverNote());
+    if (C.FORM_OF_GROUP && C.FORM_OF_GROUP[g.id]) kids.push(h('p', { class: 'ed-links' }, [h('a', { href: '#editor/form-' + C.FORM_OF_GROUP[g.id], text: 'Its questions' }), ': what the form asks besides its own fields']));
     if (g.library) kids = kids.concat(L.groupExtras(g));
     else if (g.part === 'sections') kids.push(h('p', { class: 'ed-links' }, [h('a', { href: '#editor/arrange', text: 'Arrange the home page' }), ': where it shows, its layout and its place']));
     if (g.id === 'banner') kids = kids.concat(L.bannerExtras());
@@ -859,14 +867,15 @@
 
   // A change to the home page's arrangement (step 13): one undo step, the model built again (a library section's
   // fields sit at its place), saved a second after the last such change, and the preview reloaded at its place.
-  function structural(doc, said) {
+  // calm: saved on the usual timer instead (a new question, whose words come next: its id follows its label).
+  function structural(doc, said, calm) {
     ed.hist.close();
     ed.hist.record(docString(), null);
     ed.hist.close();
     ed.doc = doc;
     ed.model = C.build(ed.spec, ed.doc);
     ed.frame.needsReload = true;
-    ed.saver.change(Date.now(), true);
+    ed.saver.change(Date.now(), !calm);
     setState('dirty', 'Changes not saved yet');
     schedule();
     drawMain();
@@ -899,7 +908,7 @@
     var before = ed.doc;
     ed.doc = JSON.parse(json);
     if (!C.same(before.sections, ed.doc.sections)) { ed.model = C.build(ed.spec, ed.doc); ed.saver.change(Date.now(), true); }
-    else if (!C.same(before.theme, ed.doc.theme)) ed.saver.change(Date.now(), true);
+    else if (!C.same(before.theme, ed.doc.theme) || !C.same(before.forms, ed.doc.forms)) ed.saver.change(Date.now(), true);
     pushWords(before);
     afterChange();
     drawMain();
@@ -911,7 +920,7 @@
   function pushWords(before) {
     var W = ed.doc.words || {}, B = (before && before.words) || {};
     Object.keys(W).forEach(function (k) { if (W[k] !== B[k]) sendWord(k, W[k], ed.model.fields[k] && ed.model.fields[k].kind === 'rich'); });
-    ['theme', 'meta', 'nav', 'footer', 'lists', 'sections'].forEach(function (k) { if (!C.same(ed.doc[k], before && before[k])) ed.frame.needsReload = true; });
+    ['theme', 'meta', 'nav', 'footer', 'lists', 'sections', 'forms'].forEach(function (k) { if (!C.same(ed.doc[k], before && before[k])) ed.frame.needsReload = true; });
   }
 
   // ---------------------------------------------------------------- saving
@@ -989,7 +998,7 @@
   function addError(pointer, message) {
     var r = C.fieldOfPointer(ed.model, pointer);
     if (!r) return;
-    var key = C.ptr(r.field.kind === 'list' ? C.unptr(pointer) : r.field.path);
+    var key = C.ptr(r.field.kind === 'list' || r.field.kind === 'questions' ? C.unptr(pointer) : r.field.path);
     (ed.errors[r.field.id] = ed.errors[r.field.id] || []).push({ key: key, message: message, path: pointer });
   }
   function showErrors(list) {
@@ -1055,7 +1064,7 @@
         e.preventDefault(); closeSheet(); goField(c.id, null);
       } });
       if (c.kind === 'list') return h('li', null, [link, ': ' + c.summary]);
-      if (c.kind === 'line') return h('li', null, [h('a', { href: '#editor/' + (c.group === 'look' ? 'look' : 'arrange'), text: c.label, onclick: function () { closeSheet(); } })]);
+      if (c.kind === 'line') return h('li', null, [h('a', { href: '#editor/' + (c.group === 'look' || /^form-/.test(c.group || '') ? c.group : 'arrange'), text: c.label, onclick: function () { closeSheet(); } })]);
       return h('li', null, [h('span', { class: 'ed-ch-where', text: c.groupLabel }), link,
         h('span', { class: 'ed-ch-pair' }, [h('span', { class: 'ed-ch-old', text: c.before }), h('span', { class: 'ed-ch-arrow', 'aria-label': 'becomes', text: ' \u2192 ' }), h('span', { class: 'ed-ch-new', text: c.after })])]);
     }));
@@ -1095,8 +1104,25 @@
       noteIn.value = s.note || '';
       var noteCount = h('span', { class: 'ed-count', id: noteId + '-c', text: (s.note || '').length + ' of 120' });
       noteIn.addEventListener('input', function () { s.note = noteIn.value; noteCount.textContent = C.chars(noteIn.value) + ' of 120'; });
-      var go = h('button', { type: 'button', class: 'btn', text: 'Publish now', onclick: function () { publish(go, noteIn.value.trim()); } });
+      var waiver = C.waiverChanged(ed.pub, ed.doc);
+      var go = h('button', { type: 'button', class: 'btn', text: 'Publish now', disabled: waiver && !s.waiverRead ? true : null, onclick: function () {
+        if (waiver && !s.waiverRead) return;
+        publish(go, noteIn.value.trim());
+      } });
       var kids = [];
+      // A new waiver is what new entrants agree to: the sheet says so first, and waits for the tick (step 15).
+      if (waiver) {
+        var wid = nextId('ed-wv');
+        var tick = h('input', { id: wid, type: 'checkbox', 'data-k': 'publish#waiver' });
+        tick.checked = !!s.waiverRead;
+        tick.addEventListener('change', function () { s.waiverRead = tick.checked; go.disabled = !tick.checked; });
+        kids.push(h('div', { class: 'notice ed-waiver-pub' }, [
+          h('p', { class: 'ed-waiver-h' }, [h('b', { text: 'The waiver changed' })]),
+          h('p', { text: 'Changing the waiver changes what new entrants agree to. Everyone who signed up before keeps the waiver they accepted.' }),
+          h('p', null, [h('a', { href: '#editor/window-signup', text: 'Read the new waiver', onclick: function () { closeSheet(); } })]),
+          h('label', { class: 'ed-check', for: wid }, [tick, ' I have read the new waiver'])
+        ]));
+      }
       if (!ed.publishHere) kids.push(h('p', { class: 'notice', text: PREVIEW_DEPLOY }));
       kids.push(h('p', { class: 'hint', text: 'Everything below goes live on the site. Anyone on the team can restore an earlier version from the history.' }));
       kids.push(changesList(ed.pub, ed.doc, true));
@@ -1395,7 +1421,7 @@
   function goField(id, path) {
     var f = ed.model.fields[id];
     if (!f) return;
-    if (f.kind === 'list' && path && path.length > f.path.length) {
+    if ((f.kind === 'list' || f.kind === 'questions') && path && path.length > f.path.length) {
       var list = C.getAt(ed.doc, f.path) || [];
       var key = C.ptr(f.path);
       var it = list[path[f.path.length]];
@@ -1419,7 +1445,7 @@
     if (!f) return;
     var key = path ? C.ptr(path) : C.ptr(f.path);
     var el = $('[data-k="' + cssEsc(key) + '"]', ui.main);
-    if (!el && f.kind === 'list') el = $('[data-k="' + cssEsc(key) + '"] input, [data-k="' + cssEsc(key) + '"] textarea', ui.main) || $('[data-k="' + cssEsc(C.ptr(f.path)) + '"]', ui.main);
+    if (!el && (f.kind === 'list' || f.kind === 'questions')) el = $('[data-k="' + cssEsc(key) + '"] input, [data-k="' + cssEsc(key) + '"] textarea', ui.main) || $('[data-k="' + cssEsc(C.ptr(f.path)) + '"]', ui.main);
     var block = el ? el.closest('.ed-f, .ed-list') : $('[data-field="' + cssEsc(id) + '"]', ui.main);
     if (block) { block.classList.add('ed-hit'); setTimeout(function () { block.classList.remove('ed-hit'); }, 2400); block.scrollIntoView({ block: 'center' }); }
     if (el && el.focus) el.focus({ preventScroll: true });
@@ -1576,13 +1602,17 @@
       if (ed.frame.reloading && ed.frame.y) post({ type: 'sc-scroll', y: ed.frame.y });
       ed.frame.reloading = false;
       if (ed.frame.pendingShow) showInFrame(ed.frame.pendingShow);
+      if (ed.frame.openForm) {
+        if (ed.view === 'group' && ed.group === 'form-' + ed.frame.openForm && ed.frame.page === 'home' && ed.frame.mode === 'work') post({ type: 'sc-open', form: ed.frame.openForm });
+        else ed.frame.openForm = null;
+      }
       // words typed while the frame was loading
       if (ed.frame.mode === 'work' && ed.frame.base) {
         var W = ed.doc.words || {}, B = ed.frame.base.words || {};
         Object.keys(W).forEach(function (k) {
           if (W[k] !== B[k]) { ed.frame.sent[k] = B[k]; sendWord(k, W[k], ed.model.fields[k] && ed.model.fields[k].kind === 'rich'); }
         });
-        ['theme', 'meta', 'nav', 'footer', 'lists', 'sections'].forEach(function (k) { if (!C.same(ed.doc[k], ed.frame.base[k])) ed.frame.needsReload = true; });
+        ['theme', 'meta', 'nav', 'footer', 'lists', 'sections', 'forms'].forEach(function (k) { if (!C.same(ed.doc[k], ed.frame.base[k])) ed.frame.needsReload = true; });
       }
     } else if (m.type === 'sc-at' && typeof m.y === 'number') ed.frame.y = m.y;
     else if (m.type === 'sc-reload') ed.frame.needsReload = true;
@@ -1637,6 +1667,20 @@
     h: h, ed: function () { return ed; }, nextId: nextId, toast: toast, valueOf: valueOf, writeMsgs: writeMsgs,
     change: change, closeHist: function () { ed.hist.close(); }, structural: structural, redraw: drawMain, loadMedia: loadMedia,
     rememberBack: rememberBack, backToOutline: backToOutline
+  });
+
+  // "Show in the preview" on a form's group: the frame opens that form (sc-open), and opens it again after a reload
+  // while the group is still on show.
+  function openForm(form) {
+    ed.frame.openForm = form;
+    if (!wide()) openPreview();
+    if (ed.frame.page !== 'home') { switchPage('home'); return; }
+    post({ type: 'sc-open', form: form });
+  }
+
+  F.init({
+    h: h, ed: function () { return ed; }, nextId: nextId, toast: toast, change: change, structural: structural, redraw: drawMain,
+    control: control, closeHist: function () { ed.hist.close(); }, openForm: openForm
   });
 
   window.SCEDITOR = {
