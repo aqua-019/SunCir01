@@ -216,6 +216,124 @@
     });
   }
 
+  /* ---------- the forms' own questions (step 15) ---------- */
+  /* The team adds questions to sign-up, booking, the volunteer board and "Message the team" in Editor Mode. They come in
+     the page's #sc-site block (SCSITE.form), with the number of the version the page was drawn from (SCSITE.version),
+     which every form sends back as site_version: the server checks each answer against that version's questions, never
+     against these. With no questions nothing here draws anything, and the forms are exactly as before.
+     Every input's id is a fixed prefix plus the question's id; its wrapper carries data-qf with that id, so a server
+     error on answers.<id> finds it. An answer is kept as the page reads it: text, an option id, option ids, true or
+     false, a whole number, or YYYY-MM-DD; nothing is sent for a question left empty. */
+  function questionsOf(form, opts) { return window.SCSITE.form ? RULES.questionsFor(window.SCSITE.form(form), opts || {}) : []; }
+  function siteVersion() { var v = window.SCSITE.version ? window.SCSITE.version() : null; return typeof v === 'number' ? v : null; }
+  /* The most radio buttons a one-choice question shows; with more it is a list to choose from. */
+  var RADIOS_MAX = 6, SEG_MAX = 4, SEG_LABEL = 14;
+  function qHelp(q, id) { return q.help ? '<span class="hint" id="' + id + '-h">' + window.SCSITE.richText(q.help) + '</span>' : ''; }
+  function qDesc(q, id) { return q.help ? ' aria-describedby="' + id + '-h"' : ''; }
+  function qLabel(q) { return esc(q.label) + (q.required ? '' : ' ' + OPT()); }
+  function qOne(q, prefix, v) {
+    var id = prefix + q.id, d = qDesc(q, id), opts = Array.isArray(q.options) ? q.options : [], out = '<div class="fld qn" data-qf="' + id + '">';
+    if (q.type === 'short' || q.type === 'number' || q.type === 'date') {
+      var a = q.type === 'short' ? 'type="text" maxlength="120"' : q.type === 'number' ? 'type="text" maxlength="9"' + (typeof q.min === 'number' && q.min >= 0 ? ' inputmode="numeric"' : '') : 'type="date"' + (q.from ? ' min="' + esc(q.from) + '"' : '') + (q.to ? ' max="' + esc(q.to) + '"' : '');
+      out += '<label for="' + id + '">' + qLabel(q) + '</label><input id="' + id + '" ' + a + ' autocomplete="off"' + d + ' value="' + esc(v == null ? '' : v) + '">' + qHelp(q, id);
+    } else if (q.type === 'long') {
+      out += '<label for="' + id + '">' + qLabel(q) + '</label><textarea id="' + id + '" rows="3" maxlength="1000"' + d + '>' + esc(v || '') + '</textarea>' + qHelp(q, id);
+    } else if (q.type === 'choice' && opts.length > RADIOS_MAX) {
+      out += '<label for="' + id + '">' + qLabel(q) + '</label><select id="' + id + '"' + d + '><option value="">' + esc(T('form.pick')) + '</option>' +
+        opts.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === v ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select>' + qHelp(q, id);
+    } else if (q.type === 'choice' || q.type === 'choices') {
+      var many = q.type === 'choices', got = many ? (Array.isArray(v) ? v : []) : v;
+      /* A few short options side by side, as the division is chosen; otherwise one row each. */
+      var side = !many && opts.length <= SEG_MAX && opts.every(function (o) { return String(o.label).length <= SEG_LABEL; });
+      out = '<fieldset class="fld qn" data-qf="' + id + '"' + d + '><legend class="lbl">' + qLabel(q) + '</legend>' + qHelp(q, id) + (side ? '<div class="seg">' : '') + opts.map(function (o) {
+        var on = many ? got.indexOf(o.id) >= 0 : got === o.id, inp = '<input type="' + (many ? 'checkbox' : 'radio') + '" name="' + id + '" id="' + id + '-' + esc(o.id) + '" value="' + esc(o.id) + '"' + (on ? ' checked' : '') + '>';
+        return side ? '<label>' + inp + esc(o.label) + '</label>' : '<label class="chk">' + inp + '<span><b>' + esc(o.label) + '</b></span></label>'; }).join('') + (side ? '</div>' : '') + '</fieldset>';
+      return out;
+    } else if (q.type === 'tick') {
+      out += '<label class="chk"><input type="checkbox" id="' + id + '"' + d + (v === true ? ' checked' : '') + '><span><b>' + esc(q.label) + '</b></span></label>' + qHelp(q, id);
+    }
+    return out + '</div>';
+  }
+  /* The questions' markup, with the answers given so far. '' when there are none. */
+  function qDraw(list, prefix, ans) { var a = ans || {}; return list.map(function (q) { return qOne(q, prefix, a[q.id]); }).join(''); }
+  /* The answers as they stand in the form: { <id>: raw } for every question drawn. Numbers stay text until checked. */
+  function qRead(list, prefix, root) {
+    var out = {};
+    list.forEach(function (q) {
+      var id = prefix + q.id, n = $('#' + id, root);
+      if (!$('[data-qf="' + id + '"]', root)) return; /* not drawn: an answer given before stays as it was */
+      if (q.type === 'choice' && !n) { var c = $('input[name="' + id + '"]:checked', root); out[q.id] = c ? c.value : null; }
+      else if (q.type === 'choices') out[q.id] = $$('input[name="' + id + '"]:checked', root).map(function (x) { return x.value; });
+      else if (q.type === 'tick') out[q.id] = !!(n && n.checked);
+      else if (n) { var t = n.value.trim(); out[q.id] = t === '' ? null : t; }
+    });
+    return out;
+  }
+  function wholeNumber(t) { return /^-?\d{1,7}$/.test(String(t)) ? Number(t) : null; }
+  function realDay(t) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t || '')); if (!m) return false; var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return +m[1] >= 1900 && +m[1] <= 2100 && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; }
+  /* The first answer that cannot go: [selector, message], or null. The server checks again, against its own copy. */
+  function qCheck(list, prefix, ans) {
+    for (var i = 0; i < list.length; i++) {
+      var q = list[i], v = ans[q.id], id = prefix + q.id, at = qAt(id), lo = q.min, hi = q.max, from = q.from, to = q.to;
+      if (q.type === 'tick') { if (q.required && v !== true) return [at, T('form.tick')]; continue; }
+      if (q.type === 'choices') { if (q.required && !(v && v.length)) return [at, T('form.choose')]; continue; }
+      if (v == null || v === '') { if (q.required) return [at, T('form.answer')]; continue; }
+      if (q.type === 'number') {
+        var n = wholeNumber(v);
+        if (n === null) return [at, T('form.number')];
+        var hasLo = typeof lo === 'number', hasHi = typeof hi === 'number';
+        if ((hasLo && n < lo) || (hasHi && n > hi)) return [at, hasLo && hasHi ? T('form.number.range', { min: lo, max: hi }) : hasLo ? T('form.number.min', { min: lo }) : T('form.number.max', { max: hi })];
+      }
+      if (q.type === 'date') {
+        if (!realDay(v)) return [at, T('form.date')];
+        if ((from && v < from) || (to && v > to)) return [at, from && to ? T('form.date.range', { from: dayLabel(from), to: dayLabel(to) }) : from ? T('form.date.from', { from: dayLabel(from) }) : T('form.date.to', { to: dayLabel(to) })];
+      }
+    }
+    return null;
+  }
+  /* The control to focus for a question: its box, or the first of its options. */
+  function qAt(id) { var w = '[data-qf="' + id + '"] '; return w + 'input, ' + w + 'select, ' + w + 'textarea'; }
+  /* What is sent: only answered questions, numbers as numbers. */
+  function qSend(list, ans) {
+    var out = {};
+    list.forEach(function (q) {
+      var v = ans ? ans[q.id] : undefined;
+      if (v === undefined || v === null || v === '') return;
+      if (q.type === 'choices' && !v.length) return;
+      if (q.type === 'tick' && v !== true) return;
+      out[q.id] = q.type === 'number' ? wholeNumber(v) : v;
+    });
+    return out;
+  }
+  /* An answer in words, for the review. */
+  function qShown(q, v) {
+    if (q.type === 'tick') return v === true ? T('form.yes') : T('form.no');
+    if (v == null || v === '' || (Array.isArray(v) && !v.length)) return T('form.unanswered');
+    var opts = Array.isArray(q.options) ? q.options : [];
+    function lab(id) { var o = opts.filter(function (x) { return x.id === id; })[0]; return o ? o.label : id; }
+    if (q.type === 'choice') return lab(v);
+    if (q.type === 'choices') return v.map(lab).join('; ');
+    if (q.type === 'date') return dayLabel(v);
+    return String(v);
+  }
+  function qReview(list, ans) { return list.map(function (q) { return esc(q.label) + ': ' + esc(qShown(q, (ans || {})[q.id])); }).join('<br>'); }
+  /* Where a server error on an answer belongs, within one form: the control to focus, or null. */
+  function qField(field, prefix, base) {
+    var b = base || 'answers', f = String(field || '');
+    if (f === b) return prefix ? '[data-qf^="' + prefix + '"] input, [data-qf^="' + prefix + '"] select, [data-qf^="' + prefix + '"] textarea' : null;
+    if (f.indexOf(b + '.') !== 0) return null;
+    return qAt(prefix + f.slice(b.length + 1));
+  }
+
+  /* A message's body with the version the page was drawn from and, when the form asks any, its answers. */
+  function withForm(body, list, ans) {
+    var v = siteVersion();
+    if (v !== null) body.site_version = v;
+    if (list.length) body.answers = qSend(list, ans);
+    return body;
+  }
+
   /* ---------- sign-up: who, contact, waiver, review, pass (five stages at most: PASSERT-14) ---------- */
   var R = null;
   function stepTitle(s) { return T(['signup.step1.title', 'signup.step2.title', 'signup.step3.title', 'signup.step4.title'][s]); }
@@ -227,8 +345,8 @@
     var ev = evById(id || FEAT);
     if (ev.iso && ev.iso < venueToday()) { toast(T('signup.toast.past')); return; }
     if (ev.status === 'closed') { toast(T('signup.toast.soon')); return; }
-    R = { ev: ev, step: 0, people: [{ name: '', div: 'Adult' }], email: '', phone: '', news: false, photo: false, photoAsked: false, photoNote: '', agree: false, guardian: false, sig: '',
-      rid: newId(), trapOff: false, busy: false, done: null };
+    R = { ev: ev, step: 0, people: [{ name: '', div: 'Adult', answers: {} }], email: '', phone: '', news: false, photo: false, photoAsked: false, photoNote: '', agree: false, guardian: false, sig: '',
+      answers: {}, rid: newId(), trapOff: false, busy: false, done: null };
     regDraw(); dlg('sc-reg', T('signup.window.label')).showModal(); focusTitle();
   }
   function focusTitle() { var t = $('#sc-reg [data-title]'); if (t) t.focus(); }
@@ -242,17 +360,29 @@
   function cents(dollars) { return Math.round(dollars * 100); }
   function regTotalCents() { return isPaid(R.ev) ? count('Adult') * cents(R.ev.fee.Adult) + count('Youth') * cents(R.ev.fee.Youth) : 0; }
   function usd(c) { return c % 100 ? '$' + (c / 100).toFixed(2) : money(c / 100); }
+  /* Step 15: the sign-up's own questions. Asked once (step 2), or of each person by their division (step 1), on the
+     event being signed up for. Answers stay in page memory across steps; only the ones that apply are sent. */
+  function regQs() { return questionsOf('signup', { event: R.ev.id }); }
+  function personQs(p) { return questionsOf('signup', { event: R.ev.id, division: p.div }); }
+  function personPrefix(i) { return 'pq' + i + '-'; }
+  /* Every question asked of a person on this event, whatever their division: what step 1 may have drawn. */
+  function everyPersonQ() { var a = questionsOf('signup', { event: R.ev.id, division: 'adult' }), ids = a.map(function (q) { return q.id; });
+    return a.concat(questionsOf('signup', { event: R.ev.id, division: 'youth' }).filter(function (q) { return ids.indexOf(q.id) < 0; })); }
   function regRead() {
     var d = $('#sc-reg'), s = R.step;
-    if (s === 0) R.people.forEach(function (p, i) { var n = $('#pn' + i, d), c = $('input[name="div' + i + '"]:checked', d); if (n) p.name = n.value.trim(); if (c) p.div = c.value; });
-    if (s === 1) { R.email = $('#rg-em', d).value.trim(); R.phone = $('#rg-ph', d).value.trim(); R.news = $('#rg-news', d).checked; }
+    if (s === 0) R.people.forEach(function (p, i) { var n = $('#pn' + i, d), c = $('input[name="div' + i + '"]:checked', d); if (n) p.name = n.value.trim(); if (c) p.div = c.value;
+      var qs = everyPersonQ(); if (qs.length && $('[data-qf^="' + personPrefix(i) + '"]', d)) { var got = qRead(qs, personPrefix(i), d); p.answers = p.answers || {}; for (var k in got) p.answers[k] = got[k]; } });
+    if (s === 1) { R.email = $('#rg-em', d).value.trim(); R.phone = $('#rg-ph', d).value.trim(); R.news = $('#rg-news', d).checked;
+      var rq = regQs(); if (rq.length) { var got1 = qRead(rq, 'rq-', d); for (var k1 in got1) R.answers[k1] = got1[k1]; } }
     if (s === 2) { R.agree = $('#rg-agree', d).checked; var g = $('#rg-guard', d); R.guardian = g ? g.checked : false; R.sig = $('#rg-sig', d).value.trim();
       var ph = $('#rg-photo', d); R.photo = ph ? ph.checked : false; }
   }
   function regCheck() {
     var s = R.step;
-    if (s === 0) { for (var i = 0; i < R.people.length; i++) if (!R.people[i].name) return ['#pn' + i, i ? T('signup.step1.error.empty_row') : T('signup.step1.error.you')]; }
+    if (s === 0) { for (var i = 0; i < R.people.length; i++) if (!R.people[i].name) return ['#pn' + i, i ? T('signup.step1.error.empty_row') : T('signup.step1.error.you')];
+      for (var j = 0; j < R.people.length; j++) { var pb = qCheck(personQs(R.people[j]), personPrefix(j), R.people[j].answers || {}); if (pb) return pb; } }
     if (s === 1 && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(R.email)) return ['#rg-em', T('signup.step2.error.email')];
+    if (s === 1) { var rb = qCheck(regQs(), 'rq-', R.answers); if (rb) return rb; }
     if (s === 2) {
       if (!R.agree) return ['#rg-agree', T('signup.step3.error.agree')];
       if (minors().length && !R.guardian) return ['#rg-guard', T('signup.step3.error.guardian')];
@@ -267,6 +397,8 @@
     return '<div class="seg" role="radiogroup" aria-labelledby="' + labelId + '">' + opts.map(function (o, i) { var v = vals ? vals[i] : o;
       return '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (v === cur ? ' checked' : '') + '>' + esc(o) + '</label>'; }).join('') + '</div>';
   }
+  /* A person's own questions, under their division. Nothing at all when their division is asked none. */
+  function personQsHtml(p, i) { var qs = personQs(p); return qs.length ? '<div class="pp-q">' + qDraw(qs, personPrefix(i), p.answers) + '</div>' : ''; }
   function regDraw(err) {
     var d = dlg('sc-reg', T('signup.window.label')), s = R.step, ev = R.ev, b = '', paid = isPaid(ev), total = regTotalCents(), nA = count('Adult'), nY = count('Youth');
     if (s === 4) { regDone(d, R.done); return; }
@@ -274,12 +406,14 @@
       b = '<p class="note">' + esc(T('signup.step1.note')) + (paid ? ' ' + esc(T('signup.step1.fees', { adult: '$' + ev.fee.Adult, youth: '$' + ev.fee.Youth })) : '') + '</p><div class="ppl">' + R.people.map(function (p, i) {
         return '<div class="pp"><div class="fld"><label for="pn' + i + '">' + esc(i ? T('signup.step1.person', { n: i + 1 }) : T('signup.step1.you')) + '</label><input id="pn' + i + '" type="text" maxlength="80" autocomplete="' + (i ? 'off' : 'name') + '" value="' + esc(p.name) + '"></div>' +
           '<div class="fld"><span class="lbl" id="pd' + i + '">' + esc(T('signup.step1.division')) + '</span>' + seg('div' + i, [divName('Adult'), divName('Youth')], p.div, 'pd' + i, ['Adult', 'Youth']) + '</div>' +
+          personQsHtml(p, i) +
           (i ? '<button type="button" class="lnk" data-rm="' + i + '">' + esc(T('signup.step1.remove')) + '</button>' : '') + '</div>'; }).join('') +
         '</div><button type="button" class="btn alt add" data-add>' + I.plus + ' ' + esc(T('signup.step1.add')) + '</button>';
     } else if (s === 1) {
       b = field('rg-em', esc(T('signup.step2.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email" enterkeyhint="next"', esc(T('signup.step2.email.hint')), R.email) +
         field('rg-ph', esc(T('signup.step2.phone')) + ' ' + OPT(), 'type="tel" maxlength="30" autocomplete="tel" inputmode="tel"', esc(T('signup.step2.phone.hint')), R.phone) +
         '<label class="chk" data-per="D3819"><input type="checkbox" id="rg-news"' + (R.news ? ' checked' : '') + '><span><b>' + esc(T('signup.step2.news')) + '</b><small>' + esc(T('signup.step2.news.hint')) + '</small></span></label>' +
+        qDraw(regQs(), 'rq-', R.answers) +
         '<p class="safe" data-per="PASSERT-15">' + I.lock + ' ' + esc(T('signup.step2.safe')) + ' <button type="button" class="lnk in" data-sc-open="privacy">' + esc(T('signup.step2.privacy')) + '</button></p>';
     } else if (s === 2) {
       var ys = youth(), ms = minors(), oa = otherAdults();
@@ -297,8 +431,10 @@
         (nY ? '<p class="ln"><span>' + esc(T('signup.step4.youth', { n: nY, price: usd(cents(ev.fee.Youth)) })) + '</span><b class="num">' + usd(nY * cents(ev.fee.Youth)) + '</b></p>' : '');
       b = '<dl class="rev" data-per="D0348">' +
         '<div><dt>' + esc(T('signup.step4.event')) + '</dt><dd>' + esc(ev.name) + ' · ' + esc(dateText(ev)) + (ev.start ? ' · ' + esc(ev.start) : '') + '<br>' + esc(ev.place) + (ev.city ? ', ' + esc(ev.city) : '') + '</dd></div>' +
-        '<div><dt>' + esc(T('signup.step4.coming')) + '</dt><dd>' + R.people.map(function (p) { return esc(p.name) + ' <small>' + esc(divName(p.div)) + '</small>'; }).join('<br>') + '</dd>' + change(0, 'signup.step4.change.coming') + '</div>' +
+        '<div><dt>' + esc(T('signup.step4.coming')) + '</dt><dd>' + R.people.map(function (p) { var pq = personQs(p);
+          return esc(p.name) + ' <small>' + esc(divName(p.div)) + '</small>' + (pq.length ? '<br><small>' + qReview(pq, p.answers) + '</small>' : ''); }).join('<br>') + '</dd>' + change(0, 'signup.step4.change.coming') + '</div>' +
         '<div><dt>' + esc(T('signup.step4.pass_to')) + '</dt><dd>' + esc(R.email) + '<br><small>' + esc(T('signup.step4.updates', { answer: R.news ? T('form.yes') : T('form.no') })) + '</small></dd>' + change(1, 'signup.step4.change.contact') + '</div>' +
+        (regQs().length ? '<div><dt>' + esc(T('signup.step4.answers')) + '</dt><dd>' + qReview(regQs(), R.answers) + '</dd>' + change(1, 'signup.step4.change.answers') + '</div>' : '') +
         '<div><dt>' + esc(T('signup.step4.waiver')) + '</dt><dd>' + esc(T('signup.step4.signed', { name: R.sig })) + (youth().length ? '<br><small>' + esc(T('signup.step4.also_for', { names: names(youth()) })) + '</small>' : '') + '</dd>' + change(2, 'signup.step4.change.waiver') + '</div>' +
         '<div><dt>' + esc(T('signup.step4.photos')) + '</dt><dd>' + esc(R.photo ? T('signup.step4.photo.yes') : T('signup.step4.photo.no')) + (!R.photo && R.photoNote ? '<br><small>' + esc(T('signup.step4.photo.note')) + '</small>' : '') + '</dd>' + change(2, 'signup.step4.change.photo') + '</div></dl>' +
         (paid ? '<div class="paybox" data-per="D3815">' + lines + '<p class="tot"><span>' + esc(T('signup.step4.total')) + '</span><b class="num">' + usd(total) + '</b></p><p class="hint">' + esc(T('signup.step4.no_fees')) + '</p>' +
@@ -360,14 +496,25 @@
   function fieldAt(f) {
     var m = /^people\.(\d+)\.(name|division)$/.exec(f || '');
     if (m) return [0, m[2] === 'name' ? '#pn' + m[1] : 'input[name="div' + m[1] + '"]'];
+    /* Step 15: a person's answer is on step 1 under their name, the sign-up's own on step 2. */
+    var pa = /^people\.(\d+)\.answers(\.|$)/.exec(f || '');
+    if (pa) return [0, qField(f, personPrefix(pa[1]), 'people.' + pa[1] + '.answers') || '#pn' + pa[1]];
+    if (/^answers(\.|$)/.test(f || '')) return [1, qField(f, 'rq-') || '#rg-em'];
     return FIELD_AT[f] || [3, '[data-next]'];
   }
   function regPayload(website) {
-    return { request_id: R.rid, event: R.ev.id,
+    var body = { request_id: R.rid, event: R.ev.id,
       people: R.people.map(function (p) { return { name: p.name, division: p.div.toLowerCase() }; }),
       email: R.email, phone: R.phone, news_opt_in: R.news,
       waiver_agreed: R.agree, waiver_name: R.sig, guardian_confirmed: !!(minors().length && R.guardian),
       photo_permission: R.photo, privacy_note: R.photo ? '' : R.photoNote, website: website };
+    /* Step 15: the version the page was drawn from, and the answers to the questions that apply, and only those. */
+    var v = siteVersion();
+    if (v !== null) body.site_version = v;
+    var rq = regQs();
+    if (rq.length) body.answers = qSend(rq, R.answers);
+    R.people.forEach(function (p, i) { var pq = personQs(p); if (pq.length) body.people[i].answers = qSend(pq, p.answers); });
+    return body;
   }
   /* The last step: post the sign-up. The button stays disabled until the server answers. */
   function regSubmit(btn) {
@@ -410,10 +557,19 @@
       '<footer class="dlg-f"><button type="button" class="btn alt" data-copy>' + esc(T('signup.done.copy')) + '</button><button type="button" class="btn" data-close>' + esc(T('signup.done.done')) + '</button></footer>';
     drawCode($('canvas', d), code); renderEvents(); refresh();
   }
+  /* Step 15: a new division asks that division's questions, so step 1 is drawn again, keeping every answer given. */
+  document.addEventListener('change', function (e) {
+    var d = e.target.closest('#sc-reg'); if (!d || !R || R.step !== 0 || !/^div\d$/.test(e.target.name || '')) return;
+    var i = +e.target.name.slice(3), p = R.people[i]; if (!p) return;
+    var before = personQs(p).map(function (q) { return q.id; }).join(' ');
+    regRead();
+    if (personQs(p).map(function (q) { return q.id; }).join(' ') === before) return;
+    regDraw(); var again = $('input[name="div' + i + '"]:checked', d); if (again) again.focus();
+  });
   document.addEventListener('click', function (e) {
     var d = e.target.closest('#sc-reg'); if (!d || !R) return;
     var t = e.target.closest('button'); if (!t) return;
-    if (t.hasAttribute('data-add')) { regRead(); if (R.people.length < 8) R.people.push({ name: '', div: 'Youth' }); regDraw(); var f = $('#pn' + (R.people.length - 1), d); if (f) f.focus(); }
+    if (t.hasAttribute('data-add')) { regRead(); if (R.people.length < 8) R.people.push({ name: '', div: 'Youth', answers: {} }); regDraw(); var f = $('#pn' + (R.people.length - 1), d); if (f) f.focus(); }
     else if (t.hasAttribute('data-rm')) { regRead(); R.people.splice(+t.getAttribute('data-rm'), 1); regDraw(); }
     else if (t.hasAttribute('data-go')) { R.step = +t.getAttribute('data-go'); regDraw(); focusTitle(); }
     else if (t.hasAttribute('data-back')) { regRead(); R.step--; regDraw(); focusTitle(); }
@@ -739,7 +895,7 @@
   /* ---------- book the Circuit: quote request with a live estimate (D2131, D3815) ---------- */
   function renderQuote() {
     $$('[data-sc="quote"]').forEach(function (host, hi) {
-      var p = 'q' + hi + '-';
+      var p = 'q' + hi + '-', bq = questionsOf('booking');
       var mins = L('circuit').minutes, perHead = L('circuit').extra_person;
       host.innerHTML = '<form class="q" novalidate><fieldset class="fld"><legend class="lbl">' + esc(T('book.form.what')) + '</legend><div class="picks">' + L('offers').map(function (o) {
           return '<label class="pick"><input type="radio" name="' + p + 't" value="' + esc(o.id) + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">' + esc(T('book.form.offer_price', { price: money(o.base), n: o.incl })) + '</small></label>'; }).join('') + '</div><span class="hint">' + esc(T('book.form.circuit', { minutes: mins })) + '</span></fieldset>' +
@@ -751,6 +907,7 @@
           return '<label class="chip"><input type="checkbox" value="' + esc(a.id) + '">' + esc(a.name) + ' <span class="num">' + esc(a.each ? T('book.form.each', { price: money(a.price) }) : money(a.price)) + '</span></label>'; }).join('') + '</div></fieldset>' +
         '<div class="est" aria-live="polite"></div>' +
         '<div class="two">' + field(p + 'name', esc(T('book.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') + field(p + 'em', esc(T('book.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + '</div>' +
+        qDraw(bq, p + 'a-') +
         '<p class="err" role="alert" hidden></p>' + trap(p + 'hp') +
         '<div class="row"><button type="button" class="btn alt sm" data-tampa>' + esc(T('book.form.tampa')) + '</button><button class="btn" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
       var f = $('form', host), last = null, att = { rid: newId(), trapOff: false, busy: false };
@@ -784,7 +941,7 @@
       function at(fld) {
         var m = { 'details.what': 'input[name="' + p + 't"]', 'details.date': '#' + p + 'date', 'details.city': '#' + p + 'city', 'details.people': '#' + p + 'n',
           'details.pay': 'input[name="' + p + 'pay"]:checked', 'details.extras': '.chip input', name: '#' + p + 'name', email: '#' + p + 'em' }[fld];
-        return $(m || 'button[type="submit"]', f);
+        return $(m || qField(fld, p + 'a-') || 'button[type="submit"]', f);
       }
       f.addEventListener('submit', function (e) { e.preventDefault(); if (att.busy) return;
         var er = $('.err', f), btn = $('button[type="submit"]', f), s = sum(), q = last, nm = $('#' + p + 'name', f), em = $('#' + p + 'em', f),
@@ -796,8 +953,10 @@
         if (!q.city) return bad(T('book.error.city'), at('details.city'));
         if (!name) return bad(T('book.error.name'), nm);
         if (!EMAIL_RE.test(to)) return bad(T('book.error.email'), em);
+        var ans = qRead(bq, p + 'a-', f), qb = qCheck(bq, p + 'a-', ans);
+        if (qb) return bad(qb[1], $(qb[0], f));
         er.hidden = true; att.busy = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
-        API.sendMessage({ request_id: att.rid, kind: 'booking', name: name, email: to, message: s, details: q, website: trapValue(p + 'hp', att) }).then(function (res) {
+        API.sendMessage(withForm({ request_id: att.rid, kind: 'booking', name: name, email: to, message: s, details: q, website: trapValue(p + 'hp', att) }, bq, ans)).then(function (res) {
           att.busy = false; btn.disabled = false; btn.removeAttribute('aria-busy');
           var how = API.outcome(res, 'message'), x = API.errorOf(res);
           if (how === 'done') {
@@ -834,14 +993,19 @@
     });
     refresh();
   }
+  /* Step 15: the volunteer form's own questions, after name and email. Nothing when there are none. */
+  function volQs(i) { var vq = questionsOf('volunteer'); return vq.length ? '<div class="vq">' + qDraw(vq, 'v-a-' + i + '-') + '</div>' : ''; }
   function volSubmit(f) {
     var i = +f.getAttribute('data-vol-form'), att = VOL[i] || (VOL[i] = { rid: newId(), trapOff: false, busy: false });
     if (att.busy) return;
     var r = L('roles')[i], ev = evById(S.volEv), nmI = $('#v-' + i, f), emI = $('#v-em-' + i, f), btn = $('[data-vol-ok]', f), nm = nmI.value.trim(), em = emI.value.trim();
+    var vq = questionsOf('volunteer'), vp = 'v-a-' + i + '-';
     if (!nm) { nmI.focus(); toast(T('crew.error.name')); return; }
     if (!EMAIL_RE.test(em)) { emI.focus(); toast(T('crew.error.email')); return; }
+    var ans = qRead(vq, vp, f), qb = qCheck(vq, vp, ans);
+    if (qb) { var qn = $(qb[0], f); if (qn) qn.focus(); toast(qb[1]); return; }
     att.busy = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
-    API.sendMessage({ request_id: att.rid, kind: 'volunteer', name: nm, email: em, event: ev.id, details: { role: r.id }, website: trapValue('v-hp-' + i, att) }).then(function (res) {
+    API.sendMessage(withForm({ request_id: att.rid, kind: 'volunteer', name: nm, email: em, event: ev.id, details: { role: r.id }, website: trapValue('v-hp-' + i, att) }, vq, ans)).then(function (res) {
       var how = API.outcome(res, 'message'), x = API.errorOf(res);
       /* Saved: the button stays busy until the board is drawn again with the new count. */
       if (how === 'done') { VOL[i] = null; toast(T('crew.done', { name: nm, role: r.name, date: ev.md })); loadEvents(); return; }
@@ -850,7 +1014,7 @@
       if (how === 'refused' || how === 'dropped') att.rid = newId();
       toast(x.message || (res.ok ? T('crew.error.incomplete') : res.status ? T('crew.error.server') : T('crew.error.offline')));
       if (res.status === 404) { loadEvents(); return; }
-      var at = x.field === 'name' ? nmI : x.field === 'email' ? emI : null; if (at && document.contains(at)) at.focus();
+      var qa = qField(x.field, vp), at = x.field === 'name' ? nmI : x.field === 'email' ? emI : qa ? $(qa, f) : null; if (at && document.contains(at)) at.focus();
     });
   }
   document.addEventListener('change', function (e) { if (/^vol-ev/.test(e.target.name || '')) { S.volEv = e.target.value; S.volPicked = true; var nm = e.target.name; renderVol(); var again = $('input[name="' + nm + '"]:checked'); if (again) again.focus(); } });
@@ -859,7 +1023,7 @@
     var li = b.closest('.role'), i = +b.getAttribute('data-vol');
     VOL[i] = { rid: newId(), trapOff: false, busy: false };
     b.outerHTML = '<form class="volf" data-vol-form="' + i + '" novalidate>' + field('v-' + i, esc(T('crew.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') +
-      field('v-em-' + i, esc(T('crew.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + trap('v-hp-' + i) + '<button class="btn sm" data-vol-ok>' + esc(T('crew.form.confirm')) + '</button></form>';
+      field('v-em-' + i, esc(T('crew.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + volQs(i) + trap('v-hp-' + i) + '<button class="btn sm" data-vol-ok>' + esc(T('crew.form.confirm')) + '</button></form>';
     var inp = $('input', li); if (inp) inp.focus();
   });
   document.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-vol-form')) { e.preventDefault(); volSubmit(e.target); } });
@@ -914,13 +1078,13 @@
   /* Message the team: built like the photo privacy pop-up. One attempt per opening; a retry after no answer or a 5xx
      sends the same id, so a message that did save is not saved twice. */
   function contactOpen() {
-    var d = dlg('sc-contact', T('contact.window.label')), att = { rid: newId(), trapOff: false, busy: false };
+    var d = dlg('sc-contact', T('contact.window.label')), att = { rid: newId(), trapOff: false, busy: false }, cq = questionsOf('contact');
     d.classList.add('mini');
     d.innerHTML = head(esc(T('contact.kicker')), esc(T('contact.title')), esc(T('contact.close'))) + '</header>' +
       '<div class="dlg-b"><form id="ct-f" novalidate><p class="err" role="alert" hidden></p>' +
       field('ct-name', esc(T('contact.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') +
       field('ct-em', esc(T('contact.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', esc(T('contact.email.hint')), '') +
-      '<div class="fld"><label for="ct-msg">' + esc(T('contact.message')) + '</label><textarea id="ct-msg" rows="5" maxlength="2000"></textarea></div>' + trap('ct-hp') +
+      '<div class="fld"><label for="ct-msg">' + esc(T('contact.message')) + '</label><textarea id="ct-msg" rows="5" maxlength="2000"></textarea></div>' + qDraw(cq, 'ct-a-') + trap('ct-hp') +
       '</form><p class="safe">' + I.lock + ' ' + esc(T('contact.safe')) + '</p></div>' +
       '<footer class="dlg-f"><button type="button" class="btn alt" data-close>' + esc(T('contact.cancel')) + '</button><button type="submit" class="btn" form="ct-f">' + esc(T('contact.send')) + '</button></footer>';
     var f = $('#ct-f', d), er = $('.err', f), btn = $('[form="ct-f"]', d);
@@ -931,8 +1095,10 @@
       if (!name) return bad(T('contact.error.name'), nm);
       if (!EMAIL_RE.test(to)) return bad(T('contact.error.email'), em);
       if (!text) return bad(T('contact.error.message'), ms);
+      var ans = qRead(cq, 'ct-a-', f), qb = qCheck(cq, 'ct-a-', ans);
+      if (qb) return bad(qb[1], $(qb[0], f));
       er.hidden = true; att.busy = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
-      API.sendMessage({ request_id: att.rid, kind: 'contact', name: name, email: to, message: text, website: trapValue('ct-hp', att) }).then(function (res) {
+      API.sendMessage(withForm({ request_id: att.rid, kind: 'contact', name: name, email: to, message: text, website: trapValue('ct-hp', att) }, cq, ans)).then(function (res) {
         att.busy = false; btn.disabled = false; btn.removeAttribute('aria-busy');
         if (!d.contains(f)) return;
         var how = API.outcome(res, 'message'), x = API.errorOf(res);
@@ -944,7 +1110,7 @@
         if (how === 'dropped') trapClear('ct-hp', att);
         if (how === 'refused' || how === 'dropped') att.rid = newId();
         bad(x.message || (res.ok ? T('contact.error.incomplete') : res.status ? T('contact.error.server') : T('contact.error.offline')),
-          x.field === 'name' ? nm : x.field === 'email' ? em : x.field === 'message' ? ms : null);
+          x.field === 'name' ? nm : x.field === 'email' ? em : x.field === 'message' ? ms : qField(x.field, 'ct-a-') ? $(qField(x.field, 'ct-a-'), f) : null);
       });
     };
     if (!d.open) d.showModal(); var t = $('[data-title]', d); if (t) t.focus();
@@ -1043,6 +1209,22 @@
     var lt = e.target.closest('[data-light]'); if (lt) lightOpen(lt.parentElement, lt.getAttribute('data-light'));
     var sn = e.target.closest('[data-sc-sound]'); if (sn) sound(sn);
     var cl = e.target.closest('dialog.sc-dlg [data-close]'); if (cl) cl.closest('dialog').close();
+  });
+
+  /* Step 15, Editor Mode's frame only: "Show in the preview" opens a form, so its questions can be seen as a visitor
+     sees them. site.js passes the Editor's message on as this event, and only in the frame. */
+  window.addEventListener('sc-open', function (e) {
+    var f = e.detail && e.detail.form;
+    $$('dialog.sc-dlg[open]').forEach(function (d) { d.close(); });
+    if (f === 'signup') regOpen();
+    else if (f === 'contact') contactOpen();
+    else if (f === 'booking' || f === 'volunteer') {
+      var host = $(f === 'booking' ? '[data-sc="quote"]' : '[data-sc="volunteer"]'); if (!host) return;
+      if (f === 'volunteer' && !$('[data-vol-form]', host)) { var b = $('[data-vol]', host); if (b) b.click(); }
+      var at = $('[data-qf]', host) || $(f === 'booking' ? '[autocomplete="name"]' : '[data-vol-form] input', host) || host;
+      host.scrollIntoView({ block: 'start' });
+      if (at.focus) at.focus({ preventScroll: true });
+    }
   });
 
   /* Book the Circuit: what can be booked and its starting price. */

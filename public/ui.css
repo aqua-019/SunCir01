@@ -244,3 +244,7 @@ dialog.sc-dlg.wide{width:min(900px,100% - 1.5rem)}
 .sc-preview-end main{width:min(36rem,100% - 2.5rem);margin:0 auto;padding:18vh 0 3rem}
 .sc-preview-end h1{font-size:2rem;margin-bottom:1rem} .sc-preview-end p{margin:0 0 1rem;color:#C9C3B8}
 .sc-preview-end a{color:#FFC61A;font-weight:700}
+/* step 15: the forms' own questions, drawn only when the team has added some (Editor Mode, Forms) */
+.pp-q{grid-column:1/-1} .pp-q>.fld:first-child{margin-top:12px}
+.qn>legend+.hint{display:block;margin:-4px 0 4px}
+.volf .vq{flex:1 0 100%;display:grid;gap:12px} .volf .vq .fld{margin:0}

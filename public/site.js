@@ -15,6 +15,12 @@
      SCSITE.media()               the photos the page's library sections show, by id (step 13), for the viewer.
      SCSITE.reduced()             true when nothing should move: the visitor asks for reduced motion, or the site's
                                   Motion switch is off (step 14: the server writes data-motion="off" on <html>).
+     SCSITE.form(name)            step 15, the home page only: a form's own questions, { questions: [...] }, for
+                                  signup, booking, volunteer or contact (an empty list on other pages or with none).
+     SCSITE.version()             step 15, the home page only: the number of the site version the page was drawn
+                                  from (0 for the default document), which the forms send back as site_version; null
+                                  on the gallery and the pay page.
+     SCSITE.richText(src)         rich text that is not a word of the page (a question's help), drawn as SCSITE.rich.
 
    From step 13 the block may also name the sections not shown everywhere (hidden): SCSITE.rich leaves out a link to
    one that is not drawn, or gives it the same screen class, as the server does (hideLinks). On the home page and the
@@ -27,7 +33,9 @@
    In Editor Mode's preview frame only (the server says preview: true in the block, which it does only for the
    Editor's own frame), this file also takes the words being typed from the Editor that framed the page, from the
    same origin and nobody else: it redraws the marked elements (data-sc-key) and its own words, tells the Editor which
-   word was tapped, and asks for a reload when a change cannot be shown in place. */
+   word was tapped, and asks for a reload when a change cannot be shown in place. From step 15 the Editor can also ask
+   it to open one of the forms (sc-open), so a form's questions can be seen as a visitor sees them: this file passes
+   that on to ui.js as an sc-open event on the window. */
 (function () {
   'use strict';
   var PLACEHOLDER = /\{([a-z][a-z0-9_]*)\}/g;
@@ -126,14 +134,15 @@
   }
 
   /* ---------- the page's words ---------- */
-  var data = { words: {}, lists: {}, preview: false, hidden: null, media: null };
+  var data = { words: {}, lists: {}, preview: false, hidden: null, media: null, forms: null, version: null };
   var node = typeof document !== 'undefined' && document.getElementById ? document.getElementById('sc-site') : null;
   if (node) {
     try {
       var d = JSON.parse(node.textContent);
       if (d && typeof d === 'object') {
         data = { words: d.words || {}, lists: d.lists || {}, preview: d.preview === true,
-          hidden: d.hidden && typeof d.hidden === 'object' ? d.hidden : null, media: d.media && typeof d.media === 'object' ? d.media : null };
+          hidden: d.hidden && typeof d.hidden === 'object' ? d.hidden : null, media: d.media && typeof d.media === 'object' ? d.media : null,
+          forms: d.forms && typeof d.forms === 'object' ? d.forms : null, version: typeof d.version === 'number' ? d.version : null };
       }
     }
     catch (e) { if (typeof console !== 'undefined') console.error('site_data_unreadable'); }
@@ -160,6 +169,12 @@
     list: function (name) { return has(data.lists, name) ? data.lists[name] : null; },
     media: function () { return data.media; },
     reduced: reduced,
+    form: function (name) {
+      var f = data.forms && has(data.forms, name) ? data.forms[name] : null;
+      return { questions: f && Array.isArray(f.questions) ? f.questions : [] };
+    },
+    version: function () { return data.version; },
+    richText: function (src) { return hideLinks(rich(src), data.hidden); },
     fill: fill,
     render: { escText: escText, escAttr: escAttr, safeHref: safeHref, parse: parse, text: text, rich: rich, fill: fill, placeholders: placeholders, pick: pick, hideLinks: hideLinks }
   };
@@ -239,7 +254,13 @@
     if (m.type === 'sc-word' && typeof m.key === 'string' && typeof m.value === 'string') showWord(m.key, m.value, String(m.previous == null ? '' : m.previous), m.rich === true);
     else if (m.type === 'sc-show' && typeof m.key === 'string') showKey(m.key);
     else if (m.type === 'sc-scroll' && typeof m.y === 'number') window.scrollTo(0, m.y);
+    else if (m.type === 'sc-open' && FORM_NAMES.indexOf(m.form) >= 0) {
+      // Step 15: "Show in the preview" for one of the forms. ui.js opens it.
+      var ev; try { ev = new CustomEvent('sc-open', { detail: { form: m.form } }); } catch (x) { return; }
+      window.dispatchEvent(ev);
+    }
   });
+  var FORM_NAMES = ['signup', 'booking', 'volunteer', 'contact'];
   // A tap on a marked word opens its field in the Editor; nothing in the frame navigates away.
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null;
