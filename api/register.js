@@ -158,7 +158,7 @@ async function save(s, version) {
   // The waiver as the version worded it for this event, word for word; its row is shared by every sign-up that
   // accepted the same words.
   const waiver = waiverOf(version.doc, event.name);
-  // Status, capacity and a repeated request_id are decided by register_signup under the row lock, so a retry
+  // Status, capacity and a repeated request_id are decided by register_signup_v2 under the row lock, so a retry
   // of a saved sign-up still gets its pass back after the event fills or closes.
 
   for (let attempt = 1; ; attempt++) {

@@ -742,7 +742,12 @@ test('/api/media: only the public keys, nothing about who uploaded, no status, n
   };
   const res = await handleMedia(new Request('https://site.test/api/media'), async () => data);
   assert.equal(res.status, 200);
-  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=0, must-revalidate', 'step 19: kept by the CDN');
+  assert.equal(res.headers.get('vercel-cdn-cache-control'), 'public, max-age=60, stale-while-revalidate=300, stale-if-error=86400');
+  assert.equal(res.headers.get('vercel-cache-tag'), 'media');
+  const asked = await handleMedia(new Request('https://site.test/api/media?v=2'), async () => data);
+  assert.equal(asked.headers.get('cache-control'), 'no-store', 'any query string: never stored');
+  assert.equal(asked.headers.get('vercel-cache-tag'), null);
   const out = await res.json();
   const keys = ['id', 'kind', 'url', 'thumb_url', 'width', 'height', 'alt', 'caption', 'note', 'date_label', 'credit', 'focus'];
   assert.deepEqual(Object.keys(out.home[0]), keys);
@@ -756,6 +761,8 @@ test('/api/media: only the public keys, nothing about who uploaded, no status, n
   // the database down: a plain 500, no detail
   const down = await handleMedia(new Request('https://site.test/api/media'), async () => { throw Object.assign(new Error('x'), { code: '57014' }); });
   assert.equal(down.status, 500);
+  assert.equal(down.headers.get('cache-control'), 'no-store', 'an error is never stored');
+  assert.equal(down.headers.get('vercel-cache-tag'), null);
   assert.equal((await handleMedia(new Request('https://site.test/api/media', { method: 'POST' }), async () => data)).status, 405);
   assert.deepEqual(publicMediaOf(null), { home: [], gallery: [], events: {}, reel: null, drone: null });
 });

@@ -93,11 +93,11 @@ A pull request that changes a screenshot says which one and why.
 | File | What it holds |
 |---|---|
 | `site/templates/` | The three pages and the Start Line styles, as templates the server fills from the site document. Outside `public/`, so they cannot be downloaded as they are |
-| `lib/site/` | The site document: what may be in it (`spec.js`), the check (`schema.js`), 0.2's words (`default.js`), the safe markup (`rich.js`) and the drawing (`render.js`, `page.js`) |
+| `lib/site/` | The site document: what may be in it (`spec.js`), the check (`schema.js`), 0.2's words (`default.js`), the safe markup (`rich.js`, from `public/shared/`) and the drawing (`render.js`, `page.js`) |
 | `public/site.js` | `window.SCSITE`: the words the page's scripts show, read from the page itself. Loaded first |
 | `public/ui.css`, `public/ui.js` | Sign-up, results, booking, volunteers, contact, FAQ, sound |
 | `public/api.js` | The page's calls to `/api`, in small named functions any markup can reuse |
-| `public/rules.js` | The rules the page and the portal share: "today" in New York, the featured event, reading and ranking results |
+| `public/shared/` | The rules the page, the portal and the server share, written once: "today" in New York, the featured event, reading and ranking results, the banner's days, which questions a form asks (`rules.js`), and the safe markup (`rich.js`) |
 | `public/shore.js` | The particle water (WebGL, one draw call) |
 | `public/data.js` | Only what shows when `/api` cannot be reached: the fallback events, running order, results, records, photos, gallery and reel. The FAQ, roles, offers, extras, prize and every word are in the site document |
 | `public/media/` | Photos, logo and a 12-second reel taken from sunset-circuit.com. The media seed puts them in the database as they are; photos uploaded from the portal go to Vercel Blob instead |

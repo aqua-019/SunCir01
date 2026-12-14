@@ -124,7 +124,7 @@ function makeStore(clock) {
       events.push(e);
       return e;
     },
-    // A sign-up as register_signup saves it.
+    // A sign-up as register_signup_v2 saves it.
     addSignup(event, list, over = {}) {
       const total = event.kind === 'paid' ? list.reduce((n, [, d]) => n + (d === 'adult' ? event.fee_adult_cents : event.fee_youth_cents), 0) : 0;
       const r = {

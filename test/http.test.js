@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readJsonBody, errorResponse, MAX_BODY_BYTES } from '../lib/http.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { readJsonBody, errorResponse, respond, plain, json, MAX_BODY_BYTES } from '../lib/http.js';
+import health from '../api/health.js';
 
 const req = (body, headers = { 'content-type': 'application/json' }) =>
   new Request('http://localhost/api/register', { method: 'POST', headers, body, duplex: 'half' });
@@ -55,4 +57,43 @@ test('error answers share one envelope and are not cached', async () => {
   assert.equal(res.status, 409);
   assert.equal(res.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await res.json(), { error: { code: 'event_full', message: 'This event is full.', field: null } });
+});
+
+// Step 19: every answer from every function goes through lib/http.js, with its Cache-Control named.
+test('respond names its Cache-Control or refuses; plain and json are never stored', async () => {
+  assert.throws(() => respond(200, 'x', { 'content-type': 'text/plain' }), /no cache-control/);
+  assert.equal(respond(200, 'x', { 'Cache-Control': 'public, max-age=0' }).headers.get('cache-control'), 'public, max-age=0');
+  const p = plain(405, 'Method not allowed.', { allow: 'GET' });
+  assert.equal(p.status, 405);
+  assert.equal(p.headers.get('cache-control'), 'no-store');
+  assert.equal(p.headers.get('content-type'), 'text/plain; charset=utf-8');
+  assert.equal(await p.text(), 'Method not allowed.');
+  assert.equal(json(200, {}).headers.get('cache-control'), 'no-store');
+});
+
+test('no function builds an answer of its own: api/ and lib/ answer only through lib/http.js', () => {
+  const files = [];
+  for (const dir of ['api', 'lib']) {
+    for (const f of readdirSync(new URL('../' + dir + '/', import.meta.url), { recursive: true })) {
+      if (f.endsWith('.js')) files.push(dir + '/' + f);
+    }
+  }
+  assert.ok(files.length > 40);
+  for (const f of files) {
+    if (f === 'lib/http.js') continue;
+    const src = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /new Response\(|Response\.(json|redirect)\(/, f);
+    assert.doesNotMatch(src, /json\([45]\d\d, \{ error: \{ code: '[a-z_]+', message: [^}]*\} \}\)/, f + ': an error alone is errorResponse');
+  }
+});
+
+test('/api/health: a wrong method and a database that cannot be reached answer in the one error envelope', async () => {
+  const res = await health.fetch(new Request('https://x.test/api/health', { method: 'POST' }));
+  assert.equal(res.status, 405);
+  assert.equal(res.headers.get('allow'), 'GET');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await res.json(), { error: { code: 'method_not_allowed', message: 'Use GET.', field: null } });
+  const src = readFileSync(new URL('../api/health.js', import.meta.url), 'utf8');
+  assert.match(src, /errorResponse\(500, 'database_unreachable', 'The database cannot be reached\.'\)/);
+  assert.match(src, /console\.error\('health: database check failed:', codeOf\(err\)\)/, 'a code in the log, never a message');
 });

@@ -2,7 +2,9 @@
 // Vercel's runtime puts on globalThis. @vercel/functions itself is real.
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { clearSiteCache, purgeAvailable } from '../lib/site/purge.js';
+import { clearSiteCache, clearTag, purgeAvailable } from '../lib/site/purge.js';
+import { PUBLIC_DATA_TAGS } from '../lib/http.js';
+import { defaultDeps } from '../lib/admin/router.js';
 import { CACHE_TAG } from '../lib/site/page.js';
 
 const CONTEXT = Symbol.for('@vercel/request-context');
@@ -36,4 +38,19 @@ test('a refused purge throws a code only: rate limited for a 429, failed otherwi
   await assert.rejects(clearSiteCache(), { code: 'purge_failed' });
   withPurge({ dangerouslyDeleteByTag: async () => {} });
   await assert.rejects(clearSiteCache({ load: async () => { throw new Error('missing'); } }), { code: 'purge_failed' });
+});
+
+test('step 19: the same delete for /api/results and /api/media, by their own tags; the portal has it as purgeTag', async () => {
+  const calls = [];
+  withPurge({ dangerouslyDeleteByTag: async (tag) => { calls.push(tag); } });
+  await clearTag(PUBLIC_DATA_TAGS.results);
+  await clearTag(PUBLIC_DATA_TAGS.media);
+  assert.deepEqual(calls, ['results', 'media']);
+  delete globalThis[CONTEXT];
+  await assert.rejects(clearTag('results'), { code: 'purge_unavailable' });
+  withPurge({ dangerouslyDeleteByTag: async () => { throw new Error('429 Too Many Requests'); } });
+  await assert.rejects(clearTag('media'), { code: 'purge_rate_limited' });
+  const deps = defaultDeps({});
+  assert.equal(deps.purgeTag, clearTag);
+  assert.equal(deps.purgeSite, clearSiteCache);
 });

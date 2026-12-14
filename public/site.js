@@ -1,5 +1,6 @@
-/* window.SCSITE: the site document's words for the browser. A classic script with no imports and no keys, loaded
-   before every other script on the page.
+/* window.SCSITE: the site document's words for the browser. A classic script with no imports and no keys. From step
+   19 it is deferred, like every script on the page, and runs after the shared modules (public/shared/rich.js, whose
+   window.SCRICH it reads as it loads, and public/shared/rules.js) and before the page's other scripts.
 
    The server draws each page from the published site document (lib/site/render.js) and puts the words the page's
    own scripts need, and the lists, once into <script type="application/json" id="sc-site">. This file reads that
@@ -27,8 +28,8 @@
    gallery, the announcement banner is shown or hidden by its days when the page loads (SCRULES.bannerShows), and
    --sc-banner-h follows its height so it covers nothing.
 
-   The functions under SCSITE.render are a copy of lib/site/rich.js; test/site-rich.test.js keeps the two in
-   agreement. A word that is missing shows as its key, and its key is logged once, so a gap is seen at once.
+   SCSITE.render is public/shared/rich.js (window.SCRICH), the rich-text rules the server draws with too: one copy. A
+   word that is missing shows as its key, and its key is logged once, so a gap is seen at once.
 
    In Editor Mode's preview frame only (the server says preview: true in the block, which it does only for the
    Editor's own frame), this file also takes the words being typed from the Editor that framed the page, from the
@@ -38,100 +39,11 @@
    that on to ui.js as an sc-open event on the window. */
 (function () {
   'use strict';
-  var PLACEHOLDER = /\{([a-z][a-z0-9_]*)\}/g;
   var has = function (o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); };
 
-  /* ---------- a copy of lib/site/rich.js ---------- */
-  function escText(s) {
-    return String(s == null ? '' : s).replace(/[&<>]/g, function (c) { return c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'; });
-  }
-  function escAttr(s) {
-    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'; });
-  }
-  function safeHref(href) {
-    var h = String(href || '');
-    if (/^#[A-Za-z][A-Za-z0-9_-]*$/.test(h)) return true;
-    if (/^\/(?!\/)[A-Za-z0-9/_-]*$/.test(h)) return true;
-    return /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:[/?#][^\s"'<>`\\]*)?$/.test(h);
-  }
-  function parse(src) {
-    var s = String(src == null ? '' : src), out = [], bad = [], i = 0, buf = '';
-    function flush() { if (buf) { out.push({ t: 'text', s: buf }); buf = ''; } }
-    while (i < s.length) {
-      var two = s.slice(i, i + 2);
-      if (two === '**' || two === '==') {
-        var end = s.indexOf(two, i + 2), inner = end < 0 ? '' : s.slice(i + 2, end);
-        if (end > i + 2 && !/\*\*|==|\n/.test(inner)) {
-          flush(); out.push({ t: two === '**' ? 'b' : 'hl', s: inner }); i = end + 2; continue;
-        }
-        bad.push({ code: 'bad_markup', mark: two }); buf += two; i += 2; continue;
-      }
-      if (s[i] === '[') {
-        var m = /^\[([^\[\]\n]+)\]\((\S*)\)/.exec(s.slice(i));
-        if (m) {
-          if (safeHref(m[2])) { flush(); out.push({ t: 'a', s: m[1], href: m[2] }); i += m[0].length; continue; }
-          bad.push({ code: 'bad_link', href: m[2] });
-          buf += m[0]; i += m[0].length; continue;
-        }
-      }
-      if (s[i] === '\n') { flush(); out.push({ t: 'br' }); i += 1; continue; }
-      buf += s[i]; i += 1;
-    }
-    flush();
-    return { parts: out, bad: bad };
-  }
-  function fillEsc(s, vars, html) {
-    var out = '', last = 0, m;
-    PLACEHOLDER.lastIndex = 0;
-    while ((m = PLACEHOLDER.exec(s))) {
-      out += escText(s.slice(last, m.index));
-      var k = m[1];
-      if (has(html, k)) out += String(html[k]);
-      else if (has(vars, k) && vars[k] != null) out += escText(String(vars[k]));
-      else out += escText(m[0]);
-      last = m.index + m[0].length;
-    }
-    return out + escText(s.slice(last));
-  }
-  function text(src, vars, html) { return fillEsc(String(src == null ? '' : src), vars, html); }
-  function rich(src, vars, html) {
-    return parse(src).parts.map(function (p) {
-      if (p.t === 'text') return fillEsc(p.s, vars, html);
-      if (p.t === 'b') return '<b>' + fillEsc(p.s, vars, html) + '</b>';
-      if (p.t === 'hl') return '<span>' + fillEsc(p.s, vars, html) + '</span>';
-      if (p.t === 'a') return '<a class="lnk in" href="' + escAttr(p.href) + '">' + fillEsc(p.s, vars, html) + '</a>';
-      return '<br>';
-    }).join('');
-  }
-  function fill(src, vars) {
-    return String(src == null ? '' : src).replace(PLACEHOLDER, function (m, k) { return has(vars, k) && vars[k] != null ? String(vars[k]) : m; });
-  }
-  function placeholders(src) {
-    var seen = [];
-    String(src == null ? '' : src).replace(PLACEHOLDER, function (m, k) { if (seen.indexOf(k) < 0) seen.push(k); return m; });
-    return seen;
-  }
-  var SECTION_LINK = /<a\b([^>]*?)\shref="#([A-Za-z][A-Za-z0-9_-]*)"([^>]*)>([\s\S]*?)<\/a>/g;
-  function hideLinks(html, hidden) {
-    if (!hidden) return String(html == null ? '' : html);
-    return String(html == null ? '' : html).replace(SECTION_LINK, function (m, pre, id, post, inner) {
-      if (!has(hidden, id)) return m;
-      var show = hidden[id], inline = /\sclass="[^"]*\blnk\b/.test(pre + post);
-      if (show !== 'phone' && show !== 'computer') return inline ? inner : '';
-      var cls = 'sc-' + show, other = show === 'phone' ? 'sc-computer' : 'sc-phone';
-      var open = '<a' + pre + ' href="#' + id + '"' + post + '>';
-      open = /\sclass="/.test(open) ? open.replace(/(\sclass=")([^"]*)"/, function (x, a, c) { return a + c + ' ' + cls + '"'; }) : open.replace(/^<a/, '<a class="' + cls + '"');
-      return open + inner + '</a>' + (inline ? '<span class="' + other + '">' + inner + '</span>' : '');
-    });
-  }
-  function pick(words, key, vars) {
-    if (has(words, key)) return words[key];
-    if (vars && vars.n != null) {
-      var k = key + (Number(vars.n) === 1 ? '.one' : '.other');
-      if (has(words, k)) return words[k];
-    }
-    return undefined;
-  }
+  /* ---------- the rich-text rules: public/shared/rich.js, a module the page runs before this file ---------- */
+  var R = window.SCRICH;
+  var escText = R.escText, rich = R.rich, fill = R.fill, placeholders = R.placeholders, pick = R.pick, hideLinks = R.hideLinks;
 
   /* ---------- the page's words ---------- */
   var data = { words: {}, lists: {}, preview: false, hidden: null, media: null, forms: null, version: null };
@@ -176,25 +88,29 @@
     version: function () { return data.version; },
     richText: function (src) { return hideLinks(rich(src), data.hidden); },
     fill: fill,
-    render: { escText: escText, escAttr: escAttr, safeHref: safeHref, parse: parse, text: text, rich: rich, fill: fill, placeholders: placeholders, pick: pick, hideLinks: hideLinks }
+    render: { escText: R.escText, escAttr: R.escAttr, safeHref: R.safeHref, parse: R.parse, text: R.text, rich: R.rich, fill: R.fill, placeholders: R.placeholders, pick: R.pick, hideLinks: R.hideLinks }
   };
 
   /* ---------- the announcement banner ---------- */
   // Shown or hidden by its days (New York, inclusive) when the page loads, as the server drew it for its own day: a page
-  // kept on the CDN overnight still starts and ends the banner on the right day. rules.js loads after this file.
+  // kept on the CDN overnight still starts and ends the banner on the right day. public/shared/rules.js has run by now.
   function banner() {
     var b = document.querySelector('[data-sc-banner]');
     if (!b) return;
-    var R = window.SCRULES;
-    if (R && R.bannerShows && R.venueToday) b.hidden = !R.bannerShows(b.getAttribute('data-starts') || '', b.getAttribute('data-ends') || '', R.venueToday());
+    var rules = window.SCRULES;
+    if (rules && rules.bannerShows && rules.venueToday) b.hidden = !rules.bannerShows(b.getAttribute('data-starts') || '', b.getAttribute('data-ends') || '', rules.venueToday());
     function size() { document.documentElement.style.setProperty('--sc-banner-h', (b.hidden ? 0 : b.offsetHeight) + 'px'); }
     size();
     window.addEventListener('resize', size, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
   }
-  if (typeof document !== 'undefined' && document.addEventListener) {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', banner); else banner();
+  // After the page's other scripts, as before step 19: a page runs this file deferred, and DOMContentLoaded comes once
+  // every deferred script has run. Loaded later (the portal adds it for Editor Mode), at once.
+  var deferred = typeof document !== 'undefined' && !!document.currentScript && document.currentScript.defer === true;
+  function whenParsed(fn) {
+    if (document.readyState === 'loading' || deferred) document.addEventListener('DOMContentLoaded', fn); else fn();
   }
+  if (typeof document !== 'undefined' && document.addEventListener) whenParsed(banner);
 
   /* ---------- Editor Mode's preview frame ---------- */
   if (!data.preview || typeof window === 'undefined' || !window.parent || window.parent === window) return;
@@ -291,5 +207,5 @@
     scrollTimer = setTimeout(function () { tell({ type: 'sc-at', y: window.scrollY }); }, 200);
   }, { passive: true });
   function ready() { tell({ type: 'sc-ready', y: window.scrollY }); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+  whenParsed(ready);
 })();

@@ -1,5 +1,5 @@
-// lib/site/rich.js, the site document's tiny markup, and its browser copy in public/site.js (window.SCSITE), which
-// must draw every word the same way.
+// The site document's tiny markup: public/shared/rich.js, the one copy (step 19), which lib/site/rich.js re-exports for
+// the server and public/site.js reads in the browser (window.SCRICH, SCSITE.render).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,9 +7,10 @@ import vm from 'node:vm';
 import * as R from '../lib/site/rich.js';
 import { WORDS } from '../lib/site/spec.js';
 import { DEFAULT_WORDS, DEFAULT_LISTS } from '../lib/site/default.js';
+import { pageWindow, SHARED } from './site-window.js';
 
 function loadSite(data, errors = []) {
-  const window = {};
+  const window = pageWindow();
   const document = { getElementById: (id) => (id === 'sc-site' && data !== undefined ? { textContent: data } : null) };
   const console = { error: (...a) => errors.push(a) };
   vm.runInNewContext(readFileSync(new URL('../public/site.js', import.meta.url), 'utf8'), { window, document, console }, { filename: 'site.js' });
@@ -35,7 +36,21 @@ const NASTY = [
   '   tabs\tand nul',
 ];
 
-test('every rich word in the default document and the nasty cases draw the same in the browser copy', () => {
+const NAMES = ['escText', 'escAttr', 'safeHref', 'parse', 'text', 'rich', 'fill', 'placeholders', 'pick', 'hideLinks'];
+
+test('one copy: lib/site/rich.js is public/shared/rich.js, and SCSITE.render is the window.SCRICH the module sets', async () => {
+  const shared = await import('../public/shared/rich.js');
+  const S = loadSite('{"words":{},"lists":{}}');
+  assert.deepEqual(Object.keys(R).sort(), [...NAMES].sort());
+  assert.deepEqual(Object.keys(S.render).sort(), [...NAMES].sort());
+  for (const name of NAMES) {
+    assert.equal(R[name], shared[name], name);
+    assert.equal(S.render[name], SHARED.SCRICH[name], name);
+    assert.equal(String(SHARED.SCRICH[name]), String(shared[name]), name);
+  }
+});
+
+test('every rich word in the default document and the nasty cases draw the same in the browser as on the server', () => {
   const S = loadSite('{"words":{},"lists":{}}');
   const corpus = [...Object.values(DEFAULT_WORDS), ...NASTY];
   const vars = { n: 3, x: '<i>', name: 'Ana & "Bo"', prize: '$100', minutes: 60 };

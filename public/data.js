@@ -8,10 +8,11 @@
      booking prices and the points rule.
    The page lists events, headcounts and volunteer counts from GET /api/events. The events here are only the fallback
    when that cannot be reached, and they carry no headcounts.
-   From step 11 this file holds only fallbacks and shared constants: the events, the Dec 19 running order, the
-   challenges (kept equal to lib/challenges.js and public/rules.js by a test), the past results, the records, the
-   photos, the gallery and the reel. Every word the page shows, and the FAQ, offers, extras, roles, prize and the
-   rest, are in the site document (lib/site/default.js), read through window.SCSITE. */
+   From step 11 this file holds only fallbacks and shared constants: the events, the Dec 19 running order, the past
+   results, the records, the photos, the gallery and the reel. From step 19 the four challenges are in
+   public/shared/rules.js (SCRULES.CHALLENGES), the one copy the server uses too. Every word the page shows, and the
+   FAQ, offers, extras, roles, prize and the rest, are in the site document (lib/site/default.js), read through
+   window.SCSITE. */
 window.SC = (function () {
   var M = 'media/';
   var events = [
@@ -35,12 +36,6 @@ window.SC = (function () {
     ['5:29', 'Sunset', 'Intention circle and sound bath'],
     ['5:45', 'Group photo', 'Then the social']
   ];
-  var challenges = {
-    run:     { name: '400m Run',    short: '400m',   unit: 'time', best: 'low' },
-    pushups: { name: 'Pushups',     short: 'Pushups', unit: 'reps', best: 'high' },
-    squats:  { name: 'Squat Jumps', short: 'Squats',  unit: 'reps', best: 'high' },
-    plank:   { name: 'Plank',       short: 'Plank',   unit: 'time', best: 'high' }
-  };
   /* A third value on a row marks it: 'unknown' is the unclaimed result that sits on the live Oct 14 board. */
   var past = {
     oct14: { tab: 'Oct 14', label: 'Oct 14, 2026', title: 'October Circuit', order: ['squats', 'pushups', 'plank'], photos: [], r: {
@@ -87,6 +82,6 @@ window.SC = (function () {
     reel: { title: 'Start line to sprint', note: 'From the promo reel on the current site. 12 seconds, muted.', src: M + 'reel.mp4', poster: M + 'reel-poster.jpg', w: 928, h: 604 },
     drone: { title: 'Drone recap', note: 'No drone footage on the current site yet. A generated shoreline holds the slot.', src: null }
   };
-  return { events: events, schedule: schedule, scheduleEvent: 'dec19', challenges: challenges, past: past, records: records,
+  return { events: events, schedule: schedule, scheduleEvent: 'dec19', past: past, records: records,
            photos: photos, gallery: gallery, videos: videos };
 })();

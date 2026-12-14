@@ -16,6 +16,34 @@ and `test/dev-server.test.js` holds them.
 | `/fonts/...` | `public, max-age=31536000, immutable` | A font file never changes in place: a changed file goes in a new folder (`/fonts/v2/`) |
 | `/media/...` (the seed's photos, their thumbnails, the reel) | `public, max-age=86400, stale-while-revalidate=604800` | A returning phone shows the photos from its cache for a day without asking. The seed's files are not changed in place either; uploads are on Blob's own host, outside these rules |
 | `/admin/...` | Unchanged | The portal's own files are never tagged and keep their headers |
+| `/api/results`, `/api/media` (step 19) | `public, max-age=0, must-revalidate` to the browser; `Vercel-CDN-Cache-Control: public, max-age=60, stale-while-revalidate=300, stale-if-error=86400`; `Vercel-Cache-Tag: results` or `media` | Every visit to the home page and the gallery asks for them, and they change only when the team changes something. Cleared at once by tag when that happens (below). With any query, or on an error, `no-store` and no tag |
+| `/api/events` | `no-store` | Unchanged: its spots left move with every sign-up |
+
+## Results and photos on the CDN (step 19)
+
+`GET /api/results` and `GET /api/media` answer through `publicData` in `lib/http.js`:
+
+- `Cache-Control: public, max-age=0, must-revalidate`: the browser asks again each time, as before.
+- `Vercel-CDN-Cache-Control: public, max-age=60, stale-while-revalidate=300, stale-if-error=86400`: Vercel's CDN keeps
+  the answer a minute, then serves it while it asks again in the background (up to five minutes), and for a day if the
+  function fails.
+- `Vercel-Cache-Tag: results` (or `media`), so the portal can delete it.
+- **Any query string** (`/api/results?x=1`, even a bare `?`) answers `Cache-Control: no-store`, no CDN header, no tag, as
+  the pages do. An error answer (500 `database_unreachable`) is `no-store` as before, so the CDN never keeps one.
+
+**What clears each tag.** The portal deletes the tag with `dangerouslyDeleteByTag` (`clearTag` in `lib/site/purge.js`,
+injected as `purgeTag`) right after the change is saved, so the next visit is drawn fresh:
+
+| Tag | Cleared after |
+|---|---|
+| `results` | A result saved or removed on an event whose results are published (`results/save`, `results/remove`); results published or taken down (`results/publish`, when that changed anything); a record set (`record/set`); a claim assigned (`claims/assign`); an event change to a field the answer shows, its name, date, slug, status or challenges (`event/update`) |
+| `media` | An item shown, hidden, or edited while shown (`media/update`); placed or moved (`media/place`); featured as the reel or the drone video (`media/feature`); deleted (`media/delete`); an event change to its name, date, slug, status or challenges (`event/update`) |
+
+Nothing else clears them: a result on an event whose results are not published, an item edited while hidden, an
+upload's confirm, a sign-up. If a clear fails (Vercel's 429, or no purge API, as locally and in CI), the change still
+stands, the answer is the same, and only a code is logged (`admin: results cache not cleared: purge_rate_limited`);
+the answer catches up within a minute. A clear of `site` (a publish, a change to a photo the page names) is separate
+and unchanged.
 
 ## Skew Protection
 

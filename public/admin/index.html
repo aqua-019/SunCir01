@@ -274,22 +274,26 @@
  </form>
 </template>
 
-<script src="/rules.js"></script>
-<script src="/admin/api.js"></script>
-<script src="/admin/entrants.js"></script>
-<script src="/admin/media.js"></script>
+<!-- Step 19: the shared rules first (ES modules, public/shared/), then every script deferred, so all of them run in
+     document order once the page is parsed. Editor Mode's site.js reads /shared/rich.js's window.SCRICH. -->
+<script type="module" src="/shared/rules.js"></script>
+<script type="module" src="/shared/rich.js"></script>
+<script defer src="/api.js"></script>
+<script defer src="/admin/api.js"></script>
+<script defer src="/admin/entrants.js"></script>
+<script defer src="/admin/media.js"></script>
 <!-- The portal's own files (step 18): the shared helpers, the shared state, one file per screen, then admin.js last. -->
-<script src="/admin/dom.js"></script>
-<script src="/admin/portal.js"></script>
-<script src="/admin/portal-overview.js"></script>
-<script src="/admin/portal-email.js"></script>
-<script src="/admin/portal-event.js"></script>
-<script src="/admin/portal-details.js"></script>
-<script src="/admin/portal-results.js"></script>
-<script src="/admin/portal-media.js"></script>
-<script src="/admin/portal-team.js"></script>
+<script defer src="/admin/dom.js"></script>
+<script defer src="/admin/portal.js"></script>
+<script defer src="/admin/portal-overview.js"></script>
+<script defer src="/admin/portal-email.js"></script>
+<script defer src="/admin/portal-event.js"></script>
+<script defer src="/admin/portal-details.js"></script>
+<script defer src="/admin/portal-results.js"></script>
+<script defer src="/admin/portal-media.js"></script>
+<script defer src="/admin/portal-team.js"></script>
 <!-- Editor Mode's files (/site.js, editor-core, editor-tools, editor-layout, editor-forms, help, editor-help,
      editor-fields, editor-preview, editor-sheets, editor) are loaded by admin.js the first time #editor opens (step 17). -->
-<script src="/admin/admin.js"></script>
+<script defer src="/admin/admin.js"></script>
 </body>
 </html>

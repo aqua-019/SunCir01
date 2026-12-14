@@ -30,8 +30,9 @@ checks one. A document is:
   in (`SCSITE.t(key, vars)`), the server for the words it draws.
 - **Rich text** (kind `rich`): only what 0.2's own markup used: `**bold**`, `==gold highlight==` (0.2's
   `<span>` highlight), `[text](target)` and, where the key allows lines, a line break. Everything else is shown as
-  typed: `<b>` and `<script>` are text. `lib/site/rich.js` is the one implementation; `public/site.js` holds a browser
-  copy, and a test keeps the two in agreement.
+  typed: `<b>` and `<script>` are text. From step 19 `public/shared/rich.js` is the one implementation: the server
+  imports it (through `lib/site/rich.js`) and the browser loads it as a module (`window.SCRICH`), which `public/site.js`
+  uses. Until then `public/site.js` held a browser copy, kept in agreement by a test.
 - **Targets** (links and `[text](target)`): `https://...`, a `#section` on the page, one of the site's own paths
   (`/`, `/gallery`, `/admin` and the like, `SITE_PATHS`), or `window:contact`, `window:privacy`, `window:notes`. Never
   `javascript:`, `http:` or anything else.

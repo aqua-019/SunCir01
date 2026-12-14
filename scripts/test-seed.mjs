@@ -97,7 +97,7 @@ export async function seed({ log = console } = {}) {
   Object.assign(process.env, env);
   const owner = staffIds.owner;
 
-  // 4. The events. A past event is made open in 2030 first, so its sign-ups go through register_signup, and moved
+  // 4. The events. A past event is made open in 2030 first, so its sign-ups go through register_signup_v2, and moved
   //    back to its date afterwards.
   const events = {};
   for (const e of FIXTURES.events) {
@@ -106,14 +106,15 @@ export async function seed({ log = console } = {}) {
     events[e.slug] = check(await db.from('events').insert(insert).select('*').single(), `event ${e.slug}`);
   }
 
-  // 5. Sign-ups through register_signup, priced as /api/register prices them. Then payments and check-ins through
-  //    the portal's own functions, as the owner.
+  // 5. Sign-ups through register_signup_v2, priced as /api/register prices them, with no answers and no waiver (the
+  //    rows the old register_signup saved, which 0012 dropped). Then payments and check-ins through the portal's own
+  //    functions, as the owner.
   let n = 0;
   for (const s of FIXTURES.signups) {
     const event = events[s.event];
     const price = priceSignup(event, s.people);
     const youth = s.people.some((p) => p.division === 'youth');
-    const r = check(await db.rpc('register_signup', {
+    const r = check(await db.rpc('register_signup_v2', {
       p_request_id: crypto.randomUUID(),
       p_event_slug: s.event,
       p_entrants: s.people.map((p) => ({ full_name: p.name, division: p.division })),
@@ -127,6 +128,9 @@ export async function seed({ log = console } = {}) {
       p_pass_code: newPassCode(),
       p_total_cents: price.total_cents,
       p_payment_status: price.payment_status,
+      p_answers: [],
+      p_form_version: null,
+      p_waiver: null,
     }), `sign-up ${s.email}`);
     const id = r.registration_id;
     if (s.paid) {
@@ -141,9 +145,9 @@ export async function seed({ log = console } = {}) {
     runSql(`update public.events set event_date = ${literal(e.event_date)}, status = ${literal(e.status)} where slug = ${literal(e.slug)};`);
   }
 
-  // 6. Messages through submit_message, as /api/message saves them.
+  // 6. Messages through submit_message_v2, as /api/message saves them, with no answers.
   for (const m of FIXTURES.messages) {
-    check(await db.rpc('submit_message', {
+    check(await db.rpc('submit_message_v2', {
       p_request_id: crypto.randomUUID(),
       p_kind: m.kind,
       p_event_slug: m.event || null,
@@ -152,6 +156,8 @@ export async function seed({ log = console } = {}) {
       p_from_phone: null,
       p_body: m.body || null,
       p_details: m.role ? { role: m.role } : {},
+      p_answers: [],
+      p_form_version: null,
     }), `message ${m.kind}`);
   }
 

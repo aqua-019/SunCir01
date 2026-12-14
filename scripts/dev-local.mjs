@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // npm run dev:local: the whole site on this machine, with no Vercel login and no hosted database.
 //
-//   1. node scripts/local-stack.mjs   the Supabase CLI's local stack (Docker), migrations 0001 to 0009, .env.test
+//   1. node scripts/local-stack.mjs   the Supabase CLI's local stack (Docker), migrations 0001 to 0012, .env.test
 //   2. node scripts/test-seed.mjs     the test data (events in 2030, the past results and photos, two accounts)
 //   3. node scripts/dev-server.mjs    https://localhost:3443 with SC_FAKES=1: Resend, PayPal and Vercel Blob are fakes
 //

@@ -5,7 +5,8 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 ## Where things stand
 
 - 0.3 is complete (step 16 closed it): the site document, Editor Mode, arranging the home page, themes, forms and help.
-- 0.4 is under way: step 18, clean-up, is step 2 of 5 (17 to 21); next is step 19, the shared rules folder.
+- 0.4 is under way: step 19, one set of rules and one way to call the server, is step 3 of 5 (17 to 21); next is
+  step 20, speed, second pass.
 - Freeze: nothing merges to `main` from December 18 to December 20, 2026. A pull request not merged by the end of
   December 17 waits until December 21.
 - The plan, step by step: [docs/roadmap.md](docs/roadmap.md).
@@ -48,9 +49,13 @@ A summary: each rule's detail is in the doc it ends with.
   `admin`, `pay` and `page`. The Hobby plan allows 12, so new portal routes go in `lib/admin/routes.js` and new pay
   routes in `lib/pay/routes.js`, never in a new file under `api/`. [docs/folders.md](docs/folders.md)
 - **Browser code.** Code under `public/` is browser code: classic scripts, no imports from `lib/` or `api/`, no keys.
-  Every call from the page goes through `window.SCAPI` in `public/api.js`. In the portal, every call it makes goes
-  through `window.SCADMIN` in `public/admin/api.js`. [docs/folders.md](docs/folders.md),
-  [docs/site.md](docs/site.md), [docs/portal.md](docs/portal.md)
+  The one exception is `public/shared/` (from step 19): the rules the browser and the server share, written once, as
+  ES modules. They are pure (no page, no `fetch`, no keys, no `process`, no timers), import nothing, not even each
+  other, and each sets its old browser global (`window.SCRULES`, `window.SCRICH`); the pages and the portal load them
+  as modules, and `lib/` imports them by path. Every call from the page goes through `window.SCAPI` in
+  `public/api.js`. In the portal, every call it makes goes through `window.SCADMIN` in `public/admin/api.js`, which
+  sends through `SCAPI.send`. [docs/folders.md](docs/folders.md), [docs/site.md](docs/site.md),
+  [docs/portal.md](docs/portal.md)
 - **Words.** From step 11 every word on the three public pages comes from the published site document. Adding a word
   means a row in `spec.js`, its text in `default.js`, and using it in a template or a browser file.
   [docs/site.md](docs/site.md), [docs/site-document.md](docs/site-document.md)

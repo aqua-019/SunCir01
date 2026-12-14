@@ -15,6 +15,7 @@ import { validate } from '../lib/site/schema.js';
 import { LAYOUTS, LIBRARY_TYPES } from '../lib/site/spec.js';
 import { handlePage } from '../lib/site/page.js';
 import { arrangedDocument, librarySection } from './fixtures/arranged.js';
+import { pageWindow, SHARED } from './site-window.js';
 
 const templates = loadTemplates();
 const draw = (doc, page = 'home', opts = {}) => render(doc, page, { templates, today: '2026-12-12', ...opts });
@@ -143,10 +144,11 @@ test('hideLinks: a plain link is dropped, a link in words keeps its words, a dev
   assert.match(phone, /<nav><a class="sc-phone" href="#reel">Reel<\/a>/);
 });
 
-test('site.js hides links as the server does (the two copies agree)', () => {
-  const window = {};
+test('site.js hides links with the server\'s own rule (public/shared/rich.js, window.SCRICH)', () => {
+  const window = pageWindow();
   vm.runInNewContext(readFileSync(new URL('../public/site.js', import.meta.url), 'utf8'), { window, document: { getElementById: () => null, querySelector: () => null }, console }, { filename: 'site.js' });
   const B = window.SCSITE.render.hideLinks;
+  assert.equal(B, SHARED.SCRICH.hideLinks);
   const cases = [
     ['<a class="lnk" href="#reel">x <b>y</b></a>', { reel: 'none' }],
     ['<a class="lnk" href="#reel">x</a> and <a href="#reel" title="t">y</a>', { reel: 'computer' }],
@@ -255,9 +257,7 @@ test('bannerState: off, waiting before its first day, showing on both days inclu
 });
 
 test('the banner\'s day is the New York day, at both edges of midnight there, on the server and in site.js alike', () => {
-  const window = {};
-  vm.runInNewContext(readFileSync(new URL('../public/rules.js', import.meta.url), 'utf8'), { window, Intl }, { filename: 'rules.js' });
-  const R = window.SCRULES;
+  const R = SHARED.SCRULES; // what site.js reads in a browser
   const moments = ['2026-12-20T04:59:59Z', '2026-12-20T05:00:00Z', '2026-07-01T03:59:59Z', '2026-07-01T04:00:00Z', '2026-03-08T06:59:59Z', '2026-03-08T07:00:00Z'];
   const days = ['', '2026-03-07', '2026-03-08', '2026-06-30', '2026-07-01', '2026-12-19', '2026-12-20'];
   for (const m of moments) {

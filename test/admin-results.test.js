@@ -348,10 +348,12 @@ function world() {
   const store = makeStore(clock);
   const lines = [];
   const say = (...a) => lines.push(a.map(String).join(' '));
+  const cleared = [];
   const deps = {
     auth, store, env: {}, log: { info: say, warn: say, error: say },
     limit: async () => ({ ok: true }), limitFor: async () => ({ ok: true }),
     now: () => clock.now(), pick: undefined,
+    purgeTag: async (tag) => { cleared.push(tag); },
   };
   const sashaUser = auth.addUser('sasha@example.com');
   const joUser = auth.addUser('jo@example.com');
@@ -380,7 +382,7 @@ function world() {
   const rid = () => `11111111-1111-4111-8111-${String(++n).padStart(12, '0')}`;
   const save = (body, as = 'owner') => call('POST', 'results/save', { as, body: { event: 'dec19', request_id: rid(), ...body } });
 
-  return { clock, store, lines, call, save, rid, owner, staffer, dec19, tampa, oct14 };
+  return { clock, store, lines, cleared, deps, call, save, rid, owner, staffer, dec19, tampa, oct14 };
 }
 
 const STEP8 = {
@@ -807,6 +809,63 @@ test('record offer: a named result on a published event that beats the record; t
   assert.equal(r.field, 'date');
   r = await w.call('POST', 'record/set', { body: { challenge: 'run', name: '', value: 60, date: '2026-12-01' } });
   assert.equal(r.field, 'name');
+});
+
+// ---------------------------------------------------------------- the CDN's copy of /api/results (step 19)
+
+test('/api/results is cleared from the CDN after every change visitors would see there, and only then', async () => {
+  const w = world();
+  const a = await w.save({ challenge: 'run', name: 'Ben S.', value: 80 });
+  assert.deepEqual(w.cleared, [], 'results not published: nothing on the site changes');
+  await w.call('POST', 'results/publish', { as: 'staff', body: { event: 'dec19', published: true } });
+  assert.deepEqual(w.cleared, ['results'], 'published');
+  await w.call('POST', 'results/publish', { as: 'staff', body: { event: 'dec19', published: true } });
+  assert.deepEqual(w.cleared, ['results'], 'publishing again changes nothing');
+  const b = await w.save({ challenge: 'run', name: 'Carla D.', value: 75 });
+  assert.deepEqual(w.cleared, ['results', 'results'], 'a result added on a published event');
+  await w.save({ challenge: 'run', id: b.data.result_id, name: 'Carla D.', value: 74 });
+  assert.equal(w.cleared.length, 3, 'changed');
+  await w.call('POST', 'results/remove', { body: { id: a.data.result_id } });
+  assert.equal(w.cleared.length, 4, 'removed');
+  await w.call('POST', 'record/set', { body: { result_id: b.data.result_id } });
+  assert.equal(w.cleared.length, 5, 'a record set');
+  const u = await w.save({ challenge: 'squats', name: null, value: 52 });
+  assert.equal(w.cleared.length, 6);
+  const claim = w.store.addClaim(w.store.resultRows.find((r) => r.id === u.data.result_id), 'Dana L.');
+  await w.call('POST', 'claims/assign', { as: 'staff', body: { id: claim.id } });
+  assert.equal(w.cleared.length, 7, 'a claim assigned');
+  await w.call('POST', 'results/publish', { body: { event: 'dec19', published: false } });
+  assert.equal(w.cleared.length, 8, 'taken down');
+  await w.save({ challenge: 'run', name: 'Eve', value: 90 });
+  assert.equal(w.cleared.length, 8, 'taken down: a new result is not on the site');
+  assert.ok(w.cleared.every((t) => t === 'results'));
+});
+
+test('an event change /api/results and /api/media show clears both; any other change clears neither', async () => {
+  const w = world();
+  const up = (fields) => w.call('POST', 'event/update', { body: { slug: 'dec19', updated_at: w.store.events.find((e) => e.slug === 'dec19').updated_at, ...fields } });
+  let r = await up({ venue: 'Somewhere else' });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.changed, true);
+  assert.deepEqual(w.cleared, [], 'the venue is not in either answer');
+  r = await up({ name: 'Renamed' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.fields, ['name']);
+  assert.deepEqual(w.cleared, ['results', 'media'], 'the name is in both');
+  r = await up({ name: 'Renamed' });
+  assert.equal(r.data.changed, false);
+  assert.deepEqual(w.cleared, ['results', 'media'], 'nothing changed, nothing cleared');
+});
+
+test('a clear of /api/results that fails: the change stands and only a code is logged', async () => {
+  const w = world();
+  w.deps.purgeTag = async () => { throw Object.assign(new Error('Too many requests 429 for ben@example.com'), { code: 'purge_rate_limited' }); };
+  await w.save({ challenge: 'run', name: 'Ben S.', value: 80 });
+  w.lines.length = 0;
+  const r = await w.call('POST', 'results/publish', { body: { event: 'dec19', published: true } });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.results.event.published, true);
+  assert.deepEqual(w.lines.filter((l) => !/^admin: POST /.test(l)), ['admin: results cache not cleared: purge_rate_limited']);
 });
 
 // ---------------------------------------------------------------- claims

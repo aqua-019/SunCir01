@@ -29,7 +29,7 @@ npm test && npm run test:db && npm run test:e2e && npm run test:a11y
 `npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
 around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
-- **The database tests** cover: all eleven migrations applied from scratch, in order, on an empty database; the lockdown
+- **The database tests** cover: all twelve migrations applied from scratch, in order, on an empty database; the lockdown
   (with the publishable key every table answers nothing and every function is refused, and `anon` and `authenticated`
   hold no privilege on any table, sequence or function); the races (two sign-ups for the last spot, two check-ins of
   one person, two saves of one event with the same `updated_at`, three tabs taking one message's recipients); and a
@@ -37,14 +37,19 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   `test/db/site.test.js`: 0010 in place and locked down, one draft and one published at most, two publishes and two
   saves at once, restore, the table's checks, and audit rows with numbers only. It removes every site version before
   and after, so the browser tests start with nothing published. From step 15 `test/db/forms.test.js`: 0011 in place and
-  locked down (service_role cannot update or delete a `waiver_texts` row, and the old functions keep their argument
+  locked down (service_role cannot update or delete a `waiver_texts` row, and the functions kept keep their argument
   lists), answers and the waiver saved by `register_signup_v2`, one shared waiver row however many sign-ups race to
-  accept a new wording, the last spot with answers, the old `register_signup` and `submit_message` still saving as
-  before, answers in the team notice and in Messages, a removal taking the answers with it, `site_form_version` with the
+  accept a new wording, the last spot with answers, the old `register_signup` and `submit_message` gone from step 19
+  (0012) and their `_v2` with no answers saving what they saved, answers in the team notice and in Messages, a removal taking the answers with it, `site_form_version` with the
   version rules, and `site_changed_keys` equal to `countChanges`.
 - **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone (WebKit runs in CI;
   install it locally to run it there). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
+- **The unit tests import the shared rules directly** (step 19): `public/shared/rules.js` and `rich.js` are imported
+  as the modules they are, and the window the browser files run in (`pageWindow()` in `test/site-window.js`) has their
+  globals set, as a page has. The tests that kept the browser's and the server's copies equal are gone with the second
+  copies; every assertion they made about behaviour runs against the one copy. `test/shared.test.js` holds every file in
+  `public/shared/` pure and stand-alone, and `test/request.test.js` holds `SCAPI.send` to its retry rules.
 - **Find things by role and visible text.** No test ids are added to the site. The only ids tests use are the
   honeypot fields (hidden by design) and, to frame a screenshot or an axe scan, the public page's section ids.
 - **Test data** (`test/fixtures/seed.json`): events in 2030, made-up names, `@example.com` addresses. A journey makes
@@ -60,8 +65,18 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
 `supabase/config.toml` is for the local stack only, with public sign-up off in Auth. The CLI version is pinned in
 `package.json` (`config.supabase_cli`, 3.6.0) and CI installs that one. The CLI takes each migration's number as its
-version: `0001_init.sql` to `0011_forms.sql` apply as they are, as versions 0001 to 0011, and are not renamed.
+version: `0001_init.sql` to `0012_drop_old_signup.sql` apply as they are, as versions 0001 to 0012, and are not renamed.
 `scripts/local-stack.mjs` writes `.env.test` from `supabase status -o env --override-name ...`.
+
+**Its ports (step 19).** The stack needs 54321 (the REST API and Auth) and 54322 (the database), from
+`supabase/config.toml`. Before it starts, `scripts/local-stack.mjs` checks each is free and, if not, says which is
+taken and by what: one of this project's own containers (fine: the stack is up), another container, a program
+listening on it, or the local end of a passing connection (then it waits 15 seconds once). If `supabase start` still
+fails, it checks the ports again, says what it found, and tries once more. On December 13, 2026, CI on `main` (run
+49053661169, the "Start the local Supabase stack" step) failed with `failed to bind host port for
+0.0.0.0:54322 ... address already in use` straight after pulling the images, and passed on a re-run: 54322 is inside
+Linux's range for the local ends of outgoing connections (32768 to 60999), so a passing connection can hold it for a
+moment. `test/local-stack.test.js` covers the check.
 
 ## The fakes
 
@@ -146,6 +161,18 @@ From step 17 a tile drawn from a seed photo loads its 640 px thumbnail (`public/
 and `library-quote-photo` at 390 and 1440, `portal-event-photos` and `portal-media` at 390, and each new theme's
 `-home`, `-gallery` and `-home-everything` at both. The fonts come from `/fonts/v1/`, Google's own files: every view
 without a photo is unchanged.
+
+From step 19 a view no longer waits for the network to go quiet (`networkidle`, which Playwright advises against and
+which a page that keeps a connection open never reaches): `settle()` in `views.js` waits for what the view needs. The
+fonts; every image in the page and in each frame, the lazy ones too once the page has been scrolled through, the
+videos' posters and the CSS background images; then every request the page started, for its document, styles,
+scripts, images, fonts and API calls, to have answered (`answered()` in `e2e/support/fixtures.js`, which names any
+still waiting after 15 seconds). Editor Mode's views are then laid out once more before the picture (`relayPanes` in
+`screens.spec.js`, every scroll place put back). At 1440 the panes are `position: sticky` at a fractional top, and
+the boxes inside them (the "Help: how do I…" label, the search box's border, the Phone/Tablet/Computer switch, the
+frame's top border) came out one pixel apart depending on whether the fonts arrived before or after the Editor first
+laid the panes out: on CI, a race between the fonts and `GET /api/admin/site`. Laid out afresh once everything is in,
+they are drawn the same way whichever came first.
 
 - **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
   (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f

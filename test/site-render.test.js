@@ -12,8 +12,9 @@ const T = loadTemplates();
 const fixture = (page) => readFileSync(new URL(`./fixtures/v0.2/${page}.html`, import.meta.url), 'utf8');
 // Whitespace between tags does not count.
 const norm = (s) => s.replace(/>\s+</g, '><').trim();
-// What the renderer adds to every page: the words block and site.js, before the page's first script.
-const DATA_BLOCK = /<script type="application\/json" id="sc-site">[^<]*<\/script>\n<script src="\/?site\.js"><\/script>\n/;
+// What the renderer adds to every page: the words block, the shared modules (step 19: rules.js not on the pay page) and
+// site.js, before the page's first script.
+const DATA_BLOCK = /<script type="application\/json" id="sc-site">[^<]*<\/script>\n<script type="module" src="\/?shared\/rich\.js"><\/script>\n(<script type="module" src="\/?shared\/rules\.js"><\/script>\n)?<script defer src="\/?site\.js"><\/script>\n/;
 
 // Step 12: every page names the version drawn, 0 for the default document, right before its description.
 const VERSION_LINE = /<meta name="sc-version" content="0">\n/;
@@ -80,11 +81,36 @@ const STEP17 = [
     + '<link rel="stylesheet" href="/fonts/v1/fonts.css">'],
 ];
 
+// Step 19: every page script is deferred, after the shared modules the words block brings (public/shared/rules.js
+// takes rules.js's place), and the home page's inline start is public/home.js, deferred last.
+const STEP19 = {
+  home: [
+    ['<script src="data.js"></script>', '<script defer src="data.js"></script>'],
+    ['<script src="shore.js"></script>', '<script defer src="shore.js"></script>'],
+    ['<script src="api.js"></script>', '<script defer src="api.js"></script>'],
+    ['<script src="rules.js"></script>\n', ''],
+    ['<script src="ui.js"></script>', '<script defer src="ui.js"></script>\n<script defer src="home.js"></script>'],
+    [/<script>\n\(function\(\)\{\n SCUI\.init\(\);\n[\s\S]*?\n\}\)\(\);\n<\/script>\n/, ''],
+  ],
+  gallery: [
+    ['<script src="/data.js"></script>', '<script defer src="/data.js"></script>'],
+    ['<script src="/api.js"></script>', '<script defer src="/api.js"></script>'],
+    ['<script src="/rules.js"></script>\n', ''],
+    ['<script src="/ui.js"></script>', '<script defer src="/ui.js"></script>'],
+    ['<script src="/gallery/gallery.js"></script>', '<script defer src="/gallery/gallery.js"></script>'],
+  ],
+  pay: [
+    ['<script src="/api.js"></script>', '<script defer src="/api.js"></script>'],
+    ['<script src="/pay/pay.js"></script>', '<script defer src="/pay/pay.js"></script>'],
+  ],
+};
+
 function expected(page) {
   let s = fixture(page);
-  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16) : []).concat(STEP17);
+  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16) : []).concat(STEP17, STEP19[page]);
   for (const [from, to] of changes) {
-    assert.equal(s.split(from).length, 2, 'a listed change is not in 0.2 exactly once: ' + from.slice(0, 60));
+    const count = from instanceof RegExp ? (s.match(new RegExp(from.source, 'g')) || []).length : s.split(from).length - 1;
+    assert.equal(count, 1, 'a listed change is not in 0.2 exactly once: ' + String(from).slice(0, 60));
     s = s.replace(from, to);
   }
   return s;
@@ -104,11 +130,11 @@ for (const page of ['home', 'gallery', 'pay']) {
 
 test('the words block sits right before the first page script, with site.js', () => {
   const home = render(defaultDocument(), 'home', { templates: T });
-  assert.match(home, /<script src="site\.js"><\/script>\n<script src="data\.js"><\/script>/);
+  assert.match(home, /<script type="module" src="shared\/rich\.js"><\/script>\n<script type="module" src="shared\/rules\.js"><\/script>\n<script defer src="site\.js"><\/script>\n<script defer src="data\.js"><\/script>/);
   const gallery = render(defaultDocument(), 'gallery', { templates: T });
-  assert.match(gallery, /<script src="\/site\.js"><\/script>\n<script src="\/data\.js"><\/script>/);
+  assert.match(gallery, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script type="module" src="\/shared\/rules\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/data\.js"><\/script>/);
   const pay = render(defaultDocument(), 'pay', { templates: T });
-  assert.match(pay, /<script src="\/site\.js"><\/script>\n<script src="\/api\.js"><\/script>/);
+  assert.match(pay, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/api\.js"><\/script>/);
   for (const html of [home, gallery, pay]) assert.equal(html.split('id="sc-site"').length, 2);
 });
 

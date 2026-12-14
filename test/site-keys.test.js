@@ -160,7 +160,8 @@ test('data.js keeps only fallbacks and shared constants', () => {
   const src = read('public/data.js');
   const ret = src.slice(src.lastIndexOf('return {'));
   const keys = [...ret.matchAll(/([a-zA-Z]+): /g)].map((m) => m[1]).sort();
-  assert.deepEqual(keys, ['challenges', 'events', 'gallery', 'past', 'photos', 'records', 'schedule', 'scheduleEvent', 'videos'].sort());
+  // step 19: the challenges are in public/shared/rules.js (SCRULES.CHALLENGES), not here
+  assert.deepEqual(keys, ['events', 'gallery', 'past', 'photos', 'records', 'schedule', 'scheduleEvent', 'videos'].sort());
 });
 
 test('a base key and its plural forms never both exist', () => {

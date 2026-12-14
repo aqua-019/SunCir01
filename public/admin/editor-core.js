@@ -289,12 +289,8 @@
 
   // ---------------------------------------------------------------- checks while typing
   var SPACES = /[\u0000-\u0009\u000B-\u001F\u007F\u2028\u2029]/;
-  var PLACEHOLDER = /\{([a-z][a-z0-9_]*)\}/g;
-  function placeholders(src) {
-    var seen = [];
-    String(src == null ? '' : src).replace(PLACEHOLDER, function (m, k) { if (seen.indexOf(k) < 0) seen.push(k); return m; });
-    return seen;
-  }
+  // The placeholders a word uses, in order, each once: public/shared/rich.js's (window.SCRICH), the one copy.
+  function placeholders(src) { return root.SCRICH.placeholders(src); }
   // A copy of lib/site/rich.js's parse, enough to find marks that are not closed and links.
   function marks(src) {
     var s = String(src == null ? '' : src), bad = [], links = [], i = 0;
@@ -922,8 +918,10 @@
   function bannerStatus(b, today) {
     if (!b || b.on !== true) return { state: 'off', text: 'Off: the banner is not shown.' };
     if (!String(b.words || '').trim()) return { state: 'off', text: 'Off until it has words.' };
-    if (b.ends && today > b.ends) return { state: 'ended', text: 'Ended on ' + dayText(b.ends) };
-    if (b.starts && today < b.starts) return { state: 'waiting', text: 'Starts ' + dayText(b.starts, true) };
+    // Which days it shows: public/shared/rules.js's bannerDays (window.SCRULES), the rule the pages and the server use.
+    var days = root.SCRULES.bannerDays(b.starts || '', b.ends || '', today);
+    if (days === 'ended') return { state: 'ended', text: 'Ended on ' + dayText(b.ends) };
+    if (days === 'waiting') return { state: 'waiting', text: 'Starts ' + dayText(b.starts, true) };
     return { state: 'showing', text: 'Showing now' + (b.ends ? ', until the end of ' + dayText(b.ends, true) : '') };
   }
 

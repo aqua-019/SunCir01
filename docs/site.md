@@ -54,7 +54,7 @@ From step 8:
   reel come from `GET /api/media`, with `data.js` as their fallback.
 
 **The featured event.** The page leads with one event, worked out in the browser by `SCRULES.featured()` in
-`public/rules.js` from the live list (or from `data.js` when the live list cannot be reached): the earliest `open`
+`public/shared/rules.js` (`public/rules.js` before step 19) from the live list (or from `data.js` when the live list cannot be reached): the earliest `open`
 event dated today or later; if there is none, the earliest `closed` one; else none. "Today" is the day in New York
 (`SCRULES.venueToday()`, the same as `(now() at time zone 'America/New_York')::date` on the server), so an event leads
 until midnight at the venue. The hero ("Next Circuit", start, where, countdown, entry), the three Register buttons,
@@ -67,6 +67,49 @@ out any event dated before today itself, whatever `/api/events` answers.
 Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEvents`, `getResults`, `getMedia`,
 `register`, `sendMessage`, `payInfo`, `payStart`, `payCapture`, `newId`, `outcome`, `errorOf`). New markup should call those
 rather than `fetch` directly.
+
+## Calling the server (step 19)
+
+Every call the browser makes to the server, from the public pages, the pay page and the portal, goes through one
+function, `SCAPI.send(method, path, { body, wait, read, credentials })` in `public/api.js`. The named functions above,
+and every `SCADMIN` function in the portal, are a line or two each on top of it. It answers `{ ok, status, data }`:
+
+- **One timeout.** One `AbortController` per try, ended after `wait`: 15 seconds on the public pages, 45 for
+  `payStart` and `payCapture` (PayPal can be slow), and in the portal 20, 58 for a batch of emails and 30 for the link
+  check, as before.
+- **No answer** (no network, the timeout, a blocked request) is status `0` with `data: null`. An answer that is not
+  JSON is its status with `data: null`. Either way `errorOf(res)` gives `{}`, and each caller's words for "could not
+  reach the server" are unchanged.
+- **One retry, for a GET only.** A GET with no answer, or a 502, 503 or 504, is sent once more after one second. A
+  POST is never sent again by `send`: a sign-up, a message, a payment, a save or a publish happens once or not at all.
+  (The portal's one resend, after a 401 `signed_out` and a successful `GET me`, is unchanged: the server refused the
+  first before doing anything.)
+- `read: 'file'` gives `{ blob, filename }` (the portal's CSV), `read: 'text'` the text (Editor Mode's check of the
+  live version, below), and the default reads JSON. Every request asks `cache: 'no-store'` and sends cookies only to
+  the site itself.
+
+Two calls do not go through it, and say why in their code. Uploading a photo or video in the portal is an
+`XMLHttpRequest` PUT straight to the presigned Vercel Blob address (`public/admin/media.js`): `fetch` cannot report an
+upload's progress, and the bar needs it; it never reaches `/api`. And the fonts and scripts the pages load themselves
+are not calls. Editor Mode's check of which version the live site shows, which read `<meta name="sc-version">` from
+`/` with its own `fetch` before step 19, now goes through `SCAPI.send('GET', '/', { read: 'text', credentials: 'omit' })`.
+`test/request.test.js` fails if any other `fetch`, `XMLHttpRequest`, `sendBeacon`, `EventSource` or `WebSocket` appears
+under `public/`.
+
+## The shared rules and the order scripts run (step 19)
+
+The rules the browser and the server both need are written once, in `public/shared/` (see [folders.md](folders.md)):
+`rules.js` (`SCRULES`) and `rich.js` (`SCRICH`). They are ES modules: the server imports them by path, and the pages
+load them with `<script type="module">`. Each sets its old global on its last line, so `ui.js`, `site.js`, the portal
+and Editor Mode read `window.SCRULES` and `window.SCRICH` as before.
+
+A module runs after the page is parsed, in document order with deferred scripts. So that every script still finds the
+shared globals when it starts, the shared modules come first (written by the renderer's `site_data` slot, before
+`site.js`), and every classic script on the three pages and in the portal is `defer`, in the order it was before. The
+home page's start, which was an inline script at the end of the page (an inline script cannot be deferred), is
+`public/home.js`, last. This was the least change: no script was rewritten to wait for the modules, and the order the
+scripts run in is the order they are written in. A browser without modules (before Safari 11, Chrome 61, Firefox 60)
+shows the page as the server drew it, but its scripts stop at the missing shared rules.
 
 From step 7 the page has two additions, and nothing else about it changed. When paying online is on and the sign-up
 owes money, the confirmation says "You owe $30. Pay at check-in, or pay now online." with a "Pay now online" link to

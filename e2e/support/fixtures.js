@@ -33,9 +33,36 @@ export const sql = { run: runSql, rows, value, literal };
 /** A short unique suffix, so a journey can run again (and in both browsers) on the same data. */
 export const unique = () => randomUUID().slice(0, 8);
 
+// The requests each page has sent and not had an answer to yet (step 19): settle() in views.js waits until none is
+// left, instead of waiting for the network to go quiet. Media streams are left out: a video may keep one open.
+const OPEN = new WeakMap();
+const WAITED_FOR = new Set(['document', 'stylesheet', 'script', 'image', 'font', 'fetch', 'xhr']);
+function track(page) {
+  const open = new Set();
+  OPEN.set(page, open);
+  page.on('request', (r) => { if (WAITED_FOR.has(r.resourceType())) open.add(r); });
+  page.on('requestfinished', (r) => open.delete(r));
+  page.on('requestfailed', (r) => open.delete(r));
+}
+/** Resolves once every request the page (or a frame in it) has sent has its answer. */
+export async function answered(page, timeout = 15_000) {
+  const open = OPEN.get(page);
+  if (!open) return;
+  const until = Date.now() + timeout;
+  while (open.size) {
+    if (Date.now() > until) throw new Error(`still waiting for: ${[...open].map((r) => `${r.method()} ${new URL(r.url()).pathname}`).join(', ')}`);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}
+
 export const test = base.extend({
   // Before every test: no rate-limit counts and nothing in the fakes. After it: email, PayPal and Blob on again, the
   // database reachable, and not a preview deployment.
+  trackRequests: [async ({ page }, use) => {
+    track(page);
+    await use();
+  }, { auto: true }],
+
   resetEach: [async ({ request }, use) => {
     runSql('truncate table public.rate_limit_hits;');
     await request.post('/__fakes/reset');

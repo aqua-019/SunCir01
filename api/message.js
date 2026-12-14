@@ -20,7 +20,7 @@
 //   429 rate_limited (with Retry-After)                     6 messages per 10 minutes per connection
 //   405, 413 too_large, 415 not_json, 500 unavailable
 //
-// The message is saved first, by public.submit_message (supabase/migrations/0003_email_forms.sql, replaced in 0008).
+// The message is saved first, by public.submit_message_v2 (supabase/migrations/0011_forms.sql).
 // Then each TEAM_INBOX address gets one notice with reply_to set to the sender (a claim has none). A notice that
 // fails, times out or is switched off never fails the request: the outcome is recorded in email_log. Nothing personal
 // is written to the logs: never an answer.
@@ -36,15 +36,12 @@ import { checkRateLimit, rateLimitedResponse } from '../lib/ratelimit.js';
 import { sendTeamNotices } from '../lib/notify.js';
 import { readSiteVersion, resolveFormVersion, formQuestions } from '../lib/forms.js';
 import { readFormVersion, versionExists } from '../lib/form-store.js';
+import { venueToday } from '../public/shared/rules.js';
 
 const TIMEOUT_MS = 8000;
 const MESSAGE_BODY_BYTES = 32 * 1024;
 // The form each kind's questions come from. A claim takes none.
 const FORM_OF = { contact: 'contact', booking: 'booking', volunteer: 'volunteer' };
-
-function todayInNewYork() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-}
 
 export default {
   async fetch(request) {
@@ -81,7 +78,7 @@ export default {
     }
 
     const checked = validateMessage(body.value, {
-      today: todayInNewYork(),
+      today: venueToday(),
       form: version ? { questions: formQuestions(version.doc, form) } : null,
     });
     if (!checked.ok) {
