@@ -110,10 +110,18 @@ test('GET /api/results: newest first, best first, only the public keys; unclaime
   assert.deepEqual(publicResultsOf(null), { events: [], records: [] });
 });
 
-test('GET /api/results: GET only, no-store, and a plain 500 with a code in the log when the database fails', async () => {
+test('GET /api/results: GET only, kept by the CDN with its tag, and a plain 500 with a code in the log when the database fails', async () => {
   const ok = await handleResults(new Request('https://x.test/api/results'), async () => PUBLIC);
   assert.equal(ok.status, 200);
-  assert.equal(ok.headers.get('cache-control'), 'no-store');
+  assert.equal(ok.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+  assert.equal(ok.headers.get('vercel-cdn-cache-control'), 'public, max-age=60, stale-while-revalidate=300, stale-if-error=86400');
+  assert.equal(ok.headers.get('vercel-cache-tag'), 'results');
+  for (const q of ['?x=1', '?', '?dpl=abc']) {
+    const asked = await handleResults(new Request('https://x.test/api/results' + q), async () => PUBLIC);
+    assert.equal(asked.headers.get('cache-control'), 'no-store', 'any query string: ' + q);
+    assert.equal(asked.headers.get('vercel-cdn-cache-control'), null);
+    assert.equal(asked.headers.get('vercel-cache-tag'), null);
+  }
   assert.equal((await ok.json()).events.length, 2);
   const post = await handleResults(new Request('https://x.test/api/results', { method: 'POST' }), async () => PUBLIC);
   assert.equal(post.status, 405);

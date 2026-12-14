@@ -6,11 +6,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { pageWindow } from './site-window.js';
 import { specJson } from '../lib/site/spec.js';
 import { defaultDocument } from '../lib/site/default.js';
 
 const load = (file) => {
-  const context = {};
+  const context = pageWindow(); // the shared globals the portal loads before Editor Mode
   vm.runInNewContext(readFileSync(new URL(file, import.meta.url), 'utf8'), context);
   return context;
 };

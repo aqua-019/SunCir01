@@ -12,7 +12,7 @@ const { supabaseStore } = skip ? {} : await import('../../lib/admin/store.js');
 
 after(cleanup);
 
-/** Sign-up arguments for register_signup, as api/register.js sends them: one adult. */
+/** Sign-up arguments for register_signup_v2, as api/register.js sends them: one adult, no answers, no waiver. */
 function signupArgs(slug, i) {
   return {
     p_request_id: randomUUID(), p_event_slug: slug,
@@ -20,14 +20,14 @@ function signupArgs(slug, i) {
     p_contact_email: `racer${i}.${uid()}@example.com`, p_contact_phone: null, p_news_opt_in: false,
     p_waiver_signed_name: `Racer ${i}`, p_guardian_confirmed: false, p_photo_permission: true, p_privacy_note: null,
     p_pass_code: `SC-R${i}${uid().slice(0, 2).toUpperCase()}-${uid().slice(0, 4).toUpperCase()}-${uid().slice(0, 4).toUpperCase()}`,
-    p_total_cents: 2000, p_payment_status: 'unpaid',
+    p_total_cents: 2000, p_payment_status: 'unpaid', p_answers: [], p_form_version: null, p_waiver: null,
   };
 }
 
 test('five sign-ups for the last spot: exactly one wins, the others are told the event is full', { skip }, async () => {
   const ev = makeEvent({ capacity: 3 });
   makeSignup(ev, { people: [['First Taken', 'adult'], ['Second Taken', 'adult']], total: 4000 });
-  const answers = await Promise.all([1, 2, 3, 4, 5].map((i) => db().rpc('register_signup', signupArgs(ev.slug, i))));
+  const answers = await Promise.all([1, 2, 3, 4, 5].map((i) => db().rpc('register_signup_v2', signupArgs(ev.slug, i))));
   const won = answers.filter((a) => !a.error);
   const lost = answers.filter((a) => a.error);
   assert.equal(won.length, 1, 'one sign-up is saved');

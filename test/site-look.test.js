@@ -148,12 +148,12 @@ test('Particle water off: no canvas, no particle meter and no shore.js; the pain
   const on = draw(defaultDocument());
   assert.match(on, /<canvas id="sea"/);
   assert.match(on, /id="meter"/);
-  assert.match(on, /<script src="shore.js"><\/script>/);
+  assert.match(on, /<script defer src="shore.js"><\/script>/);
   const html = draw(look({ water: false }));
   for (const gone of [/<canvas/, /id="meter"/, /shore\.js/, /SCShore/, /data-shore/]) assert.doesNotMatch(html, gone);
   assert.match(html, /<div class="sea-mask" aria-hidden="true"><\/div><div class="sun" aria-hidden="true"><\/div>/);
   assert.match(html, /<h1>/);
-  assert.match(html, /SCUI\.init\(\);/, 'the page script still runs');
+  assert.match(html, /<script defer src="home.js"><\/script>/, 'the page script still runs (public/home.js starts the water only with shore.js)');
   for (const page of ['gallery', 'pay']) assert.equal(draw(look({ water: false }), page), draw(defaultDocument(), page), page);
   // the words stay in the document
   const doc = look({ water: false });

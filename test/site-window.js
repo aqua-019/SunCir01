@@ -5,8 +5,30 @@ import vm from 'node:vm';
 import { siteData } from '../lib/site/render.js';
 import { defaultDocument } from '../lib/site/default.js';
 
+// The globals the shared modules (public/shared/, step 19) set in a browser, made the way a page makes them: each file
+// imported afresh (a query of its own) with a window present, so its last line runs. { SCRULES, SCRICH }.
+let fresh = 0;
+export async function sharedGlobals() {
+  const had = Object.prototype.hasOwnProperty.call(globalThis, 'window'), saved = globalThis.window;
+  globalThis.window = {};
+  try {
+    fresh += 1;
+    await import(new URL(`../public/shared/rules.js?browser=${fresh}`, import.meta.url));
+    await import(new URL(`../public/shared/rich.js?browser=${fresh}`, import.meta.url));
+    return globalThis.window;
+  } finally {
+    if (had) globalThis.window = saved; else delete globalThis.window;
+  }
+}
+export const SHARED = await sharedGlobals();
+
+// A window with the shared globals, as site.js and the page's other scripts find it.
+export function pageWindow(extra = {}) {
+  return { SCRULES: SHARED.SCRULES, SCRICH: SHARED.SCRICH, ...extra };
+}
+
 export function siteWindow(page, doc = defaultDocument()) {
-  const window = {};
+  const window = pageWindow();
   const data = siteData(doc, page);
   const document = { getElementById: (id) => (id === 'sc-site' ? { textContent: data } : null), querySelector: () => null };
   vm.runInNewContext(readFileSync(new URL('../public/site.js', import.meta.url), 'utf8'), { window, document, console }, { filename: 'site.js' });

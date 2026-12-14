@@ -1,21 +1,16 @@
-// public/rules.js (window.SCRULES): the calendar the page follows, the featured event, and the result rules, which
-// must agree with lib/challenges.js and with the challenges in public/data.js.
+// public/shared/rules.js (step 19): the one copy of the rules the page, the portal and the server follow: the calendar,
+// the featured event, the four challenges and the result rules, the banner's days and which questions a form asks.
+// Imported directly here; lib/challenges.js and lib/forms.js take their rules from it, and a browser gets it as
+// window.SCRULES (SHARED, made the way a page makes it).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { CHALLENGES, CHALLENGE_IDS, VALUE_LIMITS, parseValue, formatValue, pointsFor, rankResults } from '../lib/challenges.js';
-import { renderedPage } from './site-window.js';
+import * as R from '../public/shared/rules.js';
+import { CHALLENGES, CHALLENGE_IDS, VALUE_LIMITS, parseValue, formatValue, pointsFor, rankResults, better, isValue } from '../lib/challenges.js';
+import { SHARED } from './site-window.js';
 
-function load(file) {
-  const window = {};
-  vm.runInNewContext(readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8'), { window, Intl }, { filename: file });
-  return window;
-}
-const R = load('rules.js').SCRULES;
-// Objects made inside the vm have that context's prototypes: compare them as plain data.
 const plain = (v) => JSON.parse(JSON.stringify(v));
-const SC = load('data.js').SC;
 const at = (iso) => new Date(iso);
 
 test('today is the day in New York, around midnight there and across daylight saving', () => {
@@ -67,7 +62,24 @@ test('values: "1:18", "118" and "78" are 78 seconds; bad input is refused; the s
     for (const s of inputs) assert.deepEqual(plain(R.parseValue(CHALLENGES[c].unit, s)), parseValue(c, s), `${c} ${JSON.stringify(s)}`);
     for (const v of [1, 9, 60, 78, 223, 999, 3599]) assert.equal(R.formatValue(CHALLENGES[c].unit, v), formatValue(c, v), `${c} ${v}`);
   }
-  assert.deepEqual(plain(R.LIMITS), plain(VALUE_LIMITS));
+  assert.equal(R.LIMITS, VALUE_LIMITS, 'the server\'s limits are the shared ones');
+  assert.deepEqual(plain(R.LIMITS), { time: { min: 1, max: 3599 }, reps: { min: 1, max: 999 } });
+  assert.equal(R.formatValue('time', 78), '1:18');
+  assert.equal(R.formatValue('time', 223), '3:43');
+  assert.equal(R.formatValue('time', 9), '0:09');
+  assert.equal(R.formatValue('reps', 55), '55');
+  for (const v of [1.5, NaN, Infinity, '78', null]) assert.equal(R.formatValue('time', v), '', String(v));
+  // the server's copy is keyed by challenge: anything but the four is refused
+  assert.deepEqual(parseValue('miles', '5'), { ok: false, message: 'Pick a challenge.' });
+  assert.equal(formatValue('miles', 78), '');
+  assert.equal(formatValue('toString', 78), '');
+  assert.equal(isValue('run', 3599), true);
+  assert.equal(isValue('run', 3600), false);
+  assert.equal(isValue('pushups', 999), true);
+  assert.equal(isValue('pushups', 7.5), false);
+  assert.equal(isValue('miles', 5), false);
+  assert.equal(R.isValue('time', 0), false);
+  assert.equal(R.isValue('toString', 5), false);
 });
 
 test('ranking: ties share a place and points, the next place skips, unclaimed rows rank too: as the server ranks', () => {
@@ -88,49 +100,63 @@ test('ranking: ties share a place and points, the next place skips, unclaimed ro
   assert.equal(R.beats('high', 83, 82), true);
 });
 
-test('the challenges in data.js are the server\'s four, with the same name, unit and best', () => {
-  assert.deepEqual(Object.keys(SC.challenges), CHALLENGE_IDS);
-  for (const c of CHALLENGE_IDS) {
-    assert.equal(SC.challenges[c].name, CHALLENGES[c].name, c);
-    assert.equal(SC.challenges[c].unit, CHALLENGES[c].unit, c);
-    assert.equal(SC.challenges[c].best, CHALLENGES[c].best, c);
+test('the four challenges: name, unit and best, in running order, the same object on the server', () => {
+  assert.deepEqual(plain(R.CHALLENGES), {
+    run: { name: '400m Run', short: '400m', unit: 'time', best: 'low' },
+    pushups: { name: 'Pushups', short: 'Pushups', unit: 'reps', best: 'high' },
+    squats: { name: 'Squat Jumps', short: 'Squats', unit: 'reps', best: 'high' },
+    plank: { name: 'Plank', short: 'Plank', unit: 'time', best: 'high' },
+  });
+  assert.deepEqual(plain(R.CHALLENGE_IDS), Object.keys(R.CHALLENGES));
+  assert.equal(CHALLENGES, R.CHALLENGES);
+  assert.equal(CHALLENGE_IDS, R.CHALLENGE_IDS);
+  assert.equal(better('run', 77, 78), true);
+  assert.equal(better('plank', 77, 78), false);
+  assert.equal(better('plank', 79, 78), true);
+  // public/data.js no longer keeps a copy: the page reads SCRULES.CHALLENGES
+  const window = {};
+  vm.runInNewContext(readFileSync(new URL('../public/data.js', import.meta.url), 'utf8'), { window }, { filename: 'data.js' });
+  assert.equal(window.SC.challenges, undefined);
+  const ui = readFileSync(new URL('../public/ui.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(ui, /SC\.challenges/);
+  assert.match(ui, /RULES\.CHALLENGES/);
+});
+
+test('a browser gets the same rules as window.SCRULES', () => {
+  const B = SHARED.SCRULES;
+  assert.deepEqual(Object.keys(B).sort(), ['CHALLENGES', 'CHALLENGE_IDS', 'LIMITS', 'bannerDays', 'bannerShows', 'beats', 'dayOf', 'featured',
+    'formatValue', 'isValue', 'listed', 'parseValue', 'points', 'questionsFor', 'rank', 'venueToday']);
+  for (const k of Object.keys(B)) {
+    if (typeof B[k] === 'function') assert.equal(String(B[k]), String(R[k]), k);
+    else assert.deepEqual(plain(B[k]), plain(R[k]), k);
   }
 });
 
-test('the page and the portal load rules.js before the code that uses it, and it holds no keys or calls', async () => {
-  const src = readFileSync(new URL('../public/rules.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(src, /\bfetch\s*\(|XMLHttpRequest|createClient|sendBeacon|^\s*import\s/m);
-  const order = (html, before, after) => {
-    const i = html.indexOf(`src="${before}"`);
-    const j = html.indexOf(`src="${after}"`);
-    assert.ok(i > 0 && j > i, `${before} loads before ${after}`);
-  };
-  order(await renderedPage('home'), 'rules.js', 'ui.js');
-  order(await renderedPage('home'), 'site.js', 'data.js');
-  order(readFileSync(new URL('../public/admin/index.html', import.meta.url), 'utf8'), '/rules.js', '/admin/admin.js');
-});
-
-// Step 15: which questions a form asks, the same in the browser (SCRULES.questionsFor) as on the server (lib/forms.js).
-test('questionsFor agrees with lib/forms.js for every scope, division and event', async () => {
-  const { questionsFor } = await import('../lib/forms.js');
+// Step 15: which questions a form asks. lib/forms.js's questionsFor is this one.
+test('questionsFor: by scope, division and event, as lib/forms.js asks', async () => {
+  const forms = await import('../lib/forms.js');
+  assert.equal(forms.questionsFor, R.questionsFor);
   const q = (id, over) => ({ id, label: id, type: 'short', required: false, ...over });
   const form = { questions: [
     q('a', { ask: 'signup', events: [] }), q('b', { ask: 'signup', events: ['jan16'] }), q('c', { ask: 'person', people: 'everyone', events: [] }),
     q('d', { ask: 'person', people: 'adults', events: ['dec19', 'jan16'] }), q('e', { ask: 'person', people: 'youth', events: [] }), q('f', { ask: 'person', events: [] }),
     q('g', {}), null, 'x', q('h', { events: 'dec19' }),
   ] };
+  // what each scope asks: once per sign-up (no division), or of a person of that division
+  const expected = (event, division) => {
+    const d = typeof division === 'string' && division ? division.toLowerCase() : null;
+    if (d === null) return event === 'jan16' ? ['a', 'b', 'g', 'h'] : ['a', 'g', 'h'];
+    if (d === 'adult') return event === 'dec19' || event === 'jan16' ? ['c', 'd', 'f'] : ['c', 'f'];
+    if (d === 'youth') return ['c', 'e', 'f'];
+    return ['c', 'f'];
+  };
   for (const event of [undefined, null, 'dec19', 'jan16', 'feb20']) {
     for (const division of [undefined, null, '', 'adult', 'youth', 'ADULT', 'other']) {
       const opts = { event, division };
-      assert.deepEqual(plain(R.questionsFor(form, opts)).map((x) => x.id), questionsFor(form, opts).map((x) => x.id), JSON.stringify(opts));
-      assert.deepEqual(plain(R.questionsFor(form.questions, opts)).map((x) => x.id), questionsFor(form.questions, opts).map((x) => x.id));
+      assert.deepEqual(R.questionsFor(form, opts).map((x) => x.id), expected(event, division), JSON.stringify(opts));
+      assert.deepEqual(R.questionsFor(form.questions, opts).map((x) => x.id), expected(event, division));
     }
   }
-  assert.deepEqual(plain(R.questionsFor(null)), []);
-  assert.deepEqual(plain(R.questionsFor({ questions: 'x' })), []);
-  // and the two are the same text, apart from how each file declares it
-  const body = (src) => /function questionsFor\(form, opts\) \{([\s\S]*?)\n {0,2}\}\n/.exec(src)[1].replace(/\s+/g, ' ').trim();
-  const server = readFileSync(new URL('../lib/forms.js', import.meta.url), 'utf8');
-  const browser = readFileSync(new URL('../public/rules.js', import.meta.url), 'utf8');
-  assert.equal(body(browser), body(server));
+  assert.deepEqual(R.questionsFor(null), []);
+  assert.deepEqual(R.questionsFor({ questions: 'x' }), []);
 });

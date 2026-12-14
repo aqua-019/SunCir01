@@ -24,7 +24,7 @@
   function ed() { return api.ed(); }
   function spec() { return ed().spec; }
   function tablet() { return window.matchMedia ? window.matchMedia(TABLET).matches : true; }
-  function today() { return window.SCRULES && SCRULES.venueToday ? SCRULES.venueToday() : new Date().toISOString().slice(0, 10); }
+  function today() { return window.SCRULES.venueToday(); }
 
   function init(a) { api = a; }
 

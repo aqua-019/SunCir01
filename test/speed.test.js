@@ -43,11 +43,12 @@ test('Skew Protection on: every script and stylesheet of the site\'s own carries
     assert.doesNotMatch(html, /logo\.jpg\?dpl=/, 'images are not tagged');
   }
   const home = render(doc, 'home', { templates: T, deployment: ID });
-  for (const f of ['site.js', 'data.js', 'shore.js', 'api.js', 'rules.js', 'ui.js', 'ui.css']) assert.ok(home.includes(`"${f}${TAG}"`), f);
+  // step 19: the shared modules are the page's own files too, and tagged by the page: an import inside one would not be
+  for (const f of ['shared/rich.js', 'shared/rules.js', 'site.js', 'data.js', 'shore.js', 'api.js', 'ui.js', 'home.js', 'ui.css']) assert.ok(home.includes(`"${f}${TAG}"`), f);
   const gallery = render(doc, 'gallery', { templates: T, deployment: ID });
-  for (const f of ['/gallery/gallery.js', '/gallery/gallery.css']) assert.ok(gallery.includes(`"${f}${TAG}"`), f);
+  for (const f of ['/shared/rich.js', '/shared/rules.js', '/gallery/gallery.js', '/gallery/gallery.css']) assert.ok(gallery.includes(`"${f}${TAG}"`), f);
   const pay = render(doc, 'pay', { templates: T, deployment: ID });
-  for (const f of ['/pay/pay.js', '/pay/pay.css']) assert.ok(pay.includes(`"${f}${TAG}"`), f);
+  for (const f of ['/shared/rich.js', '/pay/pay.js', '/pay/pay.css']) assert.ok(pay.includes(`"${f}${TAG}"`), f);
 });
 
 test('the library sections\' stylesheet is tagged too, when the page links it', () => {

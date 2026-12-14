@@ -18,7 +18,9 @@ const { supabaseStore } = skip ? {} : await import('../../lib/admin/store.js');
 const { readFormVersion, versionExists } = skip ? {} : await import('../../lib/form-store.js');
 
 const NEW_FUNCTIONS = ['register_signup_v2', 'submit_message_v2', 'site_form_version', 'admin_waiver'];
-const KEPT_FUNCTIONS = ['register_signup', 'submit_message', 'admin_registration_json', 'message_for_notice', 'admin_list_messages', 'site_changed_keys'];
+const KEPT_FUNCTIONS = ['admin_registration_json', 'message_for_notice', 'admin_list_messages', 'site_changed_keys'];
+// Step 14's calls, kept by 0011 as thin wrappers over their _v2 and dropped by 0012 (step 19).
+const DROPPED_FUNCTIONS = ['register_signup', 'submit_message'];
 
 const clearSite = () => {
   if (!skip) run('delete from public.site_versions;');
@@ -95,11 +97,10 @@ test('0011 is in place after 0010: waiver_texts, the answers columns and the fun
     assert.equal(mine.length, 1, `${name}: exactly one`);
     assert.deepEqual(mine[0].slice(1), ['f', 'f', 't', 'f', 'search_path=""'], `${name}: service_role only, security invoker, empty search_path`);
   }
-  // The step 14 functions keep their arguments.
+  for (const name of DROPPED_FUNCTIONS) assert.equal(fns.filter((r) => r[0] === name).length, 0, `${name}: dropped by 0012`);
+  // admin_list_messages keeps its arguments.
   const args = Object.fromEntries(rows(`select p.proname, pg_get_function_identity_arguments(p.oid) from pg_proc p
-                                          where p.pronamespace = 'public'::regnamespace and p.proname in ('register_signup', 'submit_message', 'admin_list_messages')`));
-  assert.match(args.register_signup, /^p_request_id uuid, p_event_slug text, p_entrants jsonb, .*p_total_cents integer, p_payment_status text$/);
-  assert.match(args.submit_message, /^p_request_id uuid, p_kind text, .*p_details jsonb$/);
+                                          where p.pronamespace = 'public'::regnamespace and p.proname in ('admin_list_messages')`));
   assert.equal(args.admin_list_messages, 'p_before_created_at timestamp with time zone, p_before_id uuid, p_limit integer');
 
   const anon = anonClient();
@@ -225,28 +226,37 @@ test('five sign-ups with answers for the last spot: exactly one wins, the others
   assert.equal(value(`select count(*) from public.waiver_texts where sha256 = ${lit(w.sha256)}`), '1');
 });
 
-test('the step 14 functions still work: register_signup and submit_message save what they saved before, with no answers', { skip }, async () => {
+test('0012: register_signup and submit_message are gone; their _v2 with no answers save what they saved', { skip }, async () => {
+  // Gone, every overload, and the REST API no longer finds them.
+  assert.equal(value(`select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('register_signup', 'submit_message')`), '0');
   const ev = makeEvent();
   const v2 = signupV2(ev.slug);
   const old = Object.fromEntries(Object.entries(v2).filter(([k]) => !['p_answers', 'p_form_version', 'p_waiver'].includes(k)));
-  const { data, error } = await db().rpc('register_signup', old);
+  const gone = await db().rpc('register_signup', old);
+  assert.equal(gone.data, null);
+  assert.equal(gone.error?.code, 'PGRST202', 'not found');
+  const msg = messageV2('contact');
+  const oldMsg = Object.fromEntries(Object.entries(msg).filter(([k]) => !['p_answers', 'p_form_version'].includes(k)));
+  assert.equal((await db().rpc('submit_message', oldMsg)).error?.code, 'PGRST202');
+  assert.equal(value(`select count(*) from public.registrations where request_id = ${lit(old.p_request_id)}`), '0', 'nothing saved');
+
+  // What the old calls saved, through the one copy left: no answers, no version, no waiver.
+  const none = { ...old, p_entrants: old.p_entrants.map(({ answers, ...e }) => e), p_answers: [], p_form_version: null, p_waiver: null };
+  const { data, error } = await db().rpc('register_signup_v2', none);
   assert.equal(error, null);
   assert.deepEqual(Object.keys(data).sort(), ['adults', 'capacity', 'event_slug', 'going', 'pass_code', 'payment_status', 'people', 'registration_id', 'replayed', 'spots_left', 'total_cents', 'youth']);
-  // Step 14 never sent answers; any an entrant carried are left out, as before.
   assert.deepEqual(rows(`select answers::text, coalesce(form_version::text, 'null'), coalesce(waiver_id::text, 'null'), coalesce(waiver_version::text, 'null')
                            from public.registrations where id = ${lit(data.registration_id)}`), [['[]', 'null', 'null', 'null']]);
   assert.equal(value(`select answers::text from public.entrants where registration_id = ${lit(data.registration_id)}`), '[]');
-  const replay = await db().rpc('register_signup', old);
+  const replay = await db().rpc('register_signup_v2', none);
   assert.equal(replay.data.replayed, true);
-  assert.equal(await refusal(db().rpc('register_signup', { ...old, p_request_id: randomUUID(), p_event_slug: 'dbt-none' }).then((r) => { if (r.error) throw r.error; })), 'event_not_found');
+  assert.equal(await refusal(db().rpc('register_signup_v2', { ...none, p_request_id: randomUUID(), p_event_slug: 'dbt-none' }).then((r) => { if (r.error) throw r.error; })), 'event_not_found');
 
-  const msg = messageV2('contact');
-  const oldMsg = Object.fromEntries(Object.entries(msg).filter(([k]) => !['p_answers', 'p_form_version'].includes(k)));
-  const m = await db().rpc('submit_message', oldMsg);
+  const m = await db().rpc('submit_message_v2', { ...oldMsg, p_answers: [], p_form_version: null });
   assert.equal(m.error, null);
   assert.deepEqual(Object.keys(m.data).sort(), ['kind', 'message_id', 'notice', 'replayed']);
   assert.deepEqual(rows(`select answers::text, coalesce(form_version::text, 'null') from public.messages where id = ${lit(m.data.message_id)}`), [['[]', 'null']]);
-  assert.equal((await db().rpc('submit_message', oldMsg)).data.replayed, true);
+  assert.equal((await db().rpc('submit_message_v2', { ...oldMsg, p_answers: [], p_form_version: null })).data.replayed, true);
   run(`delete from public.messages where id = ${lit(m.data.message_id)};`);
 });
 

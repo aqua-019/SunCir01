@@ -6,12 +6,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { pageWindow } from './site-window.js';
 import { specJson, RESERVED_IDS } from '../lib/site/spec.js';
 import { defaultDocument } from '../lib/site/default.js';
 import { validate } from '../lib/site/schema.js';
 
 const source = readFileSync(new URL('../public/admin/editor-core.js', import.meta.url), 'utf8');
-const context = {};
+const context = pageWindow(); // the shared globals the portal loads before Editor Mode
 vm.runInNewContext(source, context);
 vm.runInNewContext(readFileSync(new URL('../public/admin/editor-tools.js', import.meta.url), 'utf8'), context);
 const C = context.SCEDITCORE;

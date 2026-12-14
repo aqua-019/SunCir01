@@ -4,13 +4,25 @@ The team portal (Layer 2): its routes, entrants, payments and check-in, emailing
 
 `/admin` is a signed-in portal for the Sunset Circuit team, built phone first. It is plain markup in `public/admin/`
 in the Start Line colours and type; the Layer 2 redesign happens elsewhere and is not this code. Every call it makes
-goes through `window.SCADMIN` in `public/admin/api.js`. There is no public sign-up of any kind: the first owner is
+goes through `window.SCADMIN` in `public/admin/api.js`, and from step 19 every `SCADMIN` function sends through
+`SCAPI.send` in `public/api.js`, the one way the browser calls the server: one timeout per call (20 seconds, 58 for a
+batch of emails, 30 for the link check), a GET sent once more after one second when there is no answer or a 502, 503
+or 504, and a POST never sent again by it (see "Calling the server" in [site.md](site.md)). The one resend is the
+portal's own, as before: after a 401 `signed_out`, `GET me` refreshes the session and the call is sent once more.
+There is no public sign-up of any kind: the first owner is
 made by hand (see `README.md`) and everyone after is added from the Team screen.
 
 ## Routes
 
 All under `/api/admin/`, JSON in and out, errors in the public routes' shape `{ error: { code, message, field } }`,
 and every answer `Cache-Control: no-store`.
+
+From step 19 a change visitors would see in `/api/results` or `/api/media` also deletes that answer's tag, `results` or
+`media`, from Vercel's CDN, once it is saved (`purgeTag`, see "Results and photos on the CDN" in
+[caching.md](caching.md)): `results/save` and `results/remove` on an event whose results are published,
+`results/publish` when it changed anything, `record/set`, `claims/assign`; `media/update` for an item shown, hidden or
+edited while shown, `media/place`, `media/feature`, `media/delete`; and `event/update` when the name, date, slug,
+status or challenges changed (both tags). A clear that fails is logged as a code and changes nothing in the answer.
 
 | Route | Who | What |
 |---|---|---|
@@ -222,7 +234,8 @@ The event screen has three parts, each with its own address: `#event/<slug>` (Si
 - One row per result: event, challenge, athlete name, value, and who entered and last changed it and when. Values are
   whole numbers: a time (run, plank) is 1 to 3599 seconds, typed and shown as `m:ss` (`1:18`, `118` and `78` are all
   78); reps (pushups, squats) 1 to 999. The four challenges, their unit and which way is best are constants in
-  `lib/challenges.js`, `public/data.js` and `public/rules.js`, and a test keeps them equal.
+  `public/shared/rules.js` (`CHALLENGES`, `LIMITS`), from step 19 the one copy: `lib/challenges.js` imports them,
+  and the page, the portal and the results board read them as `SCRULES.CHALLENGES`.
 - Names are 1 to 40 characters on one line, shown as typed. Empty is unclaimed: shown as "Unknown Athlete" with an
   Unclaimed tag. One result per name per challenge per event, compared without regard to case (409 `name_taken`);
   unclaimed results are exempt.
@@ -243,7 +256,7 @@ result is changed or removed, and not when a better result is entered.
 
 **Claims:** `POST /api/message` with `{ request_id, kind: 'claim', name, details: { result_id }, website }`. The name
 follows the results' rules; no email or phone. The rate limit (6 per 10 minutes) and the honeypot apply.
-`submit_message` checks the result exists, is on a published event and is unclaimed (409 `claimed`, 404
+`submit_message_v2` (`submit_message` before step 15) checks the result exists, is on a published event and is unclaimed (409 `claimed`, 404
 `result_not_found`), and that the name has no result in that challenge (409 `name_taken`). The team inbox gets a notice
 with the event, challenge, value and claimed name. In the portal, Messages shows "Result claim" with a link to the
 event's Results, where open claims sit at the top. **Assign** names the result, marks the claim done and every other

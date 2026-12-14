@@ -21,7 +21,7 @@
 // The browser clock is fixed (page.clock.setFixedTime) relative to the 2030 test events, so the countdown and the
 // featured event never move; the times the portal shows come from the seed's fixed moments.
 import { randomUUID } from 'node:crypto';
-import { expect, signIn, registerByApi, sql, homeReady, adminCall, account, BASE } from './fixtures.js';
+import { expect, signIn, registerByApi, sql, homeReady, adminCall, account, answered, BASE } from './fixtures.js';
 import { regDialog } from './site.js';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
@@ -30,7 +30,10 @@ const BEFORE_DATA = new Date('2026-12-01T17:00:00Z'); // data.js's own events ar
 
 export const WIDTHS = { public: [390, 1440], portal: [390], editor: [390, 1440], 'editor-wide': [1440], 'editor-phone': [390] };
 
-/** Waits for the fonts and every image, scrolling once through the page so lazy images load. */
+/** Waits for what a view's pixels need (step 19: no longer for the network to go quiet, which a page that checks back
+ *  every so often may never do): the fonts, every image, scrolling once through the page so lazy images load, video
+ *  posters and CSS background images, the same in each frame (Editor Mode's preview), and an answer to every request
+ *  the page has sent. */
 export async function settle(page) {
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -40,7 +43,6 @@ export async function settle(page) {
       await new Promise((r) => setTimeout(r, 50));
     }
     scrollTo(0, 0);
-    await Promise.all([...document.images].filter((i) => !i.complete).map((i) => new Promise((r) => { i.onload = i.onerror = r; })));
     await document.fonts.ready;
     // A select laid out before the web fonts arrived can keep the fallback font's baseline, a pixel off in some runs:
     // lay each one out again now that the fonts are in (its own display value is put back as it was).
@@ -51,7 +53,22 @@ export async function settle(page) {
     selects.forEach((s, i) => (was[i][0] ? s.style.setProperty('display', ...was[i]) : s.style.removeProperty('display')));
     void document.body.offsetHeight;
   });
-  await page.waitForLoadState('networkidle');
+  // The page itself was scrolled through, so all its images are wanted; in a frame, lazy ones off its screen stay unloaded.
+  for (const frame of page.frames()) await frame.evaluate(pixelsIn, frame === page.mainFrame()).catch(() => {}); // a frame gone meanwhile has none
+  await answered(page);
+}
+
+// In one document: the fonts, the images (with lazy ones too when all is true), and the pictures the images list leaves
+// out, video posters and CSS backgrounds, loaded so they are drawn.
+async function pixelsIn(all) {
+  await document.fonts.ready;
+  await Promise.all([...document.images].filter((i) => !i.complete && (all || i.loading !== 'lazy')).map((i) => new Promise((r) => { i.onload = i.onerror = r; })));
+  const urls = new Set([...document.querySelectorAll('video[poster]')].map((v) => v.poster).filter(Boolean));
+  for (const el of document.querySelectorAll('body *')) {
+    for (const m of getComputedStyle(el).backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)) if (!m[1].startsWith('data:')) urls.add(new URL(m[1], location.href).href);
+  }
+  await Promise.all([...urls].map((src) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = src; })));
+  await document.fonts.ready;
 }
 
 async function home(page, at = NOW) {
@@ -361,7 +378,12 @@ const EDITOR = [
     await blankFrame(page);
     return { screen: true, exclude: 'iframe', done: clearSite };
   } },
-  { name: 'editor-publish', kind: 'editor', open: async ({ page }) => {
+  // runnerPixels (step 19): at 390 one pixel of this sheet, the left fringe of the "W" of "What goes live" (x 20), is
+  // drawn one of two ways depending on the machine the CI job lands on: the same within a job and its retry, either
+  // way across jobs (the first attempts of steps 17 and 18 and of main at 3950eb4 failed on it by exactly 1 pixel,
+  // their re-runs passed). A new baseline would only move the failure to the other machines, so this one view may
+  // differ by that one pixel, and by no more.
+  { name: 'editor-publish', kind: 'editor', runnerPixels: { 390: 1 }, open: async ({ page }) => {
     await editor(page, '#editor/section-hero', async () => {
       await siteVersion(page, {});
       await siteVersion(page, { 'hero.title': 'Four challenges. ==One sunset, every month.==', 'hero.kicker': 'Jacksonville Beach · first Saturday' }, { publish: false });
@@ -440,10 +462,8 @@ const EDITOR = [
       document.head.appendChild(style);
       for (const v of document.querySelectorAll('video')) v.controls = false;
       while (document.querySelector('.ld')) await new Promise((r) => setTimeout(r, 50));
-      await document.fonts.ready;
-      await Promise.all([...document.images].filter((i) => !i.complete && i.loading !== 'lazy').map((i) => new Promise((r) => { i.onload = i.onerror = r; })));
     });
-    await page.waitForLoadState('networkidle');
+    await settle(page); // the frame's fonts, images, posters and backgrounds too, and every request answered
     return { screen: true, exclude: 'iframe', done: clearSite };
   } },
 ];

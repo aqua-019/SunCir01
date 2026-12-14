@@ -103,7 +103,8 @@ Each field shows its label, then where it shows, then the box.
   by side, with counts for lists ("FAQ: 1 question added, 2 changed").
 - **Publish**: a sheet with the changes and an optional note ("What changed, for the history", at most 120
   characters), and from step 16 "Before you publish" first (see "Help, the publish checklist and two editors (step
-  16)"); "Publish now" saves, then publishes. Afterwards the Editor reads `<meta name="sc-version">` from `/`: "Version N is
+  16)"); "Publish now" saves, then publishes. Afterwards the Editor reads `<meta name="sc-version">` from `/` (from step 19 through `SCAPI.send`,
+  as text, without cookies): "Version N is
   live on the site.", or, if `/` still shows an older one, "Published. The site will show it within the hour."
 - **Discard** asks for a second tap and lists what will be lost.
 - **History**: every version's number, status (Live, Draft, Earlier), who and when, its note and how many keys
@@ -239,7 +240,7 @@ of [site.md](site.md)). The help's words are portal words, in portal code: none 
 
 ## The link check (`POST site/check-links`)
 
-`lib/site/links.js`, with `node:dns` and `fetch` passed in, so the tests never reach the network.
+`lib/site/links.js`, with `node:dns` and the request passed in, so the tests never reach the network.
 
 - **The request**: `{ urls }`, 1 to 40 distinct `https://` addresses (up to 200 sent with repeats, each at most 2,048
   characters). Anything else is 400: `invalid_request`, `not_https` ("Only https:// addresses can be checked.") or
@@ -256,9 +257,16 @@ of [site.md](site.md)). The help's words are portal words, in portal code: none 
 - **Kept**: nothing. No audit row. The log says how many were checked and the count of each state, never an address.
 - **Rate limit**: 10 calls per 10 minutes per staff member (`site_links` in `lib/ratelimit.js`), 429 with
   `Retry-After`.
-- **The gap**: the built-in `fetch` looks the name up again when it connects, so a name whose answer changes between the
-  two lookups could reach an address the first did not show. The check answers only a state, never a body or a header,
-  and only to someone signed in.
+- **The address checked is the address connected to** (step 19). Each request goes over `node:https` (`httpsAsk`)
+  with its own `lookup` (`checkedLookup`): the name is looked up once, inside the connection, every address it answers
+  is checked by the rules above, and the connection is handed only addresses that passed. A name that answers a
+  public address and then a private one (DNS rebinding) is refused, and nothing connects to it. Until step 19 the
+  built-in `fetch` looked the name up again when it connected, so a name whose answer changed between the two lookups
+  could reach an address the first had not shown ("the gap"); that second lookup is gone. Node's documentation
+  (v22): `http.request`'s `lookup` is a "custom lookup function. Default: `dns.lookup()`", and `https.request` takes
+  the same options; with `autoSelectFamily` (on by default from Node 20) the socket asks `lookup` for all addresses
+  and tries each, which `checkedLookup` answers with the checked ones only. The check still answers only a state,
+  never a body or a header, and only to someone signed in.
 - **Under the fakes** (`SC_FAKES=1` only): `https://ok.links.example/…` answers 200 and `https://missing.links.example/
   …` 404 (the `.example` refusal is lifted for those two names only); no name is looked up and every other host fails
   as the fakes make it ("could not be checked").

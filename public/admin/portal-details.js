@@ -35,7 +35,8 @@
   var SCHEDULE_MAX = 20;
   var EVENT_FORM_FIELDS = ['name', 'event_date', 'status', 'checkin_time', 'start_time', 'sunset_time', 'venue', 'address', 'city', 'kind',
     'fee_adult_cents', 'fee_youth_cents', 'capacity', 'host_fee_cents', 'host_up_to', 'challenges', 'schedule'];
-  var CHALLENGE_LIST = [['run', '400m Run'], ['pushups', 'Pushups'], ['squats', 'Squat Jumps'], ['plank', 'Plank']];
+  // The four challenges and their names: public/shared/rules.js (window.SCRULES), the one copy.
+  var CHALLENGE_LIST = window.SCRULES.CHALLENGE_IDS.map(function (id) { return [id, window.SCRULES.CHALLENGES[id].name]; });
 
   function centsText(c) {
     if (c == null) return '';

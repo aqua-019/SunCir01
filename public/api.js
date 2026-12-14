@@ -1,22 +1,60 @@
 /* SCAPI: every call the page makes to /api, in small named functions that any markup can reuse.
-   A classic script with no imports and no keys. Load it before ui.js.
-   Each call answers { ok, status, data } and never throws: status 0 means the server could not be reached. */
+   A classic script with no imports and no keys. Load it before ui.js; the portal loads it before /admin/api.js.
+   Each call answers { ok, status, data } and never throws: status 0 means the server could not be reached.
+
+   send() is the one way the browser calls the server (step 19): the page's calls here and the portal's in
+   /admin/api.js (window.SCADMIN) all go through it.
+     - It waits opts.wait milliseconds (TIMEOUT_MS unless given), then gives up: the answer is then status 0.
+     - No answer (status 0) is { ok: false, status: 0, data: null }; an answer that is not JSON is { ok, status, data: null }.
+     - A GET that gets no answer, or a 502, 503 or 504, is tried once more after one second. A POST is never repeated:
+       the caller decides (a retry of a sign-up sends the same request_id, so it can never save twice). */
 (function () {
   'use strict';
   var TIMEOUT_MS = 15000;
   // Starting and capturing a payment wait for PayPal: the server allows each PayPal call up to 20 seconds.
   var PAY_TIMEOUT_MS = 45000;
+  var AGAIN_MS = 1000;
 
-  function request(path, body, wait) {
-    if (!window.fetch) return Promise.resolve({ ok: false, status: 0, data: null });
-    var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, wait || TIMEOUT_MS) : 0;
-    var opt = { method: body ? 'POST' : 'GET', headers: { accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' };
-    if (body) { opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(body); }
-    if (ctl) opt.signal = ctl.signal;
-    return fetch(path, opt).then(function (r) {
-      return r.json().then(null, function () { return null; }).then(function (d) { clearTimeout(timer); return { ok: r.ok, status: r.status, data: d }; });
-    }, function () { clearTimeout(timer); return { ok: false, status: 0, data: null }; });
+  function noAnswer() { return { ok: false, status: 0, data: null }; }
+  function tryAgain(status) { return status === 0 || status === 502 || status === 503 || status === 504; }
+
+  /* method 'GET' or 'POST'. opts: { body, wait, read, credentials }.
+       body         a POST's body, sent as JSON ({} when none)
+       read 'json'  the default: data is the answer as JSON, or null when it is not JSON
+            'file'  a download: a successful answer that is not JSON comes back as { file: { blob, name } }
+            'text'  data is the answer's text (Editor Mode reads the live home page this way)
+       credentials  'same-origin' unless given */
+  function send(method, path, opts) {
+    opts = opts || {};
+    if (!window.fetch) return Promise.resolve(noAnswer());
+    return once(method, path, opts).then(function (res) {
+      if (method !== 'GET' || !tryAgain(res.status)) return res;
+      return new Promise(function (done) { setTimeout(done, AGAIN_MS); }).then(function () { return once(method, path, opts); });
+    });
   }
+  function once(method, path, opts) {
+    var read = opts.read || 'json';
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, opts.wait || TIMEOUT_MS) : 0;
+    var accept = read === 'file' ? 'text/csv, application/json' : read === 'text' ? 'text/html' : 'application/json';
+    var opt = { method: method, headers: { accept: accept }, cache: 'no-store', credentials: opts.credentials || 'same-origin' };
+    if (method === 'POST') { opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(opts.body || {}); }
+    if (ctl) opt.signal = ctl.signal;
+    function done(res) { clearTimeout(timer); return res; }
+    return fetch(path, opt).then(function (r) {
+      if (read === 'text') return r.text().then(function (t) { return done({ ok: r.ok, status: r.status, data: t }); }, function () { return done(noAnswer()); });
+      if (read === 'file' && r.ok && (r.headers.get('content-type') || '').indexOf('application/json') < 0) {
+        return r.blob().then(function (blob) {
+          var m = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '');
+          return done({ ok: true, status: r.status, data: null, file: { blob: blob, name: m ? m[1] : 'export.csv' } });
+        }, function () { return done(noAnswer()); });
+      }
+      return r.json().then(null, function () { return null; }).then(function (d) { return done({ ok: r.ok, status: r.status, data: d }); });
+    }, function () { return done(noAnswer()); });
+  }
+
+  /* A call to /api: a GET with no body, a POST with one. */
+  function request(path, body, wait) { return send(body ? 'POST' : 'GET', path, { body: body, wait: wait }); }
 
   /* One id per attempt, so a retry of the same attempt can never save twice. */
   function newId() {
@@ -63,8 +101,8 @@
     return 'retry';
   }
   /* The error the server sent, { code, message, field }, or an empty object. */
-  function errorOf(res) { return (res.data && res.data.error) || {}; }
+  function errorOf(res) { return (res && res.data && res.data.error) || {}; }
 
-  window.SCAPI = { request: request, newId: newId, getEvents: getEvents, getResults: getResults, getMedia: getMedia, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf,
+  window.SCAPI = { send: send, request: request, newId: newId, getEvents: getEvents, getResults: getResults, getMedia: getMedia, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf,
     payInfo: payInfo, payStart: payStart, payCapture: payCapture };
 })();

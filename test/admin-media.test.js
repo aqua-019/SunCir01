@@ -265,11 +265,13 @@ function world({ env = ENV_ON } = {}) {
   const auth = makeAuth();
   const store = makeStore(clock);
   const blob = makeBlob();
+  const cleared = [];
   const lines = [];
   const say = (...a) => lines.push(a.map(String).join(' '));
   const deps = {
     auth, store, env, blob: vercelBlob(env, async () => blob.sdk), log: { info: say, warn: say, error: say },
     limit: async () => ({ ok: true }), limitFor: async () => ({ ok: true }), now: () => clock.now(), pick: undefined,
+    purgeTag: async (tag) => { cleared.push(tag); },
   };
   const ownerUser = auth.addUser('owner@example.com');
   const staffUser = auth.addUser('staff@example.com');
@@ -306,7 +308,7 @@ function world({ env = ENV_ON } = {}) {
     assert.equal(c.status, 200, c.message);
     return c.data.media;
   }
-  return { clock, store, blob, lines, call, rid, owner, staffer, sep12, photoBody, videoBody, upload };
+  return { clock, store, blob, lines, cleared, call, rid, owner, staffer, sep12, photoBody, videoBody, upload };
 }
 
 // ---------------------------------------------------------------- roles
@@ -538,6 +540,33 @@ test('update: an uploading item cannot be shown; a deleted one answers 404', asy
   assert.equal(u.code, 'not_ready');
   u = await w.call('POST', 'media/update', { body: { id: uuid(), alt: 'A' } });
   assert.equal(u.status, 404);
+});
+
+test('/api/media is cleared from the CDN when an item is shown, hidden, placed, moved, featured, deleted or edited while shown', async () => {
+  const w = world();
+  const p = await w.upload(w.photoBody());
+  const q = await w.upload(w.photoBody());
+  const v = await w.upload(w.videoBody());
+  assert.deepEqual(w.cleared, [], 'uploaded and confirmed: still hidden, nothing on the site changes');
+  await w.call('POST', 'media/update', { body: { id: p.id, caption: 'Start' } });
+  assert.deepEqual(w.cleared, [], 'edited while hidden');
+  await w.call('POST', 'media/update', { body: { id: p.id, alt: 'Runners at the line', visible: true } });
+  assert.equal(w.cleared.length, 1, 'shown');
+  await w.call('POST', 'media/update', { body: { id: p.id, caption: 'The start' } });
+  assert.equal(w.cleared.length, 2, 'edited while shown');
+  await w.call('POST', 'media/update', { body: { id: p.id, caption: 'The start' } });
+  assert.equal(w.cleared.length, 2, 'no change: nothing to clear');
+  await w.call('POST', 'media/place', { body: { list: 'event', event: 'sep12', ids: [v.id, q.id, p.id] } });
+  assert.equal(w.cleared.length, 3, 'moved');
+  await w.call('POST', 'media/place', { body: { list: 'home', ids: [p.id] } });
+  assert.equal(w.cleared.length, 4, 'placed');
+  await w.call('POST', 'media/feature', { body: { id: v.id, feature: 'reel' } });
+  assert.equal(w.cleared.length, 5, 'featured');
+  await w.call('POST', 'media/update', { body: { id: p.id, visible: false } });
+  assert.equal(w.cleared.length, 6, 'hidden');
+  await w.call('POST', 'media/delete', { body: { id: q.id } });
+  assert.equal(w.cleared.length, 7, 'deleted');
+  assert.ok(w.cleared.every((t) => t === 'media'));
 });
 
 test('place: an event takes its exact set in a new order; home takes up to four photos; the gallery any ready items', async () => {

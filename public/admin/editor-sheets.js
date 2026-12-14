@@ -164,7 +164,7 @@
       drawChecklist(s);
     });
   }
-  function venueToday() { return window.SCRULES && SCRULES.venueToday ? SCRULES.venueToday() : ''; }
+  function venueToday() { return window.SCRULES.venueToday(); }
 
   function drawPublish(s, cancel) {
     var noteId = nextId('ed-note');
@@ -317,12 +317,12 @@
     return got;
   }
   // The version the home page says it shows: <meta name="sc-version">.
+  // Read as a visitor reads it (no cookies), through SCAPI.send like every other call.
   function liveVersion() {
-    if (!window.fetch) return Promise.resolve(null);
-    return fetch('/', { cache: 'no-store', credentials: 'omit' }).then(function (r) { return r.text(); }).then(function (t) {
-      var m = /<meta name="sc-version" content="(\d+)">/.exec(t);
+    return window.SCAPI.send('GET', '/', { read: 'text', credentials: 'omit' }).then(function (res) {
+      var m = typeof res.data === 'string' ? /<meta name="sc-version" content="(\d+)">/.exec(res.data) : null;
       return m ? Number(m[1]) : null;
-    }, function () { return null; });
+    });
   }
 
   // ---- discarding

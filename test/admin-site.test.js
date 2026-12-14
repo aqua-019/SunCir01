@@ -167,6 +167,7 @@ function world({ env = {}, purge } = {}) {
     auth, store, env, log: { info: say, warn: say, error: say },
     limit: async () => ({ ok: true }), limitFor: async () => ({ ok: true }), now: () => clock.now(), pick: undefined,
     purgeSite: purge || (async () => { purged.push('site'); }),
+    purgeTag: async (tag) => { purged.push(tag); },
   };
   const ownerUser = auth.addUser('owner@example.com');
   const staffUser = auth.addUser('staff@example.com');
@@ -693,13 +694,13 @@ test('changing or deleting an item the published version uses clears the site\'s
   w.purged.length = 0;
   const off = await w.call('POST', 'media/update', { body: { id: other, visible: false } });
   assert.equal(off.status, 200, off.message);
-  assert.deepEqual(w.purged, []);
+  assert.deepEqual(w.purged, ['media'], 'not on the site: only /api/media is cleared (step 19)');
   const hide = await w.call('POST', 'media/update', { body: { id: PHOTO, visible: false } });
   assert.equal(hide.status, 200, hide.message);
-  assert.deepEqual(w.purged, ['site']);
+  assert.deepEqual(w.purged, ['media', 'site', 'media']);
   const del = await w.call('POST', 'media/delete', { body: { id: PHOTO } });
   assert.equal(del.status, 200, del.message);
-  assert.deepEqual(w.purged, ['site', 'site']);
+  assert.deepEqual(w.purged, ['media', 'site', 'media', 'site', 'media']);
 });
 
 test('when the purge after a media change fails, the change stands and only a code is logged', async () => {

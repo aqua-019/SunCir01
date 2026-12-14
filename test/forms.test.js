@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
+import { pageWindow } from './site-window.js';
 import {
   questionsFor, readAnswers, shownOf, readSiteVersion, versionState, waiverOf, waiverSha, formQuestions,
   resolveFormVersion, answersOf, isRealDay, FORM_CHANGED, PREVIEW_ONLY, PREVIEW_ONLY_MESSAGE, LIVE_GRACE_MS,
@@ -278,7 +279,7 @@ test('the team notice shows the answers, escaped, under the message', () => {
 
 // ---------------------------------------------------------------- Editor Mode's question helpers
 
-const context = {};
+const context = pageWindow(); // the shared globals the portal loads before Editor Mode
 vm.runInNewContext(readFileSync(new URL('../public/admin/editor-core.js', import.meta.url), 'utf8'), context);
 vm.runInNewContext(readFileSync(new URL('../public/admin/editor-tools.js', import.meta.url), 'utf8'), context);
 const C = context.SCEDITCORE;

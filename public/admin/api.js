@@ -15,29 +15,12 @@
   var BATCH_TIMEOUT_MS = 58000;
   var handlers = { signedOut: function () {}, passwordChange: function () {} };
 
+  // Every call goes through SCAPI.send (/api.js, loaded first): one timeout, one answer for no answer and for an answer
+  // that is not JSON, and a GET tried once more after a second when it gets no answer, a 502, 503 or 504.
   // file: true for a download. A successful answer that is not JSON then comes back as { file: { blob, name } }.
   // wait: how long to wait for the answer, in milliseconds (TIMEOUT_MS unless given).
   function send(method, route, body, file, wait) {
-    if (!window.fetch) return Promise.resolve({ ok: false, status: 0, data: null });
-    var ctl = window.AbortController ? new AbortController() : null;
-    var timer = ctl ? setTimeout(function () { ctl.abort(); }, wait || TIMEOUT_MS) : 0;
-    var opt = { method: method, headers: { accept: file ? 'text/csv, application/json' : 'application/json' }, cache: 'no-store', credentials: 'same-origin' };
-    if (method === 'POST') { opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(body || {}); }
-    if (ctl) opt.signal = ctl.signal;
-    return fetch('/api/admin/' + route, opt).then(function (r) {
-      var type = r.headers.get('content-type') || '';
-      if (file && r.ok && type.indexOf('application/json') < 0) {
-        return r.blob().then(function (blob) {
-          clearTimeout(timer);
-          var m = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '');
-          return { ok: true, status: r.status, data: null, file: { blob: blob, name: m ? m[1] : 'export.csv' } };
-        }, function () { clearTimeout(timer); return { ok: false, status: 0, data: null }; });
-      }
-      return r.json().then(null, function () { return null; }).then(function (d) {
-        clearTimeout(timer);
-        return { ok: r.ok, status: r.status, data: d };
-      });
-    }, function () { clearTimeout(timer); return { ok: false, status: 0, data: null }; });
+    return window.SCAPI.send(method, '/api/admin/' + route, { body: body, read: file ? 'file' : 'json', wait: wait || TIMEOUT_MS });
   }
 
   function codeOf(res) { return res && res.data && res.data.error ? res.data.error.code : null; }
@@ -250,19 +233,10 @@
      server takes up to 20 seconds; the call waits a little longer. */
   function siteCheckLinks(urls) { return request('POST', 'site/check-links', { urls: urls }, false, 30000); }
 
-  /* A random request id (a UUID), so a repeated request is recognised and never acted on twice. */
-  function newId() {
-    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    var b = new Uint8Array(16);
-    crypto.getRandomValues(b);
-    b[6] = (b[6] & 15) | 64;
-    b[8] = (b[8] & 63) | 128;
-    var x = Array.prototype.map.call(b, function (n) { return (n + 256).toString(16).slice(1); }).join('');
-    return x.slice(0, 8) + '-' + x.slice(8, 12) + '-' + x.slice(12, 16) + '-' + x.slice(16, 20) + '-' + x.slice(20);
-  }
-
-  /* The error the server sent, { code, message, field }, or an empty object. */
-  function errorOf(res) { return (res && res.data && res.data.error) || {}; }
+  /* A random request id (a UUID), so a repeated request is recognised and never acted on twice: the page's own (SCAPI). */
+  var newId = window.SCAPI.newId;
+  /* The error the server sent, { code, message, field }, or an empty object: the one errorOf (SCAPI). */
+  var errorOf = window.SCAPI.errorOf;
   function onSignedOut(fn) { handlers.signedOut = fn; }
   function onPasswordChange(fn) { handlers.passwordChange = fn; }
 

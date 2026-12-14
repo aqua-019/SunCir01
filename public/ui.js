@@ -7,7 +7,7 @@
    unclaimed result post to POST /api/message. Every call goes through window.SCAPI (api.js). Until /api/events
    answers, the list shows grey placeholders and no numbers. If it cannot be reached the page lists the events in
    data.js, with no headcounts, and sign-up is unavailable.
-   The page follows the calendar (window.SCRULES, rules.js): only events dated today or later in New York are listed,
+   The page follows the calendar (window.SCRULES, public/shared/rules.js): only events dated today or later in New York are listed,
    and the page leads with the featured event, the earliest open one, else the earliest closed one. The hero, the
    countdown, the price, the Register buttons, the dock, the spots, the volunteer board's default and the schedule
    follow it. With no event ahead, the hero says the next date is coming soon and the Register buttons go.
@@ -594,7 +594,7 @@
     list.forEach(function (e) {
       var p = e.date.split('-'), known = SC.past[e.slug] || {}, r = {}, order = [];
       e.challenges.forEach(function (c) {
-        if (!SC.challenges[c.challenge] || !c.results.length) return;
+        if (!RULES.CHALLENGES[c.challenge] || !c.results.length) return;
         order.push(c.challenge);
         r[c.challenge] = c.results.map(function (x) {
           var mine = x.name == null && S.claimed[x.id];
@@ -613,7 +613,7 @@
       var d = res.ok && res.data, past = d && Array.isArray(d.events) ? pastFromApi(d.events) : {}, keys = Object.keys(past);
       if (keys.length) { RES.state = 'live'; S.past = past; S.evKey = d.events.filter(function (e) { return past[e.slug]; })[0].slug; S.tab = null; S.order = d.events.map(function (e) { return e.slug; }).filter(function (k) { return past[k]; }); }
       else { RES.state = 'down'; S.past = clone(SC.past); S.evKey = 'oct14'; S.order = null; }
-      var recs = d && Array.isArray(d.records) ? d.records.filter(function (x) { return SC.challenges[x.challenge]; }) : [];
+      var recs = d && Array.isArray(d.records) ? d.records.filter(function (x) { return RULES.CHALLENGES[x.challenge]; }) : [];
       S.records = recs.length ? recs.map(function (x) { return { c: x.challenge, who: x.name, v: x.shown, when: dayLabel(x.date) }; }) : SC.records;
       claimOpen = null;
       renderResults(); renderMarks();
@@ -622,7 +622,7 @@
   /* "Records to beat": one per challenge, with the number rolling up as it comes into view. */
   function renderMarks() {
     var host = document.getElementById('marks'); if (!host) return;
-    var C = SC.challenges;
+    var C = RULES.CHALLENGES;
     if (RES.state === 'pending') {
       host.innerHTML = SC.records.map(function (r) { return '<div class="rec" aria-hidden="true"><span>' + C[r.c].name + '</span><b class="num">' + ld(r.v) + '</b><small>' + ld(r.who + ' · ' + r.when) + '</small></div>'; }).join('');
       return;
@@ -662,7 +662,7 @@
     var html = '<p class="sr" role="status">' + esc(T('results.loading')) + '</p><div aria-hidden="true"><div class="res-h"><div class="seg sm">' + ghostTabs.map(function (t) { return '<label>' + ld(t) + '</label>'; }).join('') + '</div>' +
       '<p class="hint">' + esc(T('results.hint')) + '</p></div><div class="res-grid">' +
       '<section class="res-card"><h3>' + esc(T('results.overall')) + '</h3><div class="res-x"><table class="res"><tbody>' + row(8) + '</tbody></table></div></section>' +
-      '<section class="res-card"><div class="tabs">' + ld(SC.challenges.squats.name) + '</div><div class="res-x"><table class="res"><tbody>' + row(8) + '</tbody></table></div></section></div></div>';
+      '<section class="res-card"><div class="tabs">' + ld(RULES.CHALLENGES.squats.name) + '</div><div class="res-x"><table class="res"><tbody>' + row(8) + '</tbody></table></div></section></div></div>';
     $$('[data-sc="results"]').forEach(function (h) { h.innerHTML = html; });
     $$('[data-sc="podium"]').forEach(function (h) {
       h.innerHTML = [1, 2, 3].map(function (i) { return '<li class="pd p' + i + '" aria-hidden="true"><span class="pd-r num">' + i + '</span><b>' + ld(T('results.ghost.athlete')) + '</b><span class="num">' + ld(T('results.pts', { n: '00' })) + '</span></li>'; }).join('');
@@ -673,7 +673,7 @@
   function renderResults() {
     if (RES.state === 'pending') return renderResultsWaiting();
     var ev = S.past[S.evKey]; if (!S.tab || ev.order.indexOf(S.tab) < 0) S.tab = ev.order[0];
-    var all = compute(ev), top = all.length ? all[0].pts : 1, C = SC.challenges, c = C[S.tab], rows = ev.r[S.tab];
+    var all = compute(ev), top = all.length ? all[0].pts : 1, C = RULES.CHALLENGES, c = C[S.tab], rows = ev.r[S.tab];
     var vals = rows.map(function (r) { return secs(r[1]); }), mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
     var keys = pastKeys(), un = unknowns(), cand = suggest(ev, S.tab), pl = places(rows);
     var flag = un.length ? '<p class="res-flag" role="status"><span class="sq" aria-hidden="true"></span>' + TR('results.flag', { n: un.length, date: S.past[un[0][0]].label, challenge: C[un[0][1]].name }, { n: '<b class="num">' + un.length + '</b>' }) +
