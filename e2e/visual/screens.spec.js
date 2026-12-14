@@ -41,7 +41,8 @@ for (const view of VIEWS.filter((v) => v.only !== 'a11y')) {
       await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
       const shown = await view.open({ page, request, settings });
       try {
-        const opts = { fullPage: !shown.target && !shown.screen, mask: shown.mask || [], stylePath: shown.target ? ON_ITS_OWN : PAGE, timeout: 20_000 };
+        const opts = { fullPage: !shown.target && !shown.screen, mask: shown.mask || [], stylePath: shown.target ? ON_ITS_OWN : PAGE, timeout: 20_000,
+          maxDiffPixels: view.runnerPixels?.[width] ?? 0 };
         const name = `${view.name}-${width}.png`;
         await noVideoControls(page);
         if (view.kind.startsWith('editor')) await relayPanes(page);

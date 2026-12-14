@@ -378,7 +378,12 @@ const EDITOR = [
     await blankFrame(page);
     return { screen: true, exclude: 'iframe', done: clearSite };
   } },
-  { name: 'editor-publish', kind: 'editor', open: async ({ page }) => {
+  // runnerPixels (step 19): at 390 one pixel of this sheet, the left fringe of the "W" of "What goes live" (x 20), is
+  // drawn one of two ways depending on the machine the CI job lands on: the same within a job and its retry, either
+  // way across jobs (the first attempts of steps 17 and 18 and of main at 3950eb4 failed on it by exactly 1 pixel,
+  // their re-runs passed). A new baseline would only move the failure to the other machines, so this one view may
+  // differ by that one pixel, and by no more.
+  { name: 'editor-publish', kind: 'editor', runnerPixels: { 390: 1 }, open: async ({ page }) => {
     await editor(page, '#editor/section-hero', async () => {
       await siteVersion(page, {});
       await siteVersion(page, { 'hero.title': 'Four challenges. ==One sunset, every month.==', 'hero.kicker': 'Jacksonville Beach · first Saturday' }, { publish: false });

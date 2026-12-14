@@ -112,7 +112,10 @@ controls are hidden, so are the fixed header and the phone's bottom bar in a win
 (`e2e/visual/on-its-own.css`), "Last seen" times are masked, and each waits for the fonts (from `/fonts/v1/` from step 17), every
 image and the API placeholders. `toHaveScreenshot` takes stylesheets only as files (`stylePath`).
 No pixel may differ beyond rounding (`maxDiffPixels: 0`, `threshold: 0.01`; Playwright's default 0.2 would let a new
-shade of a colour pass). The seed pins every time the portal shows, and the media rows' order.
+shade of a colour pass). One view has an exception, from step 19: `editor-publish` at 390 may differ by one pixel
+(`runnerPixels` in `views.js`). One pixel of it, the left edge of the "W" of "What goes live", comes out one of two
+ways depending on the machine the CI job runs on: the same within a job and its retry, either way across jobs. A new
+baseline would only move the failure to the other machines. The seed pins every time the portal shows, and the media rows' order.
 
 From step 12 Editor Mode's views (`editor-outline`, `editor-fields`, `editor-rich`, `editor-publish` and
 `editor-history` at 390 and 1440, `editor-panes` at 1440) are taken as the screen shows them (`screen: true`): its
