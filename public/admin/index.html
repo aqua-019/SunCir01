@@ -9,9 +9,9 @@
 <title>Sunset Circuit Team</title>
 <link rel="icon" href="/media/logo.jpg">
 <link rel="apple-touch-icon" href="/media/logo.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/v1/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/v1/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/v1/fonts.css">
 <link rel="stylesheet" href="/ui.css">
 <link rel="stylesheet" href="/admin/admin.css">
 <link rel="stylesheet" href="/admin/editor.css">
@@ -278,13 +278,8 @@
 <script src="/admin/api.js"></script>
 <script src="/admin/entrants.js"></script>
 <script src="/admin/media.js"></script>
-<script src="/site.js"></script>
-<script src="/admin/editor-core.js"></script>
-<script src="/admin/editor-layout.js"></script>
-<script src="/admin/editor-forms.js"></script>
-<script src="/admin/help.js"></script>
-<script src="/admin/editor-help.js"></script>
-<script src="/admin/editor.js"></script>
+<!-- Editor Mode's files (/site.js, editor-core, editor-layout, editor-forms, help, editor-help, editor) are loaded by
+     admin.js the first time #editor opens (step 17). -->
 <script src="/admin/admin.js"></script>
 </body>
 </html>

@@ -118,9 +118,10 @@
     // The Media tab at one of its places, from Editor Mode's "Change".
     var mp = /^media\/(home|reel|drone|gallery|upload)$/.exec(tab);
     if (!mp && window.SCEDITOR) window.SCEDITOR.clearBack();
-    if (ed && window.SCEDITOR) {
+    if (ed) {
       show('editor');
-      return window.SCEDITOR.open(ed[1] || '', { me: state.me });
+      if (window.SCEDITOR) return window.SCEDITOR.open(ed[1] || '', { me: state.me });
+      return openEditorFiles();
     }
     if (mp) {
       show('media');
@@ -139,6 +140,56 @@
     show(tab);
     if (tab === 'media') return openMedia(null);
     load(tab);
+  }
+
+  // ---------------------------------------------------------------- Editor Mode's files (step 17)
+  // The portal loads only what every screen needs. Editor Mode's files come the first time #editor opens, in this order,
+  // once: each takes the ones before it as it runs. A file that fails, and every file after it (which ran without it),
+  // is loaded again by Try again; the files before it stay.
+  var EDITOR_FILES = [['/site.js', 'SCSITE'], ['/admin/editor-core.js', 'SCEDITCORE'], ['/admin/editor-layout.js', 'SCEDITLAYOUT'],
+    ['/admin/editor-forms.js', 'SCEDITFORMS'], ['/admin/help.js', 'SCHELP'], ['/admin/editor-help.js', 'SCEDITHELP'], ['/admin/editor.js', 'SCEDITOR']];
+  var editorFiles = { done: 0, loading: null };
+  function loadEditorFiles() {
+    if (editorFiles.loading) return editorFiles.loading;
+    var todo = EDITOR_FILES.slice(editorFiles.done);
+    editorFiles.loading = Promise.all(todo.map(function (file) {
+      return new Promise(function (settle) {
+        var el = document.createElement('script');
+        el.src = file[0];
+        el.async = false;
+        el.onload = function () { settle({ el: el, ok: !!window[file[1]] }); };
+        el.onerror = function () { settle({ el: el, ok: false }); };
+        document.body.appendChild(el);
+      });
+    })).then(function (results) {
+      editorFiles.loading = null;
+      var i = 0;
+      while (i < results.length && results[i].ok) i++;
+      editorFiles.done += i;
+      results.slice(i).forEach(function (r) { if (r.el.parentNode) r.el.parentNode.removeChild(r.el); });
+      return i === results.length && !!window.SCEDITOR;
+    });
+    return editorFiles.loading;
+  }
+  function openEditorFiles() {
+    var host = $('[data-bind="editor"]');
+    function line(kids) {
+      if (!host) return;
+      host.textContent = '';
+      host.appendChild(h('h1', { id: 'ed-h', text: 'Editor Mode' }));
+      kids.forEach(function (k) { host.appendChild(k); });
+    }
+    line([h('p', { class: 'hint', role: 'status', text: 'Opening Editor Mode…' })]);
+    return loadEditorFiles().then(function (ok) {
+      if (state.screen !== 'editor' || !state.me) return;
+      if (ok) {
+        if (host) host.textContent = '';
+        return route();
+      }
+      var again = h('button', { type: 'button', class: 'btn alt sm', text: 'Try again', onclick: function () { openEditorFiles(); } });
+      line([h('p', { class: 'msg-err', role: 'alert', text: 'Editor Mode could not open. Check the connection and try again.' }), again]);
+      again.focus();
+    });
   }
 
   function load(tab) {

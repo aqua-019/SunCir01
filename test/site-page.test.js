@@ -24,7 +24,7 @@ test('the published document is drawn, cached for an hour on the CDN with the si
   assert.equal(res.headers.get('content-type'), 'text/html; charset=utf-8');
   assert.equal(res.headers.get('cache-control'), BROWSER_CACHE);
   assert.equal(res.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
-  assert.equal(res.headers.get('vercel-cdn-cache-control'), 'public, max-age=3600, stale-if-error=86400');
+  assert.equal(res.headers.get('vercel-cdn-cache-control'), 'public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400');
   assert.equal(res.headers.get('vercel-cache-tag'), 'site');
   assert.equal(CACHE_TAG, 'site');
   const html = await res.text();
