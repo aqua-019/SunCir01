@@ -3,10 +3,14 @@
 //   node scripts/seed-media.mjs            write to Supabase
 //   node scripts/seed-media.mjs --dry-run  say what it would change and write nothing
 //   node scripts/seed-media.mjs --sql      print the same change as one SQL transaction and write nothing
+//   node scripts/seed-media.mjs --thumbs   (step 17) point each seeded photo whose thumbnail is still the photo
+//                                          itself at its 640 px copy in public/media/thumbs; with --dry-run or --sql
+//                                          as above. Nothing else about any item changes, and a second run changes
+//                                          nothing. Run it once the deployment that serves public/media/thumbs is live.
 //
 // The 15 photos and the reel are added if the table has no item with their file, ready and shown. Their files stay in
 // public/media and the site serves them at /media/... (storage 'site'): nothing goes to Vercel Blob, and deleting one
-// in the portal removes only its row. A photo's thumbnail is the photo itself. Alt text, caption, date label, focus,
+// in the portal removes only its row. A photo's thumbnail is its 640 px copy in public/media/thumbs. Alt text, caption, date label, focus,
 // width and height come from data.js, with the credit "from the current Sunset Circuit gallery"; the reel keeps the
 // title and note the page shows under it today. Feb 22's four photos and Sep 12's plank photo go on those events, the
 // reel on Sep 12 (first, as the board shows it today) and in the reel slot. The home strip is c31, sep12-plank, c34
@@ -22,14 +26,16 @@
 
 import { existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loadSiteData, planMedia, mediaSql, mediaFilesOf, mediaItemsOf } from '../lib/seed.js';
+import { loadSiteData, planMedia, mediaSql, mediaFilesOf, mediaItemsOf, thumbsPlan, thumbsSql } from '../lib/seed.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
-const bad = args.find((a) => a !== '--dry-run' && a !== '--sql');
-if (bad || args.length > 1) {
+const thumbs = args.includes('--thumbs');
+const rest = args.filter((a) => a !== '--thumbs');
+const bad = rest.find((a) => a !== '--dry-run' && a !== '--sql');
+if (bad || rest.length > 1 || args.length - rest.length > 1) {
   console.error(bad ? `Unknown argument: ${bad}` : 'Pick one of --dry-run and --sql.');
-  console.error('Usage: node scripts/seed-media.mjs [--dry-run | --sql]');
+  console.error('Usage: node scripts/seed-media.mjs [--thumbs] [--dry-run | --sql]');
   process.exit(2);
 }
 const dryRun = args.includes('--dry-run');
@@ -38,7 +44,7 @@ const SC = loadSiteData(ROOT + 'public/data.js');
 const sizes = Object.fromEntries(mediaFilesOf(SC).map((name) => [name, statSync(ROOT + 'public/media/' + name).size]));
 
 if (args.includes('--sql')) {
-  process.stdout.write(mediaSql(SC, sizes));
+  process.stdout.write(thumbs ? thumbsSql(SC, sizes) : mediaSql(SC, sizes));
   process.exit(0);
 }
 
@@ -51,6 +57,28 @@ const fail = (error) => {
   process.exit(1);
 };
 const line = (key, text) => console.log(`${key.padEnd(16)} ${text}`);
+
+// --thumbs: the seed's photo files in the table, and which still use the photo itself as their thumbnail
+if (thumbs) {
+  const files = mediaItemsOf(SC, sizes).filter((i) => i.row.kind === 'photo').map((i) => i.row.file_pathname);
+  const got = await db().from('media').select('id, storage, file_pathname, file_url, thumb_url').in('file_pathname', files);
+  if (got.error) fail(got.error);
+  const plan = thumbsPlan(SC, sizes, got.data);
+  if (dryRun) {
+    for (const c of plan.change) line(c.key, `would use ${c.row.thumb_pathname}`);
+    console.log(`Dry run: ${plan.change.length} photos to point at their thumbnails; ${plan.kept} left alone. Nothing was written.`);
+    process.exit(0);
+  }
+  let done = 0;
+  for (const c of plan.change) {
+    // only while the row is still as the seed made it
+    const { data, error } = await db().from('media').update(c.row).eq('id', c.id).eq('storage', 'site').eq('thumb_url', got.data.find((r) => r.id === c.id).file_url).select('id');
+    if (error) fail(error);
+    if (data.length) { done++; line(c.key, `now uses ${c.row.thumb_pathname}`); }
+  }
+  console.log(`Pointed ${done} photos at their thumbnails; ${plan.kept + plan.change.length - done} left alone.`);
+  process.exit(0);
+}
 
 // What the database holds now
 const items = mediaItemsOf(SC, sizes);

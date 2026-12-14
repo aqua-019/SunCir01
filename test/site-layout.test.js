@@ -330,7 +330,7 @@ test('page.js reads the media the published document names, once, and draws them
   assert.equal(res.status, 200);
   assert.equal(asked.length, 1);
   assert.deepEqual([...asked[0]].sort(), [...P, VID].sort());
-  assert.equal(res.headers.get('vercel-cdn-cache-control'), 'public, max-age=3600, stale-if-error=86400');
+  assert.equal(res.headers.get('vercel-cdn-cache-control'), 'public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400');
   assert.match(await res.text(), /id="photos-1"/);
 });
 

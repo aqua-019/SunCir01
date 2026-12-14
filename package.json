@@ -9,6 +9,7 @@
     "test:e2e": "playwright test --project=chromium --project=webkit",
     "test:visual": "playwright test --project=visual",
     "test:a11y": "playwright test --project=a11y",
+    "perf": "node scripts/perf.mjs",
     "seed:events": "node scripts/seed-events.mjs",
     "send:passes": "node scripts/send-pending-passes.mjs"
   },

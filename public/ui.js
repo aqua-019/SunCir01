@@ -764,7 +764,7 @@
     return ITEMS[key];
   }
   function photoOf(k) { var p = SC.photos[k];
-    return p ? { key: k, kind: 'photo', src: p.src, thumb: p.src, w: p.w, h: p.h, alt: p.alt, cap: p.cap, when: p.when, pos: p.pos, line: T('media.from_site', { when: p.when }) } : null; }
+    return p ? { key: k, kind: 'photo', src: p.src, thumb: p.thumb || p.src, w: p.w, h: p.h, alt: p.alt, cap: p.cap, when: p.when, pos: p.pos, line: T('media.from_site', { when: p.when }) } : null; }
   function videoOf(id) { var v = SC.videos[id];
     return v ? { key: 'video:' + id, kind: 'video', src: v.src, thumb: v.poster, w: v.w, h: v.h, alt: '', cap: v.title, when: '', line: v.note, art: id } : null; }
   function itemOf(key) { return ITEMS[key] || (key.indexOf('video:') === 0 ? videoOf(key.slice(6)) : photoOf(key)); }
@@ -824,13 +824,26 @@
     $$('[data-sc="reel"]').forEach(function (host) {
       if (MEDIA.state === 'pending') { host.innerHTML = '<figure class="reel" aria-hidden="true"><div class="ld" style="aspect-ratio:928/604"></div><figcaption>' + ld(SC.videos.reel.title) + ld(firstSentence(SC.videos.reel.note)) + '</figcaption></figure>'; return; }
       var v = MEDIA.state === 'live' && MEDIA.data.reel ? itemFromApi(MEDIA.data.reel) : videoOf(S.video);
-      host.innerHTML = v.src ? '<figure class="reel"><video src="' + esc(v.src) + '" poster="' + esc(v.thumb) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video><figcaption><b>' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>'
+      host.innerHTML = v.src ? '<figure class="reel"><video data-src="' + esc(v.src) + '" poster="' + esc(v.thumb) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video><figcaption><b>' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>'
         : '<figure class="reel"><canvas data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="' + esc(T('reel.art')) + '"></canvas><figcaption><b>' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>';
       var vid = $('video', host);
-      if (vid && !reduce && window.IntersectionObserver) new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { var p = vid.play(); if (p && p.catch) p.catch(function () {}); } else vid.pause(); }); }, { threshold: .55 }).observe(vid);
+      if (!vid) return;
+      lazyVideo(vid);
+      if (!reduce && window.IntersectionObserver) new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { videoSrc(vid); var p = vid.play(); if (p && p.catch) p.catch(function () {}); } else vid.pause(); }); }, { threshold: .55 }).observe(vid);
     });
     art();
   }
+  /* Step 17: a video on the page (the reel, a library section's) is drawn with its poster and its address in data-src,
+     and gets its src only when it comes within about a screen, so the first visit never downloads it. With reduced
+     motion or Motion off the same, and it never plays by itself. Without IntersectionObserver, at once. */
+  function videoSrc(v) { var s = v.getAttribute('data-src'); if (s) { v.removeAttribute('data-src'); v.src = s; } }
+  function lazyVideo(v) {
+    if (!v.getAttribute('data-src')) return;
+    if (!window.IntersectionObserver) { videoSrc(v); return; }
+    var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); videoSrc(v); } }, { rootMargin: '100% 0px' });
+    io.observe(v);
+  }
+  function lazyVideos(root) { $$('video[data-src]', root).forEach(lazyVideo); }
   /* The drone slot: with a drone recap chosen, its caption and a Watch button that opens it in the viewer. */
   var DRONE_WAS = null;
   function renderDrone() {
@@ -1232,7 +1245,7 @@
     var host = document.getElementById('offers'); if (!host) return;
     host.innerHTML = L('offers').map(function (o) { return '<li><b>' + esc(o.name) + '</b><span>' + esc(o.line) + '</span><em class="num">' + esc(T('book.offers.from', { price: money(o.base) })) + '</em></li>'; }).join('');
   }
-  function init() { libMedia(); carousel(); renderOffers(); renderMarks(); renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderDrone(); renderFaq(); art(); refresh(); reveals(); loadEvents(); loadResults(); loadMedia(); }
+  function init() { libMedia(); lazyVideos(); carousel(); renderOffers(); renderMarks(); renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderDrone(); renderFaq(); art(); refresh(); reveals(); loadEvents(); loadResults(); loadMedia(); }
   /* media: the tiles and the viewer, for the gallery page (gallery.js), which loads this file without init() */
   window.SCUI = { init: init, state: S, toast: toast, refresh: refresh, art: art,
     media: { fromApi: itemFromApi, photoOf: photoOf, videoOf: videoOf, tiles: tiles, waiting: waiting, mediaOf: mediaOf } };

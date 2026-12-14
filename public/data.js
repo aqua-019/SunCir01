@@ -63,7 +63,8 @@ window.SC = (function () {
     { c: 'plank', who: 'Trey', v: '3:43', when: 'Oct 14, 2026' }
   ];
   /* Photos taken from the current site's own gallery and home page. Dates as the site labels them. */
-  var P = function (f, w, h, alt, cap, when, pos) { return { src: M + f + '.jpg', w: w, h: h, alt: alt, cap: cap, when: when, pos: pos }; };
+  /* thumb: the 640 px copy in media/thumbs/ (step 17), for tiles; the viewer opens src. */
+  var P = function (f, w, h, alt, cap, when, pos) { return { src: M + f + '.jpg', thumb: M + 'thumbs/' + f + '.jpg', w: w, h: h, alt: alt, cap: cap, when: when, pos: pos }; };
   var photos = {
     'sep12-plank': P('sep12-plank', 960, 1280, 'Kids and adults holding a plank on the sand as the sun sets', 'Plank challenge at sunset', 'Sep 12, 2026', '50% 24%'),
     c31: P('c31', 1280, 853, 'Two men sprinting along the shoreline at dusk', 'The 400m, flat out', 'Jan 2026'),

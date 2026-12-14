@@ -6,3 +6,5 @@ test-results/
 playwright-report/
 # Passwords the journeys made, for that scrub (e2e/support/fixtures.js secret())
 .e2e-secrets
+# npm run perf writes its JSON here
+perf-results/

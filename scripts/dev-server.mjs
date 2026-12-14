@@ -88,6 +88,11 @@ export function sourceToRegExp(source) {
       i = j + 1;
       continue;
     }
+    if (c === '\\') {
+      out += source[i + 1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      i += 2;
+      continue;
+    }
     if (c === '/' && source[i + 1] === ':') {
       const m = /^\/:([A-Za-z_][A-Za-z0-9_]*)([*+?]?)/.exec(source.slice(i));
       const [all, name, mod] = m;
@@ -121,11 +126,24 @@ export function loadVercelConfig(file = join(ROOT, 'vercel.json')) {
   };
 }
 
-// The headers vercel.json gives this path, in rule order: a later rule wins for the same name.
-export function headersFor(config, pathname) {
+// A rule's "has" and "missing" conditions against the request's query. Only "query" is used in vercel.json; any other
+// type is refused rather than ignored, so a rule here never applies where Vercel's would not.
+function conditionHolds(cond, query) {
+  if (cond.type !== 'query') throw new Error(`dev-server: a "${cond.type}" condition is not supported`);
+  if (!query.has(cond.key)) return false;
+  if (cond.value === undefined) return true;
+  if (typeof cond.value !== 'string') throw new Error('dev-server: only a string value is supported in a condition');
+  return query.getAll(cond.key).some((v) => new RegExp(`^(?:${cond.value})$`).test(v));
+}
+
+// The headers vercel.json gives this path (and query, for rules with "has" or "missing"), in rule order: a later rule
+// wins for the same name.
+export function headersFor(config, pathname, query = new URLSearchParams()) {
   const out = new Map();
   for (const rule of config.headers) {
     if (!rule.re.test(pathname)) continue;
+    if ((rule.has || []).some((c) => !conditionHolds(c, query))) continue;
+    if ((rule.missing || []).some((c) => conditionHolds(c, query))) continue;
     for (const { key, value } of rule.headers) out.set(key.toLowerCase(), value);
   }
   return out;
@@ -300,7 +318,7 @@ export async function startServer({ port = Number(process.env.SC_PORT || 3443), 
     });
     try {
       if (control && quiet && (await control.handle(req, res, url))) return;
-      const extra = headersFor(config, url.pathname);
+      const extra = headersFor(config, url.pathname, url.searchParams);
       const moved = redirectFor(config, url);
       if (moved) {
         res.writeHead(moved.status, { ...Object.fromEntries(extra), location: moved.location });

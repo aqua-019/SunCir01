@@ -176,6 +176,84 @@ test('the server applies headers by the browser\'s path, redirects /index.html, 
   }
 });
 
+// Step 17: long caching. Vercel's docs (read December 14, 2026): a header rule's "has" with type "query" matches on the
+// request's query; query strings are not part of a static file's cache key, and a deployment's own files are cached
+// under that deployment. So the year-long rule goes only on a request that names its deployment (?dpl=), and an
+// untagged request (the portal's, a page drawn before Skew Protection) keeps today's header.
+const IMMUTABLE = 'public, max-age=31536000, immutable';
+test('step 17: a .js or .css with ?dpl= is kept a year; without it, as before; fonts a year, media a day', () => {
+  const cc = (path, query = '') => headersFor(config, path, new URLSearchParams(query)).get('cache-control');
+  for (const path of ['/ui.js', '/ui.css', '/site.js', '/data.js', '/api.js', '/rules.js', '/shore.js', '/sections.css', '/themes/blue-hour.css',
+    '/gallery/gallery.js', '/gallery/gallery.css', '/pay/pay.js', '/pay/pay.css', '/fonts/v1/fonts.css']) {
+    assert.equal(cc(path, 'dpl=dpl_7Gk2mQ'), IMMUTABLE, path);
+  }
+  for (const path of ['/ui.js', '/ui.css', '/site.js', '/pay/pay.js', '/admin/admin.js', '/admin/editor.js', '/admin/admin.css']) {
+    assert.equal(cc(path), undefined, `${path} untagged keeps the platform's own header`);
+  }
+  assert.equal(cc('/ui.js', 'x=1'), undefined, 'only dpl tags a file');
+  assert.equal(cc('/media/a01.jpg', 'dpl=x'), 'public, max-age=86400, stale-while-revalidate=604800');
+  assert.equal(cc('/api/page', 'p=home&dpl=x'), undefined, 'the pages are not files');
+  assert.equal(cc('/api/admin', 'route=me&dpl=x'), 'no-store');
+  assert.equal(cc('/fonts/v1/barlow-400-latin.woff2'), IMMUTABLE);
+  assert.equal(cc('/fonts/v1/fonts.css'), IMMUTABLE, 'the fonts folder is versioned: a change goes in v2');
+  assert.equal(cc('/media/a01.jpg'), 'public, max-age=86400, stale-while-revalidate=604800');
+  assert.equal(cc('/media/thumbs/a01.jpg'), 'public, max-age=86400, stale-while-revalidate=604800');
+  assert.equal(cc('/media/reel.mp4'), 'public, max-age=86400, stale-while-revalidate=604800');
+  // the portal's own files keep theirs: no rule names them
+  for (const rule of RAW.headers.filter((r) => r.headers.some((x) => x.key === 'Cache-Control'))) {
+    assert.ok(!/^\/admin/.test(rule.source), rule.source);
+  }
+});
+
+test('step 17: the fonts come from the site, so the portal and pay CSPs allow no other font or style host', () => {
+  for (const source of ['/admin', '/admin/(.*)', '/pay', '/pay/(.*)']) {
+    const csp = RAW.headers.find((h) => h.source === source && h.headers.some((x) => x.key === 'Content-Security-Policy'))
+      .headers.find((x) => x.key === 'Content-Security-Policy').value;
+    assert.match(csp, /(^|; )font-src 'self'(;|$)/, source);
+    assert.match(csp, /(^|; )style-src 'self'(;|$)/, source);
+    assert.doesNotMatch(csp, /fonts\.googleapis\.com|fonts\.gstatic\.com/, source);
+  }
+  assert.doesNotMatch(JSON.stringify(RAW), /googleapis|gstatic/);
+});
+
+test('step 17: "has" and "missing" on the query, as Vercel reads them; any other condition is refused', () => {
+  const rules = (has, missing) => ({ headers: [{ re: sourceToRegExp('/(.*)\\.(js|css)'), has, missing, headers: [{ key: 'X-T', value: '1' }] }] });
+  const t = (c, q) => headersFor(c, '/a.js', new URLSearchParams(q)).get('x-t');
+  assert.equal(t(rules([{ type: 'query', key: 'dpl' }]), 'dpl=a'), '1');
+  assert.equal(t(rules([{ type: 'query', key: 'dpl' }]), 'dpl='), '1', 'present is enough');
+  assert.equal(t(rules([{ type: 'query', key: 'dpl' }]), ''), undefined);
+  assert.equal(t(rules([{ type: 'query', key: 'dpl', value: 'dpl_.*' }]), 'dpl=dpl_1'), '1');
+  assert.equal(t(rules([{ type: 'query', key: 'dpl', value: 'dpl_.*' }]), 'dpl=x'), undefined);
+  assert.equal(t(rules(undefined, [{ type: 'query', key: 'dpl' }]), 'dpl=a'), undefined);
+  assert.equal(t(rules(undefined, [{ type: 'query', key: 'dpl' }]), ''), '1');
+  assert.throws(() => t(rules([{ type: 'header', key: 'x' }]), ''), /not supported/);
+  assert.ok(sourceToRegExp('/(.*)\\.(js|css)').test('/pay/pay.css'));
+  assert.ok(!sourceToRegExp('/(.*)\\.(js|css)').test('/payxcss'), 'an escaped dot is a dot');
+});
+
+test('step 17: the server sends the long-caching headers by the browser\'s path and query', async () => {
+  const srv = await startServer({ port: 0, hosts: ['127.0.0.1'], log: { info() {}, error() {} } });
+  try {
+    const port = srv.servers[0].address().port;
+    const tagged = await get(port, '/ui.js?dpl=dpl_7Gk2mQ', 'HEAD');
+    assert.equal(tagged.status, 200);
+    assert.equal(tagged.headers['cache-control'], IMMUTABLE);
+    const plain = await get(port, '/ui.js', 'HEAD');
+    assert.equal(plain.headers['cache-control'], 'public, max-age=0, must-revalidate');
+    const font = await get(port, '/fonts/v1/barlow-condensed-800-latin.woff2', 'HEAD');
+    assert.equal(font.status, 200);
+    assert.equal(font.headers['content-type'], 'font/woff2');
+    assert.equal(font.headers['cache-control'], IMMUTABLE);
+    const thumb = await get(port, '/media/thumbs/c31.jpg', 'HEAD');
+    assert.equal(thumb.status, 200);
+    assert.equal(thumb.headers['cache-control'], 'public, max-age=86400, stale-while-revalidate=604800');
+    const portal = await get(port, '/admin/admin.js', 'HEAD');
+    assert.equal(portal.headers['cache-control'], 'public, max-age=0, must-revalidate');
+  } finally {
+    await srv.close();
+  }
+});
+
 test('Vercel source patterns', () => {
   assert.ok(sourceToRegExp('/').test('/'));
   assert.ok(!sourceToRegExp('/').test('/x'));

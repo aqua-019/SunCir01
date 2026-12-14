@@ -71,13 +71,21 @@ const STEP16 = [
   ['@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n', '@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n@media(max-width:359px){.foot-g{grid-template-columns:var(--foot-narrow)}}\n'],
 ];
 
+// Step 17: the fonts come from the site, on all three pages. The same faces, so the same pixels.
+const STEP17 = [
+  ['<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+    + '<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">',
+  '<link rel="preload" href="/fonts/v1/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>\n'
+    + '<link rel="preload" href="/fonts/v1/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>\n'
+    + '<link rel="stylesheet" href="/fonts/v1/fonts.css">'],
+];
+
 function expected(page) {
   let s = fixture(page);
-  if (page === 'home') {
-    for (const [from, to] of HOME_CHANGES.concat(STEP14_TOKENS, STEP16)) {
-      assert.equal(s.split(from).length, 2, 'a listed change is not in 0.2 exactly once: ' + from.slice(0, 60));
-      s = s.replace(from, to);
-    }
+  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16) : []).concat(STEP17);
+  for (const [from, to] of changes) {
+    assert.equal(s.split(from).length, 2, 'a listed change is not in 0.2 exactly once: ' + from.slice(0, 60));
+    s = s.replace(from, to);
   }
   return s;
 }

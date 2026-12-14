@@ -13,7 +13,7 @@ import {
 } from '../lib/media.js';
 import { blobConfig, mediaHealth, blobErrorCode, vercelBlob, PUT_TTL_MS, MB } from '../lib/blob.js';
 import { handleMedia } from '../api/media.js';
-import { loadSiteData, planMedia, mediaItemsOf, mediaFilesOf, mediaSql, HOME_ORDER, MEDIA_CREDIT } from '../lib/seed.js';
+import { loadSiteData, planMedia, mediaItemsOf, mediaFilesOf, mediaSql, thumbsPlan, thumbsSql, HOME_ORDER, MEDIA_CREDIT } from '../lib/seed.js';
 import { siteWindow, renderedPage } from './site-window.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -819,7 +819,10 @@ test('seed-media: 15 photos and the reel, shown, with the home strip, the galler
     assert.match(a.row.file_url, /^\/media\/[a-z0-9-]+\.(jpg|mp4)$/);
   }
   for (const a of photos) {
-    assert.equal(a.row.thumb_url, a.row.file_url, 'a photo\'s thumbnail is the same file');
+    // step 17: a photo's thumbnail is its 640 px copy in public/media/thumbs (before, the photo itself)
+    assert.equal(a.row.thumb_url, a.row.file_url.replace('/media/', '/media/thumbs/'));
+    assert.equal(a.row.thumb_pathname, a.row.file_pathname.replace('media/', 'media/thumbs/'));
+    assert.equal(a.row.thumb_bytes, statSync(ROOT + 'public' + a.row.thumb_url).size);
     assert.equal(a.row.credit, MEDIA_CREDIT);
     assert.equal(MEDIA_CREDIT, 'from the current Sunset Circuit gallery');
     assert.ok(a.row.alt, `${a.key} has alt text`);
@@ -872,6 +875,69 @@ test('seed-media --sql writes nothing: it runs with no settings at all and print
   const src = readFileSync(ROOT + 'scripts/seed-media.mjs', 'utf8');
   for (const l of src.split('\n').filter((x) => /console\.(log|error)|line\(/.test(x))) assert.doesNotMatch(l, /\.alt\b|\.caption\b|\.note\b|\.credit\b/, l.trim());
   assert.equal(mediaItemsOf(SC, sizes).length, 16);
+});
+
+// ---------------------------------------------------------------- seed-media --thumbs (step 17)
+
+// The table as step 9's seed made it: each photo's thumbnail the photo itself.
+const asSeededBefore = () => mediaItemsOf(SC, sizes).map((i, n) => ({ id: `m-${n}`, storage: 'site', file_pathname: i.row.file_pathname,
+  file_url: i.row.file_url, thumb_url: i.row.kind === 'photo' ? i.row.file_url : i.row.thumb_url }));
+
+test('the thumbnails: one per seed photo, 640 px on the long side, beside the photo in public/media/thumbs', () => {
+  const photos = Object.keys(SC.photos);
+  assert.equal(photos.length, 15);
+  assert.deepEqual(readdirSync(ROOT + 'public/media/thumbs').sort(), photos.map((k) => SC.photos[k].src.replace('media/', '')).sort());
+  for (const k of photos) {
+    const p = SC.photos[k];
+    assert.equal(p.thumb, p.src.replace('media/', 'media/thumbs/'));
+    const jpg = readFileSync(ROOT + 'public/' + p.thumb);
+    // the frame's size from the JPEG's SOF marker
+    let at = 2;
+    while (at < jpg.length && !(jpg[at] === 0xff && jpg[at + 1] >= 0xc0 && jpg[at + 1] <= 0xc2)) at += 2 + jpg.readUInt16BE(at + 2);
+    const h = jpg.readUInt16BE(at + 5);
+    const w = jpg.readUInt16BE(at + 7);
+    assert.equal(Math.max(w, h), 640, k);
+    assert.equal(Math.round((w / h) * 100), Math.round((p.w / p.h) * 100), `${k} keeps its shape`);
+    assert.ok(jpg.length < statSync(ROOT + 'public/' + p.src).size, `${k}'s thumbnail is smaller`);
+  }
+});
+
+test('seed-media --thumbs: points each photo still using itself at its thumbnail, and nothing else', () => {
+  const rows = asSeededBefore();
+  const plan = thumbsPlan(SC, sizes, rows);
+  assert.equal(plan.change.length, 15);
+  assert.equal(plan.kept, 0);
+  for (const c of plan.change) {
+    assert.deepEqual(Object.keys(c.row).sort(), ['thumb_bytes', 'thumb_pathname', 'thumb_url']);
+    const r = rows.find((x) => x.id === c.id);
+    assert.equal(c.row.thumb_url, r.file_url.replace('/media/', '/media/thumbs/'));
+  }
+  assert.ok(!plan.change.some((c) => c.key === 'video:reel'), 'the reel keeps its poster');
+  // a second run changes nothing
+  const after = rows.map((r) => { const c = plan.change.find((x) => x.id === r.id); return c ? { ...r, thumb_url: c.row.thumb_url } : r; });
+  assert.deepEqual(thumbsPlan(SC, sizes, after), { change: [], kept: 15 });
+  // a thumbnail changed by hand, a row on Blob and a photo the table does not have are left alone
+  const mixed = rows.filter((r) => r.file_pathname !== 'media/a01.jpg')
+    .map((r) => (r.file_pathname === 'media/c31.jpg' ? { ...r, thumb_url: '/media/c34.jpg' } : r.file_pathname === 'media/c42.jpg' ? { ...r, storage: 'blob' } : r));
+  const p2 = thumbsPlan(SC, sizes, mixed);
+  assert.equal(p2.change.length, 12);
+  assert.equal(p2.kept, 2);
+});
+
+test('seed-media --thumbs --sql: one transaction that only touches rows still as the seed made them', () => {
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME };
+  const r = spawnSync(process.execPath, [ROOT + 'scripts/seed-media.mjs', '--thumbs', '--sql'], { env, cwd: ROOT, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, thumbsSql(SC, sizes));
+  assert.match(r.stdout, /^begin;$/m);
+  assert.match(r.stdout, /^commit;$/m);
+  assert.match(r.stdout, /pg_advisory_xact_lock\(hashtext\('public\.media'\)\)/);
+  assert.match(r.stdout, /where m\.storage = 'site' and m\.file_pathname = v\.file_pathname and m\.thumb_url = m\.file_url;/);
+  assert.match(r.stdout, /set thumb_pathname = v\.thumb_pathname, thumb_url = v\.thumb_url, thumb_bytes = v\.thumb_bytes\n/);
+  assert.doesNotMatch(r.stdout, /insert into|delete from|drop /i);
+  assert.equal((r.stdout.match(/'media\/thumbs\//g) || []).length, 15);
+  const bad = spawnSync(process.execPath, [ROOT + 'scripts/seed-media.mjs', '--thumbs', '--sql', '--dry-run'], { env, cwd: ROOT, encoding: 'utf8' });
+  assert.equal(bad.status, 2);
 });
 
 // ---------------------------------------------------------------- what is written down, and the headers
