@@ -14,7 +14,9 @@ const load = (file) => {
   vm.runInNewContext(readFileSync(new URL(file, import.meta.url), 'utf8'), context);
   return context;
 };
-const C = load('../public/admin/editor-core.js').SCEDITCORE;
+const core = load('../public/admin/editor-core.js');
+vm.runInNewContext(readFileSync(new URL('../public/admin/editor-tools.js', import.meta.url), 'utf8'), core);
+const C = core.SCEDITCORE;
 const H = load('../public/admin/help.js').SCHELP;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const SPEC = plain(specJson());

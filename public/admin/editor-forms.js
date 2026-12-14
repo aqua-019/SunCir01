@@ -1,8 +1,8 @@
 /* SCEDITFORMS: Editor Mode's Forms groups (step 15), drawn into the Editor's middle pane by editor.js.
    A classic script: load it after editor-core.js and editor-layout.js, and before editor.js. editor.js hands it an
-   api (init) with the state, the element maker, the field control and the change functions; the pure parts (new
-   questions, ids, a new type, a copy, the checks, the changes list's lines, where a question is asked in words) are in
-   editor-core.js.
+   api (init) with the state, the field control and the change functions (the element maker is SCDOM's, dom.js, from
+   step 18); the pure parts (new questions, ids, a new type, a copy, the checks, the changes list's lines, where a
+   question is asked in words) are in editor-core.js.
 
    One group per form: #editor/form-signup, form-booking, form-volunteer and form-contact. Each has "Its words" (the
    window or section group with the form's own words), "Show in the preview" (an sc-open message: the frame opens the
@@ -22,7 +22,7 @@
   var events = { list: null, loading: false, failed: false };
   var picking = null;      // the form whose "Add a question" picker is open
 
-  function h() { return api.h.apply(null, arguments); }
+  var h = window.SCDOM.h;
   function ed() { return api.ed(); }
   function spec() { return ed().spec; }
   function tablet() { return window.matchMedia ? window.matchMedia(TABLET).matches : true; }

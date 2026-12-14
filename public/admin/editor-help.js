@@ -9,13 +9,13 @@
   'use strict';
   var H = window.SCHELP;
   var SEEN_KEY = 'sc-editor-help-seen';
-  var api = null;          // from editor.js: { h, wide(), viewPane(), root(), rememberBack() }
+  var api = null;          // from editor.js: { wide(), viewPane(), root(), rememberBack() }
   var panel = null;        // the panel while it is open
   var state = { topic: null, q: '', opener: null };
   var uid = 0;
 
   function init(o) { api = o; }
-  function h() { return api.h.apply(null, arguments); }
+  var h = window.SCDOM.h;
   function nextId(p) { uid += 1; return p + '-' + uid; }
 
   // ---------------------------------------------------------------- what the outline and the groups show

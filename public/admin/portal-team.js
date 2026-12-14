@@ -1,0 +1,283 @@
+/* Messages (#messages, owners and staff) and the team (#team, owners).
+
+   Adds to SCPORTAL: loadMessages, closeTemp, onCopy, loadTeam, onAdd. Takes from SCPORTAL: what portal.js adds, as
+   listed below.
+
+   A classic script, after portal.js and before admin.js (index.html loads them in order). Every call to the server
+   goes through window.SCADMIN (api.js), and everything the server sends goes on the page as text, never as HTML. */
+(function () {
+  'use strict';
+  var A = window.SCADMIN;
+  var D = window.SCDOM, P = window.SCPORTAL;
+  var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, stop = D.stop, mailto = D.mailto, row = D.row;
+  var state = P.state, bound = P.bound, setText = P.setText, setHidden = P.setHidden, messageFor = P.messageFor,
+    status = P.status, note = P.note, loading = P.loading, loaded = P.loaded, handled = P.handled, failed = P.failed,
+    busy = P.busy, showError = P.showError, setNewCount = P.setNewCount, refreshCounts = P.refreshCounts,
+    answerRows = P.answerRows, partHref = P.partHref;
+
+  // ---------------------------------------------------------------- messages
+  var KIND_LABEL = { contact: 'Message', booking: 'Booking', volunteer: 'Volunteer', privacy: 'Privacy note', claim: 'Result claim' };
+  // The claims on screen, by the result they are for, so Assign can mark the others on that result done too.
+  var claimItems = [];
+  var MSG_STATUS = { 'new': 'New', read: 'Read', done: 'Done' };
+
+  function messageItem(m) {
+    var preview = (m.text || '').replace(/\s+/g, ' ').trim();
+    if (m.claim) preview = [m.claim.challenge_name, m.claim.shown, m.event && m.event.name].filter(Boolean).join(' · ');
+    if (!preview && m.event) preview = m.event.name;
+    if (preview.length > 90) preview = preview.slice(0, 88) + '…';
+
+    var statusEl = h('span', { class: 'msg-status', text: MSG_STATUS[m.status] || m.status });
+    var acts = h('div', { class: 'row msg-acts' });
+    var li = h('li', { class: 'msg st-' + m.status });
+
+    // A result claim: Assign names the result and closes the claim; Dismiss closes it and changes nothing else.
+    function claimDone(to) {
+      var from = m.status;
+      m.status = to;
+      li.className = 'msg st-' + to;
+      statusEl.textContent = MSG_STATUS[to];
+      if (from === 'new' && to !== 'new') setNewCount(state.newCount - 1);
+      drawActions();
+    }
+    function claimAct(btn, assign) {
+      busy(btn, true);
+      (assign ? A.assignClaim(m.id) : A.dismissClaim(m.id)).then(function (res) {
+        busy(btn, false);
+        if (!res.ok) {
+          if (A.errorOf(res).code === 'claim_closed') claimDone('done');
+          return failed(res);
+        }
+        claimDone('done');
+        if (assign) {
+          claimItems.forEach(function (c) { if (c.m !== m && c.m.claim.result_id === m.claim.result_id && c.m.status !== 'done') c.done('done'); });
+          note(stop('Assigned to ' + m.name) + (res.data.other_claims_closed ? ' ' + plural(res.data.other_claims_closed, 'other claim', 'other claims') + ' on that result closed.' : ''));
+        } else note('Claim dismissed.');
+      });
+    }
+    if (m.claim) claimItems.push({ m: m, done: claimDone });
+
+    function drawActions() {
+      acts.textContent = '';
+      if (m.claim && m.status !== 'done') {
+        acts.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Assign to ' + (m.name || 'them'), onclick: function (e) { claimAct(e.currentTarget, true); } }));
+        acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Dismiss', onclick: function (e) { claimAct(e.currentTarget, false); } }));
+        return;
+      }
+      if (m.claim) return;
+      [['read', 'Mark read'], ['done', 'Mark done'], ['new', 'Mark new']].forEach(function (pair) {
+        if (pair[0] === m.status) return;
+        acts.appendChild(h('button', { type: 'button', class: 'btn ' + (pair[0] === 'new' ? 'alt ' : '') + 'sm', text: pair[1], onclick: function (e) { setStatus(e.currentTarget, pair[0]); } }));
+      });
+    }
+    function setStatus(btn, to) {
+      busy(btn, true);
+      A.setMessageStatus(m.id, to).then(function (res) {
+        busy(btn, false);
+        if (!res.ok) return failed(res);
+        var from = m.status;
+        m.status = to;
+        li.className = 'msg st-' + to;
+        statusEl.textContent = MSG_STATUS[to];
+        if (from === 'new' && to !== 'new') setNewCount(state.newCount - 1);
+        if (from !== 'new' && to === 'new') setNewCount(state.newCount + 1);
+        drawActions();
+        note('Marked ' + MSG_STATUS[to].toLowerCase() + '.');
+      });
+    }
+    drawActions();
+
+    var kv = [];
+    if (m.email) {
+      var href = mailto(m.email);
+      kv = kv.concat(row('Email', href ? h('a', { href: href, text: m.email }) : m.email));
+    }
+    if (m.phone) kv = kv.concat(row('Phone', h('a', { href: 'tel:' + m.phone.replace(/[^\d+]/g, ''), text: m.phone })));
+    if (m.event) kv = kv.concat(row('Event', m.event.name + (m.event.event_date ? ' · ' + day(m.event.event_date) : '')));
+    if (m.pass_code) kv = kv.concat(row('Pass code', m.pass_code));
+    if (m.claim) {
+      kv = kv.concat(row('Challenge', m.claim.challenge_name || '(gone)'));
+      kv = kv.concat(row('Result', m.claim.shown || '(gone)'));
+      kv = kv.concat(row('Claimed name', m.name || ''));
+      if (m.event) kv = kv.concat(row('Results', h('a', { href: partHref(m.event.slug, 'results'), text: 'Open the results of ' + m.event.name })));
+    } else (m.detail_rows || []).forEach(function (r) { kv = kv.concat(row(r[0], String(r[1]))); });
+    kv = kv.concat(row('Received', when(m.received_at)));
+
+    li.appendChild(h('details', null, [
+      h('summary', null, [
+        h('span', { class: 'msg-top' }, [h('span', { class: 'tag k-' + m.kind, text: KIND_LABEL[m.kind] || m.kind }), statusEl, h('time', { datetime: m.received_at, text: when(m.received_at) })]),
+        h('b', { class: 'msg-name', text: m.name || '(no name)' }),
+        preview ? h('span', { class: 'msg-line', text: preview }) : null
+      ]),
+      h('div', { class: 'msg-body' }, [
+        m.text ? h('p', { class: 'msg-text', text: m.text }) : null,
+        // Step 15: the answers to the form's questions, as they were asked.
+        m.answers && m.answers.length ? h('section', { class: 'reg-answers', 'aria-label': 'Answers' }, [h('h3', { class: 'ans-h', text: 'Answers' }), answerRows(m.answers)]) : null,
+        h('dl', { class: 'kv' }, kv),
+        acts
+      ])
+    ]));
+    return li;
+  }
+
+  function loadMessages(more) {
+    var list = bound('messages')[0], moreBtn = $('[data-act="more-messages"]');
+    if (!more) { list.textContent = ''; state.next = null; moreBtn.hidden = true; claimItems = []; }
+    loading();
+    busy(moreBtn, true);
+    A.messages(more ? state.next : null).then(function (res) {
+      busy(moreBtn, false);
+      if (state.screen !== 'messages') return;
+      if (!res.ok || !res.data) return failed(res);
+      loaded();
+      res.data.messages.forEach(function (m) { list.appendChild(messageItem(m)); });
+      if (!list.children.length) list.appendChild(h('li', { class: 'hint', text: 'No messages yet.' }));
+      state.next = res.data.next;
+      moreBtn.hidden = !state.next;
+    });
+    if (!more && state.emailOn == null) refreshCounts();
+  }
+
+  // ---------------------------------------------------------------- team
+  function showTemp(title, password) {
+    setText('temp-title', title);
+    setText('temp-password', password);
+    setText('temp-copied', '');
+    setHidden('temp', false);
+    var box = bound('temp')[0];
+    box.scrollIntoView({ block: 'start' });
+    $('[data-act="copy-temp"]').focus();
+  }
+
+  function closeTemp() {
+    setText('temp-title', '');
+    setText('temp-password', '');
+    setText('temp-copied', '');
+    setHidden('temp', true);
+  }
+
+  function onCopy() {
+    var code = bound('temp-password')[0], text = code.textContent;
+    function selectIt() {
+      var r = document.createRange();
+      r.selectNodeContents(code);
+      var s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      setText('temp-copied', 'Selected. Copy it from your phone’s menu.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { setText('temp-copied', 'Copied.'); }, selectIt);
+    } else selectIt();
+  }
+
+  // Runs one team change and shows its result. confirmText is asked first when given.
+  function teamAction(btn, confirmText, call, title) {
+    if (confirmText && !window.confirm(confirmText)) return;
+    busy(btn, true);
+    call().then(function (res) {
+      busy(btn, false);
+      if (!res.ok) { failed(res); if (!handled(res)) loadTeam(true); return; }
+      if (res.data.temporary_password) showTemp(title(res.data), res.data.temporary_password);
+      if (res.data.warning) status(res.data.warning); else note('Saved.');
+      loadTeam(true);
+    });
+  }
+
+  function personItem(p) {
+    var tags = [
+      h('span', { class: 'tag ' + (p.role === 'owner' ? 'r-owner' : 'r-staff'), text: p.role === 'owner' ? 'Owner' : 'Staff' }),
+      p.you ? h('span', { class: 'tag t-you', text: 'You' }) : null,
+      !p.active ? h('span', { class: 'tag t-off', text: 'Deactivated' }) : null,
+      p.active && p.must_change_password ? h('span', { class: 'tag t-temp', text: 'Temporary password' }) : null
+    ];
+    var acts = h('div', { class: 'row p-acts' });
+    var item = { id: p.id, name: p.name, role: p.role, active: p.active };
+
+    if (!p.you && p.active) {
+      acts.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Reset password', onclick: function (e) {
+        teamAction(e.currentTarget,
+          'Give ' + p.name + ' a new temporary password? Their current password stops working and every device they are signed in on is signed out.',
+          function () { return A.resetStaff(p.id); },
+          function () { return 'Temporary password for ' + p.name; });
+      } }));
+      var toRole = p.role === 'owner' ? 'staff' : 'owner';
+      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: p.role === 'owner' ? 'Make staff' : 'Make owner', onclick: function (e) {
+        teamAction(e.currentTarget,
+          toRole === 'owner' ? 'Make ' + p.name + ' an owner? Owners can change the team.' : 'Make ' + p.name + ' staff? They will no longer be able to change the team.',
+          function () { return A.updateStaff({ id: p.id, name: p.name, role: toRole, active: true }); });
+      } }));
+      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm danger', text: 'Deactivate', onclick: function (e) {
+        teamAction(e.currentTarget,
+          'Deactivate ' + p.name + '? They are signed out everywhere at once and cannot sign in until an owner re-activates them.',
+          function () { return A.updateStaff({ id: p.id, name: p.name, role: p.role, active: false }); });
+      } }));
+    }
+    if (!p.active) {
+      acts.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Re-activate', onclick: function (e) {
+        teamAction(e.currentTarget,
+          'Re-activate ' + p.name + '? They get a new temporary password.',
+          function () { return A.updateStaff({ id: p.id, name: p.name, role: p.role, active: true }); },
+          function () { return 'Temporary password for ' + p.name; });
+      } }));
+    }
+
+    var nameInput = h('input', { type: 'text', name: 'name', maxlength: '80', autocomplete: 'off', 'aria-label': 'Name for ' + p.name, value: p.name });
+    var rename = h('details', { class: 'p-edit' }, [
+      h('summary', { text: 'Change name' }),
+      h('form', { class: 'row', novalidate: true, onsubmit: function (e) {
+        e.preventDefault();
+        var name = nameInput.value.trim();
+        if (!name) return status('Enter a name.');
+        if (name === item.name) return;
+        teamAction($('button', e.target), null, function () { return A.updateStaff({ id: item.id, name: name, role: item.role, active: item.active }); });
+      } }, [nameInput, h('button', { type: 'submit', class: 'btn alt sm', text: 'Save' })])
+    ]);
+
+    return h('li', { class: 'person' + (p.active ? '' : ' off') }, [
+      h('div', { class: 'p-h' }, [h('b', { text: p.name })].concat(tags)),
+      h('p', { class: 'p-email', text: p.email }),
+      h('p', { class: 'hint', text: p.last_seen_at ? 'Last seen ' + when(p.last_seen_at) : 'Has not signed in yet' }),
+      acts.children.length ? acts : null,
+      rename
+    ]);
+  }
+
+  function loadTeam(keepStatus) {
+    var list = bound('people')[0];
+    if (!keepStatus) loading();
+    A.staff().then(function (res) {
+      if (state.screen !== 'team') return;
+      if (!res.ok || !res.data) return failed(res);
+      if (!keepStatus) loaded();
+      list.textContent = '';
+      res.data.staff.forEach(function (p) { list.appendChild(personItem(p)); });
+    });
+  }
+
+  function onAdd(e) {
+    e.preventDefault();
+    var form = e.target, btn = $('button[type="submit"]', form);
+    var name = form.name.value.trim(), email = form.email.value.trim();
+    var role = (form.querySelector('input[name="role"]:checked') || {}).value || 'staff';
+    showError('add-error', '');
+    if (!name) { showError('add-error', 'Enter their name.'); return form.name.focus(); }
+    if (!email) { showError('add-error', 'Enter their email address.'); return form.email.focus(); }
+    busy(btn, true);
+    A.addStaff({ name: name, email: email, role: role }).then(function (res) {
+      busy(btn, false);
+      if (res.ok && res.data) {
+        form.reset();
+        showTemp('Temporary password for ' + res.data.staff.name + (res.data.reactivated ? ' (re-activated)' : ''), res.data.temporary_password);
+        loadTeam(true);
+        return;
+      }
+      if (handled(res)) return;
+      showError('add-error', messageFor(res));
+      var field = A.errorOf(res).field;
+      if (field && form[field]) form[field].focus();
+    });
+  }
+
+  P.add({ loadMessages: loadMessages, closeTemp: closeTemp, onCopy: onCopy, loadTeam: loadTeam, onAdd: onAdd });
+})();

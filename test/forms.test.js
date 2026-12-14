@@ -280,6 +280,7 @@ test('the team notice shows the answers, escaped, under the message', () => {
 
 const context = {};
 vm.runInNewContext(readFileSync(new URL('../public/admin/editor-core.js', import.meta.url), 'utf8'), context);
+vm.runInNewContext(readFileSync(new URL('../public/admin/editor-tools.js', import.meta.url), 'utf8'), context);
 const C = context.SCEDITCORE;
 const SPEC = plain(specJson());
 const DEF = plain(defaultDocument());

@@ -1,0 +1,302 @@
+The team portal (Layer 2): its routes, entrants, payments and check-in, emailing, events and results, sessions and Auth.
+
+# The team portal (Layer 2)
+
+`/admin` is a signed-in portal for the Sunset Circuit team, built phone first. It is plain markup in `public/admin/`
+in the Start Line colours and type; the Layer 2 redesign happens elsewhere and is not this code. Every call it makes
+goes through `window.SCADMIN` in `public/admin/api.js`. There is no public sign-up of any kind: the first owner is
+made by hand (see `README.md`) and everyone after is added from the Team screen.
+
+## Routes
+
+All under `/api/admin/`, JSON in and out, errors in the public routes' shape `{ error: { code, message, field } }`,
+and every answer `Cache-Control: no-store`.
+
+| Route | Who | What |
+|---|---|---|
+| `POST login` | anyone | `{ email, password }`. Sets the cookies. Answers `{ me }` with name, email, role and `must_change_password` |
+| `POST logout` | signed in | Ends this session at Supabase and clears both cookies |
+| `GET me` | signed in | `{ me }` |
+| `POST password` | signed in | `{ current, new }`. Clears `must_change_password` and signs every other session out |
+| `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages, and from step 8 `updated_at`, `results` (how many), `results_published_at`, `open_claims` and `date_passed` (open or closed after its date), and from step 9 `media` (how many items); also whether email is on, `pass_emails: { waiting, test_addresses, undeliverable }`, `paypal: { configured, env, webhook, links_in_email }`, `media: { configured }` and, for owners only, `payment_flags` (the flagged PayPal payments nobody has dealt with, or null if they could not be read) |
+| `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }`. From step 15 every message carries `answers` (its saved answers, `[]` for none) |
+| `POST messages/status` | owner, staff | `{ id, status }` with `new`, `read` or `done` |
+| `GET staff` | owner | The team: name, email, role, active, `must_change_password`, last seen |
+| `POST staff` | owner | `{ name, email, role }`. Answers a temporary password once. An address that already has an account (someone deactivated, or an Auth user with no staff row) is re-activated or reused with a new temporary password instead of failing |
+| `POST staff/reset` | owner | `{ id }`. A new temporary password, answered once. Not for yourself: use `POST password` |
+| `POST staff/update` | owner | `{ id, name, role, active }`. Deactivating ends their sessions at once; re-activating answers a temporary password once |
+| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations, email: { configured }, paypal: { configured, env } }`, every sign-up with its people, `pass_email` (how its latest pass email went) and `paypal` (null, or `{ paid_online, payments, flags }`). From step 8 `event` holds every field, `updated_at` and `can_delete`, and the answer a short `results` summary; from step 9 also `media` (how many items), and `can_delete` is false while the event has any. From step 15 each sign-up also has `answers`, `form_version` and `waiver` (`{ id, version }`, or null before step 15), and each person `answers` |
+| `POST event/create` | owner | `{ slug, name, event_date, ... }`: any of the event's fields. Always a draft. Answers `{ event }`. 409 `slug_taken` |
+| `POST event/update` | owner | `{ slug, updated_at, ...changed }`: only the fields that changed, with the `updated_at` it loaded. Answers `{ event, warnings }`, or 409 `changed_elsewhere` with `event` as it is now and nothing saved |
+| `POST event/delete` | owner | `{ slug }`. Only a draft with no sign-ups, messages, emails or results (409 `in_use`) |
+| `GET results?event=` | owner, staff | The Results screen: the event's challenges in its order, each with its results best first (place, points, the shown value, who entered or changed it and when), its record and the record offer; open claims; the four records; and name suggestions (checked-in entrants as first name and last initial, and names on the event's other challenges, never a full name) |
+| `POST results/save` | owner, staff | `{ event, challenge, id, name, value, request_id }`. No `id` adds (idempotent on `request_id`); an `id` changes that result. From the event's date on (409 `not_yet`) |
+| `POST results/remove` | owner, staff | `{ id }`. Its open claims are closed; a record made from it stays |
+| `POST results/publish` | owner, staff | `{ event, published }`. Publishing: anyone on the team. Taking down (`published: false`): owners only (403) |
+| `POST record/set` | owner, staff | `{ result_id }`: make a result the record (anyone on the team). `{ challenge, name, value, date }`: by hand (owners only, 403) |
+| `POST claims/assign` | owner, staff | `{ id }` of a claim: names the result, marks the claim done and every other open claim on that result done |
+| `POST claims/dismiss` | owner, staff | `{ id }`: marks the claim done and changes nothing else |
+| `POST checkin` | owner, staff | `{ registration_id, entrant_ids, checked_in }`. Leave `entrant_ids` out for everyone on the sign-up. `checked_in: false` undoes |
+| `POST payment` | owner, staff | `{ registration_id, status, method, note }`. `comp` and `refunded`, and any change to a comp or refunded sign-up, are owner only, and so is any change to a sign-up PayPal marked paid (403 `payment_online`) |
+| `POST payments/resolve` | owner | `{ id }` of a flagged PayPal payment: it has been dealt with in PayPal. Answers `{ changed, payment_flags }` |
+| `POST registration/update` | owner | `{ registration_id, contact_email, contact_phone, people: [{ id, name }] }` |
+| `POST registration/remove` | owner | `{ registration_id, reason, payment_status }`. Deletes the sign-up and its people; its places are free at once |
+| `GET export?event=` | owner | The event's entrants as a CSV download, one row per person. From step 15 with "Waiver version" and a column per question |
+| `GET waiver?id=` | owner, staff | Step 15: one waiver wording a sign-up accepted, `{ waiver: { id, title, text, full, first_used_at } }`, word for word. 400 `invalid`, 404 `not_found` |
+| `GET emails` | owner | The email history, newest first, 50 at a time: `{ emails, next, unfinished, email }`. Optional `?event=`, `?kind=` (`event_message`, `pass`, `team_notice`, `test`) and `?before=` |
+| `GET email?id=` | owner | One email with its subject, body and every recipient's address, status, reason and time |
+| `POST email/preview` | owner | `{ event, audience, registration_ids, subject, body, include_pass }`. Saves nothing. Answers how many emails and sign-ups, the test addresses left out, the text as the first recipient gets it, the daily count and whether email is on |
+| `POST email/test` | owner | The same, plus `request_id`. One email to the signed-in owner's own address, with "Test:" before the subject |
+| `POST email/send` | owner | The same, plus `request_id` and `expected_count`. Saves the message and queues one recipient per address: `{ id, replayed, counts }` |
+| `POST email/continue` | owner | `{ id }`. Sends the next batch: `{ batch, email, left, busy_elsewhere }` |
+| `POST email/stop` | owner | `{ id }`. Everyone still queued is marked not sent, `stopped`. Works with email off |
+| `POST email/retry` | owner | `{ id }`. Puts the failures that may yet work back in the queue; Continue sends them |
+| `POST passes/send` | owner | `{ event, after }`, both optional. Sends the next batch of waiting pass emails: `{ batch, after, left, pass_emails }` |
+| `POST pass/resend` | owner, staff | `{ registration_id, request_id }`. One sign-up's pass, to its address now |
+| `GET media?event=` | owner, staff | An event's Photos part, or without `event` the Media tab: `{ event, items, places, storage, unfinished, events, permission, media: { configured }, limits }`. Each item has its words, places, files, who uploaded and changed it, and `can_delete` for the person asking; from step 13 also `on_site: { published, draft }`, where the live version and the draft of the site document use it, in words (empty lists when the document could not be read) |
+| `POST media/upload` | owner, staff | `{ request_id, event, kind, width, height, duration, files: [{ role, type, size }] }`. A hidden `uploading` row and `uploads: [{ role, url, type, size, valid_until }]`, one presigned PUT per file. 503 `media_off`, 409 `storage_full` |
+| `POST media/confirm` | owner, staff | `{ id }`. Checks both files with `head()`; 409 `upload_incomplete` with `problem`, or the row ready and hidden |
+| `POST media/update` | owner, staff | `{ id, ...changed }`: any of `caption`, `alt`, `note`, `date_label`, `credit`, `focus`, `visible`, `event`. 409 `alt_required`, `caption_required`, `not_ready`. From step 13 a change to an item the published site document uses clears the tag `site` (a failed purge is logged and the change stands) |
+| `POST media/place` | owner, staff | `{ list, event, ids }`: `event` (exactly that event's ready items, 409 `list_changed`), `gallery`, or `home` (at most four photos, 409 `photos_only`) |
+| `POST media/feature` | owner, staff | `{ id, feature }`: `reel`, `drone` or null. Ready videos only (409 `videos_only`) |
+| `POST media/delete` | owner, staff | `{ id }`. Owners anything; staff only their own upload that has never been shown (403). Blob first, then the row; 502 `storage_unavailable` leaves the row. From step 13 deleting an item the published site document uses clears the tag `site` |
+| `POST media/clear` | owner | Deletes the uploads unfinished for more than 24 hours, files first |
+| `GET site` | owner, staff | The site document: `{ draft, published, versions, spec, default, publish_here }`. The draft and the published version with their documents, the last 50 versions without, the spec the editor follows, the default document, and false on a preview. From step 12 each version also has `changed_keys` (from its audit row, or null), and from step 13 `first_version` (true when there was no live version to compare it with). Every document is upgraded to the current schema first |
+| `GET site/version?id=` | owner, staff | One version with its document: `{ version }` |
+| `POST site/draft` | owner, staff | `{ doc, updated_at, note }`, a body of up to 272 KB. The document is upgraded and checked first: 400 `invalid_document` with `errors` (every one) and nothing saved. `updated_at` is the draft's as loaded, or null when there was none; 409 `changed_elsewhere` with `draft` otherwise. Answers `{ created, draft }` |
+| `POST site/publish` | owner, staff | `{ id, updated_at }`. Checked again, published (the old published version archived), and the tag `site` cleared: `{ published, previous, cache: 'cleared' or 'not_cleared' }`. 409 `publish_on_live_site` on a preview, `changed_elsewhere` for a stale `updated_at` |
+| `POST site/discard` | owner, staff | `{ id, updated_at }`. The draft is archived, not deleted: `{ discarded }` |
+| `POST site/restore` | owner, staff | `{ id }` of any version. A new draft with its document: `{ draft }`. 409 `draft_exists` while there is a draft |
+| `POST site/preview-link` | owner, staff | `{ id, kind, page }`: `kind` `frame` (2 hours, the Editor's own pane) or `share` (24 hours), `page` `home` (the default), `gallery` or `pay`. `{ url, expires_at }`, the version's preview address on this site. 404 `not_found`, 503 `preview_off` without `SUPABASE_SECRET_KEY`. One `site_preview_link` audit row |
+| `GET site/state` | owner, staff | Step 16: where the draft and the live version stand, for Editor Mode's check every 30 seconds: `{ draft, published, discarded }` with numbers, times and names (and `*_by_you`), no documents. `no-store` |
+| `POST site/check-links` | owner, staff | Step 16: `{ urls }`, 1 to 40 distinct `https://` addresses. `{ results: [{ url, state, status }] }` (`ok`, `not_found`, `server_error`, `no_such_site`, `could_not_check`). 400 `not_https`, `too_many`; 429 after 10 calls in 10 minutes per staff member. Keeps nothing, no audit row (see "The link check" in [editor.md](editor.md)) |
+| `GET site/media` | owner, staff | Editor Mode's photo picker: `{ photos, videos, showing: { home, reel, drone, gallery }, media: { configured } }`. The ready, shown photos (`id`, `kind`, `visible`, `thumb_url`, `url`, `caption`, `alt`, `event_name`, `event_date`) and from step 13 the ready, shown videos (the same, with `url` null), for the library sections, what the four home places, the reel and the drone slot show, and how many items the gallery shows. Nothing about who uploaded or changed an item |
+
+The dispatcher checks, in this order: the route (404, or 405 with `Allow`); for a POST, that it comes from this
+site and is JSON (403 `cross_origin`, 415 `not_json`) before anything is read; the session (401 `signed_out`, or 503
+when Auth cannot be reached); the staff row (missing or inactive is 401 `signed_out`); `must_change_password` (403
+`password_change_required` on everything but `me`, `password` and `logout`); the role (403 `forbidden`). A POST must
+carry an `Origin` that matches the site, or `Sec-Fetch-Site: same-origin` when Origin is missing.
+
+Roles: `staff` do the day-of work and see everything: they check people in, mark sign-ups paid or unpaid, enter,
+change, remove and publish results, make a result the record and deal with claims. Team changes, adding, editing and
+deleting events, corrections, removals, comp and refunded, exports, emailing entrants, the waiting passes, the email
+history, taking results down and setting a record by hand are for `owner` only; anyone on the team may email one
+sign-up its pass again. From step 9 staff also upload photos and videos, write their words, show and hide them, set
+every place and slot, and delete their own uploads that have never been shown; owners delete any item and clear
+unfinished uploads. From step 11 owners and staff both save, publish, discard and restore versions of the site
+document, and from step 12 both use Editor Mode and make preview links. An owner cannot demote,
+deactivate or reset themself, at least one active owner always remains, and nobody is ever deleted.
+
+## Entrants, payments and check-in
+
+The event screen is `/admin/#event/<slug>`, reached from an event's card on the overview, so a reload stays on it.
+
+- `GET event` answers, per sign-up: `id`, `pass_code`, `signed_up_at`, `contact_email`, `contact_phone`, `news_opt_in`,
+  `photo_permission`, `privacy_note`, `waiver_name`, `total_cents`, `payment_status`, `payment_method`,
+  `payment_note`, `paid_at`, `paid_by` (a name) and `people` in sign-up order, each with `id`, `name`, `division`,
+  `checked_in_at` and `checked_in_by` (a name), and from step 15 the sign-up's `answers`, `form_version` and `waiver`,
+  and each person's `answers`. `totals`: registrations, people, adults, youth, checked_in,
+  unpaid_registrations, owed_cents, capacity, spots_left.
+- Every change answers `{ changed, registration, totals }`: the sign-up as saved and the event's numbers. For a
+  check-in `changed` is how many people changed; otherwise true or false. A change that changes nothing adds no
+  audit row.
+- Payments are marked by hand for the sign-up's whole total; there are no part payments. Free and hosted sign-ups
+  are `free` and refuse every payment change (409 `payment_free`). `paid` needs a method: cash, card, paypal, venmo,
+  zelle, bitcoin or other (400 `method_required`), takes an optional note of at most 200 characters, and records
+  when and who; changing a paid sign-up's method keeps the first time. Only `paid` takes a method and `unpaid` takes
+  no note. Back to `unpaid` clears the method, the note, the time and who. `comp` and `refunded` are owner only (403
+  `forbidden`), and so is any change to a sign-up that is already comp or refunded. Refunded comes only from paid
+  (409 `not_paid`) and keeps the method and the time.
+- From step 7 a sign-up can also be paid online, and PayPal marks it: `paid`, method `paypal`, `paid_at` the capture
+  time, `paid_by` null, the capture id in `payment_ref`. Only an owner can change such a sign-up's payment (403
+  `payment_online` for staff), after the screen warns that the money stays in PayPal. Marking `paypal` by hand, for a
+  payment taken outside the site, stays open to staff. See "Paying online" in [paypal.md](paypal.md).
+- Check-in: `entrant_ids` left out means everyone on the sign-up; otherwise 1 to 8 of its people (409
+  `people_changed` for anyone not on it). Checking in sets the time and who only for people not already in, so the
+  first time stays; undoing clears both. It works whatever the payment status; the screen shows an unpaid sign-up's
+  debt in a gold box with "Paid, check in" (one tap per method) beside "Check in, still owes".
+- Corrections (owner): the contact email, the phone (empty removes it) and any of the people's names. Adult or youth,
+  and adding or removing people, change the fee: a `division` key is refused (400 `people_fixed`) and the screen
+  says to remove the sign-up and sign up again.
+- Removal (owner): the reason is 1 to 200 characters. `payment_status` is the status the owner saw; if it has
+  changed meanwhile nothing is removed (409 `payment_changed`). The sign-up and its people go in one transaction.
+  The screen first asks for the last four characters of the pass code and, for a paid sign-up, says what was paid.
+  The removal also deletes the sign-up's privacy-note message, if it sent one, and blanks its address in the email
+  history (each email's status and time are kept). The audit row keeps the pass code, adult and youth counts, people
+  checked in, total, payment status and method, the reason and how many messages and email addresses went: never
+  names or contact details.
+- Export (owner): `text/csv; charset=utf-8`, `Content-Disposition: attachment` named
+  `sunset-circuit-<slug>-entrants-<New York date>.csv`, `Cache-Control: no-store`. UTF-8 with a byte-order mark,
+  CRLF lines, one row per person: event, pass code, name, adult or youth, contact email, phone, payment status,
+  method, sign-up total in dollars (on the sign-up's first row only, so the column adds up to the event's total),
+  checked-in time in New York, photo permission, news opt-in, signed-up time in New
+  York; from step 15 the waiver version, then one column per question asked on the event (see "Forms and the waiver
+  (step 15)"). A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe. The export is
+  written to `audit_log` first; if that fails, no file leaves.
+- A sign-up that is gone answers 404 `not_found`. Every change locks the sign-up's row, so of two phones at once the
+  second waits, sees the first's result, changes nothing more, and both end with the same state.
+- The screen never shows a change before the server confirms it. While one is on its way the sign-up is busy and no
+  reload runs. A failure says so in plain words, the row shows what was last saved, and pressing again is safe.
+  "Paid, check in" is two calls, payment first. The list reloads with Refresh, every 60 seconds and when the tab is
+  looked at again (not while saving, nor while typing in a box in the list), keeping the search, the open sign-up,
+  typed text, focus and the scroll position. Times show in America/New_York.
+
+## Emailing entrants
+
+The composer opens with "Email entrants" on an event's screen (owners). The Email tab holds the history.
+
+- Who: everyone on the event, the unpaid, or sign-ups picked by hand (1 to 500, all on that event), on any event,
+  past ones included. Addresses come only from the database; no route takes an address to send to, except that the
+  test goes to the signed-in owner's own address from their staff row. One email per address, compared without regard
+  to case, each sent on its own: never a shared To, Cc or Bcc. Reserved test addresses are left out and listed in the
+  preview. Event messages only: `news_opt_in` is not used and there is no unsubscribe link, and the composer says so.
+- The message: a subject of 1 to 120 characters on one line, and a plain-text body of 1 to 5,000 characters.
+  Everything is escaped; only text starting with `https://` becomes a link. `include_pass` adds each sign-up's
+  people, pass code and what is owed or paid, and, when paying online is on and `SITE_URL` is set, "Pay now online:
+  <link>" under each unpaid sign-up (its own link only). Every email ends "You are getting this because you signed up for
+  {event} on {date}.", the team name and the site. From and Reply-To are the pass email's.
+- Send: the preview's count goes back as `expected_count`; if the audience has changed since, nothing is saved (409
+  `audience_changed` with the new number, or `selection_changed`). Otherwise one `email_log` row and one queued
+  recipient per address are saved in one transaction. The same `request_id` answers the first message again.
+- Batches: the page calls `email/continue` again and again. Each call takes at most 10 queued recipients (row locks
+  with `skip locked`, then `claimed_at`), sends them through `sendEmail()` one at a time, 250 ms apart, for at most
+  about 20 seconds, and releases what it did not get to. Two tabs never take the same recipient; a claim older than
+  five minutes belongs to a call that died and is taken again. The idempotency key is the same on every try, so
+  Resend delivers it once. At take time a recipient whose sign-ups were removed, whose address changed or who is no
+  longer unpaid (for the unpaid) is marked not sent with that reason. A sent recipient never becomes anything else.
+- Quota: on `daily_quota_exceeded` or `monthly_quota_exceeded` sending stops, the rest stay queued, and the screen
+  says when it can go on (Resend's daily quota resets at midnight UTC, shown in New York time; the monthly one has no
+  fixed time). `rate_limit_exceeded` and `concurrent_idempotent_requests` put the recipient back and the page waits
+  1.5 seconds. `invalid_idempotent_request` means Resend already took that key: it is recorded as sent.
+- Stop marks everyone still queued as not sent, `stopped`. Retry puts failures back in the queue, except those that
+  can never work: an HTTP 422 from Resend (a refused address or message) and `invalid_recipient`. Every other failure
+  (403, 5xx, a timeout, a network error) can be retried. The test and "pass again" are sent at once and are never
+  held: a quota there is a failure.
+- Waiting passes (owner): the same sign-ups as `scripts/send-pending-passes.mjs` (events open or closed and still to
+  come, no pass recorded as sent), in batches from the overview, with a count that follows. Test addresses are
+  counted apart, and so (from step 7) are passes Resend refused for good (an HTTP 422, or not an address), shown as
+  "N could not be delivered": sending those again cannot work, so they are neither counted as waiting nor taken. The
+  script stays as it is. The pass, from here and from "pass again", carries the pay link as at sign-up.
+- Pass again (owner and staff): the open sign-up says how its pass email went and offers "Email the pass again" (or
+  "Send the pass to the new address" after an address correction). Each press carries a new `request_id`; a second
+  pass to the same sign-up within a minute is refused (409 `too_soon`, with `retry_after` in seconds).
+- History: newest first, with when, kind, event, subject, who sent it or "Automatic" (passes at sign-up and team
+  notices), and counts. Unfinished messages sit at the top with Continue and Stop. The detail lists each recipient's
+  address, status, reason in plain words and time, with "Try the N that failed again" when some can be retried.
+- Leaving the screen loses nothing: a saved message waits in the history to be continued. Typed text survives a
+  redraw and a reload of the list; nothing is kept in browser storage.
+- Vercel: `api/admin.js` has `maxDuration` 60 (Hobby with Fluid compute allows up to 300). A batch stays well under
+  it, and the page allows each call 58 seconds.
+
+## Events, results, records and claims (step 8)
+
+The event screen has three parts, each with its own address: `#event/<slug>` (Sign-ups), `#event/<slug>/results` and
+`#event/<slug>/details`, and from step 9 a fourth, `#event/<slug>/photos` (see "Photos and video" in [media.md](media.md)). A new event is `#new-event` (owners). Details is editable by owners and read-only for staff.
+
+**Events** (`lib/admin/events.js`, `admin_event_*` in 0008):
+
+- Fields: `slug` (set at creation, never changed, `^[a-z0-9][a-z0-9-]{1,31}$`, unique: 409 `slug_taken`; the screen
+  suggests one from the date, `jan16`), `name` (1 to 60, one line), `event_date`, `checkin_time`, `start_time`,
+  `sunset_time` (optional, `HH:MM`), `venue`, `address`, `city` (optional, at most 80), `kind` (free, paid or hosted, by
+  the `lib/fees.js` rules: paid needs a fee above 0, free and hosted keep both guest fees at 0, the host fields are for
+  hosted only), `fee_adult_cents`, `fee_youth_cents` (dollars in the form, cents over the wire, at most $1,000),
+  `capacity` (optional, 1 to 2000), `host_fee_cents`, `host_up_to`, `status`, `challenges` (1 to 4 of run, pushups,
+  squats and plank, each once, in the order they are run: the board's tab order; a new event gets all four) and
+  `schedule` (0 to 20 lines `{ time, title, note }`, title 1 to 40, note at most 80, kept in time order).
+- A new event is always a draft. `open` only if its date is today or later (409 `date_passed`); `past` only if it is
+  today or earlier (409 `date_ahead`). These two are checked only when the status or the date changes. Back to draft,
+  or a new `kind`, while it has sign-ups: 409 `has_signups`. Taking off a challenge that has results: 409
+  `has_results`. Delete: only a draft with no sign-ups, messages, emails or results (409 `in_use`).
+- Allowed with a warning, before saving and in the answer's `warnings`: capacity below the people going
+  (`capacity_below_going`), a new date on an event with sign-ups (`date_moved`, with "Email entrants"), new fees on an
+  event with sign-ups (`fees_new_signups_only`: they apply to new sign-ups only).
+- **Two phones.** An update carries the `updated_at` it loaded. If the row has changed since, nothing is saved: 409
+  `changed_elsewhere` with the event as it is now, which the screen shows. `events.updated_at` is moved by a trigger on
+  every change to the event's details, from anywhere (the portal, a script, the SQL editor), but not by publishing.
+- The overview's card shows the results state (none yet, "N results, not published", "Results live"), claims to
+  check, and for an open or closed event after its date "Date passed: mark it past" with a button (owners).
+
+**Results** (`lib/challenges.js`, `lib/results.js`):
+
+- One row per result: event, challenge, athlete name, value, and who entered and last changed it and when. Values are
+  whole numbers: a time (run, plank) is 1 to 3599 seconds, typed and shown as `m:ss` (`1:18`, `118` and `78` are all
+  78); reps (pushups, squats) 1 to 999. The four challenges, their unit and which way is best are constants in
+  `lib/challenges.js`, `public/data.js` and `public/rules.js`, and a test keeps them equal.
+- Names are 1 to 40 characters on one line, shown as typed. Empty is unclaimed: shown as "Unknown Athlete" with an
+  Unclaimed tag. One result per name per challenge per event, compared without regard to case (409 `name_taken`);
+  unclaimed results are exempt.
+- Ranking: best first. Equal values share a place and the same points, and the next place skips (1, 1, 3). Points are
+  the sample rule: 10 for first, one fewer for each place after, never below 1. The overall standings add each
+  athlete's points across the challenges (names compared without regard to case; each unclaimed result is its own
+  row).
+- Entering, changing and removing results: owners and staff, from the event's date on (409 `not_yet`). Adding is
+  idempotent on `request_id`.
+- Publishing: results show on the public site only once published (`results_published_at`). Owners and staff publish
+  (not a draft, not before the date, not with no results); only owners take results down. After publishing, every
+  saved change shows at the next load.
+
+**Records:** one per challenge (`records`): name, value, date, and the event and result it came from while they
+exist. A saved, named result on a published event that strictly beats its record gets "Make it the record" (owners and
+staff). Owners can also set one by hand (a date from 2000 to today). A record never changes by itself: not when its
+result is changed or removed, and not when a better result is entered.
+
+**Claims:** `POST /api/message` with `{ request_id, kind: 'claim', name, details: { result_id }, website }`. The name
+follows the results' rules; no email or phone. The rate limit (6 per 10 minutes) and the honeypot apply.
+`submit_message` checks the result exists, is on a published event and is unclaimed (409 `claimed`, 404
+`result_not_found`), and that the name has no result in that challenge (409 `name_taken`). The team inbox gets a notice
+with the event, challenge, value and claimed name. In the portal, Messages shows "Result claim" with a link to the
+event's Results, where open claims sit at the top. **Assign** names the result, marks the claim done and every other
+open claim on that result done; **Dismiss** marks it done and changes nothing else. Owners and staff do both. Removing
+a result closes its claims.
+
+**The public board** (`GET /api/results`, `public_results()`): `{ events: [{ slug, name, date, challenges: [{
+challenge, results: [{ id, name, value, shown }] }] }], records: [{ challenge, name, value, shown, date }] }`, events
+newest first, results best first, an unclaimed result's name `null`. Only non-draft events with published results.
+Never anything unpublished, a claim, an entered-by, or anything from sign-ups.
+
+## Sessions
+
+- Two cookies, `__Host-sc-access` (the Supabase access token, as long as it lives) and `__Host-sc-refresh` (the
+  refresh token, 30 days, written again every time it is used). Both `HttpOnly`, `Secure`, `SameSite=Lax`,
+  `Path=/`, no `Domain`. Page scripts cannot read them. Only sign-in, a refresh, a password change and sign-out
+  write them; a refused session never clears them, so a late answer cannot wipe cookies another request has just
+  renewed.
+- Every request checks the access token with the Auth server (`getUser`), which notices a revoked session at once.
+  An expired token is refreshed once and the new cookies go on the answer. Two requests that refresh together both
+  succeed: Auth answers a reused refresh token within its reuse interval (10 seconds by default), and `api.js`
+  checks `me` once more before treating a 401 as signed out.
+- Sign-in, refresh and token checks run on a new supabase-js client per call, with the publishable key and no
+  stored session or auto refresh. The secret-key client in `lib/db.js` is used for the database and `auth.admin.*`
+  only. Never sign a person in on it.
+- Old sessions stop at once after a password change (Auth deletes every session of a user whose password changes;
+  the portal then signs in afresh and calls `signOut('others')`), a reset (the same, then `signOut('global')`) and a
+  deactivation (the portal refuses an inactive staff row on every request, and Auth gets an unknowable password and
+  a ban).
+- Passwords are 12 to 72 characters (and at most 72 bytes, the bcrypt limit), not the current one and not the
+  person's email, with no composition rules. Temporary passwords look like `7K4M-XR9W-H3AY-M2FW`: 16 characters
+  from the pass-code alphabet, made on the server, answered once, never stored or logged.
+- Sign-in is rate limited with the existing limiter: 20 tries per connection in 10 minutes and 10 per address in 15
+  minutes, counted right or wrong (`login` and `login_email` in `lib/ratelimit.js`). A password change counts too.
+- Every sign-in, sign-out, team change, password change, password reset and message status change is one row in
+  `audit_log`, and so is every payment change, check-in or undo, correction, removal and export, and every message to entrants
+  saved, batch sent, stopped or retried, test, batch of waiting passes and pass sent again, with who did it and counts,
+  and every flagged PayPal payment an owner marks as dealt with. From step 8 also every event created, changed or
+  deleted (with the field names), result saved or removed, publish and take-down, record set and claim assigned or
+  dismissed, with ids, counts, challenges and field names. From step 9 also every upload started and confirmed,
+  item changed (with the field names), list reordered, slot set, item deleted and batch of unfinished uploads
+  cleared, with ids, kinds, counts, bytes and field names. From step 11 also every site draft saved, version
+  published, draft discarded and version restored, with version numbers and changed-key counts, and from step 12 every
+preview link made (`site_preview_link`, with the version number and the kind; never the token or the link). Step 16's
+`site/state` and `site/check-links` write no audit row. Never an address, a
+  subject or a body, never an athlete's or entrant's name, never a caption, alt text, note, credit or file name, and
+  never a word of the site document.
+
+## Supabase Auth settings
+
+In the Supabase dashboard for "Sunset Circuit Supabase", Authentication:
+
+- Turn off "Allow new users to sign up". People are only ever created by the portal.
+- Leave the password requirements at none (or at most a minimum length of 16), or Auth refuses the temporary
+  passwords and the portal says so.
+- Keep refresh token rotation on and the reuse interval at its default of 10 seconds.

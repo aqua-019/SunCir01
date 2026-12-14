@@ -65,7 +65,7 @@ test('the reel with reduced motion: the same src when near, and it never plays b
   expect(await video.evaluate((v) => v.paused && !v.autoplay)).toBe(true);
 });
 
-const EDITOR_FILES = ['/site.js', '/admin/editor-core.js', '/admin/editor-layout.js', '/admin/editor-forms.js', '/admin/help.js', '/admin/editor-help.js', '/admin/editor.js'];
+const EDITOR_FILES = ['/site.js', '/admin/editor-core.js', '/admin/editor-tools.js', '/admin/editor-layout.js', '/admin/editor-forms.js', '/admin/help.js', '/admin/editor-help.js', '/admin/editor-fields.js', '/admin/editor-preview.js', '/admin/editor-sheets.js', '/admin/editor.js'];
 const count = (asked, file) => asked.filter((p) => p === file).length;
 
 test('the portal: the overview loads without Editor Mode\'s files; opening it loads each once, in order', async ({ page }) => {

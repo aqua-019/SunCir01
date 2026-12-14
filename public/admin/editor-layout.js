@@ -1,6 +1,7 @@
 /* SCEDITLAYOUT: Editor Mode's home page arrangement (step 13), drawn into the Editor's middle pane by editor.js.
    A classic script: load it after editor-core.js and before editor.js. No calls of its own: editor.js hands it an api
-   (init) with the state, the element maker and the change functions; the pure parts are in editor-core.js.
+   (init) with the state and the change functions, and the element maker is SCDOM's (dom.js, step 18); the pure parts
+   are in editor-core.js.
 
    - "Arrange the home page" (#editor/arrange): one row per section with Show, Layout, Move up and down, drag on a
      computer, and for library sections Edit, Duplicate and Delete (Undo in the toast). "Add a section here" between
@@ -19,7 +20,7 @@
   var confirmDelete = null; // the id of a section waiting for its second tap (it has links)
   var TABLET = '(min-width: 768px)';
 
-  function h() { return api.h.apply(null, arguments); }
+  var h = window.SCDOM.h;
   function ed() { return api.ed(); }
   function spec() { return ed().spec; }
   function tablet() { return window.matchMedia ? window.matchMedia(TABLET).matches : true; }
@@ -362,12 +363,6 @@
     return out;
   }
 
-  // ---------------------------------------------------------------- the link picker's note
-  function targetNote(value) {
-    var t = C.hiddenNote(spec(), ed().doc, value);
-    return t ? h('p', { class: 'ed-note', 'data-ed-live': 'target', text: t }) : null;
-  }
-
   // ---------------------------------------------------------------- the banner's group
   function bannerExtras() {
     var st = C.bannerStatus((ed().doc.nav || {}).banner, today());
@@ -464,7 +459,7 @@
 
   window.SCEDITLAYOUT = {
     init: init, drawArrange: drawArrange, select: select, groupExtras: groupExtras, handles: handles, control: control,
-    targetNote: targetNote, bannerExtras: bannerExtras, sharingExtras: sharingExtras, lookExtras: lookExtras, refreshLive: refreshLive,
+    bannerExtras: bannerExtras, sharingExtras: sharingExtras, lookExtras: lookExtras, refreshLive: refreshLive,
     selected: function () { return selected; }
   };
 })();

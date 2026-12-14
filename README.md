@@ -9,9 +9,9 @@ scoreboard type, results up front. The first commit is the pitched mockup exactl
 There is no build step. The scripts, styles and photos are plain files in `public/`, which Vercel serves as the site
 root. From step 11 the three public pages (`/`, `/gallery` and `/pay`) are drawn on the server by `api/page.js`, from
 the templates in `site/templates/` and the words in the published site document (see "The site document" in
-`CLAUDE.md`), and cached on Vercel's CDN. Beside them sits the rest of the back end: server functions in `api/`,
-shared server code in `lib/`, and SQL migrations in `supabase/`. See `CLAUDE.md` for the architecture and the folder
-layout.
+`docs/site-document.md`), and cached on Vercel's CDN. Beside them sits the rest of the back end: server functions in
+`api/`, shared server code in `lib/`, and SQL migrations in `supabase/`. See `CLAUDE.md` for the architecture and
+`docs/folders.md` for the folder layout.
 
 ## Run it
 
@@ -27,11 +27,11 @@ database it draws the default document from `lib/site/default.js`, logs `page: s
 the page says sign-up is unavailable, as it would on Vercel with the database down. With the local stack below it
 draws whatever is published there.
 
-Or run the site and the functions together with `vercel dev` (see `CLAUDE.md`).
+Or run the site and the functions together with `vercel dev` (see `docs/running.md`).
 
 On Vercel, the project uses the "Other" preset and no build command. `vercel.json` adds a no-index header so
 search engines leave the site alone until it launches (and a separate one that keeps `/admin`, `/api` and `/pay` out
-of search engines for good: see "Search engines" in `CLAUDE.md` for which rule goes at launch), sends every
+of search engines for good: see "Search engines" in `docs/site.md` for which rule goes at launch), sends every
 `/api/admin/...` call to the one portal function and every `/api/pay/...` call to the one pay function, draws `/`,
 `/gallery` and `/pay` with `api/page.js` (and sends `/index.html` to `/`), bundles `site/templates/` with that
 function, and adds framing and referrer headers to the portal and the pay page.
@@ -59,7 +59,7 @@ publish to see it on https://localhost:3443/ (the local site starts from the def
 
 ## Tests
 
-Three kinds, all in CI on every pull request (see "Testing" in `CLAUDE.md`). A pull request merges only when CI is
+Three kinds, all in CI on every pull request (see "Testing" in `docs/testing.md`). A pull request merges only when CI is
 green.
 
 ```bash
@@ -231,8 +231,8 @@ looked at again, and with Refresh, without losing the search, the open sign-up o
 
 ### Emailing entrants
 
-Email has to be on for any of this to send (see "Turn email on" in `CLAUDE.md`). While it is off, the composer still
-previews a message, and the screens say plainly that nothing can be sent and nothing is saved.
+Email has to be on for any of this to send (see "Turn email on" in `docs/environment.md`). While it is off, the composer
+still previews a message, and the screens say plainly that nothing can be sent and nothing is saved.
 
 - **A message to an event's entrants** (owners): open the event and press "Email entrants". Choose who gets it:
   everyone, the unpaid, or sign-ups you tick in the list (the ticks survive search, filters, sorting and refresh).
@@ -261,7 +261,7 @@ plan's daily number if it changes, so the composer warns when a message will not
 ### Paying online
 
 Paying at check-in stays the normal way, and nothing about it changed. When PayPal's settings are in Vercel (see
-"Paying online" in `CLAUDE.md`), people can also pay before the day:
+"Paying online" in `docs/paypal.md`), people can also pay before the day:
 
 - After signing up, the confirmation says what they owe and offers "Pay now online". The pass email says the same,
   with the link under "What you owe", and so does a message to entrants with each person's pass. The link is the
@@ -415,7 +415,7 @@ above (a new address), sign in as them, and reset the first owner from the Team 
   A claim on an unclaimed result goes to the team, who assign or dismiss it.
 - Sign-ups are saved by `/api/register`. The booking request, the volunteer board and the "Message the team"
   dialog are saved by `/api/message`. The photo privacy note is saved with the sign-up.
-- Email goes through Resend once its settings are in Vercel (see "Turn email on" in `CLAUDE.md`). Each sign-up
+- Email goes through Resend once its settings are in Vercel (see "Turn email on" in `docs/environment.md`). Each sign-up
   gets its pass by email, and each saved message, booking, volunteer offer or privacy note is emailed to the team
   inbox. With no settings everything still saves, and each email is recorded as skipped.
 - Both public POST routes are rate limited per connection.

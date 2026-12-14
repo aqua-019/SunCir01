@@ -1,0 +1,157 @@
+The site document (step 11): what is in it, schema 2, how a page is drawn and cached, and its versions.
+
+# The site document (step 11)
+
+Every word a visitor can read on `/`, `/gallery` and `/pay` lives in one JSON document, kept in versions in
+`site_versions` (migration 0010): the sections' copy, every window, toasts, empty states, placeholders and buttons,
+the `alt`, `aria-label`, `title` and `placeholder` attributes, `<title>` and the meta description. Not in it: data from
+`/api/*` and its fallbacks in `public/data.js`, messages the server answers with, and the portal. From step 12 the
+portal's Editor Mode edits it (see "Editor Mode" in [editor.md](editor.md)).
+
+## What is in it
+
+`lib/site/spec.js` says what may be in a document; `lib/site/default.js` is 0.2's words exactly; `lib/site/schema.js`
+checks one. A document is:
+
+| Part | What |
+|---|---|
+| `schema` | `4` from step 15 (`3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Themes (step 14)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
+| `theme` | From step 14 `{ id, motion, water, sound }`: the theme (`start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see "Themes (step 14)" in [themes.md](themes.md)). Schemas 1 and 2 had the string `"start-line"` |
+| `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
+| `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
+| `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the ten 0.2 types `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 30 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
+| `words` | A flat map of key to text (488 keys from step 15). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
+| `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
+| `footer` | `columns`, each `{ id, title, links: [{ id, label, target }] }` |
+| `forms` | From step 15 `{ signup, booking, volunteer, contact }`, each `{ questions }`: the questions each form asks after its own fields (see "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
+
+- **Placeholders.** Numbers and dates are worked out in code; a word names them, `{date}`, `{n}`, `{name}`, and only
+  those its spec lists. A plural is two keys, `<key>.one` and `<key>.other`, chosen by `{n}`. The browser fills them
+  in (`SCSITE.t(key, vars)`), the server for the words it draws.
+- **Rich text** (kind `rich`): only what 0.2's own markup used: `**bold**`, `==gold highlight==` (0.2's
+  `<span>` highlight), `[text](target)` and, where the key allows lines, a line break. Everything else is shown as
+  typed: `<b>` and `<script>` are text. `lib/site/rich.js` is the one implementation; `public/site.js` holds a browser
+  copy, and a test keeps the two in agreement.
+- **Targets** (links and `[text](target)`): `https://...`, a `#section` on the page, one of the site's own paths
+  (`/`, `/gallery`, `/admin` and the like, `SITE_PATHS`), or `window:contact`, `window:privacy`, `window:notes`. Never
+  `javascript:`, `http:` or anything else.
+- **The check** (`validate(doc)`) answers `{ ok, errors }`, every error `{ path, code, message }` with `path` a JSON
+  Pointer (`/words/hero.title`). It refuses unknown and missing keys, text over its limit, a line break where none is
+  allowed, a placeholder the key does not take, a bad target, a list item missing a field, a duplicate id, a section
+  twice or missing, and a document over 256 KB (measured as Postgres measures `octet_length(doc::text)`).
+- **Adding a word** means a row in `spec.js`, its text in `default.js`, and using it in a template or a browser file.
+  `test/site-keys.test.js` fails for a key used but not in the spec or the default, a key in the spec that nothing
+  uses, a word-like literal left in `ui.js`, `shore.js`, `gallery.js` or `pay.js`, and a key the browser reads but the
+  page does not send.
+
+## Schema 2 (step 13)
+
+Schema 2 is the home page's arrangement, kept in the same jsonb column: no migration (0011 is step 15's).
+Nothing in `site_changed_keys` (0010) or `countChanges` changed: they count `sections` and `nav` as one key each.
+
+- **The upgrade** (`lib/site/upgrade.js`, 1 to 2): `visible: true` becomes `show: 'all'` and `false` `'none'`; each
+  section gets its type's first layout and its type as its id; `nav` gains the banner, off and empty. It runs before
+  every check and every drawing, in `api/page.js` and in `GET site` and `GET site/version`, so the Editor only ever
+  sees the current schema (3 from step 14). A schema 1 version stays as it was in the database until it is saved
+  again: restored, it becomes the current schema at its first save. `test/site-layout.test.js` draws a schema 1 document, upgraded, byte for byte as the
+  default document; `test/site-render.test.js` holds the default's pages to 0.2's, apart from the head's share lines
+  (below), which change no pixel.
+- **Layouts** (`LAYOUTS` in `spec.js`): each type's first is its default, and for the ten 0.2 sections it is 0.2's own
+  and adds no class and no markup. Any other is the class `l-<id>` on the section's root, CSS only, in
+  `public/sections.css`: hero left or centred; intro split or centred; records strip, grid or carousel; lanes stacked
+  or across; board standard only; events, book and crew right or left; reel beside or above; faq two columns or one.
+- **Show**: `phone` draws the section with `sc-phone` (hidden from 901 px up), `computer` with `sc-computer` (hidden up
+  to 900 px), `none` not at all. 900 px is where 0.2's bottom bar with Register appears. Hiding a section breaks
+  nothing on the page.
+- **The checks** (`validate`), beyond step 11's: the hero is first (`hero_first`) and shown everywhere (`hero_shown`);
+  each 0.2 type is there exactly once (`missing_section`: "cannot be deleted. Hide it instead.", `duplicate_type`);
+  at most 20 library sections (`too_many_library`) and 30 in all (`too_many`); every id unique (`duplicate_id`); a
+  library id matches `^[a-z][a-z0-9-]{1,31}$` (`bad_id`) and is not reserved (`reserved_id`); the layout is one of the
+  type's (`bad_layout`); the content passes its type's fields (`LIBRARY` in `spec.js`); a `#id` target is a 0.2 anchor
+  or a library section's id; `window:signup` only on a call to action's button; and the banner has words while on and
+  does not end before it starts (`ends_before_starts`).
+- **Reserved ids** (`RESERVED_IDS`): a library section's id is its anchor on the page (`#text-1`), so it may never be
+  an id the page already has: every fixed `id="..."` in `site/templates/` (`top`, `main`, `marks`, `sc-reg` and the
+  rest), the ten 0.2 types, and `gallery`, `pay`, `admin`, `api`, `media`. `test/site-reserved.test.js` reads every
+  template and fails for an id missing from the list. The Editor makes new ids as `<type>-<n>` (`text-image-1`) and
+  never changes one.
+- **The banner lives under `nav`** because it is part of the header, and because 0010's `site_changed_keys` and
+  `countChanges` already count `nav` as one key: a banner at the top level would have needed a migration to be counted.
+- **Library content**: every field is optional where it names media (a photo, a video, a logo). Media must be ready and
+  shown on the site; anything else is left out when drawing. A section with nothing to show (a photos section none of
+  whose photos is ready and shown, a video section without its video) is not drawn, and the Editor says why. A quote "With
+  photo" whose photo is not on the site draws as Large; a text-and-image section without its photo draws as text.
+
+## How a page is drawn
+
+- `vercel.json` rewrites `/` to `/api/page?p=home`, `/gallery` and `/gallery/` to `?p=gallery`, `/pay` and `/pay/` to
+  `?p=pay`, and redirects `/index.html` to `/` (308). The templates are `site/templates/` (outside `public/`, so they
+  are never served as files), bundled with the function by `includeFiles`.
+- `api/page.js` (`lib/site/page.js`) reads `public_site()` with a 3 second limit. A published version that upgrades and
+  passes the check is drawn. With nothing published the default document is drawn (log `site_none_published`); if the
+  database cannot be read, the version does not pass, or drawing fails, the default is drawn too (log
+  `site_unreadable <code>`, `site_invalid <count>`, `site_upgrade_failed` or `site_render_failed`). Logs carry codes
+  and counts only.
+- `lib/site/render.js` is pure and escapes every word for where it lands: element text, an attribute, or rich text.
+  The words the page's scripts use go in once, as `<script type="application/json" id="sc-site">` before the first
+  script, with `<`, U+2028 and U+2029 escaped: only the keys that page's scripts read (`browser` in the spec), plus the
+  lists on the home page.
+- `public/site.js`, loaded first, reads that block into `window.SCSITE` (`t`, `rich`, `list`, `fill`, `render`).
+  `ui.js`, `shore.js`, `gallery.js` and `pay.js` take every word from it. `public/data.js` keeps only fallbacks.
+- GET and HEAD only (405 with `Allow` otherwise), 404 for an unknown `p`, `text/html; charset=utf-8`.
+- **From step 13**, the sections are drawn in the document's order with their show and layout classes, the library
+  sections from `site/templates/sections/<type>.html`, and `public/sections.css` linked only when the document needs
+  it. When the document names media (the share picture, the library sections' photos, videos and logos), `api/page.js`
+  reads those rows once, ready and shown only, with the same 3 second limit (`readMedia`). If that read fails the page
+  is drawn without them, `site_media_unreadable <code>` is logged, and the page is cached as the fallback is (below).
+  A document that names no media makes no read.
+- **The head** carries `og:type`, `og:site_name`, `og:title`, `og:description` and `og:image` (the share picture, when
+  there is one) and `twitter:card` (`summary_large_image` with a picture, `summary` without), from the page's title and
+  description and the site's name: no new words.
+- **Links to sections** (the header, the footer and rich text): a link to a section that is not drawn is left out (its
+  words stay, as plain text in rich text), and a link to a section shown on one device only carries that device's
+  class, so no link ever points at a section that is not on the screen. `hideLinks` in `rich.js` does it on the
+  server; `site.js` does the same for the words the browser draws, from `hidden` in the `#sc-site` block.
+
+**Caching.** A drawn page is kept on Vercel's CDN, so the function runs about once an hour per page; from step 17, past
+the hour the CDN answers with the kept page while it draws the new one (`stale-while-revalidate`, up to a day):
+
+| Case | Headers |
+|---|---|
+| A published version (or nothing published), on an address with no query | `Cache-Control: public, max-age=0, must-revalidate`, `Vercel-CDN-Cache-Control: public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400`, `Vercel-Cache-Tag: site` |
+| The fallback (database unreadable, version refused) | The same, with `Vercel-CDN-Cache-Control: public, max-age=60`: the published version is back within a minute of the database |
+| The published version, but its media read failed (step 13) | As the fallback (`max-age=60`): the version is drawn without the media it names, and with them again within a minute |
+| Any query string (`/pay?paypal=return&token=...`, `/?x=1`) | `Cache-Control: no-store`, no CDN header, no tag |
+| `?preview=<token>` (step 12, see "Editor Mode" in [editor.md](editor.md)) | `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`, `X-Frame-Options: SAMEORIGIN`, no CDN header, no tag |
+
+**Publishing clears the cache.** `POST site/publish` deletes the tag `site` with `dangerouslyDeleteByTag` from
+`@vercel/functions` (`lib/site/purge.js`, injected as `purgeSite`). Invalidating would mark the pages stale and the
+next visitor would still get the old page while a new one is drawn in the background; deleting makes the next request
+draw the page before it answers, so the first visit after a publish shows the new version. Vercel warns that a delete
+can send many requests to the origin at once; one tag here covers three addresses. If the purge fails (Vercel's 429,
+or no purge API, as locally and in CI) the publish still stands, the answer says `cache: 'not_cleared'` and a code is
+logged; the pages catch up within the hour.
+
+**What Vercel's docs say (read December 12, 2026):** a cache tag is set with the `Vercel-Cache-Tag` header; tags are
+scoped to the environment, so a preview's purge never touches production's pages; `invalidateByTag` serves stale and
+refreshes in the background, `dangerouslyDeleteByTag` refreshes in the foreground; purges are rate limited per
+project and a refused one throws with 429 in its message; `Vercel-CDN-Cache-Control` takes priority over
+`Cache-Control` for Vercel's CDN, is not passed on, and `Cache-Control` is passed to the browser as it is; the CDN
+supports `stale-if-error` (the docs show it in `Cache-Control`; here it is in `Vercel-CDN-Cache-Control`, the header
+Vercel's CDN reads first). Whether header rules match the address the browser asked for or the rewritten one is not
+stated; it was checked on the preview (see "Search engines" in [site.md](site.md)).
+
+## Versions
+
+- At most one draft and one published version (partial unique indexes); every other version is `archived` and kept.
+  Numbers count up from 1.
+- A save carries the `updated_at` of the draft as the portal loaded it, or null when there was none. If the draft has
+  changed since (or a draft appeared), nothing is saved: 409 `changed_elsewhere` with the draft as it is now. Publish
+  and discard carry the draft's id and `updated_at` the same way.
+- Restore makes a new draft from any version (409 `draft_exists` while there is a draft). Publishing it is a new
+  publish.
+- **Previews share the live database**, so a draft saved on a preview is the live draft. Publishing there is refused
+  (`VERCEL_ENV=preview`: 409 `publish_on_live_site`, "Previews share the live database. Publish from the live site's
+  portal."); drafts still save.
+- Every save, publish, discard and restore is one `audit_log` row (`site_draft_saved`, `site_published`,
+  `site_discarded`, `site_restored`) with version numbers and how many keys changed, never words.

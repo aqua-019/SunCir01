@@ -322,9 +322,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-q-range-r .fld{display:grid;gap:4px;margin:0}
 .ed-q-range-r label{font-size:.9rem;font-weight:700;color:var(--ink-2)}
 .ed-q-grid .ed-lib-o{min-height:6.5rem}
-.ed-waiver-pub{display:grid;gap:.3rem;margin:0 0 .8rem}
-.ed-waiver-pub p{margin:0}
-.ed-waiver-h{font-size:1.1rem}
 
 /* ---------- step 16: help, "Before you publish" and two people at once. The portal's colours only. */
 .ed-hp-row{margin-bottom:.75rem}
