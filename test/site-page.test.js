@@ -2,12 +2,12 @@
 // be read in time, the caching headers, 404, 405 and HEAD. The database call is a stand-in.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handlePage, documentToDraw, pageOf, CDN_CACHE, BROWSER_CACHE, CACHE_TAG, TIMEOUT_MS } from '../lib/site/page.js';
+import { handlePage, documentToDraw, pageOf, adminPage, adminTag, namesTag, CDN_CACHE, BROWSER_CACHE, CACHE_TAG, ADMIN_CACHE_TAG, TIMEOUT_MS } from '../lib/site/page.js';
 import { defaultDocument } from '../lib/site/default.js';
 import { render } from '../lib/site/render.js';
 import { loadTemplates } from '../lib/site/templates.js';
 
-const req = (path, method = 'GET') => new Request('https://sunset-circuit.test' + path, { method });
+const req = (path, method = 'GET', headers = {}) => new Request('https://sunset-circuit.test' + path, { method, headers });
 const published = (doc) => async () => ({ number: 7, doc, share_image_url: null });
 function logger() { const lines = []; const log = (...a) => lines.push(a); log.lines = lines; return log; }
 
@@ -105,7 +105,7 @@ test('an address with a query is never cached', async () => {
 
 test('an unknown page is 404, anything but GET and HEAD is 405, and HEAD has no body', async () => {
   const read = published(defaultDocument());
-  for (const path of ['/api/page', '/api/page?p=admin', '/api/page?p=', '/api/page?p=home&p=pay', '/api/page?p=HOME', '/nope']) {
+  for (const path of ['/api/page', '/api/page?p=ADMIN', '/api/page?p=', '/api/page?p=home&p=pay', '/api/page?p=HOME', '/nope']) {
     const res = await handlePage(req(path), { read, log: () => {} });
     assert.equal(res.status, 404, path);
     assert.equal(res.headers.get('cache-control'), 'no-store');
@@ -122,6 +122,95 @@ test('an unknown page is 404, anything but GET and HEAD is 405, and HEAD has no 
   assert.equal(await head.text(), '');
 });
 
+// Step 20: the portal's page (/admin and /admin/), drawn from site/templates/admin.html with no site document.
+const SKEW = { VERCEL_SKEW_PROTECTION_ENABLED: '1', VERCEL_DEPLOYMENT_ID: 'dpl_7Gk2mQ' };
+const noRead = async () => { throw new Error('the portal page reads no site document'); };
+test('the portal\'s page: the template as it is, cached on the CDN under its own tag, never reading the database', async () => {
+  const template = loadTemplates().admin;
+  for (const path of ['/api/page?p=admin', '/admin', '/admin/']) {
+    const logged = [];
+    const res = await handlePage(req(path), { read: noRead, env: {}, log: (...a) => logged.push(a) });
+    assert.equal(res.status, 200, path);
+    assert.equal(await res.text(), template, `${path}: byte for byte without Skew Protection`);
+    assert.equal(res.headers.get('content-type'), 'text/html; charset=utf-8');
+    assert.equal(res.headers.get('cache-control'), BROWSER_CACHE);
+    assert.equal(res.headers.get('vercel-cdn-cache-control'), CDN_CACHE.published);
+    assert.equal(res.headers.get('vercel-cache-tag'), ADMIN_CACHE_TAG);
+    assert.notEqual(ADMIN_CACHE_TAG, CACHE_TAG, 'a publish (which deletes `site`) leaves it');
+    assert.deepEqual(logged, []);
+  }
+  assert.match(template, /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(template, /<meta name="referrer" content="same-origin">/);
+});
+
+test('the portal\'s page with Skew Protection: every script and stylesheet tagged, the id in a meta tag, nothing else', async () => {
+  const template = loadTemplates().admin;
+  const res = await handlePage(req('/admin/'), { read: noRead, env: { ...SKEW, SPEED_INSIGHTS_SRC: '/_vercel/speed-insights/script.js' }, log: () => {} });
+  const html = await res.text();
+  assert.equal(html, adminPage(template, 'dpl_7Gk2mQ'));
+  const TAG = '?dpl=dpl_7Gk2mQ&amp;sc-dpl=dpl_7Gk2mQ';
+  const srcs = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
+  const css = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(srcs.length >= 8 && css.length >= 4);
+  for (const u of srcs.concat(css)) assert.ok(u.endsWith(TAG), u);
+  for (const m of html.matchAll(/<link rel="preload" href="([^"]+)"/g)) assert.ok(!m[1].includes('dpl='), 'a font preload stays as fonts.css names it');
+  assert.match(html, /<meta name="sc-dpl" content="dpl_7Gk2mQ">\n<title>Sunset Circuit Team<\/title>/);
+  assert.doesNotMatch(html, /speed-insights/, 'never Speed Insights in the portal');
+  // with the tags and the meta line taken out, it is the template
+  assert.equal(html.split(TAG).join('').replace('<meta name="sc-dpl" content="dpl_7Gk2mQ">\n', ''), template);
+  // an id that is not one, or Skew Protection off: untouched
+  assert.equal(adminPage(template, 'x"><script>'), template);
+  assert.equal(adminPage(template, null), template);
+  const off = await handlePage(req('/admin/'), { read: noRead, env: { VERCEL_DEPLOYMENT_ID: 'dpl_7Gk2mQ' }, log: () => {} });
+  assert.equal(await off.text(), template);
+});
+
+test('the portal\'s page: a query is never cached, HEAD has no body, and only GET and HEAD', async () => {
+  const q = await handlePage(req('/admin/?x=1'), { read: noRead, env: SKEW, log: () => {} });
+  assert.equal(q.status, 200);
+  assert.equal(q.headers.get('cache-control'), 'no-store');
+  assert.equal(q.headers.get('vercel-cdn-cache-control'), null);
+  assert.equal(q.headers.get('vercel-cache-tag'), null);
+  const head = await handlePage(req('/admin', 'HEAD'), { read: noRead, env: {}, log: () => {} });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  assert.equal(head.headers.get('vercel-cache-tag'), 'admin');
+  const post = await handlePage(req('/admin', 'POST'), { read: noRead, env: {}, log: () => {} });
+  assert.equal(post.status, 405);
+});
+
+test('the portal\'s page: a strong ETag from its bytes, and a 304 when the browser names it', async () => {
+  const first = await handlePage(req('/admin/'), { read: noRead, env: SKEW, log: () => {} });
+  const tag = first.headers.get('etag');
+  assert.match(tag, /^"[A-Za-z0-9_-]{27}"$/);
+  assert.equal(tag, adminTag(await first.text()));
+  // the same bytes give the same tag; another deployment's page another
+  const again = await handlePage(req('/admin'), { read: noRead, env: SKEW, log: () => {} });
+  assert.equal(again.headers.get('etag'), tag);
+  const other = await handlePage(req('/admin/'), { read: noRead, env: { ...SKEW, VERCEL_DEPLOYMENT_ID: 'dpl_other1' }, log: () => {} });
+  assert.notEqual(other.headers.get('etag'), tag);
+
+  for (const named of [tag, `W/${tag}`, `"x", ${tag}`, '*']) {
+    const res = await handlePage(req('/admin/', 'GET', { 'if-none-match': named }), { read: noRead, env: SKEW, log: () => {} });
+    assert.equal(res.status, 304, named);
+    assert.equal(await res.text(), '');
+    assert.equal(res.headers.get('etag'), tag);
+    assert.equal(res.headers.get('cache-control'), BROWSER_CACHE);
+    assert.equal(res.headers.get('vercel-cache-tag'), 'admin');
+  }
+  const stale = await handlePage(req('/admin/', 'GET', { 'if-none-match': '"old"' }), { read: noRead, env: SKEW, log: () => {} });
+  assert.equal(stale.status, 200);
+  assert.ok((await stale.text()).length > 1000);
+  // with a query: no-store, no tag, never a 304
+  const q = await handlePage(req('/admin/?x=1', 'GET', { 'if-none-match': tag }), { read: noRead, env: SKEW, log: () => {} });
+  assert.equal(q.status, 200);
+  assert.equal(q.headers.get('etag'), null);
+
+  assert.equal(namesTag(null, tag), false);
+  assert.equal(namesTag('', tag), false);
+  assert.equal(namesTag('"abc"', tag), false);
+});
+
 test('the page comes from ?p=, or from the address itself if the rewrite left it as typed', () => {
   const u = (p) => new URL('https://x.test' + p);
   assert.equal(pageOf(u('/api/page?p=home')), 'home');
@@ -130,7 +219,12 @@ test('the page comes from ?p=, or from the address itself if the rewrite left it
   assert.equal(pageOf(u('/gallery/')), 'gallery');
   assert.equal(pageOf(u('/pay')), 'pay');
   assert.equal(pageOf(u('/api/page')), null);
-  assert.equal(pageOf(u('/admin')), null);
+  // Step 20: the portal's page too, from ?p=admin or its own two addresses
+  assert.equal(pageOf(u('/api/page?p=admin')), 'admin');
+  assert.equal(pageOf(u('/admin')), 'admin');
+  assert.equal(pageOf(u('/admin/')), 'admin');
+  assert.equal(pageOf(u('/admin/x')), null);
+  assert.equal(pageOf(u('/api/page?p=admin&p=home')), null);
 });
 
 test('the share image comes with the published version; any other address is left out', async () => {

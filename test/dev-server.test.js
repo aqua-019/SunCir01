@@ -48,7 +48,15 @@ test('/, /gallery and /pay are drawn by /api/page (step 11); files come from pub
   assert.match(at('/pay/pay.js').target.file, /public\/pay\/pay\.js$/);
   assert.match(at('/site.js').target.file, /public\/site\.js$/);
   assert.equal(resolvePath('/../site/templates/home.html'), null, 'the templates are not served');
-  assert.match(at('/admin/').target.file, /public\/admin\/index\.html$/);
+  // Step 20: the portal's page is drawn by /api/page too, from site/templates/admin.html; public/admin/ holds its files
+  for (const path of ['/admin', '/admin/']) {
+    const hit = at(path);
+    assert.deepEqual(hit.target, { kind: 'function', name: 'page' }, path);
+    assert.equal(hit.url.searchParams.get('p'), 'admin', path);
+  }
+  assert.equal(resolvePath('/admin/index.html'), null);
+  assert.equal(resolvePath('/admin/'), null, 'no index.html in public/admin/');
+  assert.match(at('/admin/admin.js').target.file, /public\/admin\/admin\.js$/);
   for (const p of ['/../package.json', '/%2e%2e/.env.test', '/../lib/db.js', '/api/../lib/db.js', '/api/nope', '/.env.test']) {
     assert.equal(resolvePath(p), null, p);
   }
@@ -72,6 +80,9 @@ test('/index.html redirects to /, with its query', () => {
   assert.deepEqual(redirectFor(config, u('/index.html?x=1')), { status: 308, location: '/?x=1' });
   assert.equal(redirectFor(config, u('/')), null);
   assert.equal(redirectFor(config, u('/gallery')), null);
+  // Step 20: the portal's old file address leads to its page
+  assert.deepEqual(redirectFor(config, u('/admin/index.html')), { status: 308, location: '/admin/' });
+  assert.equal(redirectFor(config, u('/admin/')), null);
 });
 
 // The rule the launch relies on: headers follow the address the browser asked for, never the path a rewrite leads
@@ -156,6 +167,22 @@ test('the server applies headers by the browser\'s path, redirects /index.html, 
     const moved = await get(port, '/index.html');
     assert.equal(moved.status, 308);
     assert.equal(moved.headers.location, '/');
+    // Step 20: the portal's page, drawn by /api/page with the portal's own headers and no database
+    const adminRule = RAW.headers.find((x) => x.source === '/admin/(.*)');
+    for (const path of ['/admin', '/admin/']) {
+      const portal = await get(port, path);
+      assert.equal(portal.status, 200, path);
+      assert.equal(portal.headers['content-type'], 'text/html; charset=utf-8');
+      assert.equal(portal.body, readFileSync(new URL('../site/templates/admin.html', import.meta.url), 'utf8'), 'untagged without Skew Protection');
+      assert.equal(portal.headers['vercel-cache-tag'], 'admin');
+      for (const { key, value } of RAW.headers.find((x) => x.source === (path === '/admin' ? '/admin' : '/admin/(.*)')).headers) {
+        assert.equal(portal.headers[key.toLowerCase()], value, `${path} ${key}`);
+      }
+    }
+    assert.ok(adminRule);
+    const oldPortal = await get(port, '/admin/index.html');
+    assert.equal(oldPortal.status, 308);
+    assert.equal(oldPortal.headers.location, '/admin/');
     assert.equal((await get(port, '/gallery/index.html')).status, 404);
     const head = await get(port, '/gallery/', 'HEAD');
     assert.equal(head.status, 200);
@@ -186,7 +213,8 @@ const IMMUTABLE = 'public, max-age=31536000, immutable';
 test('step 17: a .js or .css with sc-dpl= is kept a year; without it, as before; fonts a year, media a day', () => {
   const cc = (path, query = '') => headersFor(config, path, new URLSearchParams(query)).get('cache-control');
   for (const path of ['/ui.js', '/ui.css', '/site.js', '/data.js', '/api.js', '/home.js', '/shared/rules.js', '/shared/rich.js', '/shore.js', '/sections.css', '/themes/blue-hour.css',
-    '/gallery/gallery.js', '/gallery/gallery.css', '/pay/pay.js', '/pay/pay.css', '/fonts/v1/fonts.css']) {
+    '/gallery/gallery.js', '/gallery/gallery.css', '/pay/pay.js', '/pay/pay.css', '/fonts/v1/fonts.css', '/fonts/v2/fonts.css',
+    '/admin/admin.js', '/admin/portal-event.js', '/admin/admin.css', '/admin/editor.js']) {
     assert.equal(cc(path, 'dpl=dpl_7Gk2mQ&sc-dpl=dpl_7Gk2mQ'), IMMUTABLE, path);
     assert.equal(cc(path, 'sc-dpl=dpl_7Gk2mQ'), IMMUTABLE, `${path}: as Vercel hands it on, without dpl`);
   }
@@ -200,6 +228,7 @@ test('step 17: a .js or .css with sc-dpl= is kept a year; without it, as before;
   assert.equal(cc('/api/admin', 'route=me&sc-dpl=x'), 'no-store');
   assert.equal(cc('/fonts/v1/barlow-400-latin.woff2'), IMMUTABLE);
   assert.equal(cc('/fonts/v1/fonts.css'), IMMUTABLE, 'the fonts folder is versioned: a change goes in v2');
+  assert.equal(cc('/fonts/v2/barlow-400-latin.woff2'), IMMUTABLE);
   assert.equal(cc('/media/a01.jpg'), 'public, max-age=86400, stale-while-revalidate=604800');
   assert.equal(cc('/media/thumbs/a01.jpg'), 'public, max-age=86400, stale-while-revalidate=604800');
   assert.equal(cc('/media/reel.mp4'), 'public, max-age=86400, stale-while-revalidate=604800');

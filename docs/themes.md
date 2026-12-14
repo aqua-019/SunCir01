@@ -70,6 +70,16 @@ in the document.
   start. The gallery has no motion of its own beyond `ui.css`.
 - **Particle water off**: the painted sky, sun and sea stay; `shore.js` is not loaded, the canvas and the particle meter
   are not drawn, and no WebGL context is ever asked for. Lighter on phones.
+- **Particle water on, per device (step 20).** The water starts after the page is usable: the meter shows its count at
+  once, and the WebGL work (the context, the shaders, the particles' buffer) waits for the first frame and then an idle
+  moment. It then watches its own frames for 2 seconds. If the median frame time is over 25 ms, it steps down: first
+  half the particles (750,000 to 375,000 on a phone, 3,000,000 to 1,500,000 on a computer), then, if the next 2 seconds
+  are still slow, a pixel ratio of 1. At most those two steps, and it never steps back up. The meter shows the count
+  actually drawn, with the document's `hero.meter.note.reduced` ("reduced for this device") once it has stepped down.
+  Nothing is logged. The watch is `stepper()` in `shore.js` (`SCShore.stepper`), tested with frame times passed in
+  (`test/water.test.js`). With reduced motion, or Motion off, the water is one still frame, drawn at once as before,
+  and never steps down; with Particle water off nothing of it loads, as before. The step 17 safety valve (a running
+  average over 50 ms halved the count) is replaced by this.
 - **Sound off**: the reel's sound player is not drawn (the start button, the wave bars, the volume and its words), so
   no AudioContext is ever made. The reel's video and the drone line stay, the line under the video (`.watch-g.one` in
   `sections.css`, which is then linked).

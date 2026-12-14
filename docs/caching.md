@@ -1,8 +1,8 @@
-# Caching and Skew Protection (step 17)
+# Caching and Skew Protection (steps 17 to 20)
 
 What each address is cached as, why, and what Vercel's documentation says about it. The rules are in `vercel.json`
-(files) and `lib/site/page.js` (the three pages); `scripts/dev-server.mjs` applies the same `vercel.json` rules locally
-and `test/dev-server.test.js` holds them.
+(files) and `lib/site/page.js` (the three pages and, from step 20, the portal's page); `scripts/dev-server.mjs` applies
+the same `vercel.json` rules locally and `test/dev-server.test.js` holds them.
 
 ## The rules
 
@@ -11,11 +11,12 @@ and `test/dev-server.test.js` holds them.
 | `/`, `/gallery`, `/pay` (drawn by `api/page.js`) | `public, max-age=0, must-revalidate` to the browser; `Vercel-CDN-Cache-Control: public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400` on Vercel's CDN | The CDN keeps a page an hour, then serves the kept page at once while it draws a fresh one in the background (up to a day), so no visitor waits for the function after the first hour. A publish still deletes the tag `site`, and a deleted page is drawn before the next visit is answered, so the first visit after a publish shows the new version |
 | The fallback, and a page whose media read failed | The same, with `Vercel-CDN-Cache-Control: public, max-age=60` | Unchanged: the published version is back within a minute |
 | A preview (`?preview=`) and any address with a query | `no-store` | Unchanged |
-| `.js` and `.css` with `sc-dpl=<deployment id>` in the query | `public, max-age=31536000, immutable` | Written by the pages while Skew Protection is on (below): the address names the deployment, so its file never changes |
-| `.js` and `.css` without it (the portal's always) | Vercel's default, `public, max-age=0, must-revalidate` | Unchanged: the browser asks again each visit (a 304 when nothing changed) |
-| `/fonts/...` | `public, max-age=31536000, immutable` | A font file never changes in place: a changed file goes in a new folder (`/fonts/v2/`) |
+| `/admin`, `/admin/` (drawn by `api/page.js` from step 20) | `public, max-age=0, must-revalidate` to the browser, as the old static file had, with a strong `ETag` from the page's bytes (a 304 when the browser names it); `Vercel-CDN-Cache-Control: public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400`; `Vercel-Cache-Tag: admin` | The page is the same for everyone (who is signed in comes from `/api/admin/...`), so the CDN keeps it like the public pages. Nothing deletes the tag: the page changes only with a deploy, and the CDN's cache is per deployment. With a query, `no-store` and no tag. `/admin/index.html` answers 308 to `/admin/` |
+| `.js` and `.css` with `sc-dpl=<deployment id>` in the query | `public, max-age=31536000, immutable` | Written by the pages, and from step 20 by the portal's page and Editor Mode's and the screens' on-demand files, while Skew Protection is on (below): the address names the deployment, so its file never changes |
+| `.js` and `.css` without it | Vercel's default, `public, max-age=0, must-revalidate` | Unchanged: the browser asks again each visit (a 304 when nothing changed) |
+| `/fonts/...` | `public, max-age=31536000, immutable` | A font file never changes in place: a changed file goes in a new folder. The pages use `/fonts/v2/` from step 20 (`v1` stays, unused, for pages still open across the deploy) |
 | `/media/...` (the seed's photos, their thumbnails, the reel) | `public, max-age=86400, stale-while-revalidate=604800` | A returning phone shows the photos from its cache for a day without asking. The seed's files are not changed in place either; uploads are on Blob's own host, outside these rules |
-| `/admin/...` | Unchanged | The portal's own files are never tagged and keep their headers |
+| `/admin/...` (the portal's files) | Unchanged headers; the year when tagged (above) | Every `/admin` and `/admin/(.*)` header (the frame ban, the CSP, the referrer rule, `nosniff`, `X-Robots-Tag`) is the same, on the page and on its files: header rules match the address asked for, never the one a rewrite leads to |
 | `/api/results`, `/api/media` (step 19) | `public, max-age=0, must-revalidate` to the browser; `Vercel-CDN-Cache-Control: public, max-age=60, stale-while-revalidate=300, stale-if-error=86400`; `Vercel-Cache-Tag: results` or `media` | Every visit to the home page and the gallery asks for them, and they change only when the team changes something. Cleared at once by tag when that happens (below). With any query, or on an error, `no-store` and no tag |
 | `/api/events` | `no-store` | Unchanged: its spots left move with every sign-up |
 
@@ -45,15 +46,33 @@ stands, the answer is the same, and only a code is logged (`admin: results cache
 the answer catches up within a minute. A clear of `site` (a publish, a change to a photo the page names) is separate
 and unchanged.
 
+## The portal's page (step 20)
+
+`/admin` and `/admin/` are rewritten to `/api/page?p=admin`, which answers the template `site/templates/admin.html`
+(the portal's old `public/admin/index.html`, moved). It reads no site document and no database: `adminResponse` in
+`lib/site/page.js` only tags the same-origin scripts and stylesheets with the deployment's id (`adminPage`, using
+`tagAssets` from `lib/site/render.js`) and adds `<meta name="sc-dpl" content="<id>">`. `public/admin/admin.js` reads that
+meta tag and adds `?dpl=<id>&sc-dpl=<id>` to every file it loads later: Editor Mode's eleven files and the seven screen
+files (`portal.md`). Without Skew Protection's variables, the page is the template byte for byte and nothing is tagged.
+
+So a returning visit to the portal asks the network for the page (a revalidation: the page carries a strong `ETag`
+made from its bytes, `adminTag`, and answers 304 when `If-None-Match` names it, as the static file did) and its API
+calls only: every script, stylesheet and font comes from the browser's cache until the next
+deploy. The page is never cached with a query (`no-store`), a `HEAD` gets the same headers and no body, and anything
+but `GET` or `HEAD` is 405.
+
+The `/admin` headers before and after, from `curl -I` on production and on this step's preview: see the step 20
+section of `perf.md`.
+
 ## Skew Protection
 
 **It is on for this project**: the step 17 preview's pages came out tagged, which happens only when Vercel sets
 `VERCEL_SKEW_PROTECTION_ENABLED=1`. Vercel offers it on the Pro and Enterprise plans only.
 
 **What the pages do.** When `VERCEL_SKEW_PROTECTION_ENABLED` is `1` and `VERCEL_DEPLOYMENT_ID` is set, `api/page.js`
-adds `?dpl=<id>&sc-dpl=<id>` to every same-origin script and stylesheet on the three pages (`tagAssets` in
-`lib/site/render.js`): never another site's address, an inline script, a preload, an image or a font. With either
-variable missing, nothing is added and the pages are byte for byte as before.
+adds `?dpl=<id>&sc-dpl=<id>` to every same-origin script and stylesheet on the three pages and, from step 20, on the
+portal's page (`tagAssets` in `lib/site/render.js`): never another site's address, an inline script, a preload, an
+image or a font. With either variable missing, nothing is added and the pages are byte for byte as before.
 
 - `dpl` is Skew Protection's: Vercel serves the file from the deployment that drew the page, even after the next deploy.
 - `sc-dpl` is the same id under the site's own name, for the year-long rule. Vercel takes `dpl` out of the query once it

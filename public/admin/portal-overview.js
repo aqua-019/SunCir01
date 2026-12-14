@@ -10,7 +10,7 @@
   'use strict';
   var A = window.SCADMIN, E = window.SCENTRANTS;
   var D = window.SCDOM, P = window.SCPORTAL;
-  var h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars, plural = D.plural;
+  var h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars, plural = D.plural, place = D.place;
   var state = P.state, bound = P.bound, messageFor = P.messageFor, note = P.note, loading = P.loading,
     loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy, setEmailNotice = P.setEmailNotice,
     setNewCount = P.setNewCount, STATUS_LABEL = P.STATUS_LABEL, flagText = P.flagText, captureLine = P.captureLine,
@@ -128,9 +128,10 @@
     });
   }
 
+  // Its promise settles once the overview is drawn (admin.js then fetches the other screens' files while idle).
   function loadOverview() {
     loading();
-    A.overview().then(function (res) {
+    return A.overview().then(function (res) {
       if (state.screen !== 'overview') return;
       if (!res.ok || !res.data) return failed(res);
       loaded();
@@ -159,17 +160,30 @@
       drawPassTile();
       drawPasses();
 
-      var box = bound('events')[0];
-      box.textContent = '';
-      var upcoming = d.events.filter(function (e) { return e.upcoming; });
-      var past = d.events.filter(function (e) { return !e.upcoming; });
-      if (!d.events.length) box.appendChild(h('p', { class: 'hint', text: 'No events yet.' }));
-      upcoming.forEach(function (e) { box.appendChild(eventCard(e)); });
-      if (past.length) {
-        box.appendChild(h('h2', { class: 'sub', text: 'Past events' }));
-        past.forEach(function (e) { box.appendChild(eventCard(e)); });
-      }
+      drawCards(bound('events')[0], d.events);
     });
+  }
+
+  // Step 20: the cards are kept by event. A card whose event (and the signed-in role) is unchanged since the last draw
+  // is the same node; only the cards that changed are drawn again. Sign-out empties the box, which starts afresh.
+  var cards = { box: null, sig: {}, el: {}, head: null };
+  function drawCards(box, events) {
+    if (cards.box !== box || !box.firstChild) cards = { box: box, sig: {}, el: {}, head: null };
+    var role = state.me ? state.me.role : '', want = [], sig = {}, el = {};
+    function card(e) {
+      var s = JSON.stringify(e) + '|' + role, n = cards.sig[e.slug] === s ? cards.el[e.slug] : eventCard(e);
+      sig[e.slug] = s; el[e.slug] = n; want.push(n);
+    }
+    var upcoming = events.filter(function (e) { return e.upcoming; });
+    var past = events.filter(function (e) { return !e.upcoming; });
+    if (!events.length) want.push(h('p', { class: 'hint', text: 'No events yet.' }));
+    upcoming.forEach(card);
+    if (past.length) {
+      want.push(cards.head || (cards.head = h('h2', { class: 'sub', text: 'Past events' })));
+      past.forEach(card);
+    }
+    cards.sig = sig; cards.el = el;
+    place(box, want);
   }
 
   // ---------------------------------------------------------------- overview: the waiting pass emails (owners)

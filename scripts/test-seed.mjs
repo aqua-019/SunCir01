@@ -3,6 +3,9 @@
 //
 //   node scripts/test-seed.mjs           empty every table in public and every Auth user, then seed
 //   node scripts/test-seed.mjs --limits  only empty rate_limit_hits, so a test run does not trip the limits
+//   node scripts/test-seed.mjs --big-event   add, on top of what is there, the event `big` (2030) with 300 sign-ups, for
+//                                         measuring the portal's list (scripts/perf.mjs --list big). Not part of the
+//                                         seed the tests use: its card would change the portal's screenshots
 //
 // What it seeds:
 //   * the past events, their results and the four records (lib/seed.js's resultsSql, as seed-results --sql prints
@@ -197,12 +200,51 @@ export async function seed({ log = console } = {}) {
   return { staffIds };
 }
 
+// Step 20: one open event with 300 sign-ups of one to three people each, made-up names and @example.com addresses,
+// through register_signup_v2 as /api/register saves them; every fifth paid in cash, every seventh checked in.
+export const BIG_EVENT = {
+  slug: 'big', name: 'Big Night Circuit', event_date: '2030-07-04', checkin_time: '17:30', start_time: '18:00',
+  venue: 'Oceanfront Park', address: '429 1st St S', city: 'Jacksonville Beach, FL', kind: 'paid',
+  fee_adult_cents: 2000, fee_youth_cents: 1000, capacity: null, status: 'open', challenges: ['run', 'pushups', 'squats', 'plank'],
+};
+const FIRST = ['Avery', 'Blake', 'Casey', 'Devon', 'Emery', 'Finley', 'Harper', 'Jules', 'Kendall', 'Logan', 'Marlow', 'Noel', 'Parker', 'Quinn', 'Reese', 'Sage'];
+const LAST = ['Seabright', 'Dunmore', 'Ashcombe', 'Brightwater', 'Coldharbour', 'Fernley', 'Greystone', 'Hollowell', 'Kestrel', 'Larkspur', 'Millbrook', 'Northcott'];
+
+export async function bigEvent({ log = console, count = 300 } = {}) {
+  assertLocal();
+  const db = await adminClient();
+  const { priceSignup } = await import('../lib/fees.js');
+  const { newPassCode } = await import('../lib/passcode.js');
+  const have = check(await db.from('events').select('id').eq('slug', BIG_EVENT.slug).maybeSingle(), 'event big');
+  if (have) { log.info('test-seed: the event big is already there'); return; }
+  const event = check(await db.from('events').insert(BIG_EVENT).select('*').single(), 'event big');
+  const owner = check(await db.from('staff').select('id').eq('role', 'owner').limit(1).maybeSingle(), 'owner');
+  for (let i = 0; i < count; i++) {
+    const last = LAST[i % LAST.length];
+    const size = 1 + (i % 3);
+    const people = Array.from({ length: size }, (_, j) => ({ name: `${FIRST[(i + j * 5) % FIRST.length]} ${last}`, division: j === 2 ? 'youth' : 'adult' }));
+    const price = priceSignup(event, people);
+    const r = check(await db.rpc('register_signup_v2', {
+      p_request_id: crypto.randomUUID(), p_event_slug: BIG_EVENT.slug,
+      p_entrants: people.map((p) => ({ full_name: p.name, division: p.division })),
+      p_contact_email: `big-${String(i + 1).padStart(3, '0')}@example.com`, p_contact_phone: null, p_news_opt_in: false,
+      p_waiver_signed_name: people[0].name, p_guardian_confirmed: people.some((p) => p.division === 'youth'),
+      p_photo_permission: i % 11 !== 0, p_privacy_note: null, p_pass_code: newPassCode(),
+      p_total_cents: price.total_cents, p_payment_status: price.payment_status, p_answers: [], p_form_version: null, p_waiver: null,
+    }), `big sign-up ${i + 1}`);
+    if (owner && i % 5 === 0) check(await db.rpc('admin_set_payment', { p_actor: owner.id, p_registration_id: r.registration_id, p_status: 'paid', p_method: 'cash', p_note: null }), 'big payment');
+    if (owner && i % 7 === 0) check(await db.rpc('admin_checkin', { p_actor: owner.id, p_registration_id: r.registration_id, p_entrant_ids: null, p_checked_in: true }), 'big check-in');
+  }
+  log.info(`test-seed: the event big with ${count} sign-ups`);
+}
+
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 // `node --test` with no paths would pick this file up by its name (test-*.mjs): it is not a test, so it does nothing.
 if (isMain && !process.env.NODE_TEST_CONTEXT) {
   loadEnvFile(ENV_FILE);
   try {
     if (process.argv[2] === '--limits') emptyLimits();
+    else if (process.argv[2] === '--big-event') await bigEvent();
     else await seed();
   } catch (err) {
     console.error(`test-seed failed: ${err.message}`);

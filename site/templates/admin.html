@@ -9,9 +9,9 @@
 <title>Sunset Circuit Team</title>
 <link rel="icon" href="/media/logo.jpg">
 <link rel="apple-touch-icon" href="/media/logo.jpg">
-<link rel="preload" href="/fonts/v1/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/v1/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/fonts/v1/fonts.css">
+<link rel="preload" href="/fonts/v2/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/v2/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/v2/fonts.css">
 <link rel="stylesheet" href="/ui.css">
 <link rel="stylesheet" href="/admin/admin.css">
 <link rel="stylesheet" href="/admin/editor.css">
@@ -281,17 +281,12 @@
 <script defer src="/api.js"></script>
 <script defer src="/admin/api.js"></script>
 <script defer src="/admin/entrants.js"></script>
-<script defer src="/admin/media.js"></script>
-<!-- The portal's own files (step 18): the shared helpers, the shared state, one file per screen, then admin.js last. -->
+<!-- The portal's own files (step 18): the shared helpers, the shared state, the overview, then admin.js last. The other
+     screens' files (media.js, portal-email, portal-event, portal-details, portal-results, portal-media, portal-team) are
+     loaded by admin.js the first time one of those screens opens, or once the overview is drawn and idle (step 20). -->
 <script defer src="/admin/dom.js"></script>
 <script defer src="/admin/portal.js"></script>
 <script defer src="/admin/portal-overview.js"></script>
-<script defer src="/admin/portal-email.js"></script>
-<script defer src="/admin/portal-event.js"></script>
-<script defer src="/admin/portal-details.js"></script>
-<script defer src="/admin/portal-results.js"></script>
-<script defer src="/admin/portal-media.js"></script>
-<script defer src="/admin/portal-team.js"></script>
 <!-- Editor Mode's files (/site.js, editor-core, editor-tools, editor-layout, editor-forms, help, editor-help,
      editor-fields, editor-preview, editor-sheets, editor) are loaded by admin.js the first time #editor opens (step 17). -->
 <script defer src="/admin/admin.js"></script>

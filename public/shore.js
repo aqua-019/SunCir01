@@ -6,7 +6,10 @@
    a rear wave band and spray; three audio bands can brighten the glitter and foam (two properties only).
    Records: D0771 (GPU compute particles) · D1865 (Particle systems) · D3077 (Shader-hash deterministic seeding)
             D0756 (Vertex displacement) · D0757 (Simplex/Perlin noise fields) · V0250 (Breathing surf line)
-            D3613 (Two-property reactive restraint) · D3453 (Reduced-motion as a hard gate). */
+            D3613 (Two-property reactive restraint) · D3453 (Reduced-motion as a hard gate).
+   Step 20: with motion on, the field is built once the page has painted and the phone is idle (the painted sky shows
+   meanwhile), and a device that cannot keep up steps down by its frame times (stepper, below). Reduced motion is as
+   before: built at once, one still frame. */
 (function () {
   /* The vertex shader is assembled per scene, so a device only runs the code for the scene it shows. */
   var HEAD = [
@@ -133,13 +136,70 @@
   function hex(h) { h = h.replace('#', ''); if (h.length === 3) h = h.replace(/(.)/g, '$1$1'); return [parseInt(h.substr(0, 2), 16) / 255, parseInt(h.substr(2, 2), 16) / 255, parseInt(h.substr(4, 2), 16) / 255]; }
   var all = [];
 
+  /* Step 20: the step-down. The frames of the first 2 seconds of play are timed; if their median is over 25 ms the field
+     steps down, half the particles first, then a device pixel ratio of 1, and the next 2 seconds are timed after each
+     step. At most two steps, and it never steps back up. A device that keeps up is never touched. frame(ms) takes one
+     frame's time and answers 'half', 'dpr' or null; the tests pass frame times in. Nothing is logged. */
+  var WATCH_MS = 2000, SLOW_MS = 25, STEPS = ['half', 'dpr'];
+  function median(list) {
+    var a = list.slice().sort(function (x, y) { return x - y; }), m = a.length >> 1;
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+  function stepper() {
+    var times = [], spent = 0, taken = 0, done = false;
+    return {
+      frame: function (ms) {
+        if (done) return null;
+        times.push(ms); spent += ms;
+        if (spent < WATCH_MS) return null;
+        var slow = median(times) > SLOW_MS;
+        times = []; spent = 0;
+        if (!slow) { done = true; return null; }
+        var step = STEPS[taken++];
+        if (taken >= STEPS.length) done = true;
+        return step;
+      },
+      steps: function () { return taken; },
+      done: function () { return done; }
+    };
+  }
+  /* After the first frame is painted, then when the main thread is idle (within a second at most). */
+  function whenIdle(fn) {
+    requestAnimationFrame(function () {
+      setTimeout(function () {
+        if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 1000 }); else setTimeout(fn, 0);
+      }, 0);
+    });
+  }
+
   function mount(canvas, o) {
     o = o || {};
     // Still water under reduced motion: the visitor's setting, or the site's Motion switch off (data-motion="off", step 14).
     var reduce = document.documentElement.getAttribute('data-motion') === 'off' || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var api = { ok: false, n: 0, target: 0, px: 0, phone: false, reduced: false, playing: false, play: function () {}, pause: function () {}, toggle: function () {}, audio: function () {} };
+    if (reduce) { build(canvas, o, api, true); return api; }
+    /* Motion on: the device class and the count are known now, so the meter shows them from the start; the GL context,
+       the shaders, the particle buffer and the first frames wait (whenIdle). Should they fail then, onLost hides the meter. */
+    if (!window.WebGLRenderingContext) { canvas.style.display = 'none'; return api; }
+    var phoneNow = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || innerWidth < 760;
+    api.phone = phoneNow; api.target = api.n = Math.round(phoneNow ? (o.countPhone || 750000) : (o.count || 3000000));
+    api.ok = true;
+    api.play = function () { api.playing = true; };
+    api.pause = function () { api.playing = false; };
+    api.toggle = function () { api.playing ? api.pause() : api.play(); return api.playing; };
+    api.play();
+    whenIdle(function () {
+      build(canvas, o, api, false);
+      if (!api.ok && o.onLost) o.onLost();
+    });
+    return api;
+  }
+
+  /* The field itself: the GL context, the shaders, the particle buffer, the listeners and the first frame. */
+  function build(canvas, o, api, reduce) {
+    api.ok = false;
     var gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance' }) ||
              canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true });
-    var api = { ok: false, n: 0, target: 0, px: 0, phone: false, reduced: false, playing: false, play: function () {}, pause: function () {}, toggle: function () {}, audio: function () {} };
     if (!gl) { canvas.style.display = 'none'; return api; }
     function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error('SCShore shader', gl.getShaderInfoLog(s)); return null; } return s; }
@@ -163,11 +223,11 @@
     function col(k, name) { var v = hex(C[k] || (css && css.getPropertyValue(name).trim()) || '#000000'); gl.uniform3f(U[k], v[0], v[1], v[2]); }
     col('cDeep', '--water-deep'); col('cSea', '--water-sea'); col('cCoral', '--water-coral'); col('cGold', '--water-gold');
     col('cFoam', '--water-foam'); col('cSand', '--water-sand'); col('cWet', '--water-wet');
-    var W = 1, H = 1, aspect = 1, tAcc = o.still != null ? o.still : 3.3;
+    var W = 1, H = 1, aspect = 1, tAcc = o.still != null ? o.still : 3.3, dprMax = 2;
     var ptr = [-9, -9], pAmt = 0, pTarget = 0, aud = [0, 0, 0];
     function layout() {
       var r = canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var dpr = Math.min(window.devicePixelRatio || 1, dprMax);
       var cap = Math.sqrt((o.maxPixels || 3e6) / (r.width * r.height)); dpr = Math.max(.75, Math.min(dpr, cap));
       W = Math.round(r.width * dpr); H = Math.round(r.height * dpr); aspect = W / H;
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
@@ -188,10 +248,10 @@
       gl.uniform2f(U.uDir, d[0], d[1]); gl.uniform2f(U.uOrg, org[0], org[1]);
       if (o.onStats) o.onStats(api);
     }
-    var ema = 16, frames = 0, slow = 0, cuts = 0, raf = 0, visible = true, last = 0;
+    var watch = stepper(), raf = 0, visible = true, last = 0;
     function draw(now) {
       raf = 0;
-      var dt = last ? Math.min(100, now - last) : 16; last = now;
+      var took = last ? now - last : 16, dt = Math.min(100, took); last = now;
       if (api.playing) tAcc += dt / 1000;
       pAmt += (pTarget - pAmt) * .06; pTarget *= .985;
       gl.uniform1f(U.uTime, tAcc); gl.uniform2f(U.uPtr, ptr[0], ptr[1]); gl.uniform1f(U.uPAmt, pAmt);
@@ -199,11 +259,9 @@
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.POINTS, 0, n);
       if (api.playing) {
-        ema += (dt - ema) * .08; frames++;
-        /* Safety valve, shown in the meter: under about 20 frames a second for two seconds straight,
-           the field halves so the page stays usable. At most twice, and it never steps back up. */
-        if (cuts < 2 && frames > 40) { slow = ema > 50 ? slow + dt : Math.max(0, slow - dt);
-          if (slow > 2000) { cuts++; slow = 0; frames = 0; ema = 16; api.reduced = true; n = Math.round(n / 2); layout(); } }
+        /* The step-down (step 20), shown in the meter: the count actually drawn, and the "reduced" note. */
+        var step = watch.frame(took);
+        if (step) { api.reduced = true; if (step === 'half') n = Math.round(n / 2); else dprMax = 1; layout(); }
         if (visible && !document.hidden) raf = requestAnimationFrame(draw);
       }
     }
@@ -224,8 +282,11 @@
       var r = canvas.getBoundingClientRect(); ptr = [(e.clientX - r.left) / r.width * aspect, (e.clientY - r.top) / r.height]; pTarget = 1;
     }, { passive: true });
     canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); api.pause(); api.ok = false; canvas.style.display = 'none'; if (o.onLost) o.onLost(); });
-    /* Reduced motion: the system is not started. One still frame is drawn (frame 0 ships as the still). */
-    if (reduce) requestAnimationFrame(draw); else api.play();
+    /* Reduced motion: the system is not started. One still frame is drawn (frame 0 ships as the still). With motion on,
+       it plays unless the meter's Pause was pressed while it waited: then one still frame. */
+    if (reduce) requestAnimationFrame(draw);
+    else if (api.playing) raf = requestAnimationFrame(draw);
+    else requestAnimationFrame(draw);
     all.push(api);
     return api;
   }
@@ -242,5 +303,5 @@
     if (tg) tg.addEventListener('click', function () { api.toggle(); lab(); });
     return paint;
   }
-  window.SCShore = { mount: mount, meter: meter, all: all };
+  window.SCShore = { mount: mount, meter: meter, all: all, stepper: stepper };
 })();

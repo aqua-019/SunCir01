@@ -1,4 +1,7 @@
-# Page speed (step 17)
+# Page speed (steps 17 and 20)
+
+Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, with the image formats
+report at the end.
 
 ## How it is measured
 
@@ -98,3 +101,255 @@ runs each.
   and 348 ms here. Three runs cannot tell them apart; Speed Insights measures real visitors.
 - **The portal** (`/admin/`, a computer, empty cache): 24 requests and 335,651 bytes on production, 17 and 246,297 on
   the preview. Editor Mode's seven files (89,170 bytes compressed) now come only when `#editor` opens.
+
+## Step 20: speed, second pass
+
+### How it is measured
+
+```bash
+node scripts/test-seed.mjs --big-event
+```
+
+```bash
+SC_FAKES=1 VERCEL_SKEW_PROTECTION_ENABLED=1 VERCEL_DEPLOYMENT_ID=dpl_lab1 node scripts/dev-server.mjs
+```
+
+```bash
+npm run perf -- --lab
+```
+
+`--lab` measures the local site (`https://localhost:3443`) three times and prints the medians. It needs the local
+stack and the test seed (it signs in as the seed's owner, once per run), and refuses any address that is not local.
+Skew Protection's two variables make the server tag the files as Vercel does. Every part can also run on its own:
+`--no-water`, `--taps`, `--portal`, `--list <slug>`, `--runs <n>`.
+
+- **The home page**, as an iPhone 13: first, slow (CPU 4 times slower, 150 ms more per request) and returning, as in
+  step 17, and now the **main thread** of each load from Chrome's trace: busy (the time inside tasks), JavaScript (the
+  CPU profiler's samples) and each script's own run and compile time. Then two taps on the slow profile (Register to
+  step 1, a photo to the viewer) and the **first tap**: Register tapped as soon as the page's scripts have run, and how
+  long the tap waited for the main thread.
+- **The home page without the particle water**: the same three loads with `shore.js` blocked through Chrome's
+  `Network.setBlockedURLs`, not Playwright's routing, which turns the browser's cache off and spoils the returning load.
+- **The portal**, as an iPhone 13: the sign-in page, first and returning; signed in, the overview with an empty cache,
+  opening an event's Sign-ups, opening Editor Mode, and the overview returning. Each step counts requests (network and
+  cache), KB over the network, a gzip estimate (the local server does not compress, Vercel does; a 304 counts its own
+  bytes), scripts, the time until the screen is usable and the busy main thread.
+- **The list**: the event `big` (300 sign-ups) open on the slow profile; another phone checks one person in or out;
+  Refresh; the time from the answer's arrival to the frame after the list changed, three times.
+
+The local server answers a file with a strong ETag and a 304 when it has not changed, as Vercel does, and Chrome is told
+to trust its throwaway certificate's key, so a returning load is cached as on the real site. TTFB is local and means
+nothing here. **The particle water is drawn in software** in a headless browser (no GPU): every load with the water
+spends seconds of main thread on it, which a phone's GPU does not. Those numbers compare the two versions of the code
+on the same machine; they are not a phone's.
+
+"Before" is `a3d5a24` (step 19's merge) and "after" is this branch, measured the same way on the same machine (this
+session's cloud container) on December 14, 2026, medians of 3 runs. "Before" ran from a copy of `a3d5a24` with only
+the two measuring files changed (`scripts/dev-server.mjs` and `scripts/serve-bytes.mjs`: the ETag and its 304). KB are
+units of 1,024 bytes.
+
+### Before and after
+
+**The home page, with the particle water:**
+
+| Load | | Requests (network / cache) | KB | Fonts KB | FCP | Busy | JavaScript | Long tasks |
+|---|---|---|---|---|---|---|---|---|
+| first | before | 26 (26 / 0) | 717 | 133 | 512 ms | 3,436 ms | 140 ms | 19, 3,977 ms |
+| | after | 26 (26 / 0) | 679 | 92 | 208 ms | 2,298 ms | 161 ms | 17, 2,573 ms |
+| slow | before | 26 (26 / 0) | 717 | 133 | 572 ms | 4,267 ms | 468 ms | 22, 4,550 ms |
+| | after | 26 (26 / 0) | 679 | 92 | 544 ms | 3,541 ms | 523 ms | 18, 3,259 ms |
+| returning | before | 26 (4 / 22) | 87 | 0 | 420 ms | 3,404 ms | 117 ms | 21, 3,855 ms |
+| | after | 26 (4 / 22) | 87 | 0 | 204 ms | 2,249 ms | 158 ms | 13, 2,715 ms |
+
+**Taps on the slow profile:** Register to step 1, 248 ms before and 201 ms after; a photo to the viewer, 221 ms and
+185 ms. **The first tap:** the scripts had run at 968 ms and 828 ms; the tap was handled at 1,391 ms and 874 ms (it
+waited 517 ms less for the main thread); step 1 showed at 1,460 ms and 923 ms.
+
+**The home page, without the particle water:**
+
+| Load | | Requests (network / cache) | KB | Fonts KB | FCP | Busy | JavaScript | Long tasks |
+|---|---|---|---|---|---|---|---|---|
+| first | before | 27 (25 / 0) | 701 | 133 | 180 ms | 238 ms | 107 ms | 1, 70 ms |
+| | after | 28 (26 / 0) | 794 | 92 | 120 ms | 218 ms | 70 ms | 0 |
+| slow | before | 27 (25 / 0) | 701 | 133 | 536 ms | 1,223 ms | 438 ms | 4, 540 ms |
+| | after | 27 (25 / 0) | 660 | 92 | 536 ms | 1,109 ms | 382 ms | 3, 439 ms |
+| returning | before | 28 (5 / 21) | 221 | 0 | 80 ms | 230 ms | 90 ms | 1, 50 ms |
+| | after | 27 (4 / 21) | 87 | 0 | 156 ms | 210 ms | 104 ms | 1, 66 ms |
+
+The blocked `shore.js` is counted as a request but is neither network nor cache. The after "first" (794 KB) and the
+before "returning" (221 KB) each carry one more photo below the fold (`a13.jpg`, 134 KB), lazy, which loads or not
+with timing, as in step 17: without it, the first load is 660 KB after against 701 before, the fonts' 41 KB. The busy
+and JavaScript times without the water move by up to about 100 ms from run to run on unchanged code (`ui.js` is the same
+file before and after, and measured 343 ms and 300 ms on the slow load): nothing on this page without the water changed
+but the fonts.
+
+**The portal**, as an iPhone 13 with no slowdown:
+
+| Step | | Requests (network / cache) | KB | gzip KB | Scripts (from the network) | Usable | Busy |
+|---|---|---|---|---|---|---|---|
+| sign-in page, first | before | 27 (27 / 0) | 548 | 267 | 16 (16) | 128 ms | 114 ms |
+| | after | 20 (20 / 0) | 320 | 175 | 9 (9) | 91 ms | 84 ms |
+| sign-in page, returning | before | 27 (21 / 6) | 6.2 | 6.3 | 16 (16) | 102 ms | 102 ms |
+| | after | 20 (2 / 18) | 0.7 | 0.8 | 9 (0) | 105 ms | 109 ms |
+| overview, first | before | 30 (30 / 0) | 599 | 312 | 16 (16) | 170 ms | 156 ms |
+| | after | 30 (30 / 0) | 567 | 275 | 16 (16) | 137 ms | 136 ms |
+| Sign-ups of jun15, opened | before | 1 (1 / 0) | 5.3 | 2.0 | 0 | 52 ms | 32 ms |
+| | after | 1 (1 / 0) | 5.3 | 2.0 | 0 | 48 ms | 29 ms |
+| Editor Mode, opened | before | 34 (27 / 7) | 777 | 246 | 19 (19) | 108 ms | 190 ms |
+| | after | 34 (21 / 13) | 709 | 224 | 19 (15) | 96 ms | 167 ms |
+| overview, returning | before | 30 (22 / 8) | 13 | 7.7 | 16 (16) | 277 ms | 162 ms |
+| | after | 30 (3 / 27) | 7.0 | 2.1 | 16 (0) | 173 ms | 136 ms |
+
+The after rows are the branch's last code (with the portal page's ETag), three more runs of `--portal`. Usable and busy
+times move by 20 to 30 ms between sets of runs of the same code: the lab run before the ETag had the sign-in page
+usable at 113 ms and the overview at 194 ms. A 304 counts its own bytes in the gzip column: the first version of the
+script gzipped the browser's kept copy as if it had been sent (Chrome reports a revalidated answer with the kept
+copy's 200, and only `responseReceivedExtraInfo` has the 304), and the before rows are corrected from the saved rows.
+
+The overview's first load looked slower after in the lab's three runs (usable at 194 ms against 170). Five more runs of
+`--portal` on each version, one after the other on the same machine, say it is not: usable at 160 ms before and 150
+after, busy 135 ms and 143 ms (the seven screen files now run after the overview, inside the measuring window). The
+same five runs: sign-in page first 129 and 101 ms usable, Editor Mode opened 88 and 89 ms, overview returning 242 and
+160 ms.
+
+**The sign-ups list** of `big`, 300 sign-ups, one changed per refresh, on the slow profile: **196 ms before, 57 ms
+after** (53 ms in a separate run of `--list big`), and 0 of the 300 rows kept as the same nodes before, 299 after.
+
+**The overview's event cards**, 14 cards, drawn again with nothing changed, on the slow profile (CPU 4 times slower),
+from the answer's arrival to the frame after, timed in the page the way `--list` times the list (a small script of
+this step's, not kept; medians of 7): **46 ms before, 25 ms after**. The same wait around a change of one hidden node
+takes 6 ms.
+
+### What stayed, and why
+
+- **The portal's page through `api/page.js`** (section 1). A returning visit asks the network for the page and its API
+  calls only: the sign-in page 21 requests to the network before, 2 after (the page and `GET me`), 6.2 KB to 0.7 KB;
+  the overview 22 before, 3 after (the page, `GET me` and `GET overview`), 13 KB to 7 KB. Every script, stylesheet and
+  font comes from the cache. The page carries its own strong ETag and answers 304, as the static file did: without
+  it the page came back whole on every return (16 KB, 5.2 KB compressed). Editor Mode, opened: 27 requests to the
+  network before, 21 after, since the portal and the preview frame's home page now ask for the same tagged `ui.css`,
+  `api.js` and shared files.
+- **The other screens on demand** (section 2). The sign-in page, every visitor's first visit, loads 7 scripts fewer:
+  20 requests against 27, and 208 KB fewer before compression (66 KB compressed) besides the fonts' 28 KB; the page is
+  usable at 91 to 113 ms against 128. Once signed in, the overview's first load still fetches the seven files, while idle
+  after it is drawn, so its requests and bytes are the same in the measuring window. Its time to usable is the same within the noise (160 ms before, 150 after over
+five runs each): the overview does not wait for files it does not use.
+- **The unhinted fonts** (section 3): 207,268 bytes for the 21 files against 313,312. The home page's first load
+  carries 92 KB of fonts against 133 (6 files), the portal's sign-in page 61 KB against 89 (4 files), the overview 92
+  against 133. CI's screenshots judge whether a pixel moved: if any view changes, the pages go back to `v1` in the
+  same pull request and the views and pixels are reported (the result is in the PR).
+- **The particle water per device** (section 4). Starting it after the page is usable moved the first paint (FCP 512
+  ms to 208 on the first load, 420 to 204 returning) and the first tap (handled at 874 ms against 1,391). Stepping down
+  on a slow device halved the particles on this machine's software renderer, as it would on a phone that cannot keep
+  up: the slow load's busy main thread went from 4,267 ms to 3,541 (726 ms less), the first load's from 3,436 to 2,298,
+  and the taps from 248 to 201 ms and 221 to 185. These are a headless browser's numbers (above): on a phone that keeps
+  up, the water stays at its full count and only the later start applies.
+- **The list kept by key** (section 5): 196 ms to 57 ms per refresh of 300 sign-ups.
+- **The overview's cards kept by key**: 46 ms to 25 ms per redraw.
+
+### What came out, and why
+
+- **Splitting `ui.js`** (section 5). On the slow load `ui.js` costs about 300 ms of main thread (294 ms with the water,
+  343 ms without, before), over the 50 ms line, so a split was looked at. Its compile is 1 ms: Chrome compiles it off the
+  main thread while it streams. The run time is the first screen's own work: reading the theme's colours for the art
+  (`art`, `token`) and the style recalculation they force, the first layout in `reveals`, and the first New York time
+  zone lookup in `venueToday`. What the first screen does not need is the sign-up and its questions (lines 219 to 584,
+  33,602 bytes, 10,236 compressed), the booking quote (908 to 987, 2,933 compressed) and the sound (1,131 to 1,206,
+  2,985 compressed): about 16 KB of `ui.js`'s 34.8 KB compressed. Moved to a later file, those bytes would still load on
+  every first visit, plus one request, and the main thread would save nothing (that code only defines functions at
+  start). It would not meet any of the bars, so it was not made.
+- **Three changes inside `ui.js` and `rules.js`**, tried and taken out: the New York date format made once and kept,
+  the art's colours read only when there is a canvas to draw, and the reveals' layout reads done in one batch. Five
+  runs each of `--no-water`, slow load, busy / JavaScript / `ui.js` / `rules.js`, in ms:
+
+  | `ui.js` / `rules.js` | Busy | JavaScript | `ui.js` | `rules.js` |
+  |---|---|---|---|---|
+  | as before / as before | 1,238 | 448 | 342 | 110 |
+  | all three / changed | 1,229 | 469 | 352 | 75 |
+  | the art only / changed | 1,133 | 396 | 308 | 75 |
+  | all three / as before | 1,154 | 403 | 298 | 65 |
+
+  The spread between runs of the same code is about 100 ms, and the order of the four rows changed from one set of
+  runs to the next: none showed a saving of 20 ms that held. A CPU profile showed why: reading the art's colours later
+  moved the style recalculation it forced, from `art` (104 ms to 45) to the first layout in `reveals` (91 ms to 150).
+  `ui.js` and `rules.js` are as they were.
+
+### The portal's headers, before and after
+
+`vercel.json`'s `/admin` rules are unchanged, and header rules match the address asked for, so `/admin` keeps them
+after the rewrite. `curl -I https://suncirc.vercel.app/admin/` on production (the static file) on December 14, 2026,
+against the same request to the local server on this branch, which applies `vercel.json` the same way:
+
+| Header | Production, before | This branch (local) |
+|---|---|---|
+| `content-security-policy` | `default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://*.public.blob.vercel-storage.com; media-src 'self' blob: https://*.public.blob.vercel-storage.com; connect-src 'self' https://vercel.com; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` | The same, character for character |
+| `x-frame-options` | `DENY` | `DENY` |
+| `referrer-policy` | `same-origin` | `same-origin` |
+| `x-content-type-options` | `nosniff` | `nosniff` |
+| `x-robots-tag` | `noindex, nofollow` | `noindex, nofollow` |
+| `cache-control` | `public, max-age=0, must-revalidate` | `public, max-age=0, must-revalidate` |
+| `content-type` | `text/html; charset=utf-8` | `text/html; charset=utf-8` |
+| `etag` | Vercel's, for the file | The page's own (`adminTag`), with a 304 when named |
+| `vercel-cdn-cache-control`, `vercel-cache-tag` | none | `public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400` and `admin`, both for Vercel's CDN |
+| `last-modified`, `accept-ranges`, `content-disposition`, `access-control-allow-origin: *` | Vercel's, on every static file | none: a function's answer does not get them |
+
+`/admin/index.html`, a 200 with the same file before, answers 308 to `/admin/`. The same check on this PR's preview
+is in the PR's description.
+
+### Unit tests
+
+`npm test` on `a3d5a24`: 805 tests, 770 passed, 35 skipped (the database tests, without the local stack), none
+failed. On this branch: 821 tests, 786 passed, 35 skipped, none failed. The new ones cover the portal's page (`p=admin`, its
+headers and tag, its Skew tagging, a query, `HEAD`, `POST`, its ETag and 304), the dev server's `/admin` rewrites and
+redirect, every screen file present and loaded one way only, the particle water's step-down with frame times passed in,
+and `perf.mjs`'s new parts. The browser journeys add, in `e2e/journeys/speed.spec.js`: the screens' files after the
+overview, each once; a deep link after a reload; a failed load with Try again fetching only what failed; and the
+sign-ups list keeping its unchanged rows, the focus, the search and the typed words across a refresh (also on an
+iPhone in WebKit).
+
+## Image formats (step 20, a report only)
+
+Nothing about images changes in step 20. Measured on December 14, 2026 with Pillow (WebP with `method=6`, AVIF with
+`speed=6`), from the JPEGs the site serves. The qualities are encoder settings, not a match by eye: WebP 80 and AVIF 50
+are about what a JPEG at 86 looks like, but that is to be checked by eye before anything changes.
+
+| Files | JPEG (as served) | WebP 75 | WebP 80 | AVIF 50 | AVIF 75 |
+|---|---|---|---|---|---|
+| The 15 seed photos, full size (1280 px) | 2,128 KB | 1,482 KB (30% less) | 1,798 KB (15% less) | 1,063 KB (50% less) | 1,968 KB (8% less) |
+| Their 15 thumbnails (640 px) | 764 KB | 459 KB (40% less) | 559 KB (27% less) | 321 KB (58% less) | 646 KB (15% less) |
+| One upload as the portal makes it (2048 px, JPEG 0.86; a seed photo scaled up) | 639 KB | 329 KB | 393 KB | 206 KB | 412 KB |
+
+The home page's first visit shows four thumbnails (216 KB): about 85 KB less as WebP 75, about 125 KB less as AVIF 50.
+
+**Making them in the browser is not an option for uploads.** `media.js` re-encodes every photo on a canvas, and Safari
+cannot encode WebP or AVIF from a canvas (it gives a PNG), nor can Chrome encode AVIF: the iPhones the team uploads
+from would still send JPEGs.
+
+**Vercel Image Optimization** (read on December 14, 2026: [Image Optimization](https://vercel.com/docs/image-optimization),
+last updated August 13, 2026; [Limits and Pricing](https://vercel.com/docs/image-optimization/limits-and-pricing),
+November 12, 2026; [Managing Usage & Costs](https://vercel.com/docs/image-optimization/managing-image-optimization-costs),
+February 26, 2026; [vercel.json `images`](https://vercel.com/docs/project-configuration/vercel-json), August 14, 2026;
+[Pricing](https://vercel.com/pricing)):
+
+- Without Next.js it is the `images` property in `vercel.json` (`sizes` is required; `formats` takes `image/avif`
+  and `image/webp`; `remotePatterns` must list Blob's host for the uploads; `minimumCacheTTL`) and addresses of the form
+  `/_vercel/image?url=<source>&w=<one of sizes>&q=<quality>`. The browser's `Accept` header is part of the cache key,
+  with the query and the source's content. An optimized image is kept for the larger of the source's `max-age` and
+  `minimumCacheTTL` (3,600 seconds by default). No new dependency and no new function.
+- Billed per transformation (each cache miss or stale image, per source, width, quality and format), per cache read
+  and per cache write (in 8 KB units). Hobby includes 5,000 transformations, 300,000 cache reads and 100,000 cache
+  writes a month; Pro is charged from the first, at $0.05 to $0.0812 per 1,000 transformations, $0.40 to $0.64 per
+  million reads and $4.00 to $6.40 per million writes by region, out of Pro's $20 monthly usage credit first. Source
+  images up to 8192 px; JPEG, PNG, WebP and AVIF are optimized, other formats are served as they are. On Hobby, past
+  the limits, new images answer 402.
+- Vercel's own advice for cost: one format (WebP only, not both), a `minimumCacheTTL` of 31 days for images that do
+  not change, a short list of widths and qualities, and no optimizing images under 10 KB.
+- For this site: about 100 photos at two widths (640 and 1280) in WebP only is about 200 transformations a month with
+  a 31-day cache, about $0.02; even 10,000 visits a month reading five photos each from the global cache would be
+  about $0.15 of reads. Well inside the $20 credit.
+
+**Recommendation for 0.5:** serve WebP through Vercel Image Optimization, WebP only, widths 640 and 1280 (and 2048 for
+the viewer), a 31-day `minimumCacheTTL`, `remotePatterns` for the Blob host, with the JPEGs kept as the sources and the
+fallback (`<picture>` or `srcset`, nothing visible changes). AVIF saves more (half against WebP's third) but is slower
+to make and a second format doubles the transformations; try it after WebP if the numbers ask for it. Check the
+qualities by eye on the seed photos first, and try it on a preview before production.

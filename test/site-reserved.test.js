@@ -1,5 +1,7 @@
 // A library section's id is the page's anchor for it (#text-1), so it may never be an id the page already has. Every
 // fixed id="..." in site/templates/ must be on the reserved list in lib/site/spec.js, and the validator refuses each.
+// From step 20 site/templates/ also holds admin.html, the portal's page: it draws no section and no site document, so
+// its ids can never meet a section's and are left out here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -11,7 +13,7 @@ function templateFiles(dir) {
   const out = [];
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = new URL(e.name + (e.isDirectory() ? '/' : ''), dir);
-    if (e.isDirectory()) out.push(...templateFiles(p)); else if (e.name.endsWith('.html')) out.push(p);
+    if (e.isDirectory()) out.push(...templateFiles(p)); else if (e.name.endsWith('.html') && e.name !== 'admin.html') out.push(p);
   }
   return out;
 }

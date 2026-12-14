@@ -1,5 +1,6 @@
-// Step 18: the portal and its routes in parts. Every script public/admin/index.html loads exists, and so does every
-// file Editor Mode loads on demand (EDITOR_FILES in public/admin/admin.js); no portal or Editor Mode file is over
+// Step 18: the portal and its routes in parts. Every script the portal's page (site/templates/admin.html from step 20)
+// loads exists, and so does every file Editor Mode and the other screens load on demand (EDITOR_FILES and, from step
+// 20, SCREEN_FILES in public/admin/admin.js); no portal or Editor Mode file is over
 // 1,000 lines and no file in lib/admin/handlers/ over 600; and the element maker h is defined once, in dom.js
 // (window.SCDOM), for the whole portal.
 
@@ -18,8 +19,8 @@ const HANDLERS = readdirSync(path.join(ROOT, 'lib/admin/handlers')).filter((f) =
 // A site path (/admin/admin.js) as the file under public/.
 const fileOf = (src) => path.join('public', src.split(/[?#]/)[0]);
 
-test('every script public/admin/index.html loads exists', () => {
-  const srcs = [...read('public/admin/index.html').matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
+test('every script the portal\'s page loads exists', () => {
+  const srcs = [...read('site/templates/admin.html').matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(srcs.includes('/admin/dom.js') && srcs.includes('/admin/portal.js') && srcs.includes('/admin/admin.js'));
   const missing = srcs.filter((src) => !src.startsWith('/') || !existsSync(path.join(ROOT, fileOf(src))));
   assert.deepEqual(missing, []);
@@ -33,6 +34,24 @@ test('every file in EDITOR_FILES exists', () => {
   for (const file of files) assert.equal(file.length, 2, String(file));
   const missing = files.map((f) => f[0]).filter((src) => !existsSync(path.join(ROOT, fileOf(src))));
   assert.deepEqual(missing, []);
+});
+
+// Step 20: the screens' files, loaded on demand: each exists, each is named once, none is also on the page, and every
+// portal script is either on the page, in SCREEN_FILES or in EDITOR_FILES.
+test('every file in SCREEN_FILES exists, and every portal script is loaded one way, once', () => {
+  const admin = read('public/admin/admin.js');
+  const m = admin.match(/var SCREEN_FILES = (\[[\s\S]*?\]\]);/);
+  assert.ok(m, 'admin.js has SCREEN_FILES');
+  const screens = JSON.parse(m[1].replace(/'/g, '"'));
+  const editor = JSON.parse(admin.match(/var EDITOR_FILES = (\[[\s\S]*?\]\]);/)[1].replace(/'/g, '"'));
+  for (const file of screens) assert.equal(file.length, 2, String(file));
+  assert.deepEqual(screens.map((f) => f[0]).filter((src) => !existsSync(path.join(ROOT, fileOf(src)))), []);
+  const page = [...read('site/templates/admin.html').matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((x) => x[1]);
+  const all = page.concat(screens.map((f) => f[0]), editor.map((f) => f[0]));
+  assert.equal(new Set(all).size, all.length, 'no file twice');
+  const portal = ADMIN.map((f) => '/admin/' + f);
+  assert.deepEqual(portal.filter((f) => !all.includes(f)), [], 'every portal script is loaded');
+  assert.ok(screens.findIndex((f) => f[0] === '/admin/media.js') < screens.findIndex((f) => f[0] === '/admin/portal-media.js'), 'media.js first');
 });
 
 test('no portal or Editor Mode file is over 1,000 lines', () => {

@@ -561,6 +561,8 @@
   }
   function runUpload(u) {
     if (!state.me) return Promise.resolve();
+    // Step 20: the screens' files load on demand, and after a failed load media.js may run after this file did.
+    M = M || window.SCMEDIA;
     u.state = 'preparing';
     u.message = null;
     drawUploads();

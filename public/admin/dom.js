@@ -1,7 +1,8 @@
 /* SCDOM: the helpers every portal script shares, Editor Mode's files included. $ and $all, h (builds an element from
    a tag, attributes and children; strings become text), the New York time and date formats (when, day, clock,
-   fmtClock), dollars and plural, and for the screens row (a dt and dd pair), oneLine, lower, stop, mailto, and
-   keepPlace and putBack (a redraw that moves neither the scroll place nor the focus).
+   fmtClock), dollars and plural, and for the screens row (a dt and dd pair), oneLine, lower, stop, mailto,
+   keepPlace and putBack (a redraw that moves neither the scroll place nor the focus), and place (step 20: puts a
+   list of nodes in a box in order, leaving in place the ones already there).
 
    Pure DOM and words: no state, no calls to the server. A classic script, loaded before every other portal file.
    Times are shown in America/New_York, where the events are. */
@@ -95,7 +96,19 @@
 
   function row(label, value) { return [h('dt', { text: label }), h('dd', null, [value])]; }
 
+  // Step 20: makes the box's children the nodes given, in that order. A node already in its place is not touched (it
+  // keeps its focus and anything typed in it); one no longer wanted goes; the rest are put in place.
+  function place(box, nodes) {
+    var wanted = new Set(nodes), at = box.firstChild;
+    nodes.forEach(function (el) {
+      while (at && !wanted.has(at)) { var gone = at; at = at.nextSibling; box.removeChild(gone); }
+      if (el === at) { at = at.nextSibling; return; }
+      box.insertBefore(el, at);
+    });
+    while (at) { var next = at.nextSibling; box.removeChild(at); at = next; }
+  }
+
   window.SCDOM = { $: $, $all: $all, h: h, when: when, day: day, clock: clock, dollars: dollars, plural: plural,
     fmtClock: fmtClock, keepPlace: keepPlace, putBack: putBack, oneLine: oneLine, stop: stop, lower: lower,
-    mailto: mailto, row: row };
+    mailto: mailto, row: row, place: place };
 })();

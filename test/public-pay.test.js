@@ -136,7 +136,7 @@ test('noindex: a rule of its own for /admin, /api and /pay, kept apart from the 
     assert.equal(r.length, 1, src);
     assert.equal(r[0].headers.length, 1, `${src}: X-Robots-Tag alone, so the launch change does not touch it`);
   }
-  assert.match(read('public/admin/index.html'), /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(read('site/templates/admin.html'), /<meta name="robots" content="noindex, nofollow">/);
   let txt = '';
   try { txt = read('public/robots.txt'); } catch { /* none */ }
   assert.ok(!/admin|\/pay/i.test(txt));

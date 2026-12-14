@@ -33,12 +33,12 @@ test('Skew Protection on: every script and stylesheet of the site\'s own carries
     const list = assets(html);
     assert.ok(list.length >= 4, page);
     for (const a of list) assert.ok(a.endsWith(TAG), `${page}: ${a}`);
-    assert.ok(list.includes('/fonts/v1/fonts.css' + TAG), `${page}: the fonts' stylesheet`);
+    assert.ok(list.includes('/fonts/v2/fonts.css' + TAG), `${page}: the fonts' stylesheet`);
     assert.ok(list.includes('/themes/blue-hour.css' + TAG), `${page}: the theme's stylesheet`);
     // nothing else changed: take the tags away and it is the page as before
     assert.equal(html.split(TAG).join(''), before, page);
     // the font preloads stay the addresses fonts.css names
-    assert.match(html, /<link rel="preload" href="\/fonts\/v1\/barlow-condensed-800-latin\.woff2" as="font" type="font\/woff2" crossorigin>/);
+    assert.match(html, /<link rel="preload" href="\/fonts\/v2\/barlow-condensed-800-latin\.woff2" as="font" type="font\/woff2" crossorigin>/);
     assert.doesNotMatch(html, /\.woff2\?dpl=/);
     assert.doesNotMatch(html, /logo\.jpg\?dpl=/, 'images are not tagged');
   }
