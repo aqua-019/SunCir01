@@ -1,0 +1,191 @@
+The tests (step 10): the three kinds, the local stack, the fakes, the screenshots, accessibility and CI.
+
+# Testing (step 10)
+
+A pull request merges only when CI is green. CI (`.github/workflows/ci.yml`) runs on every pull request and every push
+to main, needs no secret, and never uses the Vercel project or the hosted Supabase project: everything runs against
+the Supabase CLI's local stack and the fakes below.
+
+Every commit message and every pull request description ends with the attribution lines the session's instructions give.
+
+## The three kinds of test
+
+| Kind | Where | Run | Needs |
+|---|---|---|---|
+| Unit | `test/*.test.js` | `npm test` | Nothing: no Docker, no network, a few seconds. The database tests in `test/db/` skip |
+| Database | `test/db/*.test.js` | `npm run test:db` | The local stack and the seed |
+| Browser | `e2e/journeys/` (journeys), `e2e/visual/` (screenshots), `e2e/a11y/` (axe) | `npm run test:e2e`, `npm run test:visual`, `npm run test:a11y` | The local stack. Each run seeds afresh and starts the dev server with the fakes (or uses the one `npm run dev:local` started) |
+
+To run everything on a laptop (Docker needed):
+
+```bash
+npm ci
+npx playwright install chromium webkit   # once
+node scripts/local-stack.mjs             # the stack and .env.test
+node scripts/test-seed.mjs
+npm test && npm run test:db && npm run test:e2e && npm run test:a11y
+```
+
+`npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
+around by hand; the two accounts' addresses and passwords are in `.env.test`.
+
+- **The database tests** cover: all eleven migrations applied from scratch, in order, on an empty database; the lockdown
+  (with the publishable key every table answers nothing and every function is refused, and `anon` and `authenticated`
+  hold no privilege on any table, sequence or function); the races (two sign-ups for the last spot, two check-ins of
+  one person, two saves of one event with the same `updated_at`, three tabs taking one message's recipients); and a
+  sample of refusals (`date_passed`, `has_signups`, `payment_online`, `alt_required`, `storage_full`). From step 11
+  `test/db/site.test.js`: 0010 in place and locked down, one draft and one published at most, two publishes and two
+  saves at once, restore, the table's checks, and audit rows with numbers only. It removes every site version before
+  and after, so the browser tests start with nothing published. From step 15 `test/db/forms.test.js`: 0011 in place and
+  locked down (service_role cannot update or delete a `waiver_texts` row, and the old functions keep their argument
+  lists), answers and the waiver saved by `register_signup_v2`, one shared waiver row however many sign-ups race to
+  accept a new wording, the last spot with answers, the old `register_signup` and `submit_message` still saving as
+  before, answers in the team notice and in Messages, a removal taking the answers with it, `site_form_version` with the
+  version rules, and `site_changed_keys` equal to `countChanges`.
+- **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone (WebKit runs in CI;
+  install it locally to run it there). Every page runs in New York time with reduced motion, which the site supports:
+  the particle water renders in software on CI runners and would otherwise hold the main thread.
+- **Find things by role and visible text.** No test ids are added to the site. The only ids tests use are the
+  honeypot fields (hidden by design) and, to frame a screenshot or an axe scan, the public page's section ids.
+- **Test data** (`test/fixtures/seed.json`): events in 2030, made-up names, `@example.com` addresses. A journey makes
+  its own sign-ups with a unique suffix, so it can run again on the same data. Deliverable test addresses use the
+  `.local` domain `e2e.sunset-circuit.local`: it is not on the reserved list, so its email reaches the Resend fake,
+  and it can never receive real mail. The seed empties the local database first and refuses one that is not on this
+  machine; so do the database tests.
+- **`.env.test`** (git-ignored, mode 0600) holds the local stack's values under the names the code reads
+  (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`), `SC_TEST_DB_URL`, and the owner's and staff
+  member's passwords, made fresh on every seed. Never print or commit it.
+
+## The local stack
+
+`supabase/config.toml` is for the local stack only, with public sign-up off in Auth. The CLI version is pinned in
+`package.json` (`config.supabase_cli`, 3.6.0) and CI installs that one. The CLI takes each migration's number as its
+version: `0001_init.sql` to `0011_forms.sql` apply as they are, as versions 0001 to 0011, and are not renamed.
+`scripts/local-stack.mjs` writes `.env.test` from `supabase status -o env --override-name ...`.
+
+## The fakes
+
+No test reaches Resend, PayPal or Vercel Blob. Server side, `scripts/dev-server.mjs` with `SC_FAKES=1` (never in a
+deployment) wraps the process's `fetch`: requests to `api.resend.com`, `api-m.sandbox.paypal.com` and Blob's API are
+answered by `scripts/fakes.mjs`, Supabase and loopback go through, and every other host fails as a network error
+would.
+
+- **Resend** keeps every email (from, to, subject, text, HTML, idempotency key) and answers the same key with the
+  first id.
+- **PayPal** makes orders and captures; an order waits for approval, which says how its capture goes: approved,
+  pending or declined. The same `PayPal-Request-Id` answers the first result, so nothing is captured twice.
+- **Blob** signs uploads, keeps the bytes sent to the presigned URL and answers `head()` truthfully.
+- **The link check** (step 16): `https://ok.links.example/…` answers 200 and `https://missing.links.example/…` 404;
+  no name is looked up, and every other address is "could not be checked" (the default document's footer links to
+  `sunset-circuit.com` are always "Good to know" in the tests).
+- **In the browser** Playwright's `page.route` stands in for the presigned `PUT` to `vercel.com/api/blob`, Blob's
+  public host and PayPal's approval page (which sends the browser back to `/pay?paypal=return&token=<order id>`).
+- **On or off per test.** `/__test/settings` turns email, PayPal and Blob on or off by setting or removing the same
+  environment variables the code reads (fake values). Each is tested both ways; after every test all three are on.
+  From step 12 `{ preview: true }` sets `VERCEL_ENV=preview`, so publishing is refused as on a preview deployment;
+  after every test it is off again.
+  `{ database: false }` makes every request from the server to Supabase fail as with the database stopped (the stack
+  keeps running); after every test it is reachable again.
+
+## Screenshots
+
+`e2e/visual/screens.spec.js` photographs every page and window in `e2e/support/views.js`: the public ones at 390 and
+1440, the portal at 390. Pages are taken full length; a window (the sign-up steps, the message, booking, volunteer and
+claim forms, the viewer) on its own. The browser clock is fixed at January 10, 2030, before every test event;
+motion is reduced, animations and the caret are off, the particle water (`e2e/visual/still.css`) and the videos' own
+controls are hidden, so are the fixed header and the phone's bottom bar in a window taken on its own
+(`e2e/visual/on-its-own.css`), "Last seen" times are masked, and each waits for the fonts (from `/fonts/v1/` from step 17), every
+image and the API placeholders. `toHaveScreenshot` takes stylesheets only as files (`stylePath`).
+No pixel may differ beyond rounding (`maxDiffPixels: 0`, `threshold: 0.01`; Playwright's default 0.2 would let a new
+shade of a colour pass). The seed pins every time the portal shows, and the media rows' order.
+
+From step 12 Editor Mode's views (`editor-outline`, `editor-fields`, `editor-rich`, `editor-publish` and
+`editor-history` at 390 and 1440, `editor-panes` at 1440) are taken as the screen shows them (`screen: true`): its
+panes and bar are sized to the screen. The preview's page is left blank in them (the frame is photographed whole in
+`editor-panes`), axe leaves the frame out (`exclude`; its pages are checked as themselves), and the versions' times
+are pinned to the fixed clock. The portal's views from before step 12 hide the Editor tab through the element's own
+style (the portal's CSP refuses the inline styles that `still.css` arrives as), so their screenshots are unchanged.
+
+From step 13 the screenshots also take, from a published version made through the portal's own routes (`siteDoc` in
+`views.js`, removed after each view): each 0.2 section's layouts other than its first (`layout-<type>-<layout>`, 10
+views), every library type in every layout (`library-<type>-<layout>`, 17), the banner in each colour
+(`banner-gold`, `banner-coral`, `banner-night`, the top of the screen), each at 390 and 1440; and the Editor's
+`editor-arrange` (390 and 1440), `editor-picker` (1440) and `editor-banner` (390). A view's `only` keeps it to the
+screenshots (`'screens'`) or to axe (`'a11y'`). The 42 baselines of the public pages and the portal from before stay
+as they were: with the default document the pages are the same pixels. Step 12's Editor views change only where the
+Editor gained something ("Arrange the home page", the banner's group, "The first version").
+
+From step 14 the screenshots also take, at 390 and 1440, each new theme's `<theme>-home`, `<theme>-gallery` and
+`<theme>-pay-payable` (full length), `<theme>-signup-step-1` and `<theme>-home-everything`; with Start Line,
+`water-off-top` (the top of the home page with the particle water off) and `sound-off-reel` (the reel with the sound
+off); and the Editor's `editor-look`. A view's `theme` draws it in that theme: `views.js` publishes a version in it
+first (`themed()`, and `LOOK` for the views that publish their own). The public baselines from before stay as they
+were.
+
+From step 15 the screenshots also take, from a published version that asks questions on all four forms (`Q15` in
+`views.js`): `forms-signup-step-1`, `forms-signup-step-2`, `forms-signup-step-4`, `forms-booking`, `forms-volunteer`
+and `forms-contact` at 390 and 1440, and `high-contrast-forms-signup-step-2`; in the portal at 390,
+`portal-signup-answers` (a sign-up with its answers and the waiver line), `portal-waiver-window` and
+`portal-messages-answers`, from a sign-up and a message made through the public routes with their moments and pass code
+pinned; and the Editor's `editor-forms` (390 and 1440), `editor-question` and `editor-question-picker` (1440) and
+`editor-publish-waiver` (390 and 1440, the sheet waiting for "I have read the new waiver"). Every baseline from before
+stays as it was: with no questions the forms add no markup.
+
+From step 16 the screenshots also take the Editor's `editor-help` (390 and 1440: the panel open, with "New to Editor
+Mode?" in the outline), `editor-help-topic` (390), `editor-checklist` (390 and 1440: a Check and Good to know) and
+`editor-elsewhere` (1440: the staff member's save, pinned to 12:04, told to the owner). Editor Mode's other views leave
+the "New to Editor Mode?" card out (as after "Got it"), and the Publish sheet views wait for the checklist to fill in
+(`aria-busy`). What changed from before: every Editor view (the outline's "Help: how do I…" and each group's "?"), the
+Publish sheet views (`editor-publish`, `editor-publish-waiver`: "Before you publish") and `library-sponsors-row` and
+`library-sponsors-grid` (the tiles), and `blue-hour-`, `low-tide-` and `high-contrast-home-everything` (their Sponsors
+sections). Every other public baseline is unchanged.
+
+From step 17 a tile drawn from a seed photo loads its 640 px thumbnail (`public/media/thumbs/`), so 50 baselines changed:
+`home`, `home-coming-soon`, `viewer`, `gallery`, `fallback`, `layout-records-grid`, `layout-records-carousel`,
+`library-text-image-right` and `-left`, `library-photos-three`, `-two` and `-four`, `library-sponsors-row` and `-grid`
+and `library-quote-photo` at 390 and 1440, `portal-event-photos` and `portal-media` at 390, and each new theme's
+`-home`, `-gallery` and `-home-everything` at both. The fonts come from `/fonts/v1/`, Google's own files: every view
+without a photo is unchanged.
+
+- **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
+  (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f
+  ref=<branch>`), or add the label `update-screenshots` to the branch's pull request (it takes the label off when
+  done). It commits them to that branch and starts CI again. It refuses to run on main. GitHub offers Run workflow
+  only for a workflow that is on main; the label works before that too.
+- **A pull request that changes a screenshot says which one and why.** They show only test data.
+
+## Accessibility
+
+`e2e/a11y/axe.spec.js` runs axe on the same pages and windows at the same widths. The gate: no new serious or
+critical problem. `e2e/a11y/known.json` lists the ones that were already there (one entry per rule and place, with
+what it is); they are for 0.4 to fix. A problem is new when its rule has no entry at that place, or covers more
+elements than the entry says. Take an entry out when it is fixed.
+
+From step 13 `home-everything` (axe only, 390 and 1440) is the home page with every library type, layouts other than
+the first, sections shown on one device and the banner on. It is held to the home page's own entries (`known:
+'home'`), so nothing was added to `known.json` for it.
+
+From step 14 every public view axe checks is checked again in each new theme (`<theme>-<view>`, 20 views each, at 390
+and 1440), held to that view's own entries, with one rule more: no `color-contrast` problem at all, whatever its
+impact, known or not. Nothing was added to `known.json` for them.
+
+From step 15 axe checks the same step 15 views, each held to its form's own entries (`known`: `signup-step-1`,
+`booking-window` and the rest), and High contrast's sign-up step 2 with the theme rule. They are not repeated in every
+theme. Nothing was added to `known.json` for them.
+
+From step 16 axe checks the help panel (`editor-help`, `editor-help-topic`), the checklist (`editor-checklist`) and the
+line (`editor-elsewhere`). The help's search has a label, each topic is a heading, and the checklist's kinds are headings
+with their counts. Nothing was added to `known.json` for them.
+
+## CI
+
+- `unit`: `npm ci` and `npm test` on Node 22 and 24.
+- `stack`: the Supabase CLI and the local stack, the seed, the database tests, the journeys (both browsers), the
+  screenshots and axe, each Playwright run with its own report. On failure it uploads the reports, the traces (of a
+  test's retry) and the screenshot diffs. npm and Playwright's browsers are cached.
+- **No password or key goes up with them.** A trace keeps what a test typed and the bodies of the requests it sent,
+  so before the upload `scripts/scrub-artifacts.mjs` replaces with asterisks every `.env.test` value named
+  `*PASSWORD*`, `*KEY*` or `*SECRET*`, every password a journey made (listed in `.e2e-secrets` by `secret()` in
+  `e2e/support/fixtures.js`, so wrap any new one in it) and anything shaped like a temporary password, in plain files,
+  zipped traces and the HTML report's own zip. If it fails, nothing is uploaded. The Team journeys, which show a
+  temporary password on screen, keep no screenshots or screencast.

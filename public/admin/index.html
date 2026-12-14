@@ -278,8 +278,18 @@
 <script src="/admin/api.js"></script>
 <script src="/admin/entrants.js"></script>
 <script src="/admin/media.js"></script>
-<!-- Editor Mode's files (/site.js, editor-core, editor-layout, editor-forms, help, editor-help, editor) are loaded by
-     admin.js the first time #editor opens (step 17). -->
+<!-- The portal's own files (step 18): the shared helpers, the shared state, one file per screen, then admin.js last. -->
+<script src="/admin/dom.js"></script>
+<script src="/admin/portal.js"></script>
+<script src="/admin/portal-overview.js"></script>
+<script src="/admin/portal-email.js"></script>
+<script src="/admin/portal-event.js"></script>
+<script src="/admin/portal-details.js"></script>
+<script src="/admin/portal-results.js"></script>
+<script src="/admin/portal-media.js"></script>
+<script src="/admin/portal-team.js"></script>
+<!-- Editor Mode's files (/site.js, editor-core, editor-tools, editor-layout, editor-forms, help, editor-help,
+     editor-fields, editor-preview, editor-sheets, editor) are loaded by admin.js the first time #editor opens (step 17). -->
 <script src="/admin/admin.js"></script>
 </body>
 </html>

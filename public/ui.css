@@ -137,7 +137,6 @@ table.res{width:100%;border-collapse:collapse;font-size:.95rem}
 .tabs button[aria-selected=true]{background:var(--navy);border-color:var(--navy);color:var(--on-navy)}
 
 /* quote, volunteers, team */
-.q-sum{margin-top:1.2rem;padding:.9rem 1rem;border-radius:var(--r);background:var(--surface-2);font-weight:600}
 .q-done{padding:1.4rem;border-radius:var(--r);border:1.5px solid var(--line);background:var(--surface);display:grid;gap:.7rem;justify-items:start} .q-done .pop{margin:0} .q-done h3{font-size:1.4rem}
 .roles{display:grid;gap:.6rem}
 .role{display:grid;grid-template-columns:1fr auto auto;gap:.6rem 1.2rem;align-items:center;padding:.9rem 1rem;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface)}
@@ -210,7 +209,6 @@ dialog.sc-dlg.wide{width:min(900px,100% - 1.5rem)}
 .claim .volf{max-width:420px}
 /* volunteers per event */
 .vol-h{display:grid;gap:6px;margin-bottom:1rem} .vol-h .lbl{font-weight:700;font-size:.95rem} .vol-n{margin-top:.4rem;color:var(--ink-2)} .vol-n b{color:var(--ink);font-size:1.15rem}
-.tflag{margin-top:.9rem}
 /* FAQ */
 .faq-s{margin:0 0 1.2rem;max-width:460px}
 .faq-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:1.5rem 2.5rem;align-items:start}

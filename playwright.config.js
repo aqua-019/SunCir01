@@ -1,5 +1,5 @@
 // Browser tests, screenshots and accessibility checks. They run against scripts/dev-server.mjs (HTTPS, fakes on) and
-// the local Supabase stack; see "Testing" in CLAUDE.md. Nothing here reaches Vercel, Supabase's hosted project,
+// the local Supabase stack; see "Testing" in docs/testing.md. Nothing here reaches Vercel, Supabase's hosted project,
 // Resend, PayPal or Vercel Blob.
 import { defineConfig, devices } from '@playwright/test';
 

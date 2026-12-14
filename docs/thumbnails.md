@@ -41,3 +41,6 @@ node scripts/seed-media.mjs --thumbs
 On production it lists the 15 photos: the seed has 15 photo rows (the reel is the sixteenth row, whose small image is
 its poster), and there are 17 JPEGs in `public/media/` with the logo and the poster. The home strip's four tiles go from
 591,425 bytes to 221,312.
+
+It was run on production on December 14, 2026: the 15 seed photos now use their 640 px thumbnails, and the home strip
+went from 578 KB to 216 KB.

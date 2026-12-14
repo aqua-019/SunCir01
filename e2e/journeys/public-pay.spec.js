@@ -1,5 +1,5 @@
 // Public journey 4: "Pay now online", through the PayPal fake. Sign-ups here use @example.com addresses: in sandbox
-// mode only a reserved test address is ever marked paid (the sandbox rule in CLAUDE.md).
+// mode only a reserved test address is ever marked paid (the sandbox rule in docs/paypal.md).
 import { test, expect, homeReady, unique, signIn, registerByApi, routePayPal, BASE } from '../support/fixtures.js';
 import { eventCard, regDialog, fillSignUp, submitSignUp } from '../support/site.js';
 import { openSignUp } from '../support/portal.js';

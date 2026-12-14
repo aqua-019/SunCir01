@@ -1,0 +1,943 @@
+/* One event (#event/<slug>): the header, the Sign-ups part (the list as cards or a table, search, filters and
+   sorting, an open sign-up with its payment, check-in, answers, waiver, corrections and removal, the export), the
+   four parts (Sign-ups, Results, Details, Photos) and their reloads, picking sign-ups for an email, and a sign-up's
+   pass email again.
+
+   Adds to SCPORTAL: stopEventTimer, clearEvent, openEvent, loadEvent, renderEvent, renderList, bindEvent,
+   refreshPart, selectShowing. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files, show
+   (admin.js); drawDetails (portal-details.js); loadResults, drawResults (portal-results.js); freshMail, picking,
+   composeButton, toggleCompose, drawMail, updateMail (portal-email.js); openMedia, loadMedia (portal-media.js).
+   Shares: ev (replaced here), md (portal-media.js).
+
+   A classic script, after portal.js and before admin.js (index.html loads them in order). Every call to the server
+   goes through window.SCADMIN (api.js), and everything the server sends goes on the page as text, never as HTML. */
+(function () {
+  'use strict';
+  var A = window.SCADMIN;
+  var D = window.SCDOM, P = window.SCPORTAL;
+  var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars,
+    plural = D.plural, fmtClock = D.fmtClock, lower = D.lower, mailto = D.mailto, row = D.row;
+  var state = P.state, bound = P.bound, setText = P.setText, setHidden = P.setHidden, status = P.status,
+    note = P.note, loading = P.loading, loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy,
+    STATUS_LABEL = P.STATUS_LABEL, flagText = P.flagText, captureLine = P.captureLine, REFRESH_MS = P.REFRESH_MS,
+    typing = P.typing, answerRows = P.answerRows, partHref = P.partHref, reasonText = P.reasonText,
+    resumeText = P.resumeText;
+  // From the other files, found in SCPORTAL when called (a file may load after this one).
+  var show = P.late('show'), drawDetails = P.late('drawDetails'), loadResults = P.late('loadResults'),
+    drawResults = P.late('drawResults'), freshMail = P.late('freshMail'), picking = P.late('picking'),
+    composeButton = P.late('composeButton'), toggleCompose = P.late('toggleCompose'), drawMail = P.late('drawMail'),
+    updateMail = P.late('updateMail'), openMedia = P.late('openMedia'), loadMedia = P.late('loadMedia');
+  // Shared with other files (see portal.js): this file's copy follows every P.share.
+  var md;
+  P.watch('md', function (v) { md = v; });
+
+  // ---------------------------------------------------------------- one event: entrants, payments and check-in
+  // Nothing here changes on screen until the server has answered: a row shows "Saving…" while a change is on its way,
+  // then what the server saved. A failed change leaves the row as it was last saved and says so; pressing again is
+  // always safe, because every change is idempotent on the server.
+  var E = window.SCENTRANTS;
+  var WIDE = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
+  var METHODS = [['cash', 'Cash'], ['card', 'Card'], ['paypal', 'PayPal'], ['venmo', 'Venmo'], ['zelle', 'Zelle'], ['bitcoin', 'Bitcoin'], ['other', 'Other']];
+  var METHOD_WORD = {};
+  METHODS.forEach(function (m) { METHOD_WORD[m[0]] = m[1]; });
+  var PAY_WORD = { free: 'Free', unpaid: 'Unpaid', paid: 'Paid', comp: 'Comp', refunded: 'Refunded' };
+  var DIV_WORD = { adult: 'Adult', youth: 'Youth' };
+  // How a sign-up paid is on its Paid tag ("Paid · Cash"), so it has no column of its own: every column fits at 1024 px.
+  var COLUMNS = [['names', 'Names'], ['people', 'People'], ['email', 'Email'], ['phone', 'Phone'], ['paid', 'Paid'],
+    ['total', 'Total'], ['checked_in', 'Checked in'], ['photos', 'Photos'], ['pass', 'Pass'], ['signed_up', 'Signed up']];
+  var PEOPLE_FIXED = 'Adult or youth, and who is on the sign-up, cannot be changed here because they change the fee. ' +
+    'To change them, remove this sign-up and sign up again on the public page.';
+
+  // One event's state. It is replaced whole when another event opens, so an answer for the old one finds itself stale.
+  function freshEvent(slug) {
+    return {
+      slug: slug, data: null, sig: null, loadedAt: 0, shown: false,
+      query: '', filter: 'all', sort: 'names', dir: 1, openId: null, anchor: null,
+      busy: {}, saving: 0, gen: 0, again: false, timer: 0,
+      drafts: {}, panels: {}, errors: {}, lastKey: null, mail: freshMail(),
+      // step 8: which part shows; the details being edited; the results part
+      part: 'signups', base: null, dd: {}, dbusy: false, dmsg: null, dfield: null, dwarnings: null,
+      res: null, rsig: null, rgen: 0, rsaving: 0, rburst: 0, ragain: false, rloadedAt: 0, rstale: false, rbusy: {}, rerr: {},
+      rdrafts: {}, rpanels: {}, rpending: {}, rfailed: {}, tab: null, ropen: null, rbox: null
+    };
+  }
+  var ev;
+  P.watch('ev', function (v) { ev = v; });
+  P.share('ev', freshEvent(null));
+
+  function stopEventTimer() { clearInterval(ev.timer); ev.timer = 0; }
+
+  // Forget the event: on sign-out nothing typed or loaded is left on the page.
+  function clearEvent() {
+    stopEventTimer();
+    P.share('ev', freshEvent(null));
+    ['ev-totals', 'ev-list', 'ev-when', 'ev-count', 'ev-updated', 'ev-mail', 'res', 'details'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
+    setText('ev-name', 'Event');
+    setHidden('ev-status', true);
+    $all('[data-form="ev-tools"], [data-form="ev-filter"]').forEach(function (f) { f.reset(); });
+    composeButton();
+  }
+
+  function openEvent(slug, part) {
+    if (ev.slug !== slug) {
+      clearEvent();
+      P.share('ev', freshEvent(slug));
+    }
+    ev.part = part || 'signups';
+    show('event');
+    showPart();
+    stopEventTimer();
+    ev.timer = setInterval(function () { autoRefresh(); }, REFRESH_MS);
+    if (ev.data) renderEvent();
+    loadEvent(!ev.data && ev.part !== 'results' && ev.part !== 'photos');
+    if (ev.part === 'results') {
+      drawResults();
+      loadResults(!ev.res);
+    }
+    if (ev.part === 'photos') openMedia(slug);
+  }
+
+  function autoRefresh() {
+    if (state.screen !== 'event' || document.hidden || typing()) return;
+    if (ev.part === 'results') { if (!ev.rsaving) loadResults(false); return; }
+    if (ev.part === 'photos') { if (!md.saving) loadMedia(false); return; }
+    if (ev.saving) return;
+    loadEvent(false);
+  }
+
+  // manual: the Refresh button or the first load, which say "Loading…" and report a failure on the status line.
+  // Otherwise it is quiet, and a failure only says how old the list on screen is.
+  function loadEvent(manual) {
+    var mine = ev;
+    if (!mine.slug) return;
+    if (mine.saving) { mine.again = true; return; }
+    var gen = ++mine.gen;
+    if (manual) loading();
+    A.eventDetail(mine.slug).then(function (res) {
+      if (ev !== mine || mine.gen !== gen || state.screen !== 'event') return;
+      if (!res.ok || !res.data) {
+        if (handled(res)) return;
+        if (manual || !mine.data) failed(res);
+        if (mine.data) updated(mine, false);
+        return;
+      }
+      if (manual) loaded();
+      mine.loadedAt = Date.now();
+      updated(mine, true);
+      var sig = JSON.stringify(res.data);
+      if (sig === mine.sig) return;
+      mine.sig = sig;
+      mine.data = res.data;
+      renderEvent();
+    });
+  }
+
+  function updated(mine, ok) {
+    var at = fmtClock.format(new Date(mine.loadedAt || Date.now()));
+    var line = bound('ev-updated')[0];
+    line.textContent = ok ? 'Updated ' + at + '.' : 'Could not reload at ' + fmtClock.format(new Date()) + '. This list is from ' + at + '.';
+    line.classList.toggle('stale', !ok);
+  }
+
+  // ---- drawing
+  function tile(big, small, cls) {
+    return h('div', { class: 'tile' + (cls ? ' ' + cls : '') }, [h('b', { text: big }), h('span', { text: small })]);
+  }
+
+  function renderEvent() {
+    var d = ev.data;
+    if (!d) return;
+    var e = d.event, t = d.totals;
+    setText('ev-name', e.name);
+    var tag = bound('ev-status')[0];
+    tag.className = 'tag st-' + e.status;
+    tag.textContent = STATUS_LABEL[e.status] || e.status;
+    tag.hidden = false;
+    setText('ev-when', [day(e.event_date), e.checkin_time ? 'check-in ' + clock(e.checkin_time) : '', e.start_time ? 'start ' + clock(e.start_time) : '',
+      [e.venue, e.city].filter(Boolean).join(', ')].filter(Boolean).join(' · '));
+    document.title = e.name + (ev.part !== 'signups' ? ' · ' + PART_NAMES[ev.part] : '') + ' · Sunset Circuit Team';
+    showPart();
+    if (ev.part === 'details') return drawDetails();
+    if (ev.part !== 'signups') return;
+
+    var box = bound('ev-totals')[0];
+    box.textContent = '';
+    box.appendChild(tile(t.checked_in + ' / ' + t.people, 'checked in of ' + plural(t.people, 'person', 'people') + ' coming (' + plural(t.adults, 'adult', 'adults') + ', ' + t.youth + ' youth)'));
+    if (e.kind === 'paid' || t.unpaid_registrations) {
+      box.appendChild(tile(String(t.unpaid_registrations), (t.unpaid_registrations === 1 ? 'sign-up unpaid' : 'sign-ups unpaid') +
+        (t.unpaid_registrations ? ' · ' + dollars(t.owed_cents) + ' owed' : ''), t.unpaid_registrations ? 'owes' : null));
+    } else box.appendChild(tile('Free', (e.kind === 'hosted' ? 'hosted event' : 'event') + ': nothing to pay'));
+    box.appendChild(t.capacity == null ? tile('No limit', 'on places') : tile(String(t.spots_left), (t.spots_left === 1 ? 'place left' : 'places left') + ' of ' + t.capacity));
+    box.appendChild(tile(String(t.registrations), t.registrations === 1 ? 'sign-up' : 'sign-ups'));
+    drawMail();
+    renderList();
+  }
+
+  function visibleRegs() { return E.sort(E.filter(ev.data.registrations, ev.query, ev.filter), ev.sort, ev.dir); }
+
+  function renderList() {
+    if (!ev.data) return;
+    var box = bound('ev-list')[0];
+    var keep = remember(box);
+    var all = ev.data.registrations.length, regs = visibleRegs();
+    setText('ev-count', regs.length === all ? plural(all, 'sign-up', 'sign-ups') : 'Showing ' + regs.length + ' of ' + plural(all, 'sign-up', 'sign-ups'));
+    box.textContent = '';
+    if (!all) box.appendChild(h('p', { class: 'hint', text: 'No sign-ups yet.' }));
+    else if (!regs.length) box.appendChild(h('p', { class: 'hint', text: 'No sign-up matches. Check the spelling, or try the last four characters of the pass code.' }));
+    else box.appendChild(WIDE.matches ? grid(regs) : cards(regs));
+    restore(box, keep);
+  }
+
+  // Before a redraw: which row is on screen and where, and which control has the focus, so the redraw changes neither.
+  function remember(box) {
+    var keep = { id: null, top: 0, focus: null, start: null, end: null };
+    var pick = ev.anchor ? $('[data-reg="' + ev.anchor + '"]', box) : null;
+    ev.anchor = null;
+    if (!pick && ev.openId) {
+      var open = $('[data-reg="' + ev.openId + '"]', box);
+      if (open) { var o = open.getBoundingClientRect(); if (o.bottom > 0 && o.top < window.innerHeight) pick = open; }
+    }
+    if (!pick) {
+      var rows = $all('[data-reg]', box);
+      for (var i = 0; i < rows.length; i++) if (rows[i].getBoundingClientRect().bottom > 0) { pick = rows[i]; break; }
+    }
+    if (pick) { keep.id = pick.getAttribute('data-reg'); keep.top = pick.getBoundingClientRect().top; }
+    var a = document.activeElement;
+    if (a && box.contains(a) && a.getAttribute('data-k')) {
+      keep.focus = a.getAttribute('data-k');
+      if (/^(text|search|email|tel)$/.test(a.type)) { keep.start = a.selectionStart; keep.end = a.selectionEnd; }
+    } else if (ev.lastKey && (!a || a === document.body)) keep.focus = ev.lastKey;
+    return keep;
+  }
+
+  function restore(box, keep) {
+    if (keep.id && window.scrollY > 0) {
+      var el = $('[data-reg="' + keep.id + '"]', box);
+      if (el) window.scrollBy(0, el.getBoundingClientRect().top - keep.top);
+    }
+    if (keep.focus) {
+      var f = $('[data-k="' + keep.focus + '"]', box);
+      if (f && f.disabled) return; // busy: the answer's redraw puts it back
+      if (!f && keep.focus === ev.lastKey) f = $('[data-k="' + keep.focus.split(':')[0] + ':toggle"]', box);
+      if (keep.focus === ev.lastKey) ev.lastKey = null;
+      if (!f) return;
+      f.focus({ preventScroll: true });
+      if (keep.start != null && f.setSelectionRange) f.setSelectionRange(keep.start, keep.end);
+    }
+  }
+
+  function payTag(r) {
+    var s = r.payment_status;
+    if (s === 'unpaid') return h('span', { class: 'tag pay-unpaid', text: 'Owes ' + dollars(r.total_cents) });
+    if (s === 'paid' && paidOnline(r)) return h('span', { class: 'tag pay-paid', text: 'Paid · PayPal online' });
+    if (s === 'paid') return h('span', { class: 'tag pay-paid', text: 'Paid' + (r.payment_method ? ' · ' + METHOD_WORD[r.payment_method] : '') });
+    return h('span', { class: 'tag pay-' + s, text: PAY_WORD[s] || s });
+  }
+
+  function inTag(r) {
+    var n = E.inCount(r), all = r.people.length;
+    if (!n) return h('span', { class: 'tag in-none', text: 'Not checked in' });
+    if (n < all) return h('span', { class: 'tag in-some', text: n + ' of ' + all + ' checked in' });
+    return h('span', { class: 'tag in-all', text: all === 1 ? '✓ Checked in' : '✓ All ' + all + ' checked in' });
+  }
+
+  function photoTag(r) { return r.photo_permission ? null : h('span', { class: 'tag nophoto', text: 'No photos' }); }
+
+  function regClass(r) {
+    return 'reg pay-' + r.payment_status + (E.allIn(r) ? ' all-in' : '') + (ev.openId === r.id ? ' open' : '') + (ev.busy[r.id] ? ' saving' : '');
+  }
+
+  function toggle(id) {
+    ev.openId = ev.openId === id ? null : id;
+    ev.anchor = id;
+    renderList();
+  }
+
+  function cards(regs) {
+    var picks = picking();
+    return h('ul', { class: 'regs' + (picks ? ' picking' : '') }, regs.map(function (r) {
+      var open = ev.openId === r.id;
+      return h('li', { class: regClass(r), 'data-reg': r.id, 'aria-busy': ev.busy[r.id] ? 'true' : null }, [
+        picks ? pickBox(r) : null,
+        h('button', { type: 'button', class: 'reg-top', 'aria-expanded': open ? 'true' : 'false', 'data-k': r.id + ':toggle', onclick: function () { toggle(r.id); } }, [
+          h('span', { class: 'reg-names' }, r.people.map(function (p) {
+            return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]);
+          })),
+          h('span', { class: 'reg-tags' }, [payTag(r), inTag(r), photoTag(r)])
+        ]),
+        open ? body(r) : null
+      ]);
+    }));
+  }
+
+  // A pass code that may break after its dashes (SC-2345-<wbr>6789-<wbr>AFHK), so the grid's Pass column stays narrow.
+  function codeBreaks(code) {
+    var bits = String(code || '').split('-'), kids = [];
+    bits.forEach(function (b, i) {
+      if (i) kids.push(h('wbr'));
+      kids.push(b + (i < bits.length - 1 ? '-' : ''));
+    });
+    return h('code', null, kids);
+  }
+
+  function sortBy(key) {
+    if (ev.sort === key) ev.dir = -ev.dir;
+    else { ev.sort = key; ev.dir = 1; }
+    renderList();
+  }
+
+  function grid(regs) {
+    var picks = picking();
+    var head = h('tr', null, (picks ? [h('th', { scope: 'col', class: 'g-pick' }, [pickAllBox(regs)])] : []).concat(COLUMNS.map(function (c) {
+      var on = ev.sort === c[0];
+      return h('th', { scope: 'col', 'aria-sort': on ? (ev.dir === 1 ? 'ascending' : 'descending') : null }, [
+        h('button', { type: 'button', class: 'th-sort', 'data-k': 'sort:' + c[0], onclick: function () { sortBy(c[0]); } }, [
+          c[1], h('span', { class: 'arrow', 'aria-hidden': 'true', text: on ? (ev.dir === 1 ? ' ▲' : ' ▼') : '' })
+        ])
+      ]);
+    })));
+    var rows = [];
+    regs.forEach(function (r) {
+      var open = ev.openId === r.id, n = E.inCount(r);
+      var adults = r.people.filter(function (p) { return p.division === 'adult'; }).length;
+      rows.push(h('tr', { class: regClass(r), 'data-reg': r.id, 'aria-busy': ev.busy[r.id] ? 'true' : null }, [
+        picks ? h('td', { class: 'g-pick' }, [pickBox(r)]) : null,
+        h('td', { class: 'g-names' }, [h('button', { type: 'button', class: 'g-toggle', 'aria-expanded': open ? 'true' : 'false', 'data-k': r.id + ':toggle', onclick: function () { toggle(r.id); } },
+          r.people.map(function (p) { return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]); }))]),
+        h('td', { class: 'num' }, [String(r.people.length), h('small', { text: adults + ' A · ' + (r.people.length - adults) + ' Y' })]),
+        h('td', { class: 'g-email', text: r.contact_email || '' }),
+        h('td', { class: 'g-phone', text: r.contact_phone || '' }),
+        h('td', null, [payTag(r)]),
+        h('td', { class: 'num', text: dollars(r.total_cents) }),
+        h('td', null, [n === r.people.length ? h('span', { class: 'tag in-all', text: '✓ ' + n }) : n ? h('span', { class: 'tag in-some', text: n + ' of ' + r.people.length }) : h('span', { class: 'g-dim', text: 'No' })]),
+        h('td', null, [r.photo_permission ? h('span', { class: 'g-dim', text: 'Yes' }) : h('span', { class: 'tag nophoto', text: 'No photos' })]),
+        h('td', { class: 'g-pass' }, [codeBreaks(r.pass_code)]),
+        h('td', { class: 'g-when', text: when(r.signed_up_at) })
+      ]));
+      if (open) rows.push(h('tr', { class: 'g-open' }, [h('td', { colspan: String(COLUMNS.length + (picks ? 1 : 0)) }, [body(r)])]));
+    });
+    return h('div', { class: 'grid-wrap' }, [h('table', { class: 'ev-grid' }, [
+      h('caption', { class: 'sr', text: 'Sign-ups. Choose a column heading to sort by it; choose the names to open a sign-up.' }),
+      h('thead', null, [head]), h('tbody', null, rows)
+    ])]);
+  }
+
+  // ---- the open sign-up
+  function draft(k, fallback) { return Object.prototype.hasOwnProperty.call(ev.drafts, k) ? ev.drafts[k] : fallback; }
+  function dropDrafts(prefix) { Object.keys(ev.drafts).forEach(function (k) { if (k.indexOf(prefix) === 0) delete ev.drafts[k]; }); }
+
+  function button(text, cls, k, fn, label) {
+    return h('button', { type: 'button', class: 'btn ' + cls, 'data-k': k, 'aria-label': label || null, text: text, onclick: fn });
+  }
+
+  // A text box whose typing survives a redraw.
+  function textBox(r, name, attrs, label, hint) {
+    var k = r.id + ':' + name, id = 'f-' + r.id + '-' + name.replace(/[^a-z0-9-]/gi, '-');
+    var a = { id: id, 'data-k': k, autocomplete: 'off', oninput: function (e) { ev.drafts[k] = e.target.value; } };
+    Object.keys(attrs).forEach(function (x) { if (x !== 'value') a[x] = attrs[x]; });
+    var input = h('input', a);
+    input.value = draft(k, attrs.value == null ? '' : attrs.value);
+    return h('div', { class: 'fld' }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+  }
+
+  // A row of radio buttons whose choice survives a redraw.
+  function choice(r, name, options, current, label, onpick) {
+    var k = r.id + ':' + name, picked = draft(k, current);
+    return h('fieldset', { class: 'fld' }, [
+      h('legend', { class: 'lbl', text: label }),
+      h('div', { class: 'seg ' + name }, options.map(function (o) {
+        return h('label', null, [h('input', { type: 'radio', name: k, value: o[0], checked: picked === o[0], 'data-k': k + ':' + o[0], onchange: function () {
+          ev.drafts[k] = o[0];
+          if (onpick) onpick(o[0]);
+        } }), o[1]]);
+      }))
+    ]);
+  }
+
+  // A panel that stays open or closed across redraws.
+  function panel(r, name, title, kids, cls) {
+    var k = r.id + ':' + name;
+    return h('details', { class: 'reg-panel' + (cls ? ' ' + cls : ''), open: !!ev.panels[k], ontoggle: function (e) { ev.panels[k] = e.target.open; } }, [
+      h('summary', { 'data-k': k, text: title })
+    ].concat(kids));
+  }
+
+  function body(r) {
+    var owner = state.me && state.me.role === 'owner';
+    var kids = [];
+    if (ev.busy[r.id]) kids.push(h('p', { class: 'reg-saving', text: 'Saving…' }));
+    if (ev.errors[r.id]) kids.push(h('p', { class: 'msg-err', role: 'alert', text: ev.errors[r.id] }));
+    regFlags(r, owner).forEach(function (el) { kids.push(el); });
+    if (r.payment_status === 'unpaid') kids.push(owes(r));
+    kids.push(people(r));
+    kids.push(payment(r, owner));
+    kids.push(passBox(r));
+    kids.push(details(r));
+    if (owner) { kids.push(correct(r)); kids.push(remove(r)); }
+    var wrap = h('div', { class: 'reg-body' }, kids);
+    if (ev.busy[r.id]) $all('button, input, textarea, select', wrap).forEach(function (el) { el.disabled = true; });
+    return wrap;
+  }
+
+  // An unpaid sign-up: what is owed, "Paid, check in" with the method in one tap, and "Check in, still owes".
+  function owes(r) {
+    var notIn = r.people.length - E.inCount(r);
+    var lead = notIn ? 'Paid, check in' + (notIn < r.people.length ? ' the rest' : '') : 'Mark paid';
+    var noteK = r.id + ':owes-note';
+    return h('div', { class: 'owes', role: 'group', 'aria-label': 'Owes ' + dollars(r.total_cents) }, [
+      h('p', { class: 'owes-h' }, [h('b', { text: 'Owes ' + dollars(r.total_cents) }), h('span', { text: 'Not paid yet · ' + plural(r.people.length, 'person', 'people') })]),
+      h('p', { class: 'owes-lbl', text: lead + ': how did they pay?' }),
+      h('div', { class: 'methods' }, METHODS.map(function (m) {
+        return button(m[1], 'sm', r.id + ':owes:' + m[0], function () {
+          var note = String(draft(noteK, '')).trim();
+          if (note.length > 200) return rowError(r, 'The note is over 200 characters. Shorten it.');
+          if (notIn) payAndCheckIn(r, m[0], note, r.id + ':owes:' + m[0]);
+          else setPayment(r, 'paid', m[0], note, r.id + ':owes:' + m[0]);
+        }, lead + ', paid by ' + m[1]);
+      })),
+      textBox(r, 'owes-note', { type: 'text', maxlength: '200' }, 'Note, optional', null),
+      notIn ? button(notIn < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes', 'alt sm still-owes', r.id + ':still-owes', function () {
+        checkin(r, null, true, r.id + ':still-owes');
+      }) : null
+    ]);
+  }
+
+  function people(r) {
+    var unpaid = r.payment_status === 'unpaid', n = E.inCount(r), notIn = r.people.length - n;
+    var top = [];
+    if (r.people.length > 1 && notIn && !unpaid) {
+      top.push(button(n ? 'Check in the other ' + notIn : 'Check in all ' + r.people.length, 'sm', r.id + ':all-in', function () { checkin(r, null, true, r.id + ':all-in'); }));
+    }
+    if (r.people.length > 1 && n) {
+      top.push(button('Undo all', 'alt sm', r.id + ':all-out', function () {
+        if (window.confirm('Undo check-in for everyone on this sign-up? Their check-in times are cleared.')) checkin(r, null, false, r.id + ':all-out');
+      }));
+    }
+    return h('section', { class: 'reg-people', 'aria-label': 'People' }, [
+      top.length ? h('div', { class: 'row reg-people-acts' }, top) : null,
+      h('ul', { class: 'pp-list' }, r.people.map(function (p) {
+        var k = r.id + ':p:' + p.id;
+        return h('li', { class: 'pp' + (p.checked_in_at ? ' in' : '') }, [
+          h('span', { class: 'pp-who' }, [h('b', { text: p.name }), h('small', { text: DIV_WORD[p.division] || p.division })]),
+          h('span', { class: 'pp-state', text: p.checked_in_at ? '✓ In ' + when(p.checked_in_at) + (p.checked_in_by ? ' · ' + p.checked_in_by : '') : 'Not checked in' }),
+          p.checked_in_at
+            ? button('Undo', 'alt sm', k, function () { checkin(r, [p.id], false, k); }, 'Undo check-in for ' + p.name)
+            : button('Check in', (unpaid ? 'alt ' : '') + 'sm', k, function () { checkin(r, [p.id], true, k); }, 'Check in ' + p.name + (unpaid ? ', still owes' : ''))
+        ]);
+      }))
+    ]);
+  }
+
+  function paidLine(r) {
+    var bits = [];
+    if (r.payment_method) bits.push('by ' + METHOD_WORD[r.payment_method]);
+    if (r.paid_at) bits.push('marked ' + when(r.paid_at) + (r.paid_by ? ' by ' + r.paid_by : ''));
+    return bits.join(', ');
+  }
+
+  // Paid online: the sign-up's current payment is a PayPal capture (the server says so in paypal.paid_online).
+  function paidOnline(r) { return !!(r.payment_status === 'paid' && r.paypal && r.paypal.paid_online); }
+
+  function onlineLine(r) {
+    var p = r.paypal.paid_online;
+    return 'Paid online with PayPal ' + dollars(p.amount_cents != null ? p.amount_cents : r.total_cents) +
+      (p.paid_at ? ', ' + when(p.paid_at) : '') + (p.environment === 'sandbox' ? ' (sandbox)' : '');
+  }
+
+  // A PayPal payment refunded in PayPal: the refunded sign-up's line says so.
+  function refundedOnline(r) {
+    return r.payment_status === 'refunded' && r.paypal && r.paypal.payments.some(function (p) { return p.status === 'refunded'; });
+  }
+
+  // The sign-up's PayPal flags in plain words, and a payment still clearing. Owners can mark a flag dealt with.
+  function regFlags(r, owner) {
+    var out = [];
+    if (!r.paypal) return out;
+    r.paypal.flags.forEach(function (f) {
+      var k = r.id + ':flag:' + f.payment_id;
+      out.push(h('div', { class: 'warn-box flag-box', role: 'note' }, [
+        h('p', null, [h('b', { text: 'PayPal: ' }), flagText(f)]),
+        captureLine(f) ? h('p', { class: 'hint', text: captureLine(f) }) : null,
+        owner ? button('Mark as dealt with', 'alt sm', k, function () {
+          if (!window.confirm('Mark this PayPal payment as dealt with? Nothing changes in PayPal or on the sign-up.')) return;
+          run(r, k, function () { return A.resolvePayment(f.payment_id); }, function (mine, d) {
+            mine.again = true;
+            return d.changed ? 'Marked as dealt with.' : 'Already dealt with.';
+          });
+        }) : null
+      ]));
+    });
+    var clearing = r.paypal.payments.filter(function (p) { return p.status === 'pending'; });
+    if (clearing.length && r.payment_status === 'unpaid') {
+      out.push(h('p', { class: 'warn-box', text: 'A PayPal payment of ' + dollars(clearing[0].amount_cents) +
+        ' is still clearing in PayPal. The sign-up is marked paid by itself once PayPal completes it: do not take money for it at check-in meanwhile.' }));
+    }
+    return out;
+  }
+
+  function payment(r, owner) {
+    var s = r.payment_status;
+    if (s === 'free') return h('p', { class: 'reg-pay hint', text: 'No fee for this sign-up: nothing to pay.' });
+    var online = paidOnline(r);
+    var line = s === 'unpaid' ? 'Unpaid · ' + dollars(r.total_cents) + ' owed'
+      : online ? onlineLine(r)
+      : s === 'paid' ? 'Paid ' + dollars(r.total_cents) + (paidLine(r) ? ' ' + paidLine(r) : '')
+      : s === 'comp' ? 'Comp · no charge (the fee would be ' + dollars(r.total_cents) + ')'
+      : refundedOnline(r) ? 'Refunded ' + dollars(r.total_cents) + ' in PayPal · was paid online'
+      : 'Refunded ' + dollars(r.total_cents) + (r.payment_method ? ' · was paid by ' + METHOD_WORD[r.payment_method] : '');
+    var head = [h('p', { class: 'reg-pay' }, [h('b', { text: 'Payment: ' }), line]), r.payment_note ? h('p', { class: 'reg-note', text: 'Note: ' + r.payment_note }) : null];
+    if (online && r.paypal.paid_online.capture_id) head.push(h('p', { class: 'reg-note', text: 'PayPal capture ' + r.paypal.paid_online.capture_id }));
+    if (!owner && (s === 'comp' || s === 'refunded')) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Only an owner can change a comp or refunded sign-up.' })));
+    if (!owner && s === 'unpaid') return h('section', { class: 'reg-paybox' }, head);
+    if (!owner && online) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Paid online. Only an owner can change it.' })));
+
+    var options = [['unpaid', 'Unpaid'], ['paid', 'Paid']];
+    if (owner) options.push(['comp', 'Comp']);
+    if (owner && (s === 'paid' || s === 'refunded')) options.push(['refunded', 'Refunded']);
+    var picked = draft(r.id + ':pay-status', s);
+    var methodBox = choice(r, 'pay-method', METHODS, r.payment_method, 'How they paid');
+    var noteBox = textBox(r, 'pay-note', { type: 'text', maxlength: '200', value: r.payment_note || '' }, 'Note, optional', null);
+    function shape(to) { methodBox.hidden = to !== 'paid'; noteBox.hidden = to === 'unpaid'; }
+    var statusBox = choice(r, 'pay-status', options, s, 'Status', shape);
+    shape(picked);
+    var form = h('form', { class: 'pay-form', novalidate: true, onsubmit: function (e) {
+      e.preventDefault();
+      var to = draft(r.id + ':pay-status', s);
+      var method = to === 'paid' ? draft(r.id + ':pay-method', r.payment_method) : null;
+      var note = to === 'unpaid' ? null : String(draft(r.id + ':pay-note', r.payment_note || '')).trim();
+      if (to === 'paid' && !method) return rowError(r, 'Choose how they paid.');
+      if (note && note.length > 200) return rowError(r, 'The note is over 200 characters. Shorten it.');
+      if (online && !window.confirm('This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money, ' +
+        'and a refund happens in PayPal. Save the change anyway?')) return;
+      if (to === 'unpaid' && s !== 'unpaid' && !window.confirm('Mark this sign-up unpaid? How it was paid, the note and the time are cleared.')) return;
+      if (to === 'refunded' && s !== 'refunded' && !window.confirm('Mark ' + dollars(r.total_cents) + ' as refunded? Do this once the money is back with them.')) return;
+      if (to === 'comp' && s !== 'comp' && !window.confirm('Mark this sign-up comp? They owe nothing.')) return;
+      setPayment(r, to, method, note, r.id + ':pay-save');
+    } }, [online ? h('p', { class: 'warn-box', text: 'Paid online with PayPal. The money is in PayPal: changing this here does not refund it. Refund in PayPal first; a full refund there marks this sign-up refunded by itself.' }) : null,
+      statusBox, methodBox, noteBox, h('button', { type: 'submit', class: 'btn sm', 'data-k': r.id + ':pay-save', text: 'Save payment' })]);
+    return h('section', { class: 'reg-paybox' }, head.concat(panel(r, 'pay', s === 'unpaid' ? 'Other payment changes' : 'Change payment', [form])));
+  }
+
+  function details(r) {
+    var kv = [];
+    if (r.contact_email) {
+      var href = mailto(r.contact_email, 'Sunset Circuit: ' + ev.data.event.name);
+      kv = kv.concat(row('Email', href ? h('a', { href: href, text: r.contact_email }) : r.contact_email));
+    }
+    kv = kv.concat(row('Phone', r.contact_phone ? h('a', { href: 'tel:' + r.contact_phone.replace(/[^\d+]/g, ''), text: r.contact_phone }) : 'None given'));
+    kv = kv.concat(row('Pass code', h('code', { text: r.pass_code })));
+    kv = kv.concat(row('Signed up', when(r.signed_up_at)));
+    kv = kv.concat(row('Total', dollars(r.total_cents) + ' for ' + plural(r.people.length, 'person', 'people')));
+    kv = kv.concat(row('Waiver signed by', r.waiver_name || 'Not recorded'));
+    kv = kv.concat(row('Waiver', waiverLine(r)));
+    kv = kv.concat(row('Photos', r.photo_permission ? 'Allowed' : h('b', { class: 'no-photos', text: 'No photos of anyone on this sign-up' })));
+    kv = kv.concat(row('News emails', r.news_opt_in ? 'Yes' : 'No'));
+    kv = kv.concat(row('Privacy note', r.privacy_note ? h('span', { class: 'pre', text: r.privacy_note }) : 'None'));
+    var box = h('dl', { class: 'kv reg-kv' }, kv);
+    var ans = answersBox(r);
+    return ans ? h('div', null, [ans, box]) : box;
+  }
+
+  // Step 15: the waiver this sign-up accepted, with "Read it" (its words exactly as step 3 showed them).
+  function waiverLine(r) {
+    if (!r.waiver || r.waiver.version == null) return 'Signed before waiver versions were kept.';
+    var k = r.id + ':waiver';
+    return h('span', { class: 'waiver-line' }, [
+      h('span', { text: 'Accepted the waiver of version ' + r.waiver.version + (r.waiver.version === 0 ? ' (the original words)' : '') + ' ' }),
+      button('Read it', 'alt sm', k, function () { waiverOpen(r.waiver.id, r.waiver.version, k); }, 'Read it: the waiver this sign-up accepted')
+    ]);
+  }
+
+  // The waiver window: a dialog with the title, the short text and the full text, as plain text with line breaks.
+  function waiverOpen(id, version, k) {
+    var d = $('#waiver-dlg');
+    if (!d) {
+      d = h('dialog', { id: 'waiver-dlg', class: 'adm-dlg', 'aria-labelledby': 'waiver-dlg-h' });
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+      document.body.appendChild(d);
+    }
+    // The list may have been drawn again meanwhile: focus goes back to the button as it is now.
+    d.onclose = function () { var b = $('[data-k="' + k + '"]'); if (b) b.focus(); };
+    function fill(kids) {
+      d.textContent = '';
+      d.appendChild(h('div', { class: 'adm-dlg-in' }, [
+        h('header', { class: 'adm-dlg-h' }, [
+          h('div', null, [h('p', { class: 'kicker', text: 'Waiver, version ' + version }), h('h2', { id: 'waiver-dlg-h', tabindex: '-1', text: 'The waiver they accepted' })]),
+          h('button', { type: 'button', class: 'btn alt sm', text: 'Close', onclick: function () { d.close(); } })
+        ]),
+        h('div', { class: 'adm-dlg-b' }, kids)
+      ]));
+    }
+    fill([h('p', { class: 'hint', text: 'Loading…' })]);
+    if (!d.open) d.showModal();
+    $('#waiver-dlg-h').focus();
+    A.waiver(id).then(function (res) {
+      if (!d.open) return;
+      var w = res.ok && res.data && res.data.waiver;
+      if (!w) {
+        var e = A.errorOf(res);
+        fill([h('p', { class: 'msg-err', role: 'alert', text: (e && e.message) || (res.status ? 'The waiver could not be loaded. Try again.' : 'The portal could not be reached. Check the connection and try again.') })]);
+        return;
+      }
+      fill([
+        h('h3', { class: 'pre', text: w.title }),
+        h('p', { class: 'pre', text: w.text }),
+        h('p', { class: 'pre', text: w.full }),
+        w.first_used_at ? h('p', { class: 'hint', text: 'First accepted ' + when(w.first_used_at) + '.' }) : null
+      ]);
+      $('#waiver-dlg-h').focus();
+    });
+  }
+  function answersBox(r) {
+    var own = r.answers || [], people = r.people.filter(function (p) { return p.answers && p.answers.length; });
+    if (!own.length && !people.length) return null;
+    var kids = [h('h3', { class: 'ans-h', text: 'Answers' })];
+    if (own.length) kids.push(answerRows(own));
+    people.forEach(function (p) { kids.push(h('h4', { class: 'ans-who', text: p.name })); kids.push(answerRows(p.answers)); });
+    return h('section', { class: 'reg-answers', 'aria-label': 'Answers' }, kids);
+  }
+
+  // Owners: correct the contact email, the phone and each person's name.
+  function correct(r) {
+    var form = h('form', { class: 'fix-form', novalidate: true, onsubmit: function (e) {
+      e.preventDefault();
+      var email = String(draft(r.id + ':c-email', r.contact_email || '')).trim();
+      var phone = String(draft(r.id + ':c-phone', r.contact_phone || '')).trim();
+      var names = r.people.map(function (p) { return { id: p.id, name: String(draft(r.id + ':c-name:' + p.id, p.name)).trim() }; });
+      if (!email) return rowError(r, 'Enter the contact email address.');
+      for (var i = 0; i < names.length; i++) if (!names[i].name) return rowError(r, 'Enter a name for each person.');
+      var k = r.id + ':c-save';
+      var newAddress = email.toLowerCase() !== String(r.contact_email || '').toLowerCase();
+      run(r, k, function () { return A.updateRegistration(r.id, { email: email, phone: phone, people: names }); }, function (mine, d) {
+        dropDrafts(r.id + ':c-');
+        mine.panels[r.id + ':correct'] = false;
+        if (!d.changed) return 'Nothing to change: it already says that.';
+        if (!newAddress) return 'Corrected.';
+        mine.again = true; // reload, so the pass email line knows the pass went to the old address
+        return r.pass_email && r.pass_email.last_sent_at
+          ? 'Corrected. Their pass went to the old address: use “Send the pass to the new address” if they need it.'
+          : 'Corrected.';
+      });
+    } }, [
+      textBox(r, 'c-email', { type: 'email', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', maxlength: '254', value: r.contact_email || '' }, 'Contact email'),
+      textBox(r, 'c-phone', { type: 'tel', inputmode: 'tel', maxlength: '30', value: r.contact_phone || '' }, 'Phone', 'Leave it empty to remove it.')
+    ].concat(r.people.map(function (p, i) {
+      return textBox(r, 'c-name:' + p.id, { type: 'text', maxlength: '80', value: p.name }, 'Person ' + (i + 1) + ' (' + (DIV_WORD[p.division] || p.division).toLowerCase() + ')');
+    })).concat([
+      h('p', { class: 'hint fixed', text: PEOPLE_FIXED }),
+      h('button', { type: 'submit', class: 'btn sm', 'data-k': r.id + ':c-save', text: 'Save corrections' })
+    ]));
+    return panel(r, 'correct', 'Correct email, phone or names', [form]);
+  }
+
+  // Owners: remove the sign-up. Asks for the last four characters of the pass code, and first says so if it is paid.
+  function remove(r) {
+    var ackK = r.id + ':remove-ok', paidKey = 'paid:' + r.paid_at + ':' + r.payment_method;
+    var kids = [];
+    if (r.payment_status === 'paid' && ev.panels[ackK] !== paidKey) {
+      kids.push(h('p', { class: 'warn-box', text: paidOnline(r)
+        ? onlineLine(r) + (r.paypal.paid_online.capture_id ? ' (capture ' + r.paypal.paid_online.capture_id + ')' : '') +
+          '. Refund it in PayPal first: removing the sign-up does not give the money back, and a refund cannot be made from here.'
+        : 'This sign-up is marked paid: ' + dollars(r.total_cents) + (paidLine(r) ? ' ' + paidLine(r) : '') +
+          '. Removing it does not give any money back. Settle that with them first.' }));
+      kids.push(button('I understand, go on', 'alt sm', r.id + ':remove-go', function () {
+        ev.panels[ackK] = paidKey;
+        renderList();
+        var code = $('[data-k="' + r.id + ':rm-code"]');
+        if (code) code.focus();
+      }));
+    } else {
+      var n = r.people.length;
+      kids.push(h('p', { class: 'hint', text: 'This deletes the sign-up and its ' + plural(n, 'person', 'people') + ' and frees ' + plural(n, 'place', 'places') +
+        ' at once. It cannot be undone: to put them back, they sign up again on the public page.' }));
+      kids.push(h('p', { class: 'hint', text: 'Their privacy note, if they left one, is deleted with it. In the email history their address is ' +
+        'blanked, and so is the text of their pass email and of any team notice about them: the history keeps only whether each email went, and when.' }));
+      kids.push(h('form', { class: 'rm-form', novalidate: true, onsubmit: function (e) {
+        e.preventDefault();
+        var code = E.normCode(draft(r.id + ':rm-code', ''));
+        var reason = String(draft(r.id + ':rm-reason', '')).trim();
+        if (code !== E.normCode(r.pass_code).slice(-4)) return rowError(r, 'Those are not the last four characters of this pass code. Check the pass code above.');
+        if (!reason) return rowError(r, 'Say why it is being removed.');
+        if (reason.length > 200) return rowError(r, 'The reason is over 200 characters. Shorten it.');
+        var seen = r.payment_status;
+        run(r, r.id + ':rm-save', function () { return A.removeRegistration(r.id, reason, seen); }, function (mine, d) {
+          mine.data.registrations = mine.data.registrations.filter(function (x) { return x.id !== r.id; });
+          if (mine.openId === r.id) mine.openId = null;
+          dropDrafts(r.id + ':');
+          return 'Removed the sign-up ending ' + E.normCode(r.pass_code).slice(-4) + '. ' + plural(n, 'place is', 'places are') + ' free again.';
+        }, function (mine, res) {
+          if (A.errorOf(res).code === 'payment_changed') delete mine.panels[ackK];
+        });
+      } }, [
+        textBox(r, 'rm-code', { type: 'text', maxlength: '20', autocapitalize: 'characters', spellcheck: 'false' }, 'Last four characters of the pass code'),
+        textBox(r, 'rm-reason', { type: 'text', maxlength: '200' }, 'Why it is being removed', 'Kept in the team log with the pass code and the numbers, without names or contact details.'),
+        h('button', { type: 'submit', class: 'btn sm danger', 'data-k': r.id + ':rm-save', text: 'Remove this sign-up' })
+      ]));
+    }
+    return panel(r, 'remove', 'Remove this sign-up', kids, 'danger-panel');
+  }
+
+  // ---- changes
+  function rowError(r, text) {
+    ev.errors[r.id] = text;
+    status(text);
+    renderList();
+  }
+
+  function failText(res) {
+    if (!res || res.status === 0) {
+      return 'Not confirmed: the portal could not be reached, so this change may not have been saved. The sign-up shows what was last ' +
+        'confirmed, and the list reloads when the connection is back. Pressing again is safe.';
+    }
+    return 'Not saved. ' + (A.errorOf(res).message || 'Something went wrong.') + ' The sign-up shows what was last saved. Pressing again is safe.';
+  }
+
+  // Sends one change for a sign-up. call() answers like any SCADMIN call; done(mine, data) returns the note to show.
+  // The row is busy until the answer comes: no other change to it can start, and no reload runs meanwhile.
+  function run(r, key, call, done, failedToo) {
+    var mine = ev;
+    if (mine.busy[r.id]) return;
+    mine.busy[r.id] = true;
+    mine.saving++;
+    mine.gen++; // an older reload still on its way would draw the row as it was before this change
+    mine.lastKey = key;
+    delete mine.errors[r.id];
+    renderList();
+    call().then(function (res) {
+      delete mine.busy[r.id];
+      mine.saving--;
+      if (ev !== mine || !state.me) return;
+      if (res.ok && res.data) {
+        apply(mine, res.data);
+        var text = done(mine, res.data, res);
+        if (res.partial) { mine.errors[r.id] = res.partial; status(res.partial); mine.again = true; } else if (text) note(text);
+      } else if (!handled(res)) {
+        var why = (failedToo && failedToo(mine, res)) || failText(res);
+        mine.errors[r.id] = why;
+        status(why);
+        mine.again = true;
+      }
+      mine.sig = null;
+      if (state.screen === 'event') renderEvent();
+      mine.lastKey = null;
+      if (!mine.saving && mine.again) { mine.again = false; loadEvent(false); }
+    });
+  }
+
+  function apply(mine, d) {
+    if (d.registration) {
+      mine.data.registrations = mine.data.registrations.map(function (x) {
+        if (x.id !== d.registration.id) return x;
+        // A change answers the sign-up without its pass email line: keep the one on screen until the next reload.
+        if (!('pass_email' in d.registration) && 'pass_email' in x) d.registration.pass_email = x.pass_email;
+        // Only a payment change answers its PayPal payments: keep the ones on screen otherwise.
+        if (!('paypal' in d.registration) && 'paypal' in x) d.registration.paypal = x.paypal;
+        return d.registration;
+      });
+    }
+    if (d.totals) mine.data.totals = d.totals;
+  }
+
+  function checkin(r, ids, on, key) {
+    run(r, key, function () { return A.checkin(r.id, ids, on); }, function (mine, d) {
+      if (!d.changed) return on ? 'Already checked in. Nothing changed.' : 'Already not checked in. Nothing changed.';
+      var who = ids && ids.length === 1 ? r.people.filter(function (p) { return p.id === ids[0]; }).map(function (p) { return p.name; })[0] : null;
+      if (on) return 'Checked in ' + (who || plural(d.changed, 'person', 'people')) + '.';
+      return 'Check-in undone for ' + (who || plural(d.changed, 'person', 'people')) + '.';
+    });
+  }
+
+  function payNote(d, to, method) {
+    if (!d.changed) return 'Already saved that way. Nothing changed.';
+    if (to === 'paid') return 'Marked paid by ' + METHOD_WORD[method] + '.';
+    return 'Marked ' + PAY_WORD[to].toLowerCase() + '.';
+  }
+
+  function setPayment(r, to, method, note, key) {
+    run(r, key, function () { return A.setPayment(r.id, to, method, note); }, function (mine, d) {
+      dropDrafts(r.id + ':pay-');
+      dropDrafts(r.id + ':owes-');
+      mine.panels[r.id + ':pay'] = false;
+      return payNote(d, to, method);
+    });
+  }
+
+  // "Paid, check in": the payment is saved first, then everyone not yet in is checked in. If the check-in fails, the
+  // row shows the payment (it was saved) and says the check-in was not.
+  function payAndCheckIn(r, method, note, key) {
+    var paid = null;
+    run(r, key, function () {
+      return A.setPayment(r.id, 'paid', method, note).then(function (res) {
+        if (!res.ok || !res.data) return res;
+        paid = res.data;
+        return A.checkin(r.id, null, true).then(function (res2) {
+          if (res2.ok && res2.data) return res2;
+          if (handled(res2)) return res2;
+          return { ok: true, status: 200, data: paid, partial: 'Marked paid by ' + METHOD_WORD[method] + ', but the check-in was ' +
+            (res2.status === 0 ? 'not confirmed: the portal could not be reached' : 'not saved: ' + (A.errorOf(res2).message || 'something went wrong')) +
+            '. Press Check in to try again.' };
+        });
+      });
+    }, function (mine, d) {
+      dropDrafts(r.id + ':owes-');
+      return 'Marked paid by ' + METHOD_WORD[method] + ' and checked in ' + plural(d.changed, 'person', 'people') + '.';
+    });
+  }
+
+  function onExport(e) {
+    var btn = e.currentTarget;
+    busy(btn, true);
+    status('Preparing the CSV…');
+    A.exportCsv(ev.slug).then(function (res) {
+      busy(btn, false);
+      if (!res.ok || !res.file) return failed(res);
+      var url = URL.createObjectURL(res.file.blob);
+      var a = h('a', { href: url, download: res.file.name, class: 'sr' });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      note('Downloaded ' + res.file.name + '.');
+    });
+  }
+
+  function bindEvent() {
+    var tools = $('[data-form="ev-tools"]');
+    tools.addEventListener('submit', function (e) { e.preventDefault(); $('#ev-q').blur(); });
+    $('#ev-q').addEventListener('input', function (e) {
+      ev.query = e.target.value;
+      if (!ev.data) return;
+      var regs = E.filter(ev.data.registrations, ev.query, ev.filter);
+      if (regs.length === 1 && ev.query.trim()) ev.openId = regs[0].id; // one match: open it, ready to check in
+      renderList();
+    });
+    var filters = $('[data-form="ev-filter"]');
+    filters.addEventListener('submit', function (e) { e.preventDefault(); });
+    $all('input[name="show"]', filters).forEach(function (i) {
+      i.addEventListener('change', function () { ev.filter = i.value; renderList(); });
+    });
+    $('[data-act="export"]').addEventListener('click', onExport);
+    $('[data-act="compose"]').addEventListener('click', toggleCompose);
+    var onWide = function () { if (state.screen === 'event') renderList(); };
+    if (WIDE.addEventListener) WIDE.addEventListener('change', onWide); else if (WIDE.addListener) WIDE.addListener(onWide);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden || !state.me) return;
+      if (state.screen === 'media') { if (!md.saving && !typing()) loadMedia(false); return; }
+      if (state.screen !== 'event') return;
+      if (ev.part === 'results') { if (!ev.rsaving) loadResults(false); }
+      else if (ev.part === 'photos') { if (!md.saving && !typing()) loadMedia(false); }
+      else if (!ev.saving) loadEvent(false);
+    });
+  }
+
+  // ---------------------------------------------------------------- one event: its four parts (steps 8 and 9)
+  // Sign-ups (#event/<slug>), Results (#event/<slug>/results), Details (#event/<slug>/details) and, from step 9, Photos
+  // (#event/<slug>/photos, drawn by the photos and videos section below). Each part loads and
+  // reloads on its own; the header above them comes from GET event.
+  var PART_NAMES = { signups: 'Sign-ups', results: 'Results', details: 'Details', photos: 'Photos' };
+
+  function showPart() {
+    var p = ev.part || 'signups';
+    $all('[data-ev-part]').forEach(function (a) {
+      var mine = a.getAttribute('data-ev-part');
+      a.setAttribute('href', partHref(ev.slug, mine));
+      if (mine === p) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    $all('[data-ev-view]').forEach(function (v) { v.hidden = v.getAttribute('data-ev-view') !== p; });
+  }
+
+  // The Refresh button, the timer and coming back to the tab reload the part on screen.
+  function refreshPart(manual) {
+    if (ev.part === 'results') return loadResults(manual);
+    if (ev.part === 'photos') return loadMedia(manual);
+    loadEvent(manual);
+  }
+
+  // ---- picking sign-ups by hand
+  function regNames(r) { return r.people.map(function (p) { return p.name; }).join(', '); }
+
+  function pickBox(r) {
+    return h('label', { class: 'reg-pick' }, [
+      h('input', { type: 'checkbox', 'data-k': r.id + ':pick', checked: !!ev.mail.selected[r.id], onchange: function (e) {
+        if (e.target.checked) ev.mail.selected[r.id] = true; else delete ev.mail.selected[r.id];
+        var all = $('[data-k="pick:all"]');
+        if (all) all.checked = allShowingPicked();
+        updateMail();
+      } }),
+      h('span', { class: 'sr', text: 'Pick ' + regNames(r) + ' for the email' })
+    ]);
+  }
+
+  function allShowingPicked() {
+    var regs = visibleRegs();
+    return regs.length > 0 && regs.every(function (r) { return ev.mail.selected[r.id]; });
+  }
+
+  function pickAllBox() {
+    return h('label', { class: 'reg-pick' }, [
+      h('input', { type: 'checkbox', 'data-k': 'pick:all', checked: allShowingPicked(), onchange: function (e) { selectShowing(e.target.checked); } }),
+      h('span', { class: 'sr', text: 'Pick every sign-up showing' })
+    ]);
+  }
+
+  // on: pick every sign-up the search and filter show; off: unpick them, or with everyone, unpick all.
+  function selectShowing(on, everyone) {
+    if (everyone) ev.mail.selected = {};
+    else visibleRegs().forEach(function (r) { if (on) ev.mail.selected[r.id] = true; else delete ev.mail.selected[r.id]; });
+    renderList();
+    updateMail();
+  }
+
+  // ---- the pass email of one sign-up, and sending it again (owners and staff)
+  function passBox(r) {
+    var pe = r.pass_email;
+    if (pe === undefined) return null; // the line could not be read this time: say nothing rather than something wrong
+    var k = r.id + ':pass-again', label = 'Email the pass again', text;
+    if (!pe) {
+      text = 'Never tried.';
+      label = 'Email the pass';
+    } else {
+      var bits = [];
+      if (pe.status === 'sent') bits.push('Sent ' + when(pe.at) + (pe.sent_to_current ? '.' : ', to an earlier address.'));
+      else if (pe.status === 'queued') bits.push('On its way.');
+      else if (pe.status) bits.push((pe.status === 'failed' ? 'Failed' : 'Not sent') + (pe.at ? ' ' + when(pe.at) : '') + ': ' + lower(reasonText(pe.reason)) + '.');
+      if (pe.status !== 'sent' && pe.last_sent_at) bits.push('Last sent ' + when(pe.last_sent_at) + (pe.sent_to_current ? '.' : ', to an earlier address.'));
+      if (!pe.last_sent_at) label = 'Email the pass';
+      else if (!pe.sent_to_current) label = 'Send the pass to the new address';
+      text = bits.join(' ');
+    }
+    return h('section', { class: 'reg-passmail' }, [
+      h('p', null, [h('b', { text: 'Pass email: ' }), text]),
+      h('div', { class: 'row' }, [
+        button(label, 'alt sm', k, function () { resendPass(r, k); }),
+        h('span', { class: 'hint', text: 'To ' + (r.contact_email || 'no address') })
+      ])
+    ]);
+  }
+
+  // A new request id for every press: the button is busy until the answer, and the server refuses a second pass to
+  // the same sign-up within a minute, so a double tap sends one.
+  function resendPass(r, key) {
+    run(r, key, function () { return A.resendPass(r.id, A.newId()); }, function (mine, d) {
+      mine.again = true; // reload, so the pass email line shows this one
+      if (d.status === 'sent') return d.replayed ? 'That pass had already gone.' : 'Pass emailed to ' + r.contact_email + '.';
+      if (d.status === 'queued') return 'The pass is on its way.';
+      var why = d.reason === 'daily_quota_exceeded' && d.resume_at
+        ? 'the daily email limit is reached. Try again after ' + resumeText(d.resume_at)
+        : lower(reasonText(d.reason));
+      mine.errors[r.id] = 'The pass was not sent: ' + why + '.';
+      status(mine.errors[r.id]);
+      return null;
+    }, function (mine, res) {
+      if (res.status === 0) {
+        return 'Not confirmed: the portal could not be reached, so the pass may or may not have gone. Look at the pass email line ' +
+          'once the list reloads before you press again.';
+      }
+      return 'The pass was not sent. ' + (A.errorOf(res).message || 'Something went wrong.');
+    });
+  }
+
+  P.add({ stopEventTimer: stopEventTimer, clearEvent: clearEvent, openEvent: openEvent, loadEvent: loadEvent,
+    renderEvent: renderEvent, renderList: renderList, bindEvent: bindEvent, refreshPart: refreshPart,
+    selectShowing: selectShowing });
+})();

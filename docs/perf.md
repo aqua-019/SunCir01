@@ -44,12 +44,14 @@ The numbers below are the median of three runs from the same machine, on Decembe
 - **Fonts** from the site (`/fonts/v1/`, a year's cache): no connection to two Google hosts before the first text, and
   the returning load asks for none. They are the 21 files Google serves to Chrome on a computer (hinted, about 22 KB
   each, 306 KB in all). Google gives phones and Macs smaller, unhinted files (about 15 KB each), so a phone's first load
-  now carries about 40 KB more font (133 KB against 91). The unhinted files were tried: they moved text by a pixel in 13
-  of the Editor's screenshots at 1440, and pixels may not change in this step, so they wait for a step that may (a `v2`
-  folder and new baselines).
+  now carries about 40 KB more font (133 KB against 91). The unhinted files were tried: the Editor's screenshot
+  differences appear locally with any fonts and on CI with neither, so there is no sign the unhinted files change a
+  pixel, but CI has not checked them. They wait for a step that tries them on CI (a `v2` folder).
 - **Photos** (`/media/`, a day's cache): a returning phone asks for none. With `scripts/seed-media.mjs --thumbs` run on
   production (Aqua's step after merge, see `thumbnails.md`) the home strip's four tiles go from 578 KB to 216 KB,
   about 362 KB off the first load. Until then the preview, which shares production's database, still loads the photos.
+  It was run on production on December 14, 2026: the 15 seed photos now use their 640 px thumbnails, and the home strip
+  went from 578 KB to 216 KB.
 - **The reel** has no `src` until it is about a screen away, so the first load fetches nothing of it.
 - **Pages** are served from Vercel's CDN while they are redrawn in the background (`stale-while-revalidate`), so after
   the first hour no visitor waits for the function. Measured by TTFB on a page already in the cache.

@@ -1,6 +1,6 @@
 # The safety net: every pull request and every push to main. No secrets: everything runs against the Supabase CLI's
 # local stack (Docker) and the fakes for Resend, PayPal and Vercel Blob. Nothing here uses the Vercel project or the
-# hosted Supabase project. See "Testing" in CLAUDE.md.
+# hosted Supabase project. See "Testing" in docs/testing.md.
 name: CI
 
 on:

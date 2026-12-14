@@ -13,6 +13,7 @@ import { validate } from '../lib/site/schema.js';
 const source = readFileSync(new URL('../public/admin/editor-core.js', import.meta.url), 'utf8');
 const context = {};
 vm.runInNewContext(source, context);
+vm.runInNewContext(readFileSync(new URL('../public/admin/editor-tools.js', import.meta.url), 'utf8'), context);
 const C = context.SCEDITCORE;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const SPEC = plain(specJson());

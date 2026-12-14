@@ -486,7 +486,10 @@ test('prepareVideo: details that never come are not "can\'t be played": their ow
 });
 
 test('no portal script sets a style attribute: the portal CSP has no \'unsafe-inline\' for styles and would drop it', () => {
-  for (const f of ['public/admin/admin.js', 'public/admin/media.js', 'public/admin/entrants.js', 'public/admin/api.js']) {
+  for (const f of ['public/admin/admin.js', 'public/admin/dom.js', 'public/admin/portal.js', 'public/admin/portal-overview.js',
+    'public/admin/portal-email.js', 'public/admin/portal-event.js', 'public/admin/portal-details.js', 'public/admin/portal-results.js',
+    'public/admin/portal-media.js', 'public/admin/portal-team.js', 'public/admin/media.js', 'public/admin/entrants.js',
+    'public/admin/api.js']) {
     const src = readFileSync(ROOT + f, 'utf8');
     assert.doesNotMatch(src, /setAttribute\(\s*['"]style['"]/, f);
     assert.doesNotMatch(src, /\bh\('[a-z0-9]+', \{[^}]*\bstyle:/, f + ': a style attribute through h()');
@@ -494,7 +497,7 @@ test('no portal script sets a style attribute: the portal CSP has no \'unsafe-in
 });
 
 test('the portal shows the poster note and offers Try again only when the video step says so', () => {
-  const src = readFileSync(ROOT + 'public/admin/admin.js', 'utf8');
+  const src = readFileSync(ROOT + 'public/admin/portal-media.js', 'utf8');
   assert.match(src, /upFail\(u, \(err && err\.message\) \|\| M\.UNREADABLE, !!\(err && err\.retry\)\)/);
   assert.match(src, /u\.prepared && u\.prepared\.note \? h\('p', \{ class: 'hint', text: u\.prepared\.note \}\)/, 'in the queue while it goes up');
   assert.match(src, /' is uploaded\. ' \+ \(u\.prepared && u\.prepared\.note \? u\.prepared\.note/, 'and when it is done');
@@ -542,7 +545,10 @@ test('put: a plain PUT to the presigned https address with the signed type, prog
   assert.deepEqual(plain(await M.put('http://vercel.com/api/blob/?x', blob, 'image/jpeg')), { ok: false, status: 0 });
   assert.equal(made.length, before, 'never anything but https');
   // no Blob library and no token in the browser
-  for (const f of ['public/admin/media.js', 'public/admin/api.js', 'public/admin/admin.js', 'public/api.js', 'public/ui.js', 'public/gallery/gallery.js']) {
+  for (const f of ['public/admin/media.js', 'public/admin/api.js', 'public/admin/admin.js', 'public/admin/dom.js', 'public/admin/portal.js', 'public/admin/portal-overview.js',
+    'public/admin/portal-email.js', 'public/admin/portal-event.js', 'public/admin/portal-details.js', 'public/admin/portal-results.js',
+    'public/admin/portal-media.js', 'public/admin/portal-team.js',
+    'public/api.js', 'public/ui.js', 'public/gallery/gallery.js']) {
     const src = readFileSync(ROOT + f, 'utf8');
     assert.doesNotMatch(src, /@vercel\/blob|BLOB_READ_WRITE_TOKEN|vercel_blob_rw_|import\s*\(/, f);
   }
