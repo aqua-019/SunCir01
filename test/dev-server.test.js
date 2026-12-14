@@ -178,22 +178,26 @@ test('the server applies headers by the browser\'s path, redirects /index.html, 
 
 // Step 17: long caching. Vercel's docs (read December 14, 2026): a header rule's "has" with type "query" matches on the
 // request's query; query strings are not part of a static file's cache key, and a deployment's own files are cached
-// under that deployment. So the year-long rule goes only on a request that names its deployment (?dpl=), and an
-// untagged request (the portal's, a page drawn before Skew Protection) keeps today's header.
+// under that deployment. So the year-long rule goes only on a request that names its deployment, and an untagged
+// request (the portal's, a page drawn before Skew Protection) keeps today's header. On the step 17 preview Vercel took a
+// dpl naming a real deployment out of the query before the header rules ran (a dpl naming none stayed), so the rule
+// keys on sc-dpl, the same id under the site's own name; the pages write both.
 const IMMUTABLE = 'public, max-age=31536000, immutable';
-test('step 17: a .js or .css with ?dpl= is kept a year; without it, as before; fonts a year, media a day', () => {
+test('step 17: a .js or .css with sc-dpl= is kept a year; without it, as before; fonts a year, media a day', () => {
   const cc = (path, query = '') => headersFor(config, path, new URLSearchParams(query)).get('cache-control');
   for (const path of ['/ui.js', '/ui.css', '/site.js', '/data.js', '/api.js', '/rules.js', '/shore.js', '/sections.css', '/themes/blue-hour.css',
     '/gallery/gallery.js', '/gallery/gallery.css', '/pay/pay.js', '/pay/pay.css', '/fonts/v1/fonts.css']) {
-    assert.equal(cc(path, 'dpl=dpl_7Gk2mQ'), IMMUTABLE, path);
+    assert.equal(cc(path, 'dpl=dpl_7Gk2mQ&sc-dpl=dpl_7Gk2mQ'), IMMUTABLE, path);
+    assert.equal(cc(path, 'sc-dpl=dpl_7Gk2mQ'), IMMUTABLE, `${path}: as Vercel hands it on, without dpl`);
   }
   for (const path of ['/ui.js', '/ui.css', '/site.js', '/pay/pay.js', '/admin/admin.js', '/admin/editor.js', '/admin/admin.css']) {
     assert.equal(cc(path), undefined, `${path} untagged keeps the platform's own header`);
   }
-  assert.equal(cc('/ui.js', 'x=1'), undefined, 'only dpl tags a file');
-  assert.equal(cc('/media/a01.jpg', 'dpl=x'), 'public, max-age=86400, stale-while-revalidate=604800');
-  assert.equal(cc('/api/page', 'p=home&dpl=x'), undefined, 'the pages are not files');
-  assert.equal(cc('/api/admin', 'route=me&dpl=x'), 'no-store');
+  assert.equal(cc('/ui.js', 'x=1'), undefined, 'only sc-dpl tags a file');
+  assert.equal(cc('/ui.js', 'dpl=dpl_7Gk2mQ'), undefined, 'dpl alone is Skew Protection\'s, and Vercel takes it out');
+  assert.equal(cc('/media/a01.jpg', 'sc-dpl=x'), 'public, max-age=86400, stale-while-revalidate=604800');
+  assert.equal(cc('/api/page', 'p=home&sc-dpl=x'), undefined, 'the pages are not files');
+  assert.equal(cc('/api/admin', 'route=me&sc-dpl=x'), 'no-store');
   assert.equal(cc('/fonts/v1/barlow-400-latin.woff2'), IMMUTABLE);
   assert.equal(cc('/fonts/v1/fonts.css'), IMMUTABLE, 'the fonts folder is versioned: a change goes in v2');
   assert.equal(cc('/media/a01.jpg'), 'public, max-age=86400, stale-while-revalidate=604800');
@@ -235,7 +239,7 @@ test('step 17: the server sends the long-caching headers by the browser\'s path 
   const srv = await startServer({ port: 0, hosts: ['127.0.0.1'], log: { info() {}, error() {} } });
   try {
     const port = srv.servers[0].address().port;
-    const tagged = await get(port, '/ui.js?dpl=dpl_7Gk2mQ', 'HEAD');
+    const tagged = await get(port, '/ui.js?dpl=dpl_7Gk2mQ&sc-dpl=dpl_7Gk2mQ', 'HEAD');
     assert.equal(tagged.status, 200);
     assert.equal(tagged.headers['cache-control'], IMMUTABLE);
     const plain = await get(port, '/ui.js', 'HEAD');

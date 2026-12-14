@@ -1,4 +1,4 @@
-// Step 17's additions to the drawn pages, each off unless its setting is on: ?dpl= on the page's own scripts and
+// Step 17's additions to the drawn pages, each off unless its setting is on: ?dpl=&sc-dpl= on the page's own scripts and
 // stylesheets while Skew Protection is on (lib/site/render.js tagAssets, lib/site/page.js pageOptions), Speed Insights'
 // script with SPEED_INSIGHTS_SRC, and the CDN header's stale-while-revalidate. With none of the settings, every page
 // is byte for byte as before (test/site-render.test.js holds them to 0.2's).
@@ -13,6 +13,9 @@ import { previewKey, makeToken } from '../lib/site/preview.js';
 const T = loadTemplates();
 const ID = 'dpl_7Gk2mQx9P4rT';
 const SKEW = { VERCEL_SKEW_PROTECTION_ENABLED: '1', VERCEL_DEPLOYMENT_ID: ID };
+// dpl for Skew Protection, which Vercel takes out of the query once it has routed the request, and sc-dpl, the same id,
+// for vercel.json's year-long rule (written &amp; in the page).
+const TAG = `?dpl=${ID}&amp;sc-dpl=${ID}`;
 const SI = '/_vercel/speed-insights/script.js';
 const req = (path) => new Request('https://sunset-circuit.test' + path);
 const published = (doc) => async () => ({ number: 7, doc, share_image_url: null });
@@ -21,7 +24,7 @@ const quiet = () => {};
 // Every script src and stylesheet href on a page.
 const assets = (html) => [...html.matchAll(/<script\b[^>]*\ssrc="([^"]*)"|<link\b[^>]*\srel="stylesheet"[^>]*\shref="([^"]*)"/g)].map((m) => m[1] || m[2]);
 
-test('Skew Protection on: every script and stylesheet of the site\'s own carries ?dpl=, on all three pages', () => {
+test('Skew Protection on: every script and stylesheet of the site\'s own carries ?dpl= and sc-dpl=, on all three pages', () => {
   const doc = defaultDocument();
   doc.theme = { ...doc.theme, id: 'blue-hour' };
   for (const page of ['home', 'gallery', 'pay']) {
@@ -29,29 +32,29 @@ test('Skew Protection on: every script and stylesheet of the site\'s own carries
     const html = render(doc, page, { templates: T, deployment: ID });
     const list = assets(html);
     assert.ok(list.length >= 4, page);
-    for (const a of list) assert.ok(a.endsWith('?dpl=' + ID), `${page}: ${a}`);
-    assert.ok(list.includes('/fonts/v1/fonts.css?dpl=' + ID), `${page}: the fonts' stylesheet`);
-    assert.ok(list.includes('/themes/blue-hour.css?dpl=' + ID), `${page}: the theme's stylesheet`);
+    for (const a of list) assert.ok(a.endsWith(TAG), `${page}: ${a}`);
+    assert.ok(list.includes('/fonts/v1/fonts.css' + TAG), `${page}: the fonts' stylesheet`);
+    assert.ok(list.includes('/themes/blue-hour.css' + TAG), `${page}: the theme's stylesheet`);
     // nothing else changed: take the tags away and it is the page as before
-    assert.equal(html.split('?dpl=' + ID).join(''), before, page);
+    assert.equal(html.split(TAG).join(''), before, page);
     // the font preloads stay the addresses fonts.css names
     assert.match(html, /<link rel="preload" href="\/fonts\/v1\/barlow-condensed-800-latin\.woff2" as="font" type="font\/woff2" crossorigin>/);
     assert.doesNotMatch(html, /\.woff2\?dpl=/);
     assert.doesNotMatch(html, /logo\.jpg\?dpl=/, 'images are not tagged');
   }
   const home = render(doc, 'home', { templates: T, deployment: ID });
-  for (const f of ['site.js', 'data.js', 'shore.js', 'api.js', 'rules.js', 'ui.js', 'ui.css']) assert.ok(home.includes(`"${f}?dpl=${ID}"`), f);
+  for (const f of ['site.js', 'data.js', 'shore.js', 'api.js', 'rules.js', 'ui.js', 'ui.css']) assert.ok(home.includes(`"${f}${TAG}"`), f);
   const gallery = render(doc, 'gallery', { templates: T, deployment: ID });
-  for (const f of ['/gallery/gallery.js', '/gallery/gallery.css']) assert.ok(gallery.includes(`"${f}?dpl=${ID}"`), f);
+  for (const f of ['/gallery/gallery.js', '/gallery/gallery.css']) assert.ok(gallery.includes(`"${f}${TAG}"`), f);
   const pay = render(doc, 'pay', { templates: T, deployment: ID });
-  for (const f of ['/pay/pay.js', '/pay/pay.css']) assert.ok(pay.includes(`"${f}?dpl=${ID}"`), f);
+  for (const f of ['/pay/pay.js', '/pay/pay.css']) assert.ok(pay.includes(`"${f}${TAG}"`), f);
 });
 
 test('the library sections\' stylesheet is tagged too, when the page links it', () => {
   const doc = defaultDocument();
   doc.nav.banner = { on: true, words: 'Sign-up for **January** is open.', tone: 'gold', starts: null, ends: null };
   const html = render(doc, 'home', { templates: T, deployment: ID });
-  assert.ok(html.includes(`href="sections.css?dpl=${ID}"`));
+  assert.ok(html.includes(`href="sections.css${TAG}"`));
 });
 
 test('another site\'s address, a data: address, an inline script and the words block are never tagged', () => {
@@ -63,7 +66,7 @@ test('another site\'s address, a data: address, an inline script and the words b
     '<script src="/q.js?v=2"></script>', '<script src="/already.js?dpl=dpl_old"></script>', '<img src="/b.js">',
   ].join('\n');
   const out = tagAssets(html, ID);
-  assert.equal(out, html.replace('/q.js?v=2', `/q.js?v=2&amp;dpl=${ID}`));
+  assert.equal(out, html.replace('/q.js?v=2', `/q.js?v=2&amp;dpl=${ID}&amp;sc-dpl=${ID}`));
 });
 
 test('an id that is not a plain deployment id tags nothing', () => {
@@ -89,10 +92,10 @@ test('handlePage: the settings reach the published page and the fallback alike; 
 
   const env = { ...SKEW, SPEED_INSIGHTS_SRC: SI };
   const on = await (await handlePage(req('/api/page?p=gallery'), { read: published(doc), log: quiet, env })).text();
-  assert.ok(on.includes(`src="/ui.js?dpl=${ID}"`));
+  assert.ok(on.includes(`src="/ui.js${TAG}"`));
   assert.ok(on.includes(`<script defer src="${SI}"></script>\n</body>`), 'Speed Insights before </body>, not tagged');
   const fell = await (await handlePage(req('/api/page?p=pay'), { read: async () => { throw new Error('down'); }, log: quiet, env })).text();
-  assert.ok(fell.includes(`src="/pay/pay.js?dpl=${ID}"`));
+  assert.ok(fell.includes(`src="/pay/pay.js${TAG}"`));
   assert.equal(fell.split(SI).length, 2);
 });
 
@@ -108,7 +111,7 @@ test('a preview is tagged (the same deployment) but never loads Speed Insights',
     });
     assert.equal(res.status, 200, kind);
     const html = await res.text();
-    assert.ok(html.includes(`src="ui.js?dpl=${ID}"`), kind);
+    assert.ok(html.includes(`src="ui.js${TAG}"`), kind);
     assert.doesNotMatch(html, /speed-insights/, kind);
   }
 });

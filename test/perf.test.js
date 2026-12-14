@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kindOf, rowsFromTiming, fillGaps, summarize, longTasksOf, formatTable, parseArgs, DEFAULT_URL, KINDS } from '../scripts/perf.mjs';
+import { kindOf, rowsFromTiming, fillGaps, summarize, longTasksOf, formatTable, parseArgs, shareOf, DEFAULT_URL, KINDS } from '../scripts/perf.mjs';
 
 const S = 'https://suncirc.vercel.app';
 const nav = { name: S + '/', transferSize: 25400, encodedBodySize: 25100, decodedBodySize: 120000, responseStatus: 200 };
@@ -117,4 +117,10 @@ test('long tasks, the table and the command line', () => {
   assert.match(parseArgs(['a', 'b']).error, /one address/);
   assert.match(parseArgs(['ftp://x.example/']).error, /Only http/);
   assert.match(parseArgs(['nope']).error, /Not an address/);
+});
+
+test('a share link is measured at its address without the token', () => {
+  assert.deepEqual(shareOf('https://p.example/?_vercel_share=abc'), { url: 'https://p.example/', share: true });
+  assert.deepEqual(shareOf('https://p.example/gallery?x=1&_vercel_share=abc'), { url: 'https://p.example/gallery?x=1', share: true });
+  assert.deepEqual(shareOf('https://suncirc.vercel.app/'), { url: 'https://suncirc.vercel.app/', share: false });
 });

@@ -116,7 +116,7 @@
     },
     {
       "source": "/(.*)\\.(js|css)",
-      "has": [{ "type": "query", "key": "dpl" }],
+      "has": [{ "type": "query", "key": "sc-dpl" }],
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     { "source": "/fonts/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },

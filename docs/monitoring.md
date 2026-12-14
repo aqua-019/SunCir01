@@ -46,8 +46,9 @@ No code: alerts are a team setting. From Vercel's [Alerts](https://vercel.com/do
   ([Observability Plus](https://vercel.com/docs/observability/observability-plus), July 6, 2026). It is on by default
   for teams created or upgraded to Pro on or after April 3, 2026; older Pro teams turn it on themselves. Error anomalies
   start once it has been on for 24 hours.
-- On Hobby: not available. The functions' logs (Logs tab) still show every `site_unreadable`, `email` and `paypal` code
-  the site logs.
+- Skew Protection is on for this project, and Vercel offers it on Pro and Enterprise only, so alerts are available
+  here; check under the team's Settings › Billing whether Observability Plus is on before adding a monitor. Without
+  alerts, the functions' logs (Logs tab) still show every `site_unreadable`, `email` and `paypal` code the site logs.
 
 **To turn them on** (Pro): the team's Settings › Alerts › Add Monitor › Error anomaly (5xx) › name it › project
 `suncirc` › Create Monitor › choose the severity (Medium) and where to send it (email or Slack) › Done.

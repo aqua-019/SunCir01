@@ -5,6 +5,11 @@
 //   npm run perf -- <url>                 any page, such as a preview's address
 //   npm run perf -- <url> --out <file>    where the JSON goes (default perf-results/<host>-<time>.json, git-ignored)
 //
+// A preview behind Vercel's sign-in: give its share link (the deployment's Share button, ...?_vercel_share=<token>).
+// A separate browser opens it once for Vercel's sign-in cookie, which each measuring browser is given, so their caches
+// start empty; the page is then measured at the address without the token, so Vercel's redirect is not counted. The
+// token is never printed or saved.
+//
 // Three loads of the page, each as an iPhone 13 (its screen, pixel ratio, touch and user agent) in Chromium, since the
 // slowdowns below need the DevTools Protocol:
 //   first      a first visit, nothing cached, no slowdown
@@ -158,6 +163,14 @@ export function formatTable(runs) {
   return [line(head), line(widths.map((w) => '-'.repeat(w))), ...body.map(line)].join('\n');
 }
 
+// A share link's address without its token, and whether it had one: { url, share }.
+export function shareOf(url) {
+  const u = new URL(url);
+  const share = u.searchParams.has('_vercel_share');
+  u.searchParams.delete('_vercel_share');
+  return { url: u.href, share };
+}
+
 // The command line: { url, out } or { error }.
 export function parseArgs(argv) {
   let url = null;
@@ -274,14 +287,29 @@ async function main() {
   const { chromium, devices } = await import('@playwright/test');
   const { defaultBrowserType, ...iphone } = devices['iPhone 13'];
   const browser = await chromium.launch(process.env.SC_CHROMIUM ? { executablePath: process.env.SC_CHROMIUM } : {});
+  const target = shareOf(args.url);
   const runs = [];
   try {
-    const visitor = await browser.newContext(iphone);
-    runs.push(await measure(visitor, args.url, { label: 'first' }));
-    const slow = await browser.newContext(iphone);
-    runs.push(await measure(slow, args.url, { label: 'slow (4x CPU, +150 ms)', cpu: 4, latency: 150 }));
+    // A share link: the sign-in cookie from a browser of its own, so the measured ones start with empty caches.
+    let signIn = [];
+    if (target.share) {
+      const once = await browser.newContext(iphone);
+      await (await once.newPage()).goto(args.url, { waitUntil: 'commit', timeout: 60_000 }).catch(() => {});
+      signIn = (await once.cookies()).filter((k) => k.name === '_vercel_jwt');
+      await once.close();
+      if (!signIn.length) throw new Error('the share link did not sign in (has it expired?)');
+    }
+    const context = async () => {
+      const c = await browser.newContext(iphone);
+      if (signIn.length) await c.addCookies(signIn);
+      return c;
+    };
+    const visitor = await context();
+    runs.push(await measure(visitor, target.url, { label: 'first' }));
+    const slow = await context();
+    runs.push(await measure(slow, target.url, { label: 'slow (4x CPU, +150 ms)', cpu: 4, latency: 150 }));
     await slow.close();
-    runs.push(await measure(visitor, args.url, { label: 'returning' }));
+    runs.push(await measure(visitor, target.url, { label: 'returning' }));
     await visitor.close();
   } finally {
     await browser.close();
@@ -289,7 +317,7 @@ async function main() {
 
   const at = new Date();
   const result = {
-    url: args.url,
+    url: target.url,
     measured_at: at.toISOString(),
     device: 'iPhone 13 (Chromium with its screen, pixel ratio and user agent)',
     note: LONG_TASK_NOTE,
@@ -297,11 +325,11 @@ async function main() {
   };
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const out = args.out ? resolve(args.out)
-    : resolve(root, 'perf-results', `${new URL(args.url).host}-${at.toISOString().replace(/[:.]/g, '-')}.json`);
+    : resolve(root, 'perf-results', `${new URL(target.url).host}-${at.toISOString().replace(/[:.]/g, '-')}.json`);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(result, null, 2) + '\n');
 
-  console.log(`${args.url} as an iPhone 13, ${at.toISOString()}`);
+  console.log(`${target.url} as an iPhone 13, ${at.toISOString()}`);
   console.log('KB are bytes over the network (Resource Timing\'s transferSize); times in ms from the start of the navigation.\n');
   console.log(formatTable(runs));
   console.log(`\n${LONG_TASK_NOTE}`);
