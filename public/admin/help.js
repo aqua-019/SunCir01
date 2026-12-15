@@ -277,7 +277,32 @@
         'Each row is saved by itself; a new row starts below. A row that fails says so, with Try again.',
         'Or tap Paste a list and paste lines of name, time. Check the rows, then save them.'
       ],
-      keywords: ['results', 'heat', 'times', 'reps', 'enter', 'paste', 'list', 'spreadsheet', 'fast'] }
+      keywords: ['results', 'heat', 'times', 'reps', 'enter', 'paste', 'list', 'spreadsheet', 'fast'] },
+    // Step 25: sign-ups. The waitlist, the team's notes and a new event made from an earlier one.
+    { id: 'waitlist', title: 'How do I offer a spot to someone on the waitlist?', go: '#events',
+      steps: [
+        'When an event is full, people can join its waitlist on the site. Today says when a spot is free and someone waits.',
+        'Open the event and choose Waitlist. The top line says how many spots are free and how many wait.',
+        'Tick the people to offer a spot, in the order they joined, and press Offer a spot. Each gets an email with a link to sign up.',
+        'When they sign up with that address, they show as Signed up. Remove takes someone off; Undo puts them back.'
+      ],
+      keywords: ['waitlist', 'wait list', 'waiting', 'full', 'spot', 'offer', 'free', 'sold out', 'capacity', 'remove', 'export'] },
+    { id: 'team-note', title: 'How do I leave a note on a sign-up?', go: '#events',
+      steps: [
+        'Open the sign-up on its event, or find the person and tap them.',
+        'Type in Team note (500 characters at most) and press Save note. Empty it and save to take it away.',
+        'Only the team sees it: it is never emailed, never on the site. The list marks the sign-up Note, and the door screen shows it.',
+        'Find on Today finds the words of a note too.'
+      ],
+      keywords: ['note', 'notes', 'team note', 'comment', 'remember', 'allergy', 'ramp', 'access', 'sign-up', 'private'] },
+    { id: 'event-from', title: 'How do I make a new event from an earlier one?', go: '#events',
+      steps: [
+        'Owners: open the earlier event, choose Details and press Make a new event from this one.',
+        'Its name, times, place, kind, prices, spots, host details, challenges and running order are copied.',
+        'Pick the new date and press Save. It starts as a draft, with no sign-ups, results, photos or messages.',
+        'Check its Details, then set its status to Open.'
+      ],
+      keywords: ['copy', 'duplicate', 'new event', 'again', 'repeat', 'earlier', 'same', 'template', 'next month', 'clone'] }
   ];
   var ALL = PORTAL.concat(TOPICS);
 

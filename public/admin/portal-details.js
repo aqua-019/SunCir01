@@ -1,4 +1,6 @@
-/* An event's Details part (#event/<slug>/details: owners edit, staff read) and a new event (#new-event, owners).
+/* An event's Details part (#event/<slug>/details: owners edit, staff read) and a new event (#new-event, owners). From
+   step 25 an owner can make a new event from the one on screen: New event opens filled from it (SCSIGNUPS.copyEvent),
+   all but its web address, date and status, and saves as a draft through POST event/create as any new event does.
 
    Adds to SCPORTAL: drawDetails, drawNewEvent. Takes from SCPORTAL: what portal.js adds, as listed below; from the
    other files, clearEvent, loadEvent, renderEvent (portal-event.js). Shares: ev (portal-event.js), nev (replaced
@@ -339,6 +341,12 @@
       h('button', { type: 'submit', class: 'btn wide', 'data-act': 'd-save', 'aria-busy': ev.dbusy ? 'true' : null, text: ev.dbusy ? 'Saving…' : 'Save changes' })
     ]));
     box.appendChild(h('form', { class: 'card details', novalidate: true, onsubmit: function (x) { x.preventDefault(); saveDetails(); } }, kids));
+    box.appendChild(h('div', { class: 'card ne-from' }, [
+      h('h2', { class: 'sub', text: 'A new event like this one' }),
+      h('p', { class: 'hint', text: 'A new draft with this event’s name, times, place, fees, capacity, challenges and running order. ' +
+        'You pick its date. Its sign-ups, results, photos and messages stay here.' }),
+      h('button', { type: 'button', class: 'btn alt sm', 'data-act': 'd-copy', text: 'Make a new event from this one', onclick: fromThis })
+    ]));
     if (e.can_delete) {
       box.appendChild(h('details', { class: 'reg-panel danger-panel card' }, [
         h('summary', { text: 'Delete this draft' }),
@@ -438,6 +446,33 @@
   }
   var nev;
   P.watch('nev', function (v) { nev = v; });
+  // Step 25: New event, filled from the event on screen as it was last saved (not what is being typed on its Details).
+  function fromThis() {
+    var e = ev.data.event, copied = window.SCSIGNUPS.copyEvent(e);
+    P.share('nev', { dd: { name: copied.name || '', kind: copied.kind || 'free', fee_adult_cents: centsText(copied.fee_adult_cents),
+      fee_youth_cents: centsText(copied.fee_youth_cents), capacity: copied.capacity == null ? '' : String(copied.capacity), city: copied.city || '' },
+    slugTyped: false, busy: false, msg: null, field: null, from: { name: e.name, fields: copied }, focus: 'n-event-date' });
+    location.hash = '#new-event';
+  }
+  // What the new event takes from the earlier one beyond the form's fields, said in a few lines.
+  function fromBox() {
+    var c = nev.from.fields, times = [['Check-in', c.checkin_time], ['Start', c.start_time], ['Sunset', c.sunset_time]].filter(function (t) { return t[1]; });
+    var names = (c.challenges || []).map(function (id) { return (CHALLENGE_LIST.filter(function (x) { return x[0] === id; })[0] || [id, id])[1]; });
+    var kv = [];
+    [['Times', times.map(function (t) { return t[0] + ' ' + clock(t[1]); }).join(' · ') || 'Not set'],
+      ['Venue', c.venue || 'Not set'], ['Address', c.address || 'Not set'],
+      nget('kind', 'free') === 'hosted' && c.host_fee_cents != null ? ['Host fee', dollars(c.host_fee_cents) + (c.host_up_to ? ' for up to ' + c.host_up_to + ' guests' : '')] : null,
+      ['Challenges', names.join(', ') || 'All four'], ['Running order', plural((c.schedule || []).length, 'line', 'lines')]
+    ].filter(Boolean).forEach(function (r) { kv = kv.concat(row(r[0], r[1])); });
+    return h('div', { class: 'warn-box ne-from-box' }, [
+      h('p', { text: 'From ' + nev.from.name + '. Pick its date; change the rest here or on its Details once it is saved.' }),
+      h('dl', { class: 'kv' }, kv),
+      h('button', { type: 'button', class: 'lnk', text: 'Start from empty instead', onclick: function () {
+        P.share('nev', { dd: {}, slugTyped: false, busy: false, msg: null, field: null });
+        drawNewEvent();
+      } })
+    ]);
+  }
   P.share('nev', { dd: {}, slugTyped: false, busy: false, msg: null, field: null });
   function nget(k, fallback) { return Object.prototype.hasOwnProperty.call(nev.dd, k) ? nev.dd[k] : fallback; }
 
@@ -464,6 +499,7 @@
     }
     var kind = nget('kind', 'free');
     var kids = [
+      nev.from ? fromBox() : null,
       nev.msg ? h('p', { class: 'msg-err', role: 'alert', text: nev.msg }) : null,
       field('name', 'Name', { type: 'text', maxlength: '60', autocapitalize: 'words', placeholder: 'Sunset Circuit at the Pier' }),
       field('event_date', 'Date', { type: 'date', min: '2020-01-01', max: '2100-12-31' }),
@@ -485,6 +521,7 @@
     ];
     box.appendChild(h('form', { class: 'card', novalidate: true, onsubmit: function (e) { e.preventDefault(); createDraft(); } }, kids));
     putBack(box, 'data-none', keep);
+    if (nev.focus) { var go = $('#' + nev.focus); nev.focus = null; if (go) go.focus(); }
   }
 
   function createDraft() {
@@ -508,6 +545,8 @@
     if (cap != null) f.capacity = cap;
     var city = oneLine(nget('city', ''));
     if (city) f.city = city;
+    // from an earlier event: its copy, with the form over it (a field emptied here stays empty)
+    if (nev.from) f = window.SCSIGNUPS.newEventFields(nev.from.fields, Object.assign({ capacity: cap, city: city || null }, f));
     // A limit the server would refuse, in its words, in the order it reads a new event's fields.
     var over = overLimit(f, EVENT_FORM_FIELDS);
     if (over) return bad(over.error, over.field);

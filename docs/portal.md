@@ -1,5 +1,5 @@
 The team portal (Layer 2): its five places and Today, its routes, entrants, payments and check-in, event day at the door,
-emailing, events and results, sessions and Auth.
+the waitlist and the team's notes, emailing, events and results, sessions and Auth.
 
 # The team portal (Layer 2)
 
@@ -30,7 +30,7 @@ Step 23 put the portal in five places, each one tap away: **Today**, **Events**,
   Today. On a computer the bar stays.
 - **Addresses.** `#today` (the first screen, and `#overview` from before is replaced by it), `#events`,
   `#messages/<filter>` and `#messages/<filter>/<id>` (one message, opened), `#event/<slug>` with `/results`,
-  `/details`, `/photos`, `/door` (the door screen, step 24), `/signup/<id>` (one sign-up, opened and scrolled to, its button focused, also after a reload;
+  `/details`, `/photos`, `/waitlist` (step 25), `/door` (the door screen, step 24), `/signup/<id>` (one sign-up, opened and scrolled to, its button focused, also after a reload;
   "That sign-up is not on this event any more." when it has gone) or `?show=all|not_in|unpaid|no_photos` (the list
   filtered), `#new-event`, `#editor/...`, `#more`, `#media` (with `/unfinished` for the unfinished uploads),
   `#email` (owners, with `/unfinished`), `#team` (owners), `#payments` (owners), `#setup` and `#help`, `#help/<id>`.
@@ -51,6 +51,7 @@ them. A row a role may not act on is never in that role's answer.
 | "<event>: its day has passed", with **Mark it past** | owners | an open or closed event after its date | marks it past there |
 | "N results not published" | owners, staff | an event from its date on with results not published | the event's Results |
 | "N unpaid sign-ups · $X owed" | owners, staff | an open or closed event in the next 14 days | `#event/<slug>?show=unpaid` |
+| "N people on the waitlist for <event>, and a spot is free" (step 25) | owners, staff | an open event from today on with a capacity, a spot free and someone waiting (or offered a spot and not signed up) | the event's Waitlist |
 | Pass emails waiting, with the batch-by-batch send | owners | email on and passes waiting | sends them there |
 | "N PayPal payments to check" | owners | flagged payments nobody dealt with | `#payments` |
 | "N emails to entrants not finished" | owners | unfinished messages to entrants | `#email/unfinished` |
@@ -69,16 +70,20 @@ the find box focused; its Sign-ups with Find focused before) and **Sign-ups**. W
 
 **Search**: one box, "Find a person, pass code or message", at the top of Today on a phone and in the header on a
 computer (typing there opens Today). Two letters or more: people (by name with or without accents, email, phone or
-the last characters of a pass code, with or without dashes), messages (by name, email or words) and events (by name
-or slug), at most 10 of each, newest first, with "N more. Type more of it to narrow the search." A person opens their
-sign-up (`#event/<slug>/signup/<id>`), a message opens in Messages, an event its screen. The latest search wins: an
+the last characters of a pass code, with or without dashes, and from step 25 by every word of their sign-up's team
+note, marked **Note**, the note itself never shown), from step 25 people on a waitlist (by name or email, in a
+**Waitlist** group with their state), messages (by name, email or words) and events (by name or slug), at most 10 of
+each, newest first, with "N more. Type more of it to narrow the search." A person opens their sign-up
+(`#event/<slug>/signup/<id>`), someone on a waitlist their event's Waitlist, a message opens in Messages, an event its
+screen. The latest search wins: an
 answer to an earlier one is dropped.
 
 A search holds names, emails and phone numbers: it is never logged, never in an audit row and never in an address the
 server sees (the query goes in the request, the screen keeps it in page memory only). Logs carry a code and the
 counts. The words go in the request header `x-search`, URI-encoded; a `?q=` in the address is refused (400
 `search_in_address`), because Vercel's logs keep every address with its query. Until migration 0013 is applied the
-search answers 503 `search_not_ready` and the box says "Search isn't ready yet."
+search answers 503 `search_not_ready` and the box says "Search isn't ready yet." Until 0015 is applied it answers as
+step 23 made it, with no Waitlist group and no notes.
 
 ### Events, Messages and More
 
@@ -167,8 +172,8 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST logout` | signed in | Ends this session at Supabase and clears both cookies |
 | `GET me` | signed in | `{ me }` |
 | `POST password` | signed in | `{ current, new }`. Clears `must_change_password` and signs every other session out |
-| `GET today` | owner, staff | Step 23: everything Today shows, in one answer: `{ today, rows, next, unchecked, new_messages }`, and `email_on` for owners. `rows` are codes and numbers only (`lib/admin/today.js` says which, in what order and for whom), `next` the next event with `days`, `going`, `spots_left`, `capacity` and `volunteers`, and `unchecked` the sources that could not be read. Each source is read on its own; one that fails leaves its rows out and is logged as a code |
-| `GET search` | owner, staff | Step 23: the words in the `x-search` header (URI-encoded, 2 to 80 characters), never in the address (400 `search_in_address`; 400 `too_short`, `too_long`, `invalid`). `{ people, messages, events }`, each `{ total, more, items }`, at most 10 items each, each with the portal address it opens (`open`). Never logged or audited: the log has the three counts. 503 `search_not_ready` until 0013 is applied |
+| `GET today` | owner, staff | Step 23: everything Today shows, in one answer: `{ today, rows, next, unchecked, new_messages }`, and `email_on` for owners. `rows` are codes and numbers only (`lib/admin/today.js` says which, in what order and for whom), `next` the next event with `days`, `going`, `spots_left`, `capacity` and `volunteers`, and `unchecked` the sources that could not be read. Each source is read on its own; one that fails leaves its rows out and is logged as a code. From step 25 the waitlists too (`admin_waitlist_today`, 0015): before 0015 there is no such row and nothing unchecked |
+| `GET search` | owner, staff | Step 23: the words in the `x-search` header (URI-encoded, 2 to 80 characters), never in the address (400 `search_in_address`; 400 `too_short`, `too_long`, `invalid`). `{ people, messages, events }`, each `{ total, more, items }`, at most 10 items each, each with the portal address it opens (`open`). From step 25 (0015) also `waitlist` (`{ id, name, state, joined_at, event, open }`, opening the event's Waitlist), and each person `has_note`, found by every word of the note too. Never logged or audited: the log has the counts. 503 `search_not_ready` until 0013 is applied |
 | `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages, and from step 8 `updated_at`, `results` (how many), `results_published_at`, `open_claims` and `date_passed` (open or closed after its date), and from step 9 `media` (how many items); also whether email is on, `pass_emails: { waiting, test_addresses, undeliverable }`, `paypal: { configured, env, webhook, links_in_email }`, `media: { configured }` and, for owners only, `payment_flags` (the flagged PayPal payments nobody has dealt with, or null if they could not be read) |
 | `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next, counts }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }`. From step 15 every message carries `answers` (its saved answers, `[]` for none). From step 23 `?kind=` (`contact`, `privacy`, `booking`, `volunteer`, `claim`) and `?status=` (`new`, `read`, `done`) filter it in the database (400 `invalid` for another value), and `counts` is `{ all: { total, new }, <kind>: { total, new } }`. Before 0013 is applied: the whole list as before with `counts` null, and 503 `filters_not_ready` when a filter is asked for |
 | `POST messages/status` | owner, staff | `{ id, status }` with `new`, `read` or `done` |
@@ -176,7 +181,7 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST staff` | owner | `{ name, email, role }`. Answers a temporary password once. An address that already has an account (someone deactivated, or an Auth user with no staff row) is re-activated or reused with a new temporary password instead of failing |
 | `POST staff/reset` | owner | `{ id }`. A new temporary password, answered once. Not for yourself: use `POST password` |
 | `POST staff/update` | owner | `{ id, name, role, active }`. Deactivating ends their sessions at once; re-activating answers a temporary password once |
-| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations, email: { configured }, paypal: { configured, env } }`, every sign-up with its people, `pass_email` (how its latest pass email went) and `paypal` (null, or `{ paid_online, payments, flags }`). From step 8 `event` holds every field, `updated_at` and `can_delete`, and the answer a short `results` summary; from step 9 also `media` (how many items), and `can_delete` is false while the event has any. From step 15 each sign-up also has `answers`, `form_version` and `waiver` (`{ id, version }`, or null before step 15), and each person `answers` |
+| `GET event?slug=` | owner, staff | One event, drafts and past ones included: `{ today, event, totals, registrations, email: { configured }, paypal: { configured, env } }`, every sign-up with its people, `pass_email` (how its latest pass email went) and `paypal` (null, or `{ paid_online, payments, flags }`). From step 8 `event` holds every field, `updated_at` and `can_delete`, and the answer a short `results` summary; from step 9 also `media` (how many items), and `can_delete` is false while the event has any. From step 15 each sign-up also has `answers`, `form_version` and `waiver` (`{ id, version }`, or null before step 15), and each person `answers`. From step 24 each sign-up has `walk_up`, and from step 25 `team_note`, `team_note_by` and `team_note_at`, and the answer `waitlist` (its counts, or null before 0015) |
 | `POST event/create` | owner | `{ slug, name, event_date, ... }`: any of the event's fields. Always a draft. Answers `{ event }`. 409 `slug_taken` |
 | `POST event/update` | owner | `{ slug, updated_at, ...changed }`: only the fields that changed, with the `updated_at` it loaded. Answers `{ event, warnings }`, or 409 `changed_elsewhere` with `event` as it is now and nothing saved |
 | `POST event/delete` | owner | `{ slug }`. Only a draft with no sign-ups, messages, emails or results (409 `in_use`) |
@@ -192,10 +197,16 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST payments/resolve` | owner | `{ id }` of a flagged PayPal payment: it has been dealt with in PayPal. Answers `{ changed, payment_flags }` |
 | `GET walkup?event=` | owner, staff | Step 24: what Add a walk-up asks, as the public sign-up asks it: `{ ready, today, event, site_version, questions, waiver, consent }`: the event's name, fees and status, the live site version's number, its sign-up questions for the event, its waiver word for word with its sha256 (the public form's `waiverOf`), and the consent lines' words. `ready` is false until 0014 is applied |
 | `POST walkup` | owner, staff | Step 24: one walk-up, `{ request_id, event, site_version, people: [{ name, division, answers }], email, phone, news_opt_in, answers, waiver_agreed, guardian_confirmed, waiver_name, photo_permission, paid, check_in }`, read by the public form's own rules (`lib/admin/walkups.js`, `validateSignup`) against the questions of the site version it names, and saved by `admin_add_walk_up` (0014): 201 `{ ok, replayed: false, pass_code, registration, totals, email }`, 200 the same with `replayed: true` for a repeated `request_id`. The price comes from the event row, never the body. 409 `event_full`, `event_not_open`, `form_changed`, `request_conflict`; 503 `walkups_not_ready` until 0014 is applied. A body of up to 32 KB |
+| `GET waitlist?event=` | owner, staff | Step 25: an event's waitlist, first joined first: `{ event, counts, entries, email: { configured } }`. `counts` is `{ entries, waiting, offered, signed_up, people_waiting, capacity, going, spots_free }`; each entry has its name, email, phone, adults and youth, the news opt-in, when it joined, its `state` (`waiting`, `offered`, `signed_up`), when and by whom a spot was offered and how many times, when it signed up with its pass code, and how its latest offer email went. 503 `waitlist_not_ready` until 0015 is applied |
+| `POST waitlist/offer` | owner, staff | Step 25: `{ event, ids }`, 1 to 20 entries of that event. Marks each offered a spot (when, by whom; an entry signed up already is skipped), then emails each the link to sign up for that event, one every 250 ms: `{ offered, skipped, emails: { sent, skipped, failed }, email, waitlist }`. With email off each is still marked, and its email recorded as not sent. 404 `not_found` for an entry not on the event |
+| `POST waitlist/remove` | owner, staff | Step 25: `{ id }`. The entry leaves the list; `POST waitlist/restore` with the same `{ id }` puts it back as it was for 10 minutes, after which it is deleted for good |
+| `POST waitlist/restore` | owner, staff | Step 25: `{ id }`: Undo. 404 `not_found` after the 10 minutes |
+| `GET waitlist/export?event=` | owner | Step 25: the waitlist alone as a CSV download (`sunset-circuit-<slug>-waitlist-<date>.csv`), apart from the entrants' export. One `waitlist_export` audit row with a count |
+| `POST registration/note` | owner, staff | Step 25: `{ registration_id, note }`. Writes, changes or (empty) removes the team's note, at most 500 characters (400 `note_too_long`): `{ changed, registration, totals }`, the sign-up with `team_note`, `team_note_by` (a name) and `team_note_at`. 503 `notes_not_ready` until 0015 is applied |
 | `GET pass?code=` | owner, staff | Step 24: which event a pass code is for, when the door screen reads a code that is not on its list: `{ event: { slug, name, event_date } }`, or 404 "No sign-up has this pass code." Only a code of the site's shape is looked up, and nothing about the sign-up is answered |
 | `POST registration/update` | owner | `{ registration_id, contact_email, contact_phone, people: [{ id, name }] }` |
 | `POST registration/remove` | owner | `{ registration_id, reason, payment_status }`. Deletes the sign-up and its people; its places are free at once |
-| `GET export?event=` | owner | The event's entrants as a CSV download, one row per person. From step 15 with "Waiver version" and a column per question |
+| `GET export?event=` | owner | The event's entrants as a CSV download, one row per person. From step 15 with "Waiver version" and a column per question, from step 24 "Walk-up", and from step 25 "Team note" last |
 | `GET waiver?id=` | owner, staff | Step 15: one waiver wording a sign-up accepted, `{ waiver: { id, title, text, full, first_used_at } }`, word for word. 400 `invalid`, 404 `not_found` |
 | `GET emails` | owner | The email history, newest first, 50 at a time: `{ emails, next, unfinished, email }`. Optional `?event=`, `?kind=` (`event_message`, `pass`, `team_notice`, `test`) and `?before=` |
 | `GET email?id=` | owner | One email with its subject, body and every recipient's address, status, reason and time |
@@ -236,7 +247,8 @@ Roles: `staff` do the day-of work and see everything: they check people in, mark
 change, remove and publish results, make a result the record and deal with claims. Team changes, adding, editing and
 deleting events, corrections, removals, comp and refunded, exports, emailing entrants, the waiting passes, the email
 history, taking results down and setting a record by hand are for `owner` only; anyone on the team may email one
-sign-up its pass again. From step 9 staff also upload photos and videos, write their words, show and hide them, set
+sign-up its pass again. From step 25 owners and staff both see the waitlist, offer spots, remove and restore entries,
+and write a sign-up's team note; exporting the waitlist and making a new event from an earlier one are for owners. From step 9 staff also upload photos and videos, write their words, show and hide them, set
 every place and slot, and delete their own uploads that have never been shown; owners delete any item and clear
 unfinished uploads. From step 11 owners and staff both save, publish, discard and restore versions of the site
 document, and from step 12 both use Editor Mode and make preview links. An owner cannot demote,
@@ -370,6 +382,55 @@ inline attachment, `pass-qr.png` with the content id `pass-qr`, shown with `<img
 "QR code for pass SC-XXXX-XXXX-XXXX", so a mail program that shows no images still shows the code. The text part keeps
 the code as it was. The same PNG goes with a pass sent again (`pass/resend`, the waiting passes). The Resend fake keeps
 attachments, so the tests read the PNG back.
+
+## Sign-ups: the waitlist, the team's notes and a new event from an earlier one (step 25)
+
+**The waitlist.** When an event is full, its card keeps its Register button on the site, and Register opens "This event
+is full" with a short form instead of the four steps (see "The waitlist" in [site.md](site.md)). The entry is saved by
+`POST /api/message` with `kind: 'waitlist'` in its own table, `waitlist` (0015), not as a message: an entry has a life
+(waiting, offered a spot, signed up), one entry per address per event, counts of people, and goes with its event; a
+message has none of those, and a new message kind would mean replacing `submit_message_v2` and the messages' kind check
+under running code. So Messages has no Waitlist filter; the waitlist is on its event. The person gets "You're on the
+waitlist for <event>" and each `TEAM_INBOX` address a notice, both recorded in the email history with the entry
+(`email_log.waitlist_id`); a test address is never emailed. Joining again with the same address answers the first
+entry, unchanged.
+
+**The Waitlist part** (`#event/<slug>/waitlist`, owners and staff, `public/admin/portal-signups.js` with the pure
+rules in `public/admin/signups.js`, `SCSIGNUPS`): a fifth part beside Sign-ups, Results, Details and Photos, shown when
+the event has a waitlist (or the part is open). The top line says the spots free and the people waiting, "2 spots free,
+5 waiting." (gold when a spot is free and someone waits). Each entry, first joined first, shows its name, how many
+(adults and youth), its email and phone as links, when it joined, and its state: **Waiting**, **Spot offered** (when,
+by whom, and how many times) or **Signed up** (when, with the pass code). Tick the people to offer a spot (at most 20
+at a time) and press **Offer a spot to N people**: each is marked and emailed "A spot opened for <event>", with the
+link `<site>/#signup/<slug>`, which opens that event's sign-up on the site by itself. Spots go first come, first served:
+an offer holds no place. A sign-up from the same address for the event marks the entry Signed up (a trigger on
+`registrations`, whoever made it: the site, a walk-up or the portal). With email off, offering still marks them and says
+to call or text instead. **Remove** takes someone off at once, with a toast "Removed <name> from the waitlist." and
+**Undo** for 10 seconds (the server keeps a removed entry 10 minutes, then deletes it, its address and its emails'
+words blanked in the email history first). Owners have **Export the waitlist**: a CSV of the waitlist alone, apart
+from the entrants' export. Refresh, the timer and coming back to the tab reload it.
+
+**Today** has a row for each open event ahead with a capacity, a spot free and someone still waiting: "3 people on the
+waitlist for June Circuit, and a spot is free" (or "and 2 spots are free"), for owners and staff, opening its Waitlist.
+**Search** finds waitlist entries by name or email, in a Waitlist group, each opening its event's Waitlist.
+
+**The team's note on a sign-up.** An opened sign-up has a **Team note** box (at most 500 characters, with a count)
+and **Save note**; saving it empty removes it. Under it, "Written <when> by <name>." What is typed and not saved stays
+through a refresh of the list. The list marks a sign-up with a note **Note**; Find on the event and Today's search find
+it by the note's words (the search answers only that it has a note, never the words); the door screen shows it on the
+sign-up's card, "Team note: …", before anyone is checked in (the door's queue still holds ids only, never a note); the
+owners' CSV has a "Team note" column, last. It is never emailed, never on the site, never in a log, and its audit row,
+`registration_note`, says only that it changed, on which event. Until 0015 is applied, saving says "Notes aren't ready
+yet."
+
+**Make a new event from this one** (owners, on an event's Details): New event opens filled from it, with "From <event>.
+Pick its date…": its name, check-in, start and sunset times, venue, address and city, kind, fees, capacity, the host fields,
+challenges and running order. Never its slug, date, status, sign-ups, results, photos or messages: the date is left
+empty, the slug follows the new date, and it saves as a draft through `POST event/create`, as New event does.
+
+Until 0015 is applied: the site's waitlist form answers "The waitlist isn't open yet. Try again soon." (503
+`waitlist_not_ready`), the Waitlist part "The waitlist isn't ready yet. Try again soon.", a note "Notes aren't ready
+yet.", Today has no waitlist row and the search no Waitlist group; everything else works as before.
 
 ## Emailing entrants
 

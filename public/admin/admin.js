@@ -88,8 +88,9 @@
     // Step 24: the door screen, #event/<slug>/door (in Events, as an event's screens are).
     var door = /^event\/([a-z0-9][a-z0-9-]{0,63})\/door$/.exec(tab);
     if (door) return openDoor(door[1]);
-    // An event's parts; from step 23 also one sign-up (from the search) and a filter (from Today).
-    var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos)|\/signup\/([0-9a-f-]{36}))?(?:\?show=(all|not_in|unpaid|no_photos))?$/.exec(tab);
+    // An event's parts (from step 25 also its Waitlist); from step 23 also one sign-up (from the search) and a filter
+    // (from Today).
+    var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos|waitlist)|\/signup\/([0-9a-f-]{36}))?(?:\?show=(all|not_in|unpaid|no_photos))?$/.exec(tab);
     if (m) return openEvent(m[1], m[2] || 'signups', { signup: m[3] || null, show: m[4] || null });
     // Editor Mode (editor.js) has its own addresses: #editor, #editor/<group>, #editor/history, #editor/search?q=.
     var ed = /^editor(?:\/(.*))?$/.exec(tab);
@@ -227,11 +228,13 @@
 
   // Step 20: every screen but Today and More (and Editor Mode, above) needs these, which the page does not load: they
   // come the first time one of those screens opens, or once Today is drawn and the phone is idle, whichever is first.
-  // media.js before portal-media.js, which uses it; from step 24 the door screen's three, last (door-core.js first).
+  // media.js before portal-media.js, which uses it; from step 24 the door screen's three (door-core.js first); from step
+  // 25 the sign-ups' two (signups.js first), last.
   var SCREEN_FILES = [['/admin/media.js', 'SCMEDIA'], ['/admin/portal-overview.js', 'loadEvents'], ['/admin/portal-email.js', 'loadEmails'],
     ['/admin/portal-event.js', 'openEvent'], ['/admin/portal-details.js', 'drawDetails'], ['/admin/portal-results.js', 'loadResults'],
     ['/admin/portal-media.js', 'openMedia'], ['/admin/portal-team.js', 'loadMessages'], ['/admin/portal-help.js', 'openHelp'],
-    ['/admin/door-core.js', 'SCDOORCORE'], ['/admin/portal-door.js', 'openDoor'], ['/admin/portal-walkup.js', 'walkUp']];
+    ['/admin/door-core.js', 'SCDOORCORE'], ['/admin/portal-door.js', 'openDoor'], ['/admin/portal-walkup.js', 'walkUp'],
+    ['/admin/signups.js', 'SCSIGNUPS'], ['/admin/portal-signups.js', 'loadWaitlist']];
   var screenFiles = fileGroup(SCREEN_FILES, false);
   var eventBound = false;
   function loadScreenFiles() {

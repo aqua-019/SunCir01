@@ -15,7 +15,8 @@
 //     people checked in and no results yet. Made-up names, @example.com addresses only;
 //   * an owner and a staff member, made through Auth's admin API, with passwords made fresh on every run and written
 //     to .env.test (SC_OWNER_EMAIL, SC_OWNER_PASSWORD, SC_STAFF_EMAIL, SC_STAFF_PASSWORD). Never printed.
-// Times the portal shows (signed up, paid, checked in, messages) are set to fixed moments, so screenshots do not move.
+// Times the portal shows (signed up, paid, checked in, messages) are set to fixed moments, and each sign-up's pass code
+// is the one seed.json gives it (step 25), so screenshots do not move and need no mask.
 //
 // Reads .env.test (written by scripts/local-stack.mjs). Refuses to run unless SUPABASE_URL is on this machine.
 
@@ -128,7 +129,7 @@ export async function seed({ log = console } = {}) {
       p_guardian_confirmed: youth,
       p_photo_permission: s.photo_permission !== false,
       p_privacy_note: s.privacy_note || null,
-      p_pass_code: newPassCode(),
+      p_pass_code: s.pass_code || newPassCode(),
       p_total_cents: price.total_cents,
       p_payment_status: price.payment_status,
       p_answers: [],

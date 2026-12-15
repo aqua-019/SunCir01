@@ -45,7 +45,7 @@ test('the spec: four themes, three switches, Start Line with every switch on by 
   assert.deepEqual(SWITCHES.map((w) => w.id), ['motion', 'water', 'sound']);
   assert.deepEqual({ ...THEME_DEFAULT }, { id: 'start-line', motion: true, water: true, sound: true });
   const spec = specJson();
-  assert.equal(spec.schema, 4);
+  assert.equal(spec.schema, 5);
   assert.deepEqual(spec.themes.map((t) => t.id), THEMES);
   assert.ok(spec.themes.every((t) => t.name && t.line && t.swatches.length === 5));
   assert.deepEqual(spec.switches.map((w) => w.line), [
@@ -58,7 +58,7 @@ test('the spec: four themes, three switches, Start Line with every switch on by 
 test('a schema 2 document (any step 13 version) upgrades to Start Line with every switch on, and draws exactly as before', () => {
   const two = asSchema2(defaultDocument());
   const up = upgrade(two);
-  assert.equal(up.schema, 4);
+  assert.equal(up.schema, 5);
   assert.deepEqual(up.theme, { id: 'start-line', motion: true, water: true, sound: true });
   assert.equal(two.theme, 'start-line', 'the upgrade leaves its argument alone');
   assert.deepEqual(up, defaultDocument());
@@ -71,7 +71,7 @@ test('a schema 2 document (any step 13 version) upgrades to Start Line with ever
 
 test('production\'s version 1 (schema 1) comes up through every step and draws exactly as the default', () => {
   const up = upgrade(clone(V1));
-  assert.equal(up.schema, 4);
+  assert.equal(up.schema, 5);
   assert.deepEqual(up.theme, { id: 'start-line', motion: true, water: true, sound: true });
   assert.equal(validate(up).ok, true);
   for (const page of PAGES) assert.equal(draw(clone(V1), page), draw(defaultDocument(), page), page);

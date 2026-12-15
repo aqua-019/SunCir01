@@ -47,6 +47,21 @@ tables' scrollers take focus (`tabindex="0"`, a region named by the table's head
 chosen tab) with the page's focus ring and scroll by key; the hero board's Register button is after its `dl`, and the
 sign-up review's Change buttons are inside their `dd`, both kept in place by CSS subgrid. No word was added or changed.
 
+Step 25 adds **the waitlist**, and changes nothing on an event with a spot left: those pages are the same as before,
+pixel for pixel. While an open event has no spot left (from `GET /api/events`; never while the live list cannot be
+read), its Register buttons stay and open "This event is full" (`public/ui.js`, the window `sc-wait`, labelled
+"Waitlist") instead of the four sign-up steps: how many are coming (adults and youth, 1 to 8 in all), a name, an email,
+a phone if they like, and the news box. No waiver and no payment. **Join the waitlist** posts to `POST /api/message`
+with kind `waitlist` (`SCAPI.sendMessage`), one request id per opening, and the window then says "You're on the list"
+and "You're on the waitlist for {event}. We'll email you if a spot opens." The same address on the same event answers
+the first entry, unchanged, and says the same. They get an email saying so, and the team a notice; a test address is
+never emailed. Every word is in the site document (schema 5, the `waitlist.*` keys, see [site-document.md](site-document.md)).
+Until migration 0015 is applied the form says "The waitlist isn't open yet. Try again soon." When the team offers a
+spot, the email's link is `/#signup/<slug>`: once the events have loaded, sign-up opens for that event by itself (or its
+waitlist, if the spot has gone again), and the address goes back to the plain page. The team's side, and why the
+waitlist is a table of its own and not a message: "Sign-ups: the waitlist, the team's notes and a new event from an
+earlier one" in [portal.md](portal.md).
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the

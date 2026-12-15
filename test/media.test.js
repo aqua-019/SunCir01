@@ -490,7 +490,7 @@ test('no portal script sets a style attribute: the portal CSP has no \'unsafe-in
     'public/admin/portal-overview.js', 'public/admin/portal-help.js',
     'public/admin/portal-email.js', 'public/admin/portal-event.js', 'public/admin/portal-details.js', 'public/admin/portal-results.js',
     'public/admin/portal-media.js', 'public/admin/portal-team.js', 'public/admin/media.js', 'public/admin/entrants.js',
-    'public/admin/api.js']) {
+    'public/admin/api.js', 'public/admin/signups.js', 'public/admin/portal-signups.js']) {
     const src = readFileSync(ROOT + f, 'utf8');
     assert.doesNotMatch(src, /setAttribute\(\s*['"]style['"]/, f);
     assert.doesNotMatch(src, /\bh\('[a-z0-9]+', \{[^}]*\bstyle:/, f + ': a style attribute through h()');
@@ -548,7 +548,7 @@ test('put: a plain PUT to the presigned https address with the signed type, prog
   // no Blob library and no token in the browser
   for (const f of ['public/admin/media.js', 'public/admin/api.js', 'public/admin/admin.js', 'public/admin/dom.js', 'public/admin/portal.js', 'public/admin/portal-overview.js',
     'public/admin/portal-today.js', 'public/admin/portal-help.js', 'public/admin/portal-email.js', 'public/admin/portal-event.js', 'public/admin/portal-details.js', 'public/admin/portal-results.js',
-    'public/admin/portal-media.js', 'public/admin/portal-team.js',
+    'public/admin/portal-media.js', 'public/admin/portal-team.js', 'public/admin/signups.js', 'public/admin/portal-signups.js',
     'public/api.js', 'public/ui.js', 'public/gallery/gallery.js']) {
     const src = readFileSync(ROOT + f, 'utf8');
     assert.doesNotMatch(src, /@vercel\/blob|BLOB_READ_WRITE_TOKEN|vercel_blob_rw_|import\s*\(/, f);

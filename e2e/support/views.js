@@ -793,7 +793,7 @@ const STEP23 = [
     return {};
   } },
   // A search with people and a message in its answer: in the header's box at 1440, Today's own at 390. The seed's pass
-  // codes are new on every run: covered in screenshots.
+  // codes are fixed (test/fixtures/seed.json, from step 25), so they show.
   { name: 'portal-search', kind: 'portal-places', open: async ({ page }) => {
     await places(page, '#today');
     await todayShown(page);
@@ -802,7 +802,7 @@ const STEP23 = [
     await expect(found.getByRole('link', { name: /^Rosa Delgado/ }).first()).toBeVisible();
     await expect(found).not.toHaveAttribute('aria-busy');
     await settle(page);
-    return { mask: [found.locator('code')] };
+    return {};
   } },
   { name: 'portal-help', kind: 'portal-places', open: async ({ page }) => {
     await places(page, '#help');
@@ -983,8 +983,8 @@ const STEP24 = [
     await page.getByRole('searchbox', { name: 'Find someone' }).fill('delgado');
     await expect(page.getByRole('group', { name: 'Owes $40.00' })).toBeVisible();
     await settle(page);
-    // The seed's pass codes are new on every run: the line with the last four is covered, as in portal-search.
-    return { mask: [page.locator('.door-sub')] };
+    // The seed's pass codes are fixed (test/fixtures/seed.json, from step 25): the line with the last four shows.
+    return {};
   } },
   { name: 'portal-door-walkup', kind: 'portal', open: async ({ page }) => {
     await walkUpFilled(page);
@@ -1010,3 +1010,90 @@ const STEP24 = [
   } },
 ];
 VIEWS.push(...STEP24);
+// ------------------------------------------------------------------ sign-ups (step 25)
+// The waitlist's form and its done screen on the full Sprint Heat (390 and 1440, and in each new theme for the
+// accessibility check); the portal's Waitlist part, a sign-up with the team's note, and New event filled from an
+// earlier one (390). Every time the portal shows is pinned: the entries are put in with their own moments, and
+// removed again by done().
+const WAITLIST_VIEW = 'view.waitlist.';
+async function waitlistForm(page) {
+  await home(page);
+  await page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Sprint Heat', exact: true }) })
+    .getByRole('button', { name: 'Register' }).click();
+  const d = page.getByRole('dialog', { name: 'Waitlist' });
+  await expect(d.getByRole('heading', { name: 'This event is full' })).toBeVisible();
+  await d.getByRole('combobox', { name: 'Adults' }).selectOption('2');
+  await d.getByRole('combobox', { name: 'Youth' }).selectOption('1');
+  await d.getByRole('textbox', { name: 'Your name' }).fill('Rowan Tidewater');
+  await d.getByRole('textbox', { name: 'Email' }).fill(`${WAITLIST_VIEW}rowan@example.com`);
+  return d;
+}
+function clearWaitlist() {
+  sql.run(`delete from public.waitlist where email like ${sql.literal(`${WAITLIST_VIEW}%`)}`);
+}
+/** Three entries on Sprint Heat, joined on the seed's moment, one offered a spot by Jordan an hour later. */
+function waitlistEntries() {
+  clearWaitlist();
+  const at = (h) => sql.literal(new Date(Date.parse('2026-12-01T15:00:00Z') + h * 3_600_000).toISOString());
+  const staff = `(select id from public.staff where email = 'staff@example.com')`;
+  sql.run(`insert into public.waitlist (event_id, request_id, created_at, name, email, phone, adults, youth, offers, offered_at, offered_by)
+    select e.id, gen_random_uuid(), v.created_at::timestamptz, v.name, v.email, v.phone, v.adults, v.youth, v.offers, v.offered_at::timestamptz, case when v.offers > 0 then ${staff} end
+      from public.events e, (values
+        (${at(0)}, 'Rowan Tidewater', '${WAITLIST_VIEW}rowan@example.com', '904 555 0142', 2, 1, 1, ${at(2)}),
+        (${at(1)}, 'Ellis Brightwater', '${WAITLIST_VIEW}ellis@example.com', null, 1, 0, 0, null),
+        (${at(3)}, 'Sasha Fernley', '${WAITLIST_VIEW}sasha@example.com', null, 1, 1, 0, null)
+      ) as v (created_at, name, email, phone, adults, youth, offers, offered_at)
+     where e.slug = 'jun29';`);
+}
+
+const STEP25 = [
+  { name: 'waitlist-form', kind: 'public', open: async ({ page }) => {
+    const d = await waitlistForm(page);
+    await settle(page);
+    return { target: d, scope: '#sc-wait', done: clearWaitlist };
+  } },
+  { name: 'waitlist-done', kind: 'public', open: async ({ page }) => {
+    clearWaitlist();
+    const d = await waitlistForm(page);
+    await d.getByRole('button', { name: 'Join the waitlist' }).click();
+    await expect(d.getByRole('heading', { name: "You're on the list" })).toBeVisible();
+    await settle(page);
+    return { target: d, scope: '#sc-wait', done: clearWaitlist };
+  } },
+  { name: 'portal-waitlist', kind: 'portal', open: async ({ page }) => {
+    waitlistEntries();
+    await portal(page, '#event/jun29/waitlist');
+    await expect(page.getByText('No spots free, 3 waiting.', { exact: true })).toBeVisible();
+    return { done: clearWaitlist };
+  } },
+  { name: 'portal-signup-note', kind: 'portal', open: async ({ page }) => {
+    const reg = await registerByApi(page.request, { event: 'jun15', email: 'note.view@example.com', people: [{ name: 'Marlow Kestrel', division: 'adult' }] });
+    const at = sql.literal(NOW.toISOString());
+    sql.run(`update public.registrations set pass_code = 'SC-3456-789A-FHKM', created_at = ${at}, waiver_signed_at = ${at},
+        team_note = 'Needs the ramp at the north gate. Their sister signs up on the night.', team_note_at = ${at},
+        team_note_by = (select id from public.staff where email = 'staff@example.com')
+      where pass_code = ${sql.literal(reg.pass_code)};
+      update public.email_log set created_at = ${at} where registration_id = (select id from public.registrations where pass_code = 'SC-3456-789A-FHKM');
+      update public.email_log_recipients set created_at = ${at}, attempted_at = case when attempted_at is null then null else ${at}::timestamptz end
+       where log_id in (select l.id from public.email_log as l join public.registrations as r on r.id = l.registration_id where r.pass_code = 'SC-3456-789A-FHKM');`);
+    await portal(page, '#event/jun15');
+    const toggle = page.getByRole('button', { name: /^Marlow Kestrel/ }).first();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText(/^Written .+ by Jordan Saltmarsh\.$/)).toBeVisible();
+    await settle(page);
+    return { done: () => sql.run(`delete from public.registrations where pass_code = 'SC-3456-789A-FHKM'`) };
+  } },
+  { name: 'portal-new-event-from', kind: 'portal', open: async ({ page }) => {
+    await portal(page, '#event/jun15/details');
+    await page.getByRole('button', { name: 'Make a new event from this one' }).click();
+    // New event is drawn once this shows (until then Details' own Name and Date are the ones on screen).
+    await expect(page.getByText(/^From June Circuit\. Pick its date/)).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('June Circuit');
+    await page.getByRole('textbox', { name: 'Date', exact: true }).fill('2030-12-21');
+    await expect(page.getByRole('textbox', { name: 'Web address', exact: true })).toHaveValue('dec21');
+    await settle(page);
+    return {};
+  } },
+];
+VIEWS.push(...STEP25, ...THEMES_14.flatMap((id) => STEP25.filter((v) => v.kind === 'public').map((v) => themed(v, id))));

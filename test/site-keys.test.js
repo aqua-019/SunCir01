@@ -167,3 +167,18 @@ test('data.js keeps only fallbacks and shared constants', () => {
 test('a base key and its plural forms never both exist', () => {
   for (const k of Object.keys(WORDS)) if (/\.(one|other)$/.test(k)) assert.ok(!(base(k) in WORDS), k);
 });
+
+// ---------------------------------------------------------------- step 25
+
+test('step 25: the waitlist form\'s words are in the spec, have defaults, go to the home page, and ui.js reads each', () => {
+  const keys = Object.keys(WORDS).filter((k) => k.startsWith('waitlist.'));
+  assert.equal(keys.length, 26);
+  const ui = keysIn(read('public/ui.js'));
+  const home = new Set(browserWords('home'));
+  for (const k of keys) {
+    assert.ok(typeof DEFAULT_WORDS[k] === 'string' && DEFAULT_WORDS[k].length > 0, k);
+    assert.ok(ui.has(k), `ui.js does not read ${k}`);
+    assert.ok(home.has(k), `${k} is not sent to the home page`);
+  }
+  assert.match(DEFAULT_WORDS['waitlist.done.lead'], /\{event\}/);
+});

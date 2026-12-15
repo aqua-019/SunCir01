@@ -1,12 +1,13 @@
 // scripts/dev-server.mjs reads vercel.json and applies its redirects, rewrites and headers the way Vercel does, so the
 // browser tests see the same addresses and headers as a deployment. One test starts the server on a free port, with no
-// database settings, to see the headers and the page function end to end.
+// database settings, to see the headers and the page function end to end. One (step 25) holds its keep-alive: an idle
+// connection outlives Node's client's idle time, so the client always lets go first.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { request as httpsRequest } from 'node:https';
-import { loadVercelConfig, headersFor, route, resolvePath, sourceToRegExp, redirectFor, startServer } from '../scripts/dev-server.mjs';
+import { request as httpsRequest, Agent, globalAgent } from 'node:https';
+import { loadVercelConfig, headersFor, route, resolvePath, sourceToRegExp, redirectFor, startServer, CLIENT_IDLE_MS, KEEP_ALIVE_MS, HEADERS_TIMEOUT_MS } from '../scripts/dev-server.mjs';
 
 const RAW = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 const config = loadVercelConfig();
@@ -294,4 +295,38 @@ test('Vercel source patterns', () => {
   assert.ok(sourceToRegExp('/api/admin/:path*').test('/api/admin/a/b'));
   assert.ok(!sourceToRegExp('/pay').test('/payx'));
   assert.ok(sourceToRegExp('/(.*)').test('/anything/at/all'));
+});
+
+test('step 25: an idle connection outlives every test client\'s idle time, so a reused one is never closed under it', async () => {
+  // the client's side: Node's default agent (Playwright's request fixture) keeps an idle connection this long
+  assert.equal(globalAgent.options.timeout, CLIENT_IDLE_MS);
+  assert.ok(KEEP_ALIVE_MS >= CLIENT_IDLE_MS * 10, 'a wide margin over the client');
+  assert.ok(HEADERS_TIMEOUT_MS > KEEP_ALIVE_MS && HEADERS_TIMEOUT_MS - KEEP_ALIVE_MS <= 5000, 'headersTimeout just above it');
+  const srv = await startServer({ port: 0, hosts: ['127.0.0.1'], log: { info() {}, error() {} } });
+  const agent = new Agent({ keepAlive: true, maxSockets: 1, timeout: CLIENT_IDLE_MS * 3, rejectUnauthorized: false });
+  try {
+    const [server] = srv.servers;
+    assert.equal(server.keepAliveTimeout, KEEP_ALIVE_MS);
+    assert.equal(server.headersTimeout, HEADERS_TIMEOUT_MS);
+    const port = server.address().port;
+    const one = (path) => new Promise((ok, fail) => {
+      const req = httpsRequest({ host: '127.0.0.1', port, path, method: 'HEAD', agent }, (res) => {
+        res.resume();
+        res.on('end', () => ok({ status: res.statusCode, keepAlive: res.headers['keep-alive'], reused: req.reusedSocket }));
+      });
+      req.on('error', fail);
+      req.end();
+    });
+    const first = await one('/ui.js');
+    assert.equal(first.status, 200);
+    assert.equal(first.keepAlive, `timeout=${KEEP_ALIVE_MS / 1000}`, 'the server says how long it keeps an idle connection');
+    // Idle past Node's default server keep-alive (5 seconds), then sent again on the same connection: it is still open.
+    await new Promise((ok) => setTimeout(ok, CLIENT_IDLE_MS + 500));
+    const again = await one('/ui.js');
+    assert.equal(again.status, 200);
+    assert.equal(again.reused, true, 'the same connection, not a new one');
+  } finally {
+    agent.destroy();
+    await srv.close();
+  }
 });
