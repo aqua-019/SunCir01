@@ -197,10 +197,17 @@ they are drawn the same way whichever came first.
 
 ## Accessibility
 
-`e2e/a11y/axe.spec.js` runs axe on the same pages and windows at the same widths. The gate: no new serious or
-critical problem. `e2e/a11y/known.json` lists the ones that were already there (one entry per rule and place, with
-what it is); they are for 0.4 to fix. A problem is new when its rule has no entry at that place, or covers more
-elements than the entry says. Take an entry out when it is fixed.
+`e2e/a11y/axe.spec.js` runs axe on the same pages and windows at the same widths. The gate: no serious or critical
+problem that `e2e/a11y/known.json` does not list (one entry per rule and place, with what it is). A problem passes only
+when its rule has an entry at that place and covers no more elements than the entry says.
+
+From step 21 `known.json`'s `problems` is empty: step 21 fixed the nine there since step 10 (the results tables'
+scrollers, the hero board's and the sign-up review's lists, and two portal buttons whose names did not start with their
+words). So a serious or critical problem now fails CI wherever it appears, in every view and theme. The spec still reads
+the file (`test/a11y.test.js` checks both): an entry may be added only as a decision to live with a problem for now,
+with the step that removes it. `e2e/journeys/public-a11y.spec.js` checks the public fixes in the browser (the scrollers
+take focus with the page's focus ring and scroll by key, each `dl` holds only its pairs, and the review's Change
+buttons still work), and the portal names in the Details form.
 
 From step 13 `home-everything` (axe only, 390 and 1440) is the home page with every library type, layouts other than
 the first, sections shown on one device and the banner on. It is held to the home page's own entries (`known:

@@ -5,8 +5,11 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 ## Where things stand
 
 - 0.3 is complete (step 16 closed it): the site document, Editor Mode, arranging the home page, themes, forms and help.
-- 0.4 is under way: step 20, speed, second pass, is step 4 of 5 (17 to 21); next is step 21, accessibility and the
-  hero heading's contrast.
+- 0.4 is complete (step 21 closed it): speed (17 and 20), clean-up (18), one set of rules and one way to call the
+  server (19), and accessibility and the hero heading's contrast (21). 0.5 is next: more team tools and Layer 2
+  functions, the portal simpler and quicker for the team, and further clean-up.
+- Migration 0012 (`0012_drop_old_signup.sql`, written in step 19) is still Aqua's step after the freeze: Aqua applies
+  it to production then. Until then it stays as it is.
 - Freeze: nothing merges to `main` from December 18 to December 20, 2026. A pull request not merged by the end of
   December 17 waits until December 21.
 - The plan, step by step: [docs/roadmap.md](docs/roadmap.md).
@@ -33,6 +36,10 @@ goes beside the site, not into it.
 
 Start Line stays the default and the approved look: with Start Line and every switch on, the pages are the same as
 before, pixel for pixel, with no stylesheet link and no attribute added.
+
+From step 21 the hero's heading meets 3:1 on the sky at the sizes the tests measure (the sky holds a darker colour
+behind its last line; where it still falls short is in [docs/themes.md](docs/themes.md)), and Start Line is not the
+final design: both layers are redesigned in 0.6 or 0.7.
 
 What each step changed on the public site, and where its data comes from: [docs/site.md](docs/site.md).
 

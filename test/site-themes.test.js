@@ -102,12 +102,48 @@ export function contrast(a, b) {
 
 const TEXT = 4.5, LARGE = 3, UI = 3;
 const SURFACES = ['--bg', '--surface', '--surface-2'];
-// The top's words, measured in the browser at the screenshot sizes (390 x 844 and 1440 x 900): the kicker's letters lie
-// between 13% and 20% of the top's height, inside the sky from --sky-1 (0%) to --sky-2 (30%); the heading's from 17%
-// down to 52.5%, past --sky-3 (46%) and toward --sky-4 (53.6%). Light letters on a sky blended between two stops are
-// at their weakest at one of the stops, so the stops are enough. --sky-5 (55.7%) and the sea lie below the words there.
-const KICKER_SKY = ['--sky-1', '--sky-2'];
-const HEADING_SKY = ['--sky-1', '--sky-2', '--sky-3', '--sky-4'];
+
+// The top's words on the sky. Measured in the browser from their ink (not their boxes) at the screenshot sizes,
+// 390 x 844 and 1440 x 900, as a share of the top's height (step 21): the kicker's letters lie between 13.4% (390) and
+// 19.7% (1440); the heading's from 17.3% (390) down to 52.4% (1440), where its gold line ends. At 390 the heading ends at
+// 33.8%. The sky is .hero's linear-gradient in site/templates/home.html, read below with each theme's tokens. Light
+// letters on a sky blended between two stops are at their weakest at one of the stops (luminance is convex along the
+// blend), so the stops that bound the letters' rows are enough: the last stop at or above the top letter, every stop
+// among the letters, and the first stop at or below the bottom one. From step 21 Start Line's sky holds --sky-hold from
+// 48% to 52.5% and only then turns coral (--sky-4 at 53.6%), so its heading ends over --sky-hold. In the other themes
+// --sky-hold is their --sky-3, at --sky-3's own place (46%), so their sky is drawn as before. With the banner on, or
+// in a window shorter than about 790 px at 1440 wide, the heading sits lower on the sky than this: see "Contrast" in
+// docs/themes.md.
+export const KICKER_AT = [13.4, 19.7];
+export const HEADING_AT = [17.3, 52.4];
+
+const heroCss = /\.hero\{[^}]*background:linear-gradient\(180deg,([^{}]*)\)\}/.exec(homeStyle);
+// [[colour token, position token or literal], ...], as written.
+const SKY = heroCss[1].split(/,(?![^(]*\))/).map((stop) => {
+  const m = /^var\((--[\w-]+)\)\s+(var\((--[\w-]+)\)|[\d.]+%)$/.exec(stop.trim());
+  assert.ok(m, `a sky stop is a token at a place: ${stop}`);
+  return [m[1], m[3] || m[2]];
+});
+
+/** The sky's stops in a theme: [{ token, color, at }], each place resolved (a place above the one before is that one, as CSS draws it). */
+export function skyStops(tokens) {
+  let last = 0;
+  return SKY.map(([token, at]) => {
+    const v = at.startsWith('--') ? tokens[at] : at;
+    assert.match(v, /^[\d.]+%$/, `${at} is a percentage`);
+    last = Math.max(last, parseFloat(v));
+    return { token, color: tokens[token], at: last };
+  });
+}
+
+/** The stops behind rows from..to (percent of the top), by token, each once. */
+export function skyBehind(tokens, [from, to]) {
+  const stops = skyStops(tokens);
+  const above = stops.filter((s) => s.at <= from).pop();
+  const among = stops.filter((s) => s.at > from && s.at < to);
+  const below = stops.find((s) => s.at >= to);
+  return [...new Set([above, ...among, below].map((s) => s.token))];
+}
 
 export const PAIRS = [
   ...SURFACES.flatMap((bg) => [['--ink', bg, TEXT, 'text'], ['--ink-2', bg, TEXT, 'second text']]),
@@ -129,22 +165,22 @@ export const PAIRS = [
   ['--bg', '--ink', TEXT, 'an open question\'s sign'],
   ...[...SURFACES, '--field'].map((bg) => ['--line-strong', bg, UI, 'control borders']),
   ...SURFACES.map((bg) => ['--focus', bg, UI, 'focus ring']),
-  ...KICKER_SKY.map((sky) => ['--gold', sky, TEXT, 'the top\'s kicker']),
-  ...HEADING_SKY.flatMap((sky) => [['--ink-hi', sky, LARGE, 'the top\'s heading'], ['--gold', sky, LARGE, 'the top\'s heading, gold']]),
 ];
 
-// Start Line is approved and is not changed. Its pairs below the line, with the ratio each has: the heading's last
-// line reaches toward the coral at the horizon on a computer (with the particle water on, the water is drawn there).
-export const START_LINE_BELOW = {
-  '--ink-hi on --sky-4': 2.88,
-  '--gold on --sky-4': 1.83,
-};
+/** Every pair a theme is held to: PAIRS, then the top's words on the sky stops behind them in that theme. */
+export function pairsOf(tokens) {
+  return [
+    ...PAIRS,
+    ...skyBehind(tokens, KICKER_AT).map((sky) => ['--gold', sky, TEXT, 'the top\'s kicker']),
+    ...skyBehind(tokens, HEADING_AT).flatMap((sky) => [['--ink-hi', sky, LARGE, 'the top\'s heading'], ['--gold', sky, LARGE, 'the top\'s heading, gold']]),
+  ];
+}
 
 function report() {
   const rows = [];
   for (const t of THEME_LIST) {
     const tokens = tokensOf(t.id);
-    for (const [fg, bg, min, what] of PAIRS) {
+    for (const [fg, bg, min, what] of pairsOf(tokens)) {
       const r = contrast(tokens[fg], tokens[bg]);
       rows.push({ theme: t.id, pair: `${fg} on ${bg}`, what, ratio: Math.floor(r * 100) / 100, min, ok: r >= min });
     }
@@ -159,11 +195,24 @@ if (process.env.SC_CONTRAST) {
 for (const theme of THEME_LIST) {
   test(`${theme.id}: every pair meets its contrast`, () => {
     const below = report().filter((r) => r.theme === theme.id && !r.ok);
-    if (theme.id === 'start-line') {
-      assert.deepEqual(Object.fromEntries(below.map((r) => [r.pair, r.ratio])), START_LINE_BELOW,
-        'Start Line\'s pairs below the line are only the known ones');
-      return;
-    }
     assert.deepEqual(below.map((r) => `${r.pair} (${r.what}): ${r.ratio} < ${r.min}`), []);
   });
 }
+
+test('the top\'s words: the sky behind them, in every theme', () => {
+  // Start Line (step 21): the heading's last line ends over the hold, above the coral.
+  assert.deepEqual(skyBehind(START_LINE, KICKER_AT), ['--sky-1', '--sky-2']);
+  assert.deepEqual(skyBehind(START_LINE, HEADING_AT), ['--sky-1', '--sky-2', '--sky-3', '--sky-hold']);
+  const hold = skyStops(START_LINE).filter((s) => s.token === '--sky-hold');
+  assert.deepEqual(hold.map((s) => s.at), [48, 52.5]);
+  assert.ok(hold[0].at <= HEADING_AT[1] && HEADING_AT[1] <= hold[1].at, 'the heading ends inside the hold');
+  // The other three: the hold is their --sky-3 at --sky-3's place, so their sky is drawn as before step 21, and their
+  // heading is held to --sky-4 as before.
+  for (const t of THEME_LIST.filter((x) => x.id !== 'start-line')) {
+    const tokens = tokensOf(t.id);
+    assert.equal(tokens['--sky-hold'], tokens['--sky-3'], `${t.id}: the hold is --sky-3`);
+    assert.equal(tokens['--sky-hold-from'], '46%', `${t.id}: from --sky-3's place`);
+    assert.equal(tokens['--sky-hold-to'], '46%', `${t.id}: to --sky-3's place`);
+    assert.deepEqual(skyBehind(tokens, HEADING_AT), ['--sky-1', '--sky-2', '--sky-3', '--sky-hold', '--sky-4']);
+  }
+});

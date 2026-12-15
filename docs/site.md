@@ -40,6 +40,13 @@ the particles, then a pixel ratio of 1, after 2 seconds of frames with a median 
 device" in [themes.md](themes.md)). The portal's page is drawn by `api/page.js` and cached like the public pages, and
 its other screens load on demand ([portal.md](portal.md)). See [perf.md](perf.md) for every number, before and after.
 
+Step 21 is accessibility, and changes one thing a visitor sees, on purpose: in Start Line the sky behind the hero
+heading's last line holds a darker colour (`--sky-hold`) and only then turns coral, so the heading is at 3:1 or more on
+the sky ("Contrast" in [themes.md](themes.md)); the other themes are as they were. The rest moves no pixel: the results
+tables' scrollers take focus (`tabindex="0"`, a region named by the table's heading, the tabs' panel named by the
+chosen tab) with the page's focus ring and scroll by key; the hero board's Register button is after its `dl`, and the
+sign-up review's Change buttons are inside their `dd`, both kept in place by CSS subgrid. No word was added or changed.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the

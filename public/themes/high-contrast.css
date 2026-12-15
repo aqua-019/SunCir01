@@ -11,7 +11,7 @@
  --coral:#FFD400;--coral-hi:#FFE566;--coral-lo:#FFE566;--on-coral:#000000;--gold:#FFD400;--navy:#FFD400;--on-navy:#000000;--deep:#000000;--sea:#0A1A33;
  --focus:#FFFFFF;--err:#FFB4A8;--bar:rgba(255,212,0,.5);--tag-bg:#FFD400;--tag-ink:#000000;
  --ink-hi:#FFFFFF;--paper:#FFFFFF;--on-paper:#000000;--on-paper-2:#333333;--cream:#FFFFFF;
- --sky-1:#000000;--sky-2:#000000;--sky-3:#04090F;--sky-4:#07111F;--sky-5:#0A1A33;--sea-1:#0A1A33;--sea-2:#000000;
+ --sky-1:#000000;--sky-2:#000000;--sky-3:#04090F;--sky-hold:#04090F;--sky-hold-from:46%;--sky-hold-to:46%;--sky-4:#07111F;--sky-5:#0A1A33;--sea-1:#0A1A33;--sea-2:#000000;
  --sun-1:#FFF0A0;--sun-2:#FFD400;--sun-3:#FFD400;--sun-glow:rgba(255,212,0,.25);
  --water-deep:#000000;--water-sea:#0A1A33;--water-coral:#FFD400;--water-gold:#FFD400;--water-foam:#FFFFFF;--water-sand:#BFBFBF;--water-wet:#8C8C8C;
  --top-bg:rgba(0,0,0,.96);--dock-bg:rgba(0,0,0,.98);--band-card:rgba(0,0,0,.7);--meter-bg:rgba(0,0,0,.88);--meter-line:#FFFFFF;

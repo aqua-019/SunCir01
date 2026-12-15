@@ -435,7 +435,7 @@
               onclick: function () { var to = moved(ids, m.id, -1); if (to) place(list, to, k + ':up', 'Moved up.'); } }),
             h('button', { type: 'button', class: 'btn alt sm', disabled: i === items.length - 1 || !!md.busy[k + ':down'], 'aria-label': 'Move ' + itemName(m) + ' down', text: 'Down',
               onclick: function () { var to = moved(ids, m.id, 1); if (to) place(list, to, k + ':down', 'Moved down.'); } }),
-            h('button', { type: 'button', class: 'btn alt sm', disabled: !!md.busy[k + ':out'], 'aria-label': 'Take ' + itemName(m) + ' off', text: 'Take off',
+            h('button', { type: 'button', class: 'btn alt sm', disabled: !!md.busy[k + ':out'], 'aria-label': 'Take off: ' + itemName(m), text: 'Take off',
               onclick: function () { place(list, ids.filter(function (x) { return x !== m.id; }), k + ':out', 'Taken off. It stays in the list below.'); } })
           ])
         ]);
