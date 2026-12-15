@@ -426,7 +426,7 @@
       if (!res.ok) return failed(res);
       state.note = 'Deleted the draft ' + e.name + '.';
       clearEvent();
-      location.hash = '#overview';
+      location.hash = '#events';
     });
   }
 
@@ -528,7 +528,7 @@
       var err = A.errorOf(res);
       nev.msg = res.status === 0
         ? 'Not confirmed: the portal could not be reached, so the draft may not have been saved. Pressing Save again is safe.'
-        : (err.message || 'Something went wrong.') + (err.code === 'slug_taken' ? ' If you just pressed Save, it was saved: find it on the overview.' : '');
+        : (err.message || 'Something went wrong.') + (err.code === 'slug_taken' ? ' If you just pressed Save, it was saved: find it in Events.' : '');
       nev.field = err.field || null;
       if (state.screen === 'new-event') drawNewEvent();
       status(nev.msg);

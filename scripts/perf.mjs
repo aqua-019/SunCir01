@@ -8,8 +8,9 @@
 //   npm run perf -- <url> --taps          also the two taps on the slow profile: Register to sign-up step 1 showing,
 //                                         and a photo to the viewer showing; and the first tap (Register, tapped as
 //                                         soon as the page's scripts have run) to show how soon the page answers
-//   npm run perf -- <origin> --portal     the portal, local stack only (step 20): the sign-in page and the overview,
-//                                         first and returning, then an event's Sign-ups and Editor Mode opened from it
+//   npm run perf -- <origin> --portal     the portal, local stack only (step 20): the sign-in page and the first screen
+//                                         signed in (Today from step 23, the overview before), first and returning,
+//                                         its Refresh, then an event's Sign-ups and Editor Mode opened from it
 //   npm run perf -- <origin> --list <slug>   the portal's sign-up list on the slow profile: how long one refresh with
 //                                         one changed sign-up takes to redraw it (local stack only; seed it with
 //                                         `node scripts/test-seed.mjs --big-event` for the 300-sign-up event `big`)
@@ -704,13 +705,26 @@ async function ownerContext(browser, iphone, origin) {
 
 const SEL = {
   signin: '[data-screen="signin"] #si-email',
-  overview: '[data-bind="events"] .ev-card',
+  // The first screen signed in: Today's rows (step 23), or the overview's event cards before it, so the same script
+  // measures both sides of the change.
+  first: '[data-bind="needs"] > li, [data-bind="events"] .ev-card',
+  refreshed: 'body[data-sc-refreshed]',
   signups: '[data-bind="ev-list"] [data-reg]',
   editor: '[data-screen="editor"] .ed-tree > *',
 };
 
-// The portal on a phone: the sign-in page first and returning, the overview first and returning (signed in), and from
-// the overview an event's Sign-ups and Editor Mode.
+// The first screen's Refresh: from the tap until the status line's "Loading…" has gone, which happens once the answer
+// is drawn (the same task), and the next frame.
+const REFRESH = `(() => {
+  const s = document.querySelector('[data-bind="status"]');
+  document.body.removeAttribute('data-sc-refreshed');
+  document.querySelector('.screen:not([hidden]) [data-act="refresh"]').click();
+  const mo = new MutationObserver(() => { if (!s.textContent) { mo.disconnect(); document.body.setAttribute('data-sc-refreshed', ''); } });
+  mo.observe(s, { childList: true, characterData: true, subtree: true });
+})()`;
+
+// The portal on a phone: the sign-in page first and returning, the first screen signed in first and returning, its
+// Refresh, and from it an event's Sign-ups and Editor Mode.
 async function portal(browser, iphone, origin, slug) {
   const url = origin + '/admin/';
   const out = [];
@@ -724,12 +738,13 @@ async function portal(browser, iphone, origin, slug) {
   await anon.close();
 
   const owner = await ownerContext(browser, iphone, origin);
-  m = await measure(browser, owner, url, { label: 'overview, first', ready: SEL.overview });
+  m = await measure(browser, owner, url, { label: 'signed in, first', ready: SEL.first });
   out.push(m.result);
+  out.push(await step(browser, m.page, m.net, { label: 'signed in, Refresh', start: REFRESH, selector: SEL.refreshed }));
   out.push(await step(browser, m.page, m.net, { label: `Sign-ups of ${slug}, opened`, start: `location.hash = '#event/${slug}'`, selector: SEL.signups }));
   out.push(await step(browser, m.page, m.net, { label: 'Editor Mode, opened', start: 'location.hash = \'#editor\'', selector: SEL.editor }));
   await m.page.close();
-  m = await measure(browser, owner, url, { label: 'overview, returning', ready: SEL.overview });
+  m = await measure(browser, owner, url, { label: 'signed in, returning', ready: SEL.first });
   out.push(m.result);
   await m.page.close();
   await owner.close();

@@ -89,9 +89,19 @@
     setHidden('email-off', configured !== false);
   }
 
+  // The Messages place reads "Messages, 3 new": the number shows, the words are for screen readers.
   function setNewCount(n) {
     state.newCount = Math.max(0, n | 0);
-    setText('new-count', String(state.newCount));
+    // The badge shows the number; a screen reader hears the tab as "Messages, 3 new" (its link's name: hidden words
+    // beside the label would be read with a space before the comma). The space before the badge in the page keeps
+    // the words seen, "Messages 3", inside that name.
+    bound('new-count').forEach(function (el) {
+      el.textContent = state.newCount ? String(state.newCount) : '';
+      var link = el.closest('a');
+      if (!link) return;
+      if (state.newCount) link.setAttribute('aria-label', 'Messages, ' + state.newCount + ' new');
+      else link.removeAttribute('aria-label');
+    });
     setHidden('new-count', !state.newCount);
   }
 

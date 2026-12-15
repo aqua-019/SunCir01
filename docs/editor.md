@@ -28,12 +28,16 @@ step 11's rich marks.
   opens the preview full screen, with "Back to editing" returning to the same place. The bottom bar holds the save
   state, the changes count, Undo, Redo, Save, Publish and More (History, "Copy a preview link (24 hours)", "Discard the
   draft").
+- From step 23 Editor is one of the portal's five places. On a phone (under 1000 px) the portal's bar of five is hidden
+  while Editor Mode shows, so the editor's own bar has the bottom of the screen, and **"← Portal"** at its top goes back
+  to Today. On a computer the five places stay under the header ([portal.md](portal.md)).
 - `admin.js` only adds the tab and hands `#editor` to `SCEDITOR`; the Editor's code is in `editor.js`,
   `editor-core.js` and `editor.css`. From step 17 `admin.js` loads those files the first time `#editor` opens, saying
   "Opening Editor Mode…", or "Editor Mode could not open. Check the connection and try again." with **Try again**.
   From step 20 they carry the deployment's id while Skew Protection is on, like the page's own files (see
   [caching.md](caching.md)). `#media/home`, `#media/reel`, `#media/drone`, `#media/gallery` and `#media/upload`
-  open the Media tab at that place, and the Media tab then offers "Back to Editor Mode".
+  open the Media tab at that place (Photos and video, under More, from step 23), and the Media tab then offers "Back to
+  Editor Mode".
 
 ## Fields
 
@@ -279,6 +283,11 @@ of [site.md](site.md)). The help's words are portal words, in portal code: none 
   change the look?") that opens that group's topic (`SCHELP.topicFor`). On a computer the panel covers the preview pane,
   with "Back to the preview"; on a phone it is a full-screen sheet with "Back to editing". Escape closes it and focus
   goes back to the button that opened it.
+- From step 23 the help is the whole portal's: `help.js` holds the portal's topics too (`PORTAL`: Today, finding
+  someone, check-in, paid, emailing entrants, a pass again, results, claims, an event's status, a new event, a
+  teammate, messages, payments and how the site is set up), and "How do I…" under More (`#help`) shows every topic, the
+  portal's and Editor Mode's, with one search over them all. Editor Mode's panel still shows and searches its own. The
+  Editor topics' steps say "Photos and video, under More" where they said "the Media tab".
 - A search box ("Search the help") over the topics' titles, keywords and steps, ignoring case and accents. Each topic:
   its title as a question (a heading), 2 to 6 short steps, and **"Take me there"** (an Editor or portal address; the
   Media tab then offers "Back to Editor Mode").
@@ -288,8 +297,8 @@ of [site.md](site.md)). The help's words are portal words, in portal code: none 
   How do I change the look?; How do I add questions to a form?; How do I change the waiver?; How do I see it on a phone
   before it goes live?; How do I share a preview with someone?; How do I publish, and what does the checklist mean?;
   How do I undo a publish?; What happens when two of us edit at once?; What can't I change here, and where do I change
-  it? (prices, dates and spots in the event's Details, results in Results, photo captions in the Media tab; the core
-  sign-up fields and the portal itself not at all).
+  it? (prices, dates and spots in the event's Details, results in Results, photo captions in the Media tab, Photos and
+  video from step 23; the core sign-up fields and the portal itself not at all).
 - **"New to Editor Mode?"** at the top of the outline the first time, offering the first, the eleventh and the
   thirteenth topics; "Got it" hides it for good on that browser (`localStorage` `sc-editor-help-seen`, inside a
   try/catch: a browser that refuses storage just shows it again).

@@ -11,7 +11,8 @@
 //               and its bar are sized to the screen);
 //   { done }    what to put back afterwards.
 // Views marked portal are taken at 390 only; the public ones at 390 and 1440; Editor Mode's at 390 and 1440, its three
-// panes and the section picker at 1440 only, and the banner's group at 390 only.
+// panes and the section picker at 1440 only, and the banner's group at 390 only. The portal's places from step 23
+// (portal-places) at 390, with the bar at the bottom, and at 1440, with it at the top.
 //   { only } on a view: 'screens' (a screenshot only: one section on its own, whose page the accessibility check sees
 //            whole in home-everything) or 'a11y' (the accessibility check only).
 //   { known } on a view: the place whose known accessibility problems it has (a view of the home page in other words).
@@ -23,12 +24,14 @@
 import { randomUUID } from 'node:crypto';
 import { expect, signIn, registerByApi, sql, homeReady, adminCall, account, answered, BASE } from './fixtures.js';
 import { regDialog } from './site.js';
+import { daysBetween } from '../../lib/admin/today.js';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
 const AFTER_ALL = new Date('2031-01-10T17:00:00Z'); // no test event ahead: "Coming soon"
 const BEFORE_DATA = new Date('2026-12-01T17:00:00Z'); // data.js's own events are still ahead, for the fallback
 
-export const WIDTHS = { public: [390, 1440], portal: [390], editor: [390, 1440], 'editor-wide': [1440], 'editor-phone': [390] };
+export const WIDTHS = { public: [390, 1440], portal: [390], editor: [390, 1440], 'editor-wide': [1440], 'editor-phone': [390],
+  'portal-places': [390, 1440] };
 
 /** Waits for what a view's pixels need (step 19: no longer for the network to go quiet, which a page that checks back
  *  every so often may never do): the fonts, every image, scrolling once through the page so lazy images load, video
@@ -126,8 +129,22 @@ async function payPage(page, request, settings, { paid = false, online = true } 
   return { done: () => sql.run(`delete from public.registrations where pass_code = ${sql.literal(reg.pass_code)}`) };
 }
 
+/** Today's next event says how far off it is (GET today's next.days), counted by the server from its own day, which
+ *  the browser's fixed clock does not reach. Every portal view pins it to the fixed clock's day in New York (NOW), so
+ *  the date line is photographed whole (step 23). */
+const NOW_DAY = NOW.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); // 2030-01-10
+async function pinDaysAway(page) {
+  await page.route('**/api/admin/today', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    if (body?.next?.event_date) body.next.days = daysBetween(NOW_DAY, body.next.event_date);
+    await route.fulfill({ response, json: body });
+  });
+}
+
 async function portal(page, hash, role = 'owner') {
   await page.clock.setFixedTime(NOW);
+  await pinDaysAway(page);
   if (role) await signIn(page, role);
   await page.goto(`/admin/${hash}`);
   await expect(page.getByRole('main')).toBeVisible();
@@ -713,6 +730,87 @@ const STEP15 = [
   } },
 ];
 
+// ------------------------------------------------------------------ the portal in five places (step 23)
+/** A step 23 view: the portal at `hash` with all five places in its bar (portal() hides Editor Mode's tab for the
+ *  views from before step 12; it is put back here). */
+async function places(page, hash, role = 'owner') {
+  await portal(page, hash, role);
+  await page.locator('.ad-tabs a[data-tab="editor"]').evaluate((el) => { el.style.removeProperty('display'); });
+  await settle(page);
+}
+const todayShown = async (page) => {
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'What needs you' }).getByRole('listitem').first()).toBeVisible();
+};
+
+const STEP23 = [
+  { name: 'portal-today', kind: 'portal-places', open: async ({ page }) => {
+    await places(page, '#today');
+    await todayShown(page);
+    return {};
+  } },
+  { name: 'portal-today-staff', kind: 'portal-places', open: async ({ page }) => {
+    await places(page, '#today', 'staff');
+    await todayShown(page);
+    return {};
+  } },
+  // Nothing needs the owner: the new messages read and Spring Circuit past, both put back afterwards.
+  { name: 'portal-today-empty', kind: 'portal-places', open: async ({ page }) => {
+    const fresh = sql.rows(`select id from public.messages where status = 'new'`).map((r) => r[0]);
+    const list = fresh.map(sql.literal).join(', ') || 'null';
+    sql.run(`update public.messages set status = 'read' where id in (${list}); update public.events set status = 'past' where slug = 'may25';`);
+    const done = () => sql.run(`update public.messages set status = 'new' where id in (${list}); update public.events set status = 'open' where slug = 'may25';`);
+    try {
+      await places(page, '#today');
+      await expect(page.getByText('Nothing needs you right now.')).toBeVisible();
+    } catch (err) { done(); throw err; }
+    return { done };
+  } },
+  { name: 'portal-events', kind: 'portal-places', open: async ({ page }) => {
+    await places(page, '#events');
+    await expect(page.getByText(/^Past events \(\d+\)$/)).toBeVisible();
+    return {};
+  } },
+  { name: 'portal-messages-volunteers', kind: 'portal-places', open: async ({ page }) => {
+    await places(page, '#messages/volunteers');
+    await expect(page.getByRole('navigation', { name: 'Show messages' }).getByRole('link', { name: /^Volunteers/ })).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('[data-bind="messages"] > li').first()).toBeVisible();
+    return {};
+  } },
+  { name: 'portal-more', kind: 'portal-places', open: async ({ page }) => {
+    await places(page, '#more');
+    await expect(page.getByRole('heading', { name: 'More', level: 1 })).toBeVisible();
+    return {};
+  } },
+  { name: 'portal-setup', kind: 'portal-places', open: async ({ page }) => {
+    await places(page, '#setup');
+    await expect(page.getByRole('heading', { name: 'How the site is set up', level: 1 })).toBeVisible();
+    return {};
+  } },
+  { name: 'portal-payments', kind: 'portal-places', open: async ({ page }) => {
+    await places(page, '#payments');
+    await expect(page.getByRole('heading', { name: 'Payments', level: 1 })).toBeVisible();
+    return {};
+  } },
+  // A search with people and a message in its answer: in the header's box at 1440, Today's own at 390. The seed's pass
+  // codes are new on every run: covered in screenshots.
+  { name: 'portal-search', kind: 'portal-places', open: async ({ page }) => {
+    await places(page, '#today');
+    await todayShown(page);
+    await page.getByRole('searchbox', { name: 'Find a person, pass code or message' }).filter({ visible: true }).fill('delgado');
+    const found = page.locator('[data-bind="found"]');
+    await expect(found.getByRole('link', { name: /^Rosa Delgado/ }).first()).toBeVisible();
+    await expect(found).not.toHaveAttribute('aria-busy');
+    await settle(page);
+    return { mask: [found.locator('code')] };
+  } },
+  { name: 'portal-help', kind: 'portal-places', open: async ({ page }) => {
+    await places(page, '#help');
+    await expect(page.getByRole('searchbox', { name: 'Search the help' })).toBeVisible();
+    return {};
+  } },
+];
+
 export const VIEWS = [
   // ------------------------------------------------------------------ the public site
   { name: 'home', kind: 'public', open: async ({ page }) => { await home(page); return {}; } },
@@ -848,6 +946,9 @@ export const VIEWS = [
 
   // ------------------------------------------------------------------ the forms' questions and the waiver (step 15)
   ...STEP15,
+
+  // ------------------------------------------------------------------ the portal in five places (step 23)
+  ...STEP23,
 ];
 // ------------------------------------------------------------------ the three new themes (step 14)
 // (The step 15 views are not repeated in every theme: sign-up's second step is taken in High contrast above.)

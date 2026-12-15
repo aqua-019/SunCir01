@@ -132,7 +132,9 @@ Skew Protection's two variables make the server tag the files as Vercel does. Ev
 - **The home page without the particle water**: the same three loads with `shore.js` blocked through Chrome's
   `Network.setBlockedURLs`, not Playwright's routing, which turns the browser's cache off and spoils the returning load.
 - **The portal**, as an iPhone 13: the sign-in page, first and returning; signed in, the overview with an empty cache,
-  opening an event's Sign-ups, opening Editor Mode, and the overview returning. Each step counts requests (network and
+  opening an event's Sign-ups, opening Editor Mode, and the overview returning. From step 23 the first screen is Today:
+  "signed in, first", "signed in, Refresh" (its Refresh tapped, until the status line empties) and "signed in,
+  returning". Each step counts requests (network and
   cache), KB over the network, a gzip estimate (the local server does not compress, Vercel does; a 304 counts its own
   bytes), scripts, the time until the screen is usable and the busy main thread.
 - **The list**: the event `big` (300 sign-ups) open on the slow profile; another phone checks one person in or out;
@@ -364,3 +366,27 @@ the viewer), a 31-day `minimumCacheTTL`, `remotePatterns` for the Blob host, wit
 fallback (`<picture>` or `srcset`, nothing visible changes). AVIF saves more (half against WebP's third) but is slower
 to make and a second format doubles the transformations; try it after WebP if the numbers ask for it. Check the
 qualities by eye on the seed photos first, and try it on a preview before production.
+
+## Step 23: Today in place of the overview
+
+`npm run perf -- <url> --portal --runs 3` on the local stack, as an iPhone 13 with no slowdown, on December 15, 2026:
+the overview at `7929424` and Today on this step, against the same database, with the same script. Medians of three.
+
+| Step | The overview (`7929424`) | Today (step 23) |
+|---|---|---|
+| Signed in, first: first paint | 108 ms | 80 ms |
+| Signed in, first: largest paint | 164 ms | 132 ms |
+| Signed in, first: usable | 150 ms | 126 ms |
+| Signed in, first: main thread busy | 152 ms | 142 ms |
+| Signed in, first: requests | 30 | 32 (`portal-today.js`, and `portal-help.js` while idle) |
+| The first screen's own call | `GET overview`, 5.9 KB | `GET today`, 0.8 KB |
+| Refresh: usable | 46 ms | 45 ms |
+| Refresh: the answer (KB, gzip KB) | 5.8, 1.2 | 0.8, 0.7 |
+| Signed in, returning: first paint | 148 ms | 144 ms |
+| Signed in, returning: usable | 167 ms | 157 ms |
+| An event's Sign-ups, opened | 51 ms, 1 request | 45 ms, 2 requests |
+| Editor Mode, opened | 87 ms | 93 ms |
+
+Today asks for less: its answer holds codes and numbers, not every event. An event's Sign-ups now asks `GET overview`
+too, once, for the event's line (volunteers, new messages, results and photos), which the overview had already read.
+Editor Mode's 6 ms is within what moves between sets of runs of the same code (20 to 30 ms for busy times, above).

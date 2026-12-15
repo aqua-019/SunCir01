@@ -19,17 +19,18 @@
   // that is not JSON, and a GET tried once more after a second when it gets no answer, a 502, 503 or 504.
   // file: true for a download. A successful answer that is not JSON then comes back as { file: { blob, name } }.
   // wait: how long to wait for the answer, in milliseconds (TIMEOUT_MS unless given).
-  function send(method, route, body, file, wait) {
-    return window.SCAPI.send(method, '/api/admin/' + route, { body: body, read: file ? 'file' : 'json', wait: wait || TIMEOUT_MS });
+  // headers: a header of the call's own, as search's words go (never in the address).
+  function send(method, route, body, file, wait, headers) {
+    return window.SCAPI.send(method, '/api/admin/' + route, { body: body, read: file ? 'file' : 'json', wait: wait || TIMEOUT_MS, headers: headers });
   }
 
   function codeOf(res) { return res && res.data && res.data.error ? res.data.error.code : null; }
 
-  function request(method, route, body, file, wait) {
-    return send(method, route, body, file, wait).then(function (res) {
+  function request(method, route, body, file, wait, headers) {
+    return send(method, route, body, file, wait, headers).then(function (res) {
       if (res.status === 401 && codeOf(res) === 'signed_out' && route !== 'me' && route !== 'login') {
         return send('GET', 'me').then(function (again) {
-          if (again.ok) return send(method, route, body, file, wait).then(after);
+          if (again.ok) return send(method, route, body, file, wait, headers).then(after);
           handlers.signedOut(res);
           return res;
         });
@@ -54,8 +55,22 @@
   /* GET overview: { today, events: [...], new_messages, pass_emails_waiting, pass_emails: { waiting, test_addresses },
      email: { configured, team_inbox } }. */
   function overview() { return request('GET', 'overview'); }
-  /* GET messages: { messages: [...], next }. Pass next back as before for the following 50. */
-  function messages(before) { return request('GET', 'messages' + (before ? '?before=' + encodeURIComponent(before) : '')); }
+  /* GET messages: { messages: [...], next, counts }. Pass next back as before for the following 50. filter (step 23):
+     { kind, status }, each optional, filtered in the database; counts is { all, contact, privacy, booking, volunteer,
+     claim }, each { total, new }, or null before migration 0013 (a filtered call then answers 503 filters_not_ready). */
+  function messages(before, filter) {
+    var q = [];
+    if (filter && filter.kind) q.push('kind=' + encodeURIComponent(filter.kind));
+    if (filter && filter.status) q.push('status=' + encodeURIComponent(filter.status));
+    if (before) q.push('before=' + encodeURIComponent(before));
+    return request('GET', 'messages' + (q.length ? '?' + q.join('&') : ''));
+  }
+  /* GET today (step 23): { today, rows: [{ id, kind, ... }], next, unchecked: [codes], new_messages, email_on (owners) }.
+     lib/admin/today.js says what each row holds. */
+  function today() { return request('GET', 'today'); }
+  /* GET search (step 23): { people, messages, events }, each { total, more, items }. The words go in the x-search
+     header, never in the address, so no log keeps them. 503 search_not_ready before migration 0013. */
+  function search(q) { return request('GET', 'search', null, false, null, { 'x-search': encodeURIComponent(q) }); }
   /* POST messages/status: { id, status } with status 'new', 'read' or 'done'. */
   function setMessageStatus(id, status) { return request('POST', 'messages/status', { id: id, status: status }); }
   /* GET staff (owners): { staff: [{ id, name, email, role, active, must_change_password, last_seen_at, you }] }. */
@@ -242,7 +257,7 @@
 
   window.SCADMIN = {
     request: request, login: login, logout: logout, me: me, changePassword: changePassword, overview: overview,
-    messages: messages, setMessageStatus: setMessageStatus, staff: staff, addStaff: addStaff, resetStaff: resetStaff,
+    messages: messages, today: today, search: search, setMessageStatus: setMessageStatus, staff: staff, addStaff: addStaff, resetStaff: resetStaff,
     updateStaff: updateStaff, eventDetail: eventDetail, checkin: checkin, setPayment: setPayment,
     updateRegistration: updateRegistration, removeRegistration: removeRegistration, exportCsv: exportCsv, waiver: waiver,
     emails: emails, email: email, emailPreview: emailPreview, emailTest: emailTest, emailSend: emailSend,

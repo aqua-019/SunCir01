@@ -500,7 +500,7 @@
       host.appendChild(placed(orderBox(d, 'gallery', 'Gallery', 'The gallery page, grouped by event and in this order within each.',
         'The gallery is empty. Add photos and videos below with "Add to the gallery".'), 'gallery'));
       var unf = unfinishedBox(d);
-      if (unf) host.appendChild(unf);
+      if (unf) host.appendChild(placed(unf, 'unfinished')); // #media/unfinished, from Today
       host.appendChild(h('h2', { class: 'md-all-h', text: 'Every photo and video' }));
       host.appendChild(filterBox(d));
       list = filtered(d);

@@ -63,11 +63,19 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   install it locally to run it there). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
 - **Speed** (`e2e/journeys/speed.spec.js`, steps 17 and 20): the reel's `src` only when near; Editor Mode's files on
-  demand and Try again; from step 20 the portal's other screens' files only after the overview is drawn (each once),
+  demand and Try again; from step 20 the portal's other screens' files only after the first screen is drawn (Today from
+  step 23, the overview before; each once, and no `GET overview` for Today),
   a deep link after a reload, a screen whose file failed ("This screen could not open…", Try again fetching only that
   file), and the sign-ups list keeping its unchanged rows as the same nodes, the focus, the search and the typed words
   across a refresh (also in WebKit). The particle water's step-down is a unit test (`test/water.test.js`), with frame
   times passed in: the journeys run with reduced motion, where the water never steps down.
+- **The portal in five places** (`e2e/journeys/portal-today.spec.js`, step 23): Today's rows for an owner, each opening
+  its place already filtered (the unpaid sign-ups, the new messages with the New filter and the bar's count, Check-in
+  with everyone shown and Find focused, Mark it past), and put back afterwards; for staff, no owner's row, no New event
+  and More without Email, Team and Payments; the search finding a person and opening their sign-up, also after a
+  reload, with the words in the `x-search` header and never in an address; the old `#overview` opening Today; and on a
+  phone (`@phone`, also in WebKit), the bar at the bottom with links 44 px tall, More marked from inside Photos and
+  video, Editor Mode hiding the bar and "← Portal" going back. The other portal journeys open on Today.
 - **The unit tests import the shared rules directly** (step 19): `public/shared/rules.js` and `rich.js` are imported
   as the modules they are, and the window the browser files run in (`pageWindow()` in `test/site-window.js`) has their
   globals set, as a page has. The tests that kept the browser's and the server's copies equal are gone with the second
@@ -203,6 +211,23 @@ frame's top border) came out one pixel apart depending on whether the fonts arri
 laid the panes out: on CI, a race between the fonts and `GET /api/admin/site`. Laid out afresh once everything is in,
 they are drawn the same way whichever came first.
 
+From step 23 the screenshots also take the portal in its five places (`portal-places` in `views.js`, at 390 with the bar
+at the bottom and at 1440 with it under the header, the Editor's tab shown): `portal-today` (owner), `portal-today-staff`,
+`portal-today-empty` ("Nothing needs you right now.": the new messages read and Spring Circuit past, both put back
+afterwards), `portal-events`, `portal-messages-volunteers`, `portal-more`, `portal-setup`, `portal-payments`,
+`portal-search` ("delgado", in the header's box at 1440 and Today's at 390) and `portal-help`. The seed's pass codes
+are new on every run, so `portal-search` masks them. How far off the next event is ("In 156 days") is counted by the
+server from its own day, which the browser's fixed clock does not reach: every portal view pins `GET today`'s
+`next.days` to the fixed clock's day in New York (`pinDaysAway` in `views.js`), so the date line is photographed whole.
+At phone width the five places are a bar fixed to the screen's bottom, which in a full-length picture would sit at
+844 px over the page: `e2e/visual/portal-still.css` draws it once at the end of the page instead, in the room `main`
+keeps for it, in every portal picture at 390 (the real screen keeps it fixed). The portal's CSP (`style-src 'self'`)
+refuses the `<style>` element `stylePath` makes, so `screens.spec.js` adopts that file as a constructable stylesheet,
+which the CSP does not cover. Every
+portal view from before changed (the header, and the five places in place of the tabs; `portal-overview` opens Today,
+from `#overview`), and so did every Editor view (the five places at 1440; at 390 the bar is hidden and "← Portal" is at
+the top). The portal's views from before step 12 still hide the Editor's tab. No public view changed.
+
 ### Playwright's image (step 22)
 
 The screenshots are made and compared inside Playwright's own Docker image, `mcr.microsoft.com/playwright:v<version>-noble`,
@@ -238,8 +263,12 @@ so that an upgrade moves the image with it. `scripts/in-image.mjs` runs them, th
 - **A pull request that changes a screenshot says which one and why.** They show only test data.
 
 Step 22 made every baseline again once, in the image, and compared each with the one before: the summary is in the
-pull request. With DejaVu in the image, every view came out the same as on the runner but one, `editor-publish` at 390,
-whose old baseline held a pixel left behind by an earlier paint (below).
+pull request. With DejaVu in the image, 178 of the 182 files came out byte for byte the same as the runner's. Four
+changed, each only at the edge of a letter or a shape. `editor-publish` at 390 and `editor-publish-waiver` at 1440
+had old baselines holding fringe pixels left behind by an earlier paint (below). The sign-up window's step 1 at 1440
+in Blue Hour and Low Tide differs by 1 or 2 levels of 255 on the anti-aliased inner corners of the name fields: within
+the comparison's threshold, so either picture passes, and most likely the CPU (Skia chooses its drawing code by the
+processor's features), though that is not established.
 
 **The Publish sheet's pixel (step 22).** From step 19 `editor-publish` at 390 could differ by one pixel, thought to
 depend on the machine a CI job landed on. Run eight times on one machine, it came out one way twice and the other six
@@ -280,6 +309,10 @@ From step 16 axe checks the help panel (`editor-help`, `editor-help-topic`), the
 line (`editor-elsewhere`). The help's search has a label, each topic is a heading, and the checklist's kinds are headings
 with their counts. Nothing was added to `known.json` for them.
 
+From step 23 axe checks the ten views of the portal in five places at 390 and 1440. Messages' link is named "Messages, 3
+new" with the number shown beside the word, and Mark it past is named "Mark it past: <event>", so each name starts
+with its visible words. Nothing was added to `known.json` for them.
+
 ## Flaky tests (step 22)
 
 A test that fails and then passes on its retry (CI retries once, `retries: 1`) leaves the run green, so it is named:
@@ -305,19 +338,27 @@ The flaky tests from step 17 to step 21 (every first attempt and re-run read), a
 From step 22 the suites run side by side, each job on its own runner, with its own local stack and seed, and each job
 runs one part of `npm run check`, the command a laptop runs:
 
-| Job | Runs | Before (one `stack` job, run 49455512412) |
-|---|---|---|
-| Unit tests (Node 22, Node 24) | `npm run check -- unit` | The same |
-| Database tests and journeys | `check -- db`, then `check -- journeys` (Chromium and WebKit) | In `stack` |
-| Screenshots (1 of 2, 2 of 2) | `check -- visual --shard=N/2`, in Playwright's image | In `stack` |
-| Accessibility (1 of 2, 2 of 2) | `check -- a11y --shard=N/2` | In `stack` |
+| Job | Runs | Run 49571008065 | Run 49573215357 |
+|---|---|---|---|
+| Unit tests (Node 22, Node 24) | `npm run check -- unit` | 16 s, 18 s | 19 s, 24 s |
+| Database tests and journeys | `check -- db`, then `check -- journeys` (Chromium and WebKit) | 6 min 56 s | 8 min 38 s |
+| Screenshots (1 of 2, 2 of 2) | `check -- visual --shard=N/2`, in Playwright's image | 5 min 21 s, 6 min 53 s | 7 min 11 s, 6 min 19 s |
+| Accessibility (1 of 2, 2 of 2) | `check -- a11y --shard=N/2` | 7 min 39 s, 7 min 52 s | 7 min 1 s, 9 min 3 s |
+| The whole run | | 7 min 57 s | 9 min 6 s (9 min 12 s from the push) |
+
+Before step 22, one `stack` job ran the database tests, the journeys, the screenshots and axe one after the other: run
+49455512412 took 33 min 48 s. Step 22's two runs above were each the first of their kind to save Playwright's image
+and axe's Chromium (see the cache note below), which costs a job 40 to 90 seconds; the rest of the spread is the
+runners' speed (the same 93 journeys took 4.6 minutes in one and 6.8 in the other).
 
 - Every job keeps one worker (`workers: 1`): one database and one server. The screenshots and axe projects are
   `fullyParallel`, so `--shard` can split their one file each by test; with one worker they still run one at a time.
 - npm, Playwright's browsers (Chromium and WebKit for the journeys, Chromium alone for axe) and Playwright's image are
   cached. The image is kept with `docker save` under its tag, restored with `docker load`, and saved as soon as it is
   built, whatever the tests then do, by the first screenshot shard only (on a miss both build it, and the second's save
-  would find the key taken).
+  would find the key taken). A pull request's runs read only what its own earlier runs and main's saved, not what a run
+  started by hand on its branch saved: a new key (a new Playwright, a changed `e2e/image/Dockerfile`) is built in a
+  pull request's first run, and in every pull request's first run until main has run with it.
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
   WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
   it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of2-…`.

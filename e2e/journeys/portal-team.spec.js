@@ -24,6 +24,9 @@ test('a first sign-in with a temporary password must choose a new one before any
   await signInOnPage(them, { email, password: temp });
   await expect(them.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
   await expect(them.getByText('You signed in with a temporary password. Choose your own before you go on.')).toBeVisible();
+  // Step 23: Sign out is under More, which they cannot reach yet; it is on this screen instead.
+  await expect(them.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(them.getByRole('navigation', { name: 'Portal' })).toBeHidden();
 
   // Nothing else answers until the password is changed.
   const blocked = await them.request.get('/api/admin/overview');
@@ -33,7 +36,7 @@ test('a first sign-in with a temporary password must choose a new one before any
   await them.getByLabel('Current password', { exact: true }).fill(temp);
   await them.getByLabel('New password', { exact: true }).fill(newPassword());
   await them.getByRole('button', { name: 'Save new password' }).click();
-  await expect(them.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+  await expect(them.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
   expect((await them.request.get('/api/admin/overview')).status()).toBe(200);
   await ctx.close();
 });
@@ -64,7 +67,7 @@ test('team: add a person, reset their password, deactivate them; each ends their
   await them.getByLabel('Current password', { exact: true }).fill(temp);
   await them.getByLabel('New password', { exact: true }).fill(newPassword());
   await them.getByRole('button', { name: 'Save new password' }).click();
-  await expect(them.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+  await expect(them.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
 
   // A reset signs them out everywhere at once.
   await page.getByRole('button', { name: 'Refresh' }).click();

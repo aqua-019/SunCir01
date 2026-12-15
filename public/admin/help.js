@@ -1,9 +1,11 @@
-/* Editor Mode's help (step 16): "Help: how do I…". The topics as data, and their search, pure (window.SCHELP); the panel
-   that shows them is editor-help.js (SCEDITHELP). Portal words: none of this is in the site document, and nothing here
-   reaches the public site.
+/* The portal's help: "How do I…". Editor Mode's topics (step 16) and, from step 23, the rest of the portal's, as data,
+   with their search, pure (window.SCHELP). Editor Mode's panel (editor-help.js, SCEDITHELP) shows Editor Mode's topics;
+   the portal's help screen (#help, portal-help.js) searches both. Portal words: none of this is in the site document,
+   and nothing here reaches the public site.
 
    Each topic: { id, title (the question), steps (2 to 6 short lines), go (the Editor or portal address "Take me there"
-   opens), keywords }. groups says which topic a group's "?" opens. A classic script, loaded before editor-help.js. */
+   opens), keywords }. groups says which topic a group's "?" opens. A classic script, loaded before editor-help.js and
+   portal-help.js. */
 (function (root) {
   'use strict';
 
@@ -25,7 +27,7 @@
       keywords: ['find', 'search', 'look up', 'where is', 'locate', 'word'] },
     { id: 'photos', title: 'How do I add or replace a photo or a video?', go: '#media/upload',
       steps: [
-        'Open the Media tab and press Upload. On a phone, pick from your photos.',
+        'Open Photos and video, under More, and press Upload. On a phone, pick from your photos.',
         'Write its alt text: what the photo shows, for people who cannot see it. A photo needs it before it can go on the site; a video needs a caption.',
         'Press Show on the site. New uploads stay hidden until then.',
         'To replace one, upload the new one, put it in the old one\'s place, then hide or delete the old one.'
@@ -34,7 +36,7 @@
     { id: 'places', title: 'How do I choose the home strip, the reel and the drone video?', go: '#media/home',
       steps: [
         'Photos and video, in the outline, shows what the home strip, the reel and the drone video use now.',
-        'Press Change: the Media tab opens at that place.',
+        'Press Change: Photos and video opens at that place.',
         'Put four photos in the home strip, left to right, and choose one video each for the reel and the drone line.',
         'These change the site as soon as you place them: they are not part of the draft.'
       ],
@@ -123,15 +125,129 @@
         'A publish or a discard somewhere else is told the same way.'
       ],
       keywords: ['two people', 'together', 'conflict', 'someone else', 'same time', 'overwrite', 'colleague', 'another tab', 'team'] },
-    { id: 'elsewhere', title: 'What can\'t I change here, and where do I change it?', go: '#overview',
+    { id: 'elsewhere', title: 'What can\'t I change here, and where do I change it?', go: '#events',
       steps: [
-        'Prices, dates and spots: the event\'s Details, from the overview.',
+        'Prices, dates and spots: the event\'s Details, from Events.',
         'Results: the event\'s Results.',
-        'Photo captions and alt text: the Media tab.',
+        'Photo captions and alt text: Photos and video, under More.',
         'The core sign-up fields (the names, adult or youth, email, phone and the waiver box) and the portal itself cannot be changed.'
       ],
       keywords: ['price', 'fee', 'cost', 'date', 'time', 'spots', 'capacity', 'results', 'caption', 'alt text', 'portal', 'sign-up fields', 'cannot', 'can\'t', 'event'] }
   ];
+
+  // Step 23: the rest of the portal's jobs. In the order the help screen lists them, after Today's.
+  var PORTAL = [
+    { id: 'today', title: 'What does Today show?', go: '#today',
+      steps: [
+        'What needs you: only the things waiting for you, each with how many. Tap one to go straight to it.',
+        'When nothing is waiting, it says Nothing needs you right now.',
+        'Next event: the next event on the site, with who is going, the spots left and the volunteers.',
+        'It refreshes by itself every minute, and when you press Refresh.'
+      ],
+      keywords: ['today', 'home', 'start', 'what needs you', 'to do', 'next event', 'dashboard', 'overview', 'rows'] },
+    { id: 'find-person', title: 'How do I find someone?', go: '#today',
+      steps: [
+        'Type in Find a person, pass code or message: at the top of Today on a phone, at the top of the page on a computer.',
+        'A name, an email, a phone number or a pass code all work, with or without the dashes. Capitals and accents do not matter.',
+        'Tap a person to open their sign-up on its event. A message opens in Messages; an event opens its screen.',
+        'On an event\'s Sign-ups, Find looks through that event only.'
+      ],
+      keywords: ['find', 'search', 'look up', 'person', 'name', 'email', 'phone', 'pass code', 'code', 'who'] },
+    { id: 'checkin', title: 'How do I check someone in?', go: '#events',
+      steps: [
+        'Open the event: Check-in on Today\'s next event, or the event in Events.',
+        'Type a few letters of their name, or the last four characters of their pass code, in Find.',
+        'Open their sign-up and press Check in beside each person, or Check in all.',
+        'If they still owe, press Paid, check in and choose how they paid. Undo puts it back.'
+      ],
+      keywords: ['check in', 'check-in', 'checkin', 'arrive', 'door', 'pass', 'entrant', 'sign-up', 'night', 'here'] },
+    { id: 'paid', title: 'How do I mark a sign-up paid?', go: '#events',
+      steps: [
+        'Open the event, and in Sign-ups choose Unpaid to see who still owes.',
+        'Open the sign-up and press Mark paid, or Paid, check in if they are here.',
+        'Choose how they paid: cash, card, PayPal, Venmo, Zelle, Bitcoin or other.',
+        'Payments made online through PayPal are marked paid by themselves.'
+      ],
+      keywords: ['paid', 'pay', 'payment', 'owes', 'unpaid', 'cash', 'card', 'venmo', 'zelle', 'money', 'fee', 'comp'] },
+    { id: 'email-entrants', title: 'How do I email the people signed up?', go: '#events',
+      steps: [
+        'Open the event. Owners see Email entrants above its sign-ups.',
+        'Choose who gets it: everyone, the unpaid sign-ups, or the ones you pick.',
+        'Write the subject and the message, and press Send a test to me to see it first.',
+        'Press Send. It goes a few at a time while the page is open; Email, under More, shows how it went.'
+      ],
+      keywords: ['email', 'mail', 'message', 'entrants', 'everyone', 'news', 'parking', 'weather', 'send', 'reminder'] },
+    { id: 'pass-again', title: 'How do I send someone their pass again?', go: '#events',
+      steps: [
+        'Find them, and open their sign-up.',
+        'Under Pass email, press Email the pass again.',
+        'If their address was corrected, the button says Send the pass to the new address.',
+        'A pass never goes twice within a minute, so a double tap sends one.'
+      ],
+      keywords: ['pass', 'resend', 'again', 'lost', 'qr', 'code', 'email', 'ticket', 'did not get'] },
+    { id: 'results', title: 'How do I enter results and publish them?', go: '#events',
+      steps: [
+        'Open the event and choose Results.',
+        'Under each challenge, press Add a result, type the name and the result, and press Save result.',
+        'A result with no name shows as Unknown Athlete until someone claims it.',
+        'Press Publish results to put them on the site. Take results down hides them again.'
+      ],
+      keywords: ['results', 'times', 'scores', 'challenge', 'publish', 'leaderboard', 'record', 'winner', 'enter'] },
+    { id: 'claim', title: 'How do I deal with a result claim?', go: '#messages/claims',
+      steps: [
+        'Claims come in when someone says a result without a name is theirs. Today shows how many wait.',
+        'Open Messages and choose Claims, or the event\'s Results, where its claims are at the top.',
+        'Press Assign to give the result their name. The other claims on that result close.',
+        'Press Dismiss if it is not theirs. Nothing else changes.'
+      ],
+      keywords: ['claim', 'claims', 'unknown athlete', 'assign', 'dismiss', 'result', 'mine', 'name'] },
+    { id: 'event-status', title: 'How do I open, close or mark an event past?', go: '#events',
+      steps: [
+        'Open the event and choose Details. Only owners can change it.',
+        'Status: Draft is not on the site. Open is on the site and people can sign up. Closed is on the site, with nobody able to sign up.',
+        'Past puts it with the past events once its day has come. Today offers Mark it past when an event\'s day has gone.',
+        'Press Save.'
+      ],
+      keywords: ['open', 'close', 'closed', 'past', 'draft', 'status', 'publish event', 'sign-up', 'listed', 'hide event'] },
+    { id: 'new-event', title: 'How do I make a new event?', go: '#new-event',
+      steps: [
+        'Owners: open Events and press New event.',
+        'Give it a name, a date and its kind, and press Save. It starts as a draft, not on the site.',
+        'Fill in the rest on its Details: times, the place, the price and the spots.',
+        'When it is ready, set its status to Open.'
+      ],
+      keywords: ['new event', 'add event', 'create', 'event', 'draft', 'date', 'schedule'] },
+    { id: 'teammate', title: 'How do I add a teammate or reset a password?', go: '#team',
+      steps: [
+        'Owners: open Team, under More.',
+        'To add someone, fill in Add a person and press Add to the team.',
+        'To reset a password, press Reset password beside them.',
+        'Either way a temporary password shows once. Give it to them; they choose their own when they sign in.'
+      ],
+      keywords: ['team', 'teammate', 'staff', 'owner', 'add', 'person', 'password', 'reset', 'forgot', 'sign in', 'deactivate'] },
+    { id: 'messages', title: 'How do I answer a message?', go: '#messages',
+      steps: [
+        'Open Messages. New shows the ones nobody has read; the other choices show one kind each.',
+        'Tap a message to read it. Reply from your own email or phone with the links in it.',
+        'Press Mark read, or Mark done once it is dealt with. Mark new puts it back.'
+      ],
+      keywords: ['message', 'messages', 'contact', 'booking', 'volunteer', 'reply', 'answer', 'read', 'done', 'new', 'inbox'] },
+    { id: 'payments', title: 'How do I deal with a PayPal payment to check?', go: '#payments',
+      steps: [
+        'Owners: open Payments, under More. Each one says what happened.',
+        'Refunds and disputes are dealt with in PayPal, not here.',
+        'Once it is dealt with there, press Mark as dealt with. Nothing changes in PayPal or on the sign-up.'
+      ],
+      keywords: ['paypal', 'payment', 'refund', 'dispute', 'flag', 'check', 'twice', 'reversed', 'sandbox', 'online'] },
+    { id: 'setup', title: 'How is the site set up?', go: '#setup',
+      steps: [
+        'Open How the site is set up, under More.',
+        'It says whether email is on, whether paying online is on (sandbox or live) and whether uploads work.',
+        'These are set where the site is hosted, not here. Ask an owner if one should change.'
+      ],
+      keywords: ['setup', 'set up', 'settings', 'email', 'off', 'on', 'paypal', 'sandbox', 'live', 'uploads', 'webhook'] }
+  ];
+  var ALL = PORTAL.concat(TOPICS);
 
   // Which topic a group's "?" opens. Anything not listed opens the words topic.
   var GROUPS = { search: 'find', arrange: 'arrange', history: 'undo', banner: 'banner', look: 'look', media: 'places', 'window-signup': 'waiver' };
@@ -141,7 +257,7 @@
   var MARKS = /[̀-ͯ]/g;
   function fold(s) { return String(s == null ? '' : s).normalize('NFD').replace(MARKS, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
 
-  function byId(id) { return TOPICS.filter(function (t) { return t.id === id; })[0] || null; }
+  function byId(id) { return ALL.filter(function (t) { return t.id === id; })[0] || null; }
   function topicFor(groupId) {
     var g = String(groupId || '');
     if (GROUPS[g]) return byId(GROUPS[g]);
@@ -152,11 +268,13 @@
 
   // The topics that match every word of q, in title, keywords and steps, capitals and accents ignored: those whose
   // title or keywords match first, then the rest, each in the topics' order. An empty q answers every topic.
-  function search(q) {
+  // scope: 'all' searches the portal's topics and Editor Mode's (the help screen); otherwise Editor Mode's only.
+  function search(q, scope) {
+    var list = scope === 'all' ? ALL : TOPICS;
     var words = fold(q).split(' ').filter(Boolean);
-    if (!words.length) return TOPICS.slice();
+    if (!words.length) return list.slice();
     var scored = [];
-    TOPICS.forEach(function (t, i) {
+    list.forEach(function (t, i) {
       var title = fold(t.title), keys = fold(t.keywords.join(' | ')), steps = fold(t.steps.join(' '));
       var score = 0;
       for (var w = 0; w < words.length; w++) {
@@ -172,5 +290,5 @@
     return scored.map(function (x) { return x.t; });
   }
 
-  root.SCHELP = { topics: TOPICS, byId: byId, topicFor: topicFor, search: search, fold: fold, FIRST: FIRST, GROUPS: GROUPS };
+  root.SCHELP = { topics: TOPICS, portal: PORTAL, all: ALL, byId: byId, topicFor: topicFor, search: search, fold: fold, FIRST: FIRST, GROUPS: GROUPS };
 })(typeof window !== 'undefined' ? window : globalThis);

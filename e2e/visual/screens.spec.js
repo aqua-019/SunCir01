@@ -1,12 +1,15 @@
-// Screenshots of every page and window in e2e/support/views.js: the public ones at 390 and 1440, the portal at 390.
+// Screenshots of every page and window in e2e/support/views.js: the public ones at 390 and 1440, the portal at 390, and
+// from step 23 the portal in five places at 390 and 1440.
 // Pages are taken full length; a window (a dialog, or the section an inline form opens in) on its own; Editor Mode, whose
 // panes and bar are sized to the screen, as the screen shows it.
 // The particle water and the videos' own controls are hidden, and so are the fixed header and bottom bar in a window
-// taken on its own; "Last seen" times are masked.
+// taken on its own; the portal's bar at phone width is drawn once at the end of the page (step 23); "Last seen" times
+// are masked.
 //
 // Baselines are made, and compared, inside Playwright's Docker image (step 22: npm run test:visual:update, on a laptop or
 // by the update-screenshots workflow), never on the machine itself: fonts and anti-aliasing differ between machines,
 // not between runs of the image. They show only test data. A pull request that changes one says which and why.
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from '../support/fixtures.js';
 import { VIEWS, WIDTHS } from '../support/views.js';
@@ -14,6 +17,14 @@ import { VIEWS, WIDTHS } from '../support/views.js';
 // The stylesheets applied while a screenshot is taken (toHaveScreenshot takes them as files: stylePath).
 const PAGE = [join(import.meta.dirname, 'still.css')];
 const ON_ITS_OWN = [...PAGE, join(import.meta.dirname, 'on-its-own.css')];
+// The portal's at phone width (step 23): its CSP refuses the <style> element stylePath makes, so this one is adopted as
+// a constructable stylesheet, which the CSP does not cover. The page is closed after the test, and the sheet with it.
+const PORTAL_PHONE = readFileSync(join(import.meta.dirname, 'portal-still.css'), 'utf8');
+const adopt = (page, css) => page.evaluate((text) => {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(text);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+}, css);
 
 /** A video's own controls show how much has buffered, which depends on timing: they are switched off. The poster stays. */
 const noVideoControls = (page) => page.evaluate(() => { for (const v of document.querySelectorAll('video')) v.controls = false; });
@@ -53,6 +64,7 @@ for (const view of VIEWS.filter((v) => v.only !== 'a11y')) {
         const name = `${view.name}-${width}.png`;
         await noVideoControls(page);
         if (view.kind.startsWith('editor')) await relayPanes(page);
+        if (view.kind.startsWith('portal') && width < 1000) await adopt(page, PORTAL_PHONE);
         if (shown.target) await expect(shown.target).toHaveScreenshot(name, opts);
         else await expect(page).toHaveScreenshot(name, opts);
       } finally {

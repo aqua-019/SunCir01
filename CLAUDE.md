@@ -8,10 +8,15 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 - 0.4 is complete (step 21 closed it): speed (17 and 20), clean-up (18), one set of rules and one way to call the
   server (19), and accessibility and the hero heading's contrast (21).
 - 0.5 is in progress, steps 22 to 27: more team tools and Layer 2 functions, the portal simpler and quicker for the
-  team, and further clean-up. Step 22: a CI that passes the first time, and clean-up.
+  team, and further clean-up. Step 22 is done: a CI that passes the first time, and clean-up. Step 23 is done: the
+  portal in five places (Today, Events, Messages, Editor, More), Today in place of the overview, search, Messages filters and
+  help for the whole portal ([docs/portal.md](docs/portal.md)).
 - Migration 0012 (`0012_drop_old_signup.sql`, written in step 19) is applied: Aqua applied it to production on
   December 15, 2026, before the freeze. Only `register_signup_v2` and `submit_message_v2` remain, and service_role can
   execute both.
+- Migration 0013 (`0013_portal.sql`, step 23) is applied: Aqua applies it to production before step 23 merges. It is
+  additive and adds `admin_search` and `admin_list_messages_filtered`; where it is not in, the portal's search and
+  Messages filters say they are not ready yet.
 - Freeze: nothing merges to `main` from December 18 to December 20, 2026. A pull request not merged by the end of
   December 17 waits until December 21.
 - The plan, step by step: [docs/roadmap.md](docs/roadmap.md).

@@ -1,0 +1,11 @@
+/* Added to every picture of the portal at phone width (step 23), by e2e/visual/screens.spec.js. On a phone the five
+   places are a bar fixed to the bottom of the screen; in a full-length picture it would sit at 844 px, the screen's
+   end, over whatever the page shows there. Here it is drawn once, at the end of the page, in the room `main` keeps free
+   for it (and at the screen's bottom when the page is shorter than the screen), so it covers nothing. Only the
+   pictures change: the real screen keeps the bar fixed.
+   The portal's CSP (style-src 'self') refuses the <style> element that stylePath arrives as, so this file is adopted
+   as a constructable stylesheet instead, which comes after the page's own in the cascade. */
+@media (max-width: 999px) {
+  body { position: relative; min-height: 100vh; }
+  .ad-tabs { position: absolute; }
+}

@@ -104,11 +104,11 @@ test('the load order holds on all three pages: the shared modules, then every sc
 
 test('the portal loads the shared modules up front and defers every script; Editor Mode\'s files still wait for #editor', () => {
   const html = read('site/templates/admin.html');
-  const list = holdsOrder('portal', html, [['shared/rules.js', 'admin/portal-overview.js'], ['shared/rich.js', 'admin/admin.js']]);
+  const list = holdsOrder('portal', html, [['shared/rules.js', 'admin/portal-today.js'], ['shared/rich.js', 'admin/admin.js']]);
   assert.equal(list[list.length - 1], 'admin/admin.js', 'admin.js last');
   assert.ok(!list.includes('site.js') && !list.some((s) => /editor/.test(s)), 'Editor Mode is not loaded up front');
-  // Step 20: nor are the other screens' files (admin.js loads them on demand)
-  for (const f of ['admin/media.js', 'admin/portal-email.js', 'admin/portal-event.js', 'admin/portal-details.js', 'admin/portal-results.js', 'admin/portal-media.js', 'admin/portal-team.js']) {
+  // Step 20: nor are the other screens' files (admin.js loads them on demand); from step 23 the overview's file is one
+  for (const f of ['admin/media.js', 'admin/portal-overview.js', 'admin/portal-email.js', 'admin/portal-event.js', 'admin/portal-details.js', 'admin/portal-results.js', 'admin/portal-media.js', 'admin/portal-team.js', 'admin/portal-help.js', 'admin/help.js']) {
     assert.ok(!list.includes(f), `${f} is not loaded up front`);
   }
   const admin = read('public/admin/admin.js');
