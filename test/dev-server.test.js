@@ -213,7 +213,7 @@ const IMMUTABLE = 'public, max-age=31536000, immutable';
 test('step 17: a .js or .css with sc-dpl= is kept a year; without it, as before; fonts a year, media a day', () => {
   const cc = (path, query = '') => headersFor(config, path, new URLSearchParams(query)).get('cache-control');
   for (const path of ['/ui.js', '/ui.css', '/site.js', '/data.js', '/api.js', '/home.js', '/shared/rules.js', '/shared/rich.js', '/shore.js', '/sections.css', '/themes/blue-hour.css',
-    '/gallery/gallery.js', '/gallery/gallery.css', '/pay/pay.js', '/pay/pay.css', '/fonts/v1/fonts.css', '/fonts/v2/fonts.css',
+    '/gallery/gallery.js', '/gallery/gallery.css', '/pay/pay.js', '/pay/pay.css', '/fonts/v1/fonts.css',
     '/admin/admin.js', '/admin/portal-event.js', '/admin/admin.css', '/admin/editor.js']) {
     assert.equal(cc(path, 'dpl=dpl_7Gk2mQ&sc-dpl=dpl_7Gk2mQ'), IMMUTABLE, path);
     assert.equal(cc(path, 'sc-dpl=dpl_7Gk2mQ'), IMMUTABLE, `${path}: as Vercel hands it on, without dpl`);
@@ -228,7 +228,6 @@ test('step 17: a .js or .css with sc-dpl= is kept a year; without it, as before;
   assert.equal(cc('/api/admin', 'route=me&sc-dpl=x'), 'no-store');
   assert.equal(cc('/fonts/v1/barlow-400-latin.woff2'), IMMUTABLE);
   assert.equal(cc('/fonts/v1/fonts.css'), IMMUTABLE, 'the fonts folder is versioned: a change goes in v2');
-  assert.equal(cc('/fonts/v2/barlow-400-latin.woff2'), IMMUTABLE);
   assert.equal(cc('/media/a01.jpg'), 'public, max-age=86400, stale-while-revalidate=604800');
   assert.equal(cc('/media/thumbs/a01.jpg'), 'public, max-age=86400, stale-while-revalidate=604800');
   assert.equal(cc('/media/reel.mp4'), 'public, max-age=86400, stale-while-revalidate=604800');

@@ -115,7 +115,7 @@ would.
 claim forms, the viewer) on its own. The browser clock is fixed at January 10, 2030, before every test event;
 motion is reduced, animations and the caret are off, the particle water (`e2e/visual/still.css`) and the videos' own
 controls are hidden, so are the fixed header and the phone's bottom bar in a window taken on its own
-(`e2e/visual/on-its-own.css`), "Last seen" times are masked, and each waits for the fonts (from `/fonts/v1/` from step 17, `/fonts/v2/` from step 20), every
+(`e2e/visual/on-its-own.css`), "Last seen" times are masked, and each waits for the fonts (from `/fonts/v1/` from step 17), every
 image and the API placeholders. `toHaveScreenshot` takes stylesheets only as files (`stylePath`).
 No pixel may differ beyond rounding (`maxDiffPixels: 0`, `threshold: 0.01`; Playwright's default 0.2 would let a new
 shade of a colour pass). One view has an exception, from step 19: `editor-publish` at 390 may differ by one pixel
@@ -171,8 +171,9 @@ and `library-quote-photo` at 390 and 1440, `portal-event-photos` and `portal-med
 `-home`, `-gallery` and `-home-everything` at both. The fonts come from `/fonts/v1/`, Google's own files: every view
 without a photo is unchanged.
 
-From step 20 the fonts are Google's unhinted files, in `/fonts/v2/`. No baseline is made again for them: if CI shows
-any view changed, the pages go back to `/fonts/v1/` (see `perf.md`). The portal's screens that load on demand show
+Step 20 tried Google's unhinted fonts (in a `/fonts/v2/` folder) against these baselines, with no baseline made again
+for them: CI showed 182 of the 182 views compared with a baseline changed, so the pages stayed on `/fonts/v1/` (the
+views and pixels are in `perf.md`). The portal's screens that load on demand show
 "Opening…" (marked `aria-busy`) until their files have run, so the portal views' wait for no `aria-busy` covers them.
 
 From step 19 a view no longer waits for the network to go quiet (`networkidle`, which Playwright advises against and

@@ -177,7 +177,7 @@ The event screen is `/admin/#event/<slug>`, reached from an event's card on the 
   "Paid, check in" is two calls, payment first. The list reloads with Refresh, every 60 seconds and when the tab is
   looked at again (not while saving, nor while typing in a box in the list), keeping the search, the open sign-up,
   typed text, focus and the scroll position. From step 20 a reload draws again only the rows that changed, keyed by
-  sign-up: with 300 sign-ups and one changed, 53 ms on the slow profile against 196 ms (see [perf.md](perf.md)).
+  sign-up: with 300 sign-ups and one changed, 42 ms on the slow profile against 198 ms (see [perf.md](perf.md)).
   Times show in America/New_York.
 
 ## Emailing entrants

@@ -49,7 +49,8 @@ The numbers below are the median of three runs from the same machine, on Decembe
   each, 306 KB in all). Google gives phones and Macs smaller, unhinted files (about 15 KB each), so a phone's first load
   now carries about 40 KB more font (133 KB against 91). The unhinted files were tried: the Editor's screenshot
   differences appear locally with any fonts and on CI with neither, so there is no sign the unhinted files change a
-  pixel, but CI has not checked them. They wait for a step that tries them on CI (a `v2` folder).
+  pixel, but CI has not checked them. They wait for a step that tries them on CI (a `v2` folder). Step 20 tried them:
+  every screenshot changed ("What came out", step 20).
 - **Photos** (`/media/`, a day's cache): a returning phone asks for none. With `scripts/seed-media.mjs --thumbs` run on
   production (Aqua's step after merge, see `thumbnails.md`) the home strip's four tiles go from 578 KB to 216 KB,
   about 362 KB off the first load. Until then the preview, which shares production's database, still loads the photos.
@@ -143,10 +144,13 @@ nothing here. **The particle water is drawn in software** in a headless browser 
 spends seconds of main thread on it, which a phone's GPU does not. Those numbers compare the two versions of the code
 on the same machine; they are not a phone's.
 
-"Before" is `a3d5a24` (step 19's merge) and "after" is this branch, measured the same way on the same machine (this
-session's cloud container) on December 14, 2026, medians of 3 runs. "Before" ran from a copy of `a3d5a24` with only
-the two measuring files changed (`scripts/dev-server.mjs` and `scripts/serve-bytes.mjs`: the ETag and its 304). KB are
-units of 1,024 bytes.
+"Before" is `a3d5a24` (step 19's merge) and "after" is this branch as merged, with the fonts on `v1` (they came out:
+below), measured the same way on the same machine (this session's cloud container) on December 15, 2026, medians of 3
+runs, one after the other. "Before" ran from a copy of `a3d5a24` with only the two measuring files changed
+(`scripts/dev-server.mjs` and `scripts/serve-bytes.mjs`: the ETag and its 304). The portal's table comes from a
+separate `--portal` run of 3 on each, after the script learned to tell a 304 by its bytes (Chrome sometimes reports
+the 304 too late, and the kept copy was then counted as sent). A first set of numbers, taken on December 14 in an
+earlier container with the unhinted fonts, is replaced by these. KB are units of 1,024 bytes.
 
 ### Before and after
 
@@ -154,71 +158,66 @@ units of 1,024 bytes.
 
 | Load | | Requests (network / cache) | KB | Fonts KB | FCP | Busy | JavaScript | Long tasks |
 |---|---|---|---|---|---|---|---|---|
-| first | before | 26 (26 / 0) | 717 | 133 | 512 ms | 3,436 ms | 140 ms | 19, 3,977 ms |
-| | after | 26 (26 / 0) | 679 | 92 | 208 ms | 2,298 ms | 161 ms | 17, 2,573 ms |
-| slow | before | 26 (26 / 0) | 717 | 133 | 572 ms | 4,267 ms | 468 ms | 22, 4,550 ms |
-| | after | 26 (26 / 0) | 679 | 92 | 544 ms | 3,541 ms | 523 ms | 18, 3,259 ms |
-| returning | before | 26 (4 / 22) | 87 | 0 | 420 ms | 3,404 ms | 117 ms | 21, 3,855 ms |
-| | after | 26 (4 / 22) | 87 | 0 | 204 ms | 2,249 ms | 158 ms | 13, 2,715 ms |
+| first | before | 26 (26 / 0) | 717 | 133 | 504 ms | 3,836 ms | 200 ms | 19, 4,275 ms |
+| | after | 26 (26 / 0) | 720 | 133 | 232 ms | 2,276 ms | 182 ms | 15, 2,712 ms |
+| slow | before | 26 (26 / 0) | 717 | 133 | 564 ms | 4,530 ms | 434 ms | 20, 4,808 ms |
+| | after | 26 (26 / 0) | 720 | 133 | 492 ms | 3,980 ms | 381 ms | 27, 4,177 ms |
+| returning | before | 27 (5 / 22) | 221 | 0 | 100 ms | 3,453 ms | 111 ms | 18, 3,907 ms |
+| | after | 26 (4 / 22) | 87 | 0 | 132 ms | 2,284 ms | 107 ms | 15, 2,630 ms |
 
-**Taps on the slow profile:** Register to step 1, 248 ms before and 201 ms after; a photo to the viewer, 221 ms and
-185 ms. **The first tap:** the scripts had run at 968 ms and 828 ms; the tap was handled at 1,391 ms and 874 ms (it
-waited 517 ms less for the main thread); step 1 showed at 1,460 ms and 923 ms.
+The before "returning" (221 KB) carries one more photo below the fold (`a13.jpg`, 134 KB), lazy, which loads or not
+with timing, as in step 17. The 3 KB more on the first load is `shore.js`'s step-down.
 
-**The home page, without the particle water:**
+**Taps on the slow profile:** Register to step 1, 302 ms before and 154 ms after; a photo to the viewer, 247 ms and
+122 ms. **The first tap**, Register tapped as soon as the page's scripts have run: the scripts had run at 920 ms and
+806 ms; the tap was handled at 1,267 ms and 836 ms (431 ms sooner); step 1 showed at 1,308 ms and 871 ms.
+
+**The home page, without the particle water** (nothing else on the page changed, so these are the control):
 
 | Load | | Requests (network / cache) | KB | Fonts KB | FCP | Busy | JavaScript | Long tasks |
 |---|---|---|---|---|---|---|---|---|
-| first | before | 27 (25 / 0) | 701 | 133 | 180 ms | 238 ms | 107 ms | 1, 70 ms |
-| | after | 28 (26 / 0) | 794 | 92 | 120 ms | 218 ms | 70 ms | 0 |
-| slow | before | 27 (25 / 0) | 701 | 133 | 536 ms | 1,223 ms | 438 ms | 4, 540 ms |
-| | after | 27 (25 / 0) | 660 | 92 | 536 ms | 1,109 ms | 382 ms | 3, 439 ms |
-| returning | before | 28 (5 / 21) | 221 | 0 | 80 ms | 230 ms | 90 ms | 1, 50 ms |
-| | after | 27 (4 / 21) | 87 | 0 | 156 ms | 210 ms | 104 ms | 1, 66 ms |
+| first | before | 28 (26 / 0) | 835 | 133 | 100 ms | 210 ms | 71 ms | 0 |
+| | after | 27 (25 / 0) | 701 | 133 | 156 ms | 208 ms | 94 ms | 1, 61 ms |
+| slow | before | 27 (25 / 0) | 701 | 133 | 500 ms | 913 ms | 330 ms | 3, 364 ms |
+| | after | 27 (25 / 0) | 701 | 133 | 500 ms | 920 ms | 295 ms | 3, 347 ms |
+| returning | before | 27 (4 / 21) | 87 | 0 | 152 ms | 188 ms | 88 ms | 1, 60 ms |
+| | after | 27 (4 / 21) | 87 | 0 | 148 ms | 183 ms | 93 ms | 1, 61 ms |
 
-The blocked `shore.js` is counted as a request but is neither network nor cache. The after "first" (794 KB) and the
-before "returning" (221 KB) each carry one more photo below the fold (`a13.jpg`, 134 KB), lazy, which loads or not
-with timing, as in step 17: without it, the first load is 660 KB after against 701 before, the fonts' 41 KB. The busy
-and JavaScript times without the water move by up to about 100 ms from run to run on unchanged code (`ui.js` is the same
-file before and after, and measured 343 ms and 300 ms on the slow load): nothing on this page without the water changed
-but the fonts.
+The blocked `shore.js` is counted as a request but is neither network nor cache. The before "first" (835 KB) carries
+the lazy `a13.jpg` again. Without the water the two versions are the same page, and they measure the same within the
+run-to-run spread (FCP 100 and 156 ms on the first load, both 500 ms on the slow one).
 
 **The portal**, as an iPhone 13 with no slowdown:
 
 | Step | | Requests (network / cache) | KB | gzip KB | Scripts (from the network) | Usable | Busy |
 |---|---|---|---|---|---|---|---|
-| sign-in page, first | before | 27 (27 / 0) | 548 | 267 | 16 (16) | 128 ms | 114 ms |
-| | after | 20 (20 / 0) | 320 | 175 | 9 (9) | 91 ms | 84 ms |
-| sign-in page, returning | before | 27 (21 / 6) | 6.2 | 6.3 | 16 (16) | 102 ms | 102 ms |
-| | after | 20 (2 / 18) | 0.7 | 0.8 | 9 (0) | 105 ms | 109 ms |
-| overview, first | before | 30 (30 / 0) | 599 | 312 | 16 (16) | 170 ms | 156 ms |
-| | after | 30 (30 / 0) | 567 | 275 | 16 (16) | 137 ms | 136 ms |
-| Sign-ups of jun15, opened | before | 1 (1 / 0) | 5.3 | 2.0 | 0 | 52 ms | 32 ms |
-| | after | 1 (1 / 0) | 5.3 | 2.0 | 0 | 48 ms | 29 ms |
-| Editor Mode, opened | before | 34 (27 / 7) | 777 | 246 | 19 (19) | 108 ms | 190 ms |
-| | after | 34 (21 / 13) | 709 | 224 | 19 (15) | 96 ms | 167 ms |
-| overview, returning | before | 30 (22 / 8) | 13 | 7.7 | 16 (16) | 277 ms | 162 ms |
-| | after | 30 (3 / 27) | 7.0 | 2.1 | 16 (0) | 173 ms | 136 ms |
+| sign-in page, first | before | 27 (27 / 0) | 548 | 267 | 16 (16) | 132 ms | 120 ms |
+| | after | 20 (20 / 0) | 348 | 203 | 9 (9) | 107 ms | 100 ms |
+| sign-in page, returning | before | 27 (21 / 6) | 6.2 | 6.3 | 16 (16) | 105 ms | 102 ms |
+| | after | 20 (2 / 18) | 0.7 | 0.8 | 9 (0) | 84 ms | 84 ms |
+| overview, first | before | 30 (30 / 0) | 599 | 312 | 16 (16) | 155 ms | 148 ms |
+| | after | 30 (30 / 0) | 608 | 316 | 16 (16) | 167 ms | 160 ms |
+| Sign-ups of jun15, opened | before | 1 (1 / 0) | 5.3 | 2.0 | 0 | 43 ms | 29 ms |
+| | after | 1 (1 / 0) | 5.3 | 2.0 | 0 | 45 ms | 27 ms |
+| Editor Mode, opened | before | 34 (27 / 7) | 777 | 246 | 19 (19) | 101 ms | 188 ms |
+| | after | 34 (21 / 13) | 709 | 224 | 19 (15) | 90 ms | 165 ms |
+| overview, returning | before | 30 (22 / 8) | 13 | 7.7 | 16 (16) | 261 ms | 131 ms |
+| | after | 30 (3 / 27) | 7.0 | 2.1 | 16 (0) | 202 ms | 125 ms |
 
-The after rows are the branch's last code (with the portal page's ETag), three more runs of `--portal`. Usable and busy
-times move by 20 to 30 ms between sets of runs of the same code: the lab run before the ETag had the sign-in page
-usable at 113 ms and the overview at 194 ms. A 304 counts its own bytes in the gzip column: the first version of the
-script gzipped the browser's kept copy as if it had been sent (Chrome reports a revalidated answer with the kept
-copy's 200, and only `responseReceivedExtraInfo` has the 304), and the before rows are corrected from the saved rows.
+The local server does not compress, so the gzip column estimates what Vercel sends; a 304 counts its own bytes. Usable
+and busy times move by 20 to 30 ms between sets of runs of the same code. The overview's first load, usable, over three
+sets of three runs each (the lab run, and two `--portal` runs): 151, 167 and 155 ms before, 137, 134 and 167 ms after;
+the seven screen files now run after the overview is drawn, inside the measuring window. It carries 9 KB more (4 KB
+compressed): the new code in `admin.js` (the screens' loader), `portal-event.js` (the list kept by key), `dom.js` and
+`portal-overview.js`, and the page's tagged addresses.
 
-The overview's first load looked slower after in the lab's three runs (usable at 194 ms against 170). Five more runs of
-`--portal` on each version, one after the other on the same machine, say it is not: usable at 160 ms before and 150
-after, busy 135 ms and 143 ms (the seven screen files now run after the overview, inside the measuring window). The
-same five runs: sign-in page first 129 and 101 ms usable, Editor Mode opened 88 and 89 ms, overview returning 242 and
-160 ms.
-
-**The sign-ups list** of `big`, 300 sign-ups, one changed per refresh, on the slow profile: **196 ms before, 57 ms
-after** (53 ms in a separate run of `--list big`), and 0 of the 300 rows kept as the same nodes before, 299 after.
+**The sign-ups list** of `big`, 300 sign-ups, one changed per refresh, on the slow profile: **198 ms before, 42 ms
+after**, and 0 of the 300 rows kept as the same nodes before, 299 after.
 
 **The overview's event cards**, 14 cards, drawn again with nothing changed, on the slow profile (CPU 4 times slower),
 from the answer's arrival to the frame after, timed in the page the way `--list` times the list (a small script of
-this step's, not kept; medians of 7): **46 ms before, 25 ms after**. The same wait around a change of one hidden node
-takes 6 ms.
+this step's, not kept; medians of 7, on December 14 in the earlier container): **46 ms before, 25 ms after**. The same
+wait around a change of one hidden node takes 6 ms.
 
 ### What stayed, and why
 
@@ -230,27 +229,38 @@ takes 6 ms.
   network before, 21 after, since the portal and the preview frame's home page now ask for the same tagged `ui.css`,
   `api.js` and shared files.
 - **The other screens on demand** (section 2). The sign-in page, every visitor's first visit, loads 7 scripts fewer:
-  20 requests against 27, and 208 KB fewer before compression (66 KB compressed) besides the fonts' 28 KB; the page is
-  usable at 91 to 113 ms against 128. Once signed in, the overview's first load still fetches the seven files, while idle
-  after it is drawn, so its requests and bytes are the same in the measuring window. Its time to usable is the same within the noise (160 ms before, 150 after over
-five runs each): the overview does not wait for files it does not use.
-- **The unhinted fonts** (section 3): 207,268 bytes for the 21 files against 313,312. The home page's first load
-  carries 92 KB of fonts against 133 (6 files), the portal's sign-in page 61 KB against 89 (4 files), the overview 92
-  against 133. CI's screenshots judge whether a pixel moved: if any view changes, the pages go back to `v1` in the
-  same pull request and the views and pixels are reported (the result is in the PR).
-- **The particle water per device** (section 4). Starting it after the page is usable moved the first paint (FCP 512
-  ms to 208 on the first load, 420 to 204 returning) and the first tap (handled at 874 ms against 1,391). Stepping down
-  on a slow device halved the particles on this machine's software renderer, as it would on a phone that cannot keep
-  up: the slow load's busy main thread went from 4,267 ms to 3,541 (726 ms less), the first load's from 3,436 to 2,298,
-  and the taps from 248 to 201 ms and 221 to 185. These are a headless browser's numbers (above): on a phone that keeps
-  up, the water stays at its full count and only the later start applies.
-- **The list kept by key** (section 5): 196 ms to 57 ms per refresh of 300 sign-ups.
+  20 requests against 27, 200 KB fewer before compression (64 KB compressed), usable at 85 to 107 ms against 110 to
+  138. Once signed in, the overview's first load still fetches the seven files, while idle after it is drawn, so its
+  requests are the same in the measuring window and its time to usable is the same within the spread (above): the
+  overview does not wait for files it does not use.
+- **The particle water per device** (section 4). Starting it after the page is usable moved the first paint (FCP 504
+  ms to 232 on the first load, 564 to 492 on the slow one) and the first tap (handled at 836 ms against 1,267).
+  Stepping down on a slow device halved the particles on this machine's software renderer, as it would on a phone
+  that cannot keep up: the first load's busy main thread went from 3,836 ms to 2,276, the slow load's from 4,530 to
+  3,980, the returning load's from 3,453 to 2,284, and the taps from 302 to 154 ms and 247 to 122. These are a
+  headless browser's numbers (above): on a phone that keeps up, the water stays at its full count and only the later
+  start applies. The returning load's FCP (100 ms before, 132 after) is within the spread of the page without the
+  water.
+- **The list kept by key** (section 5): 198 ms to 42 ms per refresh of 300 sign-ups.
 - **The overview's cards kept by key**: 46 ms to 25 ms per redraw.
 
 ### What came out, and why
 
-- **Splitting `ui.js`** (section 5). On the slow load `ui.js` costs about 300 ms of main thread (294 ms with the water,
-  343 ms without, before), over the 50 ms line, so a split was looked at. Its compile is 1 ms: Chrome compiles it off the
+- **Google's unhinted fonts** (section 3), in a `public/fonts/v2/` folder: the same families, weights and ranges as
+  `v1`, 207,268 bytes for the 21 files against 313,312, so 41 KB less on the home page's first load (92 KB of fonts
+  against 133) and 28 KB less on the portal's sign-in page. **CI's screenshots changed in every view compared with a
+  baseline: 182 of 182** (run 49423843275, commit `3e5a335`; the 6 that passed are the preview-marks checks, which
+  compare a page with itself). The glyphs' widths and line heights differ, so text wraps elsewhere and 37 views
+  changed height (from 266 px shorter, `portal-media` at 390, to 73 px taller, the themes' `home-everything` at
+  390). The fewest pixels changed were in `viewer` (1,571 at either width), the most in `high-contrast-home-everything`
+  at 1440 (4,384,357). By page: the home page and its windows 16 views, the themes 32, the section layouts and
+  banners 30, the forms 12, the sign-up steps 8, the gallery and pay 8, the library 34, the portal 13, Editor Mode 29.
+  The baselines were not made again, as this step required: the pages point at `v1/` again and the `v2/` folder came
+  out (its files are in commit `3e5a335`, for a step that may change how the site looks). The same run's journey at
+  320 px in High contrast found the home page 6 px wider than the screen in Chromium with `v2` (326 px); it passed
+  on `main`.
+- **Splitting `ui.js`** (section 5). On the slow load `ui.js` costs 250 to 350 ms of main thread (285 ms with the water
+  and 246 ms without on `a3d5a24` above; 294 and 343 ms on December 14), over the 50 ms line, so a split was looked at. Its compile is 1 ms: Chrome compiles it off the
   main thread while it streams. The run time is the first screen's own work: reading the theme's colours for the art
   (`art`, `token`) and the style recalculation they force, the first layout in `reveals`, and the first New York time
   zone lookup in `venueToday`. What the first screen does not need is the sign-up and its questions (lines 219 to 584,
@@ -260,7 +270,8 @@ five runs each): the overview does not wait for files it does not use.
   start). It would not meet any of the bars, so it was not made.
 - **Three changes inside `ui.js` and `rules.js`**, tried and taken out: the New York date format made once and kept,
   the art's colours read only when there is a canvas to draw, and the reveals' layout reads done in one batch. Five
-  runs each of `--no-water`, slow load, busy / JavaScript / `ui.js` / `rules.js`, in ms:
+  runs each of `--no-water`, slow load, busy / JavaScript / `ui.js` / `rules.js`, in ms (December 14, in the earlier
+  container):
 
   | `ui.js` / `rules.js` | Busy | JavaScript | `ui.js` | `rules.js` |
   |---|---|---|---|---|

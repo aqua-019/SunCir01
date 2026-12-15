@@ -27,10 +27,11 @@ Step 16 closes 0.3. What comes next, so nobody starts it by accident inside 0.3:
   the fonts are in). The rules still written twice, and how each copy differs, are listed in the pull request.
 - 20, speed, second pass: this step, done. The portal's page drawn by `api/page.js` and cached on the CDN, its files
   tagged with the deployment, so a returning visit asks the network for the page (a 304) and its API calls only; the
-  portal's other screens loaded on demand and while idle; Google's unhinted fonts in `fonts/v2/`; the particle water
+  portal's other screens loaded on demand and while idle; the particle water
   started after the page is usable and stepping down on a device that cannot keep up; the sign-ups list and the
   overview's cards drawn again only where they changed. Not made, with the numbers in [perf.md](perf.md): splitting
-  `ui.js` and three changes inside it. Image formats: a report and a recommendation for 0.5 (WebP through Vercel Image
+  `ui.js` and three changes inside it; Google's unhinted fonts, tried in `fonts/v2/`, changed every screenshot on CI
+  and came out. Image formats: a report and a recommendation for 0.5 (WebP through Vercel Image
   Optimization), in [perf.md](perf.md).
 - 21: accessibility (the entries in `e2e/a11y/known.json`) and the hero heading's contrast decision.
 - 0.5: the new look of Layers 1 and 2, designed in chat first, and more for the team's tools.

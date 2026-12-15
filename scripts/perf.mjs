@@ -426,7 +426,8 @@ async function watchNetwork(context, page, { cpu = 1, latency = 0, block = [] } 
     order.push(r);
   });
   cdp.on('Network.requestServedFromCache', (e) => { const r = byId.get(e.requestId); if (r) r.cached = true; });
-  // What came over the wire: a revalidation answered 304 shows here; responseReceived gives the kept copy's 200.
+  // What came over the wire: a revalidation answered 304 shows here; responseReceived gives the kept copy's 200. Chrome
+  // may send it before or after responseReceived, even after loadingFinished, so settle() looks again (below).
   cdp.on('Network.responseReceivedExtraInfo', (e) => { const r = byId.get(e.requestId); if (r && e.statusCode) r.wire = e.statusCode; });
   cdp.on('Network.responseReceived', (e) => {
     touch();
@@ -449,6 +450,8 @@ async function watchNetwork(context, page, { cpu = 1, latency = 0, block = [] } 
     if (!r.cached && r.status !== 304 && r.wire !== 304 && r.bytes > 0 && !r.encoding && TEXT.test(String(r.mime || '')) && origin.value && r.url.startsWith(origin.value)) {
       pending.push(cdp.send('Network.getResponseBody', { requestId: e.requestId }).then((b) => {
         const body = b.base64Encoded ? Buffer.from(b.body, 'base64') : Buffer.from(b.body);
+        // Fewer bytes over the wire than the body: a revalidation answered 304, whatever the events said.
+        if (r.bytes < body.length) return;
         r.gz = gzipEstimate({ mime: r.mime, encoding: r.encoding, headerBytes: r.headerBytes, body });
       }).catch(() => {}));
     }
@@ -462,6 +465,8 @@ async function watchNetwork(context, page, { cpu = 1, latency = 0, block = [] } 
       const started = Date.now();
       while (Date.now() - last < QUIET_MS && Date.now() - started < SETTLE_MAX_MS) await page.waitForTimeout(250);
       await Promise.all(pending.splice(0));
+      // a 304 whose ExtraInfo came after loadingFinished: its body was the kept copy, so it keeps its own bytes
+      for (const r of order) if (r.wire === 304) r.gz = null;
     },
     mark: () => order.length,
     since: (i) => order.slice(i),

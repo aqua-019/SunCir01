@@ -72,14 +72,13 @@ const STEP16 = [
   ['@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n', '@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n@media(max-width:359px){.foot-g{grid-template-columns:var(--foot-narrow)}}\n'],
 ];
 
-// Step 17: the fonts come from the site, on all three pages. The same faces, so the same pixels. Step 20: from /fonts/v2/,
-// the unhinted files.
+// Step 17: the fonts come from the site, on all three pages. The same faces, so the same pixels.
 const STEP17 = [
   ['<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
     + '<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">',
-  '<link rel="preload" href="/fonts/v2/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>\n'
-    + '<link rel="preload" href="/fonts/v2/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>\n'
-    + '<link rel="stylesheet" href="/fonts/v2/fonts.css">'],
+  '<link rel="preload" href="/fonts/v1/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>\n'
+    + '<link rel="preload" href="/fonts/v1/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>\n'
+    + '<link rel="stylesheet" href="/fonts/v1/fonts.css">'],
 ];
 
 // Step 19: every page script is deferred, after the shared modules the words block brings (public/shared/rules.js
