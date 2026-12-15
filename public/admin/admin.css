@@ -801,3 +801,53 @@ a.need-in:hover{border-color:var(--line-strong);border-left-color:var(--gold)}
 .g-names .tag.has-note{margin-top:.25rem}
 .door-note{margin:.2rem 0 .7rem;padding:.45rem .7rem;border-left:4px solid var(--gold);background:var(--surface-2);overflow-wrap:anywhere;white-space:pre-line}
 .door-note b{color:var(--gold)}
+/* step 26: a message's thread, Reply, Hand to, a booking's stage, Bookings and an event's volunteers */
+.msg-x{display:flex;flex-wrap:wrap;gap:.3rem .7rem;color:var(--ink-2);font-size:.9rem;font-weight:600}
+.msg-x:empty{display:none}
+.msg-hand{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.tag.sg-new{background:var(--gold);color:var(--on-navy)}
+.tag.sg-talking{background:var(--sea);color:var(--ink)}
+.tag.sg-booked{background:var(--coral);color:var(--on-coral)}
+.tag.sg-not_booked,.tag.vs-not_needed{background:var(--surface-2);color:var(--ink-2)}
+.tag.vs-offered{background:var(--gold);color:var(--on-navy)}
+.tag.vs-confirmed{background:var(--sea);color:var(--ink)}
+.thread{display:grid;gap:.7rem;margin-top:1rem;padding:0;list-style:none}
+.thread>li{padding:.75rem .9rem;border-left:3px solid var(--line-strong);background:var(--bg)}
+.thread>li.th-out{border-left-color:var(--sea);margin-left:1rem}
+.th-h{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;color:var(--ink-2);font-size:.9rem}
+.th-h b{color:var(--ink)}
+.thread .msg-text,.thread .mail-hd{margin-top:.5rem}
+.msg-more{margin-top:.6rem}
+.msg-panel>.card{margin-top:.8rem}
+.reply-h{font-size:1.1rem;margin:0 0 .3rem}
+.stage-box{margin-top:1rem;border:0;padding:0}
+.stage-box .seg{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.booked-form{margin-top:.8rem}
+.booked-form[hidden]{display:none}
+.bk-grid{display:grid;gap:0 .8rem}
+.bk-past{margin-top:1.4rem}
+.bk-past>summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.bk-past>.msgs{margin-top:.4rem}
+.vol-acts{margin:0 0 1rem}
+.vol-acts[hidden]{display:none}
+.vol-role{margin-top:1.4rem}
+.vol-role>.sub{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem;margin:0 0 .6rem;font-size:1.2rem}
+.vol-role>.sub .hint{font-family:var(--font-b);font-size:.9rem;letter-spacing:0;text-transform:none}
+.msg.vol{padding:.9rem 1rem 1rem}
+.msg.vol.st-offered{border-left-color:var(--gold)}
+.msg.vol.st-confirmed{border-left-color:var(--sea)}
+.msg.vol.st-not_needed{border-left-color:var(--line)}
+.vol-h{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem}
+.vol .fld{margin-top:.9rem;border:0;padding:0}
+.vol .msg-acts{margin-top:.7rem}
+.reply>.hint+.fld{margin-top:.9rem}
+.bk>.sub{margin:1.4rem 0 .6rem;font-size:1.2rem}
+.vol .seg,.stage-box .seg{max-width:34rem}
+/* five parts fit a phone's width on one line */
+@media (max-width:519px){
+ .ev-parts a{flex:1 1 auto;padding:0 .2rem;font-size:clamp(.74rem,3.3vw,1.05rem);white-space:nowrap}
+}
+@media (min-width:720px){
+ .stage-box .seg{grid-auto-flow:column;grid-template-columns:none}
+ .bk-grid{grid-template-columns:1fr 1fr 1fr}
+}

@@ -99,8 +99,9 @@
     stopEventTimer();
     ev.timer = setInterval(function () { autoRefresh(); }, REFRESH_MS);
     if (ev.data) renderEvent();
-    loadEvent(!ev.data && ev.part !== 'results' && ev.part !== 'photos' && ev.part !== 'waitlist');
+    loadEvent(!ev.data && ev.part !== 'results' && ev.part !== 'photos' && ev.part !== 'waitlist' && ev.part !== 'volunteers');
     if (ev.part === 'waitlist') { drawWaitlist(); loadWaitlist(!ev.wl || !ev.wl.data); }
+    if (ev.part === 'volunteers') P.openVolunteers(slug); // step 26 (portal-volunteers.js)
     if (ev.part === 'results') {
       drawResults();
       loadResults(!ev.res);
@@ -143,6 +144,7 @@
     if (ev.part === 'results') { if (!ev.rsaving) loadResults(false); return; }
     if (ev.part === 'photos') { if (!md.saving) loadMedia(false); return; }
     if (ev.part === 'waitlist') { if (!ev.wl || !ev.wl.saving) loadWaitlist(false); return; }
+    if (ev.part === 'volunteers') return P.loadVolunteers(false);
     if (ev.saving) return;
     loadEvent(false);
   }
@@ -913,6 +915,7 @@
       if (ev.part === 'results') { if (!ev.rsaving) loadResults(false); }
       else if (ev.part === 'photos') { if (!md.saving && !typing()) loadMedia(false); }
       else if (ev.part === 'waitlist') { if (!ev.wl || !ev.wl.saving) loadWaitlist(false); }
+      else if (ev.part === 'volunteers') P.loadVolunteers(false);
       else if (!ev.saving) loadEvent(false);
     });
   }
@@ -921,7 +924,7 @@
   // Sign-ups (#event/<slug>), Results (#event/<slug>/results), Details (#event/<slug>/details) and, from step 9, Photos
   // (#event/<slug>/photos, drawn by the photos and videos section below). Each part loads and
   // reloads on its own; the header above them comes from GET event.
-  var PART_NAMES = { signups: 'Sign-ups', results: 'Results', details: 'Details', photos: 'Photos', waitlist: 'Waitlist' };
+  var PART_NAMES = { signups: 'Sign-ups', results: 'Results', details: 'Details', photos: 'Photos', waitlist: 'Waitlist', volunteers: 'Volunteers' };
 
   function showPart() {
     var p = ev.part || 'signups';
@@ -943,13 +946,14 @@
   // Step 23: the topic the "?" beside the title opens, for each part.
   var PART_HELP = { signups: ['checkin', 'check someone in'], results: ['results', 'enter results and publish them'],
     details: ['event-status', 'open, close or mark an event past'], photos: ['photos', 'add or replace a photo or a video'],
-    waitlist: ['waitlist', 'offer a spot to someone on the waitlist'] };
+    waitlist: ['waitlist', 'offer a spot to someone on the waitlist'], volunteers: ['volunteers', 'confirm volunteers'] };
 
   // The Refresh button, the timer and coming back to the tab reload the part on screen.
   function refreshPart(manual) {
     if (ev.part === 'results') return loadResults(manual);
     if (ev.part === 'photos') return loadMedia(manual);
     if (ev.part === 'waitlist') return loadWaitlist(manual);
+    if (ev.part === 'volunteers') { loadEvent(false); return P.loadVolunteers(manual); }
     loadEvent(manual);
   }
 

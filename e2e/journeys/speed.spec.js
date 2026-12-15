@@ -129,10 +129,10 @@ test('the portal: a failed load says so, and Try again opens Editor Mode', async
 // ------------------------------------------------------------------ step 20: the portal's screens on demand
 // From step 23 Today comes with the page, and the Events, Payments and How the site is set up screens (the overview's
 // file) and the help come on demand with the others; from step 24 the door screen's three too (its QR decoder, in
-// /admin/vendor/, only on its first Scan).
+// /admin/vendor/, only on its first Scan); from step 26 the message features and the volunteer list.
 const SCREEN_FILES = ['/admin/media.js', '/admin/portal-overview.js', '/admin/portal-email.js', '/admin/portal-event.js',
   '/admin/portal-details.js', '/admin/portal-results.js', '/admin/portal-media.js', '/admin/portal-team.js', '/admin/portal-help.js',
-  '/admin/door-core.js', '/admin/portal-door.js', '/admin/portal-walkup.js'];
+  '/admin/door-core.js', '/admin/portal-door.js', '/admin/portal-walkup.js', '/admin/portal-messages.js', '/admin/portal-volunteers.js'];
 const SCREENS = [
   ['#events', { name: 'Events', level: 1 }],
   ['#messages', { name: 'Messages', level: 1 }],

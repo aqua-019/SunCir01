@@ -108,9 +108,9 @@ test('the portal loads the shared modules up front and defers every script; Edit
   assert.equal(list[list.length - 1], 'admin/admin.js', 'admin.js last');
   assert.ok(!list.includes('site.js') && !list.some((s) => /editor/.test(s)), 'Editor Mode is not loaded up front');
   // Step 20: nor are the other screens' files (admin.js loads them on demand); from step 23 the overview's file is one,
-  // and from step 25 the sign-ups' two
+  // from step 25 the sign-ups' two, and from step 26 the messages' and the volunteers'
   for (const f of ['admin/media.js', 'admin/portal-overview.js', 'admin/portal-email.js', 'admin/portal-event.js', 'admin/portal-details.js', 'admin/portal-results.js', 'admin/portal-media.js', 'admin/portal-team.js', 'admin/portal-help.js', 'admin/help.js',
-    'admin/signups.js', 'admin/portal-signups.js']) {
+    'admin/signups.js', 'admin/portal-signups.js', 'admin/portal-messages.js', 'admin/portal-volunteers.js']) {
     assert.ok(!list.includes(f), `${f} is not loaded up front`);
   }
   const admin = read('public/admin/admin.js');

@@ -47,9 +47,9 @@
 
   // ---------------------------------------------------------------- screens
   // The place each screen is in: the one marked in the bar.
-  var PLACE = { today: 'today', events: 'events', event: 'events', 'new-event': 'events', door: 'events', messages: 'messages', editor: 'editor',
+  var PLACE = { today: 'today', events: 'events', event: 'events', 'new-event': 'events', door: 'events', bookings: 'events', messages: 'messages', editor: 'editor',
     more: 'more', media: 'more', email: 'more', team: 'more', payments: 'more', setup: 'more', help: 'more' };
-  var TITLE = { today: 'Today', events: 'Events', 'new-event': 'New event', messages: 'Messages', editor: 'Editor Mode', more: 'More',
+  var TITLE = { today: 'Today', events: 'Events', 'new-event': 'New event', bookings: 'Bookings', messages: 'Messages', editor: 'Editor Mode', more: 'More',
     media: 'Photos and video', email: 'Email', team: 'Team', payments: 'Payments', setup: 'How the site is set up', help: 'How do I…' };
 
   function show(screen) {
@@ -88,9 +88,9 @@
     // Step 24: the door screen, #event/<slug>/door (in Events, as an event's screens are).
     var door = /^event\/([a-z0-9][a-z0-9-]{0,63})\/door$/.exec(tab);
     if (door) return openDoor(door[1]);
-    // An event's parts (from step 25 also its Waitlist); from step 23 also one sign-up (from the search) and a filter
+    // An event's parts (from step 25 also its Waitlist, from step 26 its Volunteers); from step 23 also one sign-up (from the search) and a filter
     // (from Today).
-    var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos|waitlist)|\/signup\/([0-9a-f-]{36}))?(?:\?show=(all|not_in|unpaid|no_photos))?$/.exec(tab);
+    var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos|waitlist|volunteers)|\/signup\/([0-9a-f-]{36}))?(?:\?show=(all|not_in|unpaid|no_photos))?$/.exec(tab);
     if (m) return openEvent(m[1], m[2] || 'signups', { signup: m[3] || null, show: m[4] || null });
     // Editor Mode (editor.js) has its own addresses: #editor, #editor/<group>, #editor/history, #editor/search?q=.
     var ed = /^editor(?:\/(.*))?$/.exec(tab);
@@ -115,7 +115,7 @@
       if (first && !first.value) first.focus();
       return;
     }
-    var ms = /^messages(?:\/(new|bookings|volunteers|claims|contact|all))?(?:\/([0-9a-f-]{36}))?$/.exec(tab);
+    var ms = /^messages(?:\/(new|mine|bookings|volunteers|claims|contact|all))?(?:\/([0-9a-f-]{36}))?$/.exec(tab);
     if (ms) {
       show('messages');
       return loadMessages(false, { filter: ms[1] || null, open: ms[2] || null });
@@ -138,9 +138,9 @@
     load(tab);
   }
   // The screens an address names on its own, the ones for owners only, and the ones that need SCREEN_FILES.
-  var SCREENS = ['today', 'events', 'messages', 'more', 'media', 'email', 'team', 'payments', 'setup', 'help'];
+  var SCREENS = ['today', 'events', 'messages', 'more', 'media', 'email', 'team', 'payments', 'setup', 'help', 'bookings'];
   var OWNERS = ['email', 'team', 'payments'];
-  var NEEDS_FILES = ['events', 'event', 'new-event', 'messages', 'media', 'email', 'team', 'payments', 'setup', 'help'];
+  var NEEDS_FILES = ['events', 'event', 'new-event', 'messages', 'media', 'email', 'team', 'payments', 'setup', 'help', 'bookings'];
 
   // ---------------------------------------------------------------- files loaded on demand (steps 17 and 20)
   // Step 20: the deployment's id, when the page carries it (api/page.js draws it with Skew Protection on), goes on every
@@ -229,12 +229,13 @@
   // Step 20: every screen but Today and More (and Editor Mode, above) needs these, which the page does not load: they
   // come the first time one of those screens opens, or once Today is drawn and the phone is idle, whichever is first.
   // media.js before portal-media.js, which uses it; from step 24 the door screen's three (door-core.js first); from step
-  // 25 the sign-ups' two (signups.js first), last.
+  // 25 the sign-ups' two (signups.js first); from step 26 the message features and the volunteer list, last.
   var SCREEN_FILES = [['/admin/media.js', 'SCMEDIA'], ['/admin/portal-overview.js', 'loadEvents'], ['/admin/portal-email.js', 'loadEmails'],
     ['/admin/portal-event.js', 'openEvent'], ['/admin/portal-details.js', 'drawDetails'], ['/admin/portal-results.js', 'loadResults'],
     ['/admin/portal-media.js', 'openMedia'], ['/admin/portal-team.js', 'loadMessages'], ['/admin/portal-help.js', 'openHelp'],
     ['/admin/door-core.js', 'SCDOORCORE'], ['/admin/portal-door.js', 'openDoor'], ['/admin/portal-walkup.js', 'walkUp'],
-    ['/admin/signups.js', 'SCSIGNUPS'], ['/admin/portal-signups.js', 'loadWaitlist']];
+    ['/admin/signups.js', 'SCSIGNUPS'], ['/admin/portal-signups.js', 'loadWaitlist'],
+    ['/admin/portal-messages.js', 'decorateMessage'], ['/admin/portal-volunteers.js', 'openVolunteers']];
   var screenFiles = fileGroup(SCREEN_FILES, false);
   var eventBound = false;
   function loadScreenFiles() {
@@ -304,6 +305,7 @@
     else if (tab === 'media') loadMedia(true);
     else if (tab === 'event') refreshPart(true);
     else if (tab === 'new-event') drawNewEvent();
+    else if (tab === 'bookings') P.loadBookings();
   }
 
   function showSignin(note) {
@@ -334,7 +336,7 @@
     clearOverview();
     clearHelp();
     clearMessages();
-    ['messages', 'people', 'mails', 'unfinished'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
+    ['messages', 'people', 'mails', 'unfinished', 'bookings', 'vol', 'vol-counts', 'vol-mail'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
     ['signin-error', 'password-error', 'add-error'].forEach(function (n) { showError(n, ''); });
     closeTemp();
     clearEvent();

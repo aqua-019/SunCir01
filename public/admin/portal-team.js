@@ -156,6 +156,7 @@
         acts
       ])
     ]));
+    if (P.decorateMessage) P.decorateMessage(li, m); // step 26 (portal-messages.js)
     return li;
   }
 
@@ -372,5 +373,6 @@
     });
   }
 
-  P.add({ loadMessages: loadMessages, clearMessages: clearMessages, closeTemp: closeTemp, onCopy: onCopy, loadTeam: loadTeam, onAdd: onAdd });
+  P.add({ loadMessages: loadMessages, clearMessages: clearMessages, closeTemp: closeTemp, onCopy: onCopy, loadTeam: loadTeam, onAdd: onAdd,
+    messageItem: messageItem });
 })();

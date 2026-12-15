@@ -27,9 +27,12 @@
   P.watch('ev', function (v) { ev = v; });
 
   // ---------------------------------------------------------------- email: words, times and counts
-  var KIND_WORD = { event_message: 'To entrants', pass: 'Pass', team_notice: 'Team notice', test: 'Test', waitlist: 'Waitlist', waitlist_offer: 'Spot offered' };
+  var KIND_WORD = { event_message: 'To entrants', pass: 'Pass', team_notice: 'Team notice', test: 'Test', waitlist: 'Waitlist', waitlist_offer: 'Spot offered',
+    reply: 'Reply' };
   var RCPT_WORD = { sent: 'Sent', failed: 'Failed', skipped: 'Not sent', queued: 'Queued' };
-  var AUDIENCE_WORD = { all: 'Everyone on the event', unpaid: 'Unpaid sign-ups', selected: 'Sign-ups picked by hand' };
+  var AUDIENCE_WORD = { all: 'Everyone on the event', unpaid: 'Unpaid sign-ups', selected: 'Sign-ups picked by hand',
+    volunteers: 'Everyone who offered to volunteer', volunteers_confirmed: 'Confirmed volunteers' };
+  function volunteerAudience(a) { return a === 'volunteers' || a === 'volunteers_confirmed'; }
   // Resend counts a day in UTC: the next midnight UTC is when the daily limit starts again.
   function nextMidnightUTC() {
     var n = new Date();
@@ -177,9 +180,26 @@
   var MAIL_RULE = 'For news about this event only: times, parking, the weather. It goes to the contact address of each sign-up, ' +
     'one email per address, each on its own. There is no unsubscribe link, and the news box on the sign-up form is not used.';
 
-  function freshMail() {
-    return { open: false, audience: 'all', subject: '', body: '', includePass: false, selected: {}, preview: null, busy: '', error: '', runId: null, box: null };
+  var VOL_RULE = 'For news for the people who offered to volunteer at this event: where to meet, what to bring, the times. ' +
+    'It goes to the address on each offer, one email per address, each on its own. There is no unsubscribe link.';
+
+  // who: 'entrants' (the default) or, from step 26, 'volunteers' (an event's Volunteers part, in its own state ev.vmail).
+  function freshMail(who) {
+    return { open: false, audience: who === 'volunteers' ? 'volunteers_confirmed' : 'all', subject: '', body: '', includePass: false, selected: {}, preview: null, busy: '', error: '', runId: null, box: null };
   }
+
+  // Step 26: which composer the part on screen has, with its own slot, button, ids and audiences.
+  var WHO = {
+    entrants: { slot: 'ev-mail', act: 'compose', id: '', title: 'Email entrants', rule: MAIL_RULE, legend: 'Who gets it (sign-ups)',
+      audiences: [['all', 'Everyone'], ['unpaid', 'Unpaid'], ['selected', 'Selected']] },
+    volunteers: { slot: 'vol-mail', act: 'vol-compose', id: 'v', title: 'Email the volunteers', rule: VOL_RULE, legend: 'Who gets it (offers to volunteer)',
+      audiences: [['volunteers_confirmed', 'Confirmed'], ['volunteers', 'Everyone who offered']] }
+  };
+  function vol() { return ev.part === 'volunteers'; }
+  function w() { return WHO[vol() ? 'volunteers' : 'entrants']; }
+  function mail() { return vol() ? (ev.vmail || (ev.vmail = freshMail('volunteers'))) : ev.mail; }
+  function mailData() { return vol() ? ev.vol : ev.data; }
+  function el(id) { return $('#' + w().id + id); }
 
   function picking() { return !!(ev.mail.open && ev.mail.audience === 'selected' && state.me && state.me.role === 'owner'); }
 
@@ -190,12 +210,13 @@
   }
 
   function mailMessage() {
-    var m = ev.mail;
-    return { event: ev.slug, audience: m.audience, registration_ids: m.audience === 'selected' ? selectedIds() : [], subject: m.subject, body: m.body, include_pass: m.includePass };
+    var m = mail();
+    return { event: ev.slug, audience: m.audience, registration_ids: m.audience === 'selected' ? selectedIds() : [], subject: m.subject, body: m.body, include_pass: !vol() && m.includePass };
   }
   function mailSig() { return JSON.stringify(mailMessage()); }
 
   function audienceCount(a) {
+    if (volunteerAudience(a)) return ev.vol ? ev.vol.counts[a === 'volunteers' ? 'offers' : 'confirmed'] : 0;
     var regs = ev.data ? ev.data.registrations : [];
     if (a === 'unpaid') return regs.filter(function (r) { return r.payment_status === 'unpaid'; }).length;
     if (a === 'selected') return selectedIds().length;
@@ -203,59 +224,62 @@
   }
 
   function composeButton() {
-    var b = $('[data-act="compose"]');
-    if (!b) return;
-    b.setAttribute('aria-expanded', ev.mail.open ? 'true' : 'false');
-    b.textContent = ev.mail.open ? 'Close the email' : 'Email entrants';
+    [['compose', ev.mail], ['vol-compose', ev.vmail]].forEach(function (x, i) {
+      var b = $('[data-act="' + x[0] + '"]'), open = !!(x[1] && x[1].open);
+      if (!b) return;
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      b.textContent = open ? 'Close the email' : i ? WHO.volunteers.title : WHO.entrants.title;
+    });
   }
 
   function toggleCompose() {
-    ev.mail.open = !ev.mail.open;
+    var m = mail();
+    m.open = !m.open;
     drawMail();
-    renderList();
-    if (ev.mail.open && ev.mail.box) {
-      ev.mail.box.scrollIntoView({ block: 'start' });
-      $('#mail-h', ev.mail.box).focus({ preventScroll: true });
-    } else $('[data-act="compose"]').focus();
+    if (!vol()) renderList();
+    if (m.open && m.box) {
+      m.box.scrollIntoView({ block: 'start' });
+      el('mail-h').focus({ preventScroll: true });
+    } else $('[data-act="' + w().act + '"]').focus();
   }
 
   function drawMail() {
-    var slot = bound('ev-mail')[0];
+    var slot = bound(w().slot)[0], m = mail();
     composeButton();
     if (!slot) return;
-    if (!ev.mail.open || !ev.data) { slot.textContent = ''; ev.mail.box = null; return; }
-    if (!ev.mail.box || !slot.contains(ev.mail.box)) {
+    if (!m.open || !mailData()) { slot.textContent = ''; m.box = null; return; }
+    if (!m.box || !slot.contains(m.box)) {
       slot.textContent = '';
-      ev.mail.box = buildMail();
-      slot.appendChild(ev.mail.box);
+      m.box = buildMail();
+      slot.appendChild(m.box);
     }
     updateMail();
   }
 
-  function part(name) { return ev.mail.box ? $('[data-part="' + name + '"]', ev.mail.box) : null; }
+  function part(name) { var m = mail(); return m.box ? $('[data-part="' + name + '"]', m.box) : null; }
 
   function buildMail() {
-    var m = ev.mail;
+    var m = mail(), x = w(), id = function (s) { return x.id + s; };
     function edited() { m.error = ''; updateMail(); }
-    var who = h('div', { class: 'seg mail-who' }, [['all', 'Everyone'], ['unpaid', 'Unpaid'], ['selected', 'Selected']].map(function (o) {
+    var who = h('div', { class: 'seg mail-who' }, x.audiences.map(function (o) {
       return h('label', null, [
-        h('input', { type: 'radio', name: 'mail-who', value: o[0], checked: m.audience === o[0], onchange: function () { m.audience = o[0]; edited(); renderList(); } }),
+        h('input', { type: 'radio', name: id('mail-who'), value: o[0], checked: m.audience === o[0], onchange: function () { m.audience = o[0]; edited(); if (!vol()) renderList(); } }),
         h('span', null, [o[1], ' ', h('span', { class: 'mail-n', 'data-n': o[0] })])
       ]);
     }));
-    var subject = h('input', { id: 'mail-subject', type: 'text', maxlength: '120', autocomplete: 'off', oninput: function (e) { m.subject = e.target.value; edited(); } });
+    var subject = h('input', { id: id('mail-subject'), type: 'text', maxlength: '120', autocomplete: 'off', oninput: function (e) { m.subject = e.target.value; edited(); } });
     subject.value = m.subject;
-    var text = h('textarea', { id: 'mail-body', rows: '8', maxlength: '5000', 'aria-describedby': 'mail-body-n', oninput: function (e) { m.body = e.target.value; edited(); } });
+    var text = h('textarea', { id: id('mail-body'), rows: '8', maxlength: '5000', 'aria-describedby': id('mail-body-n'), oninput: function (e) { m.body = e.target.value; edited(); } });
     text.value = m.body;
-    var pass = h('input', { type: 'checkbox', id: 'mail-pass', onchange: function (e) { m.includePass = e.target.checked; edited(); } });
-    pass.checked = m.includePass;
-    return h('section', { class: 'card mail', 'aria-labelledby': 'mail-h' }, [
-      h('div', { class: 'mail-top' }, [h('h2', { id: 'mail-h', tabindex: '-1', text: 'Email entrants' }), h('button', { type: 'button', class: 'btn alt sm', text: 'Close', onclick: toggleCompose })]),
-      h('p', { class: 'hint mail-rule', text: MAIL_RULE }),
+    var pass = vol() ? null : h('input', { type: 'checkbox', id: 'mail-pass', onchange: function (e) { m.includePass = e.target.checked; edited(); } });
+    if (pass) pass.checked = m.includePass;
+    return h('section', { class: 'card mail', 'aria-labelledby': id('mail-h') }, [
+      h('div', { class: 'mail-top' }, [h('h2', { id: id('mail-h'), tabindex: '-1', text: x.title }), h('button', { type: 'button', class: 'btn alt sm', text: 'Close', onclick: toggleCompose })]),
+      h('p', { class: 'hint mail-rule', text: x.rule }),
       h('p', { class: 'warn-box', 'data-part': 'off', hidden: true, text: 'Email is off on this deployment. You can write and preview a message, but it cannot be sent or tested, and nothing is saved.' }),
       h('fieldset', { class: 'fld' }, [
-        h('legend', { class: 'lbl', text: 'Who gets it (sign-ups)' }), who,
-        h('div', { class: 'mail-pick', 'data-part': 'pick', hidden: true }, [
+        h('legend', { class: 'lbl', text: x.legend }), who,
+        pass && h('div', { class: 'mail-pick', 'data-part': 'pick', hidden: true }, [
           h('p', { class: 'hint', 'data-part': 'pick-n', 'aria-live': 'polite' }),
           h('div', { class: 'row' }, [
             h('button', { type: 'button', class: 'btn alt sm', text: 'Select all showing', onclick: function () { selectShowing(true); } }),
@@ -263,9 +287,9 @@
           ])
         ])
       ]),
-      h('div', { class: 'fld' }, [h('label', { for: 'mail-subject', text: 'Subject' }), subject]),
-      h('div', { class: 'fld' }, [h('label', { for: 'mail-body', text: 'Message' }), text, h('p', { class: 'hint', id: 'mail-body-n', 'data-part': 'body-n' })]),
-      h('label', { class: 'check', for: 'mail-pass' }, [pass, h('span', { text: 'Add each person’s pass code and what they owe' })]),
+      h('div', { class: 'fld' }, [h('label', { for: id('mail-subject'), text: 'Subject' }), subject]),
+      h('div', { class: 'fld' }, [h('label', { for: id('mail-body'), text: 'Message' }), text, h('p', { class: 'hint', id: id('mail-body-n'), 'data-part': 'body-n' })]),
+      pass && h('label', { class: 'check', for: 'mail-pass' }, [pass, h('span', { text: 'Add each person’s pass code and what they owe' })]),
       h('p', { class: 'msg-err', role: 'alert', 'data-part': 'err', hidden: true }),
       h('div', { class: 'row mail-acts' }, [h('button', { type: 'button', class: 'btn sm', 'data-part': 'preview-btn', text: 'Preview', onclick: onPreview })]),
       h('div', { class: 'mail-preview', 'data-part': 'preview' }),
@@ -274,14 +298,16 @@
   }
 
   function updateMail() {
-    var m = ev.mail, box = m.box;
-    if (!box || !ev.data) return;
-    part('off').hidden = !(ev.data.email && ev.data.email.configured === false);
-    ['all', 'unpaid', 'selected'].forEach(function (a) { $('[data-n="' + a + '"]', box).textContent = '(' + audienceCount(a) + ')'; });
-    part('pick').hidden = m.audience !== 'selected';
+    var m = mail(), box = m.box, d = mailData();
+    if (!box || !d) return;
+    part('off').hidden = !(d.email && d.email.configured === false);
+    w().audiences.forEach(function (a) { $('[data-n="' + a[0] + '"]', box).textContent = '(' + audienceCount(a[0]) + ')'; });
     var picked = selectedIds().length;
-    part('pick-n').textContent = (picked ? plural(picked, 'sign-up', 'sign-ups') + ' picked. ' : 'None picked yet. ') +
-      'Tick the box on each sign-up in the list below. Search, filters and sorting keep what you picked.';
+    if (part('pick')) {
+      part('pick').hidden = m.audience !== 'selected';
+      part('pick-n').textContent = (picked ? plural(picked, 'sign-up', 'sign-ups') + ' picked. ' : 'None picked yet. ') +
+        'Tick the box on each sign-up in the list below. Search, filters and sorting keep what you picked.';
+    }
     part('body-n').textContent = m.body.length.toLocaleString('en-US') + ' of 5,000 characters. Plain text: line breaks are kept, and a web address starting with https:// becomes a link. ' +
       'Every email ends with why they got it, the team name and the site.';
     var err = part('err');
@@ -293,7 +319,7 @@
   }
 
   function drawPreview() {
-    var m = ev.mail, box = part('preview'), p = m.preview;
+    var m = mail(), box = part('preview'), p = m.preview, one = vol() ? ['offer', 'offers'] : ['sign-up', 'sign-ups'];
     box.textContent = '';
     if (!p) return;
     if (p.sig !== mailSig()) {
@@ -302,9 +328,9 @@
     }
     var d = p.data, kids = [];
     var line = d.emails
-      ? plural(d.emails, 'email', 'emails') + ', one to each address, for ' + plural(d.signups, 'sign-up', 'sign-ups') + '.'
-      : 'Nobody to email: no sign-up in this group has an address that can be emailed.';
-    if (d.shared) line += ' ' + plural(d.shared, 'address has', 'addresses have') + ' more than one sign-up, and gets one email.';
+      ? plural(d.emails, 'email', 'emails') + ', one to each address, for ' + plural(vol() ? d.offers : d.signups, one[0], one[1]) + '.'
+      : 'Nobody to email: no ' + one[0] + ' in this group has an address that can be emailed.';
+    if (d.shared) line += ' ' + plural(d.shared, 'address has', 'addresses have') + ' more than one ' + one[0] + ', and gets one email.';
     kids.push(h('p', { class: 'mail-count' }, [h('b', { text: line })]));
     if (d.left_out && d.left_out.length) {
       kids.push(h('p', { class: 'hint', text: 'Left out: ' + plural(d.left_out.length, 'test address', 'test addresses') + ', never emailed (' +
@@ -333,15 +359,15 @@
   }
 
   function drawRun() {
-    var box = part('run'), run = ev.mail.runId ? runs[ev.mail.runId] : null;
+    var box = part('run'), run = mail().runId ? runs[mail().runId] : null;
     box.textContent = '';
     if (run) box.appendChild(runView(run, null));
   }
 
   function onPreview() {
-    var m = ev.mail, mine = ev, msg = mailMessage();
-    if (!msg.subject.trim()) { m.error = 'Write a subject.'; updateMail(); return $('#mail-subject').focus(); }
-    if (!msg.body.trim()) { m.error = 'Write the message.'; updateMail(); return $('#mail-body').focus(); }
+    var m = mail(), mine = ev, msg = mailMessage();
+    if (!msg.subject.trim()) { m.error = 'Write a subject.'; updateMail(); return el('mail-subject').focus(); }
+    if (!msg.body.trim()) { m.error = 'Write the message.'; updateMail(); return el('mail-body').focus(); }
     if (msg.audience === 'selected' && !msg.registration_ids.length) { m.error = 'Pick at least one sign-up: tick the box on each in the list below.'; return updateMail(); }
     m.busy = 'preview';
     m.error = '';
@@ -361,7 +387,7 @@
   }
 
   function onTest() {
-    var m = ev.mail, p = m.preview, mine = ev;
+    var m = mail(), p = m.preview, mine = ev;
     if (!p || p.sig !== mailSig() || m.busy) return;
     m.busy = 'test';
     m.error = '';
@@ -382,7 +408,7 @@
   }
 
   function onSend() {
-    var m = ev.mail, p = m.preview, mine = ev;
+    var m = mail(), p = m.preview, mine = ev;
     if (!p || p.sig !== mailSig() || !p.data.emails || m.busy) return;
     // With email off the server refuses it and says so; there is nothing to confirm.
     var off = p.data.email && p.data.email.configured === false;
@@ -409,9 +435,7 @@
       m.subject = '';
       m.body = '';
       m.includePass = false;
-      $('#mail-subject').value = '';
-      $('#mail-body').value = '';
-      $('#mail-pass').checked = false;
+      if (m.box) $all('input[type="text"], textarea, input[type="checkbox"]', m.box).forEach(function (i) { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
       drive(res.data.id, { id: res.data.id, subject: p.msg.subject, counts: res.data.counts });
       updateMail();
     });
@@ -430,7 +454,7 @@
       if (details.open && !body.firstChild) loadMail(e.id, body);
     } }, [
       h('summary', null, [
-        h('span', { class: 'msg-top' }, [h('span', { class: 'tag mk-' + e.kind, text: KIND_WORD[e.kind] || e.kind }), h('time', { datetime: e.created_at, text: when(e.created_at) })]),
+        h('span', { class: 'msg-top' }, [h('span', { class: 'tag mk-' + e.kind, text: volunteerAudience(e.audience) ? 'To volunteers' : KIND_WORD[e.kind] || e.kind }), h('time', { datetime: e.created_at, text: when(e.created_at) })]),
         h('b', { class: 'msg-name', text: e.subject || (e.erased ? '(removed with the sign-up)' : '(no subject)') }),
         h('span', { class: 'mail-meta', text: [e.event ? e.event.name : null, e.sent_by ? 'Sent by ' + e.sent_by : 'Automatic'].filter(Boolean).join(' · ') }),
         h('span', { class: 'mail-counts', text: countsLine(e.counts) })

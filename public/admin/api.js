@@ -275,6 +275,22 @@
   /* POST registration/note (owners and staff): the team's note on a sign-up, up to 500 characters; empty removes it.
      { changed, registration, totals }, as every change to a sign-up. 503 notes_not_ready until 0015 is applied. */
   function registrationNote(registrationId, text) { return request('POST', 'registration/note', { registration_id: registrationId, note: text }); }
+  /* Step 26. POST message/reply: { id, request_id, subject, body }: one email to the message's address, kept in its
+     thread. Answers { status, reason, message } (the message with its thread); 409 email_off with email off. */
+  function replyMessage(id, requestId, subject, body) { return request('POST', 'message/reply', { id: id, request_id: requestId, subject: subject, body: body }); }
+  /* POST message/assign: { id, to } with to a teammate's staff id, or null for Nobody. Answers { changed, message }. */
+  function assignMessage(id, to) { return request('POST', 'message/assign', { id: id, to: to }); }
+  /* POST message/stage: { id, stage, day, start, price }: a booking's stage; booked takes day (YYYY-MM-DD), start
+     (HH:MM) and price in dollars (or ''). Answers { changed, message }. */
+  function stageMessage(id, stage, day, start, price) { return request('POST', 'message/stage', { id: id, stage: stage, day: day || null, start: start || null, price: price || null }); }
+  /* POST message/volunteer: { id, state } with state 'offered', 'confirmed' or 'not_needed'. Answers { changed, message }. */
+  function volunteerState(id, state) { return request('POST', 'message/volunteer', { id: id, state: state }); }
+  /* GET teammates: { team: [{ id, name, role }], me }: who a message can be handed to. */
+  function teammates() { return request('GET', 'teammates'); }
+  /* GET bookings: { upcoming, past, past_count }: booked requests, still to come soonest first, then past ones. */
+  function bookings() { return request('GET', 'bookings'); }
+  /* GET volunteers?event=: { event, roles: [{ id, name, need, gone, counts, offers }], counts, email }. */
+  function volunteers(slug) { return request('GET', 'volunteers?event=' + encodeURIComponent(slug)); }
 
   /* A random request id (a UUID), so a repeated request is recognised and never acted on twice: the page's own (SCAPI). */
   var newId = window.SCAPI.newId;
@@ -300,6 +316,8 @@
     newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange,
     walkUpForm: walkUpForm, addWalkUp: addWalkUp, passEvent: passEvent,
     waitlist: waitlist, waitlistOffer: waitlistOffer, waitlistRemove: waitlistRemove, waitlistRestore: waitlistRestore,
-    waitlistExport: waitlistExport, registrationNote: registrationNote
+    waitlistExport: waitlistExport, registrationNote: registrationNote,
+    replyMessage: replyMessage, assignMessage: assignMessage, stageMessage: stageMessage, volunteerState: volunteerState,
+    teammates: teammates, bookings: bookings, volunteers: volunteers
   };
 })();
