@@ -771,7 +771,7 @@ a.need-in:hover{border-color:var(--line-strong);border-left-color:var(--gold)}
 .heat-paste textarea{width:100%;min-height:8rem;padding:.6rem .8rem;border:1.5px solid var(--line-strong);background:var(--field);font:inherit}
 /* step 25: the event's Waitlist part, the toast with Undo, a sign-up's team note, its mark on the list and the door */
 .ev-parts a[hidden]{display:none}
-.ev-parts.five a{flex:1 1 auto}
+.ev-parts.six a{flex:1 1 auto}
 .wl-line{margin:0 0 .3rem;font-family:var(--font-d);font-size:1.45rem;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
 .wl-line.free{color:var(--gold)}
 .wl-acts{justify-content:flex-start;gap:.4rem .9rem;margin:1rem 0 .6rem}
@@ -843,9 +843,11 @@ a.need-in:hover{border-color:var(--line-strong);border-left-color:var(--gold)}
 .reply>.hint+.fld{margin-top:.9rem}
 .bk>.sub{margin:1.4rem 0 .6rem;font-size:1.2rem}
 .vol .seg,.stage-box .seg{max-width:34rem}
-/* five parts fit a phone's width on one line */
+/* From step 26 an event has five parts (six with a waitlist): on a phone each is as wide as its word, in a smaller
+   type, and with six smaller still, so they fit on one line */
 @media (max-width:519px){
- .ev-parts a{flex:1 1 auto;padding:0 .2rem;font-size:clamp(.74rem,3.3vw,1.05rem);white-space:nowrap}
+ .ev-parts a{flex:1 1 auto;padding:0 .2rem;font-size:clamp(.8rem,3.85vw,1.05rem);white-space:nowrap}
+ .ev-parts.six a{font-size:clamp(.74rem,3.3vw,1.05rem)}
 }
 @media (min-width:720px){
  .stage-box .seg{grid-auto-flow:column;grid-template-columns:none}

@@ -2,7 +2,7 @@
 //   1. Reply to a contact message: the Resend fake gets one email, to that address only, with the reply's idempotency
 //      key, and the message shows the thread.
 //   2. With email off, Reply says so in plain words and nothing is saved.
-//   3. A message handed to the staff member, who sees it handed to them.
+//   3. A message handed to the staff member, who sees it on Today and under Mine, handed to them.
 //   4. A booking request moved to Booked with a day, a time and a price, then shown in Bookings.
 //   5. A volunteer confirmed, then Email the volunteers to the confirmed ones only.
 //   6. @phone: Reply on a phone.
@@ -18,10 +18,11 @@ async function siteMessage(request, data) {
   return sql.value(`select id from public.messages where from_email = ${sql.literal(data.email)} order by created_at desc limit 1`);
 }
 
-/** The message's item on the Messages screen, opened (the screen loaded afresh). */
+/** The message's item on the Messages screen under All (a replied message is read, so not under New), opened, the
+ *  page loaded afresh. */
 async function openMessage(page, name) {
-  if (new URL(page.url()).hash === '#messages') await page.reload();
-  else await page.goto('/admin/#messages');
+  await page.goto('/admin/#messages/all');
+  await page.reload();
   const item = page.locator('li.msg').filter({ hasText: name });
   await item.locator('summary').click();
   return item;
@@ -96,7 +97,7 @@ test('email off: Reply says so, and nothing is saved or sent', async ({ page, re
   forget(u);
 });
 
-test('a message handed to the staff member, who sees it handed to them', async ({ page, request }) => {
+test('a message handed to the staff member, who sees it on Today and under Mine', async ({ page, request }) => {
   const u = unique();
   const name = `Cal Reef ${u}`;
   await siteMessage(request, { kind: 'contact', name, email: `cal.${u}@example.com`, message: `Can we bring a dog? ${u}` });
@@ -110,11 +111,26 @@ test('a message handed to the staff member, who sees it handed to them', async (
 
   await page.request.post('/api/admin/logout', { headers: { origin: BASE } });
   await signIn(page, 'staff');
-  item = await openMessage(page, name);
+  // Today: "N messages handed to you", leading to Mine (the page loaded afresh, as the staff member).
+  await page.goto('/admin/#today');
+  await page.reload();
+  const row = page.locator('li.need.k-mine');
+  await expect(row).toContainText(/\d+ messages? handed to you/);
+  const before = Number((await row.locator('.need-t').innerText()).match(/\d+/)[0]);
+  await row.getByRole('link').click();
+  await expect(page).toHaveURL(/#messages\/mine$/);
+  const chip = page.locator('[data-bind="ms-filters"] a.chip', { hasText: 'Mine' });
+  await expect(chip).toHaveAttribute('aria-current', 'true');
+  await expect(chip.locator('.num')).toHaveText(String(before));
+  item = page.locator('li.msg').filter({ hasText: name });
+  await item.locator('summary').click();
   await expect(item.locator('summary')).toContainText('Handed to Jordan Saltmarsh by Morgan Tidewell');
   // It is theirs: no Take it, and Hand to… still there to pass it on.
   await expect(item.getByRole('button', { name: 'Take it' })).toHaveCount(0);
   await expect(item.getByRole('button', { name: 'Hand to…' })).toBeVisible();
+  // Done: no longer theirs to do.
+  await item.getByRole('button', { name: 'Mark done' }).click();
+  await expect(chip.locator('.num')).toHaveText(String(before - 1));
   forget(u);
 });
 
@@ -138,8 +154,9 @@ test('a booking request moved to Booked with a day, a time and a price, then in 
   expect(sql.rows(`select stage, price_cents, to_char(booked_for at time zone 'America/New_York', 'YYYY-MM-DD HH24:MI')
                    from public.messages where id = ${sql.literal(id)}`)).toEqual([['booked', '35000', '2030-03-06 16:00']]);
 
-  await page.goto('/admin/#overview');
-  await page.getByRole('link', { name: 'Bookings' }).click();
+  // Bookings, under Events.
+  await page.goto('/admin/#events');
+  await page.getByRole('link', { name: 'Bookings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Bookings', level: 1 })).toBeVisible();
   const booked = page.locator('[data-bind="bookings"] li.msg').filter({ hasText: name });
   await expect(booked).toContainText('Wed, Mar 6, 2030 · 4:00 PM to 5:00 PM');
@@ -165,7 +182,7 @@ test('a volunteer confirmed, then Email the volunteers goes to the confirmed onl
   await siteMessage(request, { kind: 'volunteer', event: 'jun15', details: { role: 'setup' }, message: '', ...no });
   await mailOwner(page, u);
   await page.goto('/admin/#event/jun15/volunteers');
-  await expect(page.getByRole('link', { name: 'Volunteers' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Volunteers', exact: true })).toHaveAttribute('aria-current', 'page');
   const timers = page.getByRole('region', { name: 'Timers' });
   const offer = timers.locator('li.vol').filter({ hasText: yes.name });
   await expect(offer).toContainText(`I can time. ${u}`);

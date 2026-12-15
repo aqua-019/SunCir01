@@ -53,6 +53,16 @@
       if (r.claims) parts.push(plural(r.claims, 'result claim', 'result claims'));
       return { title: plural(r.count, 'new message', 'new messages'), sub: parts.join(' · '), href: '#messages/new' };
     },
+    // Step 26: handed to you; booking requests no one has answered; the next event's volunteers still Offered.
+    mine: function (r) {
+      return { title: plural(r.count, 'message', 'messages') + ' handed to you', sub: 'Reply, or mark each one done.', href: '#messages/mine' };
+    },
+    bookings: function (r) {
+      return { title: plural(r.count, 'booking request', 'booking requests') + ' waiting for an answer', sub: 'Still New, with no reply.', href: '#messages/bookings' };
+    },
+    volunteers: function (r) {
+      return { title: plural(r.count, 'volunteer', 'volunteers') + ' to confirm', sub: eventLine(r.event), href: partHref(r.event.slug, 'volunteers') };
+    },
     results: function (r) {
       return { title: plural(r.count, 'result', 'results') + ' not published', sub: eventLine(r.event), href: partHref(r.event.slug, 'results') };
     },

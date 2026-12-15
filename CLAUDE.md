@@ -14,7 +14,10 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   (`#event/<slug>/door`) with scanning and a queue for a weak signal, walk-ups, a QR code on the pass, and faster
   results; the journeys and axe run inside Playwright's image, as the screenshots do. Step 25 is done: sign-ups, a
   waitlist for a full event (the site's form, the event's Waitlist part, Offer a spot), the team's note on a sign-up,
-  and a new event made from an earlier one; the site document is schema 5.
+  and a new event made from an earlier one; the site document is schema 5. Step 26 is done: messages and volunteers,
+  replies by email from the portal with the thread on the message, handing a message to a teammate (Mine in Messages,
+  and on Today), a booking request's stages with Bookings under Events, and an event's Volunteers with Email the
+  volunteers.
 - Migration 0012 (`0012_drop_old_signup.sql`, written in step 19) is applied: Aqua applied it to production on
   December 15, 2026, before the freeze. Only `register_signup_v2` and `submit_message_v2` remain, and service_role can
   execute both.
@@ -30,6 +33,11 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   arguments and answers, each gaining fields. Until it is in, the site's waitlist form answers 503 `waitlist_not_ready`
   ("The waitlist isn't open yet. Try again soon."), a note 503 `notes_not_ready` ("Notes aren't ready yet."), and the
   rest works as before.
+- Migration 0016 (`0016_messages_volunteers.sql`, step 26): Aqua applies it to production before step 26 merges. It
+  is additive: the `message_replies` table, the `messages` columns for handing, a booking's stage and a volunteer's
+  state, the reply and volunteer functions, `admin_list_messages_v2` (Mine) and `admin_messages_today`, and the email
+  audience functions and `admin_search` replaced with the same arguments and answers. Until it is in, the new actions
+  answer 503 `not_ready` ("This isn't ready yet."), Messages has no Mine, and the rest works as before.
 - Freeze: nothing merges to `main` from December 18 to December 20, 2026. A pull request not merged by the end of
   December 17 waits until December 21.
 - The plan, step by step: [docs/roadmap.md](docs/roadmap.md).

@@ -936,11 +936,12 @@
     $all('[data-ev-view]').forEach(function (v) { v.hidden = v.getAttribute('data-ev-view') !== p; });
     var q = bound('ev-help')[0], help = PART_HELP[p];
     if (q && help) { q.setAttribute('href', '#help/' + help[0]); q.setAttribute('aria-label', 'Help: ' + help[1]); }
-    // Step 25: the Waitlist part shows when the event has a waitlist (or it is the part open). With five, each part is
-    // as wide as its word (class five), so "Sign-ups" stays on one line at phone width; four keep their equal widths.
+    // Step 25: the Waitlist part shows when the event has a waitlist (or it is the part open). With it, each part is
+    // as wide as its word (class six: from step 26 Volunteers makes it the sixth), so every word stays on one line at
+    // phone width; without it the five keep their equal widths on a computer.
     $all('[data-ev-part="waitlist"]').forEach(function (a) {
       a.hidden = p !== 'waitlist' && !(ev.data && ev.data.waitlist && ev.data.waitlist.entries);
-      a.parentNode.classList.toggle('five', !a.hidden);
+      a.parentNode.classList.toggle('six', !a.hidden);
     });
   }
   // Step 23: the topic the "?" beside the title opens, for each part.

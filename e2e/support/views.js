@@ -758,8 +758,13 @@ const STEP23 = [
   { name: 'portal-today-empty', kind: 'portal-places', open: async ({ page }) => {
     const fresh = sql.rows(`select id from public.messages where status = 'new'`).map((r) => r[0]);
     const list = fresh.map(sql.literal).join(', ') || 'null';
-    sql.run(`update public.messages set status = 'read' where id in (${list}); update public.events set status = 'past' where slug = 'may25';`);
-    const done = () => sql.run(`update public.messages set status = 'new' where id in (${list}); update public.events set status = 'open' where slug = 'may25';`);
+    // From step 26 the seed's volunteer offers are confirmed too, so Today has no "volunteers to confirm".
+    const offered = sql.rows(`select id from public.messages where kind = 'volunteer' and volunteer_state is null`).map((r) => r[0]);
+    const vols = offered.map(sql.literal).join(', ') || 'null';
+    sql.run(`update public.messages set status = 'read' where id in (${list}); update public.events set status = 'past' where slug = 'may25';
+             update public.messages set volunteer_state = 'confirmed' where id in (${vols});`);
+    const done = () => sql.run(`update public.messages set status = 'new' where id in (${list}); update public.events set status = 'open' where slug = 'may25';
+             update public.messages set volunteer_state = null where id in (${vols});`);
     try {
       await places(page, '#today');
       await expect(page.getByText('Nothing needs you right now.')).toBeVisible();
@@ -1133,9 +1138,9 @@ const SCHOOL = { what: 'school', date: '2030-03-06', city: 'Tampa', people: 40, 
 const BOOKED = (day, time, cents) => ({ stage: `'booked'`, price_cents: String(cents),
   booked_for: `(${sql.literal(`${day} ${time}`)}::timestamp at time zone 'America/New_York')` });
 
-/** One message on the Messages screen, opened. */
+/** One message on the Messages screen (All), opened. */
 async function opened26(page, name) {
-  await portal(page, '#messages');
+  await portal(page, '#messages/all');
   const item = page.getByRole('region', { name: 'Messages' }).getByRole('listitem').filter({ has: page.locator('.msg-name', { hasText: name }) });
   await item.locator('summary').first().click();
   return item;

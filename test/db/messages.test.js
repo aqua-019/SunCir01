@@ -236,6 +236,89 @@ test('deleting a message takes its replies; their email records lose the address
   assert.deepEqual(rows(`select email, status, error_code from public.email_log_recipients where log_id = ${lit(log)}`), [['', 'skipped', 'message_removed']]);
 });
 
+test('Mine: the messages handed to you and not done, with their count; the filters as 0013 has them', { skip }, async () => {
+  const { owner, staff } = actors();
+  const store = supabaseStore();
+  const mineOf = async (who, over = {}) => store.listMessagesV2({ staffId: who, kind: null, status: null, mine: true, beforeAt: null, beforeId: null, limit: 200, ...over });
+  const before = (await mineOf(staff)).counts.mine;
+  const open = message({ kind: 'booking', details: BOOKING });
+  const done = message();
+  const theirs = message();
+  await store.assignMessage(owner, { id: open, to: staff });
+  await store.assignMessage(owner, { id: done, to: staff });
+  await store.assignMessage(staff, { id: theirs, to: owner });
+  run(`update public.messages set status = 'done' where id = ${lit(done)}`);
+
+  const d = await mineOf(staff);
+  const ids = d.messages.map((m) => m.id);
+  assert.ok(ids.includes(open), 'handed to them and not done');
+  assert.ok(!ids.includes(done), 'done is not theirs to do any more');
+  assert.ok(!ids.includes(theirs), 'handed to someone else');
+  assert.deepEqual(d.counts.mine, { total: before.total + 1, new: before.new + 1 });
+  for (const k of ['all', 'contact', 'privacy', 'booking', 'volunteer', 'claim']) assert.ok(d.counts[k], `${k}: the step 23 counts too`);
+  // with a kind: Mine and that kind
+  assert.ok((await mineOf(staff, { kind: 'booking' })).messages.some((m) => m.id === open));
+  assert.ok(!(await mineOf(staff, { kind: 'contact' })).messages.some((m) => m.id === open));
+  // the owner's Mine is theirs
+  assert.ok((await mineOf(owner)).messages.some((m) => m.id === theirs));
+  // without Mine: the same list as 0013's filter
+  const all = await store.listMessagesV2({ staffId: staff, kind: 'booking', status: 'new', mine: false, beforeAt: null, beforeId: null, limit: 5 });
+  const old = await store.listMessagesFiltered({ kind: 'booking', status: 'new', beforeAt: null, beforeId: null, limit: 5 });
+  assert.deepEqual(all.messages.map((m) => m.id), old.messages.map((m) => m.id));
+  assert.equal(await refusal(mineOf(staff, { kind: 'spam' })), 'invalid_admin_call');
+  assert.equal(await refusal(mineOf(null)), 'invalid_admin_call');
+});
+
+test('Today: handed to you, booking requests waiting for an answer, and volunteers to confirm per event ahead', { skip }, async () => {
+  const { owner, staff } = actors();
+  const store = supabaseStore();
+  const before = await store.messagesToday(staff);
+  const ownerBefore = await store.messagesToday(owner);
+  // a booking request, New with no reply: waiting; talking about it, or a reply, and it is not
+  const waiting = message({ kind: 'booking', details: BOOKING });
+  const talking = message({ kind: 'booking', details: BOOKING });
+  const replied = message({ kind: 'booking', details: BOOKING });
+  await store.stageMessage(staff, { id: talking, stage: 'talking', day: null, start: null, priceCents: null });
+  await store.replyMessage(staff, { id: replied, requestId: randomUUID(), subject: 'Re: your booking', body: 'We can come.' });
+  await store.assignMessage(owner, { id: waiting, to: staff });
+  // volunteers: on an event ahead, Offered ones only; on a past event, none
+  const ahead = makeEvent();
+  const gone = makeEvent({ event_date: '2020-10-05', status: 'past' });
+  message({ kind: 'volunteer', event: ahead, details: { role: 'timers' } });
+  const sure = message({ kind: 'volunteer', event: ahead, details: { role: 'setup' } });
+  message({ kind: 'volunteer', event: ahead, details: { role: 'setup' } });
+  message({ kind: 'volunteer', event: gone, details: { role: 'timers' } });
+  await store.volunteerMessage(staff, { id: sure, state: 'confirmed' });
+
+  const t = await store.messagesToday(staff);
+  assert.equal(t.mine, before.mine + 1);
+  assert.equal(t.bookings, before.bookings + 1, 'only the one with no stage and no reply');
+  assert.deepEqual(t.volunteers.find((v) => v.slug === ahead.slug), { slug: ahead.slug, event_date: ahead.event_date, to_confirm: 2 });
+  assert.equal(t.volunteers.some((v) => v.slug === gone.slug), false, 'not a past event');
+  assert.equal((await store.messagesToday(owner)).mine, ownerBefore.mine, 'each person\'s own count');
+  // done: neither handed to you nor waiting
+  run(`update public.messages set status = 'done' where id = ${lit(waiting)}`);
+  const after2 = await store.messagesToday(staff);
+  assert.deepEqual([after2.mine, after2.bookings], [before.mine, before.bookings]);
+});
+
+test('search: a message is found by the words of a reply the team sent to it, and only that message', { skip }, async () => {
+  const { staff } = actors();
+  const store = supabaseStore();
+  const word = `zephyr${uid()}`.toLowerCase().replace(/[^a-z]/g, '');
+  const id = message({ body: 'Where do we park?' });
+  const other = message({ body: 'Where do we park?' });
+  assert.equal((await store.search(word, 10)).messages.total, 0);
+  await store.replyMessage(staff, { id, requestId: randomUUID(), subject: 'Re: parking', body: `Park on 2nd Ave by the ${word} sign. Café opens at 3.` });
+  const found = await store.search(word, 10);
+  assert.deepEqual(found.messages.items.map((m) => m.id), [id]);
+  assert.equal(found.messages.items[0].line, 'Where do we park?', 'the message\'s own first line, never the reply\'s');
+  // every word, in any order, accents or none, in the subject or the body
+  assert.deepEqual((await store.search(`cafe ${word} parking`, 10)).messages.items.map((m) => m.id), [id]);
+  assert.equal((await store.search(`${word} nowhere`, 10)).messages.total, 0);
+  assert.ok(!(await store.search(word, 10)).messages.items.some((m) => m.id === other));
+});
+
 test('locked down: the new table and functions are the server\'s only', { skip }, async () => {
   for (const role of ['anon', 'authenticated']) {
     for (const p of ['select', 'insert', 'update', 'delete']) {
@@ -245,7 +328,8 @@ test('locked down: the new table and functions are the server\'s only', { skip }
   assert.equal(value(`select relrowsecurity from pg_class where oid = 'public.message_replies'::regclass`), 't');
   assert.equal(value(`select count(*) from pg_policies where tablename = 'message_replies'`), '0');
   const fns = ['admin_message_extras', 'admin_messages_extras', 'admin_message_json', 'admin_teammates', 'admin_message_reply',
-    'admin_message_assign', 'admin_message_stage', 'admin_message_volunteer', 'admin_bookings', 'admin_event_volunteers', 'messages_erase_replies'];
+    'admin_message_assign', 'admin_message_stage', 'admin_message_volunteer', 'admin_bookings', 'admin_event_volunteers', 'messages_erase_replies',
+    'admin_list_messages_v2', 'admin_messages_today', 'admin_search'];
   for (const f of fns) {
     const r = rows(`select p.prosecdef, p.proconfig::text,
         has_function_privilege('anon', p.oid, 'execute'), has_function_privilege('authenticated', p.oid, 'execute'),

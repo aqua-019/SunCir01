@@ -9,6 +9,8 @@
 --     and its answer. For the audiences the old code sends (all, unpaid, selected) each does exactly what it did;
 --     they also take the two new ones, volunteers and volunteers_confirmed;
 --   * email_log_audience_check is dropped and added again, allowing the two new audiences as well;
+--   * admin_search (0015's) is replaced with the same arguments and answer, finding a message by a reply's words too;
+--     admin_list_messages_filtered (0013's) is left as it is, and admin_list_messages_v2 is new beside it;
 --   * a trigger on messages blanks a reply's email record when its message is deleted (a removed sign-up's privacy
 --     note), so admin_remove_registration is not replaced.
 --
@@ -43,6 +45,12 @@
 --       admin_event_volunteers(slug)               every volunteer offer on an event, oldest first
 --       admin_teammates()                          the active team, for Hand to
 --       messages_erase_replies()                   the trigger: blanks a deleted message's replies' email records
+--       admin_list_messages_v2(staff, kind, status, mine, before_at, before_id, limit)
+--                                                  step 23's filtered list with Mine (handed to staff, not done) and
+--                                                  its count
+--       admin_messages_today(staff)                Today's counts: handed to staff, booking requests waiting for an
+--                                                  answer, volunteer offers to confirm per event ahead
+--       admin_search(query, limit)                 replaced: a message is found by its replies' words too
 --
 -- Every change adds one audit_log row in the same transaction: message_replied (the reply's id and its email's id),
 -- message_assigned (the staff ids from and to), message_stage (the stage codes from and to), message_volunteer (the
@@ -875,6 +883,287 @@ $$;
 comment on function public.admin_email_take(uuid, uuid, integer) is
   'Owner only: claims the next queued recipients of a message to entrants or volunteers (and ones whose claim is over five minutes old), with the sign-ups each is for. A recipient whose sign-ups were removed, changed address or (for unpaid) were paid meanwhile, or (step 26) whose offer is gone or no longer confirmed, is marked not sent. Called by /api/admin only.';
 
+-- ---------------------------------------------------------------- admin_list_messages_v2 (Mine)
+-- Step 23's admin_list_messages_filtered, unchanged beside it, with Mine: the messages handed to the one asking that
+-- are not done. The same messages, page and counts, and counts.mine for p_staff.
+create function public.admin_list_messages_v2(
+  p_staff              uuid,         -- who asks: their Mine
+  p_kind               text,         -- null for every kind
+  p_status             text,         -- null for every status
+  p_mine               boolean,      -- true: only the messages handed to p_staff and not done
+  p_before_created_at  timestamptz,  -- null for the first page
+  p_before_id          uuid,         -- with p_before_created_at: the last message of the page before
+  p_limit              integer
+)
+returns jsonb
+language plpgsql
+stable
+security invoker
+set search_path = ''
+as $$
+declare
+  v_mine     boolean := coalesce(p_mine, false);
+  v_messages jsonb;
+  v_counts   jsonb;
+begin
+  if p_kind is not null and p_kind not in ('contact', 'privacy', 'booking', 'volunteer', 'claim') then
+    raise exception using errcode = 'P0001', message = 'invalid_admin_call', detail = 'kind';
+  end if;
+  if p_status is not null and p_status not in ('new', 'read', 'done') then
+    raise exception using errcode = 'P0001', message = 'invalid_admin_call', detail = 'status';
+  end if;
+  if p_staff is null then
+    raise exception using errcode = 'P0001', message = 'invalid_admin_call', detail = 'staff';
+  end if;
+
+  -- the same columns admin_list_messages_filtered answers, in the same order
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id',         x.id,
+           'created_at', x.created_at,
+           'kind',       x.kind,
+           'status',     x.status,
+           'from_name',  x.from_name,
+           'from_email', x.from_email,
+           'from_phone', x.from_phone,
+           'body',       x.body,
+           'details',    x.details,
+           'event_slug', x.event_slug,
+           'event_name', x.event_name,
+           'event_date', x.event_date,
+           'pass_code',  x.pass_code,
+           'answers',    x.answers
+         ) order by x.created_at desc, x.id desc), '[]'::jsonb)
+    into v_messages
+    from (
+      select m.id, m.created_at, m.kind, m.status, m.from_name, m.from_email, m.from_phone, m.body, m.details,
+             e.slug as event_slug, e.name as event_name, e.event_date, r.pass_code, m.answers
+        from public.messages as m
+        left join public.events as e on e.id = m.event_id
+        left join public.registrations as r on r.id = m.registration_id
+       where (p_kind is null or m.kind = p_kind)
+         and (p_status is null or m.status = p_status)
+         and (not v_mine or (m.assigned_to = p_staff and m.status <> 'done'))
+         and (p_before_created_at is null
+              or (m.created_at, m.id) < (p_before_created_at, coalesce(p_before_id, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)))
+       order by m.created_at desc, m.id desc
+       limit least(greatest(coalesce(p_limit, 50), 1), 101)
+    ) as x;
+
+  select jsonb_build_object(
+           'all',       jsonb_build_object('total', count(*), 'new', count(*) filter (where status = 'new')),
+           'contact',   jsonb_build_object('total', count(*) filter (where kind = 'contact'),   'new', count(*) filter (where kind = 'contact' and status = 'new')),
+           'privacy',   jsonb_build_object('total', count(*) filter (where kind = 'privacy'),   'new', count(*) filter (where kind = 'privacy' and status = 'new')),
+           'booking',   jsonb_build_object('total', count(*) filter (where kind = 'booking'),   'new', count(*) filter (where kind = 'booking' and status = 'new')),
+           'volunteer', jsonb_build_object('total', count(*) filter (where kind = 'volunteer'), 'new', count(*) filter (where kind = 'volunteer' and status = 'new')),
+           'claim',     jsonb_build_object('total', count(*) filter (where kind = 'claim'),     'new', count(*) filter (where kind = 'claim' and status = 'new')),
+           'mine',      jsonb_build_object('total', count(*) filter (where assigned_to = p_staff and status <> 'done'),
+                                           'new',   count(*) filter (where assigned_to = p_staff and status = 'new'))
+         )
+    into v_counts
+    from public.messages;
+
+  return jsonb_build_object('messages', v_messages, 'counts', v_counts);
+end;
+$$;
+
+comment on function public.admin_list_messages_v2(uuid, text, text, boolean, timestamptz, uuid, integer) is
+  'Messages newest first, one page at a time, filtered by kind, status and (step 26) Mine: the ones handed to p_staff and not done, with every filter''s count. admin_list_messages_filtered is unchanged beside it.';
+
+-- ---------------------------------------------------------------- admin_messages_today
+-- Today's three rows from step 26 (lib/admin/today.js): the messages handed to p_staff and not done; the booking
+-- requests waiting for an answer (still New, not done and with no reply); and, per event from today on in New York,
+-- the volunteer offers still to confirm (Offered). Counts and slugs only.
+create function public.admin_messages_today(p_staff uuid)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'mine', (select count(*) from public.messages as m where m.assigned_to = p_staff and m.status <> 'done'),
+    'bookings', (select count(*) from public.messages as m
+                  where m.kind = 'booking' and m.stage is null and m.status <> 'done'
+                    and not exists (select 1 from public.message_replies as y where y.message_id = m.id)),
+    'volunteers', coalesce((
+      select jsonb_agg(jsonb_build_object('slug', e.slug, 'event_date', e.event_date, 'to_confirm', x.n) order by e.event_date, e.slug)
+        from (select m.event_id, count(*) as n
+                from public.messages as m
+               where m.kind = 'volunteer' and m.volunteer_state is null and m.event_id is not null
+               group by m.event_id) as x
+        join public.events as e on e.id = x.event_id
+       where e.event_date >= (now() at time zone 'America/New_York')::date
+    ), '[]'::jsonb)
+  );
+$$;
+
+comment on function public.admin_messages_today(uuid) is
+  'Today''s step 26 counts: messages handed to p_staff and not done, booking requests waiting for an answer, and the volunteer offers to confirm per event ahead.';
+
+-- ---------------------------------------------------------------- admin_search (replaced: a reply's words)
+-- 0015's admin_search, the same arguments and answer, finding a message by the words of a reply the team sent too.
+create or replace function public.admin_search(p_query text, p_limit integer)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with q as (
+    select btrim(regexp_replace(coalesce(p_query, ''), '\s+', ' ', 'g')) as raw,
+           least(greatest(coalesce(p_limit, 10), 1), 50) as lim
+  ),
+  qq as (
+    select q.raw,
+           q.lim,
+           lower(q.raw) as low,
+           -- lower case, accents taken away, as the browser's fold() does
+           regexp_replace(normalize(lower(q.raw), nfd), '[̀-ͯ]', '', 'g') as folded,
+           regexp_replace(q.raw, '\D', '', 'g') as digits,
+           regexp_replace(upper(q.raw), '[^0-9A-Z]', '', 'g') as code,
+           q.raw ~ '^[0-9\s()+.\-]+$' as phone_like,
+           char_length(q.raw) between 2 and 80 as ok
+      from q
+  ),
+  w as (
+    select coalesce(array_agg(x) filter (where x <> ''), '{}'::text[]) as words
+      from qq, unnest(string_to_array(qq.folded, ' ')) as x
+  ),
+  people as (
+    select y.id as entrant_id, y.full_name, y.checked_in_at, y.seq as person_at,
+           r.id as registration_id, r.pass_code, r.payment_status, r.created_at as signup_at, r.team_note is not null as has_note,
+           e.slug, e.name as event_name, e.event_date
+      from public.entrants as y
+      join public.registrations as r on r.id = y.registration_id
+      join public.events as e on e.id = y.event_id
+      cross join qq
+      cross join w
+     where qq.ok
+       and (
+         (cardinality(w.words) > 0 and not exists (
+            select 1 from unnest(w.words) as x
+             where position(x in regexp_replace(normalize(lower(y.full_name), nfd), '[̀-ͯ]', '', 'g')) = 0))
+         -- step 25: every word in the team's note
+         or (cardinality(w.words) > 0 and r.team_note is not null and not exists (
+            select 1 from unnest(w.words) as x
+             where position(x in regexp_replace(normalize(lower(r.team_note), nfd), '[̀-ͯ]', '', 'g')) = 0))
+         or position(qq.low in lower(r.contact_email)) > 0
+         or (qq.phone_like and char_length(qq.digits) >= 3
+             and position(qq.digits in regexp_replace(coalesce(r.contact_phone, ''), '\D', '', 'g')) > 0)
+         or (char_length(qq.code) >= 4 and right(regexp_replace(upper(r.pass_code), '[^0-9A-Z]', '', 'g'), char_length(qq.code)) = qq.code)
+       )
+  ),
+  msgs as (
+    select m.id, m.kind, m.status, m.created_at, m.from_name, m.body, e.name as event_name
+      from public.messages as m
+      left join public.events as e on e.id = m.event_id
+      cross join qq
+      cross join w
+     where qq.ok
+       and (
+         (cardinality(w.words) > 0 and not exists (
+            select 1 from unnest(w.words) as x
+             where position(x in regexp_replace(normalize(lower(coalesce(m.from_name, '') || ' ' || coalesce(m.body, '')), nfd), '[̀-ͯ]', '', 'g')) = 0))
+         or position(qq.low in lower(coalesce(m.from_email, ''))) > 0
+         -- step 26: every word in one of the team's replies to it
+         or (cardinality(w.words) > 0 and exists (
+            select 1 from public.message_replies as y
+             where y.message_id = m.id
+               and not exists (
+               select 1 from unnest(w.words) as x
+                where position(x in regexp_replace(normalize(lower(y.subject || ' ' || y.body), nfd), '[̀-ͯ]', '', 'g')) = 0)))
+       )
+  ),
+  -- step 25: waitlist entries by name or address (removed ones not)
+  wl as (
+    select x.id, x.name, x.created_at, x.offered_at, x.signed_up_at, e.slug, e.name as event_name, e.event_date
+      from public.waitlist as x
+      join public.events as e on e.id = x.event_id
+      cross join qq
+      cross join w
+     where qq.ok
+       and x.removed_at is null
+       and (
+         (cardinality(w.words) > 0 and not exists (
+            select 1 from unnest(w.words) as y
+             where position(y in regexp_replace(normalize(lower(x.name), nfd), '[̀-ͯ]', '', 'g')) = 0))
+         or position(qq.low in lower(x.email)) > 0
+       )
+  ),
+  evs as (
+    select e.slug, e.name, e.event_date, e.status
+      from public.events as e
+      cross join qq
+      cross join w
+     where qq.ok
+       and (
+         (cardinality(w.words) > 0 and not exists (
+            select 1 from unnest(w.words) as x
+             where position(x in regexp_replace(normalize(lower(e.name), nfd), '[̀-ͯ]', '', 'g')) = 0))
+         or position(qq.low in e.slug) > 0
+       )
+  )
+  select jsonb_build_object(
+    'people', jsonb_build_object(
+      'total', (select count(*) from people),
+      'items', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'entrant_id',      p.entrant_id,
+                 'registration_id', p.registration_id,
+                 'name',            p.full_name,
+                 'pass_code',       p.pass_code,
+                 'payment_status',  p.payment_status,
+                 'checked_in',      p.checked_in_at is not null,
+                 'has_note',        p.has_note,
+                 'event',           jsonb_build_object('slug', p.slug, 'name', p.event_name, 'event_date', p.event_date)
+               ) order by p.event_date desc, p.slug, p.signup_at desc, p.registration_id, p.person_at, p.entrant_id)
+          from (select * from people
+                 order by event_date desc, slug, signup_at desc, registration_id, person_at, entrant_id
+                 limit (select lim from qq)) as p
+      ), '[]'::jsonb)),
+    'messages', jsonb_build_object(
+      'total', (select count(*) from msgs),
+      'items', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'id',          m.id,
+                 'kind',        m.kind,
+                 'status',      m.status,
+                 'received_at', m.created_at,
+                 'name',        m.from_name,
+                 -- the first line of the text, at most 120 characters: never the whole message
+                 'line',        nullif(left(btrim(split_part(coalesce(m.body, ''), E'\n', 1)), 120), ''),
+                 'event_name',  m.event_name
+               ) order by m.created_at desc, m.id desc)
+          from (select * from msgs order by created_at desc, id desc limit (select lim from qq)) as m
+      ), '[]'::jsonb)),
+    'waitlist', jsonb_build_object(
+      'total', (select count(*) from wl),
+      'items', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'id',        x.id,
+                 'name',      x.name,
+                 'state',     case when x.signed_up_at is not null then 'signed_up' when x.offered_at is not null then 'offered' else 'waiting' end,
+                 'joined_at', x.created_at,
+                 'event',     jsonb_build_object('slug', x.slug, 'name', x.event_name, 'event_date', x.event_date)
+               ) order by x.event_date desc, x.slug, x.created_at, x.id)
+          from (select * from wl order by event_date desc, slug, created_at, id limit (select lim from qq)) as x
+      ), '[]'::jsonb)),
+    'events', jsonb_build_object(
+      'total', (select count(*) from evs),
+      'items', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'slug',       v.slug,
+                 'name',       v.name,
+                 'event_date', v.event_date,
+                 'status',     v.status
+               ) order by v.event_date desc, v.slug)
+          from (select * from evs order by event_date desc, slug limit (select lim from qq)) as v
+      ), '[]'::jsonb))
+  );
+$$;
+comment on function public.admin_search(text, integer) is
+  'The portal''s search (step 23): people by name, address, phone or pass code (from step 25 also by the words of their sign-up''s team note), messages by name, words or address (from step 26 also by the words of a reply the team sent), events by name or address, and from step 25 waitlist entries by name or address; at most p_limit of each, with totals.';
+
 -- ---------------------------------------------------------------- access
 -- New functions are executable by PUBLIC, and Supabase also grants anon and authenticated by default. Take all of
 -- that away and give execute to service_role alone. (create or replace keeps the grants of the three replaced ones.)
@@ -889,6 +1178,9 @@ revoke all on function public.admin_message_volunteer(uuid, uuid, text) from pub
 revoke all on function public.admin_bookings(integer) from public, anon, authenticated;
 revoke all on function public.admin_event_volunteers(text) from public, anon, authenticated;
 revoke all on function public.messages_erase_replies() from public, anon, authenticated;
+revoke all on function public.admin_list_messages_v2(uuid, text, text, boolean, timestamptz, uuid, integer) from public, anon, authenticated;
+revoke all on function public.admin_messages_today(uuid) from public, anon, authenticated;
+revoke all on function public.admin_search(text, integer) from public, anon, authenticated;
 
 grant execute on function public.admin_message_extras(uuid) to service_role;
 grant execute on function public.admin_messages_extras(uuid[]) to service_role;
@@ -901,5 +1193,8 @@ grant execute on function public.admin_message_volunteer(uuid, uuid, text) to se
 grant execute on function public.admin_bookings(integer) to service_role;
 grant execute on function public.admin_event_volunteers(text) to service_role;
 grant execute on function public.messages_erase_replies() to service_role;
+grant execute on function public.admin_list_messages_v2(uuid, text, text, boolean, timestamptz, uuid, integer) to service_role;
+grant execute on function public.admin_messages_today(uuid) to service_role;
+grant execute on function public.admin_search(text, integer) to service_role;
 
 commit;

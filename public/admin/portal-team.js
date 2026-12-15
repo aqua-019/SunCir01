@@ -24,9 +24,11 @@
   // Step 23: the filters, each with its count: #messages/new, /bookings, /volunteers, /claims, /contact (the contact
   // form's, "Messages") and /all. #messages alone shows New when there are new ones, All when not. The server filters
   // (GET messages ?kind= and ?status=), so the paging is right. Before migration 0013 it cannot: the screen shows All,
-  // with "Filters aren't ready yet."
+  // with "Filters aren't ready yet." From step 26, Mine: the messages handed to you and not done (?mine=1), shown once
+  // the counts have it (migration 0016).
   var FILTERS = [
     { id: 'new', label: 'New', ask: { status: 'new' }, count: function (c) { return c.all['new']; }, none: 'No new messages.' },
+    { id: 'mine', label: 'Mine', ask: { mine: 1 }, count: function (c) { return c.mine ? c.mine.total : 0; }, none: 'Nothing is handed to you.' },
     { id: 'bookings', label: 'Bookings', ask: { kind: 'booking' }, count: function (c) { return c.booking.total; }, none: 'No bookings yet.' },
     { id: 'volunteers', label: 'Volunteers', ask: { kind: 'volunteer' }, count: function (c) { return c.volunteer.total; }, none: 'No volunteers yet.' },
     { id: 'claims', label: 'Claims', ask: { kind: 'claim' }, count: function (c) { return c.claim.total; }, none: 'No result claims yet.' },
@@ -47,6 +49,7 @@
     if (nav.hidden) return;
     FILTERS.forEach(function (f) {
       var on = f.id === ms.filter;
+      if (f.id === 'mine' && !ms.counts.mine && !on) return;
       nav.appendChild(h('a', { class: 'chip' + (on ? ' on' : ''), href: '#messages/' + f.id, 'aria-current': on ? 'true' : null }, [
         f.label, ' ', h('span', { class: 'num', text: String(f.count(ms.counts) || 0) })
       ]));
@@ -59,6 +62,13 @@
     if (ms.counts[kind]) ms.counts[kind]['new'] = Math.max(0, ms.counts[kind]['new'] + by);
     drawFilters();
   }
+  // Step 26: one of yours handed on, taken, or marked done or not done.
+  function bumpMine(by) {
+    if (!ms.counts || !ms.counts.mine) return;
+    ms.counts.mine.total = Math.max(0, ms.counts.mine.total + by);
+    drawFilters();
+  }
+  function isMine(m) { return !!(m.assigned && m.assigned.to && state.me && m.assigned.to.id === state.me.id && m.status !== 'done'); }
 
   function messageItem(m) {
     var preview = (m.text || '').replace(/\s+/g, ' ').trim();
@@ -114,12 +124,13 @@
       A.setMessageStatus(m.id, to).then(function (res) {
         busy(btn, false);
         if (!res.ok) return failed(res);
-        var from = m.status;
+        var from = m.status, was = isMine(m);
         m.status = to;
         li.className = 'msg st-' + to;
         statusEl.textContent = MSG_STATUS[to];
         if (from === 'new' && to !== 'new') { setNewCount(state.newCount - 1); bumpNew(m.kind, -1); }
         if (from !== 'new' && to === 'new') { setNewCount(state.newCount + 1); bumpNew(m.kind, 1); }
+        if (was !== isMine(m)) bumpMine(was ? -1 : 1);
         drawActions();
         note('Marked ' + MSG_STATUS[to].toLowerCase() + '.');
       });
@@ -186,6 +197,12 @@
         // Before migration 0013: All, with the note.
         if (A.errorOf(res).code === 'filters_not_ready' && ms.filter !== 'all') {
           ms.ready = false;
+          return loadMessages(false);
+        }
+        // Before migration 0016: Mine is not there yet. All, with the server's words.
+        if (A.errorOf(res).code === 'not_ready' && ms.filter === 'mine') {
+          ms.filter = 'all';
+          failed(res);
           return loadMessages(false);
         }
         return failed(res);
@@ -374,5 +391,5 @@
   }
 
   P.add({ loadMessages: loadMessages, clearMessages: clearMessages, closeTemp: closeTemp, onCopy: onCopy, loadTeam: loadTeam, onAdd: onAdd,
-    messageItem: messageItem });
+    messageItem: messageItem, bumpNew: bumpNew, bumpMine: bumpMine, isMine: isMine });
 })();

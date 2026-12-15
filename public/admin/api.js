@@ -57,11 +57,14 @@
   function overview() { return request('GET', 'overview'); }
   /* GET messages: { messages: [...], next, counts }. Pass next back as before for the following 50. filter (step 23):
      { kind, status }, each optional, filtered in the database; counts is { all, contact, privacy, booking, volunteer,
-     claim }, each { total, new }, or null before migration 0013 (a filtered call then answers 503 filters_not_ready). */
+     claim }, each { total, new }, or null before migration 0013 (a filtered call then answers 503 filters_not_ready).
+     From step 26 filter.mine asks for the messages handed to you and not done, and counts gains mine once migration
+     0016 is in (before it, mine answers 503 not_ready). */
   function messages(before, filter) {
     var q = [];
     if (filter && filter.kind) q.push('kind=' + encodeURIComponent(filter.kind));
     if (filter && filter.status) q.push('status=' + encodeURIComponent(filter.status));
+    if (filter && filter.mine) q.push('mine=1');
     if (before) q.push('before=' + encodeURIComponent(before));
     return request('GET', 'messages' + (q.length ? '?' + q.join('&') : ''));
   }

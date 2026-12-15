@@ -285,14 +285,15 @@
     // The message as the server has it now: its status (replying reads it), handing, stage and thread.
     function apply(next) {
       if (!next) return;
-      var from = m.status;
+      var from = m.status, was = P.isMine(m);
       Object.keys(next).forEach(function (k) { m[k] = next[k]; });
       if (from !== m.status) {
         li.className = 'msg st-' + m.status;
         var st = $('.msg-status', li);
         if (st) st.textContent = MSG_STATUS[m.status] || m.status;
-        if (from === 'new') setNewCount(state.newCount - 1);
+        if (from === 'new') { setNewCount(state.newCount - 1); P.bumpNew(m.kind, -1); }
       }
+      if (was !== P.isMine(m)) P.bumpMine(was ? -1 : 1);
       draw();
     }
 
