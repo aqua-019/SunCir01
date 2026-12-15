@@ -24,6 +24,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, signIn, registerByApi, sql, homeReady, adminCall, account, answered, BASE } from './fixtures.js';
 import { regDialog } from './site.js';
+import { daysBetween } from '../../lib/admin/today.js';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
 const AFTER_ALL = new Date('2031-01-10T17:00:00Z'); // no test event ahead: "Coming soon"
@@ -128,8 +129,22 @@ async function payPage(page, request, settings, { paid = false, online = true } 
   return { done: () => sql.run(`delete from public.registrations where pass_code = ${sql.literal(reg.pass_code)}`) };
 }
 
+/** Today's next event says how far off it is (GET today's next.days), counted by the server from its own day, which
+ *  the browser's fixed clock does not reach. Every portal view pins it to the fixed clock's day in New York (NOW), so
+ *  the date line is photographed whole (step 23). */
+const NOW_DAY = NOW.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); // 2030-01-10
+async function pinDaysAway(page) {
+  await page.route('**/api/admin/today', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    if (body?.next?.event_date) body.next.days = daysBetween(NOW_DAY, body.next.event_date);
+    await route.fulfill({ response, json: body });
+  });
+}
+
 async function portal(page, hash, role = 'owner') {
   await page.clock.setFixedTime(NOW);
+  await pinDaysAway(page);
   if (role) await signIn(page, role);
   await page.goto(`/admin/${hash}`);
   await expect(page.getByRole('main')).toBeVisible();
@@ -723,8 +738,6 @@ async function places(page, hash, role = 'owner') {
   await page.locator('.ad-tabs a[data-tab="editor"]').evaluate((el) => { el.style.removeProperty('display'); });
   await settle(page);
 }
-/** Today's next event says how many days away it is, from the server's clock: covered in screenshots. */
-const daysAway = (page) => [page.locator('[data-bind="next"] .far')];
 const todayShown = async (page) => {
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
   await expect(page.getByRole('list', { name: 'What needs you' }).getByRole('listitem').first()).toBeVisible();
@@ -734,12 +747,12 @@ const STEP23 = [
   { name: 'portal-today', kind: 'portal-places', open: async ({ page }) => {
     await places(page, '#today');
     await todayShown(page);
-    return { mask: daysAway(page) };
+    return {};
   } },
   { name: 'portal-today-staff', kind: 'portal-places', open: async ({ page }) => {
     await places(page, '#today', 'staff');
     await todayShown(page);
-    return { mask: daysAway(page) };
+    return {};
   } },
   // Nothing needs the owner: the new messages read and Spring Circuit past, both put back afterwards.
   { name: 'portal-today-empty', kind: 'portal-places', open: async ({ page }) => {
@@ -751,7 +764,7 @@ const STEP23 = [
       await places(page, '#today');
       await expect(page.getByText('Nothing needs you right now.')).toBeVisible();
     } catch (err) { done(); throw err; }
-    return { mask: daysAway(page), done };
+    return { done };
   } },
   { name: 'portal-events', kind: 'portal-places', open: async ({ page }) => {
     await places(page, '#events');
@@ -789,7 +802,7 @@ const STEP23 = [
     await expect(found.getByRole('link', { name: /^Rosa Delgado/ }).first()).toBeVisible();
     await expect(found).not.toHaveAttribute('aria-busy');
     await settle(page);
-    return { mask: [...daysAway(page), found.locator('code')] };
+    return { mask: [found.locator('code')] };
   } },
   { name: 'portal-help', kind: 'portal-places', open: async ({ page }) => {
     await places(page, '#help');

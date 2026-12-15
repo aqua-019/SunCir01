@@ -215,8 +215,15 @@ From step 23 the screenshots also take the portal in its five places (`portal-pl
 at the bottom and at 1440 with it under the header, the Editor's tab shown): `portal-today` (owner), `portal-today-staff`,
 `portal-today-empty` ("Nothing needs you right now.": the new messages read and Spring Circuit past, both put back
 afterwards), `portal-events`, `portal-messages-volunteers`, `portal-more`, `portal-setup`, `portal-payments`,
-`portal-search` ("delgado", in the header's box at 1440 and Today's at 390) and `portal-help`. How many days away the
-next event is comes from the server's clock, and the seed's pass codes are new on every run: both are masked. Every
+`portal-search` ("delgado", in the header's box at 1440 and Today's at 390) and `portal-help`. The seed's pass codes
+are new on every run, so `portal-search` masks them. How far off the next event is ("In 156 days") is counted by the
+server from its own day, which the browser's fixed clock does not reach: every portal view pins `GET today`'s
+`next.days` to the fixed clock's day in New York (`pinDaysAway` in `views.js`), so the date line is photographed whole.
+At phone width the five places are a bar fixed to the screen's bottom, which in a full-length picture would sit at
+844 px over the page: `e2e/visual/portal-still.css` draws it once at the end of the page instead, in the room `main`
+keeps for it, in every portal picture at 390 (the real screen keeps it fixed). The portal's CSP (`style-src 'self'`)
+refuses the `<style>` element `stylePath` makes, so `screens.spec.js` adopts that file as a constructable stylesheet,
+which the CSP does not cover. Every
 portal view from before changed (the header, and the five places in place of the tabs; `portal-overview` opens Today,
 from `#overview`), and so did every Editor view (the five places at 1440; at 390 the bar is hidden and "← Portal" is at
 the top). The portal's views from before step 12 still hide the Editor's tab. No public view changed.
