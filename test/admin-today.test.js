@@ -1,0 +1,346 @@
+// Step 23: Today's rules (lib/admin/today.js: every row, both roles, a failed source, the order), GET today, the search
+// reader and GET search (lengths, pass codes, accents, the answer's shape, never logged), and GET messages' filters.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { todayOf, nextEventOf, daysBetween, addDays, ROW_KINDS, UNPAID_DAYS } from '../lib/admin/today.js';
+import { today, search, readSearch, searchAnswerOf, SEARCH_HEADER, SEARCH_NOT_READY } from '../lib/admin/handlers/today.js';
+import { listMessages, readMessageFilters, messageCountsOf, FILTERS_NOT_READY, MESSAGES_PAGE } from '../lib/admin/handlers/team.js';
+import { missingFunction } from '../lib/admin/handlers/shared.js';
+
+const TODAY = '2026-12-09';
+const ev = (slug, over = {}) => ({
+  slug, name: `Event ${slug}`, status: 'open', kind: 'paid', event_date: '2026-12-19', start_time: '16:00', city: null,
+  capacity: 80, upcoming: true, registrations: 0, going: 0, adults: 0, youth: 0, unpaid_registrations: 0, owed_cents: 0,
+  volunteers: 0, new_messages: 0, updated_at: '2026-12-01T10:00:00Z', results: 0, results_published_at: null, open_claims: 0,
+  media: 0, date_passed: false, ...over,
+});
+
+// Every source with something to do: one row of each kind.
+function busy() {
+  return {
+    events: [
+      ev('dec19', { unpaid_registrations: 2, owed_cents: 6000, going: 30, volunteers: 4 }),
+      ev('nov08', { event_date: '2026-11-08', status: 'past', upcoming: false, results: 5, open_claims: 1 }),
+      ev('dec01', { event_date: '2026-12-01', status: 'closed', upcoming: false, date_passed: true }),
+      ev('jan30', { event_date: '2027-01-30', unpaid_registrations: 9 }),
+      ev('draft', { status: 'draft', event_date: '2027-03-01' }),
+    ],
+    newMessages: 4,
+    kinds: { all: { total: 9, new: 4 }, booking: { total: 3, new: 1 }, volunteer: { total: 2, new: 2 }, claim: { total: 1, new: 1 }, contact: { total: 3, new: 0 }, privacy: { total: 0, new: 0 } },
+    passes: { waiting: 3, test_addresses: 1, undeliverable: 0 },
+    emailOn: true,
+    paymentFlags: [{ id: 'f1' }, { id: 'f2' }],
+    emails: [{ id: 'e1' }],
+    uploads: [{ id: 'u1' }, { id: 'u2' }, { id: 'u3' }],
+    site: { draft: { updated_at: '2026-12-08T20:00:00Z', updated_by: 'Jo', updated_by_you: false } },
+  };
+}
+
+// ---------------------------------------------------------------- todayOf
+
+test('todayOf: an owner gets every row, one of each kind, in the set order', () => {
+  const out = todayOf({ role: 'owner', today: TODAY, sources: busy() });
+  assert.deepEqual(out.rows.map((r) => r.kind), ROW_KINDS);
+  assert.deepEqual(out.unchecked, []);
+  const by = Object.fromEntries(out.rows.map((r) => [r.kind, r]));
+  assert.deepEqual(by.claims, { id: 'claims:nov08', kind: 'claims', count: 1, event: { slug: 'nov08', name: 'Event nov08', event_date: '2026-11-08' } });
+  assert.deepEqual(by.messages, { id: 'messages', kind: 'messages', count: 4, bookings: 1, volunteers: 2, claims: 1 });
+  assert.deepEqual(by.mark_past, { id: 'mark_past:dec01', kind: 'mark_past', event: { slug: 'dec01', name: 'Event dec01', event_date: '2026-12-01', updated_at: '2026-12-01T10:00:00Z' } });
+  assert.deepEqual(by.results, { id: 'results:nov08', kind: 'results', count: 5, event: { slug: 'nov08', name: 'Event nov08', event_date: '2026-11-08' } });
+  assert.deepEqual(by.unpaid, { id: 'unpaid:dec19', kind: 'unpaid', count: 2, owed_cents: 6000, event: { slug: 'dec19', name: 'Event dec19', event_date: '2026-12-19' } });
+  assert.deepEqual(by.passes, { id: 'passes', kind: 'passes', count: 3, test_addresses: 1, undeliverable: 0 });
+  assert.deepEqual(by.payments, { id: 'payments', kind: 'payments', count: 2 });
+  assert.deepEqual(by.emails, { id: 'emails', kind: 'emails', count: 1, first: 'e1' });
+  assert.deepEqual(by.uploads, { id: 'uploads', kind: 'uploads', count: 3 });
+  assert.deepEqual(by.draft, { id: 'draft', kind: 'draft', at: '2026-12-08T20:00:00Z', by: 'Jo', by_you: false });
+  // every row has a unique id, for keyed drawing
+  assert.equal(new Set(out.rows.map((r) => r.id)).size, out.rows.length);
+});
+
+test('todayOf: staff never get an owner\'s row, even when its source answered', () => {
+  const out = todayOf({ role: 'staff', today: TODAY, sources: busy() });
+  assert.deepEqual(out.rows.map((r) => r.kind), ['claims', 'messages', 'results', 'unpaid', 'draft']);
+  assert.deepEqual(out.unchecked, []);
+  for (const r of out.rows) assert.ok(!['mark_past', 'passes', 'payments', 'emails', 'uploads'].includes(r.kind));
+});
+
+test('todayOf: nothing to do is no rows at all, and a count of 0 is never a row', () => {
+  const quiet = {
+    events: [ev('dec19')], newMessages: 0, kinds: null, passes: { waiting: 0 }, emailOn: true, paymentFlags: [], emails: [], uploads: [], site: { draft: null },
+  };
+  for (const role of ['owner', 'staff']) assert.deepEqual(todayOf({ role, today: TODAY, sources: quiet }).rows, [], role);
+});
+
+test('todayOf: a source that failed leaves its rows out and is named once in unchecked', () => {
+  const s = { ...busy(), events: null, newMessages: null, passes: null, paymentFlags: null, emails: null, uploads: null, site: null };
+  const owner = todayOf({ role: 'owner', today: TODAY, sources: s });
+  assert.deepEqual(owner.rows, []);
+  assert.deepEqual(owner.unchecked, ['events', 'passes', 'payments', 'emails', 'uploads', 'site']);
+  assert.equal(owner.next, null);
+  // staff are never asked for an owner's sources: undefined is "not read", not "failed"
+  const staff = todayOf({ role: 'staff', today: TODAY, sources: { events: null, newMessages: null, site: null } });
+  assert.deepEqual(staff.unchecked, ['events', 'site']);
+  // one source failing leaves the rest
+  const one = todayOf({ role: 'owner', today: TODAY, sources: { ...busy(), uploads: null } });
+  assert.deepEqual(one.rows.map((r) => r.kind), ROW_KINDS.filter((k) => k !== 'uploads'));
+  assert.deepEqual(one.unchecked, ['uploads']);
+});
+
+test('todayOf: without the message breakdown (no 0013 yet) the row keeps its total, and nothing is unchecked', () => {
+  const out = todayOf({ role: 'staff', today: TODAY, sources: { ...busy(), kinds: null } });
+  const m = out.rows.find((r) => r.kind === 'messages');
+  assert.deepEqual(m, { id: 'messages', kind: 'messages', count: 4, bookings: null, volunteers: null, claims: null });
+  assert.deepEqual(out.unchecked, []);
+});
+
+test('todayOf: passes only while email is on; unpaid only on an open or closed event in the next 14 days', () => {
+  const off = todayOf({ role: 'owner', today: TODAY, sources: { ...busy(), emailOn: false, passes: undefined } });
+  assert.ok(!off.rows.some((r) => r.kind === 'passes'));
+  assert.ok(!off.unchecked.includes('passes'));
+  const edge = (date, status = 'open') => todayOf({ role: 'staff', today: TODAY, sources: { events: [ev('x', { event_date: date, status, unpaid_registrations: 1 })], newMessages: 0, site: { draft: null } } }).rows;
+  assert.equal(edge(TODAY).length, 1, 'today');
+  assert.equal(edge(addDays(TODAY, UNPAID_DAYS)).length, 1, 'the 14th day');
+  assert.equal(edge(addDays(TODAY, UNPAID_DAYS + 1)).length, 0, 'the 15th day');
+  assert.equal(edge('2026-12-08').length, 0, 'yesterday');
+  assert.equal(edge('2026-12-12', 'closed').length, 1, 'closed');
+  assert.equal(edge('2026-12-12', 'draft').length, 0, 'a draft');
+});
+
+test('todayOf: results only once the day has come, not published, and never on a draft; several events soonest first', () => {
+  const rows = (events) => todayOf({ role: 'owner', today: TODAY, sources: { events, newMessages: 0, site: { draft: null } } }).rows;
+  assert.equal(rows([ev('a', { event_date: '2026-12-10', results: 2 })]).length, 0, 'not yet');
+  assert.equal(rows([ev('a', { event_date: TODAY, results: 2 })]).length, 1, 'today');
+  assert.equal(rows([ev('a', { event_date: '2026-12-01', results: 2, results_published_at: '2026-12-02T00:00:00Z' })]).length, 0, 'published');
+  assert.equal(rows([ev('a', { event_date: '2026-12-01', status: 'draft', results: 2 })]).length, 0, 'a draft');
+  const two = rows([
+    ev('b', { event_date: '2026-12-05', open_claims: 1, results: 1 }),
+    ev('a', { event_date: '2026-11-05', open_claims: 2, results: 1 }),
+  ]);
+  assert.deepEqual(two.map((r) => r.id), ['claims:a', 'claims:b', 'results:a', 'results:b']);
+});
+
+test('nextEventOf: the event the home page leads with, how far off, spots left or no limit', () => {
+  const events = [
+    ev('closed-soon', { status: 'closed', event_date: '2026-12-10' }),
+    ev('open-later', { event_date: '2026-12-19', going: 78, capacity: 80, volunteers: 3 }),
+    ev('gone', { event_date: '2026-12-01' }),
+  ];
+  assert.deepEqual(nextEventOf(events, TODAY), {
+    slug: 'open-later', name: 'Event open-later', event_date: '2026-12-19', start_time: '16:00', status: 'open', days: 10,
+    going: 78, capacity: 80, spots_left: 2, volunteers: 3,
+  });
+  assert.equal(nextEventOf([ev('a', { going: 90, capacity: 80 })], TODAY).spots_left, 0);
+  assert.equal(nextEventOf([ev('a', { capacity: null })], TODAY).spots_left, null);
+  assert.equal(nextEventOf([events[0]], TODAY).slug, 'closed-soon', 'no open one: the earliest closed');
+  assert.equal(nextEventOf([events[2], ev('d', { status: 'draft' })], TODAY), null);
+  assert.equal(nextEventOf([ev('t', { event_date: TODAY })], TODAY).days, 0);
+  assert.equal(daysBetween('2026-12-31', '2027-01-01'), 1);
+  assert.equal(addDays('2026-12-25', 14), '2027-01-08');
+});
+
+// ---------------------------------------------------------------- GET today
+
+function ctxFor(role, store, { env = {}, url = 'https://x.test/api/admin?route=today', headers = {} } = {}) {
+  const lines = [];
+  const say = (...a) => lines.push(a.map(String).join(' '));
+  return {
+    lines,
+    ctx: {
+      request: new Request(url, { headers }),
+      url: new URL(url),
+      staff: { id: 'me', role },
+      deps: { store, env, log: { info: say, warn: say, error: say }, now: () => Date.parse('2026-12-09T15:00:00Z') },
+    },
+  };
+}
+
+const EMAIL_ON = { RESEND_API_KEY: 're_x', EMAIL_FROM: 'Sunset Circuit <hello@example.com>', TEAM_INBOX: 'team@example.com' };
+
+function todayStore(over = {}) {
+  const calls = [];
+  const track = (name, v) => async (...a) => { calls.push(name); return typeof v === 'function' ? v(...a) : v; };
+  return {
+    calls,
+    overview: track('overview', { today: TODAY, events: busy().events, new_messages: 4 }),
+    listMessagesFiltered: track('listMessagesFiltered', { messages: [], counts: busy().kinds }),
+    siteState: track('siteState', { versions: [{ id: 'v9', number: 9, status: 'draft', updated_at: '2026-12-08T20:00:00Z', updated_by: 's2' }], staff: [{ id: 's2', display_name: 'Jo' }] }),
+    passCounts: track('passCounts', { waiting: 3, test_addresses: 0, undeliverable: 0 }),
+    paymentFlags: track('paymentFlags', [{ id: 'f1' }]),
+    listEmails: track('listEmails', { emails: [], unfinished: [{ id: 'e1' }] }),
+    mediaUnfinished: track('mediaUnfinished', [{ id: 'u1' }]),
+    ...over,
+  };
+}
+
+test('GET today: owners read every source in one go; staff never read an owner\'s', async () => {
+  const store = todayStore();
+  const { ctx } = ctxFor('owner', store, { env: EMAIL_ON });
+  const res = await today(ctx);
+  assert.equal(res.status, 200);
+  const d = await res.json();
+  assert.equal(d.today, TODAY);
+  assert.equal(d.email_on, true);
+  assert.equal(d.new_messages, 4);
+  assert.deepEqual(d.rows.map((r) => r.kind), ROW_KINDS);
+  assert.equal(d.next.slug, 'dec19');
+  assert.deepEqual(d.unchecked, []);
+  assert.deepEqual(store.calls.sort(), ['listEmails', 'listMessagesFiltered', 'mediaUnfinished', 'overview', 'passCounts', 'paymentFlags', 'siteState']);
+
+  const s2 = todayStore();
+  const st = ctxFor('staff', s2, { env: EMAIL_ON });
+  const sd = await (await today(st.ctx)).json();
+  assert.deepEqual(s2.calls.sort(), ['listMessagesFiltered', 'overview', 'siteState']);
+  assert.deepEqual(sd.rows.map((r) => r.kind), ['claims', 'messages', 'results', 'unpaid', 'draft']);
+  assert.equal('email_on' in sd, false);
+});
+
+test('GET today: a source that fails is left out and logged as a code; a database without 0013 is quiet', async () => {
+  const boom = async () => { throw Object.assign(new Error('Jo jo@example.com'), { code: 'ECONNRESET' }); };
+  const missing = async () => { throw Object.assign(new Error('Could not find the function'), { code: 'PGRST202' }); };
+  const store = todayStore({ mediaUnfinished: boom, siteState: boom, listMessagesFiltered: missing });
+  const { ctx, lines } = ctxFor('owner', store, { env: EMAIL_ON });
+  const d = await (await today(ctx)).json();
+  assert.deepEqual(d.unchecked, ['uploads', 'site']);
+  assert.ok(!d.rows.some((r) => r.kind === 'uploads' || r.kind === 'draft'));
+  assert.equal(d.rows.find((r) => r.kind === 'messages').bookings, null);
+  assert.ok(lines.some((l) => l.includes('ECONNRESET')));
+  assert.ok(!lines.some((l) => l.includes('PGRST202')), 'a missing 0013 function is expected, not an error');
+  assert.ok(!lines.join('\n').includes('@'), 'never an address in the log');
+
+  // the overview failing: no event rows, no next event, still an answer
+  const d2 = await (await today(ctxFor('staff', todayStore({ overview: boom }), {}).ctx)).json();
+  assert.equal(d2.next, null);
+  assert.equal(d2.new_messages, null);
+  assert.deepEqual(d2.unchecked, ['events']);
+  assert.equal(d2.today, TODAY, 'the day in New York from the clock');
+});
+
+// ---------------------------------------------------------------- the search reader
+
+test('readSearch: 2 to 80 characters, spaces squeezed, accents and pass codes kept as typed', () => {
+  const enc = encodeURIComponent;
+  assert.equal(readSearch(enc('z')).error.code, 'too_short');
+  assert.equal(readSearch(enc('  z  ')).error.code, 'too_short');
+  assert.equal(readSearch('').error.code, 'too_short');
+  assert.equal(readSearch(null).error.code, 'too_short');
+  assert.deepEqual(readSearch(enc('zo')), { ok: true, value: 'zo' });
+  assert.equal(readSearch(enc('x'.repeat(80))).value.length, 80);
+  assert.equal(readSearch(enc('x'.repeat(81))).error.code, 'too_long');
+  assert.equal(readSearch(enc('é'.repeat(80))).ok, true, 'characters, not bytes');
+  assert.deepEqual(readSearch(enc('  Zoë   Ålvarez ')), { ok: true, value: 'Zoë Ålvarez' });
+  assert.equal(readSearch(enc('Zoë')).value, 'Zoë', 'one form of each accent (NFC)');
+  assert.equal(readSearch(enc('SC-7K2M-9XWF-H4AR')).value, 'SC-7K2M-9XWF-H4AR', 'a pass code with its dashes');
+  assert.equal(readSearch(enc('sc7k2m9xwfh4ar')).value, 'sc7k2m9xwfh4ar', 'and without');
+  assert.equal(readSearch(enc('(904) 555-0142')).value, '(904) 555-0142');
+  assert.equal(readSearch('%E0%A4%A').error.code, 'invalid', 'a broken encoding');
+  assert.equal(readSearch(enc('ab\u0000cd')).error.code, 'invalid', 'a control character');
+  assert.equal(readSearch(enc('zoe'), true).error.code, 'search_in_address');
+  assert.equal(readSearch(enc('zoe')).error, undefined);
+});
+
+test('searchAnswerOf: what the screen shows, where each opens, and how many more', () => {
+  const d = searchAnswerOf({
+    people: {
+      total: 12,
+      items: [{ entrant_id: 'n1', registration_id: 'r1', name: 'Zoë', pass_code: 'SC-AAAA-BBBB-CCCC', payment_status: 'unpaid', checked_in: true, event: { slug: 'dec19', name: 'December', event_date: '2026-12-19' } }],
+    },
+    messages: { total: 1, items: [{ id: 'm1', kind: 'contact', status: 'new', received_at: '2026-12-08T10:00:00Z', name: 'Ines', line: 'Is it on?', event_name: null }] },
+    events: { total: 1, items: [{ slug: 'dec19', name: 'December', event_date: '2026-12-19', status: 'open' }] },
+  });
+  assert.deepEqual(d.people, {
+    total: 12, more: 11,
+    items: [{ registration_id: 'r1', entrant_id: 'n1', name: 'Zoë', pass_code: 'SC-AAAA-BBBB-CCCC', payment_status: 'unpaid', paid: false, checked_in: true, event: { slug: 'dec19', name: 'December', event_date: '2026-12-19' }, open: '#event/dec19/signup/r1' }],
+  });
+  assert.deepEqual(d.messages.items[0], { id: 'm1', kind: 'contact', status: 'new', received_at: '2026-12-08T10:00:00Z', name: 'Ines', line: 'Is it on?', event_name: null, open: '#messages/all/m1' });
+  assert.deepEqual(d.events, { total: 1, more: 0, items: [{ slug: 'dec19', name: 'December', event_date: '2026-12-19', status: 'open', open: '#event/dec19' }] });
+  for (const s of ['paid', 'comp', 'free']) assert.equal(searchAnswerOf({ people: { total: 1, items: [{ payment_status: s, event: null }] } }).people.items[0].paid, true, s);
+  assert.deepEqual(searchAnswerOf(null), { people: { total: 0, more: 0, items: [] }, messages: { total: 0, more: 0, items: [] }, events: { total: 0, more: 0, items: [] } });
+});
+
+// ---------------------------------------------------------------- GET search
+
+test('GET search: the words come from the header, never the address, and are never logged', async () => {
+  let asked = null;
+  const store = { async search(q, limit) { asked = [q, limit]; return { people: { total: 1, items: [{ entrant_id: 'n', registration_id: 'r', name: 'Zoë Ålvarez', payment_status: 'paid', event: { slug: 'a', name: 'A', event_date: '2026-12-19' } }] }, messages: { total: 0, items: [] }, events: { total: 0, items: [] } }; } };
+  const q = 'Zoë jo@example.com';
+  const { ctx, lines } = ctxFor('staff', store, { url: 'https://x.test/api/admin?route=search', headers: { [SEARCH_HEADER]: encodeURIComponent(q) } });
+  const res = await search(ctx);
+  assert.equal(res.status, 200);
+  assert.deepEqual(asked, [q, 10]);
+  const d = await res.json();
+  assert.equal(d.people.items[0].open, '#event/a/signup/r');
+  assert.deepEqual(lines, ['admin: search 1 people, 0 messages, 0 events']);
+  assert.ok(!lines.join('').includes('Zo') && !lines.join('').includes('@'));
+
+  const inUrl = ctxFor('staff', store, { url: 'https://x.test/api/admin?route=search&q=zoe' });
+  const r2 = await search(inUrl.ctx);
+  assert.equal(r2.status, 400);
+  assert.equal((await r2.json()).error.code, 'search_in_address');
+
+  const short = ctxFor('owner', store, { url: 'https://x.test/api/admin?route=search', headers: { [SEARCH_HEADER]: 'z' } });
+  assert.equal((await (await search(short.ctx)).json()).error.code, 'too_short');
+});
+
+test('GET search: 503 search_not_ready before 0013, any other database error as before', async () => {
+  const missing = { async search() { throw Object.assign(new Error('Could not find the function public.admin_search'), { code: 'PGRST202' }); } };
+  const { ctx, lines } = ctxFor('owner', missing, { url: 'https://x.test/api/admin?route=search', headers: { [SEARCH_HEADER]: 'zoe' } });
+  const res = await search(ctx);
+  assert.equal(res.status, 503);
+  assert.deepEqual((await res.json()).error, { code: 'search_not_ready', message: SEARCH_NOT_READY, field: null });
+  assert.deepEqual(lines, []);
+  const down = { async search() { throw Object.assign(new Error('x'), { code: 'ECONNRESET' }); } };
+  const r2 = await search(ctxFor('owner', down, { url: 'https://x.test/api/admin?route=search', headers: { [SEARCH_HEADER]: 'zoe' } }).ctx);
+  assert.equal(r2.status, 500);
+  assert.equal(missingFunction({ code: '42883' }), true);
+  assert.equal(missingFunction({ code: 'P0001' }), false);
+});
+
+// ---------------------------------------------------------------- GET messages: ?kind= and ?status=
+
+const row = (i, over = {}) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, created_at: `2026-12-0${(i % 9) + 1}T10:00:00.000Z`, kind: 'booking', status: 'new', from_name: 'X', from_email: null, from_phone: null, body: null, details: {}, event_slug: null, event_name: null, event_date: null, pass_code: null, answers: [], ...over });
+
+test('readMessageFilters and messageCountsOf', () => {
+  const p = (s) => readMessageFilters(new URLSearchParams(s));
+  assert.deepEqual(p(''), { ok: true, kind: null, status: null });
+  assert.deepEqual(p('kind=booking&status=new'), { ok: true, kind: 'booking', status: 'new' });
+  for (const k of ['contact', 'privacy', 'booking', 'volunteer', 'claim']) assert.equal(p(`kind=${k}`).ok, true, k);
+  assert.deepEqual(p('kind=spam'), { ok: false, field: 'kind' });
+  assert.deepEqual(p('status=archived'), { ok: false, field: 'status' });
+  assert.deepEqual(messageCountsOf({ all: { total: 3, new: 1 }, booking: { total: 2, new: '1' } }), {
+    all: { total: 3, new: 1 }, contact: { total: 0, new: 0 }, privacy: { total: 0, new: 0 }, booking: { total: 2, new: 1 },
+    volunteer: { total: 0, new: 0 }, claim: { total: 0, new: 0 },
+  });
+  assert.equal(messageCountsOf(null), null);
+});
+
+test('GET messages: filters in the database, with every filter\'s counts; refused filters; a cursor as before', async () => {
+  let asked = null;
+  const counts = { all: { total: 60, new: 3 }, contact: { total: 1, new: 0 }, privacy: { total: 0, new: 0 }, booking: { total: 59, new: 3 }, volunteer: { total: 0, new: 0 }, claim: { total: 0, new: 0 } };
+  const store = { async listMessagesFiltered(a) { asked = a; return { messages: Array.from({ length: a.limit }, (_, i) => row(i + 1)), counts }; } };
+  const url = 'https://x.test/api/admin?route=messages&kind=booking&status=new';
+  const d = await (await listMessages(ctxFor('staff', store, { url }).ctx)).json();
+  assert.deepEqual(asked, { kind: 'booking', status: 'new', beforeAt: null, beforeId: null, limit: MESSAGES_PAGE + 1 });
+  assert.equal(d.messages.length, MESSAGES_PAGE);
+  assert.deepEqual(d.counts, counts);
+  assert.ok(d.next);
+  const before = encodeURIComponent(d.next);
+  await listMessages(ctxFor('staff', store, { url: `${url}&before=${before}` }).ctx);
+  assert.equal(asked.beforeId, row(MESSAGES_PAGE).id);
+  const bad = await listMessages(ctxFor('staff', store, { url: 'https://x.test/api/admin?route=messages&kind=spam' }).ctx);
+  assert.equal(bad.status, 400);
+  assert.equal((await bad.json()).error.field, 'kind');
+});
+
+test('GET messages before 0013: the whole list as before with counts null; a filter answers 503 filters_not_ready', async () => {
+  const missing = async () => { throw Object.assign(new Error('Could not find the function'), { code: 'PGRST202' }); };
+  let old = 0;
+  const store = { listMessagesFiltered: missing, async listMessages(at, id, limit) { old++; return [row(1), row(2)].slice(0, limit); } };
+  const d = await (await listMessages(ctxFor('owner', store, { url: 'https://x.test/api/admin?route=messages' }).ctx)).json();
+  assert.equal(old, 1);
+  assert.equal(d.messages.length, 2);
+  assert.equal(d.counts, null);
+  const f = await listMessages(ctxFor('owner', store, { url: 'https://x.test/api/admin?route=messages&status=new' }).ctx);
+  assert.equal(f.status, 503);
+  assert.deepEqual((await f.json()).error, { code: 'filters_not_ready', message: FILTERS_NOT_READY, field: null });
+  assert.equal(old, 1, 'a filtered request never falls back to the whole list');
+});
