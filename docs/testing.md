@@ -256,8 +256,12 @@ so that an upgrade moves the image with it. `scripts/in-image.mjs` runs them, th
 - **A pull request that changes a screenshot says which one and why.** They show only test data.
 
 Step 22 made every baseline again once, in the image, and compared each with the one before: the summary is in the
-pull request. With DejaVu in the image, every view came out the same as on the runner but one, `editor-publish` at 390,
-whose old baseline held a pixel left behind by an earlier paint (below).
+pull request. With DejaVu in the image, 178 of the 182 files came out byte for byte the same as the runner's. Four
+changed, each only at the edge of a letter or a shape. `editor-publish` at 390 and `editor-publish-waiver` at 1440
+had old baselines holding fringe pixels left behind by an earlier paint (below). The sign-up window's step 1 at 1440
+in Blue Hour and Low Tide differs by 1 or 2 levels of 255 on the anti-aliased inner corners of the name fields: within
+the comparison's threshold, so either picture passes, and most likely the CPU (Skia chooses its drawing code by the
+processor's features), though that is not established.
 
 **The Publish sheet's pixel (step 22).** From step 19 `editor-publish` at 390 could differ by one pixel, thought to
 depend on the machine a CI job landed on. Run eight times on one machine, it came out one way twice and the other six
@@ -327,19 +331,27 @@ The flaky tests from step 17 to step 21 (every first attempt and re-run read), a
 From step 22 the suites run side by side, each job on its own runner, with its own local stack and seed, and each job
 runs one part of `npm run check`, the command a laptop runs:
 
-| Job | Runs | Before (one `stack` job, run 49455512412) |
-|---|---|---|
-| Unit tests (Node 22, Node 24) | `npm run check -- unit` | The same |
-| Database tests and journeys | `check -- db`, then `check -- journeys` (Chromium and WebKit) | In `stack` |
-| Screenshots (1 of 2, 2 of 2) | `check -- visual --shard=N/2`, in Playwright's image | In `stack` |
-| Accessibility (1 of 2, 2 of 2) | `check -- a11y --shard=N/2` | In `stack` |
+| Job | Runs | Run 49571008065 | Run 49573215357 |
+|---|---|---|---|
+| Unit tests (Node 22, Node 24) | `npm run check -- unit` | 16 s, 18 s | 19 s, 24 s |
+| Database tests and journeys | `check -- db`, then `check -- journeys` (Chromium and WebKit) | 6 min 56 s | 8 min 38 s |
+| Screenshots (1 of 2, 2 of 2) | `check -- visual --shard=N/2`, in Playwright's image | 5 min 21 s, 6 min 53 s | 7 min 11 s, 6 min 19 s |
+| Accessibility (1 of 2, 2 of 2) | `check -- a11y --shard=N/2` | 7 min 39 s, 7 min 52 s | 7 min 1 s, 9 min 3 s |
+| The whole run | | 7 min 57 s | 9 min 6 s (9 min 12 s from the push) |
+
+Before step 22, one `stack` job ran the database tests, the journeys, the screenshots and axe one after the other: run
+49455512412 took 33 min 48 s. Step 22's two runs above were each the first of their kind to save Playwright's image
+and axe's Chromium (see the cache note below), which costs a job 40 to 90 seconds; the rest of the spread is the
+runners' speed (the same 93 journeys took 4.6 minutes in one and 6.8 in the other).
 
 - Every job keeps one worker (`workers: 1`): one database and one server. The screenshots and axe projects are
   `fullyParallel`, so `--shard` can split their one file each by test; with one worker they still run one at a time.
 - npm, Playwright's browsers (Chromium and WebKit for the journeys, Chromium alone for axe) and Playwright's image are
   cached. The image is kept with `docker save` under its tag, restored with `docker load`, and saved as soon as it is
   built, whatever the tests then do, by the first screenshot shard only (on a miss both build it, and the second's save
-  would find the key taken).
+  would find the key taken). A pull request's runs read only what its own earlier runs and main's saved, not what a run
+  started by hand on its branch saved: a new key (a new Playwright, a changed `e2e/image/Dockerfile`) is built in a
+  pull request's first run, and in every pull request's first run until main has run with it.
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
   WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
   it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of2-…`.
