@@ -1,9 +1,11 @@
 // Accessibility: axe on every page and window in e2e/support/views.js, at the same widths as the screenshots.
 //
-// The gate: no new serious or critical problem. A problem is a rule at a place (a view): it is new when known.json has
-// no entry for that rule there, or when it now covers more elements than known.json says. The problems that were
-// already there when this check was added are listed in known.json, one entry per rule and place with a line on what
-// it is; they are for 0.4 to fix. When one is fixed, take its entry out (a smaller count is never a failure).
+// The gate: no serious or critical problem that known.json does not list. A problem is a rule at a place (a view): it
+// fails when known.json has no entry for that rule there, or when it now covers more elements than known.json says.
+// From step 21 known.json lists none (step 21 fixed the nine recorded when this check was added, in step 10), so any
+// serious or critical problem on any view fails. The file is still read: an entry is a decision to live with a problem
+// for a while, one entry per rule and place with a line on what it is; take it out when it is fixed (a smaller count
+// is never a failure).
 //
 // From step 14 every public view is also checked in each new theme, where no color-contrast problem is allowed at all.
 //

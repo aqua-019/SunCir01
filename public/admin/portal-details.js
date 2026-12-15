@@ -190,7 +190,7 @@
           h('input', { id: 'd-sn-' + i, type: 'text', maxlength: '40', autocomplete: 'off', value: l.title, 'data-k': 'd:sn:' + i, oninput: function (e) { set(i, 'title', e.target.value); } })]),
         h('div', { class: 'fld sched-note' }, [h('label', { for: 'd-so-' + i }, ['Note ', h('span', { class: 'opt', text: '(optional)' })]),
           h('input', { id: 'd-so-' + i, type: 'text', maxlength: '80', autocomplete: 'off', value: l.note, 'data-k': 'd:so:' + i, oninput: function (e) { set(i, 'note', e.target.value); } })]),
-        h('button', { type: 'button', class: 'lnk sched-rm', text: 'Remove line', 'aria-label': 'Remove schedule line ' + (i + 1), onclick: function () {
+        h('button', { type: 'button', class: 'lnk sched-rm', text: 'Remove line', 'aria-label': 'Remove line ' + (i + 1), onclick: function () {
           var copy = dget('schedule').slice();
           copy.splice(i, 1);
           ev.dd.schedule = copy;

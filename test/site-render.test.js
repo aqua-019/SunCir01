@@ -72,6 +72,28 @@ const STEP16 = [
   ['@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n', '@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n@media(max-width:359px){.foot-g{grid-template-columns:var(--foot-narrow)}}\n'],
 ];
 
+// Step 21: the top's heading at 3:1 or more on the sky, and the facts board a dl of dt and dd pairs only. Start Line's
+// sky holds --sky-hold (#A5605E) from 48% to 52.5%, behind the heading's last line, and only then turns coral; the
+// Register button sits after the dl, which lays its pairs on the board's own columns (subgrid), so every box stays
+// where it was. The screenshots hold the pixels: the sky changes between 46% and 53.6% of the top, the board not at all.
+const STEP21 = [
+  ['--sky-3:#8A5A66;--sky-4:#F37149;', '--sky-3:#8A5A66;--sky-hold:#A5605E;--sky-hold-from:48%;--sky-hold-to:52.5%;--sky-4:#F37149;'],
+  ['/* hero: sky above a horizon at 56 percent, sea below */',
+    '/* hero: sky above a horizon at 56 percent, sea below. The sky holds --sky-hold from --sky-hold-from to --sky-hold-to,\n'
+    + '   behind the heading\'s last line, and only then turns coral (step 21: the heading at 3:1 or more on the sky). */'],
+  ['var(--sky-3) 46%,var(--sky-4) 53.6%', 'var(--sky-3) 46%,var(--sky-hold) var(--sky-hold-from),var(--sky-hold) var(--sky-hold-to),var(--sky-4) 53.6%'],
+  ['align-items:center;padding-block:1.1rem}\n.board dt{', 'align-items:center;padding-block:1.1rem}\n'
+    + '/* The facts are a dl of dt and dd pairs; the Register button sits after it (step 21). The dl lays its pairs on the\n'
+    + '   board\'s own columns (subgrid), so every box is where it was when the button was the dl\'s last child. */\n'
+    + '.board dl{grid-column:1/6;align-self:stretch;display:grid;grid-template-columns:auto auto 1fr auto auto;grid-template-columns:subgrid;align-items:center;row-gap:1rem}\n.board dt{'],
+  ['@media(max-width:1180px){.board .wrap{grid-template-columns:1fr 1fr 1fr}.board div:last-child{display:none}',
+    '@media(max-width:1180px){.board .wrap,.board dl{grid-template-columns:1fr 1fr 1fr}.board dl{grid-column:1/-1;grid-template-columns:subgrid}.board .b-go{display:none}'],
+  ['@media(max-width:900px){.board .wrap{grid-template-columns:1fr 1fr}', '@media(max-width:900px){.board .wrap,.board dl{grid-template-columns:1fr 1fr}.board dl{grid-template-columns:subgrid}'],
+  ['<dl class="wrap">', '<div class="wrap"><dl>'],
+  ['<div data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">Register now</button></div>\n  </dl>',
+    '</dl>\n<div class="b-go" data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">Register now</button></div>\n</div>'],
+];
+
 // Step 17: the fonts come from the site, on all three pages. The same faces, so the same pixels.
 const STEP17 = [
   ['<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
@@ -107,7 +129,7 @@ const STEP19 = {
 
 function expected(page) {
   let s = fixture(page);
-  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16) : []).concat(STEP17, STEP19[page]);
+  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16, STEP21) : []).concat(STEP17, STEP19[page]);
   for (const [from, to] of changes) {
     const count = from instanceof RegExp ? (s.match(new RegExp(from.source, 'g')) || []).length : s.split(from).length - 1;
     assert.equal(count, 1, 'a listed change is not in 0.2 exactly once: ' + String(from).slice(0, 60));

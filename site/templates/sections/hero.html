@@ -11,13 +11,15 @@
  <div class="shore-meta" id="meter"><span><span class="num" data-shore-n>3,000,000</span> {{t hero.meter.particles}} <small data-shore-note>{{t hero.meter.note.fixed}}</small></span><button type="button" data-shore-toggle aria-pressed="false">{{t hero.meter.pause}}</button></div>
 <!--/sc:water-->
  <div class="board" data-per="D3815">
-  <dl class="wrap">
-   <div><dt>{{t hero.board.next}}</dt><dd data-sc-bind="featdate">{{t initial.date}}</dd></div>
-   <div><dt>{{t hero.board.start}}</dt><dd data-sc-bind="start">{{t initial.start}}</dd></div>
-   <div class="b-where"><dt>{{t hero.board.where}}</dt><dd data-sc-bind="where">{{t initial.where}}</dd></div>
-   <div data-sc-feat><dt>{{t hero.board.countdown}}</dt><dd class="big num" data-sc-bind="days">{{t initial.days}}</dd></div>
-   <div><dt>{{t hero.board.entry}}</dt><dd data-sc-bind="price">{{t initial.price}}</dd></div>
-   <div data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">{{t hero.board.register}}</button></div>
-  </dl>
+  <div class="wrap">
+   <dl>
+    <div><dt>{{t hero.board.next}}</dt><dd data-sc-bind="featdate">{{t initial.date}}</dd></div>
+    <div><dt>{{t hero.board.start}}</dt><dd data-sc-bind="start">{{t initial.start}}</dd></div>
+    <div class="b-where"><dt>{{t hero.board.where}}</dt><dd data-sc-bind="where">{{t initial.where}}</dd></div>
+    <div data-sc-feat><dt>{{t hero.board.countdown}}</dt><dd class="big num" data-sc-bind="days">{{t initial.days}}</dd></div>
+    <div><dt>{{t hero.board.entry}}</dt><dd data-sc-bind="price">{{t initial.price}}</dd></div>
+   </dl>
+   <div class="b-go" data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">{{t hero.board.register}}</button></div>
+  </div>
  </div>
 </section>

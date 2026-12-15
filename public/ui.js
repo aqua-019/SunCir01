@@ -431,12 +431,12 @@
         (nY ? '<p class="ln"><span>' + esc(T('signup.step4.youth', { n: nY, price: usd(cents(ev.fee.Youth)) })) + '</span><b class="num">' + usd(nY * cents(ev.fee.Youth)) + '</b></p>' : '');
       b = '<dl class="rev" data-per="D0348">' +
         '<div><dt>' + esc(T('signup.step4.event')) + '</dt><dd>' + esc(ev.name) + ' · ' + esc(dateText(ev)) + (ev.start ? ' · ' + esc(ev.start) : '') + '<br>' + esc(ev.place) + (ev.city ? ', ' + esc(ev.city) : '') + '</dd></div>' +
-        '<div><dt>' + esc(T('signup.step4.coming')) + '</dt><dd>' + R.people.map(function (p) { var pq = personQs(p);
-          return esc(p.name) + ' <small>' + esc(divName(p.div)) + '</small>' + (pq.length ? '<br><small>' + qReview(pq, p.answers) + '</small>' : ''); }).join('<br>') + '</dd>' + change(0, 'signup.step4.change.coming') + '</div>' +
-        '<div><dt>' + esc(T('signup.step4.pass_to')) + '</dt><dd>' + esc(R.email) + '<br><small>' + esc(T('signup.step4.updates', { answer: R.news ? T('form.yes') : T('form.no') })) + '</small></dd>' + change(1, 'signup.step4.change.contact') + '</div>' +
-        (regQs().length ? '<div><dt>' + esc(T('signup.step4.answers')) + '</dt><dd>' + qReview(regQs(), R.answers) + '</dd>' + change(1, 'signup.step4.change.answers') + '</div>' : '') +
-        '<div><dt>' + esc(T('signup.step4.waiver')) + '</dt><dd>' + esc(T('signup.step4.signed', { name: R.sig })) + (youth().length ? '<br><small>' + esc(T('signup.step4.also_for', { names: names(youth()) })) + '</small>' : '') + '</dd>' + change(2, 'signup.step4.change.waiver') + '</div>' +
-        '<div><dt>' + esc(T('signup.step4.photos')) + '</dt><dd>' + esc(R.photo ? T('signup.step4.photo.yes') : T('signup.step4.photo.no')) + (!R.photo && R.photoNote ? '<br><small>' + esc(T('signup.step4.photo.note')) + '</small>' : '') + '</dd>' + change(2, 'signup.step4.change.photo') + '</div></dl>' +
+        '<div><dt>' + esc(T('signup.step4.coming')) + '</dt>' + changeable(R.people.map(function (p) { var pq = personQs(p);
+          return esc(p.name) + ' <small>' + esc(divName(p.div)) + '</small>' + (pq.length ? '<br><small>' + qReview(pq, p.answers) + '</small>' : ''); }).join('<br>'), 0, 'signup.step4.change.coming') + '</div>' +
+        '<div><dt>' + esc(T('signup.step4.pass_to')) + '</dt>' + changeable(esc(R.email) + '<br><small>' + esc(T('signup.step4.updates', { answer: R.news ? T('form.yes') : T('form.no') })) + '</small>', 1, 'signup.step4.change.contact') + '</div>' +
+        (regQs().length ? '<div><dt>' + esc(T('signup.step4.answers')) + '</dt>' + changeable(qReview(regQs(), R.answers), 1, 'signup.step4.change.answers') + '</div>' : '') +
+        '<div><dt>' + esc(T('signup.step4.waiver')) + '</dt>' + changeable(esc(T('signup.step4.signed', { name: R.sig })) + (youth().length ? '<br><small>' + esc(T('signup.step4.also_for', { names: names(youth()) })) + '</small>' : ''), 2, 'signup.step4.change.waiver') + '</div>' +
+        '<div><dt>' + esc(T('signup.step4.photos')) + '</dt>' + changeable(esc(R.photo ? T('signup.step4.photo.yes') : T('signup.step4.photo.no')) + (!R.photo && R.photoNote ? '<br><small>' + esc(T('signup.step4.photo.note')) + '</small>' : ''), 2, 'signup.step4.change.photo') + '</div></dl>' +
         (paid ? '<div class="paybox" data-per="D3815">' + lines + '<p class="tot"><span>' + esc(T('signup.step4.total')) + '</span><b class="num">' + usd(total) + '</b></p><p class="hint">' + esc(T('signup.step4.no_fees')) + '</p>' +
           '<p class="lbl">' + esc(T('signup.step4.pay_at', { total: usd(total) })) + '</p></div>'
           : '<div class="paybox free"><p class="tot"><span>' + esc(T('signup.step4.total')) + '</span><b>' + esc(T('signup.step4.free')) + '</b></p><p class="hint">' + esc(ev.kind === 'hosted' ? T('signup.step4.hosted') : T('signup.step4.free_note')) + '</p></div>') +
@@ -452,6 +452,9 @@
   }
   /* A Change button on the review step: "Change", and for a screen reader what it changes. */
   function change(step, key) { return '<button type="button" class="lnk" data-go="' + step + '">' + esc(T('signup.step4.change')) + '<span class="sr"> ' + esc(T(key)) + '</span></button>'; }
+  /* A review line's dd with its Change button inside it (step 21: a dl holds only dt and dd), the words and the button
+     on the row's own columns (.rev dd.ch in ui.css), where the button stood when it followed the dd. */
+  function changeable(html, step, key) { return '<dd class="ch"><div>' + html + '</div>' + change(step, key) + '</dd>'; }
   /* "optional" beside a label. */
   function OPT() { return '<span class="opt">' + esc(T('form.optional')) + '</span>'; }
   function regAdvance() { R.step++; regDraw(); focusTitle(); var bd = $('#sc-reg .dlg-b'); if (bd) bd.scrollTop = 0; }
@@ -683,15 +686,15 @@
     var html = '<div class="res-h"><div class="seg sm" role="radiogroup" aria-label="' + esc(T('results.event')) + '">' + keys.map(function (k) {
         return '<label><input type="radio" name="res-ev" value="' + k + '"' + (k === S.evKey ? ' checked' : '') + '>' + esc(S.past[k].tab) + '</label>'; }).join('') + '</div>' +
       '<p class="hint">' + esc(T('results.hint')) + '</p></div>' + flag + '<div class="res-grid">' +
-      '<section class="res-card" aria-labelledby="res-o"><h3 id="res-o">' + esc(T('results.overall')) + '</h3><div class="res-x"><table class="res"><thead><tr>' + rankCols +
+      '<section class="res-card"><h3 id="res-o">' + esc(T('results.overall')) + '</h3><div class="res-x" role="region" tabindex="0" aria-labelledby="res-o"><table class="res"><thead><tr>' + rankCols +
       ev.order.map(function (k) { return '<th scope="col" class="r">' + C[k].short + '</th>'; }).join('') + ptsCol + '</tr></thead><tbody>' +
       all.map(function (a, i) { return '<tr class="' + (i < 3 ? 'pod' : '') + (a.flag ? ' unk' : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(a.name) + (a.flag ? unclaimedTag : '') + '</th>' +
         ev.order.map(function (k) { return '<td class="num r">' + (a.by[k] || '<span aria-label="' + esc(T('results.dnp')) + '">–</span>') + '</td>'; }).join('') +
         '<td class="barc"><span class="bar" style="--w:' + Math.round(a.pts / top * 100) + '%"></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
       '</tbody></table></div><p class="hint smp">' + esc(T('results.sample')) + '</p></section>' +
       '<section class="res-card" aria-label="' + esc(T('results.by_challenge')) + '"><div class="tabs" role="tablist" aria-label="' + esc(T('results.challenge')) + '">' + ev.order.map(function (k) {
-        return '<button type="button" role="tab" aria-selected="' + (k === S.tab) + '" tabindex="' + (k === S.tab ? 0 : -1) + '" data-tab="' + k + '">' + C[k].name + '</button>'; }).join('') + '</div>' +
-      '<div class="res-x"><table class="res"><thead><tr>' + rankCols + '<th scope="col" class="r">' + esc(c.unit === 'time' ? T('results.col.time') : T('results.col.reps')) + '</th>' + ptsCol + '</tr></thead><tbody>' +
+        return '<button type="button" role="tab" aria-selected="' + (k === S.tab) + '" aria-controls="res-p" tabindex="' + (k === S.tab ? 0 : -1) + '" data-tab="' + k + '"' + (k === S.tab ? ' id="res-t"' : '') + '>' + C[k].name + '</button>'; }).join('') + '</div>' +
+      '<div class="res-x" role="tabpanel" tabindex="0" aria-labelledby="res-t" id="res-p"><table class="res"><thead><tr>' + rankCols + '<th scope="col" class="r">' + esc(c.unit === 'time' ? T('results.col.time') : T('results.col.reps')) + '</th>' + ptsCol + '</tr></thead><tbody>' +
       rows.map(function (r, i) { var v = secs(r[1]), w = c.best === 'low' ? mn / v : v / mx, f = r[2];
         var tr = '<tr class="' + (pl[i] <= 3 ? 'pod' : '') + (f ? ' unk' + (f === 'claimed' ? ' ok' : '') : '') + '"><td class="num rk">' + pl[i] + '</td><th scope="row">' + esc(r[0]) +
           (f === 'unknown' ? unclaimedTag : f === 'claimed' ? ' <span class="tag ok">' + esc(T('results.claimed')) + '</span>' : '') +

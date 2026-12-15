@@ -26,7 +26,8 @@ and `public/ui.js` the canvas art's. The groups: surfaces and ink (`--bg`, `--su
 `--ink`, `--ink-2`, `--line`, `--line-strong`), accents (`--coral`, `--on-coral`, `--gold`, `--navy`, `--on-navy`,
 `--deep`, `--sea`, `--coral-hi`, `--coral-lo`), states (`--focus`, `--err`, `--bar`, `--tag-bg`, `--tag-ink`), paper
 (`--ink-hi`, `--paper`, `--on-paper`, `--on-paper-2`, `--cream`), the sky and sea behind the hero (`--sky-1` to
-`--sky-5`, `--sea-1`, `--sea-2`), the sun (`--sun-1` to `--sun-3`, `--sun-glow`), the particle water (`--water-*`), the
+`--sky-5`, `--sea-1`, `--sea-2`, and from step 21 the hold behind the heading's last line, `--sky-hold`,
+`--sky-hold-from`, `--sky-hold-to`), the sun (`--sun-1` to `--sun-3`, `--sun-glow`), the particle water (`--water-*`), the
 overlays (`--top-bg`, `--dock-bg`, `--band-card`, `--meter-bg`, `--meter-line`, `--shade`, `--scrim`, `--photo-fade`,
 `--toast-bg`, `--toast-line`), and type and shape (`--font-d`, `--font-b`, `--text-size`, `--r`, `--r-btn`, `--focus-w`,
 `--link-deco`, `--ease`, `--dur-sheet`, and from step 16 three for screens below 360 px: `--foot-narrow`, the footer's
@@ -92,10 +93,33 @@ block): 4.5:1 for text, 3:1 for large text, control borders and the focus ring. 
 `--bg`, `--surface`, `--surface-2` (and on `--sea` and `--deep`, the band); `--gold` on the surfaces and `--coral` on
 `--bg`; `--on-coral` on `--coral`, `--on-navy` on `--gold` and `--navy`, `--tag-ink` on `--tag-bg`; the three banner
 tones; `--err` on `--bg` and `--surface`; `--on-paper` and `--on-paper-2` on `--paper`; `--line-strong` and `--focus`
-on the surfaces; and the hero's kicker (`--gold`, on `--sky-1` and `--sky-2`, 4.5:1) and heading (`--ink-hi` and
-`--gold`, on `--sky-1` to `--sky-4`, 3:1), every stop of the sky behind them. Start Line takes the same test and is not
-changed: its heading against `--sky-4` (2.88:1 white, 1.83:1 gold) is below 3:1, recorded in the test as it is.
-`SC_CONTRAST=1` prints every ratio. Axe checks the pages themselves (see "Accessibility" in [testing.md](testing.md)).
+on the surfaces; and the hero's kicker (`--gold`, 4.5:1) and heading (`--ink-hi` and `--gold`, 3:1) on every stop of
+the sky behind them. Every theme passes every pair, Start Line included: there is no exception.
+
+The sky behind the words is read from the hero's own gradient in `home.html`, not written in the test: the test takes
+the stops between where the letters sit, measured from their ink in Chromium and kept in the test's comment (the kicker
+from 13.4% of the hero's height at 390 wide to 19.7% at 1440, the heading from 17.3% at 390 to 52.4% at 1440, where the
+gold line ends), and every stop from the last at or above the top to the first at or below the bottom. A light word on
+a blend of two colours is weakest on one of them, so the stops are enough.
+
+Step 21 (the heading at 3:1). Before it, Start Line's heading at 1440 ran down past 46% onto the coral `--sky-4`, 2.88:1
+white and 1.83:1 gold. The sky now holds `--sky-hold` (`#A5605E`, the lightest colour on the line from `--sky-3` to
+`--sky-4` with gold at 3:1: gold 3.00, white 4.73) from `--sky-hold-from` (48%) to `--sky-hold-to` (52.5%), behind the
+heading's last line, and only then turns coral, at 53.6%, so the horizon's glow is still there below the words. Of the
+fixes tried, it changed the fewest pixels (about 19,500 at 390 and 53,900 at 1440, all in a band some 60 px tall at the
+heading's last line): holding `--sky-3` instead changed about 15% more, and darkening `--sky-4` or a shade round the
+letters changed half as much again or more. The other themes set `--sky-hold` to their own `--sky-3` and both stops to
+46%, so their sky is the same as before, pixel for pixel; their pairs read as they did.
+
+Where it still falls short: the heading is placed in px, and the sky's stops are in % of the hero's height. The tests
+measure 390 x 844 and 1440 x 900 with no banner. With the banner on at 1440 x 900, or in a window less than about 790 px
+tall at 1440 wide (1440 x 789 or 1280 x 720, say), the gold line sits lower, on the coral of `--sky-4` and `--sky-5`, at
+about 1.4:1. Fixing that is a larger change to the look than this step's (the sky tied to the words, or a darker
+horizon), and it belongs to the redesign in 0.6 or 0.7 (see [roadmap.md](roadmap.md)).
+
+The particle water, on, first reaches about 56% of the hero's height, below the heading's last letter, so it does not
+change what is behind the words. `SC_CONTRAST=1` prints every ratio. Axe checks the pages themselves (see
+"Accessibility" in [testing.md](testing.md)).
 
 ## In Editor Mode (the Look group)
 

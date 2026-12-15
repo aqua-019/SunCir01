@@ -89,13 +89,13 @@ test('a phone uploads a photo, it goes on the site and the home strip without EX
 
   // The home strip holds four: take the last off, then put the upload on.
   const strip = page.getByRole('heading', { name: 'Home strip', exact: true }).locator('xpath=..');
-  if ((await strip.getByRole('button', { name: /^Take .* off$/ }).count()) >= 4) {
-    await strip.getByRole('button', { name: /^Take .* off$/ }).last().click();
-    await expect(strip.getByRole('button', { name: /^Take .* off$/ })).toHaveCount(3);
+  if ((await strip.getByRole('button', { name: /^Take off: / }).count()) >= 4) {
+    await strip.getByRole('button', { name: /^Take off: / }).last().click();
+    await expect(strip.getByRole('button', { name: /^Take off: / })).toHaveCount(3);
   }
   const mine = page.getByRole('listitem').filter({ has: page.getByRole('textbox', { name: 'Alt text' }) }).filter({ hasText: 'On the site' }).first();
   await mine.getByRole('button', { name: 'Put on the home strip' }).click();
-  await expect(strip.getByRole('button', { name: `Take ${caption} off` })).toBeVisible();
+  await expect(strip.getByRole('button', { name: `Take off: ${caption}`, exact: true })).toBeVisible();
 
   // The public page's strip shows it, by its alt text, from the photo store's thumbnail.
   await page.goto('/');
