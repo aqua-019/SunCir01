@@ -33,6 +33,7 @@ function busy() {
     emails: [{ id: 'e1' }],
     uploads: [{ id: 'u1' }, { id: 'u2' }, { id: 'u3' }],
     site: { draft: { updated_at: '2026-12-08T20:00:00Z', updated_by: 'Jo', updated_by_you: false } },
+    waitlists: [{ slug: 'dec19', name: 'Event dec19', event_date: '2026-12-19', waiting: 3, spots_free: 1 }],
   };
 }
 
@@ -48,6 +49,7 @@ test('todayOf: an owner gets every row, one of each kind, in the set order', () 
   assert.deepEqual(by.mark_past, { id: 'mark_past:dec01', kind: 'mark_past', event: { slug: 'dec01', name: 'Event dec01', event_date: '2026-12-01', updated_at: '2026-12-01T10:00:00Z' } });
   assert.deepEqual(by.results, { id: 'results:nov08', kind: 'results', count: 5, event: { slug: 'nov08', name: 'Event nov08', event_date: '2026-11-08' } });
   assert.deepEqual(by.unpaid, { id: 'unpaid:dec19', kind: 'unpaid', count: 2, owed_cents: 6000, event: { slug: 'dec19', name: 'Event dec19', event_date: '2026-12-19' } });
+  assert.deepEqual(by.waitlist, { id: 'waitlist:dec19', kind: 'waitlist', count: 3, spots: 1, event: { slug: 'dec19', name: 'Event dec19', event_date: '2026-12-19' } });
   assert.deepEqual(by.passes, { id: 'passes', kind: 'passes', count: 3, test_addresses: 1, undeliverable: 0 });
   assert.deepEqual(by.payments, { id: 'payments', kind: 'payments', count: 2 });
   assert.deepEqual(by.emails, { id: 'emails', kind: 'emails', count: 1, first: 'e1' });
@@ -59,7 +61,7 @@ test('todayOf: an owner gets every row, one of each kind, in the set order', () 
 
 test('todayOf: staff never get an owner\'s row, even when its source answered', () => {
   const out = todayOf({ role: 'staff', today: TODAY, sources: busy() });
-  assert.deepEqual(out.rows.map((r) => r.kind), ['claims', 'messages', 'results', 'unpaid', 'draft']);
+  assert.deepEqual(out.rows.map((r) => r.kind), ['claims', 'messages', 'results', 'unpaid', 'waitlist', 'draft']);
   assert.deepEqual(out.unchecked, []);
   for (const r of out.rows) assert.ok(!['mark_past', 'passes', 'payments', 'emails', 'uploads'].includes(r.kind));
 });
@@ -67,19 +69,20 @@ test('todayOf: staff never get an owner\'s row, even when its source answered', 
 test('todayOf: nothing to do is no rows at all, and a count of 0 is never a row', () => {
   const quiet = {
     events: [ev('dec19')], newMessages: 0, kinds: null, passes: { waiting: 0 }, emailOn: true, paymentFlags: [], emails: [], uploads: [], site: { draft: null },
+    waitlists: [{ slug: 'dec19', name: 'Event dec19', event_date: '2026-12-19', waiting: 0, spots_free: 2 }, { slug: 'jan30', name: 'J', event_date: '2027-01-30', waiting: 4, spots_free: 0 }],
   };
   for (const role of ['owner', 'staff']) assert.deepEqual(todayOf({ role, today: TODAY, sources: quiet }).rows, [], role);
 });
 
 test('todayOf: a source that failed leaves its rows out and is named once in unchecked', () => {
-  const s = { ...busy(), events: null, newMessages: null, passes: null, paymentFlags: null, emails: null, uploads: null, site: null };
+  const s = { ...busy(), events: null, newMessages: null, passes: null, paymentFlags: null, emails: null, uploads: null, site: null, waitlists: null };
   const owner = todayOf({ role: 'owner', today: TODAY, sources: s });
   assert.deepEqual(owner.rows, []);
-  assert.deepEqual(owner.unchecked, ['events', 'passes', 'payments', 'emails', 'uploads', 'site']);
+  assert.deepEqual(owner.unchecked, ['events', 'waitlist', 'passes', 'payments', 'emails', 'uploads', 'site']);
   assert.equal(owner.next, null);
   // staff are never asked for an owner's sources: undefined is "not read", not "failed"
   const staff = todayOf({ role: 'staff', today: TODAY, sources: { events: null, newMessages: null, site: null } });
-  assert.deepEqual(staff.unchecked, ['events', 'site']);
+  assert.deepEqual(staff.unchecked, ['events', 'site'], 'waitlists undefined (before 0015): not unchecked');
   // one source failing leaves the rest
   const one = todayOf({ role: 'owner', today: TODAY, sources: { ...busy(), uploads: null } });
   assert.deepEqual(one.rows.map((r) => r.kind), ROW_KINDS.filter((k) => k !== 'uploads'));
@@ -168,6 +171,7 @@ function todayStore(over = {}) {
     paymentFlags: track('paymentFlags', [{ id: 'f1' }]),
     listEmails: track('listEmails', { emails: [], unfinished: [{ id: 'e1' }] }),
     mediaUnfinished: track('mediaUnfinished', [{ id: 'u1' }]),
+    waitlistToday: track('waitlistToday', busy().waitlists),
     ...over,
   };
 }
@@ -184,13 +188,13 @@ test('GET today: owners read every source in one go; staff never read an owner\'
   assert.deepEqual(d.rows.map((r) => r.kind), ROW_KINDS);
   assert.equal(d.next.slug, 'dec19');
   assert.deepEqual(d.unchecked, []);
-  assert.deepEqual(store.calls.sort(), ['listEmails', 'listMessagesFiltered', 'mediaUnfinished', 'overview', 'passCounts', 'paymentFlags', 'siteState']);
+  assert.deepEqual(store.calls.sort(), ['listEmails', 'listMessagesFiltered', 'mediaUnfinished', 'overview', 'passCounts', 'paymentFlags', 'siteState', 'waitlistToday']);
 
   const s2 = todayStore();
   const st = ctxFor('staff', s2, { env: EMAIL_ON });
   const sd = await (await today(st.ctx)).json();
-  assert.deepEqual(s2.calls.sort(), ['listMessagesFiltered', 'overview', 'siteState']);
-  assert.deepEqual(sd.rows.map((r) => r.kind), ['claims', 'messages', 'results', 'unpaid', 'draft']);
+  assert.deepEqual(s2.calls.sort(), ['listMessagesFiltered', 'overview', 'siteState', 'waitlistToday']);
+  assert.deepEqual(sd.rows.map((r) => r.kind), ['claims', 'messages', 'results', 'unpaid', 'waitlist', 'draft']);
   assert.equal('email_on' in sd, false);
 });
 
@@ -249,12 +253,12 @@ test('searchAnswerOf: what the screen shows, where each opens, and how many more
   });
   assert.deepEqual(d.people, {
     total: 12, more: 11,
-    items: [{ registration_id: 'r1', entrant_id: 'n1', name: 'Zoë', pass_code: 'SC-AAAA-BBBB-CCCC', payment_status: 'unpaid', paid: false, checked_in: true, event: { slug: 'dec19', name: 'December', event_date: '2026-12-19' }, open: '#event/dec19/signup/r1' }],
+    items: [{ registration_id: 'r1', entrant_id: 'n1', name: 'Zoë', pass_code: 'SC-AAAA-BBBB-CCCC', payment_status: 'unpaid', paid: false, checked_in: true, has_note: false, event: { slug: 'dec19', name: 'December', event_date: '2026-12-19' }, open: '#event/dec19/signup/r1' }],
   });
   assert.deepEqual(d.messages.items[0], { id: 'm1', kind: 'contact', status: 'new', received_at: '2026-12-08T10:00:00Z', name: 'Ines', line: 'Is it on?', event_name: null, open: '#messages/all/m1' });
   assert.deepEqual(d.events, { total: 1, more: 0, items: [{ slug: 'dec19', name: 'December', event_date: '2026-12-19', status: 'open', open: '#event/dec19' }] });
   for (const s of ['paid', 'comp', 'free']) assert.equal(searchAnswerOf({ people: { total: 1, items: [{ payment_status: s, event: null }] } }).people.items[0].paid, true, s);
-  assert.deepEqual(searchAnswerOf(null), { people: { total: 0, more: 0, items: [] }, messages: { total: 0, more: 0, items: [] }, events: { total: 0, more: 0, items: [] } });
+  assert.deepEqual(searchAnswerOf(null), { people: { total: 0, more: 0, items: [] }, messages: { total: 0, more: 0, items: [] }, events: { total: 0, more: 0, items: [] }, waitlist: { total: 0, more: 0, items: [] } });
 });
 
 // ---------------------------------------------------------------- GET search
@@ -269,7 +273,7 @@ test('GET search: the words come from the header, never the address, and are nev
   assert.deepEqual(asked, [q, 10]);
   const d = await res.json();
   assert.equal(d.people.items[0].open, '#event/a/signup/r');
-  assert.deepEqual(lines, ['admin: search 1 people, 0 messages, 0 events']);
+  assert.deepEqual(lines, ['admin: search 1 people, 0 messages, 0 events, 0 on waitlists']);
   assert.ok(!lines.join('').includes('Zo') && !lines.join('').includes('@'));
 
   const inUrl = ctxFor('staff', store, { url: 'https://x.test/api/admin?route=search&q=zoe' });

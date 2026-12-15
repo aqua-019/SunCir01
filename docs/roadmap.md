@@ -44,10 +44,10 @@ As planned on December 15, 2026:
   on phones with Today, Events, Messages, Editor and More; the less-used screens under More; one search across people,
   messages and events; Messages filtered in the database; "How do I…" help for the whole portal. Migration 0013,
   applied by Aqua before the merge.
-- 24: event day: done (this step). A check-in screen for the door, walk-ups added and paid on the spot, a QR code on
+- 24: event day: done (`7daa322`). A check-in screen for the door, walk-ups added and paid on the spot, a QR code on
   the pass that the portal scans, and faster results entry. Migration 0014, applied by Aqua before the merge.
-- 25: sign-ups. A waitlist when an event is full, the team's notes on a sign-up, and a new event made from an earlier
-  one.
+- 25: sign-ups: done (this step). A waitlist when an event is full, the team's notes on a sign-up, and a new event
+  made from an earlier one. Migration 0015, applied by Aqua before the merge.
 - 26: messages and volunteers. Reply by email from the portal, hand a message to a teammate, booking requests tracked
   from new to booked, and a volunteer list per event.
 - 27: numbers and history, closing 0.5. Sign-ups over time, how people paid, returning athletes, and "who did what"
@@ -82,6 +82,19 @@ until then the button says "Walk-ups aren't ready yet."); the pass code as a QR 
 made on the server; and on Results, Enter a heat and Paste a list ("Event day at the door" in [portal.md](portal.md)).
 Four help topics for it under the portal's help. CI: the journeys and axe run inside Playwright's image, as the
 screenshots do, so no job installs browsers or their system libraries ("CI" in [testing.md](testing.md)).
+
+What step 25 changed: a full event's Register opens "This event is full" on the site, a short form that puts someone on
+the event's waitlist (`POST /api/message`, kind `waitlist`, saved in the `waitlist` table of migration 0015, one entry
+per address per event), with an email to them and a notice to the team; its words are in the site document (schema 5).
+In the portal, an event's Waitlist part: the spots free and the people waiting, Offer a spot (an email with a link that
+opens sign-up for the event), Signed up when they do, Remove with Undo, and for owners its own export. The team's note
+on a sign-up (500 characters, who and when), marked on the list, found by the search, shown on the door screen and in
+the owners' CSV, never emailed. Owners make a new event from an earlier one, copied but for its date, status and
+everything it holds, saved as a draft. Today has a row when a waitlist has someone waiting and a spot is free, and the
+search finds notes and waitlist entries. Three help topics ("Sign-ups: the waitlist, the team's notes and a new event
+from an earlier one" in [portal.md](portal.md), and step 25 in [site.md](site.md)). The dev server keeps idle connections longer than the test client does, and the test seed's pass
+codes are fixed, so no screenshot masks them ([testing.md](testing.md)). Aqua applies 0015 before the merge; until then
+the form says "The waitlist isn't open yet. Try again soon." and notes "Notes aren't ready yet."
 
 # After 0.5
 

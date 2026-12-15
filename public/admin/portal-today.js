@@ -10,6 +10,9 @@
    typed stays in the page and in the request (GET search, its words in a header), never in the address or a log. The
    latest search wins: an answer to an earlier one is dropped.
 
+   Step 25 adds a row for an event whose waitlist has people waiting and a spot free (owners and staff), and two things
+   to the search: people found by the words of their sign-up's team note (marked Note), and a Waitlist group.
+
    Adds to SCPORTAL: openToday, loadToday, stopTodayTimer, clearToday. Takes from SCPORTAL: what portal.js adds, as
    listed below. Shares: passRun (replaced here).
 
@@ -57,6 +60,14 @@
       return {
         title: plural(r.count, 'unpaid sign-up', 'unpaid sign-ups') + ' · ' + dollars(r.owed_cents) + ' owed',
         sub: eventLine(r.event), href: '#event/' + r.event.slug + '?show=unpaid'
+      };
+    },
+    // Step 25: "3 people on the waitlist for June Circuit, and a spot is free".
+    waitlist: function (r) {
+      return {
+        title: plural(r.count, 'person', 'people') + ' on the waitlist for ' + r.event.name + ', and '
+          + (r.spots > 1 ? r.spots + ' spots are free' : 'a spot is free'),
+        sub: day(r.event.event_date) + '. Offer a spot from the Waitlist.', href: partHref(r.event.slug, 'waitlist')
       };
     },
     payments: function (r) {
@@ -215,6 +226,7 @@
   var PAY = { paid: 'Paid', comp: 'Comp', free: 'Free', unpaid: 'Unpaid', refunded: 'Refunded' };
   var KIND = { contact: 'Message', booking: 'Booking', volunteer: 'Volunteer', privacy: 'Privacy note', claim: 'Result claim' };
   var STATUS = { draft: 'Draft', open: 'Open', closed: 'Closed', past: 'Past' };
+  var WAIT = { waiting: ['Waiting', 'wl-waiting'], offered: ['Spot offered', 'wl-offered'], signed_up: ['Signed up', 'wl-signed'] };
 
   function hit(href, kids) { return h('li', null, [h('a', { class: 'hit', href: href }, kids)]); }
   function personHit(p) {
@@ -224,8 +236,18 @@
       h('span', { class: 'hit-tags' }, [
         p.pass_code ? h('code', { text: p.pass_code }) : null,
         h('span', { class: 'tag pay-' + p.payment_status, text: PAY[p.payment_status] || p.payment_status }),
-        h('span', { class: 'tag ' + (p.checked_in ? 'in-all' : 'in-none'), text: p.checked_in ? '✓ Checked in' : 'Not checked in' })
+        h('span', { class: 'tag ' + (p.checked_in ? 'in-all' : 'in-none'), text: p.checked_in ? '✓ Checked in' : 'Not checked in' }),
+        p.has_note ? h('span', { class: 'tag has-note', text: 'Note' }) : null
       ])
+    ]);
+  }
+  // Step 25: someone on an event's waitlist, opening its Waitlist part.
+  function waitHit(w) {
+    var st = WAIT[w.state] || [w.state, ''];
+    return hit(w.open || '#events', [
+      h('b', { class: 'hit-t', text: w.name }),
+      w.event ? h('span', { class: 'hit-s', text: eventLine(w.event) }) : null,
+      h('span', { class: 'hit-tags' }, [h('span', { class: 'tag ' + st[1], text: st[0] })])
     ]);
   }
   function messageHit(m) {
@@ -260,11 +282,12 @@
     }
     var d = res.data;
     box.appendChild(h('h2', { class: 'sr', text: 'Search results' }));
-    if (!d.people.total && !d.messages.total && !d.events.total) {
+    var wl = d.waitlist || { total: 0 };
+    if (!d.people.total && !d.messages.total && !d.events.total && !wl.total) {
       box.appendChild(h('p', { class: 'hint', text: 'Nothing found. Check the spelling, or try the last four characters of a pass code.' }));
       return;
     }
-    [group('People', d.people, personHit), group('Messages', d.messages, messageHit), group('Events', d.events, eventHit)]
+    [group('People', d.people, personHit), group('Waitlist', wl, waitHit), group('Messages', d.messages, messageHit), group('Events', d.events, eventHit)]
       .forEach(function (el) { if (el) box.appendChild(el); });
   }
 

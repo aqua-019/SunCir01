@@ -1,5 +1,5 @@
 {
-  "about": "The test data scripts/test-seed.mjs puts in the local database, on top of the past events, results, records and media from the existing seeds. Every name is made up and every address is @example.com. Upcoming events are in 2030, so the date filter never hides them. JSON, not JS, so `node --test` never runs it.",
+  "about": "The test data scripts/test-seed.mjs puts in the local database, on top of the past events, results, records and media from the existing seeds. Every name is made up and every address is @example.com. Upcoming events are in 2030, so the date filter never hides them. Each sign-up has a fixed pass code, so the screenshots can show it. JSON, not JS, so `node --test` never runs it.",
   "staff": [
     { "key": "owner", "name": "Morgan Tidewell", "email": "owner@example.com", "role": "owner" },
     { "key": "staff", "name": "Jordan Saltmarsh", "email": "staff@example.com", "role": "staff" }
@@ -75,57 +75,57 @@
   ],
   "signups": [
     {
-      "event": "jun15", "email": "tessa.moorland@example.com", "phone": "904-555-0141",
+      "event": "jun15", "email": "tessa.moorland@example.com", "phone": "904-555-0141", "pass_code": "SC-7K4M-XR9W-H3AY",
       "people": [{ "name": "Tessa Moorland", "division": "adult" }, { "name": "Kai Moorland", "division": "youth" }],
       "photo_permission": true, "news_opt_in": true
     },
     {
-      "event": "jun15", "email": "owen.pike@example.com", "phone": null,
+      "event": "jun15", "email": "owen.pike@example.com", "phone": null, "pass_code": "SC-4HWA-2M8F-K7XR",
       "people": [{ "name": "Owen Pike", "division": "adult" }],
       "photo_permission": true, "paid": "cash"
     },
     {
-      "event": "jun15", "email": "rosa.delgado@example.com", "phone": "904-555-0187",
+      "event": "jun15", "email": "rosa.delgado@example.com", "phone": "904-555-0187", "pass_code": "SC-9RFK-3XWM-A4H8",
       "people": [{ "name": "Rosa Delgado", "division": "adult" }, { "name": "Lucia Delgado", "division": "youth" }, { "name": "Mateo Delgado", "division": "youth" }],
       "photo_permission": false, "privacy_note": "Please keep the kids out of the photos."
     },
     {
-      "event": "jun15", "email": "priya.castellan@example.com", "phone": null,
+      "event": "jun15", "email": "priya.castellan@example.com", "phone": null, "pass_code": "SC-M2YH-8KA4-RW7F",
       "people": [{ "name": "Priya Castellan", "division": "adult" }],
       "photo_permission": true, "paid": "card", "checked_in": true
     },
     {
-      "event": "jun15", "email": "wes.harlow@example.com", "phone": null,
+      "event": "jun15", "email": "wes.harlow@example.com", "phone": null, "pass_code": "SC-X8AF-W3KH-9M2R",
       "people": [{ "name": "Wes Harlow", "division": "adult" }],
       "photo_permission": true
     },
     {
-      "event": "jun29", "email": "nina.brook@example.com", "phone": null,
+      "event": "jun29", "email": "nina.brook@example.com", "phone": null, "pass_code": "SC-H7RX-4AYM-F2K9",
       "people": [{ "name": "Nina Brook", "division": "adult" }],
       "photo_permission": true
     },
     {
-      "event": "jun29", "email": "sam.okafor@example.com", "phone": null,
+      "event": "jun29", "email": "sam.okafor@example.com", "phone": null, "pass_code": "SC-A3WK-M9H2-X8FY",
       "people": [{ "name": "Sam Okafor", "division": "adult" }],
       "photo_permission": true
     },
     {
-      "event": "jul20", "email": "lena.marsh@example.com", "phone": null,
+      "event": "jul20", "email": "lena.marsh@example.com", "phone": null, "pass_code": "SC-F9MY-K2X7-WA3H",
       "people": [{ "name": "Lena Marsh", "division": "adult" }, { "name": "Theo Marsh", "division": "youth" }],
       "photo_permission": true
     },
     {
-      "event": "aug10", "email": "dana.whitcomb@example.com", "phone": null,
+      "event": "aug10", "email": "dana.whitcomb@example.com", "phone": null, "pass_code": "SC-W4HR-7FA9-2KMX",
       "people": [{ "name": "Dana Whitcomb", "division": "adult" }],
       "photo_permission": true
     },
     {
-      "event": "nov08", "email": "ana.lisboa@example.com", "phone": null,
+      "event": "nov08", "email": "ana.lisboa@example.com", "phone": null, "pass_code": "SC-K8XA-H4RF-M7W3",
       "people": [{ "name": "Ana Lisboa", "division": "adult" }],
       "photo_permission": true, "checked_in": true
     },
     {
-      "event": "nov08", "email": "ben.corrigan@example.com", "phone": null,
+      "event": "nov08", "email": "ben.corrigan@example.com", "phone": null, "pass_code": "SC-Y2FM-9WK8-R4AH",
       "people": [{ "name": "Ben Corrigan", "division": "adult" }, { "name": "Cleo Corrigan", "division": "youth" }],
       "photo_permission": true, "checked_in": true
     }

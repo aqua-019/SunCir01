@@ -364,6 +364,8 @@
       h('h2', { class: 'door-names', id: 'door-card-h', text: namesOf(r) }),
       h('p', { class: 'door-sub', text: sub.join(' · ') })
     ];
+    // Step 25: the team's note on this sign-up, so the door sees it before checking anyone in. Never kept offline.
+    if (r.team_note) kids.push(h('p', { class: 'door-note' }, [h('b', { text: 'Team note: ' }), r.team_note]));
     if (owes) kids.push(owesBox(r, busy, waitingOut));
     else if (r.payment_status === 'paid' || r.payment_status === 'comp' || r.payment_status === 'free') {
       kids.push(h('p', { class: 'door-paid', text: r.payment_status === 'paid' ? 'Paid' + (r.payment_method ? ' · ' + METHOD_WORD[r.payment_method] : '') : r.payment_status === 'comp' ? 'Comp: nothing to pay' : 'Free: nothing to pay' }));

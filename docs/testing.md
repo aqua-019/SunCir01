@@ -48,7 +48,7 @@ journey), with browsers installed there; what counts is the run in the image.
 `npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
 around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
-- **The database tests** cover: all fourteen migrations applied from scratch, in order, on an empty database; the lockdown
+- **The database tests** cover: all fifteen migrations applied from scratch, in order, on an empty database; the lockdown
   (with the publishable key every table answers nothing and every function is refused, and `anon` and `authenticated`
   hold no privilege on any table, sequence or function); the races (two sign-ups for the last spot, two check-ins of
   one person, two saves of one event with the same `updated_at`, three tabs taking one message's recipients); and a
@@ -64,7 +64,13 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   place and locked down, a walk-up priced from the event, paid and checked in, marked `walk_up`, with the waiver word
   for word; its audit row with ids and counts only; a repeated request id answering the first walk-up and a public
   sign-up's request id refused; the price and capacity held as on the public form; one transaction (no sign-up,
-  payment or check-in left when the audit row fails); and the refusals.
+  payment or check-in left when the audit row fails); and the refusals. From step 25 `test/db/waitlist.test.js`: 0015
+  in place and locked down; joining once per address per event, joining again answering the first entry, and the
+  refusals (a spot free, not open, a draft); offering a spot with when and by whom, and a sign-up from the same address
+  marking the entry signed up; removal with Undo within 10 minutes and gone for good after; every entry going with its
+  event, its emails keeping only whether each went; the owners' export; the team's note with who and when, at most 500
+  characters, removed when empty, and its audit row with no words; Today's waitlists (`admin_waitlist_today`); and the
+  search finding a note's words and waitlist entries.
 - **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone, both in
   Playwright's image (from step 24; WebKit had to be installed on a laptop before). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
@@ -122,7 +128,7 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
 `supabase/config.toml` is for the local stack only, with public sign-up off in Auth. The CLI version is pinned in
 `package.json` (`config.supabase_cli`, 3.6.0) and CI installs that one. The CLI takes each migration's number as its
-version: `0001_init.sql` to `0014_walk_ups.sql` apply as they are, as versions 0001 to 0014, and are not renamed.
+version: `0001_init.sql` to `0015_signups.sql` apply as they are, as versions 0001 to 0015, and are not renamed.
 `scripts/local-stack.mjs` writes `.env.test` from `supabase status -o env --override-name ...`.
 
 **Its ports (step 19).** The stack needs 54321 (the REST API and Auth) and 54322 (the database), from
@@ -242,7 +248,8 @@ at the bottom and at 1440 with it under the header, the Editor's tab shown): `po
 `portal-today-empty` ("Nothing needs you right now.": the new messages read and Spring Circuit past, both put back
 afterwards), `portal-events`, `portal-messages-volunteers`, `portal-more`, `portal-setup`, `portal-payments`,
 `portal-search` ("delgado", in the header's box at 1440 and Today's at 390) and `portal-help`. The seed's pass codes
-are new on every run, so `portal-search` masks them. How far off the next event is ("In 156 days") is counted by the
+were new on every run, so `portal-search` masked them; from step 25 they are fixed (each sign-up's `pass_code` in
+`test/fixtures/seed.json`) and shown. How far off the next event is ("In 156 days") is counted by the
 server from its own day, which the browser's fixed clock does not reach: every portal view pins `GET today`'s
 `next.days` to the fixed clock's day in New York (`pinDaysAway` in `views.js`), so the date line is photographed whole.
 At phone width the five places are a bar fixed to the screen's bottom, which in a full-length picture would sit at
@@ -256,13 +263,26 @@ the top). The portal's views from before step 12 still hide the Editor's tab. No
 
 From step 24 the screenshots also take event day, as staff, with the five places as step 23's views have them (Events
 marked): `portal-door` (the door screen, at 390 and 1440), `portal-door-found` (the Delgado family found by name, owing
-$40, with the line that holds the pass code's last four masked, as `portal-search` masks its codes),
+$40, with the line that holds the pass code's last four masked until step 25 fixed the seed's codes),
 `portal-door-walkup` and `portal-door-waiver` (Add a walk-up's first two steps, filled in: who, and the waiver to read
 and sign) and `portal-results-heat` (a heat of three pasted lines put in the rows, one marked, nothing saved, with the
 status line saying so). What changed from before: `portal-event-signups`, `portal-email-composer` (the event screen
 above it) and `portal-signup-answers` (the card a fraction of a pixel lower), from "Open the door screen" under an
 event's numbers; `portal-event-results` (Enter a heat under the add form); and `portal-help` at 390 and 1440 (the four
 event-day topics). Every other baseline is unchanged.
+
+From step 25 the screenshots also take sign-ups: `waitlist-form` (a full event's Register, "This event is full", filled
+in) and `waitlist-done` ("You're on the list"), at 390 and 1440; and, as the owner at 390, `portal-waitlist` (Sprint
+Heat's Waitlist part: one spot offered and two waiting, with five parts, each as wide as its word), `portal-signup-note`
+(a sign-up with its team note saved, "Written … by Jordan Saltmarsh.") and `portal-new-event-from` (New event filled
+from June Circuit, with a new date put in and the web address following it). The waitlist's entries, the sign-up and its
+note are put in with fixed moments and a fixed pass code, and taken away again afterwards; the waitlist's two views on
+the site are also taken in each new theme for axe. What changed from before: `portal-event-details` (the box "A new
+event like this one" at the end of Details), `portal-signup-answers` (the Team note box in an opened sign-up) and
+`portal-waiver-window` (its last row of pixels, the page behind the window, which the Team note box made taller), at
+390; `portal-search` and `portal-door-found` (the pass codes shown, no longer masked: the seed's codes are fixed),
+`portal-search` at 390 and 1440 and `portal-door-found` at 390; and `portal-help` at 390 and 1440 (the three sign-up
+topics). Every other baseline, the public pages' included, is unchanged.
 
 ### Playwright's image (step 22, and from step 24 every browser test)
 
@@ -359,6 +379,12 @@ walk-up form's first two steps (`portal-door-walkup`, `portal-door-waiver`) and 
 ("Paid, check in, paid by Cash", "Undo check-in for <name>"), its status line is a `status` region, and each walk-up
 step's heading takes the focus. Nothing was added to `known.json` for them.
 
+From step 25 axe checks the waitlist window and its done window (`waitlist-form`, `waitlist-done` at 390 and 1440), the
+Waitlist part (`portal-waitlist`), a sign-up's team note (`portal-signup-note`) and New event made from an earlier one
+(`portal-new-event-from`). The window's people counts are labelled selects described by their hint, each entry's
+checkbox is named "Pick <name> to offer a spot", and the toast with Undo is a `status` region. Nothing was added to
+`known.json` for them.
+
 ## Flaky tests (step 22)
 
 A test that fails and then passes on its retry (CI retries once, `retries: 1`) leaves the run green, so it is named:
@@ -378,6 +404,13 @@ The flaky tests from step 17 to step 21 (every first attempt and re-run read), a
 | `editor-outline` at 1440 (visual) | Once, passed on its retry (step 18) | `networkidle` timing out in `settle()` | Step 19 (`settle()` waits for what the view needs); none since |
 | `editor-elsewhere` at 1440 (visual) | Failed both attempts in step 19's runs | Not flaky: step 19's `relayPanes` changed it by 4,856 pixels, and its new baseline came with the bot's commit | Its new baseline; none since |
 | `portal-layout.spec.js:190` (WebKit) | Once, passed on its retry (step 20) | Not found. `page.goto('/')` fails with "WebKit encountered an internal error". In Playwright's image it failed in 2 of the first 10 runs, then in none of 103 more: with traces on, under CPU load, and with a preview-frame navigation, a frame reload and a fetch forced to overlap the `goto` | Not fixed. The flaky table names it, and the reports go up with the failed attempt's WebKit trace, to start from next time |
+
+**Keep-alive (step 25).** Step 24's local run saw a request from a journey reset: `scripts/dev-server.mjs` closed an idle
+connection after Node's default 5 seconds, the same time Node's own client (`https.globalAgent`, which Playwright's
+`request` fixture uses) keeps one idle for reuse, so a request could go out on a connection just as the server closed
+it. The server now keeps an idle connection 65 seconds (`KEEP_ALIVE_MS`, with `headersTimeout` a second above it) and
+says so in its `Keep-Alive` header, so the client always lets go first. `test/dev-server.test.js` holds it: the
+settings, the header, and a connection left idle past 5 seconds and used again.
 
 ## CI
 

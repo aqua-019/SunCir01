@@ -769,8 +769,9 @@ a.need-in:hover{border-color:var(--line-strong);border-left-color:var(--gold)}
 .heat-row .heat-said .btn{margin-left:.5rem}
 .heat-acts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem}
 .heat-paste textarea{width:100%;min-height:8rem;padding:.6rem .8rem;border:1.5px solid var(--line-strong);background:var(--field);font:inherit}
-/* step 25: the event's Waitlist part, the toast with Undo, a sign-up's team note and its mark on the list */
+/* step 25: the event's Waitlist part, the toast with Undo, a sign-up's team note, its mark on the list and the door */
 .ev-parts a[hidden]{display:none}
+.ev-parts.five a{flex:1 1 auto}
 .wl-line{margin:0 0 .3rem;font-family:var(--font-d);font-size:1.45rem;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
 .wl-line.free{color:var(--gold)}
 .wl-acts{justify-content:flex-start;gap:.4rem .9rem;margin:1rem 0 .6rem}
@@ -798,3 +799,5 @@ a.need-in:hover{border-color:var(--line-strong);border-left-color:var(--gold)}
 .note-acts{justify-content:flex-start;align-items:center;gap:.4rem .9rem;margin-top:.5rem}
 .tag.has-note{background:transparent;color:var(--gold);border:1.5px solid var(--gold)}
 .g-names .tag.has-note{margin-top:.25rem}
+.door-note{margin:.2rem 0 .7rem;padding:.45rem .7rem;border-left:4px solid var(--gold);background:var(--surface-2);overflow-wrap:anywhere;white-space:pre-line}
+.door-note b{color:var(--gold)}

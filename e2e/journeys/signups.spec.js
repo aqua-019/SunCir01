@@ -1,12 +1,16 @@
-// Step 25's journeys: the waitlist (joining on the site, the team's Waitlist part, offering a spot and signing up
-// through the offer's link, removing with Undo, the owners' export), the team's note on a sign-up, and a new event
-// made from an earlier one.
+// Step 25's journeys: the waitlist (joining on the site, the team's Waitlist part, Today's row when a spot is free,
+// finding entries with the search, offering a spot and signing up through the offer's link, removing with Undo, the
+// owners' export), the team's note on a sign-up (found by the search, shown on the door screen), and a new event made
+// from an earlier one.
 import { test, expect, unique, signIn, sql, homeReady, registerByApi, BASE } from '../support/fixtures.js';
 import { FAKE_DOMAIN } from '../../scripts/fakes.mjs';
 import { eventCard, regDialog, fillSignUp, submitSignUp } from '../support/site.js';
 import { openSignUp } from '../support/portal.js';
 
 const waitDialog = (page) => page.getByRole('dialog', { name: 'Waitlist' });
+/** Today's search box that shows (in the header on a computer), and what it found. */
+const finder = (page) => page.getByRole('searchbox', { name: 'Find a person, pass code or message' }).filter({ visible: true });
+const found = (page) => page.locator('[data-bind="found"]');
 const TEAM = `team@${FAKE_DOMAIN}`;
 
 /** A free event with one place, open, in December 2030 (after every seeded event, so never the featured one). */
@@ -145,6 +149,23 @@ test('the team offers a spot; the email\'s link opens sign-up, and signing up ma
   await page.getByRole('button', { name: 'Refresh' }).click();
   await expect(page.getByText('1 spot free, 2 waiting.', { exact: true })).toBeVisible();
 
+  // Today says so too, and its row opens the Waitlist.
+  await page.goto('/admin/#today');
+  await page.getByRole('list', { name: 'What needs you' })
+    .getByRole('link', { name: new RegExp(`^2 people on the waitlist for ${e.name}, and a spot is free`) }).click();
+  await expect(page).toHaveURL(new RegExp(`#event/${e.slug}/waitlist$`));
+  await expect(page.getByText('1 spot free, 2 waiting.', { exact: true })).toBeVisible();
+  // The search finds them by name, in a Waitlist group of its own, and each opens the Waitlist.
+  await page.goto('/admin/#today');
+  await finder(page).fill(`shore ${u}`);
+  await expect(found(page).getByRole('heading', { name: 'Waitlist' })).toBeVisible();
+  const adaHit = found(page).getByRole('link', { name: new RegExp(`^${ada.name}`) });
+  await expect(adaHit).toContainText('Waiting');
+  await expect(found(page).getByRole('link', { name: new RegExp(`^${bo.name}`) })).toBeVisible();
+  await adaHit.click();
+  await expect(page).toHaveURL(new RegExp(`#event/${e.slug}/waitlist$`));
+  await expect(adaRow).toContainText('Waiting');
+
   await page.getByRole('checkbox', { name: `Pick ${ada.name} to offer a spot` }).check();
   page.once('dialog', (dlg) => dlg.accept());
   await page.getByRole('button', { name: 'Offer a spot to 1 person' }).click();
@@ -220,7 +241,7 @@ test('remove with Undo in the toast; the export is for owners and holds every en
   expect(rows[0][header.indexOf('Email')]).toBe(cal.email);
 });
 
-test('the team\'s note: saved with who and when, kept through Refresh while typed, found by search, in the owners\' export, never emailed', async ({ page, request, fakes }) => {
+test('the team\'s note: saved with who and when, kept through Refresh while typed, found by search, on the door screen, in the owners\' export, never emailed', async ({ page, request, fakes }) => {
   const u = unique();
   const name = `Noa Reef ${u}`;
   const email = `noa.${u}@${FAKE_DOMAIN}`;
@@ -263,6 +284,17 @@ test('the team\'s note: saved with who and when, kept through Refresh while type
     expect(m.text).not.toContain('ramp');
     expect(m.html || '').not.toContain('ramp');
   }
+
+  // Today's search finds the sign-up by the note's words, marked Note (the words themselves are not shown).
+  await page.goto('/admin/#today');
+  await finder(page).fill(`ramp north ${u}`);
+  const hit = found(page).getByRole('link', { name: new RegExp(`^${name}`) });
+  await expect(hit).toContainText('Note');
+  await expect(found(page)).not.toContainText('gate');
+  // The door screen shows the note on the sign-up's card.
+  await page.goto('/admin/#event/jun15/door');
+  await page.getByRole('searchbox', { name: 'Find someone' }).fill(name);
+  await expect(page.getByRole('article', { name })).toContainText(`Team note: ${words}`);
 
   // The owners' CSV has a Team note column.
   await switchTo(page, 'owner', '/admin/#event/jun15');

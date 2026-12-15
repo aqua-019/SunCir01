@@ -5,8 +5,10 @@
 --   * one new table (waitlist) and new columns with no default that matters (registrations.team_note, team_note_by,
 --     team_note_at; email_log.waitlist_id), all null for every row there is, so every insert the old code makes still
 --     works;
---   * admin_registration_json keeps its name, argument and answer, gaining team_note, team_note_by (a name) and
---     team_note_at. No other function is replaced: messages, its kind check and submit_message_v2 are unchanged;
+--   * admin_registration_json keeps its name, argument and answer (with 0014's walk_up), gaining team_note,
+--     team_note_by (a name) and team_note_at; admin_search (0013) keeps its argument and its three groups, finding people by their sign-up's
+--     note too and gaining a fourth group, waitlist, which step 23's code leaves. No other function is replaced:
+--     messages, its kind check and submit_message_v2 are unchanged;
 --   * one trigger on registrations (after insert) marks a waitlist entry signed up when a sign-up from the same address
 --     arrives for the same event. Before step 25's code there are no entries, so it changes nothing.
 --
@@ -27,12 +29,14 @@
 --       waitlist_join(...)                         one entry from the site; the same address again answers the first
 --       waitlist_email_record(...)                 records one attempt at a waitlist email, with the entry it was about
 --       admin_waitlist(slug)                       an event's waitlist as the portal shows it
---       admin_waitlist_summary(slug)               its counts and the spots free, for the event screen and Today
+--       admin_waitlist_summary(slug)               its counts and the spots free, for the event screen
 --       admin_waitlist_offer(actor, slug, ids)     marks entries offered a spot and answers who to email
 --       admin_waitlist_remove(actor, id)           removes an entry (Undo for 10 minutes)
 --       admin_waitlist_restore(actor, id)          Undo
 --       admin_waitlist_export(actor, slug)         owners: every entry, with an audit row first
 --       admin_registration_note(actor, id, note)   writes, changes or (empty) removes a sign-up's note
+--       admin_waitlist_today()                     Today: open events ahead with people waiting and a spot free
+--       admin_search(query, limit)                 replaced: also notes' words, and the waitlist by name or address
 --     and the helpers waitlist_purge, waitlist_entry_json, waitlist_counts, and the trigger functions
 --     waitlist_signed_up and waitlist_forget.
 --
@@ -723,7 +727,7 @@ comment on function public.admin_registration_note(uuid, uuid, text) is
   'Owners and staff: writes, changes or (empty) removes the team''s note on a sign-up, up to 500 characters. An audit row with ids only when it changed. Called by /api/admin only.';
 
 -- ---------------------------------------------------------------- admin_registration_json (replaced: the team's note)
--- The same name, argument and answer as 0011, gaining team_note, team_note_by (a name) and team_note_at.
+-- The same name, argument and answer as 0014 (walk_up kept), gaining team_note, team_note_by (a name) and team_note_at.
 create or replace function public.admin_registration_json(p_registration_id uuid)
 returns jsonb
 language sql
@@ -753,6 +757,7 @@ as $$
     'form_version',       r.form_version,
     'waiver',             case when r.waiver_id is null then null
                                else jsonb_build_object('id', r.waiver_id, 'version', r.waiver_version) end,
+    'walk_up',            r.walk_up,
     'team_note',          r.team_note,
     'team_note_by',       t.display_name,
     'team_note_at',       r.team_note_at,
@@ -776,7 +781,191 @@ as $$
    where r.id = p_registration_id;
 $$;
 comment on function public.admin_registration_json(uuid) is
-  'One sign-up as the portal shows it: contact, consents, waiver name, total, payment, its answers and waiver (step 15), the team''s note and who wrote it (step 25), and its people in sign-up order with their answers. Null when there is no such sign-up.';
+  'One sign-up as the portal shows it: contact, consents, waiver name, total, payment, its answers and waiver (step 15), whether it was a walk-up (step 24), the team''s note and who wrote it (step 25), and its people in sign-up order with their answers. Null when there is no such sign-up.';
+
+create function public.admin_waitlist_today()
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with d as (select (now() at time zone 'America/New_York')::date as today),
+  ev as (
+    select e.id, e.slug, e.name, e.event_date,
+           greatest(e.capacity - (select count(*) from public.entrants as n where n.event_id = e.id), 0) as spots_free,
+           (select count(*) from public.waitlist as w
+             where w.event_id = e.id and w.removed_at is null and w.signed_up_at is null) as waiting
+      from public.events as e, d
+     where e.status = 'open' and e.capacity is not null and e.event_date >= d.today
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('slug', ev.slug, 'name', ev.name, 'event_date', ev.event_date,
+                                               'waiting', ev.waiting, 'spots_free', ev.spots_free)
+                            order by ev.event_date, ev.slug), '[]'::jsonb)
+    from ev
+   where ev.waiting > 0 and ev.spots_free > 0;
+$$;
+comment on function public.admin_waitlist_today() is
+  'Today (step 25): each open event ahead with people still waiting (not signed up) and a spot free: its slug, name, date, how many entries wait and how many spots are free. Counts only.';
+
+-- ---------------------------------------------------------------- admin_search (0013), finding notes and the waitlist
+-- The same search, the same argument and answer, with two additions: a person is also found by every word of their
+-- sign-up's team note (has_note says the sign-up has one, never its words), and a group, waitlist, finds entries by
+-- name or address. Step 23's code reads the three groups it knows and leaves the fourth.
+create or replace function public.admin_search(p_query text, p_limit integer)
+returns jsonb
+language sql
+stable
+security invoker
+set search_path = ''
+as $$
+  with q as (
+    select btrim(regexp_replace(coalesce(p_query, ''), '\s+', ' ', 'g')) as raw,
+           least(greatest(coalesce(p_limit, 10), 1), 50) as lim
+  ),
+  qq as (
+    select q.raw,
+           q.lim,
+           lower(q.raw) as low,
+           -- lower case, accents taken away, as the browser's fold() does
+           regexp_replace(normalize(lower(q.raw), nfd), '[̀-ͯ]', '', 'g') as folded,
+           regexp_replace(q.raw, '\D', '', 'g') as digits,
+           regexp_replace(upper(q.raw), '[^0-9A-Z]', '', 'g') as code,
+           q.raw ~ '^[0-9\s()+.\-]+$' as phone_like,
+           char_length(q.raw) between 2 and 80 as ok
+      from q
+  ),
+  w as (
+    select coalesce(array_agg(x) filter (where x <> ''), '{}'::text[]) as words
+      from qq, unnest(string_to_array(qq.folded, ' ')) as x
+  ),
+  people as (
+    select y.id as entrant_id, y.full_name, y.checked_in_at, y.seq as person_at,
+           r.id as registration_id, r.pass_code, r.payment_status, r.created_at as signup_at, r.team_note is not null as has_note,
+           e.slug, e.name as event_name, e.event_date
+      from public.entrants as y
+      join public.registrations as r on r.id = y.registration_id
+      join public.events as e on e.id = y.event_id
+      cross join qq
+      cross join w
+     where qq.ok
+       and (
+         (cardinality(w.words) > 0 and not exists (
+            select 1 from unnest(w.words) as x
+             where position(x in regexp_replace(normalize(lower(y.full_name), nfd), '[̀-ͯ]', '', 'g')) = 0))
+         -- step 25: every word in the team's note
+         or (cardinality(w.words) > 0 and r.team_note is not null and not exists (
+            select 1 from unnest(w.words) as x
+             where position(x in regexp_replace(normalize(lower(r.team_note), nfd), '[̀-ͯ]', '', 'g')) = 0))
+         or position(qq.low in lower(r.contact_email)) > 0
+         or (qq.phone_like and char_length(qq.digits) >= 3
+             and position(qq.digits in regexp_replace(coalesce(r.contact_phone, ''), '\D', '', 'g')) > 0)
+         or (char_length(qq.code) >= 4 and right(regexp_replace(upper(r.pass_code), '[^0-9A-Z]', '', 'g'), char_length(qq.code)) = qq.code)
+       )
+  ),
+  msgs as (
+    select m.id, m.kind, m.status, m.created_at, m.from_name, m.body, e.name as event_name
+      from public.messages as m
+      left join public.events as e on e.id = m.event_id
+      cross join qq
+      cross join w
+     where qq.ok
+       and (
+         (cardinality(w.words) > 0 and not exists (
+            select 1 from unnest(w.words) as x
+             where position(x in regexp_replace(normalize(lower(coalesce(m.from_name, '') || ' ' || coalesce(m.body, '')), nfd), '[̀-ͯ]', '', 'g')) = 0))
+         or position(qq.low in lower(coalesce(m.from_email, ''))) > 0
+       )
+  ),
+  -- step 25: waitlist entries by name or address (removed ones not)
+  wl as (
+    select x.id, x.name, x.created_at, x.offered_at, x.signed_up_at, e.slug, e.name as event_name, e.event_date
+      from public.waitlist as x
+      join public.events as e on e.id = x.event_id
+      cross join qq
+      cross join w
+     where qq.ok
+       and x.removed_at is null
+       and (
+         (cardinality(w.words) > 0 and not exists (
+            select 1 from unnest(w.words) as y
+             where position(y in regexp_replace(normalize(lower(x.name), nfd), '[̀-ͯ]', '', 'g')) = 0))
+         or position(qq.low in lower(x.email)) > 0
+       )
+  ),
+  evs as (
+    select e.slug, e.name, e.event_date, e.status
+      from public.events as e
+      cross join qq
+      cross join w
+     where qq.ok
+       and (
+         (cardinality(w.words) > 0 and not exists (
+            select 1 from unnest(w.words) as x
+             where position(x in regexp_replace(normalize(lower(e.name), nfd), '[̀-ͯ]', '', 'g')) = 0))
+         or position(qq.low in e.slug) > 0
+       )
+  )
+  select jsonb_build_object(
+    'people', jsonb_build_object(
+      'total', (select count(*) from people),
+      'items', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'entrant_id',      p.entrant_id,
+                 'registration_id', p.registration_id,
+                 'name',            p.full_name,
+                 'pass_code',       p.pass_code,
+                 'payment_status',  p.payment_status,
+                 'checked_in',      p.checked_in_at is not null,
+                 'has_note',        p.has_note,
+                 'event',           jsonb_build_object('slug', p.slug, 'name', p.event_name, 'event_date', p.event_date)
+               ) order by p.event_date desc, p.slug, p.signup_at desc, p.registration_id, p.person_at, p.entrant_id)
+          from (select * from people
+                 order by event_date desc, slug, signup_at desc, registration_id, person_at, entrant_id
+                 limit (select lim from qq)) as p
+      ), '[]'::jsonb)),
+    'messages', jsonb_build_object(
+      'total', (select count(*) from msgs),
+      'items', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'id',          m.id,
+                 'kind',        m.kind,
+                 'status',      m.status,
+                 'received_at', m.created_at,
+                 'name',        m.from_name,
+                 -- the first line of the text, at most 120 characters: never the whole message
+                 'line',        nullif(left(btrim(split_part(coalesce(m.body, ''), E'\n', 1)), 120), ''),
+                 'event_name',  m.event_name
+               ) order by m.created_at desc, m.id desc)
+          from (select * from msgs order by created_at desc, id desc limit (select lim from qq)) as m
+      ), '[]'::jsonb)),
+    'waitlist', jsonb_build_object(
+      'total', (select count(*) from wl),
+      'items', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'id',        x.id,
+                 'name',      x.name,
+                 'state',     case when x.signed_up_at is not null then 'signed_up' when x.offered_at is not null then 'offered' else 'waiting' end,
+                 'joined_at', x.created_at,
+                 'event',     jsonb_build_object('slug', x.slug, 'name', x.event_name, 'event_date', x.event_date)
+               ) order by x.event_date desc, x.slug, x.created_at, x.id)
+          from (select * from wl order by event_date desc, slug, created_at, id limit (select lim from qq)) as x
+      ), '[]'::jsonb)),
+    'events', jsonb_build_object(
+      'total', (select count(*) from evs),
+      'items', coalesce((
+        select jsonb_agg(jsonb_build_object(
+                 'slug',       v.slug,
+                 'name',       v.name,
+                 'event_date', v.event_date,
+                 'status',     v.status
+               ) order by v.event_date desc, v.slug)
+          from (select * from evs order by event_date desc, slug limit (select lim from qq)) as v
+      ), '[]'::jsonb))
+  );
+$$;
+comment on function public.admin_search(text, integer) is
+  'The portal''s search (step 23): people by name, address, phone or pass code (from step 25 also by the words of their sign-up''s team note), messages by name, words or address, events by name or address, and from step 25 waitlist entries by name or address; at most p_limit of each, with totals.';
 
 -- ---------------------------------------------------------------- grants
 -- New and remade functions are executable by PUBLIC, and Supabase also grants anon and authenticated by default.
@@ -797,6 +986,8 @@ revoke all on function public.admin_waitlist_restore(uuid, uuid) from public, an
 revoke all on function public.admin_waitlist_export(uuid, text) from public, anon, authenticated;
 revoke all on function public.admin_registration_note(uuid, uuid, text) from public, anon, authenticated;
 revoke all on function public.admin_registration_json(uuid) from public, anon, authenticated;
+revoke all on function public.admin_waitlist_today() from public, anon, authenticated;
+revoke all on function public.admin_search(text, integer) from public, anon, authenticated;
 
 grant execute on function public.waitlist_forget() to service_role;
 grant execute on function public.waitlist_signed_up() to service_role;
@@ -813,5 +1004,7 @@ grant execute on function public.admin_waitlist_restore(uuid, uuid) to service_r
 grant execute on function public.admin_waitlist_export(uuid, text) to service_role;
 grant execute on function public.admin_registration_note(uuid, uuid, text) to service_role;
 grant execute on function public.admin_registration_json(uuid) to service_role;
+grant execute on function public.admin_waitlist_today() to service_role;
+grant execute on function public.admin_search(text, integer) to service_role;
 
 commit;

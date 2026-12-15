@@ -17,7 +17,8 @@ after(() => cleanup());
 
 const NEW_FUNCTIONS = ['waitlist_forget', 'waitlist_signed_up', 'waitlist_purge', 'waitlist_entry_json', 'waitlist_counts', 'waitlist_join',
   'waitlist_email_record', 'admin_waitlist', 'admin_waitlist_summary', 'admin_waitlist_offer', 'admin_waitlist_remove',
-  'admin_waitlist_restore', 'admin_waitlist_export', 'admin_registration_note', 'admin_registration_json'];
+  'admin_waitlist_restore', 'admin_waitlist_export', 'admin_registration_note', 'admin_registration_json', 'admin_waitlist_today',
+  'admin_search'];
 
 async function rpc(name, args) {
   const { data, error } = await db().rpc(name, args);
@@ -223,9 +224,69 @@ test('the team\'s note: who wrote it last and when, at most 500 characters, remo
   const audit = rows(`select details::text from public.audit_log where action = 'registration_note' and target_id = ${lit(s.id)}`);
   assert.equal(audit.length, 4);
   for (const [details] of audit) assert.deepEqual(JSON.parse(details), { event_id: e.id });
-  // the note is never in a sign-up's email: no email function reads it
+  // the note is never in a sign-up's email: no email function reads it (the search matches its words, answering has_note)
   const readers = rows(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc like '%team_note%' order by 1`).map((x) => x[0]);
-  assert.deepEqual(readers, ['admin_registration_json', 'admin_registration_note']);
+  assert.deepEqual(readers, ['admin_registration_json', 'admin_registration_note', 'admin_search']);
+});
+
+// ---------------------------------------------------------------- Today and search (fitted to step 23)
+
+test('Today: an open event ahead with people still waiting and a spot free, nothing else', { skip }, async () => {
+  const store = supabaseStore();
+  const { staff } = actors();
+  const mine = async (e) => (await store.waitlistToday()).filter((x) => x.slug === e.slug);
+  const e = fullEvent();
+  const a = await rpc('waitlist_join', joinArgs(e.slug));
+  const b = await rpc('waitlist_join', joinArgs(e.slug));
+  assert.deepEqual(await mine(e), [], 'full: no spot free');
+  run(`update public.events set capacity = 3 where id = ${lit(e.id)}`);
+  assert.deepEqual(await mine(e), [{ slug: e.slug, name: e.name, event_date: e.event_date, waiting: 2, spots_free: 2 }]);
+  await store.waitlistOffer(staff, e.slug, [a.id]);
+  assert.equal((await mine(e))[0].waiting, 2, 'offered a spot and not signed up: still waiting');
+  await store.waitlistRemove(staff, b.id);
+  assert.equal((await mine(e))[0].waiting, 1, 'a removed entry is not');
+  await rpc('register_signup_v2', signupArgs(e.slug, a.email));
+  assert.deepEqual(await mine(e), [], 'signed up: nobody waits');
+  // not open, or its day gone: no row
+  const c = fullEvent();
+  await rpc('waitlist_join', joinArgs(c.slug));
+  run(`update public.events set capacity = 5 where id = ${lit(c.id)}`);
+  assert.equal((await mine(c)).length, 1);
+  run(`update public.events set status = 'closed' where id = ${lit(c.id)}`);
+  assert.deepEqual(await mine(c), [], 'closed');
+  run(`update public.events set status = 'open', event_date = '2020-01-04' where id = ${lit(c.id)}`);
+  assert.deepEqual(await mine(c), [], 'its day has gone');
+  run(`update public.events set event_date = (now() at time zone 'America/New_York')::date where id = ${lit(c.id)}`);
+  assert.equal((await mine(c)).length, 1, 'today still counts');
+});
+
+test('search: a person by every word of their sign-up\'s note (has_note, never the words); waitlist entries by name or address', { skip }, async () => {
+  const store = supabaseStore();
+  const { staff } = actors();
+  const tag = uid().replace(/\d/g, (d) => 'ghijklmnop'[d]); // letters only, so each is one word
+  const e = makeEvent();
+  const s = makeSignup(e, { people: [['Marlow Kestrel', 'adult']] });
+  await store.registrationNote(staff, s.id, `Needs the rämp${tag} at the north gate.`);
+  const d = await store.search(`north RAMP${tag}`, 10);
+  assert.equal(d.people.total, 1);
+  assert.equal(d.people.items[0].registration_id, s.id);
+  assert.equal(d.people.items[0].has_note, true);
+  assert.doesNotMatch(JSON.stringify(d), /north gate/, 'the note\'s words never come back');
+  assert.equal((await store.search(`ramp${tag} south`, 10)).people.total, 0, 'every word');
+  // waitlist entries: by each word of the name, accents aside, or part of the address; a removed one is not found
+  const f = fullEvent();
+  const w = await rpc('waitlist_join', joinArgs(f.slug, { p_name: `Wrén ${tag}son`, p_email: `wren.${tag}@example.com` }));
+  for (const q of [`wren ${tag}son`, `wren.${tag}@`]) {
+    const hit = await store.search(q, 10);
+    assert.equal(hit.waitlist.total, 1, q);
+    assert.deepEqual(hit.waitlist.items[0], {
+      id: w.id, name: `Wrén ${tag}son`, state: 'waiting', joined_at: hit.waitlist.items[0].joined_at,
+      event: { slug: f.slug, name: f.name, event_date: f.event_date },
+    }, q);
+    assert.doesNotMatch(JSON.stringify(hit.waitlist), /@/, 'no address in the answer');
+  }
+  await store.waitlistRemove(staff, w.id);
+  assert.equal((await store.search(`${tag}son`, 10)).waitlist.total, 0, 'removed');
 });
 
 // ---------------------------------------------------------------- locked down

@@ -793,7 +793,7 @@ const STEP23 = [
     return {};
   } },
   // A search with people and a message in its answer: in the header's box at 1440, Today's own at 390. The seed's pass
-  // codes are new on every run: covered in screenshots.
+  // codes are fixed (test/fixtures/seed.json, from step 25), so they show.
   { name: 'portal-search', kind: 'portal-places', open: async ({ page }) => {
     await places(page, '#today');
     await todayShown(page);
@@ -802,7 +802,7 @@ const STEP23 = [
     await expect(found.getByRole('link', { name: /^Rosa Delgado/ }).first()).toBeVisible();
     await expect(found).not.toHaveAttribute('aria-busy');
     await settle(page);
-    return { mask: [found.locator('code')] };
+    return {};
   } },
   { name: 'portal-help', kind: 'portal-places', open: async ({ page }) => {
     await places(page, '#help');
@@ -983,8 +983,8 @@ const STEP24 = [
     await page.getByRole('searchbox', { name: 'Find someone' }).fill('delgado');
     await expect(page.getByRole('group', { name: 'Owes $40.00' })).toBeVisible();
     await settle(page);
-    // The seed's pass codes are new on every run: the line with the last four is covered, as in portal-search.
-    return { mask: [page.locator('.door-sub')] };
+    // The seed's pass codes are fixed (test/fixtures/seed.json, from step 25): the line with the last four shows.
+    return {};
   } },
   { name: 'portal-door-walkup', kind: 'portal', open: async ({ page }) => {
     await walkUpFilled(page);

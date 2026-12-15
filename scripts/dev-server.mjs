@@ -32,6 +32,12 @@
 // (email, PayPal and Blob on or off, through the same environment variables the code reads). Without SC_FAKES those
 // paths do not exist.
 //
+// Keep-alive (step 25): Node's server closes an idle connection after 5 seconds by default, the same time Node's own
+// client (https.globalAgent, which Playwright's request fixture uses) keeps one idle for reuse, so a test could send on
+// a connection just as the server closed it (seen in step 24's local run as a reset). The server here keeps an idle
+// connection KEEP_ALIVE_MS, well past any test client's idle time, and says so in its Keep-Alive header, so the client
+// always lets go first. headersTimeout is just above it, as Node asks.
+//
 // Logs: method, path, status and time. Never a query string, a header, a body or a value from .env.test.
 
 import { createServer } from 'node:https';
@@ -47,6 +53,13 @@ import { sendBytes } from './serve-bytes.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
 const API = join(ROOT, 'api');
+
+// How long Node's client keeps an idle connection (https.globalAgent's timeout; undici, behind fetch, keeps one 4
+// seconds unless the server's Keep-Alive header says longer, and then a little less than it says), and how long this
+// server keeps one: longer, by a wide margin.
+export const CLIENT_IDLE_MS = 5000;
+export const KEEP_ALIVE_MS = 65_000;
+export const HEADERS_TIMEOUT_MS = KEEP_ALIVE_MS + 1000;
 
 export const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -349,6 +362,8 @@ export async function startServer({ port = Number(process.env.SC_PORT || 3443), 
   const servers = [];
   for (const [i, host] of hosts.entries()) {
     const server = createServer(tls, handler);
+    server.keepAliveTimeout = KEEP_ALIVE_MS;
+    server.headersTimeout = HEADERS_TIMEOUT_MS;
     try {
       await new Promise((ok, fail) => {
         server.once('error', fail);

@@ -260,9 +260,12 @@ test('exportRows: one row per person with the agreed columns, dollars and New Yo
     'December Circuit', 'SC-2345-6789-AFHK', '=HYPERLINK("http://x")', 'Adult', 'ana@example.com', '+1 904 555 0100',
     'Paid', 'Venmo', '40.00', '2026-12-19 16:05', 'No', 'Yes', '2026-12-01 09:14', '', 'No', '',
   ]);
-  // Step 24: a sign-up added at the door says Yes on each of its rows.
+  // Step 24: a sign-up added at the door says Yes on each of its rows (the column before step 25's Team note).
   const door = exportRows(eventDetailOf({ ...DETAIL, registrations: [{ ...ROW, walk_up: true }] }));
-  assert.deepEqual(door.slice(1).map((row) => row.at(-1)), ['Yes', 'Yes']);
+  assert.deepEqual(door.slice(1).map((row) => row.at(-2)), ['Yes', 'Yes']);
+  // Step 25: the team's note, last, on each row of its sign-up.
+  const noted = exportRows(eventDetailOf({ ...DETAIL, registrations: [{ ...ROW, team_note: 'Ramp at the north gate', team_note_by: 'Jordan', team_note_at: '2026-12-02T15:00:00Z' }] }));
+  assert.deepEqual(noted.slice(1).map((row) => row.at(-1)), ['Ramp at the north gate', 'Ramp at the north gate']);
   assert.equal(rows[2][9], '', 'not checked in');
   assert.equal(rows[2][3], 'Youth');
 

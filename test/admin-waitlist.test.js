@@ -2,7 +2,8 @@
 // waitlist/remove and waitlist/restore, GET waitlist/export (owners) and POST registration/note, through handleAdmin,
 // against a small Auth and an in-memory store that keeps 0015_signups.sql's rules (an offer to an entry not on the
 // event is refused, a removed entry can come back, a note is at most 500 characters and says who wrote it and when,
-// and the audit rows carry ids and counts only). The emails go to a fake sendEmail.
+// and the audit rows carry ids and counts only). The emails go to a fake sendEmail. At the end, Today's waitlist row
+// and the search's note words and waitlist group, fitted to step 23.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handleAdmin } from '../lib/admin/router.js';
@@ -10,6 +11,8 @@ import { ROUTES } from '../lib/admin/routes.js';
 import { ACCESS_COOKIE } from '../lib/admin/cookies.js';
 import { readClaims } from '../lib/admin/session.js';
 import { PACE_MS } from '../lib/admin/handlers/waitlist.js';
+import { todayOf } from '../lib/admin/today.js';
+import { today as getToday, search as getSearch, searchAnswerOf, SEARCH_HEADER } from '../lib/admin/handlers/today.js';
 
 const SITE = 'https://suncirc-git-step-25.vercel.app';
 const START = Date.parse('2026-12-15T15:00:00Z');
@@ -392,4 +395,85 @@ test('logs carry codes only: no name, address, phone or note from any of the new
   assert.ok(all.includes('admin: GET waitlist 200'));
   assert.ok(all.includes('admin: POST registration/note 200'));
   assert.ok(!/ana|ruiz|ben|ortiz|904|sunset-circuit\.com|ramp|gate/i.test(all), all);
+});
+
+// ---------------------------------------------------------------- Today and search (fitted to step 23)
+// Today's row "N people on the waitlist for <event>, and a spot is free" (lib/admin/today.js, GET today), and search
+// finding a note's words and waitlist entries (searchAnswerOf, GET search). The portal words the row in portal-today.js.
+
+const wlRow = (slug, over = {}) => ({ slug, name: `Event ${slug}`, event_date: '2026-12-19', waiting: 2, spots_free: 1, ...over });
+
+test('Today: a row per open event ahead with people waiting and a spot free, soonest first, for owners and staff', () => {
+  const sources = (waitlists) => ({ events: [], newMessages: 0, site: { draft: null }, waitlists });
+  const rows = (w, role = 'staff') => todayOf({ role, today: '2026-12-15', sources: sources(w) }).rows;
+  assert.deepEqual(rows([wlRow('jan30', { event_date: '2027-01-30', waiting: 5, spots_free: 3 }), wlRow('dec19')]), [
+    { id: 'waitlist:dec19', kind: 'waitlist', count: 2, spots: 1, event: { slug: 'dec19', name: 'Event dec19', event_date: '2026-12-19' } },
+    { id: 'waitlist:jan30', kind: 'waitlist', count: 5, spots: 3, event: { slug: 'jan30', name: 'Event jan30', event_date: '2027-01-30' } },
+  ]);
+  assert.equal(rows([wlRow('a')], 'owner').length, 1, 'owners too');
+  assert.deepEqual(rows([wlRow('a', { waiting: 0 })]), [], 'nobody waiting');
+  assert.deepEqual(rows([wlRow('a', { spots_free: 0 })]), [], 'no spot free');
+  assert.deepEqual(rows([wlRow('a', { event_date: '2026-12-14' })]), [], 'its day has gone');
+  assert.equal(rows([wlRow('a', { event_date: '2026-12-15' })]).length, 1, 'today still counts');
+  assert.deepEqual(todayOf({ role: 'staff', today: '2026-12-15', sources: sources(undefined) }).unchecked, [], 'before 0015: nothing unchecked');
+  assert.deepEqual(todayOf({ role: 'staff', today: '2026-12-15', sources: sources(null) }).unchecked, ['waitlist']);
+});
+
+test('GET today: the waitlists before 0015 are quiet; a failure is unchecked and logged as a code', async () => {
+  const lines = [];
+  const say = (...a) => lines.push(a.map(String).join(' '));
+  const ctxOf = (waitlistToday) => ({
+    request: new Request('https://x.test/api/admin?route=today'),
+    url: new URL('https://x.test/api/admin?route=today'),
+    staff: { id: 'me', role: 'staff' },
+    deps: {
+      env: {}, log: { info: say, warn: say, error: say }, now: () => START,
+      store: { overview: async () => ({ today: '2026-12-15', events: [], new_messages: 0 }), siteState: async () => ({ versions: [], staff: [] }), waitlistToday },
+    },
+  });
+  const ok = await (await getToday(ctxOf(async () => [wlRow('dec19')]))).json();
+  assert.deepEqual(ok.rows.map((r) => r.id), ['waitlist:dec19']);
+  const before = await (await getToday(ctxOf(async () => { throw pgMissing(); }))).json();
+  assert.deepEqual(before.rows, []);
+  assert.deepEqual(before.unchecked, []);
+  assert.deepEqual(lines, [], 'a missing 0015 function is expected, not an error');
+  const down = await (await getToday(ctxOf(async () => { throw Object.assign(new Error('Ada ada@example.com'), { code: 'ECONNRESET' }); }))).json();
+  assert.deepEqual(down.unchecked, ['waitlist']);
+  assert.ok(lines.some((l) => l.includes('waitlists not read') && l.includes('ECONNRESET')));
+  assert.ok(!lines.join('\n').includes('@') && !lines.join('\n').includes('Ada'));
+});
+
+test('search: a note\'s words find the person (marked, never the words); waitlist entries open their event\'s Waitlist', async () => {
+  const d = searchAnswerOf({
+    people: { total: 1, items: [{ entrant_id: 'n1', registration_id: 'r1', name: 'Marlow', payment_status: 'paid', has_note: true, event: { slug: 'jun29', name: 'June', event_date: '2027-06-29' } }] },
+    waitlist: {
+      total: 3,
+      items: [
+        { id: 'w1', name: 'Ada', state: 'waiting', joined_at: '2026-12-10T10:00:00Z', event: { slug: 'jun29', name: 'June', event_date: '2027-06-29' } },
+        { id: 'w2', name: 'Bo', state: 'offered', joined_at: '2026-12-11T10:00:00Z', event: { slug: 'jun29', name: 'June', event_date: '2027-06-29' } },
+      ],
+    },
+  });
+  assert.equal(d.people.items[0].has_note, true);
+  assert.equal('team_note' in d.people.items[0], false, 'the note itself never comes back from a search');
+  assert.deepEqual(d.waitlist, {
+    total: 3, more: 1,
+    items: [
+      { id: 'w1', name: 'Ada', state: 'waiting', joined_at: '2026-12-10T10:00:00Z', event: { slug: 'jun29', name: 'June', event_date: '2027-06-29' }, open: '#event/jun29/waitlist' },
+      { id: 'w2', name: 'Bo', state: 'offered', joined_at: '2026-12-11T10:00:00Z', event: { slug: 'jun29', name: 'June', event_date: '2027-06-29' }, open: '#event/jun29/waitlist' },
+    ],
+  });
+
+  // the log: counts, with the waitlist's, never the words
+  const lines = [];
+  const say = (...a) => lines.push(a.map(String).join(' '));
+  const q = 'ramp ada@example.com';
+  const res = await getSearch({
+    request: new Request('https://x.test/api/admin?route=search', { headers: { [SEARCH_HEADER]: encodeURIComponent(q) } }),
+    url: new URL('https://x.test/api/admin?route=search'),
+    staff: { id: 'me', role: 'staff' },
+    deps: { env: {}, log: { info: say, warn: say, error: say }, store: { search: async () => ({ waitlist: { total: 1, items: [{ id: 'w1', name: 'Ada', state: 'waiting', event: { slug: 'jun29', name: 'June', event_date: '2027-06-29' } }] } }) } },
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(lines, ['admin: search 0 people, 0 messages, 0 events, 1 on waitlists']);
 });

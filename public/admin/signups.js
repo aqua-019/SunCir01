@@ -1,5 +1,5 @@
 /* SCSIGNUPS (step 25): the pure parts of the event screen's Waitlist part, a sign-up's team note and "Make a new event
-   from this one". No DOM and no calls, so test/signups-page.test.js runs them in Node. A classic script, loaded on
+   from this one". No DOM and no calls, so test/waitlist.test.js runs them in Node. A classic script, loaded on
    demand with the event screen's files (SCREEN_FILES in admin.js). */
 (function (root) {
   'use strict';
