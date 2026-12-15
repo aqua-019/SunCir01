@@ -55,10 +55,11 @@ As planned on December 15, 2026:
 Any of 24 to 26 may move to 0.6, 0.7 or 0.8. The team's session in Editor Mode comes after step 23, on the newest live
 version.
 
-What step 22 changed: CI runs as parallel jobs, each a part of `npm run check`; the screenshots are made and compared
-inside Playwright's Docker image, on a laptop as on CI; each commit gets one CI run; a test that passes only on its
-retry is named on the run's summary; the flaky tests since step 17 are fixed at their cause ("CI" and "Screenshots" in
-[testing.md](testing.md)). Clean-up: the timestamp reader and an event's field limits moved into `public/shared/rules.js`
+What step 22 changed: CI runs as parallel jobs, each a part of `npm run check`, in about 8 to 9 minutes from the push
+instead of 34; the screenshots are made and compared inside Playwright's Docker image, on a laptop as on CI; each
+commit gets one CI run; a test that passes only on its retry is named on the run's summary; the flaky tests since step
+17 are fixed at their cause, but for one WebKit journey whose cause was not found ("CI", "Screenshots" and "Flaky
+tests" in [testing.md](testing.md)). Clean-up: the timestamp reader and an event's field limits moved into `public/shared/rules.js`
 (what is still written twice, and why, is in "Rules still written twice" in [site.md](site.md)), and code nothing
 called removed.
 
