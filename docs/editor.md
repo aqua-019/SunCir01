@@ -30,7 +30,9 @@ step 11's rich marks.
   draft").
 - `admin.js` only adds the tab and hands `#editor` to `SCEDITOR`; the Editor's code is in `editor.js`,
   `editor-core.js` and `editor.css`. From step 17 `admin.js` loads those files the first time `#editor` opens, saying
-  "Opening Editor Mode…", or "Editor Mode could not open. Check the connection and try again." with **Try again**. `#media/home`, `#media/reel`, `#media/drone`, `#media/gallery` and `#media/upload`
+  "Opening Editor Mode…", or "Editor Mode could not open. Check the connection and try again." with **Try again**.
+  From step 20 they carry the deployment's id while Skew Protection is on, like the page's own files (see
+  [caching.md](caching.md)). `#media/home`, `#media/reel`, `#media/drone`, `#media/gallery` and `#media/upload`
   open the Media tab at that place, and the Media tab then offers "Back to Editor Mode".
 
 ## Fields

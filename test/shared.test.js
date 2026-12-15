@@ -103,10 +103,14 @@ test('the load order holds on all three pages: the shared modules, then every sc
 });
 
 test('the portal loads the shared modules up front and defers every script; Editor Mode\'s files still wait for #editor', () => {
-  const html = read('public/admin/index.html');
-  const list = holdsOrder('portal', html, [['shared/rules.js', 'admin/portal-results.js'], ['shared/rich.js', 'admin/admin.js']]);
+  const html = read('site/templates/admin.html');
+  const list = holdsOrder('portal', html, [['shared/rules.js', 'admin/portal-overview.js'], ['shared/rich.js', 'admin/admin.js']]);
   assert.equal(list[list.length - 1], 'admin/admin.js', 'admin.js last');
   assert.ok(!list.includes('site.js') && !list.some((s) => /editor/.test(s)), 'Editor Mode is not loaded up front');
+  // Step 20: nor are the other screens' files (admin.js loads them on demand)
+  for (const f of ['admin/media.js', 'admin/portal-email.js', 'admin/portal-event.js', 'admin/portal-details.js', 'admin/portal-results.js', 'admin/portal-media.js', 'admin/portal-team.js']) {
+    assert.ok(!list.includes(f), `${f} is not loaded up front`);
+  }
   const admin = read('public/admin/admin.js');
   const editorFiles = /var EDITOR_FILES = (\[[\s\S]*?\]\]);/.exec(admin)[1];
   assert.doesNotMatch(editorFiles, /shared\//, 'the shared files are not loaded again with Editor Mode');
@@ -117,7 +121,7 @@ test('nothing loads public/rules.js any more, and every classic script is a clas
   assert.equal(existsSync(new URL('public/rules.js', ROOT)), false);
   const browserFiles = (dir) => readdirSync(new URL(dir, ROOT), { withFileTypes: true })
     .flatMap((e) => (e.isDirectory() ? (e.name === 'shared' ? [] : browserFiles(`${dir}${e.name}/`)) : e.name.endsWith('.js') ? [`${dir}${e.name}`] : []));
-  const files = [...browserFiles('public/'), 'public/admin/index.html', 'site/templates/home.html', 'site/templates/gallery.html', 'site/templates/pay.html', 'lib/site/render.js'];
+  const files = [...browserFiles('public/'), 'site/templates/admin.html', 'site/templates/home.html', 'site/templates/gallery.html', 'site/templates/pay.html', 'lib/site/render.js'];
   for (const f of files) {
     const src = read(f);
     assert.doesNotMatch(src, /(["'])\/?rules\.js\1/, `${f} names the old rules.js`);

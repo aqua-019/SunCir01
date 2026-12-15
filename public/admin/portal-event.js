@@ -16,7 +16,7 @@
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars,
-    plural = D.plural, fmtClock = D.fmtClock, lower = D.lower, mailto = D.mailto, row = D.row;
+    plural = D.plural, fmtClock = D.fmtClock, lower = D.lower, mailto = D.mailto, row = D.row, place = D.place;
   var state = P.state, bound = P.bound, setText = P.setText, setHidden = P.setHidden, status = P.status,
     note = P.note, loading = P.loading, loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy,
     STATUS_LABEL = P.STATUS_LABEL, flagText = P.flagText, captureLine = P.captureLine, REFRESH_MS = P.REFRESH_MS,
@@ -181,11 +181,57 @@
     var keep = remember(box);
     var all = ev.data.registrations.length, regs = visibleRegs();
     setText('ev-count', regs.length === all ? plural(all, 'sign-up', 'sign-ups') : 'Showing ' + regs.length + ' of ' + plural(all, 'sign-up', 'sign-ups'));
-    box.textContent = '';
-    if (!all) box.appendChild(h('p', { class: 'hint', text: 'No sign-ups yet.' }));
-    else if (!regs.length) box.appendChild(h('p', { class: 'hint', text: 'No sign-up matches. Check the spelling, or try the last four characters of the pass code.' }));
-    else box.appendChild(WIDE.matches ? grid(regs) : cards(regs));
+    if (all && regs.length) drawRows(box, regs);
+    else {
+      ev.list = null;
+      box.textContent = '';
+      box.appendChild(h('p', { class: 'hint', text: all ? 'No sign-up matches. Check the spelling, or try the last four characters of the pass code.' : 'No sign-ups yet.' }));
+    }
     restore(box, keep);
+  }
+
+  // Step 20: a redraw changes only the rows that changed. A closed row is kept by its sign-up's id with what it shows
+  // (rowSig: the sign-up as the server sent it, whether it is saving, and whether it is picked for an email); while
+  // that is the same, the row is the same node, so the focus on it and the list's scroll stay as they are. The open
+  // sign-up is drawn again each time, as before: its typed words and panels come back from ev.drafts and ev.panels.
+  function rowSig(r, picks) {
+    return JSON.stringify(r) + '|' + (ev.busy[r.id] ? 'b' : '') + '|' + (picks ? (ev.mail.selected[r.id] ? 'p1' : 'p0') : '');
+  }
+
+  function drawRows(box, regs) {
+    var wide = !!WIDE.matches, picks = picking();
+    var L = ev.list;
+    if (!L || L.wide !== wide || !box.contains(L.root)) {
+      box.textContent = '';
+      L = ev.list = { wide: wide, rows: {}, root: null, body: null, head: null, headSig: null };
+      if (wide) {
+        L.head = h('thead');
+        L.body = h('tbody');
+        L.root = h('div', { class: 'grid-wrap' }, [h('table', { class: 'ev-grid' }, [
+          h('caption', { class: 'sr', text: 'Sign-ups. Choose a column heading to sort by it; choose the names to open a sign-up.' }),
+          L.head, L.body
+        ])]);
+      } else L.root = L.body = h('ul');
+      box.appendChild(L.root);
+    }
+    if (wide) {
+      var headSig = [ev.sort, ev.dir, picks ? (allShowingPicked() ? 'all' : 'some') : ''].join('|');
+      if (headSig !== L.headSig) {
+        L.headSig = headSig;
+        L.head.textContent = '';
+        L.head.appendChild(gridHead(picks));
+      }
+    } else L.body.className = 'regs' + (picks ? ' picking' : '');
+
+    var want = [], rows = {};
+    regs.forEach(function (r) {
+      var sig = ev.openId === r.id ? null : rowSig(r, picks), had = L.rows[r.id];
+      var els = sig && had && had.sig === sig ? had.els : wide ? gridRow(r, picks) : [cardRow(r, picks)];
+      rows[r.id] = { sig: sig, els: els };
+      els.forEach(function (el) { want.push(el); });
+    });
+    L.rows = rows;
+    place(L.body, want);
   }
 
   // Before a redraw: which row is on screen and where, and which control has the focus, so the redraw changes neither.
@@ -253,21 +299,19 @@
     renderList();
   }
 
-  function cards(regs) {
-    var picks = picking();
-    return h('ul', { class: 'regs' + (picks ? ' picking' : '') }, regs.map(function (r) {
-      var open = ev.openId === r.id;
-      return h('li', { class: regClass(r), 'data-reg': r.id, 'aria-busy': ev.busy[r.id] ? 'true' : null }, [
-        picks ? pickBox(r) : null,
-        h('button', { type: 'button', class: 'reg-top', 'aria-expanded': open ? 'true' : 'false', 'data-k': r.id + ':toggle', onclick: function () { toggle(r.id); } }, [
-          h('span', { class: 'reg-names' }, r.people.map(function (p) {
-            return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]);
-          })),
-          h('span', { class: 'reg-tags' }, [payTag(r), inTag(r), photoTag(r)])
-        ]),
-        open ? body(r) : null
-      ]);
-    }));
+  // One sign-up as a card (a phone): the list is a <ul class="regs"> of these.
+  function cardRow(r, picks) {
+    var open = ev.openId === r.id;
+    return h('li', { class: regClass(r), 'data-reg': r.id, 'aria-busy': ev.busy[r.id] ? 'true' : null }, [
+      picks ? pickBox(r) : null,
+      h('button', { type: 'button', class: 'reg-top', 'aria-expanded': open ? 'true' : 'false', 'data-k': r.id + ':toggle', onclick: function () { toggle(r.id); } }, [
+        h('span', { class: 'reg-names' }, r.people.map(function (p) {
+          return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]);
+        })),
+        h('span', { class: 'reg-tags' }, [payTag(r), inTag(r), photoTag(r)])
+      ]),
+      open ? body(r) : null
+    ]);
   }
 
   // A pass code that may break after its dashes (SC-2345-<wbr>6789-<wbr>AFHK), so the grid's Pass column stays narrow.
@@ -286,9 +330,9 @@
     renderList();
   }
 
-  function grid(regs) {
-    var picks = picking();
-    var head = h('tr', null, (picks ? [h('th', { scope: 'col', class: 'g-pick' }, [pickAllBox(regs)])] : []).concat(COLUMNS.map(function (c) {
+  // The grid's (a computer's) heading row, and one sign-up as its row, with the open sign-up's row under it.
+  function gridHead(picks) {
+    return h('tr', null, (picks ? [h('th', { scope: 'col', class: 'g-pick' }, [pickAllBox()])] : []).concat(COLUMNS.map(function (c) {
       var on = ev.sort === c[0];
       return h('th', { scope: 'col', 'aria-sort': on ? (ev.dir === 1 ? 'ascending' : 'descending') : null }, [
         h('button', { type: 'button', class: 'th-sort', 'data-k': 'sort:' + c[0], onclick: function () { sortBy(c[0]); } }, [
@@ -296,30 +340,26 @@
         ])
       ]);
     })));
-    var rows = [];
-    regs.forEach(function (r) {
-      var open = ev.openId === r.id, n = E.inCount(r);
-      var adults = r.people.filter(function (p) { return p.division === 'adult'; }).length;
-      rows.push(h('tr', { class: regClass(r), 'data-reg': r.id, 'aria-busy': ev.busy[r.id] ? 'true' : null }, [
-        picks ? h('td', { class: 'g-pick' }, [pickBox(r)]) : null,
-        h('td', { class: 'g-names' }, [h('button', { type: 'button', class: 'g-toggle', 'aria-expanded': open ? 'true' : 'false', 'data-k': r.id + ':toggle', onclick: function () { toggle(r.id); } },
-          r.people.map(function (p) { return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]); }))]),
-        h('td', { class: 'num' }, [String(r.people.length), h('small', { text: adults + ' A · ' + (r.people.length - adults) + ' Y' })]),
-        h('td', { class: 'g-email', text: r.contact_email || '' }),
-        h('td', { class: 'g-phone', text: r.contact_phone || '' }),
-        h('td', null, [payTag(r)]),
-        h('td', { class: 'num', text: dollars(r.total_cents) }),
-        h('td', null, [n === r.people.length ? h('span', { class: 'tag in-all', text: '✓ ' + n }) : n ? h('span', { class: 'tag in-some', text: n + ' of ' + r.people.length }) : h('span', { class: 'g-dim', text: 'No' })]),
-        h('td', null, [r.photo_permission ? h('span', { class: 'g-dim', text: 'Yes' }) : h('span', { class: 'tag nophoto', text: 'No photos' })]),
-        h('td', { class: 'g-pass' }, [codeBreaks(r.pass_code)]),
-        h('td', { class: 'g-when', text: when(r.signed_up_at) })
-      ]));
-      if (open) rows.push(h('tr', { class: 'g-open' }, [h('td', { colspan: String(COLUMNS.length + (picks ? 1 : 0)) }, [body(r)])]));
-    });
-    return h('div', { class: 'grid-wrap' }, [h('table', { class: 'ev-grid' }, [
-      h('caption', { class: 'sr', text: 'Sign-ups. Choose a column heading to sort by it; choose the names to open a sign-up.' }),
-      h('thead', null, [head]), h('tbody', null, rows)
-    ])]);
+  }
+
+  function gridRow(r, picks) {
+    var open = ev.openId === r.id, n = E.inCount(r);
+    var adults = r.people.filter(function (p) { return p.division === 'adult'; }).length;
+    var row = h('tr', { class: regClass(r), 'data-reg': r.id, 'aria-busy': ev.busy[r.id] ? 'true' : null }, [
+      picks ? h('td', { class: 'g-pick' }, [pickBox(r)]) : null,
+      h('td', { class: 'g-names' }, [h('button', { type: 'button', class: 'g-toggle', 'aria-expanded': open ? 'true' : 'false', 'data-k': r.id + ':toggle', onclick: function () { toggle(r.id); } },
+        r.people.map(function (p) { return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]); }))]),
+      h('td', { class: 'num' }, [String(r.people.length), h('small', { text: adults + ' A · ' + (r.people.length - adults) + ' Y' })]),
+      h('td', { class: 'g-email', text: r.contact_email || '' }),
+      h('td', { class: 'g-phone', text: r.contact_phone || '' }),
+      h('td', null, [payTag(r)]),
+      h('td', { class: 'num', text: dollars(r.total_cents) }),
+      h('td', null, [n === r.people.length ? h('span', { class: 'tag in-all', text: '✓ ' + n }) : n ? h('span', { class: 'tag in-some', text: n + ' of ' + r.people.length }) : h('span', { class: 'g-dim', text: 'No' })]),
+      h('td', null, [r.photo_permission ? h('span', { class: 'g-dim', text: 'Yes' }) : h('span', { class: 'tag nophoto', text: 'No photos' })]),
+      h('td', { class: 'g-pass' }, [codeBreaks(r.pass_code)]),
+      h('td', { class: 'g-when', text: when(r.signed_up_at) })
+    ]);
+    return open ? [row, h('tr', { class: 'g-open' }, [h('td', { colspan: String(COLUMNS.length + (picks ? 1 : 0)) }, [body(r)])])] : [row];
   }
 
   // ---- the open sign-up

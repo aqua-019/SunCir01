@@ -1,6 +1,7 @@
 /* The team portal's shell: which screen shows and the addresses (#overview, #event/<slug>/..., #editor/...), Editor
-   Mode's files loaded the first time #editor opens, signing in and out, changing a password, and the wiring. The
-   screens themselves are in the portal-*.js files, with what they share in portal.js and dom.js.
+   Mode's files loaded the first time #editor opens, the other screens' files loaded on demand too (step 20), signing in
+   and out, changing a password, and the wiring. The screens themselves are in the portal-*.js files, with what they
+   share in portal.js and dom.js.
 
    Adds to SCPORTAL: show. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files,
    loadOverview (portal-overview.js); stopEventTimer, clearEvent, openEvent, bindEvent, refreshPart (portal-event.js);
@@ -19,13 +20,16 @@
   var state = P.state, bound = P.bound, setText = P.setText, setHidden = P.setHidden, messageFor = P.messageFor,
     status = P.status, loaded = P.loaded, handled = P.handled, busy = P.busy, showError = P.showError,
     refreshCounts = P.refreshCounts;
-  // From the other files, found in SCPORTAL when called (a file may load after this one).
-  var loadOverview = P.late('loadOverview'), stopEventTimer = P.late('stopEventTimer'),
-    clearEvent = P.late('clearEvent'), openEvent = P.late('openEvent'), bindEvent = P.late('bindEvent'),
-    refreshPart = P.late('refreshPart'), drawNewEvent = P.late('drawNewEvent'), cancelRuns = P.late('cancelRuns'),
+  // From the other files, found in SCPORTAL when called (a file may load after this one). From step 20 only
+  // portal-overview.js comes with the page: the other screens' files come on demand (SCREEN_FILES, below). What runs
+  // whether or not they have come (leaving a screen, signing out) is called only once its file has added it (soft).
+  function soft(name) { return function () { if (P[name]) return P[name].apply(null, arguments); }; }
+  var loadOverview = P.late('loadOverview'), stopEventTimer = soft('stopEventTimer'),
+    clearEvent = soft('clearEvent'), openEvent = P.late('openEvent'), bindEvent = P.late('bindEvent'),
+    refreshPart = P.late('refreshPart'), drawNewEvent = P.late('drawNewEvent'), cancelRuns = soft('cancelRuns'),
     freshMailList = P.late('freshMailList'), loadEmails = P.late('loadEmails'), openMedia = P.late('openMedia'),
-    stopMediaTimer = P.late('stopMediaTimer'), loadMedia = P.late('loadMedia'), clearMedia = P.late('clearMedia'),
-    loadMessages = P.late('loadMessages'), closeTemp = P.late('closeTemp'), onCopy = P.late('onCopy'),
+    stopMediaTimer = soft('stopMediaTimer'), loadMedia = P.late('loadMedia'), clearMedia = soft('clearMedia'),
+    loadMessages = P.late('loadMessages'), closeTemp = soft('closeTemp'), onCopy = P.late('onCopy'),
     loadTeam = P.late('loadTeam'), onAdd = P.late('onAdd');
   // Shared with other files (see portal.js): this file's copy follows every P.share.
   var mailList;
@@ -58,6 +62,9 @@
 
   function route() {
     var tab = (location.hash || '#overview').slice(1);
+    var target = screenOf(tab);
+    if (target !== 'overview' && target !== 'editor' && !screenFiles.ready()) return openScreens(target);
+    unopening();
     var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos))?$/.exec(tab);
     if (m) return openEvent(m[1], m[2] || 'signups');
     // Editor Mode (editor.js) has its own addresses: #editor, #editor/<group>, #editor/history, #editor/search?q=.
@@ -89,37 +96,60 @@
     load(tab);
   }
 
-  // ---------------------------------------------------------------- Editor Mode's files (step 17)
-  // The portal loads only what every screen needs. Editor Mode's files come the first time #editor opens, in this order,
-  // once: each takes the ones before it as it runs. A file that fails, and every file after it (which ran without it),
-  // is loaded again by Try again; the files before it stay.
+  // ---------------------------------------------------------------- files loaded on demand (steps 17 and 20)
+  // Step 20: the deployment's id, when the page carries it (api/page.js draws it with Skew Protection on), goes on every
+  // file loaded here, as on the page's own: the same deployment's file, which the browser keeps a year.
+  var DPL = (function () {
+    var meta = document.querySelector('meta[name="sc-dpl"]'), id = meta && meta.getAttribute('content');
+    return id && /^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : null;
+  })();
+  function tagged(src) { return DPL ? src + (src.indexOf('?') < 0 ? '?' : '&') + 'dpl=' + DPL + '&sc-dpl=' + DPL : src; }
+
+  // A group of files loaded in order, once, by load() (one load at a time: a second call gets the first's promise).
+  // Each file is [address, name]: it ran when window[name] or SCPORTAL[name] is there. load() settles true once all ran.
+  // inOrder: each file takes the ones before it as it runs, so a file that fails, and every file after it (which ran
+  // without it), is loaded again next time; the files before it stay. Otherwise only the files that failed are loaded
+  // again (a portal file adds to SCPORTAL, and must not run twice).
+  function fileGroup(files, inOrder) {
+    var ran = files.map(function () { return false; });
+    var g = { loading: null };
+    g.ready = function () { return ran.every(Boolean); };
+    g.load = function () {
+      if (g.ready()) return Promise.resolve(true);
+      if (g.loading) return g.loading;
+      var todo = [];
+      ran.forEach(function (done, i) { if (!done) todo.push(i); });
+      g.loading = Promise.all(todo.map(function (i) {
+        return new Promise(function (settle) {
+          var el = document.createElement('script');
+          el.src = tagged(files[i][0]);
+          el.async = false;
+          el.onload = function () { settle({ i: i, el: el, ok: !!(window[files[i][1]] || P[files[i][1]]) }); };
+          el.onerror = function () { settle({ i: i, el: el, ok: false }); };
+          document.body.appendChild(el);
+        });
+      })).then(function (results) {
+        g.loading = null;
+        var broken = false;
+        results.forEach(function (r) {
+          if (r.ok && !(inOrder && broken)) { ran[r.i] = true; return; }
+          broken = true;
+          if (r.el.parentNode) r.el.parentNode.removeChild(r.el);
+        });
+        return g.ready();
+      });
+      return g.loading;
+    };
+    return g;
+  }
+
+  // Editor Mode's files (step 17) come the first time #editor opens, in this order.
   var EDITOR_FILES = [['/site.js', 'SCSITE'], ['/admin/editor-core.js', 'SCEDITCORE'], ['/admin/editor-tools.js', 'SCEDITTOOLS'],
     ['/admin/editor-layout.js', 'SCEDITLAYOUT'], ['/admin/editor-forms.js', 'SCEDITFORMS'], ['/admin/help.js', 'SCHELP'],
     ['/admin/editor-help.js', 'SCEDITHELP'], ['/admin/editor-fields.js', 'SCEDITFIELDS'], ['/admin/editor-preview.js', 'SCEDITPREVIEW'],
     ['/admin/editor-sheets.js', 'SCEDITSHEETS'], ['/admin/editor.js', 'SCEDITOR']];
-  var editorFiles = { done: 0, loading: null };
-  function loadEditorFiles() {
-    if (editorFiles.loading) return editorFiles.loading;
-    var todo = EDITOR_FILES.slice(editorFiles.done);
-    editorFiles.loading = Promise.all(todo.map(function (file) {
-      return new Promise(function (settle) {
-        var el = document.createElement('script');
-        el.src = file[0];
-        el.async = false;
-        el.onload = function () { settle({ el: el, ok: !!window[file[1]] }); };
-        el.onerror = function () { settle({ el: el, ok: false }); };
-        document.body.appendChild(el);
-      });
-    })).then(function (results) {
-      editorFiles.loading = null;
-      var i = 0;
-      while (i < results.length && results[i].ok) i++;
-      editorFiles.done += i;
-      results.slice(i).forEach(function (r) { if (r.el.parentNode) r.el.parentNode.removeChild(r.el); });
-      return i === results.length && !!window.SCEDITOR;
-    });
-    return editorFiles.loading;
-  }
+  var editorFiles = fileGroup(EDITOR_FILES, true);
+  function loadEditorFiles() { return editorFiles.load(); }
   function openEditorFiles() {
     var host = $('[data-bind="editor"]');
     function line(kids) {
@@ -141,8 +171,70 @@
     });
   }
 
+  // Step 20: every screen but the overview (and Editor Mode, above) needs these, which the page does not load: they come
+  // the first time one of those screens opens, or once the overview is drawn and the phone is idle, whichever is first.
+  // media.js before portal-media.js, which uses it.
+  var SCREEN_FILES = [['/admin/media.js', 'SCMEDIA'], ['/admin/portal-email.js', 'loadEmails'], ['/admin/portal-event.js', 'openEvent'],
+    ['/admin/portal-details.js', 'drawDetails'], ['/admin/portal-results.js', 'loadResults'], ['/admin/portal-media.js', 'openMedia'],
+    ['/admin/portal-team.js', 'loadMessages']];
+  var screenFiles = fileGroup(SCREEN_FILES, false);
+  var eventBound = false;
+  function loadScreenFiles() {
+    return screenFiles.load().then(function (ok) {
+      // the event screen's own controls are wired once its file is here
+      if (P.bindEvent && !eventBound) { eventBound = true; bindEvent(); }
+      return ok;
+    });
+  }
+  // Which screen an address opens, as route() reads it.
+  function screenOf(tab) {
+    if (/^event\//.test(tab)) return 'event';
+    if (/^editor(?:\/|$)/.test(tab)) return 'editor';
+    if (/^media\//.test(tab)) return 'media';
+    if (tab === 'new-event' && state.me && state.me.role === 'owner') return 'new-event';
+    return ['messages', 'media', 'email', 'team'].indexOf(tab) >= 0 ? tab : 'overview';
+  }
+  // While the files come, the tab shows as chosen and no screen shows (none works without its file): "Opening…" under
+  // the status line, or the failure and Try again.
+  var opening = null, openTry = 0;
+  function unopening() { if (opening && opening.parentNode) opening.parentNode.removeChild(opening); opening = null; }
+  function openScreens(target) {
+    var mine = ++openTry;
+    show(target);
+    $all('[data-screen]').forEach(function (el) { el.hidden = true; });
+    function line(kids) {
+      if (!opening) {
+        var st = bound('status')[0];
+        opening = h('div', { 'data-bind': 'opening' });
+        st.parentNode.insertBefore(opening, st.nextSibling);
+      }
+      opening.textContent = '';
+      kids.forEach(function (k) { opening.appendChild(k); });
+    }
+    // Busy while the files load (as a screen's own loading is, for whatever waits on it); the failure is not.
+    line([h('p', { class: 'hint', role: 'status', text: 'Opening…' })]);
+    opening.setAttribute('aria-busy', 'true');
+    return loadScreenFiles().then(function (ok) {
+      // only the latest address asked for goes on, and nothing if it no longer needs the files or nobody is signed in
+      if (mine !== openTry || !state.me || !opening) return;
+      if (ok) return route();
+      var again = h('button', { type: 'button', class: 'btn alt sm', text: 'Try again', onclick: function () { openScreens(screenOf((location.hash || '#overview').slice(1))); } });
+      line([h('p', { class: 'msg-err', role: 'alert', text: 'This screen could not open. Check the connection and try again.' }), again]);
+      opening.removeAttribute('aria-busy');
+      again.focus();
+    });
+  }
+  // Once the overview is drawn: the screens' files while the phone is idle, so the next tap does not wait for them. A
+  // failure says nothing here; the screen that needs them tries again.
+  function prefetchScreens() {
+    if (screenFiles.ready()) return;
+    var go = function () { if (state.me) loadScreenFiles(); };
+    if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 2000 });
+    else setTimeout(go, 200);
+  }
+
   function load(tab) {
-    if (tab === 'overview') loadOverview();
+    if (tab === 'overview') { var drawn = loadOverview(); if (drawn && drawn.then) drawn.then(prefetchScreens); }
     else if (tab === 'messages') loadMessages(false);
     else if (tab === 'team') loadTeam();
     else if (tab === 'email') loadEmails(false);
@@ -162,14 +254,16 @@
 
   // Everything that was typed or loaded goes, so nothing is left on the screen for the next person.
   function wipe() {
+    openTry++;
+    unopening();
     state.me = null;
     state.note = null;
     state.emailOn = null;
     state.forced = false;
     state.next = null;
     state.passes = null;
-    cancelRuns();
-    P.share('mailList', freshMailList());
+    if (P.cancelRuns) cancelRuns(); else P.share('passRun', null);
+    if (P.freshMailList) P.share('mailList', freshMailList());
     $all('form').forEach(function (f) { f.reset(); });
     $all('.pw input').forEach(function (i) { i.type = 'password'; });
     $all('.pw-show').forEach(function (b) { b.textContent = 'Show'; b.setAttribute('aria-pressed', 'false'); });
@@ -329,7 +423,6 @@
       b.setAttribute('aria-pressed', showing ? 'false' : 'true');
       input.focus();
     });
-    bindEvent();
     window.addEventListener('hashchange', function () {
       if (state.me && !state.forced) route();
     });
@@ -343,6 +436,9 @@
 
   function start() {
     bind();
+    // An address straight to another screen (a reload, a bookmark): its files start now, beside the sign-in check.
+    var first = screenOf((location.hash || '#overview').slice(1));
+    if (first !== 'overview' && first !== 'editor' && location.hash) loadScreenFiles();
     A.me().then(function (res) {
       if (res.ok && res.data && res.data.me) return signedIn(res.data.me);
       if (res.status === 401) return showSignin('');

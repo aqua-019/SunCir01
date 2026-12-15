@@ -16,6 +16,10 @@
 //      query merged with the request's.
 // vercel.json is read at start-up, not copied, so the two cannot drift.
 //
+// A file is sent with a strong ETag, and a browser that revalidates it with If-None-Match gets a 304 with no body, as
+// from Vercel (step 20: scripts/perf.mjs counts what a returning visit asks the network for). The page templates are
+// read once per process: restart the server after changing one under site/templates/.
+//
 // HTTPS with a throwaway self-signed certificate made at start-up (openssl): the portal's __Host- cookies are Secure,
 // and WebKit does not keep Secure cookies on plain http://localhost. Playwright runs with ignoreHTTPSErrors.
 //
@@ -263,6 +267,8 @@ async function sendWebResponse(res, response, extra, method) {
 function sendFile(req, res, file, extra) {
   const st = statSync(file);
   sendBytes(req, res, {
+    // A strong tag from the file's size and time, so a browser that revalidates gets a 304 (step 20), as from Vercel.
+    etag: `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`,
     size: st.size,
     type: CONTENT_TYPES[extname(file).toLowerCase()] || 'application/octet-stream',
     open: (start, end) => createReadStream(file, { start, end }),

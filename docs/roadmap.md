@@ -18,15 +18,21 @@ Step 16 closes 0.3. What comes next, so nobody starts it by accident inside 0.3:
 
 - 17, speed, first pass: done (`3950eb4`).
 - 18, clean-up: done (`ba53a6c`).
-- 19: this step. The shared rules folder `public/shared/` (the rules written twice, in `lib/` and `public/`, now once,
+- 19, one set of rules and one way to call the server: done (`a3d5a24`). The shared rules folder `public/shared/` (the rules written twice, in `lib/` and `public/`, now once,
   as ES modules both load); one pattern for every call to the server (`SCAPI.send` in the browser, `lib/http.js` on the
   server); caching `/api/results` and `/api/media` on the CDN, cleared by tag; migration 0012 dropping the old
   `register_signup` and `submit_message` (applied to production by Aqua after the merge); the link check connecting
   only to the address it checked; making CI sturdier (the local stack checks its ports before it starts, the
   screenshots wait for what each view needs instead of a quiet network, and the Editor views are laid out again once
   the fonts are in). The rules still written twice, and how each copy differs, are listed in the pull request.
-- 20, speed, second pass, from real visitors' numbers: the particle water per device, image formats, splitting `ui.js`,
-  the unhinted fonts in `fonts/v2/`, loading rarely used portal tabs on demand, the portal's list redraws.
+- 20, speed, second pass: this step, done. The portal's page drawn by `api/page.js` and cached on the CDN, its files
+  tagged with the deployment, so a returning visit asks the network for the page (a 304) and its API calls only; the
+  portal's other screens loaded on demand and while idle; the particle water
+  started after the page is usable and stepping down on a device that cannot keep up; the sign-ups list and the
+  overview's cards drawn again only where they changed. Not made, with the numbers in [perf.md](perf.md): splitting
+  `ui.js` and three changes inside it; Google's unhinted fonts, tried in `fonts/v2/`, changed every screenshot on CI
+  and came out. Image formats: a report and a recommendation for 0.5 (WebP through Vercel Image
+  Optimization), in [perf.md](perf.md).
 - 21: accessibility (the entries in `e2e/a11y/known.json`) and the hero heading's contrast decision.
 - 0.5: the new look of Layers 1 and 2, designed in chat first, and more for the team's tools.
 - 1.0: the handover to Sasha's own accounts.

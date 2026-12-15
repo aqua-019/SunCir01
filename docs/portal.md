@@ -12,6 +12,30 @@ portal's own, as before: after a 401 `signed_out`, `GET me` refreshes the sessio
 There is no public sign-up of any kind: the first owner is
 made by hand (see `README.md`) and everyone after is added from the Team screen.
 
+## The page and its files (step 20)
+
+- **The page.** `/admin` and `/admin/` are drawn by `api/page.js` (`p=admin`) from `site/templates/admin.html`, the old
+  `public/admin/index.html`, with no site document and no database read: only the deployment's id is added to its
+  scripts and stylesheets, and the CDN keeps it under the tag `admin`. See "The portal's page" in
+  [caching.md](caching.md). `/admin/index.html` answers 308 to `/admin/`.
+- **What the page loads.** The shared modules (`/shared/rules.js`, `/shared/rich.js`), then `api.js`,
+  `admin/api.js`, `entrants.js`, `dom.js`, `portal.js`, `portal-overview.js` and `admin.js`: what the sign-in screen and
+  the overview need.
+- **The other screens on demand.** `media.js`, `portal-email.js`, `portal-event.js`, `portal-details.js`,
+  `portal-results.js`, `portal-media.js` and `portal-team.js` (`SCREEN_FILES` in `admin.js`) load:
+  - while idle, once the overview has been drawn (`requestIdleCallback`, or 200 ms later where there is none), so a tap
+    on an event usually finds them there;
+  - at once when the address names another screen (a deep link, a reload on `#event/jun15`, a bookmark), without
+    drawing the overview first;
+  - otherwise the first time a screen needs them. Until they have run, the screen says "Opening…"; if one fails, "This
+    screen could not open. Check the connection and try again." with **Try again**, which gets the focus. Try again
+    fetches only the files that failed. A file is never fetched twice once it has run, and two taps share one load.
+  - Editor Mode's eleven files still load the first time `#editor` opens (step 17, [editor.md](editor.md)).
+- **Kept by key.** The sign-ups list keeps each row by its sign-up's id, and the overview each event card by its
+  event: a refresh draws again only a row or card whose data changed (or the open sign-up, which is always drawn
+  again from its kept words and panels); the others stay the same nodes, with their focus. `SCDOM.place` in `dom.js`
+  puts the rows in order without touching the ones already in place.
+
 ## Routes
 
 All under `/api/admin/`, JSON in and out, errors in the public routes' shape `{ error: { code, message, field } }`,
@@ -152,7 +176,9 @@ The event screen is `/admin/#event/<slug>`, reached from an event's card on the 
   reload runs. A failure says so in plain words, the row shows what was last saved, and pressing again is safe.
   "Paid, check in" is two calls, payment first. The list reloads with Refresh, every 60 seconds and when the tab is
   looked at again (not while saving, nor while typing in a box in the list), keeping the search, the open sign-up,
-  typed text, focus and the scroll position. Times show in America/New_York.
+  typed text, focus and the scroll position. From step 20 a reload draws again only the rows that changed, keyed by
+  sign-up: with 300 sign-ups and one changed, 42 ms on the slow profile against 198 ms (see [perf.md](perf.md)).
+  Times show in America/New_York.
 
 ## Emailing entrants
 

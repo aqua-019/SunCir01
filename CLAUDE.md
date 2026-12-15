@@ -5,8 +5,8 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 ## Where things stand
 
 - 0.3 is complete (step 16 closed it): the site document, Editor Mode, arranging the home page, themes, forms and help.
-- 0.4 is under way: step 19, one set of rules and one way to call the server, is step 3 of 5 (17 to 21); next is
-  step 20, speed, second pass.
+- 0.4 is under way: step 20, speed, second pass, is step 4 of 5 (17 to 21); next is step 21, accessibility and the
+  hero heading's contrast.
 - Freeze: nothing merges to `main` from December 18 to December 20, 2026. A pull request not merged by the end of
   December 17 waits until December 21.
 - The plan, step by step: [docs/roadmap.md](docs/roadmap.md).

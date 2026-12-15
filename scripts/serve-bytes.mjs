@@ -16,9 +16,17 @@ export function parseRange(header, size) {
   return { start, end };
 }
 
-export function sendBytes(req, res, { size, type, open, extra = new Map(), cacheControl }) {
+// etag (step 20, the dev server's files): sent with the file, and a request whose If-None-Match names it is answered
+// 304 with no body, as Vercel answers a browser that revalidates a static file it has kept.
+export function sendBytes(req, res, { size, type, open, extra = new Map(), cacheControl, etag = null }) {
   const headers = { 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': cacheControl };
+  if (etag) headers.etag = etag;
   for (const [k, v] of extra) headers[k] = v;
+  if (etag && String(req.headers['if-none-match'] || '').split(',').map((t) => t.trim()).includes(etag)) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
   const range = parseRange(req.headers.range, size);
   if (range === 'bad') {
     res.writeHead(416, { ...headers, 'content-range': `bytes */${size}` });

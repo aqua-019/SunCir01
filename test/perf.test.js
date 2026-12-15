@@ -3,7 +3,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { kindOf, rowsFromTiming, fillGaps, summarize, longTasksOf, formatTable, parseArgs, shareOf, DEFAULT_URL, KINDS } from '../scripts/perf.mjs';
+import {
+  kindOf, rowsFromTiming, fillGaps, summarize, longTasksOf, formatTable, parseArgs, shareOf, DEFAULT_URL, KINDS,
+  LAB_URL, gzipEstimate, scriptName, mainThread, median, medianOf, formatMainThread, formatSteps, isLocal,
+} from '../scripts/perf.mjs';
 
 const S = 'https://suncirc.vercel.app';
 const nav = { name: S + '/', transferSize: 25400, encodedBodySize: 25100, decodedBodySize: 120000, responseStatus: 200 };
@@ -110,13 +113,106 @@ test('long tasks, the table and the command line', () => {
   assert.match(lines[2], /^first\s+2\s+2\s+0\s+25\s+25\s+0\.0 .*0\.3 \(1\).* 288\s+640\s+–\s+3 \/ 410 ms$/);
   assert.ok(lines.every((l) => l.length === lines[0].length), 'the columns line up');
 
-  assert.deepEqual(parseArgs([]), { url: DEFAULT_URL, out: null });
-  assert.deepEqual(parseArgs(['https://x.example/', '--out', 'a.json']), { url: 'https://x.example/', out: 'a.json' });
+  const plain = { water: true, taps: false, portal: false, list: null, lab: false, runs: 1 };
+  assert.deepEqual(parseArgs([]), { ...plain, url: DEFAULT_URL, out: null });
+  assert.deepEqual(parseArgs(['https://x.example/', '--out', 'a.json']), { ...plain, url: 'https://x.example/', out: 'a.json' });
   assert.match(parseArgs(['--out']).error, /needs a file/);
   assert.match(parseArgs(['--fast']).error, /Unknown option/);
   assert.match(parseArgs(['a', 'b']).error, /one address/);
   assert.match(parseArgs(['ftp://x.example/']).error, /Only http/);
   assert.match(parseArgs(['nope']).error, /Not an address/);
+});
+
+// Step 20: the water off, the taps, the portal, the list, the lab (every part, three runs, the local site by default).
+test('the step 20 options', () => {
+  assert.equal(parseArgs(['--no-water']).water, false);
+  assert.equal(parseArgs(['--taps']).taps, true);
+  assert.deepEqual(parseArgs(['--lab']), { url: LAB_URL, out: null, water: true, taps: false, portal: false, list: null, lab: true, runs: 3 });
+  assert.equal(parseArgs(['--lab', '--runs', '5']).runs, 5);
+  assert.equal(parseArgs(['https://localhost:3443/', '--portal']).portal, true);
+  assert.equal(parseArgs(['https://localhost:3443/', '--list', 'big']).list, 'big');
+  assert.match(parseArgs(['--runs', '0']).error, /1 to 20/);
+  assert.match(parseArgs(['--runs', '21']).error, /1 to 20/);
+  assert.match(parseArgs(['--runs', 'x']).error, /1 to 20/);
+  assert.match(parseArgs(['--list']).error, /slug/);
+  assert.match(parseArgs(['--list', 'Not A Slug']).error, /slug/);
+  // the portal and the list sign in with the seed's owner: never on the live site
+  assert.match(parseArgs(['--portal']).error, /local addresses only/);
+  assert.match(parseArgs(['https://suncirc.vercel.app/', '--list', 'big']).error, /local addresses only/);
+  assert.match(parseArgs(['https://suncirc.vercel.app/', '--lab']).error, /local addresses only/);
+  assert.ok(isLocal(new URL('https://localhost:3443/')) && isLocal(new URL('http://127.0.0.1:3000/')) && isLocal(new URL('http://[::1]/')));
+  assert.equal(isLocal(new URL('https://suncirc.vercel.app/')), false);
+});
+
+test('gzip estimate: text sent uncompressed, gzipped; null for what does not apply', () => {
+  const body = 'hello '.repeat(200);
+  const est = gzipEstimate({ mime: 'application/javascript; charset=utf-8', headerBytes: 100, body });
+  assert.ok(est > 100 && est < 100 + body.length / 4, String(est));
+  assert.equal(gzipEstimate({ mime: 'text/html', encoding: 'gzip', headerBytes: 100, body }), null);
+  assert.equal(gzipEstimate({ mime: 'image/jpeg', headerBytes: 100, body }), null);
+  assert.equal(gzipEstimate({ mime: 'text/css', headerBytes: 100, body: '' }), null);
+});
+
+test('median and medianOf: runs folded into one, key by key', () => {
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([4, 1, 2, 3]), 2.5);
+  assert.equal(median([]), null);
+  assert.equal(median([1, 'x', NaN, 5, 3]), 3);
+  assert.equal(medianOf([]), null);
+  assert.equal(medianOf([5, 1, 9]), 5);
+  assert.deepEqual(medianOf([
+    { busy: 100, label: 'a', scripts: { '/ui.js': { run: 10, compile: 1 } } },
+    { busy: 300, label: 'b', scripts: { '/ui.js': { run: 30, compile: 3 }, '/x.js': { run: 6, compile: 0 } } },
+    { busy: 200, label: 'c', scripts: { '/ui.js': { run: 20, compile: 2 } } },
+  ]), { busy: 200, label: 'a', scripts: { '/ui.js': { run: 20, compile: 2 }, '/x.js': { run: 0, compile: 0 } } });
+});
+
+test('the main thread from a trace: busy (outer tasks), JavaScript and compile per script, GC', () => {
+  const M = { pid: 1, tid: 7 };
+  const trace = { traceEvents: [
+    { ph: 'M', name: 'thread_name', ...M, args: { name: 'CrRendererMain' } },
+    { ph: 'M', name: 'thread_name', pid: 1, tid: 9, args: { name: 'Compositor' } },
+    { ph: 'X', name: 'RunTask', ...M, ts: 0, dur: 10_000 },
+    { ph: 'X', name: 'RunTask', ...M, ts: 2_000, dur: 3_000 }, // inside the first: not counted twice
+    { ph: 'X', name: 'RunTask', ...M, ts: 8_000, dur: 6_000 }, // overlaps: only 4 ms more
+    { ph: 'X', name: 'RunTask', pid: 1, tid: 9, ts: 0, dur: 50_000 }, // another thread
+    { ph: 'X', name: 'v8.compile', ...M, ts: 1_000, dur: 2_000, args: { data: { url: 'https://s.example/ui.js?dpl=x' } } },
+    { ph: 'P', name: 'Profile', pid: 1, id: '0x1', args: { data: { startTime: 0 } } },
+    { ph: 'P', name: 'ProfileChunk', pid: 1, id: '0x1', args: { data: {
+      cpuProfile: { nodes: [
+        { id: 1, callFrame: { functionName: '(root)', url: '' } },
+        { id: 2, callFrame: { functionName: 'art', url: 'https://s.example/ui.js?dpl=x' } },
+        { id: 3, callFrame: { functionName: '(garbage collector)', url: '' } },
+        { id: 4, callFrame: { functionName: 'f', url: 'https://cdn.example/lib.js' } },
+      ], samples: [2, 2, 3, 4, 1] },
+      timeDeltas: [0, 1_000, 1_000, 2_000, 500],
+    } } },
+  ] };
+  const m = mainThread(trace, { origin: 'https://s.example' });
+  assert.equal(m.busy, 14);
+  assert.equal(m.gc, 2);
+  assert.deepEqual(m.scripts['/ui.js'], { run: 2, compile: 2 });
+  assert.deepEqual(m.scripts['https://cdn.example/lib.js'], { run: 1, compile: 0 });
+  assert.equal(m.js, 3);
+  assert.equal(scriptName('https://s.example/a/b.js?x=1', 'https://s.example'), '/a/b.js');
+  assert.equal(scriptName('https://o.example/a.js', 'https://s.example'), 'https://o.example/a.js');
+  assert.equal(scriptName('', 'https://s.example'), '');
+  assert.deepEqual(mainThread([]), { busy: 0, js: 0, gc: 0, scripts: {} });
+});
+
+test('the main thread and the steps print as tables', () => {
+  const text = formatMainThread([{ label: 'slow', mainThread: { busy: 1200, js: 400, gc: 12, scripts: {
+    '/ui.js': { run: 300, compile: 2 }, '/tiny.js': { run: 0, compile: 0 }, '/shore.js': { run: 80, compile: 1 },
+  } } }]);
+  const lines = text.split('\n');
+  assert.equal(lines[0], 'slow: busy 1200 ms, JavaScript 400 ms, GC 12 ms');
+  assert.match(lines[1], /^ {2}\/ui\.js\s+302 ms {2}\(run 300, compile 2\)$/);
+  assert.match(lines[2], /^ {2}\/shore\.js\s+81 ms/);
+  assert.equal(lines.length, 3, 'a script under 1 ms is left out');
+  const steps = formatSteps([{ label: 'overview, first', usable: 170.4, scriptsNetwork: 9,
+    summary: { ...summarize([{ kind: 'script', bytes: 2048, from: 'network', status: 200 }]), gz: 1024 } }]).split('\n');
+  assert.match(steps[0], /^Step\s+Requests\s+Network\s+Cache\s+KB\s+gzip KB\s+Scripts\s+Usable\s+Busy$/);
+  assert.match(steps[2], /^overview, first\s+1\s+1\s+0\s+2\.0\s+1\.0\s+1 \(9 net\)\s+170 ms\s+–$/);
 });
 
 test('a share link is measured at its address without the token', () => {

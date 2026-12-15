@@ -33,6 +33,13 @@ screen away, the pages stay on the CDN with `stale-while-revalidate`, and the po
 time `#editor` opens. Off unless switched on: `?dpl=` on the pages' own files under Skew Protection (on for this project), and Speed Insights
 (`SPEED_INSIGHTS_SRC`). See `docs/` (`perf.md`, `caching.md`, `thumbnails.md`, `monitoring.md`).
 
+Step 20 is speed again, and changes nothing a visitor sees but the particle water on a device that cannot keep up. The
+fonts stay in `public/fonts/v1/`: Google's unhinted files were tried and changed every screenshot on CI ([perf.md](perf.md)).
+The particle water starts once the page is usable and steps down on a slow device: half
+the particles, then a pixel ratio of 1, after 2 seconds of frames with a median over 25 ms ("Particle water on, per
+device" in [themes.md](themes.md)). The portal's page is drawn by `api/page.js` and cached like the public pages, and
+its other screens load on demand ([portal.md](portal.md)). See [perf.md](perf.md) for every number, before and after.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the

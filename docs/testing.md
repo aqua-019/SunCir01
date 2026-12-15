@@ -45,6 +45,12 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
 - **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone (WebKit runs in CI;
   install it locally to run it there). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
+- **Speed** (`e2e/journeys/speed.spec.js`, steps 17 and 20): the reel's `src` only when near; Editor Mode's files on
+  demand and Try again; from step 20 the portal's other screens' files only after the overview is drawn (each once),
+  a deep link after a reload, a screen whose file failed ("This screen could not open…", Try again fetching only that
+  file), and the sign-ups list keeping its unchanged rows as the same nodes, the focus, the search and the typed words
+  across a refresh (also in WebKit). The particle water's step-down is a unit test (`test/water.test.js`), with frame
+  times passed in: the journeys run with reduced motion, where the water never steps down.
 - **The unit tests import the shared rules directly** (step 19): `public/shared/rules.js` and `rich.js` are imported
   as the modules they are, and the window the browser files run in (`pageWindow()` in `test/site-window.js`) has their
   globals set, as a page has. The tests that kept the browser's and the server's copies equal are gone with the second
@@ -164,6 +170,11 @@ From step 17 a tile drawn from a seed photo loads its 640 px thumbnail (`public/
 and `library-quote-photo` at 390 and 1440, `portal-event-photos` and `portal-media` at 390, and each new theme's
 `-home`, `-gallery` and `-home-everything` at both. The fonts come from `/fonts/v1/`, Google's own files: every view
 without a photo is unchanged.
+
+Step 20 tried Google's unhinted fonts (in a `/fonts/v2/` folder) against these baselines, with no baseline made again
+for them: CI showed 182 of the 182 views compared with a baseline changed, so the pages stayed on `/fonts/v1/` (the
+views and pixels are in `perf.md`). The portal's screens that load on demand show
+"Opening…" (marked `aria-busy`) until their files have run, so the portal views' wait for no `aria-busy` covers them.
 
 From step 19 a view no longer waits for the network to go quiet (`networkidle`, which Playwright advises against and
 which a page that keeps a connection open never reaches): `settle()` in `views.js` waits for what the view needs. The

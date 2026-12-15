@@ -6,7 +6,8 @@
     "api/page.js": { "includeFiles": "site/templates/**" }
   },
   "redirects": [
-    { "source": "/index.html", "destination": "/", "permanent": true }
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/admin/index.html", "destination": "/admin/", "permanent": true }
   ],
   "rewrites": [
     {
@@ -21,7 +22,9 @@
     { "source": "/gallery", "destination": "/api/page?p=gallery" },
     { "source": "/gallery/", "destination": "/api/page?p=gallery" },
     { "source": "/pay", "destination": "/api/page?p=pay" },
-    { "source": "/pay/", "destination": "/api/page?p=pay" }
+    { "source": "/pay/", "destination": "/api/page?p=pay" },
+    { "source": "/admin", "destination": "/api/page?p=admin" },
+    { "source": "/admin/", "destination": "/api/page?p=admin" }
   ],
   "headers": [
     {
