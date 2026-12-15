@@ -327,7 +327,7 @@
       if (!items.length) box.appendChild(h('p', { class: 'hint', text: f.need === 'video' ? 'No videos are on the site yet.' : 'No photos are on the site yet.' }));
     }
     return [box, h('p', null, [h('a', { href: '#media/upload', class: 'btn alt sm', text: 'Upload a new one', onclick: function () { api.rememberBack(); } })]),
-      h('p', { class: 'hint', text: 'Only a ' + (f.need === 'video' ? 'video' : 'photo') + ' that is ready and shown on the site can be chosen. Its words (alt text, caption) are changed on the Media tab.' })];
+      h('p', { class: 'hint', text: 'Only a ' + (f.need === 'video' ? 'video' : 'photo') + ' that is ready and shown on the site can be chosen. Its words (alt text, caption) are changed in Photos and video, under More.' })];
   }
   // The photos of a Photos section, in order: up, down, take out, and add from those on the site.
   function photoList(f, path, key) {

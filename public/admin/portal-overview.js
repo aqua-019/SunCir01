@@ -1,100 +1,145 @@
-/* The overview (#overview): every event as a card, the tiles, whether paying online is on, the flagged PayPal
-   payments (owners), and the waiting pass emails, sent batch by batch from here (owners).
+/* What GET overview draws, from step 23: Events (#events), one row per event; Payments (#payments, owners), the
+   flagged PayPal payments and how paying online is set up; How the site is set up (#setup, owners and staff); and the
+   line on an event's screen with the overview's numbers its parts do not show (volunteers, new messages, the results,
+   photos). Today (portal-today.js) took the overview's place at #overview.
 
-   Adds to SCPORTAL: loadOverview. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files,
-   loadEvent (portal-event.js). Shares: passRun (replaced here).
+   Adds to SCPORTAL: loadEvents, loadPayments, loadSetup, drawAlso, clearOverview. Takes from SCPORTAL: what portal.js
+   adds, as listed below; from the other files, loadEvent (portal-event.js).
 
-   A classic script, after portal.js and before admin.js (index.html loads them in order). Every call to the server
+   A classic script, loaded on demand with the other screens' files (admin.js's SCREEN_FILES). Every call to the server
    goes through window.SCADMIN (api.js), and everything the server sends goes on the page as text, never as HTML. */
 (function () {
   'use strict';
   var A = window.SCADMIN, E = window.SCENTRANTS;
   var D = window.SCDOM, P = window.SCPORTAL;
-  var h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars, plural = D.plural, place = D.place;
-  var state = P.state, bound = P.bound, messageFor = P.messageFor, note = P.note, loading = P.loading,
-    loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy, setEmailNotice = P.setEmailNotice,
-    setNewCount = P.setNewCount, STATUS_LABEL = P.STATUS_LABEL, flagText = P.flagText, captureLine = P.captureLine,
-    partHref = P.partHref, IDLE_MAX = P.IDLE_MAX, resumeText = P.resumeText, limitText = P.limitText, pause = P.pause;
+  var h = D.h, when = D.when, day = D.day, plural = D.plural, place = D.place;
+  var state = P.state, bound = P.bound, note = P.note, loading = P.loading, loaded = P.loaded, failed = P.failed,
+    busy = P.busy, setEmailNotice = P.setEmailNotice, setNewCount = P.setNewCount, flagText = P.flagText,
+    captureLine = P.captureLine, partHref = P.partHref, REFRESH_MS = P.REFRESH_MS;
   // From the other files, found in SCPORTAL when called (a file may load after this one).
   var loadEvent = P.late('loadEvent');
 
-  // ---------------------------------------------------------------- overview
-  function stat(label, value, small) {
-    return h('div', null, [h('dt', { text: label }), h('dd', null, [String(value), small ? h('small', { text: small }) : null])]);
-  }
+  // The last overview read, for the event screen's line (ov.at: when).
+  var ov = { data: null, at: 0, gen: 0 };
 
-  function eventCard(e) {
-    var whenLine = [day(e.event_date), clock(e.start_time), e.city].filter(Boolean).join(' · ');
-    var nums = [
-      stat('Going', e.going, plural(e.adults, 'adult', 'adults') + ' · ' + e.youth + ' youth'),
-      e.capacity != null ? stat('Spots left', Math.max(0, e.capacity - e.going), 'of ' + e.capacity) : stat('Capacity', 'No limit'),
-      stat('Sign-ups', e.registrations),
-      stat('Unpaid', e.unpaid_registrations, e.unpaid_registrations ? dollars(e.owed_cents) + ' owed' : (e.kind === 'paid' ? 'all settled' : e.kind + ' event')),
-      stat('Volunteers', e.volunteers),
-      stat('New messages', e.new_messages)
-    ];
-    var res = e.results_published_at ? 'Results live' : e.results ? plural(e.results, 'result', 'results') + ', not published' : 'No results yet';
-    // The whole card opens the event: the link in the heading is stretched over it. The results line and "mark it
-    // past" sit above the stretched link.
-    return h('article', { class: 'ev-card st-' + e.status }, [
-      h('header', null, [
-        h('h2', null, [h('a', { class: 'ev-link', href: '#event/' + e.slug, text: e.name })]),
-        h('span', { class: 'tag st-' + e.status, text: STATUS_LABEL[e.status] || e.status })
-      ]),
-      h('p', { class: 'ev-when', text: whenLine }),
-      h('dl', { class: 'nums' }, nums),
-      h('p', { class: 'ev-res' + (e.results_published_at ? ' live' : '') }, [
-        h('a', { href: partHref(e.slug, 'results'), text: res }),
-        e.open_claims ? h('span', { class: 'tag warn', text: plural(e.open_claims, 'claim', 'claims') + ' to check' }) : null
-      ]),
-      e.date_passed && state.me && state.me.role === 'owner' ? h('div', { class: 'ev-passed' }, [
-        h('p', { text: 'Date passed: mark it past.' }),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Mark it past', onclick: function (x) { markPast(e, x.currentTarget); } })
-      ]) : null,
-      h('p', { class: 'ev-go', 'aria-hidden': 'true', text: 'Entrants and check-in →' })
-    ]);
-  }
-
-  // Owners: an open or closed event whose date has gone becomes past, from its card.
-  function markPast(e, btn) {
-    busy(btn, true);
-    A.updateEvent(e.slug, e.updated_at, { status: 'past' }).then(function (res) {
-      busy(btn, false);
-      if (state.screen !== 'overview') return;
-      if (res.ok) { state.note = e.name + ' is now past.'; return loadOverview(); }
-      if (handled(res)) return;
-      state.note = messageFor(res);
-      loadOverview();
+  // Every screen here reads GET overview. screen: the screen it is for, so an answer for one left behind draws nothing.
+  function readOverview(screen, manual) {
+    var gen = ++ov.gen;
+    if (manual) loading();
+    return A.overview().then(function (res) {
+      if (!state.me) return null;
+      if (res.ok && res.data) {
+        ov.data = res.data;
+        ov.at = Date.now();
+        setEmailNotice(res.data.email && res.data.email.configured);
+        setNewCount(res.data.new_messages);
+      }
+      if (gen !== ov.gen || state.screen !== screen) return null;
+      if (!res.ok || !res.data) { failed(res); return null; }
+      if (manual) loaded();
+      return res.data;
     });
   }
 
-  // ---- paying online (step 7)
-  // Whether paying online is on, and in which PayPal environment. Never a key or an id.
-  function setPaypalState(p) {
-    var el = bound('paypal-state')[0];
-    if (!el) return;
-    el.textContent = '';
-    el.hidden = !p;
-    if (!p) return;
-    if (!p.configured) {
-      el.appendChild(h('b', { text: 'Paying online is off.' }));
-      el.appendChild(document.createTextNode(' Nobody is offered PayPal: everyone pays at check-in.'));
-      return;
+  // ---------------------------------------------------------------- Events
+  var STATUS = { draft: 'Draft', open: 'Open', closed: 'Closed', past: 'Past' };
+
+  function eventRow(e) {
+    var spots = e.capacity == null ? 'No limit' : plural(Math.max(0, e.capacity - e.going), 'spot left', 'spots left');
+    return h('li', null, [h('a', { class: 'ev-row st-' + e.status, href: '#event/' + e.slug }, [
+      h('span', { class: 'ev-row-h' }, [
+        h('b', { class: 'ev-row-n', text: e.name }),
+        h('span', { class: 'tag st-' + e.status, text: STATUS[e.status] || e.status })
+      ]),
+      h('span', { class: 'ev-row-d', text: day(e.event_date) + (e.date_passed ? ' · its day has passed' : '') }),
+      h('span', { class: 'ev-row-nums' }, [
+        h('span', { text: e.going + ' going' }),
+        h('span', { text: spots }),
+        h('span', { class: e.unpaid_registrations ? 'ev-owe' : null, text: e.unpaid_registrations + ' unpaid' })
+      ])
+    ])]);
+  }
+
+  // The rows are kept by event: a row whose event (and the role) is unchanged since the last draw is the same node.
+  // The past events' fold is kept too, open or not.
+  var rows = { box: null, sig: {}, el: {}, heads: {} };
+  function drawEvents(box, events) {
+    if (rows.box !== box || !box.firstChild) rows = { box: box, sig: {}, el: {}, heads: {} };
+    var role = state.me ? state.me.role : '', sig = {}, el = {};
+    function row(e) {
+      var s = JSON.stringify(e) + '|' + role, n = rows.sig[e.slug] === s ? rows.el[e.slug] : eventRow(e);
+      sig[e.slug] = s; el[e.slug] = n;
+      return n;
     }
-    el.appendChild(h('b', { text: p.env === 'sandbox' ? 'Paying online is on, in PayPal sandbox (test) mode.' : 'Paying online with PayPal is on (live).' }));
+    function head(key, text) {
+      var hd = rows.heads[key] || (rows.heads[key] = h('h2', { class: 'sub' }));
+      hd.textContent = text;
+      return hd;
+    }
+    function list(key, items) {
+      var ul = rows.heads[key + ':ul'] || (rows.heads[key + ':ul'] = h('ul', { class: 'ev-list-rows' }));
+      place(ul, items.map(row));
+      return ul;
+    }
+    function byDate(a, b) { return a.event_date < b.event_date ? -1 : a.event_date > b.event_date ? 1 : 0; }
+    // Coming up: open and closed events, soonest first (one whose day has passed and is not yet past comes first).
+    var coming = events.filter(function (e) { return e.status === 'open' || e.status === 'closed'; }).sort(byDate);
+    var drafts = events.filter(function (e) { return e.status === 'draft'; }).sort(byDate);
+    var past = events.filter(function (e) { return e.status === 'past'; }).sort(function (a, b) { return byDate(b, a); });
+    var want = [];
+    if (!events.length) want.push(rows.heads.none || (rows.heads.none = h('p', { class: 'hint', text: 'No events yet.' })));
+    if (coming.length) want.push(head('coming', 'Coming up'), list('coming', coming));
+    if (drafts.length) want.push(head('drafts', 'Drafts · not on the site'), list('drafts', drafts));
+    if (past.length) {
+      var fold = rows.heads.past || (rows.heads.past = h('details', { class: 'ev-past' }, [h('summary'), h('div')]));
+      fold.firstChild.textContent = 'Past events (' + past.length + ')';
+      place(fold.lastChild, [list('past', past)]);
+      want.push(fold);
+    }
+    rows.sig = sig; rows.el = el;
+    place(box, want);
+  }
+
+  function loadEvents(manual) {
+    return readOverview('events', manual !== false).then(function (d) {
+      if (d) drawEvents(bound('events')[0], d.events || []);
+    });
+  }
+
+  // ---------------------------------------------------------------- Payments (owners)
+  // Whether paying online is on, and in which PayPal environment. Never a key or an id.
+  function paypalWords(p) {
+    if (!p) return null;
+    if (!p.configured) return { head: 'Paying online is off.', more: ['Nobody is offered PayPal: everyone pays at check-in.'] };
     var more = [];
     if (p.env === 'sandbox') more.push('No real money moves, and only sign-ups on test addresses are marked paid.');
     if (p.webhook === false) more.push('PayPal\'s notifications are not set up, so a payment is marked paid only when the payer comes back to the pay page, and refunds made in PayPal are not seen here.');
     if (p.links_in_email === false) more.push('Emails carry no pay link until SITE_URL is set.');
-    if (more.length) el.appendChild(document.createTextNode(' ' + more.join(' ')));
+    return { head: p.env === 'sandbox' ? 'Paying online is on, in PayPal sandbox (test) mode.' : 'Paying online with PayPal is on (live).', more: more };
+  }
+  function setPaypalState(p) {
+    var el = bound('paypal-state')[0], w = paypalWords(p);
+    if (!el) return;
+    el.textContent = '';
+    el.hidden = !w;
+    if (!w) return;
+    el.appendChild(h('b', { text: w.head }));
+    if (w.more.length) el.appendChild(document.createTextNode(' ' + w.more.join(' ')));
   }
 
-  // Owners: the flagged payments on the overview, each with "Mark as dealt with".
   function drawFlags() {
     var box = bound('flags')[0], list = state.flags;
     if (!box) return;
     box.textContent = '';
-    if (!state.me || state.me.role !== 'owner' || !list || !list.length) return;
+    if (!state.me || state.me.role !== 'owner') return;
+    if (!list) {
+      box.appendChild(h('p', { class: 'hint', text: 'The PayPal payments to check couldn\'t be read. Refresh to try again.' }));
+      return;
+    }
+    if (!list.length) {
+      box.appendChild(h('p', { class: 'hint', text: 'No PayPal payments to check.' }));
+      return;
+    }
     var items = list.map(function (f) {
       var where = f.event ? f.event.name + (f.event.event_date ? ' · ' + day(f.event.event_date) : '') : 'An event';
       var who = f.pass_code ? 'pass ending ' + E.normCode(f.pass_code).slice(-4) : 'a sign-up';
@@ -123,176 +168,95 @@
       if (!res.ok || !res.data) return failed(res);
       note(res.data.changed ? 'Marked as dealt with.' : 'Already dealt with.');
       if (Array.isArray(res.data.payment_flags)) state.flags = res.data.payment_flags;
-      if (state.screen === 'overview') loadOverview();
+      if (state.screen === 'payments') loadPayments(false);
       else if (state.screen === 'event') loadEvent(false);
     });
   }
 
-  // Its promise settles once the overview is drawn (admin.js then fetches the other screens' files while idle).
-  function loadOverview() {
-    loading();
-    return A.overview().then(function (res) {
-      if (state.screen !== 'overview') return;
-      if (!res.ok || !res.data) return failed(res);
-      loaded();
-      var d = res.data;
-      setEmailNotice(d.email && d.email.configured);
-      setNewCount(d.new_messages);
-
+  function loadPayments(manual) {
+    return readOverview('payments', manual !== false).then(function (d) {
+      if (!d) return;
       setPaypalState(d.paypal);
-
-      var totals = bound('totals')[0];
-      totals.textContent = '';
-      totals.appendChild(h('a', { class: 'tile', href: '#messages' }, [h('b', { text: String(d.new_messages) }), h('span', { text: d.new_messages === 1 ? 'new message' : 'new messages' })]));
-      // Owners: flagged PayPal payments nobody has dealt with yet, counted here and listed below the tiles.
       state.flags = Array.isArray(d.payment_flags) ? d.payment_flags : null;
-      if (state.flags && state.flags.length) {
-        totals.appendChild(h('a', { class: 'tile flagged', href: '#overview', onclick: function (e) {
-          e.preventDefault();
-          var f = bound('flags')[0];
-          if (f && f.scrollIntoView) f.scrollIntoView({ block: 'start' });
-        } }, [h('b', { text: String(state.flags.length) }), h('span', { text: state.flags.length === 1 ? 'PayPal payment to check' : 'PayPal payments to check' })]));
-      }
       drawFlags();
-      // Waiting passes on real addresses; the ones on test addresses are never sent, so they are counted apart.
-      state.passes = d.pass_emails || { waiting: Number(d.pass_emails_waiting) || 0, test_addresses: 0, undeliverable: 0 };
-      totals.appendChild(h('div', { class: 'tile', 'data-bind': 'pass-tile' }));
-      drawPassTile();
-      drawPasses();
-
-      drawCards(bound('events')[0], d.events);
     });
   }
 
-  // Step 20: the cards are kept by event. A card whose event (and the signed-in role) is unchanged since the last draw
-  // is the same node; only the cards that changed are drawn again. Sign-out empties the box, which starts afresh.
-  var cards = { box: null, sig: {}, el: {}, head: null };
-  function drawCards(box, events) {
-    if (cards.box !== box || !box.firstChild) cards = { box: box, sig: {}, el: {}, head: null };
-    var role = state.me ? state.me.role : '', want = [], sig = {}, el = {};
-    function card(e) {
-      var s = JSON.stringify(e) + '|' + role, n = cards.sig[e.slug] === s ? cards.el[e.slug] : eventCard(e);
-      sig[e.slug] = s; el[e.slug] = n; want.push(n);
-    }
-    var upcoming = events.filter(function (e) { return e.upcoming; });
-    var past = events.filter(function (e) { return !e.upcoming; });
-    if (!events.length) want.push(h('p', { class: 'hint', text: 'No events yet.' }));
-    upcoming.forEach(card);
-    if (past.length) {
-      want.push(cards.head || (cards.head = h('h2', { class: 'sub', text: 'Past events' })));
-      past.forEach(card);
-    }
-    cards.sig = sig; cards.el = el;
-    place(box, want);
+  // ---------------------------------------------------------------- How the site is set up (owners and staff)
+  function setting(name, on, words, more) {
+    return [h('dt', null, [h('b', { text: name }), h('span', { class: 'tag ' + (on ? 'on' : 'off'), text: words })]),
+      h('dd', { text: more })];
   }
-
-  // ---------------------------------------------------------------- overview: the waiting pass emails (owners)
-  // Sent a few at a time while the page is open, the same sign-ups the script sends: listed events that have not taken
-  // place, real addresses only. A pause (a limit, a lost connection) keeps the run's place, and Continue goes on.
-  var passRun;
-  P.watch('passRun', function (v) { passRun = v; });
-  P.share('passRun', null);
-
-  function drawPassTile() {
-    var t = bound('pass-tile')[0], p = state.passes;
-    if (!t || !p) return;
-    t.textContent = '';
-    t.appendChild(h('b', { text: String(p.waiting) }));
-    t.appendChild(h('span', { text: (p.waiting === 1 ? 'pass email waiting' : 'pass emails waiting') + (state.emailOn === false ? ' for email to be turned on' : '') }));
-    if (p.test_addresses) t.appendChild(h('span', { text: plural(p.test_addresses, 'more is a test address', 'more are test addresses') + ', never sent' }));
-    // Resend refused these addresses (a 422): sending again would fail the same way, so they are not waiting.
-    if (p.undeliverable) t.appendChild(h('span', { text: p.undeliverable + ' could not be delivered' }));
-  }
-
-  function drawPasses() {
-    var box = bound('passes')[0], p = state.passes, run = passRun;
+  function drawSetup(d) {
+    var box = bound('setup')[0];
     if (!box) return;
-    box.textContent = '';
-    if (!state.me || state.me.role !== 'owner' || !p) return;
-    if (!run && (!p.waiting || state.emailOn === false)) return;
+    var kids = [], email = d.email || {}, p = d.paypal, media = d.media || {};
+    kids = kids.concat(setting('Email', !!email.configured, email.configured ? 'On' : 'Off', email.configured
+      ? 'Passes, notices to the team and emails to entrants are sent.'
+      : 'Nothing is emailed: messages from the site are saved in Messages, and every email the site would have sent is listed in Email as not sent.'));
+    if (p) {
+      var w = paypalWords(p);
+      kids = kids.concat(setting('Paying online', !!p.configured, !p.configured ? 'Off' : p.env === 'sandbox' ? 'Sandbox (test)' : 'Live', w.head + (w.more.length && !p.configured ? ' ' + w.more.join(' ') : '')));
+      if (p.configured) {
+        kids = kids.concat(setting('PayPal\'s notifications', p.webhook !== false, p.webhook !== false ? 'Set up' : 'Not set up', p.webhook !== false
+          ? 'Payments and refunds made in PayPal are seen here.'
+          : 'A payment is marked paid only when the payer comes back to the pay page, and refunds made in PayPal are not seen here.'));
+        kids = kids.concat(setting('Pay links in emails', p.links_in_email !== false, p.links_in_email !== false ? 'On' : 'Off', p.links_in_email !== false
+          ? 'Passes and reminders to unpaid sign-ups carry a link to pay online.'
+          : 'Emails carry no pay link until SITE_URL is set.'));
+      }
+    }
+    kids = kids.concat(setting('Uploads', !!media.configured, media.configured ? 'On' : 'Off', media.configured
+      ? 'Photos and videos can be uploaded from Photos and video, and from an event\'s Photos.'
+      : 'Photos and videos cannot be uploaded until the site\'s storage is set up. The ones already there still show.'));
+    place(box, kids);
+  }
+  function loadSetup(manual) {
+    return readOverview('setup', manual !== false).then(function (d) { if (d) drawSetup(d); });
+  }
+
+  // ---------------------------------------------------------------- the event screen's line
+  // What the overview's card showed of this event and the event's own parts do not: volunteers, new messages, the
+  // results and the photos. From the last overview read, read again when older than a minute.
+  function alsoLine(e) {
+    var res = e.results_published_at ? 'Results live' : e.results ? plural(e.results, 'result', 'results') + ', not published' : 'No results yet';
+    var bits = [
+      h('a', { href: '#messages/volunteers', text: plural(e.volunteers, 'volunteer', 'volunteers') }),
+      h('a', { href: '#messages/new', text: plural(e.new_messages, 'new message', 'new messages') }),
+      h('a', { href: partHref(e.slug, 'results'), text: res + (e.open_claims ? ' · ' + plural(e.open_claims, 'claim', 'claims') + ' to check' : '') }),
+      h('a', { href: partHref(e.slug, 'photos'), text: plural(e.media, 'photo or video', 'photos and videos') })
+    ];
     var kids = [];
-    if (run) {
-      var tried = run.sent + run.failed + run.notSent, total = Math.max(run.total, tried + run.left);
-      var head = run.state === 'sending' ? 'Sending the waiting passes: ' + run.sent + ' of ' + total + ' sent.'
-        : run.state === 'done' ? 'Done: ' + run.sent + ' of ' + total + ' sent.'
-        : 'Paused: ' + run.sent + ' of ' + total + ' sent.';
-      kids.push(h('p', null, [h('b', { text: head })]));
-      kids.push(h('progress', { max: String(total || 1), value: String(tried), 'aria-label': 'Pass emails tried so far' }));
-      var more = [];
-      if (run.failed) more.push(run.failed + ' failed');
-      if (run.notSent) more.push(run.notSent + ' not sent');
-      if (more.length) kids.push(h('p', { class: 'hint', text: more.join(' · ') + '. The Email tab says why.' }));
-      if (run.state === 'quota') {
-        kids.push(h('p', { class: 'warn-box', text: 'Paused: ' + limitText(run.quota) + '. ' + (run.resumeAt
-          ? 'Sending can go on after ' + resumeText(run.resumeAt) + '.'
-          : 'The monthly limit has no set time to start again: check the Resend dashboard.') }));
-      }
-      if (run.state === 'error' && run.error) kids.push(h('p', { class: 'msg-err', role: 'alert', text: run.error }));
-    } else {
-      kids.push(h('p', null, [h('b', { text: plural(p.waiting, 'pass email is', 'pass emails are') + ' waiting.' }),
-        ' Sign-ups on events still to come whose pass has not gone, such as those made while email was off.']));
-    }
-    if ((!run || run.state !== 'sending') && p.waiting && state.emailOn !== false) {
-      var resume = run && (run.state === 'quota' || run.state === 'error');
-      kids.push(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'btn sm', text: resume ? 'Continue' : 'Send the waiting pass emails', onclick: startPasses })]));
-      if (!resume) kids.push(h('p', { class: 'hint', text: 'They go out a few at a time while this page is open. Test addresses are never sent to.' }));
-    }
-    box.appendChild(h('div', { class: 'card passes-card', 'aria-live': 'polite' }, kids));
+    bits.forEach(function (b, i) { if (i) kids.push(' · '); kids.push(b); });
+    return kids;
   }
-
-  function startPasses() {
-    var p = state.passes;
-    if (passRun && passRun.state === 'sending') return;
-    if (passRun && (passRun.state === 'quota' || passRun.state === 'error')) {
-      passRun.state = 'sending';
-      passRun.error = null;
-      passRun.idle = 0;
-    } else {
-      if (!window.confirm('Email ' + plural(p.waiting, 'waiting pass', 'waiting passes') + ' now?')) return;
-      P.share('passRun', { state: 'sending', total: p.waiting, left: p.waiting, sent: 0, failed: 0, notSent: 0, after: null, error: null, quota: null, resumeAt: null, idle: 0 });
+  function drawAlso(slug) {
+    var el = bound('ev-also')[0];
+    if (!el) return;
+    function draw() {
+      var e = ov.data && (ov.data.events || []).filter(function (x) { return x.slug === slug; })[0];
+      if (state.screen !== 'event' || el.getAttribute('data-slug') !== slug) return;
+      el.textContent = '';
+      el.hidden = !e;
+      if (e) alsoLine(e).forEach(function (k) { el.appendChild(typeof k === 'string' ? document.createTextNode(k) : k); });
     }
-    drawPasses();
-    passStep(passRun);
-  }
-
-  function redrawPasses() { if (state.screen === 'overview') { drawPassTile(); drawPasses(); } }
-
-  function passStep(run) {
-    A.sendPasses(null, run.after).then(function (res) {
-      if (passRun !== run || !state.me) return;
-      if (!res.ok || !res.data) {
-        run.state = 'error';
-        run.error = handled(res) ? '' : res.status === 0
-          ? 'The portal could not be reached, so the last batch may or may not have gone. No pass goes twice: press Continue to go on.'
-          : messageFor(res);
-        return redrawPasses();
-      }
-      var d = res.data, b = d.batch;
-      run.sent += b.sent;
-      run.failed += b.failed;
-      run.notSent += b.not_sent;
-      run.after = d.after;
-      run.left = d.left;
-      if (d.pass_emails) state.passes = d.pass_emails;
-      if (b.quota) { run.state = 'quota'; run.quota = b.quota; run.resumeAt = b.resume_at; }
-      else if (!d.left) run.state = 'done';
-      else {
-        var wait = b.wait_ms || 0;
-        if (!b.taken) {
-          if (++run.idle > IDLE_MAX) {
-            run.state = 'error';
-            run.error = 'Another tab or phone seems to be sending these. Press Continue to look again.';
-            return redrawPasses();
-          }
-          wait = Math.max(wait, 3000);
-        } else run.idle = 0;
-        redrawPasses();
-        pause(wait).then(function () { if (passRun === run && run.state === 'sending') passStep(run); });
-        return;
-      }
-      redrawPasses();
+    if (el.getAttribute('data-slug') !== slug) { el.textContent = ''; el.hidden = true; el.setAttribute('data-slug', slug); }
+    if (ov.data && Date.now() - ov.at < REFRESH_MS) return draw();
+    A.overview().then(function (res) {
+      if (!state.me) return;
+      if (res.ok && res.data) { ov.data = res.data; ov.at = Date.now(); }
+      draw();
     });
   }
 
-  P.add({ loadOverview: loadOverview });
+  // Sign-out: nothing read is kept.
+  function clearOverview() {
+    ov = { data: null, at: 0, gen: ov.gen + 1 };
+    rows = { box: null, sig: {}, el: {}, heads: {} };
+    ['events', 'flags', 'setup', 'paypal-state', 'ev-also'].forEach(function (n) {
+      bound(n).forEach(function (el) { el.textContent = ''; el.removeAttribute('data-slug'); });
+    });
+  }
+
+  P.add({ loadEvents: loadEvents, loadPayments: loadPayments, loadSetup: loadSetup, drawAlso: drawAlso, clearOverview: clearOverview });
 })();

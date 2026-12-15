@@ -87,7 +87,7 @@ test('the checklist: an empty library section and a picture not on the site are 
   r = list(doc);
   const pic = r.items.find((x) => x.key.startsWith('media:'));
   assert.equal(pic.kind, 'check');
-  assert.equal(pic.text, 'A picture this draft uses is not on the site. It will not show until it is shown on the Media tab.');
+  assert.equal(pic.text, 'A picture this draft uses is not on the site. It will not show until it is shown in Photos and video.');
   assert.deepEqual(pic.fix, { field: `lib:${id}.photo`, path: ['sections', 3, 'content', 'photo'] });
 
   // A video picked where a video goes, shown on the site: nothing to say. Hidden sections are not checked at all.
@@ -291,7 +291,7 @@ test('help: at least sixteen topics, each a question with 2 to 6 steps and a rea
     const m = /^#editor(?:\/(.+))?$/.exec(t.go);
     const real = (m && (!m[1] || groups.includes(m[1])))
       || /^#media\/(home|reel|drone|gallery|upload)$/.test(t.go)
-      || /^#(overview|messages|media|email|team)$/.test(t.go);
+      || /^#(today|events|messages|media|email|team)$/.test(t.go);
     assert.ok(real, `${t.id}: ${t.go} is an address the portal opens`);
   }
   // The sixteen the step asks for, in order.
@@ -323,4 +323,35 @@ test('help: the search finds by title and keyword, ignoring case and accents', (
   assert.equal(H.search('').length, H.topics.length, 'nothing typed: every topic');
   assert.deepEqual(plain(H.search('zzzz')), []);
   assert.equal(H.fold('Éditer Ça'), 'editer ca');
+});
+
+// Step 23: the portal's own topics, with Editor Mode's, on the help screen (#help): the jobs the step names, each a
+// question with 2 to 6 steps and a "Take me there" to a place the portal opens; one search over both.
+test('help: the portal\'s topics, and one search over them and Editor Mode\'s', () => {
+  const asked = ['checkin', 'paid', 'find-person', 'email-entrants', 'pass-again', 'results', 'claim', 'event-status', 'new-event', 'teammate', 'today'];
+  const ids = plain(H.portal.map((t) => t.id));
+  for (const id of asked) assert.ok(ids.includes(id), `${id} is a portal topic`);
+  assert.equal(H.all.length, H.portal.length + H.topics.length);
+  assert.equal(new Set(H.all.map((t) => t.id)).size, H.all.length, 'no id twice, across both');
+  for (const t of H.portal) {
+    assert.match(t.title, /\?$/, `${t.id}: a question`);
+    assert.ok(t.steps.length >= 2 && t.steps.length <= 6, `${t.id}: 2 to 6 steps`);
+    assert.ok(t.steps.every((s) => typeof s === 'string' && s.length > 0 && s.length <= 200), `${t.id}: short steps`);
+    assert.ok(Array.isArray(t.keywords) && t.keywords.length, `${t.id}: keywords`);
+    assert.match(t.go, /^#(today|events|new-event|team|payments|setup|messages(\/(new|bookings|volunteers|claims|contact|all))?)$/, `${t.id}: ${t.go} is an address the portal opens`);
+    assert.equal(H.byId(t.id), t, `${t.id} is found by its id`);
+  }
+  // Editor Mode's panel searches its own topics; the help screen searches both.
+  assert.deepEqual(plain(H.search('', 'all').map((t) => t.id)), plain(H.all.map((t) => t.id)));
+  assert.equal(H.search('').length, H.topics.length);
+  const first = (q) => H.search(q, 'all')[0] && H.search(q, 'all')[0].id;
+  assert.equal(first('check in'), 'checkin');
+  assert.equal(first('mark paid'), 'paid');
+  assert.equal(first('pass code'), 'find-person');
+  assert.equal(first('reset password'), 'teammate');
+  assert.equal(first('claim'), 'claim');
+  assert.equal(first('banner'), 'banner', 'Editor Mode\'s topics too');
+  assert.equal(first('CHÉCK IN'), 'checkin', 'capitals and accents ignored');
+  assert.ok(H.search('check in').every((t) => H.topics.includes(t)), 'Editor Mode\'s panel: its own topics only');
+  assert.ok(!H.search('check in').some((t) => t.id === 'checkin'));
 });

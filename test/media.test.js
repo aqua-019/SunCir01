@@ -486,7 +486,8 @@ test('prepareVideo: details that never come are not "can\'t be played": their ow
 });
 
 test('no portal script sets a style attribute: the portal CSP has no \'unsafe-inline\' for styles and would drop it', () => {
-  for (const f of ['public/admin/admin.js', 'public/admin/dom.js', 'public/admin/portal.js', 'public/admin/portal-overview.js',
+  for (const f of ['public/admin/admin.js', 'public/admin/dom.js', 'public/admin/portal.js', 'public/admin/portal-today.js',
+    'public/admin/portal-overview.js', 'public/admin/portal-help.js',
     'public/admin/portal-email.js', 'public/admin/portal-event.js', 'public/admin/portal-details.js', 'public/admin/portal-results.js',
     'public/admin/portal-media.js', 'public/admin/portal-team.js', 'public/admin/media.js', 'public/admin/entrants.js',
     'public/admin/api.js']) {
@@ -546,7 +547,7 @@ test('put: a plain PUT to the presigned https address with the signed type, prog
   assert.equal(made.length, before, 'never anything but https');
   // no Blob library and no token in the browser
   for (const f of ['public/admin/media.js', 'public/admin/api.js', 'public/admin/admin.js', 'public/admin/dom.js', 'public/admin/portal.js', 'public/admin/portal-overview.js',
-    'public/admin/portal-email.js', 'public/admin/portal-event.js', 'public/admin/portal-details.js', 'public/admin/portal-results.js',
+    'public/admin/portal-today.js', 'public/admin/portal-help.js', 'public/admin/portal-email.js', 'public/admin/portal-event.js', 'public/admin/portal-details.js', 'public/admin/portal-results.js',
     'public/admin/portal-media.js', 'public/admin/portal-team.js',
     'public/api.js', 'public/ui.js', 'public/gallery/gallery.js']) {
     const src = readFileSync(ROOT + f, 'utf8');

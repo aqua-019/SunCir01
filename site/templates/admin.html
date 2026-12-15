@@ -20,20 +20,23 @@
 <header class="ad-bar">
  <div class="wrap ad-bar-in">
   <a class="logo" href="/"><img src="/media/logo.jpg" alt="" width="36" height="36"><span>Sunset Circuit <b>Team</b></span></a>
+  <!-- Step 23: the search, in the header on a computer (Today has its own on a phone). What is typed stays in the page. -->
+  <form class="find ad-find" data-form="find" role="search" data-when="tabs" hidden novalidate>
+   <label for="find-top" class="sr">Find a person, pass code or message</label>
+   <input id="find-top" name="q" type="search" data-find autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="Find a person, pass code or message">
+  </form>
   <div class="who" data-when="in" hidden>
    <span class="who-name" data-bind="name"></span>
-   <button type="button" class="lnk" data-act="change-password">Change password</button>
-   <button type="button" class="lnk" data-act="sign-out">Sign out</button>
   </div>
  </div>
+ <!-- Step 23: the five places. At the top on a computer; on a phone (under 1000 px) the same bar at the bottom. -->
  <nav class="ad-tabs" aria-label="Portal" data-when="tabs" hidden>
   <div class="wrap ad-tabs-in">
-   <a href="#overview" data-tab="overview">Overview</a>
-   <a href="#messages" data-tab="messages">Messages <span class="count" data-bind="new-count" hidden></span></a>
-   <a href="#media" data-tab="media">Media</a>
-   <a href="#editor" data-tab="editor">Editor</a>
-   <a href="#email" data-tab="email" data-owner hidden>Email</a>
-   <a href="#team" data-tab="team" data-owner hidden>Team</a>
+   <a href="#today" data-tab="today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg><span class="t">Today</span></a>
+   <a href="#events" data-tab="events"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4.5M16 3v4.5"/></svg><span class="t">Events</span></a>
+   <a href="#messages" data-tab="messages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 4.5h17v12h-10l-5 4v-4h-2z"/></svg><span class="t">Messages</span><span class="count" data-bind="new-count" hidden></span></a>
+   <a href="#editor" data-tab="editor"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4.5L19.5 9 15 4.5 4 15.5zM12.5 7l4.5 4.5"/></svg><span class="t">Editor</span></a>
+   <a href="#more" data-tab="more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span class="t">More</span></a>
   </div>
  </nav>
 </header>
@@ -68,48 +71,68 @@
   <h1 id="pw-h">Set a new password</h1>
   <p class="hint" data-bind="password-why">You signed in with a temporary password. Choose your own before you go on.</p>
   <div data-bind="password-slot"></div>
+  <!-- Step 23: Sign out is under More, which a temporary password cannot reach: here instead. -->
+  <p class="pw-out" data-when="forced" hidden><button type="button" class="btn alt sm" data-act="sign-out">Sign out</button></p>
  </section>
 
- <!-- Overview -->
- <section class="screen" data-screen="overview" hidden aria-labelledby="ov-h">
+ <!-- Today (step 23): what needs you, the search and the next event, from GET today and GET search. -->
+ <section class="screen" data-screen="today" hidden aria-labelledby="td-h">
   <div class="screen-h">
-   <h1 id="ov-h">Overview</h1>
-   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+   <h1 id="td-h">Today</h1>
+   <span class="h-acts"><a class="help-q" href="#help/today" aria-label="Help: what Today shows">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
   </div>
-  <p class="notice" data-bind="email-off" hidden>Email is off. Messages from the site are saved here and are not emailed to anyone yet.</p>
-  <p class="hint pp-state" data-bind="paypal-state" hidden></p>
-  <div class="tiles" data-bind="totals"></div>
-  <div class="flags" data-bind="flags" data-owner hidden></div>
-  <div class="passes" data-bind="passes" data-owner hidden></div>
-  <p class="ov-new" data-owner hidden><a class="btn alt sm" href="#new-event">New event</a> <span class="hint">Starts as a draft, not on the site.</span></p>
-  <div class="events" data-bind="events"></div>
+  <form class="find td-find" data-form="find" role="search" novalidate>
+   <label for="find-today" class="sr">Find a person, pass code or message</label>
+   <input id="find-today" name="q" type="search" data-find autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="Find a person, pass code or message">
+  </form>
+  <div class="found" data-bind="found" aria-live="polite" hidden></div>
+  <h2 class="sub" id="needs-h">What needs you</h2>
+  <ul class="needs" data-bind="needs" aria-labelledby="needs-h"></ul>
+  <h2 class="sub" id="next-h">Next event</h2>
+  <div class="next" data-bind="next"></div>
+  <p class="hint unchecked" data-bind="unchecked" hidden>Some things couldn't be checked. Refresh to try again.</p>
+ </section>
+
+ <!-- Events (step 23): one row per event, upcoming, then drafts, then the past ones folded. From GET overview. -->
+ <section class="screen" data-screen="events" hidden aria-labelledby="es-h">
+  <div class="screen-h">
+   <h1 id="es-h">Events</h1>
+   <span class="h-acts"><a class="help-q" href="#help/event-status" aria-label="Help: open, close or mark an event past">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
+  </div>
+  <p class="ev-new" data-owner hidden><a class="btn alt sm" href="#new-event">New event</a> <span class="hint">Starts as a draft, not on the site.</span></p>
+  <div class="ev-rows" data-bind="events"></div>
  </section>
 
  <!-- Messages -->
  <section class="screen" data-screen="messages" hidden aria-labelledby="ms-h">
   <div class="screen-h">
    <h1 id="ms-h">Messages</h1>
-   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+   <span class="h-acts"><a class="help-q" href="#help/messages" aria-label="Help: answer a message">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
   </div>
   <p class="notice" data-bind="email-off" hidden>Email is off. Messages from the site are saved here and are not emailed to anyone yet.</p>
+  <!-- Step 23: the filters, each with its count: #messages/new, /bookings, /volunteers, /claims, /contact and /all. -->
+  <nav class="chips" aria-label="Show messages" data-bind="ms-filters" hidden></nav>
+  <p class="hint" data-bind="ms-not-ready" hidden>Filters aren't ready yet.</p>
   <ul class="msgs" data-bind="messages"></ul>
   <button type="button" class="btn alt wide" data-act="more-messages" hidden>Show older messages</button>
  </section>
 
  <!-- One event: entrants, payments and check-in. The address is #event/<slug>, so a reload stays here. -->
  <section class="screen" data-screen="event" hidden aria-labelledby="ev-h">
-  <p class="ev-back"><a href="#overview">&larr; Overview</a></p>
+  <p class="ev-back"><a href="#events">&larr; Events</a></p>
   <div class="screen-h">
    <h1 id="ev-h" data-bind="ev-name">Event</h1>
-   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+   <span class="h-acts"><a class="help-q" data-bind="ev-help" href="#help/checkin" aria-label="Help: check someone in">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
   </div>
   <p class="ev-sub"><span class="tag" data-bind="ev-status" hidden></span> <span data-bind="ev-when"></span></p>
+  <!-- Step 23: what the overview's card showed of this event and the parts below do not: from GET overview. -->
+  <p class="ev-also" data-bind="ev-also" hidden></p>
   <!-- Four parts: #event/<slug>, #event/<slug>/results, #event/<slug>/details and #event/<slug>/photos. -->
   <nav class="ev-parts" aria-label="This event">
-   <a data-ev-part="signups" href="#overview">Sign-ups</a>
-   <a data-ev-part="results" href="#overview">Results</a>
-   <a data-ev-part="details" href="#overview">Details</a>
-   <a data-ev-part="photos" href="#overview">Photos</a>
+   <a data-ev-part="signups" href="#events">Sign-ups</a>
+   <a data-ev-part="results" href="#events">Results</a>
+   <a data-ev-part="details" href="#events">Details</a>
+   <a data-ev-part="photos" href="#events">Photos</a>
   </nav>
   <div data-ev-view="signups">
   <div class="tiles ev-tiles" data-bind="ev-totals"></div>
@@ -157,7 +180,7 @@
  <section class="screen" data-screen="media" hidden aria-labelledby="md-h">
   <div class="screen-h">
    <h1 id="md-h">Photos and video</h1>
-   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+   <span class="h-acts"><a class="help-q" href="#help/photos" aria-label="Help: add or replace a photo or a video">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
   </div>
   <div class="md" data-bind="media"></div>
  </section>
@@ -170,8 +193,11 @@
 
  <!-- A new event (owners). It starts as a draft; the rest is filled in on its Details. -->
  <section class="screen narrow-ish" data-screen="new-event" hidden aria-labelledby="ne-h">
-  <p class="ev-back"><a href="#overview">&larr; Overview</a></p>
-  <h1 id="ne-h">New event</h1>
+  <p class="ev-back"><a href="#events">&larr; Events</a></p>
+  <div class="screen-h">
+   <h1 id="ne-h">New event</h1>
+   <span class="h-acts"><a class="help-q" href="#help/new-event" aria-label="Help: make a new event">?</a></span>
+  </div>
   <p class="hint">It starts as a draft, which is not on the site. Fill in the rest on its Details, then open it.</p>
   <div data-bind="new-event"></div>
  </section>
@@ -180,7 +206,7 @@
  <section class="screen" data-screen="email" hidden aria-labelledby="em-h">
   <div class="screen-h">
    <h1 id="em-h">Email</h1>
-   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+   <span class="h-acts"><a class="help-q" href="#help/email-entrants" aria-label="Help: email the people signed up">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
   </div>
   <p class="notice" data-bind="email-off" hidden>Email is off. Nothing is emailed yet: every email the site would have sent is listed here as not sent.</p>
   <p class="hint mail-about">Every email the site and the portal send: passes, messages to entrants, team notices and tests. Open one to see who it went to and how it went.</p>
@@ -196,7 +222,7 @@
     </div>
    </fieldset>
   </form>
-  <div class="unfinished" data-bind="unfinished"></div>
+  <div class="unfinished" data-bind="unfinished" data-place="unfinished"></div>
   <ul class="mails" data-bind="mails"></ul>
   <button type="button" class="btn alt wide" data-act="more-mails" hidden>Show older emails</button>
  </section>
@@ -205,7 +231,7 @@
  <section class="screen" data-screen="team" hidden aria-labelledby="tm-h">
   <div class="screen-h">
    <h1 id="tm-h">Team</h1>
-   <button type="button" class="btn alt sm" data-act="refresh">Refresh</button>
+   <span class="h-acts"><a class="help-q" href="#help/teammate" aria-label="Help: add a teammate or reset a password">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
   </div>
 
   <div class="temp card" data-bind="temp" hidden>
@@ -244,6 +270,49 @@
    <p class="hint">They get a temporary password, shown once, and choose their own when they first sign in.</p>
   </form>
  </section>
+
+ <!-- More (step 23): the rest of the portal, and changing your password and signing out. -->
+ <section class="screen narrow-ish" data-screen="more" hidden aria-labelledby="mo-h">
+  <h1 id="mo-h">More</h1>
+  <ul class="more-list">
+   <li><a href="#media"><b>Photos and video</b><span>Every photo and video: upload, describe and place them on the site.</span></a></li>
+   <li data-owner hidden><a href="#email"><b>Email</b><span>Every email sent: passes, messages to entrants and team notices.</span></a></li>
+   <li data-owner hidden><a href="#team"><b>Team</b><span>Who can sign in: add someone, or reset a password.</span></a></li>
+   <li data-owner hidden><a href="#payments"><b>Payments</b><span>PayPal payments to check, and how paying online is set up.</span></a></li>
+   <li><a href="#setup"><b>How the site is set up</b><span>Email, paying online and uploads: on or off.</span></a></li>
+   <li><a href="#help"><b>How do I&hellip;</b><span>Short answers, each with a way to the place.</span></a></li>
+   <li><button type="button" data-act="change-password"><b>Change password</b><span>Any other phone or computer you are signed in on is signed out.</span></button></li>
+   <li><button type="button" data-act="sign-out"><b>Sign out</b><span>Of this phone or computer.</span></button></li>
+  </ul>
+ </section>
+
+ <!-- Payments (owners, step 23): the PayPal payments to check, moved from the overview, and how paying online is set up. -->
+ <section class="screen" data-screen="payments" hidden aria-labelledby="pm-h">
+  <p class="ev-back"><a href="#more">&larr; More</a></p>
+  <div class="screen-h">
+   <h1 id="pm-h">Payments</h1>
+   <span class="h-acts"><a class="help-q" href="#help/payments" aria-label="Help: deal with a PayPal payment to check">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
+  </div>
+  <p class="hint pp-state" data-bind="paypal-state" hidden></p>
+  <div class="flags" data-bind="flags"></div>
+ </section>
+
+ <!-- How the site is set up (owners and staff, step 23): the notes the overview showed, each on or off. -->
+ <section class="screen narrow-ish" data-screen="setup" hidden aria-labelledby="su-h">
+  <p class="ev-back"><a href="#more">&larr; More</a></p>
+  <div class="screen-h">
+   <h1 id="su-h">How the site is set up</h1>
+   <span class="h-acts"><a class="help-q" href="#help/setup" aria-label="Help: how the site is set up">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
+  </div>
+  <dl class="setup" data-bind="setup"></dl>
+ </section>
+
+ <!-- How do I… (step 23): the portal's help and Editor Mode's, one search over both. #help/<topic> opens one. -->
+ <section class="screen narrow-ish" data-screen="help" hidden aria-labelledby="hp-h">
+  <p class="ev-back"><a href="#more">&larr; More</a></p>
+  <h1 id="hp-h">How do I&hellip;</h1>
+  <div data-bind="help"></div>
+ </section>
 </main>
 
 <!-- The change-password form. It is put on the page only while that screen shows, so sign-in has one password box. -->
@@ -281,12 +350,13 @@
 <script defer src="/api.js"></script>
 <script defer src="/admin/api.js"></script>
 <script defer src="/admin/entrants.js"></script>
-<!-- The portal's own files (step 18): the shared helpers, the shared state, the overview, then admin.js last. The other
-     screens' files (media.js, portal-email, portal-event, portal-details, portal-results, portal-media, portal-team) are
-     loaded by admin.js the first time one of those screens opens, or once the overview is drawn and idle (step 20). -->
+<!-- The portal's own files (step 18): the shared helpers, the shared state, Today (step 23), then admin.js last. The
+     other screens' files (media.js, portal-overview, portal-email, portal-event, portal-details, portal-results,
+     portal-media, portal-team, portal-help) are loaded by admin.js the first time one of those screens opens, or once
+     Today is drawn and idle (step 20). -->
 <script defer src="/admin/dom.js"></script>
 <script defer src="/admin/portal.js"></script>
-<script defer src="/admin/portal-overview.js"></script>
+<script defer src="/admin/portal-today.js"></script>
 <!-- Editor Mode's files (/site.js, editor-core, editor-tools, editor-layout, editor-forms, help, editor-help,
      editor-fields, editor-preview, editor-sheets, editor) are loaded by admin.js the first time #editor opens (step 17). -->
 <script defer src="/admin/admin.js"></script>

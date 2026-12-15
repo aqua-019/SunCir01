@@ -1,14 +1,20 @@
-/* The team portal's shell: which screen shows and the addresses (#overview, #event/<slug>/..., #editor/...), Editor
-   Mode's files loaded the first time #editor opens, the other screens' files loaded on demand too (step 20), signing in
-   and out, changing a password, and the wiring. The screens themselves are in the portal-*.js files, with what they
-   share in portal.js and dom.js.
+/* The team portal's shell: which screen shows and the addresses, Editor Mode's files loaded the first time #editor
+   opens, the other screens' files loaded on demand too (step 20), signing in and out, changing a password, and the
+   wiring. The screens themselves are in the portal-*.js files, with what they share in portal.js and dom.js.
 
-   Adds to SCPORTAL: show. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files,
-   loadOverview (portal-overview.js); stopEventTimer, clearEvent, openEvent, bindEvent, refreshPart (portal-event.js);
-   drawNewEvent (portal-details.js); cancelRuns, freshMailList, loadEmails (portal-email.js); openMedia,
-   stopMediaTimer, loadMedia, clearMedia (portal-media.js); loadMessages, closeTemp, onCopy, loadTeam, onAdd
-   (portal-team.js). Shares: mailList (portal-email.js). Replaces (with P.share): nev (portal-details.js), mailList
-   (portal-email.js).
+   Step 23: five places, Today (#today), Events (#events), Messages (#messages), Editor (#editor) and More (#more), at
+   the top on a computer and in a bar at the bottom on a phone. Every screen is in one of them (PLACE), which is marked
+   aria-current="page". The addresses: #today (and the old #overview), #events, #event/<slug>[/results|/details|
+   /photos], #event/<slug>/signup/<id>, #event/<slug>?show=<filter>, #new-event, #messages[/<filter>[/<id>]], #editor/...,
+   #more, #media[/<place>], #email[/unfinished], #team, #payments, #setup and #help[/<topic>].
+
+   Adds to SCPORTAL: show. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files, openToday,
+   loadToday, stopTodayTimer, clearToday (portal-today.js); loadEvents, loadPayments, loadSetup, clearOverview
+   (portal-overview.js); stopEventTimer, clearEvent, openEvent, bindEvent, refreshPart (portal-event.js); drawNewEvent
+   (portal-details.js); cancelRuns, freshMailList, loadEmails (portal-email.js); openMedia, stopMediaTimer, loadMedia,
+   clearMedia (portal-media.js); loadMessages, clearMessages, closeTemp, onCopy, loadTeam, onAdd (portal-team.js);
+   openHelp, clearHelp (portal-help.js). Shares: mailList (portal-email.js). Replaces (with P.share): nev
+   (portal-details.js), mailList (portal-email.js).
 
    A classic script, loaded last. Every call to the server goes through window.SCADMIN (api.js). Everything the server
    sends is put on the page as text, never as HTML. Times are shown in America/New_York, where the events are. */
@@ -20,11 +26,14 @@
   var state = P.state, bound = P.bound, setText = P.setText, setHidden = P.setHidden, messageFor = P.messageFor,
     status = P.status, loaded = P.loaded, handled = P.handled, busy = P.busy, showError = P.showError,
     refreshCounts = P.refreshCounts;
-  // From the other files, found in SCPORTAL when called (a file may load after this one). From step 20 only
-  // portal-overview.js comes with the page: the other screens' files come on demand (SCREEN_FILES, below). What runs
+  // From the other files, found in SCPORTAL when called (a file may load after this one). From step 23 only
+  // portal-today.js comes with the page: the other screens' files come on demand (SCREEN_FILES, below). What runs
   // whether or not they have come (leaving a screen, signing out) is called only once its file has added it (soft).
   function soft(name) { return function () { if (P[name]) return P[name].apply(null, arguments); }; }
-  var loadOverview = P.late('loadOverview'), stopEventTimer = soft('stopEventTimer'),
+  var openToday = P.late('openToday'), loadToday = P.late('loadToday'), stopTodayTimer = P.late('stopTodayTimer'),
+    clearToday = P.late('clearToday'), loadEvents = P.late('loadEvents'), loadPayments = P.late('loadPayments'),
+    loadSetup = P.late('loadSetup'), clearOverview = soft('clearOverview'), openHelp = P.late('openHelp'),
+    clearHelp = soft('clearHelp'), clearMessages = soft('clearMessages'), stopEventTimer = soft('stopEventTimer'),
     clearEvent = soft('clearEvent'), openEvent = P.late('openEvent'), bindEvent = P.late('bindEvent'),
     refreshPart = P.late('refreshPart'), drawNewEvent = P.late('drawNewEvent'), cancelRuns = soft('cancelRuns'),
     freshMailList = P.late('freshMailList'), loadEmails = P.late('loadEmails'), openMedia = P.late('openMedia'),
@@ -36,23 +45,31 @@
   P.watch('mailList', function (v) { mailList = v; });
 
   // ---------------------------------------------------------------- screens
+  // The place each screen is in: the one marked in the bar.
+  var PLACE = { today: 'today', events: 'events', event: 'events', 'new-event': 'events', messages: 'messages', editor: 'editor',
+    more: 'more', media: 'more', email: 'more', team: 'more', payments: 'more', setup: 'more', help: 'more' };
+  var TITLE = { today: 'Today', events: 'Events', 'new-event': 'New event', messages: 'Messages', editor: 'Editor Mode', more: 'More',
+    media: 'Photos and video', email: 'Email', team: 'Team', payments: 'Payments', setup: 'How the site is set up', help: 'How do I…' };
+
   function show(screen) {
     if (state.screen === 'team' && screen !== 'team') closeTemp();
+    if (screen !== 'today') stopTodayTimer();
     if (screen !== 'event') stopEventTimer();
     if (screen !== 'media') stopMediaTimer();
     if (screen !== 'password') unmountPassword();
     if (state.screen === 'editor' && screen !== 'editor' && window.SCEDITOR) window.SCEDITOR.leave();
     state.screen = screen;
     document.body.setAttribute('data-now', screen);
-    if (screen !== 'event') document.title = screen === 'new-event' ? 'New event · Sunset Circuit Team' : screen === 'editor' ? 'Editor Mode · Sunset Circuit Team' : 'Sunset Circuit Team';
+    if (screen !== 'event') document.title = TITLE[screen] ? TITLE[screen] + ' · Sunset Circuit Team' : 'Sunset Circuit Team';
     $all('[data-screen]').forEach(function (el) { el.hidden = el.getAttribute('data-screen') !== screen; });
     var signedIn = !!state.me;
     $all('[data-when="in"]').forEach(function (el) { el.hidden = !signedIn; });
     $all('[data-when="tabs"]').forEach(function (el) { el.hidden = !signedIn || state.forced; });
-    var under = screen === 'event' || screen === 'new-event';
-    var tab = under ? 'overview' : screen;
+    $all('[data-when="forced"]').forEach(function (el) { el.hidden = !signedIn || !state.forced; });
+    // The place you are in, from inside it too (an event's screen is in Events).
+    var place = PLACE[screen];
     $all('[data-tab]').forEach(function (a) {
-      if (a.getAttribute('data-tab') === tab) a.setAttribute('aria-current', under ? 'true' : 'page');
+      if (a.getAttribute('data-tab') === place) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
     $all('[data-act="change-password"]').forEach(function (b) { b.hidden = state.forced; });
@@ -61,17 +78,22 @@
   }
 
   function route() {
-    var tab = (location.hash || '#overview').slice(1);
+    var tab = (location.hash || '#today').slice(1);
     var target = screenOf(tab);
-    if (target !== 'overview' && target !== 'editor' && !screenFiles.ready()) return openScreens(target);
+    if (NEEDS_FILES.indexOf(target) >= 0 && (!screenFiles.ready() || (target === 'help' && !helpFiles.ready()))) return openScreens(target);
     unopening();
-    var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos))?$/.exec(tab);
-    if (m) return openEvent(m[1], m[2] || 'signups');
+    // An event's parts; from step 23 also one sign-up (from the search) and a filter (from Today).
+    var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos)|\/signup\/([0-9a-f-]{36}))?(?:\?show=(all|not_in|unpaid|no_photos))?$/.exec(tab);
+    if (m) {
+      var find = state.findOnOpen === m[1];
+      state.findOnOpen = null;
+      return openEvent(m[1], m[2] || 'signups', { signup: m[3] || null, show: m[4] || null, find: find });
+    }
     // Editor Mode (editor.js) has its own addresses: #editor, #editor/<group>, #editor/history, #editor/search?q=.
     var ed = /^editor(?:\/(.*))?$/.exec(tab);
-    // The Media tab at one of its places, from Editor Mode's "Change".
-    var mp = /^media\/(home|reel|drone|gallery|upload)$/.exec(tab);
-    if (!mp && window.SCEDITOR) window.SCEDITOR.clearBack();
+    // Photos and video at one of its places, from Editor Mode's "Change" (or the unfinished uploads, from Today).
+    var mp = /^media\/(home|reel|drone|gallery|upload|unfinished)$/.exec(tab);
+    if ((!mp || mp[1] === 'unfinished') && window.SCEDITOR) window.SCEDITOR.clearBack();
     if (ed) {
       show('editor');
       if (window.SCEDITOR) return window.SCEDITOR.open(ed[1] || '', { me: state.me });
@@ -81,7 +103,8 @@
       show('media');
       return openMedia(null, mp[1]);
     }
-    if (tab === 'new-event' && state.me.role === 'owner') {
+    var owner = state.me.role === 'owner';
+    if (tab === 'new-event' && owner) {
       show('new-event');
       drawNewEvent();
       loaded();
@@ -89,12 +112,32 @@
       if (first && !first.value) first.focus();
       return;
     }
-    if (['overview', 'messages', 'media', 'email', 'team'].indexOf(tab) < 0) tab = 'overview';
-    if ((tab === 'team' || tab === 'email') && state.me.role !== 'owner') tab = 'overview';
+    var ms = /^messages(?:\/(new|bookings|volunteers|claims|contact|all))?(?:\/([0-9a-f-]{36}))?$/.exec(tab);
+    if (ms) {
+      show('messages');
+      return loadMessages(false, { filter: ms[1] || null, open: ms[2] || null });
+    }
+    var hp = /^help(?:\/([a-z-]{1,40}))?$/.exec(tab);
+    if (hp) {
+      show('help');
+      return openHelp(hp[1] || null);
+    }
+    if (tab === 'email/unfinished' && owner) {
+      show('email');
+      mailList.place = 'unfinished';
+      return loadEmails(false);
+    }
+    // #overview (before step 23) is Today now.
+    if (tab === 'overview' && window.history && history.replaceState) history.replaceState(null, '', '#today');
+    if (SCREENS.indexOf(tab) < 0 || (OWNERS.indexOf(tab) >= 0 && !owner)) tab = 'today';
     show(tab);
     if (tab === 'media') return openMedia(null);
     load(tab);
   }
+  // The screens an address names on its own, the ones for owners only, and the ones that need SCREEN_FILES.
+  var SCREENS = ['today', 'events', 'messages', 'more', 'media', 'email', 'team', 'payments', 'setup', 'help'];
+  var OWNERS = ['email', 'team', 'payments'];
+  var NEEDS_FILES = ['events', 'event', 'new-event', 'messages', 'media', 'email', 'team', 'payments', 'setup', 'help'];
 
   // ---------------------------------------------------------------- files loaded on demand (steps 17 and 20)
   // Step 20: the deployment's id, when the page carries it (api/page.js draws it with Skew Protection on), goes on every
@@ -106,19 +149,21 @@
   function tagged(src) { return DPL ? src + (src.indexOf('?') < 0 ? '?' : '&') + 'dpl=' + DPL + '&sc-dpl=' + DPL : src; }
 
   // A group of files loaded in order, once, by load() (one load at a time: a second call gets the first's promise).
-  // Each file is [address, name]: it ran when window[name] or SCPORTAL[name] is there. load() settles true once all ran.
+  // Each file is [address, name]: it ran when window[name] or SCPORTAL[name] is there, however it came (help.js comes
+  // with the help screen or with Editor Mode, whichever opens first). load() settles true once all ran.
   // inOrder: each file takes the ones before it as it runs, so a file that fails, and every file after it (which ran
   // without it), is loaded again next time; the files before it stay. Otherwise only the files that failed are loaded
   // again (a portal file adds to SCPORTAL, and must not run twice).
   function fileGroup(files, inOrder) {
     var ran = files.map(function () { return false; });
     var g = { loading: null };
-    g.ready = function () { return ran.every(Boolean); };
+    function here(f) { return !!(window[f[1]] || P[f[1]]); }
+    g.ready = function () { return ran.every(function (done, i) { return done || (ran[i] = here(files[i])); }); };
     g.load = function () {
       if (g.ready()) return Promise.resolve(true);
       if (g.loading) return g.loading;
       var todo = [];
-      ran.forEach(function (done, i) { if (!done) todo.push(i); });
+      ran.forEach(function (done, i) { if (!done && !(ran[i] = here(files[i]))) todo.push(i); });
       g.loading = Promise.all(todo.map(function (i) {
         return new Promise(function (settle) {
           var el = document.createElement('script');
@@ -150,11 +195,14 @@
     ['/admin/editor-sheets.js', 'SCEDITSHEETS'], ['/admin/editor.js', 'SCEDITOR']];
   var editorFiles = fileGroup(EDITOR_FILES, true);
   function loadEditorFiles() { return editorFiles.load(); }
+  // Step 23: the help screen (#help) needs help.js, Editor Mode's topics and the portal's, and nothing else of Editor Mode.
+  var helpFiles = fileGroup(EDITOR_FILES.filter(function (f) { return f[1] === 'SCHELP'; }), false);
   function openEditorFiles() {
     var host = $('[data-bind="editor"]');
     function line(kids) {
       if (!host) return;
       host.textContent = '';
+      host.appendChild(portalLink());
       host.appendChild(h('h1', { id: 'ed-h', text: 'Editor Mode' }));
       kids.forEach(function (k) { host.appendChild(k); });
     }
@@ -171,12 +219,16 @@
     });
   }
 
-  // Step 20: every screen but the overview (and Editor Mode, above) needs these, which the page does not load: they come
-  // the first time one of those screens opens, or once the overview is drawn and the phone is idle, whichever is first.
+  // Editor Mode's way back to the portal on a phone, where the portal's bar is hidden while Editor Mode is open (as
+  // editor.js draws it once its files are here).
+  function portalLink() { return h('p', { class: 'ev-back ed-portal' }, [h('a', { href: '#today', text: '← Portal' })]); }
+
+  // Step 20: every screen but Today and More (and Editor Mode, above) needs these, which the page does not load: they
+  // come the first time one of those screens opens, or once Today is drawn and the phone is idle, whichever is first.
   // media.js before portal-media.js, which uses it.
-  var SCREEN_FILES = [['/admin/media.js', 'SCMEDIA'], ['/admin/portal-email.js', 'loadEmails'], ['/admin/portal-event.js', 'openEvent'],
-    ['/admin/portal-details.js', 'drawDetails'], ['/admin/portal-results.js', 'loadResults'], ['/admin/portal-media.js', 'openMedia'],
-    ['/admin/portal-team.js', 'loadMessages']];
+  var SCREEN_FILES = [['/admin/media.js', 'SCMEDIA'], ['/admin/portal-overview.js', 'loadEvents'], ['/admin/portal-email.js', 'loadEmails'],
+    ['/admin/portal-event.js', 'openEvent'], ['/admin/portal-details.js', 'drawDetails'], ['/admin/portal-results.js', 'loadResults'],
+    ['/admin/portal-media.js', 'openMedia'], ['/admin/portal-team.js', 'loadMessages'], ['/admin/portal-help.js', 'openHelp']];
   var screenFiles = fileGroup(SCREEN_FILES, false);
   var eventBound = false;
   function loadScreenFiles() {
@@ -188,11 +240,10 @@
   }
   // Which screen an address opens, as route() reads it.
   function screenOf(tab) {
-    if (/^event\//.test(tab)) return 'event';
-    if (/^editor(?:\/|$)/.test(tab)) return 'editor';
-    if (/^media\//.test(tab)) return 'media';
+    var first = tab.split(/[/?]/)[0];
+    if (first === 'event' || first === 'editor') return first;
     if (tab === 'new-event' && state.me && state.me.role === 'owner') return 'new-event';
-    return ['messages', 'media', 'email', 'team'].indexOf(tab) >= 0 ? tab : 'overview';
+    return SCREENS.indexOf(first) >= 0 ? first : 'today';
   }
   // While the files come, the tab shows as chosen and no screen shows (none works without its file): "Opening…" under
   // the status line, or the failure and Try again.
@@ -214,18 +265,19 @@
     // Busy while the files load (as a screen's own loading is, for whatever waits on it); the failure is not.
     line([h('p', { class: 'hint', role: 'status', text: 'Opening…' })]);
     opening.setAttribute('aria-busy', 'true');
-    return loadScreenFiles().then(function (ok) {
+    var files = target === 'help' ? Promise.all([loadScreenFiles(), helpFiles.load()]).then(function (r) { return r[0] && r[1]; }) : loadScreenFiles();
+    return files.then(function (ok) {
       // only the latest address asked for goes on, and nothing if it no longer needs the files or nobody is signed in
       if (mine !== openTry || !state.me || !opening) return;
       if (ok) return route();
-      var again = h('button', { type: 'button', class: 'btn alt sm', text: 'Try again', onclick: function () { openScreens(screenOf((location.hash || '#overview').slice(1))); } });
+      var again = h('button', { type: 'button', class: 'btn alt sm', text: 'Try again', onclick: function () { openScreens(screenOf((location.hash || '#today').slice(1))); } });
       line([h('p', { class: 'msg-err', role: 'alert', text: 'This screen could not open. Check the connection and try again.' }), again]);
       opening.removeAttribute('aria-busy');
       again.focus();
     });
   }
-  // Once the overview is drawn: the screens' files while the phone is idle, so the next tap does not wait for them. A
-  // failure says nothing here; the screen that needs them tries again.
+  // Once Today is drawn: the screens' files while the phone is idle, so the next tap does not wait for them. A failure
+  // says nothing here; the screen that needs them tries again.
   function prefetchScreens() {
     if (screenFiles.ready()) return;
     var go = function () { if (state.me) loadScreenFiles(); };
@@ -233,8 +285,13 @@
     else setTimeout(go, 200);
   }
 
-  function load(tab) {
-    if (tab === 'overview') { var drawn = loadOverview(); if (drawn && drawn.then) drawn.then(prefetchScreens); }
+  function load(tab, again) {
+    if (tab === 'today') { var drawn = again ? loadToday(true) : openToday(); if (drawn && drawn.then) drawn.then(prefetchScreens); }
+    else if (tab === 'more') loaded();
+    else if (tab === 'events') loadEvents(true);
+    else if (tab === 'payments') loadPayments(true);
+    else if (tab === 'setup') loadSetup(true);
+    else if (tab === 'help') loaded();
     else if (tab === 'messages') loadMessages(false);
     else if (tab === 'team') loadTeam();
     else if (tab === 'email') loadEmails(false);
@@ -267,7 +324,11 @@
     $all('form').forEach(function (f) { f.reset(); });
     $all('.pw input').forEach(function (i) { i.type = 'password'; });
     $all('.pw-show').forEach(function (b) { b.textContent = 'Show'; b.setAttribute('aria-pressed', 'false'); });
-    ['events', 'totals', 'passes', 'messages', 'people', 'mails', 'unfinished'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
+    clearToday();
+    clearOverview();
+    clearHelp();
+    clearMessages();
+    ['messages', 'people', 'mails', 'unfinished'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
     ['signin-error', 'password-error', 'add-error'].forEach(function (n) { showError(n, ''); });
     closeTemp();
     clearEvent();
@@ -283,7 +344,7 @@
     $all('[data-owner]').forEach(function (el) { el.hidden = true; });
     $('[data-act="more-messages"]').hidden = true;
     $('[data-act="more-mails"]').hidden = true;
-    // The next person to sign in on this phone starts at the overview, not on the last screen used.
+    // The next person to sign in on this phone starts at Today, not on the last screen used.
     if (location.hash && window.history && history.replaceState) history.replaceState(null, '', location.pathname + location.search);
   }
 
@@ -300,7 +361,7 @@
     if (me.must_change_password) return showPassword(true);
     state.forced = false;
     route();
-    if (state.screen !== 'overview') refreshCounts();
+    if (state.screen !== 'today') refreshCounts();
   }
 
   function showPassword(forced) {
@@ -401,7 +462,7 @@
     $('[data-form="add"]').addEventListener('submit', onAdd);
     $all('[data-act="sign-out"]').forEach(function (b) { b.addEventListener('click', onSignOut); });
     $all('[data-act="change-password"]').forEach(function (b) { b.addEventListener('click', function () { showPassword(false); }); });
-    $all('[data-act="refresh"]').forEach(function (b) { b.addEventListener('click', function () { load(state.screen); }); });
+    $all('[data-act="refresh"]').forEach(function (b) { b.addEventListener('click', function () { load(state.screen, true); }); });
     $('[data-act="more-messages"]').addEventListener('click', function () { loadMessages(true); });
     $('[data-act="more-mails"]').addEventListener('click', function () { loadEmails(true); });
     var mailFilter = $('[data-form="mail-filter"]');
@@ -437,8 +498,8 @@
   function start() {
     bind();
     // An address straight to another screen (a reload, a bookmark): its files start now, beside the sign-in check.
-    var first = screenOf((location.hash || '#overview').slice(1));
-    if (first !== 'overview' && first !== 'editor' && location.hash) loadScreenFiles();
+    var first = screenOf((location.hash || '#today').slice(1));
+    if (NEEDS_FILES.indexOf(first) >= 0 && location.hash) loadScreenFiles();
     A.me().then(function (res) {
       if (res.ok && res.data && res.data.me) return signedIn(res.data.me);
       if (res.status === 401) return showSignin('');

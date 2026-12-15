@@ -259,7 +259,7 @@
       (media.videos || []).forEach(function (m) { on[m.id] = 'video'; });
       mediaIn(model, doc).forEach(function (m) {
         if (notDrawn(spec, sectionAt(doc, m.path), media) || on[m.id] === m.need) return;
-        add('check', 'media:' + C_ptr(m.path), (m.need === 'video' ? 'A video' : 'A picture') + ' this draft uses is not on the site. It will not show until it is shown on the Media tab.', m.where, fixAt(m));
+        add('check', 'media:' + C_ptr(m.path), (m.need === 'video' ? 'A video' : 'A picture') + ' this draft uses is not on the site. It will not show until it is shown in Photos and video.', m.where, fixAt(m));
       });
     }
 

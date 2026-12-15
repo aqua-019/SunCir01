@@ -242,6 +242,8 @@
     // closed or the next such line replaces it.
     ui.elsewhere = h('div', { class: 'ed-else', role: 'status', 'aria-live': 'polite' });
     ui.root = h('div', { class: 'ed' }, [
+      // Step 23: on a phone the portal's bar is hidden while Editor Mode is open: this is the way back, to Today.
+      h('p', { class: 'ev-back ed-portal' }, [h('a', { href: '#today', text: '← Portal' })]),
       h('div', { class: 'ed-head' }, [h('h1', { id: 'ed-h', text: 'Editor Mode' }), ui.start]),
       ui.elsewhere,
       ui.deploy,
@@ -745,7 +747,7 @@
       return h('div', { class: 'ed-tile' }, [m.thumb_url ? h('img', { src: m.thumb_url, alt: m.alt || '', width: 160, height: 120, loading: 'lazy' }) : null,
         h('span', { text: (m.caption || m.alt || (m.kind === 'video' ? 'A video' : 'A photo')) + (m.visible ? '' : ' (hidden)') })]);
     }
-    function change(place, label) { return h('a', { href: '#media/' + place, class: 'btn alt sm', text: 'Change', 'aria-label': 'Change ' + label + ' in the Media tab', onclick: rememberBack }); }
+    function change(place, label) { return h('a', { href: '#media/' + place, class: 'btn alt sm', text: 'Change', 'aria-label': 'Change ' + label + ' in Photos and video', onclick: rememberBack }); }
     box.appendChild(h('section', { class: 'ed-media-p' }, [h('h3', { text: 'The home strip' }), h('p', { class: 'hint', text: 'Four photos under "Records to beat", left to right.' }),
       h('div', { class: 'ed-tiles' }, (s.home || [null, null, null, null]).map(function (m, i) { return tile(m, 'Place ' + (i + 1) + ': empty'); })), change('home', 'the home strip')]));
     box.appendChild(h('section', { class: 'ed-media-p' }, [h('h3', { text: 'The reel' }), tile(s.reel, 'None chosen: the promo reel that came with the site plays.'), change('reel', 'the reel')]));

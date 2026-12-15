@@ -1,0 +1,427 @@
+/* Today (#today, step 23): what needs you, the next event and the search, and the waiting pass emails sent batch by
+   batch from their row (owners), moved here from the overview.
+
+   One call draws it: GET today answers the rows (codes and numbers, lib/admin/today.js says which and in what order),
+   the next event and the day; this file words them. The rows are kept by their id: a row the server answers the same
+   is the same node, and a row the server no longer answers goes. It reloads on Refresh, every minute while it shows,
+   and when the tab is shown again, never while a change is on its way.
+
+   The search: a box at the top of Today on a phone, in the header on a computer (both are here, one shows). What is
+   typed stays in the page and in the request (GET search, its words in a header), never in the address or a log. The
+   latest search wins: an answer to an earlier one is dropped.
+
+   Adds to SCPORTAL: openToday, loadToday, stopTodayTimer, clearToday. Takes from SCPORTAL: what portal.js adds, as
+   listed below. Shares: passRun (replaced here).
+
+   A classic script, after portal.js and before admin.js (admin.html loads them in order). Every call to the server
+   goes through window.SCADMIN (api.js), and everything the server sends goes on the page as text, never as HTML. */
+(function () {
+  'use strict';
+  var A = window.SCADMIN;
+  var D = window.SCDOM, P = window.SCPORTAL;
+  var $all = D.$all, h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars, plural = D.plural,
+    place = D.place;
+  var state = P.state, bound = P.bound, setHidden = P.setHidden, messageFor = P.messageFor, loading = P.loading,
+    loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy, setEmailNotice = P.setEmailNotice,
+    setNewCount = P.setNewCount, partHref = P.partHref, REFRESH_MS = P.REFRESH_MS, IDLE_MAX = P.IDLE_MAX,
+    resumeText = P.resumeText, limitText = P.limitText, pause = P.pause;
+
+  // ---------------------------------------------------------------- what needs you
+  function freshToday() { return { gen: 0, timer: 0, saving: 0, busy: {}, data: null, rows: {}, empty: null, nextSig: null }; }
+  var td = freshToday();
+
+  function far(days) {
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Tomorrow';
+    return days > 1 ? 'In ' + days + ' days' : '';
+  }
+  function eventLine(e) { return e.name + ' · ' + day(e.event_date); }
+
+  // Each row's words and where it leads: { title, sub, href }. The rows the server sends are already the ones this
+  // person may act on, so none says anything they may not see.
+  var WORDS = {
+    claims: function (r) {
+      return { title: plural(r.count, 'result claim', 'result claims') + ' to check', sub: eventLine(r.event), href: partHref(r.event.slug, 'results') };
+    },
+    messages: function (r) {
+      var parts = [];
+      if (r.bookings) parts.push(plural(r.bookings, 'booking', 'bookings'));
+      if (r.volunteers) parts.push(plural(r.volunteers, 'volunteer', 'volunteers'));
+      if (r.claims) parts.push(plural(r.claims, 'result claim', 'result claims'));
+      return { title: plural(r.count, 'new message', 'new messages'), sub: parts.join(' · '), href: '#messages/new' };
+    },
+    results: function (r) {
+      return { title: plural(r.count, 'result', 'results') + ' not published', sub: eventLine(r.event), href: partHref(r.event.slug, 'results') };
+    },
+    unpaid: function (r) {
+      return {
+        title: plural(r.count, 'unpaid sign-up', 'unpaid sign-ups') + ' · ' + dollars(r.owed_cents) + ' owed',
+        sub: eventLine(r.event), href: '#event/' + r.event.slug + '?show=unpaid'
+      };
+    },
+    payments: function (r) {
+      return { title: plural(r.count, 'PayPal payment', 'PayPal payments') + ' to check', sub: 'Refunds happen in PayPal. Then mark each one dealt with.', href: '#payments' };
+    },
+    emails: function (r) {
+      return { title: plural(r.count, 'email to entrants', 'emails to entrants') + ' not finished', sub: 'Continue or stop each one.', href: '#email/unfinished' };
+    },
+    uploads: function (r) {
+      return { title: plural(r.count, 'upload', 'uploads') + ' not finished', sub: 'Started more than a day ago and never finished.', href: '#media/unfinished' };
+    },
+    draft: function (r) {
+      var who = r.by_you ? 'you' : r.by || 'someone';
+      return { title: 'Changes to the site not published', sub: 'Saved by ' + who + (r.at ? ' ' + when(r.at) : '') + '. Publish or discard them in Editor Mode.', href: '#editor' };
+    }
+  };
+
+  function needItem(r) {
+    var li = h('li', { class: 'need k-' + r.kind, 'data-need': r.id, 'aria-busy': td.busy[r.id] ? 'true' : null });
+    if (r.kind === 'passes') {
+      li.appendChild(h('div', { 'data-bind': 'passes' }));
+      return li;
+    }
+    if (r.kind === 'mark_past') {
+      var e = r.event;
+      li.appendChild(h('div', { class: 'need-in' }, [
+        h('span', { class: 'need-txt' }, [
+          h('b', { class: 'need-t', text: e.name + ': its day has passed' }),
+          h('span', { class: 'need-s', text: day(e.event_date) + '. Mark it past to move it to the past events.' })
+        ]),
+        h('button', { type: 'button', class: 'btn alt sm', text: 'Mark it past', 'aria-label': 'Mark ' + e.name + ' past', disabled: !!td.busy[r.id],
+          onclick: function (x) { markPast(r, x.currentTarget); } })
+      ]));
+      return li;
+    }
+    var w = (WORDS[r.kind] || function () { return null; })(r);
+    if (!w) return li;
+    li.appendChild(h('a', { class: 'need-in', href: w.href }, [
+      h('span', { class: 'need-txt' }, [h('b', { class: 'need-t', text: w.title }), w.sub ? h('span', { class: 'need-s', text: w.sub }) : null]),
+      h('span', { class: 'need-go', 'aria-hidden': 'true', text: '→' })
+    ]));
+    return li;
+  }
+
+  // Owners: an open or closed event whose day has gone becomes past, from its row.
+  function markPast(r, btn) {
+    td.saving++;
+    td.busy[r.id] = true;
+    busy(btn, true);
+    A.updateEvent(r.event.slug, r.event.updated_at, { status: 'past' }).then(function (res) {
+      td.saving--;
+      delete td.busy[r.id];
+      busy(btn, false);
+      if (state.screen !== 'today') return;
+      if (res.ok) state.note = r.event.name + ' is now past.';
+      else if (handled(res)) return;
+      else state.note = messageFor(res);
+      loadToday(true);
+    });
+  }
+
+  function stat(label, value, small) {
+    return h('div', null, [h('dt', { text: label }), h('dd', null, [String(value), small ? h('small', { text: small }) : null])]);
+  }
+
+  function drawNext(d) {
+    var box = bound('next')[0], e = d.next, owner = !!(state.me && state.me.role === 'owner');
+    var unread = (d.unchecked || []).indexOf('events') >= 0;
+    var sig = JSON.stringify(e) + '|' + owner + '|' + unread;
+    if (!box || (td.nextSig === sig && box.firstChild)) return;
+    td.nextSig = sig;
+    box.textContent = '';
+    if (!e) {
+      if (unread) return; // could not be read: the line at the bottom says so
+      box.appendChild(h('p', { class: 'hint', text: 'No event coming up.' }));
+      if (owner) box.appendChild(h('p', { class: 'next-new' }, [h('a', { class: 'btn alt sm', href: '#new-event', text: 'New event' })]));
+      return;
+    }
+    box.appendChild(h('article', { class: 'next-ev st-' + e.status }, [
+      h('h3', { text: e.name }),
+      h('p', { class: 'ev-when' }, [[day(e.event_date), clock(e.start_time)].filter(Boolean).join(' · '), ' · ', h('span', { class: 'far', text: far(e.days) })]),
+      h('dl', { class: 'nums' }, [
+        stat('Going', e.going),
+        e.capacity == null ? stat('Spots left', 'No limit') : stat('Spots left', e.spots_left, 'of ' + e.capacity),
+        stat('Volunteers', e.volunteers)
+      ]),
+      h('div', { class: 'row next-acts' }, [
+        // Check-in opens its Sign-ups ready to find someone (step 24 builds the door screen).
+        h('a', { class: 'btn sm', href: '#event/' + e.slug, text: 'Check-in', onclick: function () { state.findOnOpen = e.slug; } }),
+        h('a', { class: 'btn alt sm', href: '#event/' + e.slug, text: 'Sign-ups' })
+      ])
+    ]));
+  }
+
+  function drawToday() {
+    var d = td.data, box = bound('needs')[0];
+    if (!d || !box) return;
+    var role = state.me ? state.me.role : '', want = [], rows = {};
+    var passRow = null;
+    (d.rows || []).forEach(function (r) {
+      var sig = JSON.stringify(r) + '|' + role + (td.busy[r.id] ? '|b' : '');
+      var had = td.rows[r.id], el = had && had.sig === sig ? had.el : needItem(r);
+      rows[r.id] = { sig: sig, el: el };
+      want.push(el);
+      if (r.kind === 'passes') passRow = r;
+    });
+    var unchecked = (d.unchecked || []).length > 0;
+    if (!want.length && !unchecked) want.push(td.empty || (td.empty = h('li', { class: 'need-none', text: 'Nothing needs you right now.' })));
+    td.rows = rows;
+    place(box, want);
+    state.passes = passRow ? { waiting: passRow.count, test_addresses: passRow.test_addresses, undeliverable: passRow.undeliverable } : null;
+    drawPasses();
+    drawNext(d);
+    setHidden('unchecked', !unchecked);
+  }
+
+  // manual: Refresh, the first load and after a change, which say "Loading…" and report a failure on the status line.
+  // Its promise settles once Today is drawn (admin.js then fetches the other screens' files while idle).
+  function loadToday(manual) {
+    var gen = ++td.gen;
+    if (manual) loading();
+    return A.today().then(function (res) {
+      if (gen !== td.gen || state.screen !== 'today' || !state.me) return;
+      if (!res.ok || !res.data) {
+        if (handled(res)) return;
+        if (manual || !td.data) failed(res);
+        return;
+      }
+      if (manual) loaded();
+      var d = res.data;
+      if (d.new_messages != null) setNewCount(d.new_messages);
+      if (typeof d.email_on === 'boolean') setEmailNotice(d.email_on);
+      td.data = d;
+      drawToday();
+    });
+  }
+
+  function sending() { return !!(passRun && passRun.state === 'sending'); }
+  function autoRefresh() {
+    if (state.screen !== 'today' || document.hidden || td.saving || sending()) return;
+    loadToday(false);
+  }
+  function stopTodayTimer() { clearInterval(td.timer); td.timer = 0; }
+  function openToday() {
+    stopTodayTimer();
+    td.timer = setInterval(autoRefresh, REFRESH_MS);
+    if (td.data) drawToday();
+    return loadToday(true);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && state.me && state.screen === 'today' && !td.saving && !sending()) loadToday(false);
+  });
+
+  // ---------------------------------------------------------------- the search
+  var sr = { seq: 0, timer: 0, q: '' };
+  var PAY = { paid: 'Paid', comp: 'Comp', free: 'Free', unpaid: 'Unpaid', refunded: 'Refunded' };
+  var KIND = { contact: 'Message', booking: 'Booking', volunteer: 'Volunteer', privacy: 'Privacy note', claim: 'Result claim' };
+  var STATUS = { draft: 'Draft', open: 'Open', closed: 'Closed', past: 'Past' };
+
+  function hit(href, kids) { return h('li', null, [h('a', { class: 'hit', href: href }, kids)]); }
+  function personHit(p) {
+    return hit(p.open || '#events', [
+      h('b', { class: 'hit-t', text: p.name }),
+      p.event ? h('span', { class: 'hit-s', text: eventLine(p.event) }) : null,
+      h('span', { class: 'hit-tags' }, [
+        p.pass_code ? h('code', { text: p.pass_code }) : null,
+        h('span', { class: 'tag pay-' + p.payment_status, text: PAY[p.payment_status] || p.payment_status }),
+        h('span', { class: 'tag ' + (p.checked_in ? 'in-all' : 'in-none'), text: p.checked_in ? '✓ Checked in' : 'Not checked in' })
+      ])
+    ]);
+  }
+  function messageHit(m) {
+    return hit(m.open, [
+      h('b', { class: 'hit-t', text: m.name || '(no name)' }),
+      h('span', { class: 'hit-s', text: [KIND[m.kind] || m.kind, when(m.received_at), m.event_name].filter(Boolean).join(' · ') }),
+      m.line ? h('span', { class: 'hit-line', text: m.line }) : null
+    ]);
+  }
+  function eventHit(e) {
+    return hit(e.open, [h('b', { class: 'hit-t', text: e.name }), h('span', { class: 'hit-s', text: day(e.event_date) + ' · ' + (STATUS[e.status] || e.status) })]);
+  }
+  function group(title, g, draw) {
+    if (!g || !g.total) return null;
+    return h('section', { class: 'hits' }, [
+      h('h3', { text: title }),
+      h('ul', null, g.items.map(draw)),
+      g.more ? h('p', { class: 'hint', text: g.more + ' more. Type more of it to narrow the search.' }) : null
+    ]);
+  }
+
+  function drawFound(res) {
+    var box = bound('found')[0];
+    if (!box) return;
+    box.textContent = '';
+    box.hidden = false;
+    if (!res.ok || !res.data) {
+      if (handled(res)) return;
+      var notReady = A.errorOf(res).code === 'search_not_ready';
+      box.appendChild(h('p', { class: notReady ? 'hint' : 'msg-err', text: notReady ? 'Search isn\'t ready yet.' : messageFor(res) }));
+      return;
+    }
+    var d = res.data;
+    box.appendChild(h('h2', { class: 'sr', text: 'Search results' }));
+    if (!d.people.total && !d.messages.total && !d.events.total) {
+      box.appendChild(h('p', { class: 'hint', text: 'Nothing found. Check the spelling, or try the last four characters of a pass code.' }));
+      return;
+    }
+    [group('People', d.people, personHit), group('Messages', d.messages, messageHit), group('Events', d.events, eventHit)]
+      .forEach(function (el) { if (el) box.appendChild(el); });
+  }
+
+  // again: search even if these words are the ones shown (Enter).
+  function runSearch(value, again) {
+    var q = String(value || '').replace(/\s+/g, ' ').trim(), box = bound('found')[0];
+    if (!box || !state.me) return;
+    if (q.length < 2) {
+      sr.seq++;
+      sr.q = '';
+      box.textContent = '';
+      box.hidden = true;
+      box.removeAttribute('aria-busy');
+      return;
+    }
+    if (q === sr.q && !again) return;
+    sr.q = q;
+    var mine = ++sr.seq;
+    box.hidden = false;
+    box.setAttribute('aria-busy', 'true');
+    if (!box.firstChild) box.appendChild(h('p', { class: 'hint', text: 'Searching…' }));
+    A.search(q).then(function (res) {
+      if (mine !== sr.seq || !state.me) return;
+      box.removeAttribute('aria-busy');
+      drawFound(res);
+    });
+  }
+
+  function onFind(e) {
+    var input = e.target, v = input.value;
+    $all('[data-find]').forEach(function (i) { if (i !== input) i.value = v; });
+    // The header's box (a computer): its results show on Today.
+    if (input.id === 'find-top' && state.screen !== 'today' && v.trim().length >= 2) location.hash = '#today';
+    clearTimeout(sr.timer);
+    sr.timer = setTimeout(function () { runSearch(v); }, 250);
+  }
+  $all('[data-form="find"]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = f.querySelector('[data-find]');
+      clearTimeout(sr.timer);
+      if (input.id === 'find-top' && state.screen !== 'today') location.hash = '#today';
+      runSearch(input.value, true);
+    });
+  });
+  $all('[data-find]').forEach(function (i) { i.addEventListener('input', onFind); });
+
+  // Sign-out: nothing typed or found is left on the page.
+  function clearToday() {
+    stopTodayTimer();
+    td = freshToday();
+    sr.seq++;
+    clearTimeout(sr.timer);
+    sr.q = '';
+    $all('[data-find]').forEach(function (i) { i.value = ''; });
+    ['needs', 'next', 'found'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; el.removeAttribute('aria-busy'); }); });
+    setHidden('found', true);
+    setHidden('unchecked', true);
+  }
+
+  // ---------------------------------------------------------------- the waiting pass emails (owners)
+  // Sent a few at a time while the page is open, the same sign-ups the script sends: listed events that have not taken
+  // place, real addresses only. A pause (a limit, a lost connection) keeps the run's place, and Continue goes on.
+  var passRun;
+  P.watch('passRun', function (v) { passRun = v; });
+  P.share('passRun', null);
+
+  function drawPasses() {
+    var box = bound('passes')[0], p = state.passes, run = passRun;
+    if (!box) return;
+    box.textContent = '';
+    if (!state.me || state.me.role !== 'owner' || !p) return;
+    var kids = [];
+    if (run) {
+      var tried = run.sent + run.failed + run.notSent, total = Math.max(run.total, tried + run.left);
+      var head = run.state === 'sending' ? 'Sending the waiting passes: ' + run.sent + ' of ' + total + ' sent.'
+        : run.state === 'done' ? 'Done: ' + run.sent + ' of ' + total + ' sent.'
+        : 'Paused: ' + run.sent + ' of ' + total + ' sent.';
+      kids.push(h('p', null, [h('b', { text: head })]));
+      kids.push(h('progress', { max: String(total || 1), value: String(tried), 'aria-label': 'Pass emails tried so far' }));
+      var more = [];
+      if (run.failed) more.push(run.failed + ' failed');
+      if (run.notSent) more.push(run.notSent + ' not sent');
+      if (more.length) kids.push(h('p', { class: 'hint', text: more.join(' · ') + '. Email, under More, says why.' }));
+      if (run.state === 'quota') {
+        kids.push(h('p', { class: 'warn-box', text: 'Paused: ' + limitText(run.quota) + '. ' + (run.resumeAt
+          ? 'Sending can go on after ' + resumeText(run.resumeAt) + '.'
+          : 'The monthly limit has no set time to start again: check the Resend dashboard.') }));
+      }
+      if (run.state === 'error' && run.error) kids.push(h('p', { class: 'msg-err', role: 'alert', text: run.error }));
+    } else {
+      kids.push(h('p', null, [h('b', { class: 'need-t', text: plural(p.waiting, 'pass email', 'pass emails') + ' waiting' })]));
+      kids.push(h('p', { class: 'need-s', text: 'Sign-ups on events still to come whose pass has not gone, such as those made while email was off.' }));
+      if (p.test_addresses) kids.push(h('p', { class: 'hint', text: plural(p.test_addresses, 'more is a test address', 'more are test addresses') + ', never sent.' }));
+      if (p.undeliverable) kids.push(h('p', { class: 'hint', text: p.undeliverable + ' could not be delivered.' }));
+    }
+    if ((!run || run.state !== 'sending') && p.waiting) {
+      var resume = run && (run.state === 'quota' || run.state === 'error');
+      kids.push(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'btn sm', text: resume ? 'Continue' : 'Send the waiting pass emails', onclick: startPasses })]));
+      if (!resume) kids.push(h('p', { class: 'hint', text: 'They go out a few at a time while this page is open. Test addresses are never sent to.' }));
+    }
+    box.appendChild(h('div', { class: 'need-in passes-in', 'aria-live': 'polite' }, kids));
+  }
+
+  function startPasses() {
+    var p = state.passes;
+    if (!p || (passRun && passRun.state === 'sending')) return;
+    if (passRun && (passRun.state === 'quota' || passRun.state === 'error')) {
+      passRun.state = 'sending';
+      passRun.error = null;
+      passRun.idle = 0;
+    } else {
+      if (!window.confirm('Email ' + plural(p.waiting, 'waiting pass', 'waiting passes') + ' now?')) return;
+      P.share('passRun', { state: 'sending', total: p.waiting, left: p.waiting, sent: 0, failed: 0, notSent: 0, after: null, error: null, quota: null, resumeAt: null, idle: 0 });
+    }
+    drawPasses();
+    passStep(passRun);
+  }
+
+  function redrawPasses() { if (state.screen === 'today') drawPasses(); }
+
+  function passStep(run) {
+    A.sendPasses(null, run.after).then(function (res) {
+      if (passRun !== run || !state.me) return;
+      if (!res.ok || !res.data) {
+        run.state = 'error';
+        run.error = handled(res) ? '' : res.status === 0
+          ? 'The portal could not be reached, so the last batch may or may not have gone. No pass goes twice: press Continue to go on.'
+          : messageFor(res);
+        return redrawPasses();
+      }
+      var d = res.data, b = d.batch;
+      run.sent += b.sent;
+      run.failed += b.failed;
+      run.notSent += b.not_sent;
+      run.after = d.after;
+      run.left = d.left;
+      if (d.pass_emails) state.passes = d.pass_emails;
+      if (b.quota) { run.state = 'quota'; run.quota = b.quota; run.resumeAt = b.resume_at; }
+      else if (!d.left) run.state = 'done';
+      else {
+        var wait = b.wait_ms || 0;
+        if (!b.taken) {
+          if (++run.idle > IDLE_MAX) {
+            run.state = 'error';
+            run.error = 'Another tab or phone seems to be sending these. Press Continue to look again.';
+            return redrawPasses();
+          }
+          wait = Math.max(wait, 3000);
+        } else run.idle = 0;
+        redrawPasses();
+        pause(wait).then(function () { if (passRun === run && run.state === 'sending') passStep(run); });
+        return;
+      }
+      redrawPasses();
+    });
+  }
+
+  P.add({ openToday: openToday, loadToday: loadToday, stopTodayTimer: stopTodayTimer, clearToday: clearToday });
+})();

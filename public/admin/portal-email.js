@@ -1,10 +1,13 @@
 /* Emailing entrants (owners): the words for a recipient's state, a message sent batch by batch, the composer on an
    event's Sign-ups part ("Email entrants"), and the Email tab's history (#email) with Continue, Stop and Try again.
 
+   Also picking sign-ups by hand for an email, the boxes on the event's list (step 23 moved them here from
+   portal-event.js).
+
    Adds to SCPORTAL: cancelRuns, freshMail, picking, composeButton, toggleCompose, drawMail, updateMail,
-   freshMailList, loadEmails. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files,
-   renderList, selectShowing (portal-event.js). Shares: ev (portal-event.js), mailList (replaced here). Replaces (with
-   P.share): passRun (portal-overview.js).
+   freshMailList, loadEmails, pickBox, pickAllBox, allShowingPicked, selectShowing. Takes from SCPORTAL: what
+   portal.js adds, as listed below; from the other files, renderList, visibleRegs (portal-event.js). Shares: ev
+   (portal-event.js), mailList (replaced here). Replaces (with P.share): passRun (portal-today.js).
 
    A classic script, after portal.js and before admin.js (index.html loads them in order). Every call to the server
    goes through window.SCADMIN (api.js), and everything the server sends goes on the page as text, never as HTML. */
@@ -18,7 +21,7 @@
     setEmailNotice = P.setEmailNotice, reasonText = P.reasonText, IDLE_MAX = P.IDLE_MAX, resumeText = P.resumeText,
     limitText = P.limitText, pause = P.pause;
   // From the other files, found in SCPORTAL when called (a file may load after this one).
-  var renderList = P.late('renderList'), selectShowing = P.late('selectShowing');
+  var renderList = P.late('renderList'), visibleRegs = P.late('visibleRegs');
   // Shared with other files (see portal.js): this file's copy follows every P.share.
   var ev;
   P.watch('ev', function (v) { ev = v; });
@@ -521,6 +524,12 @@
         list.textContent = '';
         mailList.unfinished = d.unfinished || [];
         drawUnfinished();
+        // #email/unfinished, from Today: the unfinished ones brought into view once.
+        if (mailList.place) {
+          var at = bound(mailList.place)[0];
+          mailList.place = null;
+          if (at && at.firstChild) at.scrollIntoView({ block: 'start' });
+        }
       }
       d.emails.forEach(function (e) { list.appendChild(mailItem(e)); });
       if (!list.children.length) list.appendChild(h('li', { class: 'hint', text: kind ? 'No emails of this kind yet.' : 'No emails yet.' }));
@@ -529,7 +538,43 @@
     });
   }
 
-  P.add({ cancelRuns: cancelRuns, freshMail: freshMail, picking: picking, composeButton: composeButton,
+  // ---- picking sign-ups by hand
+  function regNames(r) { return r.people.map(function (p) { return p.name; }).join(', '); }
+
+  function pickBox(r) {
+    return h('label', { class: 'reg-pick' }, [
+      h('input', { type: 'checkbox', 'data-k': r.id + ':pick', checked: !!ev.mail.selected[r.id], onchange: function (e) {
+        if (e.target.checked) ev.mail.selected[r.id] = true; else delete ev.mail.selected[r.id];
+        var all = $('[data-k="pick:all"]');
+        if (all) all.checked = allShowingPicked();
+        updateMail();
+      } }),
+      h('span', { class: 'sr', text: 'Pick ' + regNames(r) + ' for the email' })
+    ]);
+  }
+
+  function allShowingPicked() {
+    var regs = visibleRegs();
+    return regs.length > 0 && regs.every(function (r) { return ev.mail.selected[r.id]; });
+  }
+
+  function pickAllBox() {
+    return h('label', { class: 'reg-pick' }, [
+      h('input', { type: 'checkbox', 'data-k': 'pick:all', checked: allShowingPicked(), onchange: function (e) { selectShowing(e.target.checked); } }),
+      h('span', { class: 'sr', text: 'Pick every sign-up showing' })
+    ]);
+  }
+
+  // on: pick every sign-up the search and filter show; off: unpick them, or with everyone, unpick all.
+  function selectShowing(on, everyone) {
+    if (everyone) ev.mail.selected = {};
+    else visibleRegs().forEach(function (r) { if (on) ev.mail.selected[r.id] = true; else delete ev.mail.selected[r.id]; });
+    renderList();
+    updateMail();
+  }
+
+  P.add({ pickBox: pickBox, pickAllBox: pickAllBox, allShowingPicked: allShowingPicked, selectShowing: selectShowing,
+    cancelRuns: cancelRuns, freshMail: freshMail, picking: picking, composeButton: composeButton,
     toggleCompose: toggleCompose, drawMail: drawMail, updateMail: updateMail, freshMailList: freshMailList,
     loadEmails: loadEmails });
 })();

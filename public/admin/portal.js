@@ -89,9 +89,15 @@
     setHidden('email-off', configured !== false);
   }
 
+  // The Messages place reads "Messages, 3 new": the number shows, the words are for screen readers.
   function setNewCount(n) {
     state.newCount = Math.max(0, n | 0);
-    setText('new-count', String(state.newCount));
+    bound('new-count').forEach(function (el) {
+      el.textContent = '';
+      if (!state.newCount) return;
+      el.appendChild(h('span', { 'aria-hidden': 'true', text: String(state.newCount) }));
+      el.appendChild(h('span', { class: 'sr', text: ', ' + state.newCount + ' new' }));
+    });
     setHidden('new-count', !state.newCount);
   }
 

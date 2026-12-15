@@ -39,6 +39,8 @@
     var accept = read === 'file' ? 'text/csv, application/json' : read === 'text' ? 'text/html' : 'application/json';
     var opt = { method: method, headers: { accept: accept }, cache: 'no-store', credentials: opts.credentials || 'same-origin' };
     if (method === 'POST') { opt.headers['content-type'] = 'application/json'; opt.body = JSON.stringify(opts.body || {}); }
+    // A header of the caller's own (step 23: the portal's search sends its words in one, never in the address).
+    if (opts.headers) Object.keys(opts.headers).forEach(function (k) { opt.headers[k] = opts.headers[k]; });
     if (ctl) opt.signal = ctl.signal;
     function done(res) { clearTimeout(timer); return res; }
     return fetch(path, opt).then(function (r) {

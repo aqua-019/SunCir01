@@ -3,10 +3,15 @@
    four parts (Sign-ups, Results, Details, Photos) and their reloads, picking sign-ups for an email, and a sign-up's
    pass email again.
 
-   Adds to SCPORTAL: stopEventTimer, clearEvent, openEvent, loadEvent, renderEvent, renderList, bindEvent,
-   refreshPart, selectShowing. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files, show
+   From step 23 an address can open the event at one sign-up (#event/<slug>/signup/<id>, from the search), with a
+   filter (#event/<slug>?show=unpaid, from Today) or ready to find someone (Today's Check-in), and the "?" beside the
+   title opens the help for the part showing.
+
+   Adds to SCPORTAL: stopEventTimer, clearEvent, openEvent, loadEvent, renderEvent, renderList, visibleRegs,
+   bindEvent, refreshPart. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files, show
    (admin.js); drawDetails (portal-details.js); loadResults, drawResults (portal-results.js); freshMail, picking,
-   composeButton, toggleCompose, drawMail, updateMail (portal-email.js); openMedia, loadMedia (portal-media.js).
+   composeButton, toggleCompose, drawMail, updateMail, pickBox, pickAllBox, allShowingPicked (portal-email.js);
+   openMedia, loadMedia (portal-media.js); drawAlso (portal-overview.js).
    Shares: ev (replaced here), md (portal-media.js).
 
    A classic script, after portal.js and before admin.js (index.html loads them in order). Every call to the server
@@ -26,7 +31,9 @@
   var show = P.late('show'), drawDetails = P.late('drawDetails'), loadResults = P.late('loadResults'),
     drawResults = P.late('drawResults'), freshMail = P.late('freshMail'), picking = P.late('picking'),
     composeButton = P.late('composeButton'), toggleCompose = P.late('toggleCompose'), drawMail = P.late('drawMail'),
-    updateMail = P.late('updateMail'), openMedia = P.late('openMedia'), loadMedia = P.late('loadMedia');
+    updateMail = P.late('updateMail'), openMedia = P.late('openMedia'), loadMedia = P.late('loadMedia'),
+    drawAlso = P.late('drawAlso'), pickBox = P.late('pickBox'), pickAllBox = P.late('pickAllBox'),
+    allShowingPicked = P.late('allShowingPicked');
   // Shared with other files (see portal.js): this file's copy follows every P.share.
   var md;
   P.watch('md', function (v) { md = v; });
@@ -52,7 +59,7 @@
   function freshEvent(slug) {
     return {
       slug: slug, data: null, sig: null, loadedAt: 0, shown: false,
-      query: '', filter: 'all', sort: 'names', dir: 1, openId: null, anchor: null,
+      query: '', filter: 'all', sort: 'names', dir: 1, openId: null, anchor: null, reveal: null,
       busy: {}, saving: 0, gen: 0, again: false, timer: 0,
       drafts: {}, panels: {}, errors: {}, lastKey: null, mail: freshMail(),
       // step 8: which part shows; the details being edited; the results part
@@ -78,7 +85,9 @@
     composeButton();
   }
 
-  function openEvent(slug, part) {
+  // to (step 23): { signup: a sign-up's id to open and show, show: a filter (all, not_in, unpaid, no_photos), find: true
+  // to put the focus in Find }, from the address.
+  function openEvent(slug, part, to) {
     if (ev.slug !== slug) {
       clearEvent();
       P.share('ev', freshEvent(slug));
@@ -86,6 +95,7 @@
     ev.part = part || 'signups';
     show('event');
     showPart();
+    arrive(to || {});
     stopEventTimer();
     ev.timer = setInterval(function () { autoRefresh(); }, REFRESH_MS);
     if (ev.data) renderEvent();
@@ -95,6 +105,37 @@
       loadResults(!ev.res);
     }
     if (ev.part === 'photos') openMedia(slug);
+  }
+
+  // Where the address asks the Sign-ups to be: the search and filter set so the sign-up shows, and it opens.
+  var SHOWS = ['all', 'not_in', 'unpaid', 'no_photos'];
+  function arrive(to) {
+    if (!to.signup && !to.show && !to.find) return;
+    ev.query = '';
+    var q = $('#ev-q');
+    if (q) q.value = '';
+    if (to.signup || to.show) {
+      ev.filter = SHOWS.indexOf(to.show) >= 0 ? to.show : 'all';
+      $all('[data-form="ev-filter"] input[name="show"]').forEach(function (i) { i.checked = i.value === ev.filter; });
+    }
+    if (to.signup) { ev.openId = to.signup; ev.reveal = to.signup; }
+    if (ev.data) renderList();
+    if (to.find && q) q.focus();
+  }
+
+  // Once the list is drawn: the sign-up the address named, scrolled to with its toggle focused.
+  function reveal(box) {
+    var id = ev.reveal;
+    ev.reveal = null;
+    var el = $('[data-reg="' + id + '"]', box);
+    if (!el) {
+      ev.openId = null;
+      status('That sign-up is not on this event any more.');
+      return;
+    }
+    el.scrollIntoView({ block: 'start' });
+    var t = $('[data-k="' + id + ':toggle"]', box);
+    if (t) t.focus({ preventScroll: true });
   }
 
   function autoRefresh() {
@@ -157,6 +198,7 @@
       [e.venue, e.city].filter(Boolean).join(', ')].filter(Boolean).join(' · '));
     document.title = e.name + (ev.part !== 'signups' ? ' · ' + PART_NAMES[ev.part] : '') + ' · Sunset Circuit Team';
     showPart();
+    drawAlso(ev.slug);
     if (ev.part === 'details') return drawDetails();
     if (ev.part !== 'signups') return;
 
@@ -188,6 +230,7 @@
       box.appendChild(h('p', { class: 'hint', text: all ? 'No sign-up matches. Check the spelling, or try the last four characters of the pass code.' : 'No sign-ups yet.' }));
     }
     restore(box, keep);
+    if (ev.reveal) reveal(box);
   }
 
   // Step 20: a redraw changes only the rows that changed. A closed row is kept by its sign-up's id with what it shows
@@ -884,48 +927,18 @@
       if (mine === p) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     $all('[data-ev-view]').forEach(function (v) { v.hidden = v.getAttribute('data-ev-view') !== p; });
+    var q = bound('ev-help')[0], help = PART_HELP[p];
+    if (q && help) { q.setAttribute('href', '#help/' + help[0]); q.setAttribute('aria-label', 'Help: ' + help[1]); }
   }
+  // Step 23: the topic the "?" beside the title opens, for each part.
+  var PART_HELP = { signups: ['checkin', 'check someone in'], results: ['results', 'enter results and publish them'],
+    details: ['event-status', 'open, close or mark an event past'], photos: ['photos', 'add or replace a photo or a video'] };
 
   // The Refresh button, the timer and coming back to the tab reload the part on screen.
   function refreshPart(manual) {
     if (ev.part === 'results') return loadResults(manual);
     if (ev.part === 'photos') return loadMedia(manual);
     loadEvent(manual);
-  }
-
-  // ---- picking sign-ups by hand
-  function regNames(r) { return r.people.map(function (p) { return p.name; }).join(', '); }
-
-  function pickBox(r) {
-    return h('label', { class: 'reg-pick' }, [
-      h('input', { type: 'checkbox', 'data-k': r.id + ':pick', checked: !!ev.mail.selected[r.id], onchange: function (e) {
-        if (e.target.checked) ev.mail.selected[r.id] = true; else delete ev.mail.selected[r.id];
-        var all = $('[data-k="pick:all"]');
-        if (all) all.checked = allShowingPicked();
-        updateMail();
-      } }),
-      h('span', { class: 'sr', text: 'Pick ' + regNames(r) + ' for the email' })
-    ]);
-  }
-
-  function allShowingPicked() {
-    var regs = visibleRegs();
-    return regs.length > 0 && regs.every(function (r) { return ev.mail.selected[r.id]; });
-  }
-
-  function pickAllBox() {
-    return h('label', { class: 'reg-pick' }, [
-      h('input', { type: 'checkbox', 'data-k': 'pick:all', checked: allShowingPicked(), onchange: function (e) { selectShowing(e.target.checked); } }),
-      h('span', { class: 'sr', text: 'Pick every sign-up showing' })
-    ]);
-  }
-
-  // on: pick every sign-up the search and filter show; off: unpick them, or with everyone, unpick all.
-  function selectShowing(on, everyone) {
-    if (everyone) ev.mail.selected = {};
-    else visibleRegs().forEach(function (r) { if (on) ev.mail.selected[r.id] = true; else delete ev.mail.selected[r.id]; });
-    renderList();
-    updateMail();
   }
 
   // ---- the pass email of one sign-up, and sending it again (owners and staff)
@@ -978,6 +991,6 @@
   }
 
   P.add({ stopEventTimer: stopEventTimer, clearEvent: clearEvent, openEvent: openEvent, loadEvent: loadEvent,
-    renderEvent: renderEvent, renderList: renderList, bindEvent: bindEvent, refreshPart: refreshPart,
-    selectShowing: selectShowing });
+    renderEvent: renderEvent, renderList: renderList, visibleRegs: visibleRegs, bindEvent: bindEvent,
+    refreshPart: refreshPart });
 })();

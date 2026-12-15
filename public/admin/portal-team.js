@@ -1,7 +1,7 @@
-/* Messages (#messages, owners and staff) and the team (#team, owners).
+/* Messages (#messages, owners and staff), with its filters from step 23, and the team (#team, owners).
 
-   Adds to SCPORTAL: loadMessages, closeTemp, onCopy, loadTeam, onAdd. Takes from SCPORTAL: what portal.js adds, as
-   listed below.
+   Adds to SCPORTAL: loadMessages, clearMessages, closeTemp, onCopy, loadTeam, onAdd. Takes from SCPORTAL: what
+   portal.js adds, as listed below.
 
    A classic script, after portal.js and before admin.js (index.html loads them in order). Every call to the server
    goes through window.SCADMIN (api.js), and everything the server sends goes on the page as text, never as HTML. */
@@ -21,6 +21,45 @@
   var claimItems = [];
   var MSG_STATUS = { 'new': 'New', read: 'Read', done: 'Done' };
 
+  // Step 23: the filters, each with its count: #messages/new, /bookings, /volunteers, /claims, /contact (the contact
+  // form's, "Messages") and /all. #messages alone shows New when there are new ones, All when not. The server filters
+  // (GET messages ?kind= and ?status=), so the paging is right. Before migration 0013 it cannot: the screen shows All,
+  // with "Filters aren't ready yet."
+  var FILTERS = [
+    { id: 'new', label: 'New', ask: { status: 'new' }, count: function (c) { return c.all['new']; }, none: 'No new messages.' },
+    { id: 'bookings', label: 'Bookings', ask: { kind: 'booking' }, count: function (c) { return c.booking.total; }, none: 'No bookings yet.' },
+    { id: 'volunteers', label: 'Volunteers', ask: { kind: 'volunteer' }, count: function (c) { return c.volunteer.total; }, none: 'No volunteers yet.' },
+    { id: 'claims', label: 'Claims', ask: { kind: 'claim' }, count: function (c) { return c.claim.total; }, none: 'No result claims yet.' },
+    { id: 'contact', label: 'Messages', ask: { kind: 'contact' }, count: function (c) { return c.contact.total; }, none: 'No messages from the contact form yet.' },
+    { id: 'all', label: 'All', ask: null, count: function (c) { return c.all.total; }, none: 'No messages yet.' }
+  ];
+  function filterOf(id) { return FILTERS.filter(function (f) { return f.id === id; })[0] || null; }
+  // filter: the one showing; ready: false once the server said it cannot filter; open: a message to open once listed.
+  var ms = { filter: 'all', implicit: false, ready: true, counts: null, gen: 0, open: null, pages: 0 };
+  var OPEN_PAGES = 10;
+
+  function drawFilters() {
+    var nav = bound('ms-filters')[0];
+    if (!nav) return;
+    nav.textContent = '';
+    nav.hidden = !ms.ready || !ms.counts;
+    setHidden('ms-not-ready', ms.ready);
+    if (nav.hidden) return;
+    FILTERS.forEach(function (f) {
+      var on = f.id === ms.filter;
+      nav.appendChild(h('a', { class: 'chip' + (on ? ' on' : ''), href: '#messages/' + f.id, 'aria-current': on ? 'true' : null }, [
+        f.label, ' ', h('span', { class: 'num', text: String(f.count(ms.counts) || 0) })
+      ]));
+    });
+  }
+  // A message marked new or not new changes the New count.
+  function bumpNew(kind, by) {
+    if (!ms.counts) return;
+    ms.counts.all['new'] = Math.max(0, ms.counts.all['new'] + by);
+    if (ms.counts[kind]) ms.counts[kind]['new'] = Math.max(0, ms.counts[kind]['new'] + by);
+    drawFilters();
+  }
+
   function messageItem(m) {
     var preview = (m.text || '').replace(/\s+/g, ' ').trim();
     if (m.claim) preview = [m.claim.challenge_name, m.claim.shown, m.event && m.event.name].filter(Boolean).join(' · ');
@@ -29,7 +68,7 @@
 
     var statusEl = h('span', { class: 'msg-status', text: MSG_STATUS[m.status] || m.status });
     var acts = h('div', { class: 'row msg-acts' });
-    var li = h('li', { class: 'msg st-' + m.status });
+    var li = h('li', { class: 'msg st-' + m.status, 'data-msg': m.id });
 
     // A result claim: Assign names the result and closes the claim; Dismiss closes it and changes nothing else.
     function claimDone(to) {
@@ -37,7 +76,7 @@
       m.status = to;
       li.className = 'msg st-' + to;
       statusEl.textContent = MSG_STATUS[to];
-      if (from === 'new' && to !== 'new') setNewCount(state.newCount - 1);
+      if (from === 'new' && to !== 'new') { setNewCount(state.newCount - 1); bumpNew(m.kind, -1); }
       drawActions();
     }
     function claimAct(btn, assign) {
@@ -79,8 +118,8 @@
         m.status = to;
         li.className = 'msg st-' + to;
         statusEl.textContent = MSG_STATUS[to];
-        if (from === 'new' && to !== 'new') setNewCount(state.newCount - 1);
-        if (from !== 'new' && to === 'new') setNewCount(state.newCount + 1);
+        if (from === 'new' && to !== 'new') { setNewCount(state.newCount - 1); bumpNew(m.kind, -1); }
+        if (from !== 'new' && to === 'new') { setNewCount(state.newCount + 1); bumpNew(m.kind, 1); }
         drawActions();
         note('Marked ' + MSG_STATUS[to].toLowerCase() + '.');
       });
@@ -120,22 +159,76 @@
     return li;
   }
 
-  function loadMessages(more) {
+  // more: the next page of the filter showing. Otherwise to: { filter, open } from the address (#messages/<filter>/<id>),
+  // or nothing (Refresh: the filter showing, from the top).
+  function loadMessages(more, to) {
     var list = bound('messages')[0], moreBtn = $('[data-act="more-messages"]');
-    if (!more) { list.textContent = ''; state.next = null; moreBtn.hidden = true; claimItems = []; }
+    if (!more) {
+      list.textContent = ''; state.next = null; moreBtn.hidden = true; claimItems = [];
+      if (to) {
+        var f = filterOf(to.filter);
+        ms.filter = f ? f.id : state.newCount > 0 ? 'new' : 'all';
+        ms.implicit = !f;
+        ms.open = to.open || null;
+        ms.pages = 0;
+      }
+      if (!ms.ready) ms.filter = 'all';
+      drawFilters();
+    }
+    var gen = ++ms.gen, shown = filterOf(ms.filter);
     loading();
     busy(moreBtn, true);
-    A.messages(more ? state.next : null).then(function (res) {
+    A.messages(more ? state.next : null, shown.ask).then(function (res) {
       busy(moreBtn, false);
-      if (state.screen !== 'messages') return;
-      if (!res.ok || !res.data) return failed(res);
+      if (state.screen !== 'messages' || gen !== ms.gen) return;
+      if (!res.ok || !res.data) {
+        // Before migration 0013: All, with the note.
+        if (A.errorOf(res).code === 'filters_not_ready' && ms.filter !== 'all') {
+          ms.ready = false;
+          return loadMessages(false);
+        }
+        return failed(res);
+      }
       loaded();
-      res.data.messages.forEach(function (m) { list.appendChild(messageItem(m)); });
-      if (!list.children.length) list.appendChild(h('li', { class: 'hint', text: 'No messages yet.' }));
-      state.next = res.data.next;
+      var d = res.data;
+      if (!more) {
+        // #messages alone, before the count of new ones was known: New, once the answer says there are some.
+        if (ms.implicit && ms.filter === 'all' && d.counts && d.counts.all['new'] > 0 && !ms.open) {
+          ms.filter = 'new';
+          ms.implicit = false;
+          return loadMessages(false);
+        }
+        ms.counts = d.counts || null;
+        if (!d.counts) ms.ready = false;
+        drawFilters();
+        if (d.counts) setNewCount(d.counts.all['new']);
+      }
+      d.messages.forEach(function (m) { list.appendChild(messageItem(m)); });
+      if (!list.children.length) list.appendChild(h('li', { class: 'hint', text: shown.none }));
+      state.next = d.next;
       moreBtn.hidden = !state.next;
+      if (ms.open) openListed(list);
     });
     if (!more && state.emailOn == null) refreshCounts();
+  }
+
+  // #messages/<filter>/<id> (a search's message): opened once it is listed, reading older pages until it is.
+  function openListed(list) {
+    var el = list.querySelector('[data-msg="' + ms.open + '"]');
+    if (!el && state.next && ++ms.pages < OPEN_PAGES) return loadMessages(true);
+    ms.open = null;
+    if (!el) return note('That message is not in this list any more.');
+    var det = el.querySelector('details');
+    if (det) det.open = true;
+    el.scrollIntoView({ block: 'start' });
+    var sum = el.querySelector('summary');
+    if (sum) sum.focus({ preventScroll: true });
+  }
+
+  function clearMessages() {
+    ms = { filter: 'all', implicit: false, ready: ms.ready, counts: null, gen: ms.gen + 1, open: null, pages: 0 };
+    bound('ms-filters').forEach(function (el) { el.textContent = ''; el.hidden = true; });
+    setHidden('ms-not-ready', true);
   }
 
   // ---------------------------------------------------------------- team
@@ -279,5 +372,5 @@
     });
   }
 
-  P.add({ loadMessages: loadMessages, closeTemp: closeTemp, onCopy: onCopy, loadTeam: loadTeam, onAdd: onAdd });
+  P.add({ loadMessages: loadMessages, clearMessages: clearMessages, closeTemp: closeTemp, onCopy: onCopy, loadTeam: loadTeam, onAdd: onAdd });
 })();
