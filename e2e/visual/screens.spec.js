@@ -1,4 +1,5 @@
-// Screenshots of every page and window in e2e/support/views.js: the public ones at 390 and 1440, the portal at 390.
+// Screenshots of every page and window in e2e/support/views.js: the public ones at 390 and 1440, the portal at 390, and
+// from step 23 the portal in five places at 390 and 1440.
 // Pages are taken full length; a window (a dialog, or the section an inline form opens in) on its own; Editor Mode, whose
 // panes and bar are sized to the screen, as the screen shows it.
 // The particle water and the videos' own controls are hidden, and so are the fixed header and bottom bar in a window

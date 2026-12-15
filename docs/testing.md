@@ -63,11 +63,19 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   install it locally to run it there). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
 - **Speed** (`e2e/journeys/speed.spec.js`, steps 17 and 20): the reel's `src` only when near; Editor Mode's files on
-  demand and Try again; from step 20 the portal's other screens' files only after the overview is drawn (each once),
+  demand and Try again; from step 20 the portal's other screens' files only after the first screen is drawn (Today from
+  step 23, the overview before; each once, and no `GET overview` for Today),
   a deep link after a reload, a screen whose file failed ("This screen could not open…", Try again fetching only that
   file), and the sign-ups list keeping its unchanged rows as the same nodes, the focus, the search and the typed words
   across a refresh (also in WebKit). The particle water's step-down is a unit test (`test/water.test.js`), with frame
   times passed in: the journeys run with reduced motion, where the water never steps down.
+- **The portal in five places** (`e2e/journeys/portal-today.spec.js`, step 23): Today's rows for an owner, each opening
+  its place already filtered (the unpaid sign-ups, the new messages with the New filter and the bar's count, Check-in
+  with everyone shown and Find focused, Mark it past), and put back afterwards; for staff, no owner's row, no New event
+  and More without Email, Team and Payments; the search finding a person and opening their sign-up, also after a
+  reload, with the words in the `x-search` header and never in an address; the old `#overview` opening Today; and on a
+  phone (`@phone`, also in WebKit), the bar at the bottom with links 44 px tall, More marked from inside Photos and
+  video, Editor Mode hiding the bar and "← Portal" going back. The other portal journeys open on Today.
 - **The unit tests import the shared rules directly** (step 19): `public/shared/rules.js` and `rich.js` are imported
   as the modules they are, and the window the browser files run in (`pageWindow()` in `test/site-window.js`) has their
   globals set, as a page has. The tests that kept the browser's and the server's copies equal are gone with the second
@@ -203,6 +211,16 @@ frame's top border) came out one pixel apart depending on whether the fonts arri
 laid the panes out: on CI, a race between the fonts and `GET /api/admin/site`. Laid out afresh once everything is in,
 they are drawn the same way whichever came first.
 
+From step 23 the screenshots also take the portal in its five places (`portal-places` in `views.js`, at 390 with the bar
+at the bottom and at 1440 with it under the header, the Editor's tab shown): `portal-today` (owner), `portal-today-staff`,
+`portal-today-empty` ("Nothing needs you right now.": the new messages read and Spring Circuit past, both put back
+afterwards), `portal-events`, `portal-messages-volunteers`, `portal-more`, `portal-setup`, `portal-payments`,
+`portal-search` ("delgado", in the header's box at 1440 and Today's at 390) and `portal-help`. How many days away the
+next event is comes from the server's clock, and the seed's pass codes are new on every run: both are masked. Every
+portal view from before changed (the header, and the five places in place of the tabs; `portal-overview` opens Today,
+from `#overview`), and so did every Editor view (the five places at 1440; at 390 the bar is hidden and "← Portal" is at
+the top). The portal's views from before step 12 still hide the Editor's tab. No public view changed.
+
 ### Playwright's image (step 22)
 
 The screenshots are made and compared inside Playwright's own Docker image, `mcr.microsoft.com/playwright:v<version>-noble`,
@@ -279,6 +297,10 @@ theme. Nothing was added to `known.json` for them.
 From step 16 axe checks the help panel (`editor-help`, `editor-help-topic`), the checklist (`editor-checklist`) and the
 line (`editor-elsewhere`). The help's search has a label, each topic is a heading, and the checklist's kinds are headings
 with their counts. Nothing was added to `known.json` for them.
+
+From step 23 axe checks the ten views of the portal in five places at 390 and 1440. Messages' link is named "Messages, 3
+new" with the number shown beside the word, and Mark it past is named "Mark it past: <event>", so each name starts
+with its visible words. Nothing was added to `known.json` for them.
 
 ## Flaky tests (step 22)
 

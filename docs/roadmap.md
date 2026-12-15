@@ -39,10 +39,11 @@ redesign in 0.6 or 0.7.
 0.5: more team tools and Layer 2 functions, the portal made simpler and quicker for the team, and further clean-up.
 As planned on December 15, 2026:
 
-- 22: a CI that passes the first time, and clean-up (this step).
-- 23: a simpler portal. "Today" replaces the overview and opens on what needs someone; a bottom bar on phones with
-  Today, Events, Messages, Editor and More; the less-used screens under More; one search across events; "How do I…"
-  help for the whole portal.
+- 22: a CI that passes the first time, and clean-up: done (`7a70fa3`).
+- 23: a simpler portal: done (this step). "Today" replaces the overview and opens on what needs someone; a bottom bar
+  on phones with Today, Events, Messages, Editor and More; the less-used screens under More; one search across people,
+  messages and events; Messages filtered in the database; "How do I…" help for the whole portal. Migration 0013,
+  applied by Aqua before the merge.
 - 24: event day. A check-in screen for the door, walk-ups added and paid on the spot, a QR code on the pass that the
   portal scans, and faster results entry.
 - 25: sign-ups. A waitlist when an event is full, the team's notes on a sign-up, and a new event made from an earlier
@@ -61,6 +62,14 @@ retry is named on the run's summary; the flaky tests since step 17 are fixed at 
 [testing.md](testing.md)). Clean-up: the timestamp reader and an event's field limits moved into `public/shared/rules.js`
 (what is still written twice, and why, is in "Rules still written twice" in [site.md](site.md)), and code nothing
 called removed.
+
+What step 23 changed: the portal in five places, Today, Events, Messages, Editor and More, a bar at the bottom on a
+phone and a row under the header on a computer; Today (`GET today`) in place of the overview, with only what is
+waiting, the next event with Check-in, and the search (`GET search`, the words in a header, never in an address or a
+log); Events, Payments and How the site is set up made from what the overview held, every number of it kept
+("Where the overview's numbers went" in [portal.md](portal.md)); Messages filtered by kind and status in the
+database; the help for every part of the portal and of Editor Mode, with a "?" on each screen. Migration 0013 adds the
+two database functions; Aqua applies it before the merge.
 
 # After 0.5
 

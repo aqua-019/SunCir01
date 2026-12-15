@@ -1,4 +1,5 @@
-The team portal (Layer 2): its routes, entrants, payments and check-in, emailing, events and results, sessions and Auth.
+The team portal (Layer 2): its five places and Today, its routes, entrants, payments and check-in, emailing, events and
+results, sessions and Auth.
 
 # The team portal (Layer 2)
 
@@ -12,6 +13,112 @@ portal's own, as before: after a 401 `signed_out`, `GET me` refreshes the sessio
 There is no public sign-up of any kind: the first owner is
 made by hand (see `README.md`) and everyone after is added from the Team screen.
 
+## The portal in five places (step 23)
+
+Step 23 put the portal in five places, each one tap away: **Today**, **Events**, **Messages**, **Editor** and
+**More**. Everything else opens from one of them, and every old address still works.
+
+- **On a phone** (under 1000 px wide) the five are a bar at the bottom, above the phone's own home bar
+  (`env(safe-area-inset-bottom)`): an icon and a word each, every one at least 44 px tall. Messages carries the number
+  of new messages, and a screen reader hears it as "Messages, 3 new" (the link's name). **On a computer** the same five
+  sit under the header. The header holds the logo and who is signed in, and on a computer the search; Sign out and
+  Change password moved to More (Sign out is also on the screen that asks for a new password, which cannot reach More).
+- The place a screen belongs to is marked `aria-current="page"`, also from inside it: an event, a new event → Events;
+  Photos and video, Email, Team, Payments, How the site is set up and the help → More.
+- **Editor Mode on a phone** hides the bar, so the editor has the whole screen; "← Portal" at its top goes back to
+  Today. On a computer the bar stays.
+- **Addresses.** `#today` (the first screen, and `#overview` from before is replaced by it), `#events`,
+  `#messages/<filter>` and `#messages/<filter>/<id>` (one message, opened), `#event/<slug>` with `/results`,
+  `/details`, `/photos`, `/signup/<id>` (one sign-up, opened and scrolled to, its button focused, also after a reload;
+  "That sign-up is not on this event any more." when it has gone) or `?show=all|not_in|unpaid|no_photos` (the list
+  filtered), `#new-event`, `#editor/...`, `#more`, `#media` (with `/unfinished` for the unfinished uploads),
+  `#email` (owners, with `/unfinished`), `#team` (owners), `#payments` (owners), `#setup` and `#help`, `#help/<id>`.
+  An owner's address opens nothing for staff.
+
+### Today
+
+`#today`, from `GET today`: what needs you, the next event, and the search.
+
+**What needs you** lists only what is waiting, each with how many, each a row that opens its place already filtered.
+The rows and their order come from `lib/admin/today.js` (pure, and unit tested); `public/admin/portal-today.js` words
+them. A row a role may not act on is never in that role's answer.
+
+| Row | Who | When | Opens |
+|---|---|---|---|
+| "N result claims to check" | owners, staff | per event with open claims | the event's Results |
+| "N new messages" (bookings, volunteers, claims) | owners, staff | any new message | `#messages/new` |
+| "<event>: its day has passed", with **Mark it past** | owners | an open or closed event after its date | marks it past there |
+| "N results not published" | owners, staff | an event from its date on with results not published | the event's Results |
+| "N unpaid sign-ups · $X owed" | owners, staff | an open or closed event in the next 14 days | `#event/<slug>?show=unpaid` |
+| Pass emails waiting, with the batch-by-batch send | owners | email on and passes waiting | sends them there |
+| "N PayPal payments to check" | owners | flagged payments nobody dealt with | `#payments` |
+| "N emails to entrants not finished" | owners | unfinished messages to entrants | `#email/unfinished` |
+| "N uploads not finished" | owners | uploads unfinished for more than 24 hours | `#media/unfinished` |
+| "Changes to the site not published", by whom and when | owners, staff | a site draft | `#editor` |
+
+With nothing waiting: "Nothing needs you right now." A source that could not be read leaves its rows out and the
+screen says once, at the bottom, "Some things couldn't be checked. Refresh to try again." Each row is kept by its id:
+a refresh draws again only a row that changed. Today reloads with **Refresh**, every 60 seconds while it shows, and
+when the tab is looked at again, never while Mark it past or the pass emails are on their way.
+
+**Next event**: the one the home page features (`featured` in `public/shared/rules.js`), with its date and time, how
+many days away, going, spots left (or No limit) and volunteers, and **Check-in** (its Sign-ups, the list showing
+everyone and the Find box focused, for the door) and **Sign-ups**. With none: "No event coming up.", and for owners
+**New event**.
+
+**Search**: one box, "Find a person, pass code or message", at the top of Today on a phone and in the header on a
+computer (typing there opens Today). Two letters or more: people (by name with or without accents, email, phone or
+the last characters of a pass code, with or without dashes), messages (by name, email or words) and events (by name
+or slug), at most 10 of each, newest first, with "N more. Type more of it to narrow the search." A person opens their
+sign-up (`#event/<slug>/signup/<id>`), a message opens in Messages, an event its screen. The latest search wins: an
+answer to an earlier one is dropped.
+
+A search holds names, emails and phone numbers: it is never logged, never in an audit row and never in an address the
+server sees (the query goes in the request, the screen keeps it in page memory only). Logs carry a code and the
+counts. The words go in the request header `x-search`, URI-encoded; a `?q=` in the address is refused (400
+`search_in_address`), because Vercel's logs keep every address with its query. Until migration 0013 is applied the
+search answers 503 `search_not_ready` and the box says "Search isn't ready yet."
+
+### Events, Messages and More
+
+- **Events** (`#events`, from `GET overview`): one row per event with its status, date ("its day has passed" when it
+  has), going, spots left and unpaid. Coming up first (soonest first), then "Drafts · not on the site", then "Past
+  events (N)" folded. **New event** for owners. An event's screen shows, under its name, what the old overview's card
+  showed and its parts do not, each a link: volunteers (to `#messages/volunteers`), new messages, the results state
+  and claims to check (to its Results), and its photos and videos (to its Photos).
+- **Messages** has filters, each with its count: New, Bookings, Volunteers, Claims, Messages (the contact form) and
+  All, as `#messages/new`, `/bookings`, `/volunteers`, `/claims`, `/contact` and `/all`. `#messages` shows New when
+  there are new messages, and All otherwise. `GET messages` filters in the database with `?kind=` and `?status=`, so
+  every page is full and "Show older messages" stays right. Until 0013 is applied the list shows everything, as
+  before, with "Filters aren't ready yet."
+- **More** (`#more`): Photos and video; Email, Team and Payments (owners); How the site is set up; How do I…; Change
+  password; Sign out.
+- **Payments** (`#payments`, owners): the PayPal payments to check, with Open the event and Mark as dealt with, as the
+  overview had them, and how paying online is set up.
+- **How the site is set up** (`#setup`, owners and staff): Email, Paying online, PayPal's notifications, Pay links in
+  emails and Uploads, each on or off with a line on what that means.
+- **Help** (`#help`, How do I… under More): every topic of the portal and of Editor Mode, grouped, with one search
+  over them all (`SCHELP.search(q, 'all')`). `#help/<id>` opens one topic with its steps and "Take me there". Today,
+  Events, Messages, an event, Photos and video, New event, Email, Team, Payments and How the site is set up each have
+  a "?" by their title that opens their topic. The topics: `public/admin/help.js` (`PORTAL` and `TOPICS`).
+
+### Where the overview's numbers went
+
+`GET overview` stays as it was. Events, Payments, How the site is set up and the event screen's line read it, and so do
+the number on Messages and Messages' "Email is off" when the portal opens on another screen than Today
+(`refreshCounts`) and, as before, Editor Mode's publish checklist and Forms group (the events). Today does not.
+
+- "Email is off": Messages, as before, and How the site is set up.
+- PayPal's state line: Payments and How the site is set up.
+- The new messages tile: Today's row, and the number on Messages.
+- The PayPal payments to check, tile and list: Today's row (owners), and Payments.
+- The waiting pass emails, tile and send: Today's row (owners), the same send moved whole.
+- New event: Events, and Today when no event is coming up.
+- Each event's card: its name, status and date, going, spots and unpaid on its row in Events; going (adults and
+  youth), sign-ups, unpaid and owed in its screen's numbers, as before; volunteers, new messages, the results state,
+  claims and photos in the line under its name; "Date passed: mark it past" on Today (owners); its card's link is the
+  row, or Today's Check-in and Sign-ups for the next event.
+
 ## The page and its files (step 20)
 
 - **The page.** `/admin` and `/admin/` are drawn by `api/page.js` (`p=admin`) from `site/templates/admin.html`, the old
@@ -19,20 +126,22 @@ made by hand (see `README.md`) and everyone after is added from the Team screen.
   scripts and stylesheets, and the CDN keeps it under the tag `admin`. See "The portal's page" in
   [caching.md](caching.md). `/admin/index.html` answers 308 to `/admin/`.
 - **What the page loads.** The shared modules (`/shared/rules.js`, `/shared/rich.js`), then `api.js`,
-  `admin/api.js`, `entrants.js`, `dom.js`, `portal.js`, `portal-overview.js` and `admin.js`: what the sign-in screen and
-  the overview need.
-- **The other screens on demand.** `media.js`, `portal-email.js`, `portal-event.js`, `portal-details.js`,
-  `portal-results.js`, `portal-media.js` and `portal-team.js` (`SCREEN_FILES` in `admin.js`) load:
-  - while idle, once the overview has been drawn (`requestIdleCallback`, or 200 ms later where there is none), so a tap
+  `admin/api.js`, `entrants.js`, `dom.js`, `portal.js`, `portal-today.js` (from step 23, in place of
+  `portal-overview.js`) and `admin.js`: what the sign-in screen and Today need.
+- **The other screens on demand.** `media.js`, `portal-overview.js` (Events, Payments and How the site is set up, from
+  step 23), `portal-email.js`, `portal-event.js`, `portal-details.js`, `portal-results.js`, `portal-media.js`,
+  `portal-team.js` and `portal-help.js` (`SCREEN_FILES` in `admin.js`) load:
+  - while idle, once Today has been drawn (`requestIdleCallback`, or 200 ms later where there is none), so a tap
     on an event usually finds them there;
   - at once when the address names another screen (a deep link, a reload on `#event/jun15`, a bookmark), without
-    drawing the overview first;
+    drawing Today first;
   - otherwise the first time a screen needs them. Until they have run, the screen says "Opening…"; if one fails, "This
     screen could not open. Check the connection and try again." with **Try again**, which gets the focus. Try again
     fetches only the files that failed. A file is never fetched twice once it has run, and two taps share one load.
-  - Editor Mode's eleven files still load the first time `#editor` opens (step 17, [editor.md](editor.md)).
-- **Kept by key.** The sign-ups list keeps each row by its sign-up's id, and the overview each event card by its
-  event: a refresh draws again only a row or card whose data changed (or the open sign-up, which is always drawn
+  - Editor Mode's eleven files still load the first time `#editor` opens (step 17, [editor.md](editor.md)). The help
+    (`#help`) also needs `help.js`, one of them: it loads with the help, once.
+- **Kept by key.** The sign-ups list keeps each row by its sign-up's id, Today each row by its id and Events each row
+  by its event: a refresh draws again only a row whose data changed (or the open sign-up, which is always drawn
   again from its kept words and panels); the others stay the same nodes, with their focus. `SCDOM.place` in `dom.js`
   puts the rows in order without touching the ones already in place.
 
@@ -54,8 +163,10 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST logout` | signed in | Ends this session at Supabase and clears both cookies |
 | `GET me` | signed in | `{ me }` |
 | `POST password` | signed in | `{ current, new }`. Clears `must_change_password` and signs every other session out |
+| `GET today` | owner, staff | Step 23: everything Today shows, in one answer: `{ today, rows, next, unchecked, new_messages }`, and `email_on` for owners. `rows` are codes and numbers only (`lib/admin/today.js` says which, in what order and for whom), `next` the next event with `days`, `going`, `spots_left`, `capacity` and `volunteers`, and `unchecked` the sources that could not be read. Each source is read on its own; one that fails leaves its rows out and is logged as a code |
+| `GET search` | owner, staff | Step 23: the words in the `x-search` header (URI-encoded, 2 to 80 characters), never in the address (400 `search_in_address`; 400 `too_short`, `too_long`, `invalid`). `{ people, messages, events }`, each `{ total, more, items }`, at most 10 items each, each with the portal address it opens (`open`). Never logged or audited: the log has the three counts. 503 `search_not_ready` until 0013 is applied |
 | `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages, and from step 8 `updated_at`, `results` (how many), `results_published_at`, `open_claims` and `date_passed` (open or closed after its date), and from step 9 `media` (how many items); also whether email is on, `pass_emails: { waiting, test_addresses, undeliverable }`, `paypal: { configured, env, webhook, links_in_email }`, `media: { configured }` and, for owners only, `payment_flags` (the flagged PayPal payments nobody has dealt with, or null if they could not be read) |
-| `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }`. From step 15 every message carries `answers` (its saved answers, `[]` for none) |
+| `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next, counts }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }`. From step 15 every message carries `answers` (its saved answers, `[]` for none). From step 23 `?kind=` (`contact`, `privacy`, `booking`, `volunteer`, `claim`) and `?status=` (`new`, `read`, `done`) filter it in the database (400 `invalid` for another value), and `counts` is `{ all: { total, new }, <kind>: { total, new } }`. Before 0013 is applied: the whole list as before with `counts` null, and 503 `filters_not_ready` when a filter is asked for |
 | `POST messages/status` | owner, staff | `{ id, status }` with `new`, `read` or `done` |
 | `GET staff` | owner | The team: name, email, role, active, `must_change_password`, last seen |
 | `POST staff` | owner | `{ name, email, role }`. Answers a temporary password once. An address that already has an account (someone deactivated, or an Auth user with no staff row) is re-activated or reused with a new temporary password instead of failing |
@@ -89,7 +200,7 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST email/retry` | owner | `{ id }`. Puts the failures that may yet work back in the queue; Continue sends them |
 | `POST passes/send` | owner | `{ event, after }`, both optional. Sends the next batch of waiting pass emails: `{ batch, after, left, pass_emails }` |
 | `POST pass/resend` | owner, staff | `{ registration_id, request_id }`. One sign-up's pass, to its address now |
-| `GET media?event=` | owner, staff | An event's Photos part, or without `event` the Media tab: `{ event, items, places, storage, unfinished, events, permission, media: { configured }, limits }`. Each item has its words, places, files, who uploaded and changed it, and `can_delete` for the person asking; from step 13 also `on_site: { published, draft }`, where the live version and the draft of the site document use it, in words (empty lists when the document could not be read) |
+| `GET media?event=` | owner, staff | An event's Photos part, or without `event` Photos and video (the Media tab before step 23): `{ event, items, places, storage, unfinished, events, permission, media: { configured }, limits }`. Each item has its words, places, files, who uploaded and changed it, and `can_delete` for the person asking; from step 13 also `on_site: { published, draft }`, where the live version and the draft of the site document use it, in words (empty lists when the document could not be read) |
 | `POST media/upload` | owner, staff | `{ request_id, event, kind, width, height, duration, files: [{ role, type, size }] }`. A hidden `uploading` row and `uploads: [{ role, url, type, size, valid_until }]`, one presigned PUT per file. 503 `media_off`, 409 `storage_full` |
 | `POST media/confirm` | owner, staff | `{ id }`. Checks both files with `head()`; 409 `upload_incomplete` with `problem`, or the row ready and hidden |
 | `POST media/update` | owner, staff | `{ id, ...changed }`: any of `caption`, `alt`, `note`, `date_label`, `credit`, `focus`, `visible`, `event`. 409 `alt_required`, `caption_required`, `not_ready`. From step 13 a change to an item the published site document uses clears the tag `site` (a failed purge is logged and the change stands) |
@@ -126,7 +237,8 @@ deactivate or reset themself, at least one active owner always remains, and nobo
 
 ## Entrants, payments and check-in
 
-The event screen is `/admin/#event/<slug>`, reached from an event's card on the overview, so a reload stays on it.
+The event screen is `/admin/#event/<slug>`, reached from Events, Today's next event or a search (from step 23; from an
+event's card on the overview before), so a reload stays on it.
 
 - `GET event` answers, per sign-up: `id`, `pass_code`, `signed_up_at`, `contact_email`, `contact_phone`, `news_opt_in`,
   `photo_permission`, `privacy_note`, `waiver_name`, `total_cents`, `payment_status`, `payment_method`,
@@ -182,7 +294,7 @@ The event screen is `/admin/#event/<slug>`, reached from an event's card on the 
 
 ## Emailing entrants
 
-The composer opens with "Email entrants" on an event's screen (owners). The Email tab holds the history.
+The composer opens with "Email entrants" on an event's screen (owners). Email, under More, holds the history.
 
 - Who: everyone on the event, the unpaid, or sign-ups picked by hand (1 to 500, all on that event), on any event,
   past ones included. Addresses come only from the database; no route takes an address to send to, except that the
@@ -212,7 +324,8 @@ The composer opens with "Email entrants" on an event's screen (owners). The Emai
   (403, 5xx, a timeout, a network error) can be retried. The test and "pass again" are sent at once and are never
   held: a quota there is a failure.
 - Waiting passes (owner): the same sign-ups as `scripts/send-pending-passes.mjs` (events open or closed and still to
-  come, no pass recorded as sent), in batches from the overview, with a count that follows. Test addresses are
+  come, no pass recorded as sent), in batches from their row on Today (the overview before step 23), with a count that
+  follows. Test addresses are
   counted apart, and so (from step 7) are passes Resend refused for good (an HTTP 422, or not an address), shown as
   "N could not be delivered": sending those again cannot work, so they are neither counted as waiting nor taken. The
   script stays as it is. The pass, from here and from "pass again", carries the pay link as at sign-up.
@@ -252,8 +365,9 @@ The event screen has three parts, each with its own address: `#event/<slug>` (Si
 - **Two phones.** An update carries the `updated_at` it loaded. If the row has changed since, nothing is saved: 409
   `changed_elsewhere` with the event as it is now, which the screen shows. `events.updated_at` is moved by a trigger on
   every change to the event's details, from anywhere (the portal, a script, the SQL editor), but not by publishing.
-- The overview's card shows the results state (none yet, "N results, not published", "Results live"), claims to
-  check, and for an open or closed event after its date "Date passed: mark it past" with a button (owners).
+- The event's screen shows, under its name, the results state (none yet, "N results, not published", "Results
+  live") and claims to check; for an open or closed event after its date, Today has "<event>: its day has passed"
+  with **Mark it past** (owners), and Events says "its day has passed" (step 23; the overview's card before).
 
 **Results** (`lib/challenges.js`, `lib/results.js`):
 
