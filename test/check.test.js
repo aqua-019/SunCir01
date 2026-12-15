@@ -1,0 +1,156 @@
+// npm run check and CI name the same suites (step 22). CI's jobs each run one part of `npm run check`; this holds the
+// workflow, the parts, the npm scripts and Playwright's projects to one another, so a suite added to one and not the
+// others fails here, not on a laptop that ran less than CI.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { PARTS, PART_NAMES, commandsFor, parseArgs } from '../scripts/check.mjs';
+import config from '../playwright.config.js';
+
+const ROOT = join(import.meta.dirname, '..');
+const read = (f) => readFileSync(join(ROOT, f), 'utf8');
+const SCRIPTS = JSON.parse(read('package.json')).scripts;
+
+/** The `run:` commands of each job in a workflow, in order: { job: [command, ...] }. A small reader for the shape our
+ *  workflows have (two-space indents, `run: x` or `run: |` blocks), so no YAML library is needed. */
+export function runsByJob(yml) {
+  const jobs = {};
+  let job = null;
+  let block = null;
+  let inJobs = false;
+  for (const line of yml.split('\n')) {
+    if (/^jobs:\s*$/.test(line)) { inJobs = true; continue; }
+    if (!inJobs) continue;
+    const j = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
+    if (j) { job = j[1]; jobs[job] = []; block = null; continue; }
+    if (!job) continue;
+    if (block) {
+      const indent = line.match(/^ */)[0].length;
+      if (line.trim() && indent > block.indent) { jobs[job].push(...line.trim().split(/\s*&&\s*/)); continue; }
+      if (!line.trim()) continue;
+      block = null;
+    }
+    const r = /^( *)(?:- )?run:\s*(.*)$/.exec(line);
+    if (r) {
+      if (r[2] === '|' || r[2] === '>-' || r[2] === '>') block = { indent: r[1].length + (line.includes('- run:') ? 2 : 0) };
+      else jobs[job].push(...r[2].trim().split(/\s*&&\s*/));
+    }
+  }
+  return jobs;
+}
+
+/** One job's lines in a workflow, up to the next job. */
+function jobBody(yml, job) {
+  const start = yml.indexOf(`\n  ${job}:\n`);
+  assert.notEqual(start, -1, `no job ${job}`);
+  const next = yml.slice(start + 1).search(/\n {2}[A-Za-z0-9_-]+:\n/);
+  return next === -1 ? yml.slice(start) : yml.slice(start, start + 1 + next);
+}
+
+const CI = read('.github/workflows/ci.yml');
+const UPDATE = read('.github/workflows/update-screenshots.yml');
+const CHECK = /^npm run check -- (\S+)(.*)$/;
+
+test('the parts are in CI\'s order: unit, db, journeys, visual, a11y', () => {
+  assert.deepEqual(PART_NAMES, ['unit', 'db', 'journeys', 'visual', 'a11y']);
+});
+
+test('CI runs every part of npm run check, each once, in the parts\' order, and nothing else that tests', () => {
+  const jobs = runsByJob(CI);
+  assert.deepEqual(Object.keys(jobs), ['unit', 'journeys', 'visual', 'a11y']);
+  const ran = [];
+  for (const [job, runs] of Object.entries(jobs)) {
+    for (const cmd of runs) {
+      const m = CHECK.exec(cmd);
+      if (m) { ran.push({ job, part: m[1], args: m[2].trim() }); continue; }
+      // Anything else a job runs sets up or cleans up; it runs no suite of its own.
+      assert.doesNotMatch(cmd, /playwright test|node --test|npm (run )?test|test-seed|in-image\.mjs(?! --(prepare|tag))/, `${job} runs a suite outside npm run check: ${cmd}`);
+    }
+  }
+  assert.deepEqual(ran.map((r) => r.part), PART_NAMES, 'the parts CI runs, in order');
+  assert.deepEqual(ran.map((r) => r.job), ['unit', 'journeys', 'journeys', 'visual', 'a11y']);
+  // The screenshots and the accessibility checks are split in two, by matrix; the others are not split.
+  for (const r of ran) assert.equal(r.args, ['visual', 'a11y'].includes(r.part) ? '--shard=${{ matrix.shard }}/2' : '', `${r.part}'s arguments`);
+  for (const job of ['visual', 'a11y']) {
+    const body = jobBody(CI, job);
+    assert.match(body, /matrix:\s*\n\s*shard: \[1, 2\]/, `${job} runs as two shards`);
+    assert.match(body, /fail-fast: false/, `${job}'s shards both finish`);
+  }
+});
+
+test('every Playwright project is run by one part, and each part\'s projects exist', () => {
+  const projects = config.projects.map((p) => p.name);
+  const suites = PARTS.flatMap((p) => p.suites);
+  const named = suites.filter((s) => s.startsWith('playwright:')).map((s) => s.slice('playwright:'.length));
+  assert.deepEqual([...named].sort(), [...projects].sort());
+  assert.equal(new Set(named).size, named.length, 'no project in two parts');
+});
+
+test('each part runs what its npm script runs, so npm test, npm run test:… and npm run check agree', () => {
+  const words = (s) => s.split(' ').map((w) => w.replace(/^"|"$/g, ''));
+  const tail = (cmd) => cmd.args.map((a) => a.replace(/^.*node_modules\/@playwright\/test\/cli\.js$/, 'playwright'));
+  // unit: the same files as npm test.
+  assert.deepEqual(tail(commandsFor('unit')[0]), words(SCRIPTS.test).slice(1));
+  // db: seeds, then the same command as npm run test:db.
+  const db = commandsFor('db');
+  assert.deepEqual(db[0].args, ['scripts/test-seed.mjs']);
+  assert.deepEqual(tail(db[1]), words(SCRIPTS['test:db']).slice(1));
+  // journeys: npm run test:e2e's projects (WebKit dropped only off CI, when it is not installed).
+  assert.deepEqual(tail(commandsFor('journeys', { ci: true })[0]), words(SCRIPTS['test:e2e']));
+  assert.deepEqual(tail(commandsFor('journeys', { ci: false, hasWebkit: true })[0]), words(SCRIPTS['test:e2e']));
+  assert.deepEqual(tail(commandsFor('journeys', { ci: false, hasWebkit: false })[0]), ['playwright', 'test', '--project=chromium']);
+  // visual: npm run test:visual, in the image.
+  assert.deepEqual(commandsFor('visual')[0].args, words(SCRIPTS['test:visual']).slice(1));
+  assert.match(SCRIPTS['test:visual'], /^node scripts\/in-image\.mjs /);
+  // a11y: npm run test:a11y.
+  assert.deepEqual(tail(commandsFor('a11y')[0]), words(SCRIPTS['test:a11y']));
+  // Each Playwright run keeps its own report and results (SC_RUN), as before.
+  assert.deepEqual(['journeys', 'visual', 'a11y'].map((p) => commandsFor(p)[0].env.SC_RUN), ['journeys', 'visual', 'a11y']);
+  // Arguments after the part go to Playwright.
+  assert.deepEqual(commandsFor('visual', { extra: ['--shard=2/2'] })[0].args.slice(-2), ['--project=visual', '--shard=2/2']);
+  assert.deepEqual(commandsFor('a11y', { extra: ['--shard=1/2'] })[0].args.slice(-1), ['--shard=1/2']);
+  assert.equal(SCRIPTS.check, 'node scripts/check.mjs');
+});
+
+test('the command line: every part, one part, arguments for Playwright, and what is refused', () => {
+  assert.deepEqual(parseArgs([]), { parts: PART_NAMES, extra: [] });
+  assert.deepEqual(parseArgs(['db']), { parts: ['db'], extra: [] });
+  assert.deepEqual(parseArgs(['visual', '--shard=1/2']), { parts: ['visual'], extra: ['--shard=1/2'] });
+  assert.match(parseArgs(['lint']).error, /no part "lint".*unit, db, journeys, visual, a11y/);
+  assert.match(parseArgs(['--shard=1/2']).error, /need a part first/);
+  assert.match(parseArgs(['unit', '--shard=1/2']).error, /unit takes no arguments/);
+  assert.match(parseArgs(['db', '-x']).error, /db takes no arguments/);
+});
+
+test('the screenshots are made the way they are compared: npm run test:visual:update, in the image', () => {
+  assert.equal(SCRIPTS['test:visual:update'], `${SCRIPTS['test:visual']} --update-snapshots=changed`);
+  const runs = runsByJob(UPDATE).update;
+  assert.ok(runs.includes('npm run test:visual:update'), 'the workflow makes them with npm run test:visual:update');
+  assert.ok(!runs.some((c) => /playwright test/.test(c)), 'and not with Playwright on the runner');
+});
+
+test('one CI run per commit: the bot\'s commit says [skip ci] and starts CI once itself; runs on one branch share a group', () => {
+  assert.match(UPDATE, /git commit -m "[^"]*\[skip ci\]"/);
+  assert.match(UPDATE, /actions\/workflows\/ci\.yml\/dispatches" -f ref="\$BRANCH"/);
+  assert.match(CI, /\n {2}workflow_dispatch:\n/);
+  // A pull request's run (head_ref) and the run the workflow starts on the branch (ref_name) are in one group.
+  assert.match(CI, /group: ci-\$\{\{ github\.head_ref \|\| github\.ref_name \}\}/);
+  assert.match(CI, /cancel-in-progress: \$\{\{ github\.ref != 'refs\/heads\/main' \}\}/);
+  // Pull requests and main only: a push to another branch is not run twice (push and pull_request).
+  assert.match(CI, /push:\n {4}branches: \[main\]/);
+});
+
+test('every job that runs browsers uploads its reports on failure or after a flaky test, scrubbed first, named by job and shard', () => {
+  const names = [...CI.matchAll(/name: ([^\n]+-run\$\{\{ github\.run_id \}\}-attempt\$\{\{ github\.run_attempt \}\})/g)].map((m) => m[1]);
+  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys', 'visual-shard${{ matrix.shard }}of2', 'a11y-shard${{ matrix.shard }}of2']);
+  const scrubs = CI.match(/if: failure\(\) \|\| hashFiles\('test-results\/\*\/flaky\.json'\) != ''\n {8}run: node scripts\/scrub-artifacts\.mjs/g) || [];
+  assert.equal(scrubs.length, 3, 'each scrubs on failure, or when flaky.json says a test passed only on its retry');
+  const uploads = CI.match(/if: \(failure\(\) \|\| hashFiles\('test-results\/\*\/flaky\.json'\) != ''\) && steps\.scrub\.outcome == 'success'\n {8}uses: actions\/upload-artifact@v4/g) || [];
+  assert.equal(uploads.length, 3, 'and uploads only what was scrubbed');
+});
+
+test('the reader finds the run lines of a workflow', () => {
+  const yml = 'on: push\njobs:\n  a:\n    steps:\n      - run: npm ci\n      - name: x\n        run: |\n          rm -f y\n          npm run check -- db\n  b:\n    steps:\n      - run: one && two\n';
+  assert.deepEqual(runsByJob(yml), { a: ['npm ci', 'rm -f y', 'npm run check -- db'], b: ['one', 'two'] });
+});

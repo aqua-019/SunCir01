@@ -1,4 +1,5 @@
-The tests (step 10): the three kinds, the local stack, the fakes, the screenshots, accessibility and CI.
+The tests (step 10): the three kinds, `npm run check`, the local stack, the fakes, the screenshots and Playwright's
+image, accessibility, flaky tests and CI.
 
 # Testing (step 10)
 
@@ -14,17 +15,33 @@ Every commit message and every pull request description ends with the attributio
 |---|---|---|---|
 | Unit | `test/*.test.js` | `npm test` | Nothing: no Docker, no network, a few seconds. The database tests in `test/db/` skip |
 | Database | `test/db/*.test.js` | `npm run test:db` | The local stack and the seed |
-| Browser | `e2e/journeys/` (journeys), `e2e/visual/` (screenshots), `e2e/a11y/` (axe) | `npm run test:e2e`, `npm run test:visual`, `npm run test:a11y` | The local stack. Each run seeds afresh and starts the dev server with the fakes (or uses the one `npm run dev:local` started) |
+| Browser | `e2e/journeys/` (journeys), `e2e/visual/` (screenshots), `e2e/a11y/` (axe) | `npm run test:e2e`, `npm run test:visual`, `npm run test:a11y` | The local stack. Each run seeds afresh and starts the dev server with the fakes (or uses the one `npm run dev:local` started). The screenshots run inside Playwright's Docker image (from step 22, below) |
 
-To run everything on a laptop (Docker needed):
+## npm run check (step 22)
+
+`npm run check` runs on this machine what CI runs, in CI's order, and stops at the first part that fails, saying which
+(and which parts did not run). Docker is needed for every part but `unit`.
+
+| Part | What it runs | CI's job |
+|---|---|---|
+| `unit` | `node --test` on `test/*.test.js` (the database tests skip), as `npm test` | Unit tests (Node 22 and 24) |
+| `db` | The local stack (started, or found running), the seed, then the database tests, as `npm run test:db` | Database tests and journeys |
+| `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, as `npm run test:e2e`. WebKit runs only if it is installed here; if not, `check` says so and runs Chromium alone. CI always runs both, and fails if WebKit is missing | Database tests and journeys |
+| `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 2, 2 of 2) |
+| `a11y` | axe on every page and window, as `npm run test:a11y` | Accessibility (1 of 2, 2 of 2) |
 
 ```bash
 npm ci
-npx playwright install chromium webkit   # once
-node scripts/local-stack.mjs             # the stack and .env.test
-node scripts/test-seed.mjs
-npm test && npm run test:db && npm run test:e2e && npm run test:a11y
+npx playwright install chromium webkit   # once; WebKit is optional on a laptop
+npm run check                            # every part, in CI's order
+npm run check -- db                      # one part
+npm run check -- visual --shard=1/2      # one part, with arguments for Playwright (journeys, visual, a11y)
 ```
+
+Each part starts the stack itself (`scripts/local-stack.mjs`, which also writes `.env.test`), so nothing needs to run
+first. CI's jobs run these same parts (`npm run check -- <part>`), and `test/check.test.js` holds the two together: CI
+runs every part once, in this order, and no suite outside them; every Playwright project belongs to one part; each part
+runs what its npm script runs. A suite added in one place and not the others fails the unit tests.
 
 `npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
 around by hand; the two accounts' addresses and passwords are in `.env.test`.
@@ -118,10 +135,8 @@ controls are hidden, so are the fixed header and the phone's bottom bar in a win
 (`e2e/visual/on-its-own.css`), "Last seen" times are masked, and each waits for the fonts (from `/fonts/v1/` from step 17), every
 image and the API placeholders. `toHaveScreenshot` takes stylesheets only as files (`stylePath`).
 No pixel may differ beyond rounding (`maxDiffPixels: 0`, `threshold: 0.01`; Playwright's default 0.2 would let a new
-shade of a colour pass). One view has an exception, from step 19: `editor-publish` at 390 may differ by one pixel
-(`runnerPixels` in `views.js`). One pixel of it, the left edge of the "W" of "What goes live", comes out one of two
-ways depending on the machine the CI job runs on: the same within a job and its retry, either way across jobs. A new
-baseline would only move the failure to the other machines. The seed pins every time the portal shows, and the media rows' order.
+shade of a colour pass), in every view: step 19's one-pixel allowance for `editor-publish` at 390 is gone from step 22
+(below). The seed pins every time the portal shows, and the media rows' order.
 
 From step 12 Editor Mode's views (`editor-outline`, `editor-fields`, `editor-rich`, `editor-publish` and
 `editor-history` at 390 and 1440, `editor-panes` at 1440) are taken as the screen shows them (`screen: true`): its
@@ -188,12 +203,52 @@ frame's top border) came out one pixel apart depending on whether the fonts arri
 laid the panes out: on CI, a race between the fonts and `GET /api/admin/site`. Laid out afresh once everything is in,
 they are drawn the same way whichever came first.
 
-- **Baselines are made on the CI runner, never on a laptop**: run the "Update screenshots" workflow on the branch
-  (Actions tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f
-  ref=<branch>`), or add the label `update-screenshots` to the branch's pull request (it takes the label off when
-  done). It commits them to that branch and starts CI again. It refuses to run on main. GitHub offers Run workflow
-  only for a workflow that is on main; the label works before that too.
+### Playwright's image (step 22)
+
+The screenshots are made and compared inside Playwright's own Docker image, `mcr.microsoft.com/playwright:v<version>-noble`,
+where `<version>` is the installed `@playwright/test`'s (1.63.0), read from `node_modules/@playwright/test/package.json`
+so that an upgrade moves the image with it. `scripts/in-image.mjs` runs them, the same on a laptop as on CI:
+
+- `npm run test:visual` compares; `npm run test:visual:update` makes or updates baselines (`--update-snapshots=changed`).
+  Both pass any further arguments to Playwright (`npm run test:visual -- --grep editor`).
+- The first run pulls the image (about 1 GB) and adds two things to it (`e2e/image/Dockerfile`): psql, since inside the
+  image there is no `docker` for `scripts/sql.mjs` to reach the database through (it uses `psql` with `SC_TEST_DB_URL`
+  instead), and DejaVu, the font Ubuntu draws a character with when the page's own fonts lack it (→, ← and ✓): GitHub's
+  runner has it and Playwright's image does not, and without it those characters, and the words after them, came out
+  differently in 19 views. The image is tagged `suncir01-playwright:<version>-<hash of the Dockerfile>`, so a change to
+  either makes a new one. If Playwright publishes no image for the version, it says so plainly and stops.
+- **How it reaches the stack and `.env.test`.** The Supabase stack stays on the host. The container shares the host's
+  network (`--network host`), so the dev server Playwright starts inside it (https://localhost:3443) and the stack
+  (ports 54321 and 54322) meet on `localhost` as they do outside it. The repository is mounted at its own path, so
+  `.env.test`, `node_modules`, the baselines and the reports are the same files inside and out. It runs as the user who
+  started it (`--user`, with `HOME=/tmp`), so what it writes belongs to them, not root. Only CI's variables, the tests'
+  own (`SC_...`), Playwright's (`PW_...`) and the step summary's path go in, by name; nothing else from the host.
+- **A laptop and the runner.** The pixels are the same: the browser, its libraries and the fonts all come from the
+  image. What differs is around it: on a Mac or Windows, Docker Desktop must have host networking turned on (Settings,
+  Resources, Network), and on Apple Silicon the image runs emulated as `linux/amd64` (slower, the same pixels). The
+  node_modules installed on the host are used inside (no package needs building). The journeys and axe run on the host
+  as before.
+- **Baselines are made in the image, on a laptop or on CI, never outside it.** On a laptop: `npm run test:visual:update`,
+  then commit what changed. Or run the "Update screenshots" workflow on the branch (Actions tab, or
+  `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>`), or add
+  the label `update-screenshots` to the branch's pull request (it takes the label off when done); it runs the same
+  command in the same image, commits them to that branch with `[skip ci]` and starts CI on the branch once (see "One
+  run per commit"). It refuses to run on main. GitHub offers Run workflow only for a workflow that is on main; the
+  label works before that too.
 - **A pull request that changes a screenshot says which one and why.** They show only test data.
+
+Step 22 made every baseline again once, in the image, and compared each with the one before: the summary is in the
+pull request. With DejaVu in the image, every view came out the same as on the runner but one, `editor-publish` at 390,
+whose old baseline held a pixel left behind by an earlier paint (below).
+
+**The Publish sheet's pixel (step 22).** From step 19 `editor-publish` at 390 could differ by one pixel, thought to
+depend on the machine a CI job landed on. Run eight times on one machine, it came out one way twice and the other six
+times, so it was a race, not the machine. The sheet opens at once and "Before you publish" fills in as the photos, the
+events and the link check arrive, which moves "What goes live" 9 pixels down. When Chromium painted a frame before
+that, the edge pixel of the "W"'s colour fringe, one pixel outside the letter, stayed where the letter had been (x 20,
+y 304), and the new one was not drawn (y 313). The old baseline was one of those frames. `relayPanes` in
+`screens.spec.js` now lays an open sheet out afresh too, as it does the panes, so it is drawn whole once everything is
+in: eight runs out of eight came out the same, and the allowance (`runnerPixels`) is gone.
 
 ## Accessibility
 
@@ -225,12 +280,58 @@ From step 16 axe checks the help panel (`editor-help`, `editor-help-topic`), the
 line (`editor-elsewhere`). The help's search has a label, each topic is a heading, and the checklist's kinds are headings
 with their counts. Nothing was added to `known.json` for them.
 
+## Flaky tests (step 22)
+
+A test that fails and then passes on its retry (CI retries once, `retries: 1`) leaves the run green, so it is named:
+`e2e/support/flaky-reporter.js`, beside Playwright's own reporters, writes a table to the job's summary page
+(`$GITHUB_STEP_SUMMARY`) with each such test's project, file and line, and title, prints a GitHub warning for each, which
+shows on the pull request, and says it on the console locally too. It also writes `flaky.json` in the run's results
+folder, and CI then uploads that job's reports, scrubbed, even though the job passed: the failed first attempt's
+screenshot and diff are in them, and, for WebKit, its trace (the `webkit` project keeps a failed first attempt's trace
+on CI, `retain-on-first-failure`: 14 tests, so it costs little). Nothing is written when no test was flaky. A flaky
+test is fixed at its cause, not with a longer timeout or a looser comparison.
+
+The flaky tests from step 17 to step 21 (every first attempt and re-run read), and what became of each:
+
+| Test | How often | Cause | Fix |
+|---|---|---|---|
+| `editor-publish` at 390 (visual) | Four runs from step 17: passed on its retry once (step 17's first run); failed both attempts, then passed on a re-run, three times (`main` at 3950eb4, steps 18 and 19). Step 16 had it once too | A paint race in the Publish sheet (above), not the machine | The sheet laid out afresh before the picture, a new baseline, the allowance gone (step 22) |
+| `editor-outline` at 1440 (visual) | Once, passed on its retry (step 18) | `networkidle` timing out in `settle()` | Step 19 (`settle()` waits for what the view needs); none since |
+| `editor-elsewhere` at 1440 (visual) | Failed both attempts in step 19's runs | Not flaky: step 19's `relayPanes` changed it by 4,856 pixels, and its new baseline came with the bot's commit | Its new baseline; none since |
+| `portal-layout.spec.js:190` (WebKit) | Once, passed on its retry (step 20) | Not found. `page.goto('/')` fails with "WebKit encountered an internal error". In Playwright's image it failed in 2 of the first 10 runs, then in none of 103 more: with traces on, under CPU load, and with a preview-frame navigation, a frame reload and a fetch forced to overlap the `goto` | Not fixed. The flaky table names it, and the reports go up with the failed attempt's WebKit trace, to start from next time |
+
 ## CI
 
-- `unit`: `npm ci` and `npm test` on Node 22 and 24.
-- `stack`: the Supabase CLI and the local stack, the seed, the database tests, the journeys (both browsers), the
-  screenshots and axe, each Playwright run with its own report. On failure it uploads the reports, the traces (of a
-  test's retry) and the screenshot diffs. npm and Playwright's browsers are cached.
+From step 22 the suites run side by side, each job on its own runner, with its own local stack and seed, and each job
+runs one part of `npm run check`, the command a laptop runs:
+
+| Job | Runs | Before (one `stack` job, run 49455512412) |
+|---|---|---|
+| Unit tests (Node 22, Node 24) | `npm run check -- unit` | The same |
+| Database tests and journeys | `check -- db`, then `check -- journeys` (Chromium and WebKit) | In `stack` |
+| Screenshots (1 of 2, 2 of 2) | `check -- visual --shard=N/2`, in Playwright's image | In `stack` |
+| Accessibility (1 of 2, 2 of 2) | `check -- a11y --shard=N/2` | In `stack` |
+
+- Every job keeps one worker (`workers: 1`): one database and one server. The screenshots and axe projects are
+  `fullyParallel`, so `--shard` can split their one file each by test; with one worker they still run one at a time.
+- npm, Playwright's browsers (Chromium and WebKit for the journeys, Chromium alone for axe) and Playwright's image are
+  cached. The image is kept with `docker save` under its tag, restored with `docker load`, and saved as soon as it is
+  built, whatever the tests then do.
+- A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
+  WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
+  it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of2-…`.
+- A job whose part fails stops there; the database tests and the journeys share a job, and the journeys still run when
+  the database tests fail, as before.
+
+**One run per commit.** A pull request's commits run through `pull_request`, and main's through `push` (no other
+branch runs on push, so a pull request's commit is not run twice). The "Update screenshots" workflow's commit says
+`[skip ci]`, so pushing it starts nothing by itself: before step 22 GitHub held a `pull_request` run for it waiting for
+a person to approve, and a second run came on top of the one the workflow started. The workflow then starts CI on the
+branch once (`workflow_dispatch`); that run is on the same commit, so its result shows on the pull request like any
+other. Runs on one branch share a concurrency group (`ci-<branch>`), so a newer commit's run replaces an older one's
+still running; on main they queue. Merge with a merge commit, as every step has: a squash would carry `[skip ci]` into
+main's commit and skip its run.
+
 - **No password or key goes up with them.** A trace keeps what a test typed and the bodies of the requests it sent,
   so before the upload `scripts/scrub-artifacts.mjs` replaces with asterisks every `.env.test` value named
   `*PASSWORD*`, `*KEY*` or `*SECRET*`, every password a journey made (listed in `.e2e-secrets` by `secret()` in

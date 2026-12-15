@@ -2,8 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CHALLENGES, CHALLENGE_IDS, parseValue, formatValue, isValue, better, pointsFor, rankResults, readResultName, recordOffer, UNCLAIMED,
+  CHALLENGES, CHALLENGE_IDS, parseValue, formatValue, isValue, better, rankResults, readResultName, recordOffer, UNCLAIMED,
 } from '../lib/challenges.js';
+import { points } from '../public/shared/rules.js';
 
 test('the four challenges, in order, with unit and best', () => {
   assert.deepEqual(CHALLENGE_IDS, ['run', 'pushups', 'squats', 'plank']);
@@ -68,7 +69,7 @@ test('ranking: best first, equal values share a place and points, the next place
   ]);
   const p = rankResults('pushups', [{ id: 'x', name: 'A', value: 10 }, { id: 'y', name: 'B', value: 40 }]);
   assert.deepEqual(p.map((x) => x.id), ['y', 'x'], 'reps are best high');
-  assert.deepEqual([1, 2, 10, 11, 25].map(pointsFor), [10, 9, 1, 1, 1], 'the sample points rule: never below 1');
+  assert.deepEqual([1, 2, 10, 11, 25].map(points), [10, 9, 1, 1, 1], 'the sample points rule: never below 1');
   assert.deepEqual(rankResults('run', []), []);
 });
 

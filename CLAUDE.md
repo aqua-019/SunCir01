@@ -6,10 +6,12 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 
 - 0.3 is complete (step 16 closed it): the site document, Editor Mode, arranging the home page, themes, forms and help.
 - 0.4 is complete (step 21 closed it): speed (17 and 20), clean-up (18), one set of rules and one way to call the
-  server (19), and accessibility and the hero heading's contrast (21). 0.5 is next: more team tools and Layer 2
-  functions, the portal simpler and quicker for the team, and further clean-up.
-- Migration 0012 (`0012_drop_old_signup.sql`, written in step 19) is still Aqua's step after the freeze: Aqua applies
-  it to production then. Until then it stays as it is.
+  server (19), and accessibility and the hero heading's contrast (21).
+- 0.5 is in progress, steps 22 to 27: more team tools and Layer 2 functions, the portal simpler and quicker for the
+  team, and further clean-up. Step 22: a CI that passes the first time, and clean-up.
+- Migration 0012 (`0012_drop_old_signup.sql`, written in step 19) is applied: Aqua applied it to production on
+  December 15, 2026, before the freeze. Only `register_signup_v2` and `submit_message_v2` remain, and service_role can
+  execute both.
 - Freeze: nothing merges to `main` from December 18 to December 20, 2026. A pull request not merged by the end of
   December 17 waits until December 21.
 - The plan, step by step: [docs/roadmap.md](docs/roadmap.md).
@@ -82,8 +84,9 @@ A summary: each rule's detail is in the doc it ends with.
   `/pay` and `/pay/(.*)`, **stay after launch**: the portal, the API and the pay page are never to be listed. There
   is no `robots.txt` entry for `/admin` (a `robots.txt` would only advertise where the portal is), and none is to be
   added. [docs/site.md](docs/site.md)
-- **Screenshots.** **Baselines are made on the CI runner, never on a laptop.** A pull request merges only when CI is
-  green. [docs/testing.md](docs/testing.md)
+- **Screenshots.** **Baselines are made in Playwright's Docker image (`npm run test:visual:update`), on a laptop or on
+  CI, never outside it.** A pull request merges only when CI is green. Before a push, `npm run check` runs what CI
+  runs. [docs/testing.md](docs/testing.md)
 - **Attribution.** Every commit message and every pull request description ends with the attribution lines the
   session's instructions give. [docs/testing.md](docs/testing.md)
 
@@ -93,10 +96,11 @@ A summary: each rule's detail is in the doc it ends with.
 - `site/`: `site/templates/`, the three public pages as templates, drawn on the server by `api/page.js`.
 - `api/`: the nine Vercel Functions, the only code that holds secrets.
 - `lib/`: server-only modules shared by `api/` and `scripts/`; the portal's handlers are in `lib/admin/handlers/`.
-- `scripts/`: Node scripts run from a terminal: the seeds, the local server, the fakes, the local stack, `perf.mjs`.
+- `scripts/`: Node scripts run from a terminal: the seeds, the local server, the fakes, the local stack, `perf.mjs`,
+  `check.mjs` and `in-image.mjs`.
 - `supabase/`: the SQL migrations, in order, and the local stack's settings.
 - `test/`: the unit tests, and the database tests in `test/db/`.
-- `e2e/`: the browser tests: journeys, screenshots and axe.
+- `e2e/`: the browser tests: journeys, screenshots and axe, and the screenshots' image (`e2e/image/`).
 - `docs/`: everything else about the site, one file per part (the table below).
 - `.github/`: CI and the "Update screenshots" workflow.
 
@@ -107,7 +111,10 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 - `npm test`: the unit tests, with no database (the database tests skip).
 - `npm run test:db`: the database tests, against the local stack.
 - `npm run test:e2e`: the browser journeys, in Chromium and, for `@phone`, WebKit as an iPhone.
-- `npm run test:visual`: the screenshots against the baselines.
+- `npm run check`: everything CI runs, in CI's order (unit, db, journeys, visual, a11y), stopping at the first part
+  that fails; `npm run check -- <part>` runs one.
+- `npm run test:visual`: the screenshots against the baselines, inside Playwright's Docker image.
+- `npm run test:visual:update`: make or update the baselines, in the same image.
 - `npm run test:a11y`: axe on every page and window.
 - `npm run dev:local`: the local stack, the seed and the site at https://localhost:3443 with the fakes on.
 - `npm run perf -- <url>`: three loads as an iPhone 13, with a table and JSON in `perf-results/`.
@@ -127,7 +134,7 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 | Themes, the switches, the tokens, contrast | [docs/themes.md](docs/themes.md) |
 | The forms' questions and the waiver | [docs/forms.md](docs/forms.md) |
 | The team portal: routes, entrants, email, events, results, sessions | [docs/portal.md](docs/portal.md) |
-| Tests, the fakes, screenshots, axe, CI | [docs/testing.md](docs/testing.md) |
+| Tests, `npm run check`, the fakes, screenshots and Playwright's image, axe, flaky tests, CI | [docs/testing.md](docs/testing.md) |
 | The database and its migrations | [docs/database.md](docs/database.md) |
 | What comes next | [docs/roadmap.md](docs/roadmap.md) |
 | Page speed and measuring it | [docs/perf.md](docs/perf.md) |

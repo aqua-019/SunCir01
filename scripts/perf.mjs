@@ -499,8 +499,6 @@ function readyWhen(selector) {
   return !!window.__scReady;
 }
 
-const sleep = (t) => new Promise((ok) => setTimeout(ok, t));
-
 // One load of a page: { label, settings, summary, timings, longTasks, mainThread, usable, requests }.
 async function measure(browser, context, url, { label, cpu = 1, latency = 0, block = [], ready = null, after = null }) {
   const page = await context.newPage();

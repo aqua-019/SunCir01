@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  rateKey, clientIp, clientBucket, utcDate, secretFromEnv, checkRateLimit, rateLimitedResponse, RATE_LIMITS, RATE_LIMIT_MESSAGE,
+  clientIp, clientBucket, utcDate, secretFromEnv, checkRateLimit, rateLimitedResponse, RATE_LIMITS, RATE_LIMIT_MESSAGE,
   subjectKey, emailSubject, checkRateLimitFor, RATE_LIMIT_EMAIL_MESSAGE,
 } from '../lib/ratelimit.js';
 
 const secret = secretFromEnv({ SUPABASE_SECRET_KEY: 'sb_secret_test_only' });
-const key = (over = {}) => rateKey({ route: 'message', ip: '203.0.113.7', date: '2026-12-09', secret, ...over });
+// The key a connection is counted under: the subject is the client's IP bucket (checkRateLimit).
+const key = ({ ip = '203.0.113.7', ...over } = {}) => subjectKey({ route: 'message', subject: clientBucket(ip), date: '2026-12-09', secret, ...over });
 
 test('the key is 64 hex characters and holds no IP', () => {
   const k = key();
@@ -88,10 +89,6 @@ test('the 429 answer', async () => {
 test('the portal sign-in limits sit with the others', () => {
   assert.deepEqual(RATE_LIMITS.login, { max: 20, windowSeconds: 600 });
   assert.deepEqual(RATE_LIMITS.login_email, { max: 10, windowSeconds: 900 });
-});
-
-test('rateKey is subjectKey with the client bucket as the subject', () => {
-  assert.equal(key(), subjectKey({ route: 'message', subject: clientBucket('203.0.113.7'), date: '2026-12-09', secret }));
 });
 
 test('emailSubject: one key per address, whatever the case or spacing, and never the address itself', () => {

@@ -32,7 +32,9 @@
     closed: 'On the site as "Sign-up opens soon". Nobody can sign up.',
     past: 'On the site with the past events, once its date has come.'
   };
-  var SCHEDULE_MAX = 20;
+  // An event's limits, the slug and the times: public/shared/rules.js (window.SCRULES), the server's own copy (step 22).
+  var R = window.SCRULES;
+  var SCHEDULE_MAX = R.EVENT_LIMITS.scheduleMax;
   var EVENT_FORM_FIELDS = ['name', 'event_date', 'status', 'checkin_time', 'start_time', 'sunset_time', 'venue', 'address', 'city', 'kind',
     'fee_adult_cents', 'fee_youth_cents', 'capacity', 'host_fee_cents', 'host_up_to', 'challenges', 'schedule'];
   // The four challenges and their names: public/shared/rules.js (window.SCRULES), the one copy.
@@ -111,6 +113,16 @@
     return { value: v };
   }
   function same(a, b) { return JSON.stringify(a == null ? null : a) === JSON.stringify(b == null ? null : b); }
+  // The first of fields, in the order the server reads them (order), that is outside an event's limits, with the
+  // server's words for it (public/shared/rules.js); null when none is.
+  function overLimit(fields, order) {
+    for (var i = 0; i < order.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(fields, order[i])) continue;
+      var problem = R.eventFieldProblem(order[i], fields[order[i]]);
+      if (problem) return { error: problem, field: order[i] };
+    }
+    return null;
+  }
 
   function dget(k) {
     if (Object.prototype.hasOwnProperty.call(ev.dd, k)) return ev.dd[k];
@@ -355,6 +367,15 @@
       drawDetails();
       return note('Nothing changed.');
     }
+    // A limit the server would refuse, said as its refusal is, without sending.
+    var over = overLimit(c.changed, keys);
+    if (over) {
+      mine.dmsg = 'Not saved. ' + over.error;
+      mine.dfield = over.field;
+      mine.dwarnings = null;
+      drawDetails();
+      return status(mine.dmsg);
+    }
     mine.dbusy = true;
     mine.saving++;
     mine.gen++; // a reload already on its way would bring back the event as it was
@@ -474,7 +495,7 @@
     function bad(text, field) { nev.msg = text; nev.field = field; drawNewEvent(); status(text); }
     if (!f.name) return bad('Give the event a name.', 'name');
     if (!f.event_date) return bad('Pick the date of the event.', 'event_date');
-    if (!/^[a-z0-9][a-z0-9-]{1,31}$/.test(slug)) return bad('The web address is 2 to 32 lower-case letters, digits and dashes, such as jan16.', 'slug');
+    if (!R.EVENT_SLUG.test(slug)) return bad('The web address is 2 to 32 lower-case letters, digits and dashes, such as jan16.', 'slug');
     if (kind === 'paid') {
       var fa = readDollars(nget('fee_adult_cents', '')), fy = readDollars(nget('fee_youth_cents', ''));
       if (fa !== fa) return bad('Give the adult fee in dollars, such as 30.', 'fee_adult_cents');
@@ -487,6 +508,9 @@
     if (cap != null) f.capacity = cap;
     var city = oneLine(nget('city', ''));
     if (city) f.city = city;
+    // A limit the server would refuse, in its words, in the order it reads a new event's fields.
+    var over = overLimit(f, EVENT_FORM_FIELDS);
+    if (over) return bad(over.error, over.field);
     nev.busy = true;
     nev.msg = null;
     nev.field = null;
