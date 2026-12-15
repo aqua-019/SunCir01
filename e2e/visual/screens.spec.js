@@ -4,8 +4,9 @@
 // The particle water and the videos' own controls are hidden, and so are the fixed header and bottom bar in a window
 // taken on its own; "Last seen" times are masked.
 //
-// Baselines are made on the CI runner (the update-screenshots workflow), never on a laptop: fonts and anti-aliasing
-// differ between machines. They show only test data. A pull request that changes one says which and why.
+// Baselines are made, and compared, inside Playwright's Docker image (step 22: npm run test:visual:update, on a laptop or
+// by the update-screenshots workflow), never on the machine itself: fonts and anti-aliasing differ between machines,
+// not between runs of the image. They show only test data. A pull request that changes one says which and why.
 import { join } from 'node:path';
 import { test, expect } from '../support/fixtures.js';
 import { VIEWS, WIDTHS } from '../support/views.js';
@@ -20,18 +21,25 @@ const noVideoControls = (page) => page.evaluate(() => { for (const v of document
 /** Editor Mode's panes (position: sticky at 1440, at a fractional top) were drawn one of two ways, a pixel apart in the
  *  boxes inside them, depending on whether the web fonts arrived before or after the Editor first laid them out: on CI
  *  that is a race between the fonts and GET /api/admin/site (step 19). Laid out afresh once everything is in, they are
- *  always drawn the same way, whichever came first. Every scroll place is put back. Nothing else on the screen moves. */
+ *  always drawn the same way, whichever came first. Every scroll place is put back. Nothing else on the screen moves.
+ *  An open sheet is laid out afresh too (step 22): Publish opens at once and "Before you publish" fills in as the photos,
+ *  the events and the link check arrive, moving the words under it down. If Chromium painted a frame before that, the
+ *  edge pixel of the colour fringe of a letter at the sheet's left side ("What goes live" at 390, x 20) could stay
+ *  behind where the letter had been, and the letter's new edge pixel was not drawn: editor-publish at 390 then came out
+ *  one pixel apart, on any machine, about half the time. Drawn whole once everything is in, it is always the same. */
 const relayPanes = (page) => page.evaluate(() => {
-  const panes = document.querySelector('.ed-panes');
-  if (!panes) return;
-  const scrolled = [document.scrollingElement, ...panes.querySelectorAll('*')].filter((el) => el && (el.scrollTop || el.scrollLeft))
-    .map((el) => [el, el.scrollTop, el.scrollLeft]);
-  const was = [panes.style.getPropertyValue('display'), panes.style.getPropertyPriority('display')];
-  panes.style.setProperty('display', 'none', 'important');
-  void document.body.offsetHeight;
-  if (was[0]) panes.style.setProperty('display', ...was);
-  else panes.style.removeProperty('display');
-  void document.body.offsetHeight;
+  const boxes = [document.querySelector('.ed-panes'), document.querySelector('.ed-sheet:not([hidden])')].filter(Boolean);
+  if (!boxes.length) return;
+  const scrolled = [document.scrollingElement, ...boxes.flatMap((b) => [...b.querySelectorAll('*')])]
+    .filter((el) => el && (el.scrollTop || el.scrollLeft)).map((el) => [el, el.scrollTop, el.scrollLeft]);
+  for (const box of boxes) {
+    const was = [box.style.getPropertyValue('display'), box.style.getPropertyPriority('display')];
+    box.style.setProperty('display', 'none', 'important');
+    void document.body.offsetHeight;
+    if (was[0]) box.style.setProperty('display', ...was);
+    else box.style.removeProperty('display');
+    void document.body.offsetHeight;
+  }
   for (const [el, top, left] of scrolled) { el.scrollTop = top; el.scrollLeft = left; }
 });
 
@@ -41,8 +49,7 @@ for (const view of VIEWS.filter((v) => v.only !== 'a11y')) {
       await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
       const shown = await view.open({ page, request, settings });
       try {
-        const opts = { fullPage: !shown.target && !shown.screen, mask: shown.mask || [], stylePath: shown.target ? ON_ITS_OWN : PAGE, timeout: 20_000,
-          maxDiffPixels: view.runnerPixels?.[width] ?? 0 };
+        const opts = { fullPage: !shown.target && !shown.screen, mask: shown.mask || [], stylePath: shown.target ? ON_ITS_OWN : PAGE, timeout: 20_000 };
         const name = `${view.name}-${width}.png`;
         await noVideoControls(page);
         if (view.kind.startsWith('editor')) await relayPanes(page);

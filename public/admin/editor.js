@@ -172,7 +172,7 @@
     setState('idle', ed.draft ? 'Saved ' + clock(ed.draft.updated_at) : 'No changes yet');
   }
   function clock(iso) {
-    var d = iso ? new Date(String(iso).replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d{2})$/, '$1:00')) : new Date();
+    var d = iso ? new Date(window.SCRULES.momentOf(iso)) : new Date(); // the shared rule (public/shared/rules.js)
     return isNaN(d.getTime()) ? '' : fmtClock.format(d);
   }
 

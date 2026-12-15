@@ -1,4 +1,5 @@
-What comes after 0.4: 0.4 step by step, as it closed, and the plan from 0.5 to 1.0.
+The plan: 0.4 step by step, as it closed; 0.5 step by step, as planned on December 15, 2026; and the versions after it
+to 1.0.
 
 # 0.4, done
 
@@ -9,7 +10,7 @@ Step 21 closes 0.4 (steps 17 to 21).
 - 19, one set of rules and one way to call the server: done (`a3d5a24`). The shared rules folder `public/shared/` (the rules written twice, in `lib/` and `public/`, now once,
   as ES modules both load); one pattern for every call to the server (`SCAPI.send` in the browser, `lib/http.js` on the
   server); caching `/api/results` and `/api/media` on the CDN, cleared by tag; migration 0012 dropping the old
-  `register_signup` and `submit_message` (applied to production by Aqua after the merge); the link check connecting
+  `register_signup` and `submit_message` (applied to production by Aqua on December 15, 2026); the link check connecting
   only to the address it checked; making CI sturdier (the local stack checks its ports before it starts, the
   screenshots wait for what each view needs instead of a quiet network, and the Editor views are laid out again once
   the fonts are in). The rules still written twice, and how each copy differs, are listed in the pull request.
@@ -21,20 +22,48 @@ Step 21 closes 0.4 (steps 17 to 21).
   `ui.js` and three changes inside it; Google's unhinted fonts, tried in `fonts/v2/`, changed every screenshot on CI
   and came out. Image formats: a report and a recommendation (WebP through Vercel Image Optimization), in
   [perf.md](perf.md); they now come with the redesign (below).
-- 21, accessibility and the hero heading's contrast: this step, done. Start Line's sky holds a darker colour
+- 21, accessibility and the hero heading's contrast: done (`7929424`). Start Line's sky holds a darker colour
   (`--sky-hold`) behind the heading's last line and only then turns coral, so the heading is at 3:1 or more on the sky
   at the sizes the tests measure ("Contrast" in [themes.md](themes.md), with where it still falls short); the nine
   problems in `e2e/a11y/known.json` are fixed and the file is empty, so any serious or critical axe problem now fails
   CI ("Accessibility" in [testing.md](testing.md)).
 
-Still to do from 0.4: migration 0012 (`0012_drop_old_signup.sql`, step 19) is applied to production by Aqua after the
-freeze (December 18 to 20, 2026). Not made in 0.4, from the plan written when 0.3 closed: StartLine2 as a theme with
-its own layouts, the portal's redesign and pages beyond the three. They belong to the redesign in 0.6 or 0.7.
+Still to do from 0.4: nothing. Migration 0012 (`0012_drop_old_signup.sql`, step 19) is applied: Aqua applied it to
+production on December 15, 2026, before the freeze (December 18 to 20, 2026). Only `register_signup_v2` and
+`submit_message_v2` remain, and service_role can execute both. Not made in 0.4, from the plan written when 0.3 closed:
+StartLine2 as a theme with its own layouts, the portal's redesign and pages beyond the three. They belong to the
+redesign in 0.6 or 0.7.
 
-# After 0.4
+# 0.5, step by step
 
-- **0.5**: more team tools and Layer 2 functions, the portal made simpler and quicker for the team, and further
-  clean-up.
+0.5: more team tools and Layer 2 functions, the portal made simpler and quicker for the team, and further clean-up.
+As planned on December 15, 2026:
+
+- 22: a CI that passes the first time, and clean-up (this step).
+- 23: a simpler portal. "Today" replaces the overview and opens on what needs someone; a bottom bar on phones with
+  Today, Events, Messages, Editor and More; the less-used screens under More; one search across events; "How do I…"
+  help for the whole portal.
+- 24: event day. A check-in screen for the door, walk-ups added and paid on the spot, a QR code on the pass that the
+  portal scans, and faster results entry.
+- 25: sign-ups. A waitlist when an event is full, the team's notes on a sign-up, and a new event made from an earlier
+  one.
+- 26: messages and volunteers. Reply by email from the portal, hand a message to a teammate, booking requests tracked
+  from new to booked, and a volunteer list per event.
+- 27: numbers and history, closing 0.5. Sign-ups over time, how people paid, returning athletes, and "who did what"
+  for owners.
+
+Any of 24 to 26 may move to 0.6, 0.7 or 0.8. The team's session in Editor Mode comes after step 23, on the newest live
+version.
+
+What step 22 changed: CI runs as parallel jobs, each a part of `npm run check`; the screenshots are made and compared
+inside Playwright's Docker image, on a laptop as on CI; each commit gets one CI run; a test that passes only on its
+retry is named on the run's summary; the flaky tests since step 17 are fixed at their cause ("CI" and "Screenshots" in
+[testing.md](testing.md)). Clean-up: the timestamp reader and an event's field limits moved into `public/shared/rules.js`
+(what is still written twice, and why, is in "Rules still written twice" in [site.md](site.md)), and code nothing
+called removed.
+
+# After 0.5
+
 - **0.6 or 0.7**: a full redesign of the public site and the portal (Layers 1 and 2), designed as mock-ups first.
   The four themes are likely replaced. Image formats (WebP through Vercel Image Optimization, step 20's report) come
   with it, or earlier if the photos grow.
@@ -44,4 +73,4 @@ its own layouts, the portal's redesign and pages beyond the three. They belong t
   - one record of payments by Bitcoin, PayPal and card;
   - a merch shop through Printful.
 - **1.0**: the handover to Sasha's own accounts.
-- Not in a version yet: the team's session in Editor Mode, on the newest live version, with the metrics kept for it.
+- The team's session in Editor Mode: after step 23, on the newest live version, with the metrics kept for it.

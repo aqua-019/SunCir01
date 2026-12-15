@@ -125,6 +125,43 @@ home page's start, which was an inline script at the end of the page (an inline 
 scripts run in is the order they are written in. A browser without modules (before Safari 11, Chrome 61, Firefox 60)
 shows the page as the server drew it, but its scripts stop at the missing shared rules.
 
+### Rules still written twice (step 22)
+
+Step 22 made two more rules one copy, in `rules.js`, with nothing seen changed (`test/shared-moved.test.js` holds each
+to the answers both sides gave before):
+
+- **Reading a Postgres timestamp** (`momentOf`): the portal's times (`when` in `public/admin/dom.js`), Editor Mode's
+  (`msOf` in `editor-tools.js`, the clock in `editor.js`), a form version's end (`lib/forms.js`) and the sign-up list's
+  times (`nyTime` in `lib/admin/entrants.js`). `nyTime` did not cut microseconds and the others did; `Date.parse`
+  drops every digit after the milliseconds anyway, so the answers are the same.
+- **An event's field limits** (`EVENT_LIMITS`, `EVENT_SLUG`, `EVENT_TIME`, `eventFieldProblem`): the slug, the fees'
+  $1,000 cap and the host fee's $10,000, capacity and "up to" from 1 to 2,000, one to four known challenges each once,
+  the running order's 20 lines, and the start, end and check-in times. `lib/admin/events.js` refuses with these words,
+  and the portal's Details form and New event now check the same before they send, and show the server's own words in
+  the same place ("Not saved. …" and the field marked, on Details). Where a limit and something only the server can
+  judge are both wrong, the portal now names the limit first.
+
+Still twice, each copy keeping what it does, and why:
+
+| Rule | Browser | Server | Why it stays twice |
+|---|---|---|---|
+| An email address | `public/ui.js` (`EMAIL_RE`) | `lib/fields.js` (`EMAIL`) | The forms show the site document's own words for an address the browser refuses (`book.error.email` and the others) and the server's for one the server refuses. The server's stricter pattern in the browser would show the document's words, not the server's, for an address in between (`"x"@example.com`, `a@b.c`). Its `\p{…}` would also stop `rules.js` in Safari 11.0, which runs modules but cannot read it |
+| The time of a line in the running order | `portal-details.js` (`/^\d{2}:\d{2}$/`, "give it a time.") | `EVENT_TIME` ("give a time such as 15:30.") | The time picker gives only a time or nothing, so they agree. In a browser with no picker a typed "25:00" gets the server's words; with one copy it would get the browser's |
+| A pay token, order id and PayPal approve link | `public/pay/pay.js` | `lib/paypal.js` | The browser's approve-link check refuses a bare `paypal.com` that the server's accepts, and the pay page does not load `rules.js`: one copy would change what the pay page loads and which link it follows |
+| Media limits and messages (sizes, types, caption and alt lengths) | `public/admin/media.js` | `lib/media.js`, `lib/blob.js` | Worded for the screen in the browser; the server's are its refusals |
+| Minors, guardian, at most 8 people | `public/ui.js` | `lib/signup.js` | The browser checks as the visitor types, in the document's words; the server's are refusals with codes |
+| Event statuses, "Unknown Athlete", fixed people | `portal-details.js` (`EV_STATUS_OPTIONS`), `ui.js` | `lib/admin/events.js` (`EVENT_STATUSES`), `lib/challenges.js` (`UNCLAIMED`) | Labels in the browser, codes on the server |
+| A form answer (whole number, date range, text length) | `public/ui.js` (`qCheck`) | `lib/forms.js` (`readAnswers`) | The browser trims and counts UTF-16 units; the server cleans lines and counts code points. One copy would change which answers the form lets through |
+| A link target and the document's checks | `public/admin/editor-core.js` (`checkTarget`, `check`) | `lib/site/schema.js` (`validUrl`, `validate`) | The browser trims and checks case and host as the editor types, in its own words; the schema also checks dates, marks and lists |
+| A section's anchor, a library section's empty reason | `editor-core.js` (`anchorOf`, `emptyReason`) | `lib/site/render.js` | `anchorOf` answers `null` for a library section whose id is its type, where the renderer uses the id |
+| The sign-up total | `public/ui.js` | `lib/fees.js` | The same total for every sign-up the form allows (the server prices from the event row and checks for overflow); one copy means reworking `ui.js`, which the redesign replaces |
+| Money and the 12-hour clock | `ui.js`, the portal | `lib/email-templates.js` and the portal's answers | `ui.js` writes no thousands separator with cents: one copy would change what visitors read |
+| A claim's name | `ui.js` | `lib/challenges.js` (through `lib/messages.js`) | UTF-16 units against code points, and no NFC in the browser |
+| Ranking places on the board | `ui.js` (`places`) | `lib/challenges.js` (`rank`) | `ui.js` works the ties out again from the shown strings of rows the server already ordered: the same places for those rows; one copy means reworking `ui.js` |
+
+The general difference: the browser trims and counts UTF-16 units as the visitor types; the server cleans
+(`cleanLine`, `cleanText`) and counts code points, and is the judge.
+
 From step 7 the page has two additions, and nothing else about it changed. When paying online is on and the sign-up
 owes money, the confirmation says "You owe $30. Pay at check-in, or pay now online." with a "Pay now online" link to
 `/pay#<pay token>` (a new tab). The footer's "More" column links to `/admin` as "Team portal", a plain text link like

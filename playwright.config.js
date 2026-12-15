@@ -31,17 +31,25 @@ export default defineConfig({
     toHaveScreenshot: { animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixels: 0, threshold: 0.01 },
   },
   snapshotPathTemplate: 'e2e/visual/screenshots/{arg}{ext}',
-  reporter: CI ? [['list'], ['html', { open: 'never', outputFolder: `playwright-report/${RUN}` }]] : [['list']],
+  // The flaky reporter names every test that passed only on its retry, on the run's summary page on CI (step 22).
+  reporter: CI
+    ? [['list'], ['html', { open: 'never', outputFolder: `playwright-report/${RUN}` }], ['./e2e/support/flaky-reporter.js']]
+    : [['list'], ['./e2e/support/flaky-reporter.js']],
   globalSetup: './e2e/support/global-setup.js',
   // Traces only for a test CI retries after a failure: recording every test would cost a third of the run.
   use: { ...common, trace: CI ? 'on-first-retry' : 'off', screenshot: 'only-on-failure', video: 'off' },
   projects: [
     // The journeys: every one at 1440 in Chromium, and those tagged @phone also on an iPhone in WebKit.
     { name: 'chromium', testDir: 'e2e/journeys', use: desktop },
-    { name: 'webkit', testDir: 'e2e/journeys', grep: /@phone/, use: { ...devices['iPhone 15'], ...common } },
-    // Screenshots and accessibility: Chromium, at 390 and 1440 (each test sets its width).
-    { name: 'visual', testDir: 'e2e/visual', use: desktop },
-    { name: 'a11y', testDir: 'e2e/a11y', use: desktop },
+    // WebKit keeps the trace of a test's first attempt when it fails (step 22): a WebKit journey failed once at a goto
+    // with "WebKit encountered an internal error" and passed on its retry, which is all a retry's trace shows. Only 14
+    // tests run here, so recording them costs little; the trace is kept only for a failed attempt.
+    { name: 'webkit', testDir: 'e2e/journeys', grep: /@phone/, use: { ...devices['iPhone 15'], ...common, trace: CI ? 'retain-on-first-failure' : 'off' } },
+    // Screenshots and accessibility: Chromium, at 390 and 1440 (each test sets its width). Each test stands on its
+    // own (every view cleans up after itself), so CI can split them across two runners with --shard: fullyParallel
+    // lets a shard take part of a file, not only whole files. With one worker they still run one at a time, in order.
+    { name: 'visual', testDir: 'e2e/visual', fullyParallel: true, use: desktop },
+    { name: 'a11y', testDir: 'e2e/a11y', fullyParallel: true, use: desktop },
   ],
   webServer: {
     command: 'node scripts/dev-server.mjs',

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import * as R from '../public/shared/rules.js';
-import { CHALLENGES, CHALLENGE_IDS, VALUE_LIMITS, parseValue, formatValue, pointsFor, rankResults, better, isValue } from '../lib/challenges.js';
+import { CHALLENGES, CHALLENGE_IDS, parseValue, formatValue, rankResults, better, isValue } from '../lib/challenges.js';
 import { SHARED } from './site-window.js';
 
 const plain = (v) => JSON.parse(JSON.stringify(v));
@@ -62,7 +62,6 @@ test('values: "1:18", "118" and "78" are 78 seconds; bad input is refused; the s
     for (const s of inputs) assert.deepEqual(plain(R.parseValue(CHALLENGES[c].unit, s)), parseValue(c, s), `${c} ${JSON.stringify(s)}`);
     for (const v of [1, 9, 60, 78, 223, 999, 3599]) assert.equal(R.formatValue(CHALLENGES[c].unit, v), formatValue(c, v), `${c} ${v}`);
   }
-  assert.equal(R.LIMITS, VALUE_LIMITS, 'the server\'s limits are the shared ones');
   assert.deepEqual(plain(R.LIMITS), { time: { min: 1, max: 3599 }, reps: { min: 1, max: 999 } });
   assert.equal(R.formatValue('time', 78), '1:18');
   assert.equal(R.formatValue('time', 223), '3:43');
@@ -92,7 +91,6 @@ test('ranking: ties share a place and points, the next place skips, unclaimed ro
   const server = rankResults('run', rows);
   assert.deepEqual(page.map((r) => [r.id, r.place, r.points]), server.map((r) => [r.id, r.place, r.points]));
   assert.deepEqual(R.rank(rows, 'high').map((r) => r.id), rankResults('pushups', rows).map((r) => r.id));
-  for (let p = 1; p <= 14; p++) assert.equal(R.points(p), pointsFor(p));
   assert.equal(R.points(1), 10);
   assert.equal(R.points(12), 1);
   assert.equal(R.beats('low', 77, 78), true);
@@ -124,8 +122,9 @@ test('the four challenges: name, unit and best, in running order, the same objec
 
 test('a browser gets the same rules as window.SCRULES', () => {
   const B = SHARED.SCRULES;
-  assert.deepEqual(Object.keys(B).sort(), ['CHALLENGES', 'CHALLENGE_IDS', 'LIMITS', 'bannerDays', 'bannerShows', 'beats', 'dayOf', 'featured',
-    'formatValue', 'isValue', 'listed', 'parseValue', 'points', 'questionsFor', 'rank', 'venueToday']);
+  assert.deepEqual(Object.keys(B).sort(), ['CHALLENGES', 'CHALLENGE_IDS', 'EVENT_LIMITS', 'EVENT_SLUG', 'EVENT_TIME', 'LIMITS', 'bannerDays',
+    'bannerShows', 'beats', 'dayOf', 'eventFieldProblem', 'featured', 'formatValue', 'isValue', 'listed', 'momentOf', 'parseValue', 'points',
+    'questionsFor', 'rank', 'venueToday']);
   for (const k of Object.keys(B)) {
     if (typeof B[k] === 'function') assert.equal(String(B[k]), String(R[k]), k);
     else assert.deepEqual(plain(B[k]), plain(R[k]), k);

@@ -22,6 +22,18 @@ Run the tests (no database needed):
 npm test
 ```
 
+Run everything CI runs, in CI's order, before a push (step 22; Docker needed for every part but the unit tests):
+
+```bash
+npm run check
+```
+
+It starts the local stack itself, runs `unit`, `db`, `journeys` (WebKit only if installed; it says so when it skips
+it), `visual` (the screenshots, inside Playwright's Docker image) and `a11y`, and stops at the first part that fails,
+saying which. `npm run check -- <part>` runs one part, and `npm run check -- visual --shard=1/2` passes the rest to
+Playwright. `npm run test:visual:update` makes or updates screenshot baselines, in the same image. See "npm run check"
+and "Playwright's image" in [testing.md](testing.md).
+
 Seed the events and the past results from `public/data.js`. Both add only what is missing (an event, an empty running
 order, an event's results, a record), so a second run changes nothing. `--dry-run` says what would change; `--sql`
 prints the same change as one transaction to paste into the Supabase SQL editor, and needs no variables:

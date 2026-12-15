@@ -37,8 +37,8 @@
 
   function when(iso) {
     if (!iso) return '';
-    // Postgres may write "2026-12-09 15:04:05.123456+00": make it an ISO string Date reads everywhere.
-    var d = new Date(String(iso).replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d{2})$/, '$1:00'));
+    // Postgres may write "2026-12-09 15:04:05.123456+00": read by the shared rule (public/shared/rules.js, step 22).
+    var d = new Date(window.SCRULES.momentOf(iso));
     return isNaN(d.getTime()) ? '' : fmtWhen.format(d);
   }
   function day(ymd) {

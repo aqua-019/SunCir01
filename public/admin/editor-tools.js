@@ -320,7 +320,7 @@
   // Two moments as Postgres or JSON write them ("2030-01-10 17:04:00.123456+00" or "…T17:04:00.123+00:00"), compared
   // to the millisecond; the same text is always the same moment.
   function msOf(iso) {
-    var t = Date.parse(String(iso || '').replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d{2})$/, '$1:00'));
+    var t = root.SCRULES.momentOf(iso || ''); // the shared rule (public/shared/rules.js, step 22)
     return isNaN(t) ? null : t;
   }
   function sameMoment(a, b) {

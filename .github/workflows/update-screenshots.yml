@@ -1,5 +1,7 @@
-# Makes the screenshots in e2e/visual/screenshots on the same runner image as CI, and commits them to the branch it
-# was started on. Two ways to start it:
+# Makes the screenshots in e2e/visual/screenshots inside Playwright's Docker image, as CI compares them and as
+# `npm run test:visual:update` makes them on a laptop (step 22: the same command, the same pixels), and commits them to
+# the branch it was started on. Since step 22 this is a backup: a baseline made on a laptop with Docker is the same.
+# Two ways to start it:
 #   - Run workflow on the Actions tab (pick the branch), or
 #       gh api -X POST repos/<owner>/<repo>/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>
 #     GitHub offers this only once this file is on the default branch.
@@ -7,6 +9,11 @@
 #     request's branch and takes the label off when it is done, so it can be added again.
 # A pull request that changes a screenshot says which one and why. Never run on main: screenshots reach main only
 # through a reviewed pull request. No secrets: the local stack and the fakes, as in ci.yml.
+#
+# One CI run for its commit: the commit says [skip ci], so pushing it starts nothing (without that, GitHub held a
+# pull_request run for a person to approve, and a second run came on top of the one started here). This workflow then
+# starts CI on the branch itself, once. Merge pull requests with a merge commit, as every step has: a squash would carry
+# [skip ci] into main's commit.
 name: Update screenshots
 
 on:
@@ -50,28 +57,37 @@ jobs:
         id: pins
         run: |
           echo "supabase=$(node -p "require('./package.json').config.supabase_cli")" >> "$GITHUB_OUTPUT"
-          echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "image=$(node scripts/in-image.mjs --tag)" >> "$GITHUB_OUTPUT"
       - uses: supabase/setup-cli@v1
         with:
           version: ${{ steps.pins.outputs.supabase }}
 
-      - name: Cache Playwright's browsers
-        id: browsers
-        uses: actions/cache@v4
+      # The same image as CI's screenshot jobs, from the same cache.
+      - name: Restore Playwright's image
+        id: image
+        uses: actions/cache/restore@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pins.outputs.playwright }}
-      - name: Install Playwright's browsers
-        if: steps.browsers.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium webkit
-      - name: Install the browsers' system libraries
-        if: steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium webkit
+          path: ~/image.tar
+          key: image-${{ steps.pins.outputs.image }}
+      - name: Load Playwright's image
+        if: steps.image.outputs.cache-hit == 'true'
+        run: docker load -i ~/image.tar && rm ~/image.tar
+      - name: Pull and build Playwright's image
+        if: steps.image.outputs.cache-hit != 'true'
+        run: node scripts/in-image.mjs --prepare && docker save -o ~/image.tar "${{ steps.pins.outputs.image }}"
+      - name: Cache Playwright's image
+        if: steps.image.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/image.tar
+          key: image-${{ steps.pins.outputs.image }}
 
       - name: Start the local Supabase stack
-        run: node scripts/local-stack.mjs
-      - name: Make the screenshots
-        run: npx playwright test --project=visual --update-snapshots=changed
+        run: |
+          rm -f ~/image.tar
+          node scripts/local-stack.mjs
+      - name: Make the screenshots, in Playwright's image
+        run: npm run test:visual:update
 
       - name: Commit them to the branch
         id: commit
@@ -85,12 +101,13 @@ jobs:
             exit 0
           fi
           git diff --cached --stat
-          git commit -m "Update screenshots from the CI runner" -m "Made by the update-screenshots workflow, run $GITHUB_RUN_ID. They show only test data."
+          git commit -m "Update screenshots in Playwright's image [skip ci]" \
+            -m "Made by the update-screenshots workflow, run $GITHUB_RUN_ID. They show only test data. CI runs on this commit once, started by that workflow."
           git push origin "HEAD:$BRANCH"
           echo "pushed=true" >> "$GITHUB_OUTPUT"
 
-      # A commit pushed with this workflow's token starts no other workflow, so start CI on the branch by hand. GitHub
-      # can refuse that until ci.yml is on the default branch: then CI runs on the branch's next push.
+      # The commit said [skip ci], so start CI on the branch here: its one run, whose result shows on the pull request.
+      # GitHub can refuse that until ci.yml is on the default branch: then CI runs on the branch's next push.
       - name: Run CI on the new commit
         if: steps.commit.outputs.pushed == 'true'
         env:

@@ -148,4 +148,54 @@ export function questionsFor(form, opts) {
   });
 }
 
-if (typeof window !== 'undefined') window.SCRULES = { CHALLENGES, CHALLENGE_IDS, LIMITS, venueToday, dayOf, listed, featured, isValue, parseValue, formatValue, points, beats, rank, bannerDays, bannerShows, questionsFor };
+// A moment as Postgres or JSON writes it (step 22), "2026-12-09 15:04:05.123456+00" or "2026-12-09T15:04:05.123+00:00",
+// as milliseconds since 1970, or NaN when it is not one. The space becomes a T, digits past the millisecond go (some
+// browsers read three at most) and an offset of hours alone gets its minutes, so every browser reads it alike.
+export function momentOf(value) {
+  return Date.parse(String(value).replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d{2})$/, '$1:00'));
+}
+
+// An event's limits (step 22): what the server refuses an event with (lib/admin/events.js, and the database has the last
+// word), in the server's own words, which the portal also checks before it sends. Money in cents; times as hours and
+// minutes, 15:30. Only the limits are here: each side reads the words typed (names, places, a line's title) its own way.
+export const EVENT_LIMITS = Object.freeze({ feeMaxCents: 100000, hostFeeMaxCents: 1000000, capacityMax: 2000, challengesMax: 4, scheduleMax: 20 });
+export const EVENT_SLUG = /^[a-z0-9][a-z0-9-]{1,31}$/; // a new event's web address, such as jan16
+export const EVENT_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function noValue(v) { return v === undefined || v === null || v === ''; }
+function thousands(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function centsOver(v, what, max) {
+  return Number.isInteger(v) && v >= 0 && v <= max ? null : what + ' is whole dollars and cents from $0 to $' + thousands(max / 100) + '.';
+}
+const TIME_OF = { checkin_time: 'check-in', start_time: 'start', sunset_time: 'sunset' };
+
+// The words the server refuses one of an event's fields with, or null when it is within the limits. Fields without a
+// limit here answer null.
+export function eventFieldProblem(field, v) {
+  const L = EVENT_LIMITS;
+  if (field === 'fee_adult_cents') return centsOver(v, 'The adult fee', L.feeMaxCents);
+  if (field === 'fee_youth_cents') return centsOver(v, 'The youth fee', L.feeMaxCents);
+  if (field === 'host_fee_cents') return noValue(v) ? null : centsOver(v, 'The host fee', L.hostFeeMaxCents);
+  if (field === 'capacity') {
+    return noValue(v) || (Number.isInteger(v) && v >= 1 && v <= L.capacityMax) ? null
+      : 'Capacity is a number of people from 1 to ' + L.capacityMax + ', or empty for no limit.';
+  }
+  if (field === 'host_up_to') {
+    return noValue(v) || (Number.isInteger(v) && v >= 1 && v <= L.capacityMax) ? null
+      : 'How many guests the host fee covers: 1 to ' + L.capacityMax + ', or empty.';
+  }
+  if (field === 'challenges') {
+    const ok = Array.isArray(v) && v.length >= 1 && v.length <= L.challengesMax
+      && v.every((c, i) => CHALLENGE_IDS.indexOf(c) >= 0 && v.indexOf(c) === i);
+    return ok ? null : 'Choose one to four challenges, each once.';
+  }
+  // The running order: how many lines. Each line's time is EVENT_TIME, read by each side with its line.
+  if (field === 'schedule') return Array.isArray(v) && v.length <= L.scheduleMax ? null : 'The schedule holds up to ' + L.scheduleMax + ' lines.';
+  if (Object.prototype.hasOwnProperty.call(TIME_OF, field)) {
+    return noValue(v) || (typeof v === 'string' && EVENT_TIME.test(v)) ? null
+      : 'Give the ' + TIME_OF[field] + ' time as hours and minutes, such as 16:00, or leave it empty.';
+  }
+  return null;
+}
+
+if (typeof window !== 'undefined') window.SCRULES = { CHALLENGES, CHALLENGE_IDS, LIMITS, venueToday, dayOf, listed, featured, isValue, parseValue, formatValue, points, beats, rank, bannerDays, bannerShows, questionsFor, momentOf, EVENT_LIMITS, EVENT_SLUG, EVENT_TIME, eventFieldProblem };
