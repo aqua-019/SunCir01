@@ -492,7 +492,7 @@ name, a subject, a body, a day, a time or a price.
 **Before 0016 is applied** the new columns, table and functions are not there: Reply, Hand to…, a stage, a volunteer's
 state, Bookings and the Volunteers part answer 503 `not_ready`, "This isn't ready yet.", Mine is not shown, Today has
 none of its three rows, and everything else works as step 25 left it. 0016 is additive and safe while production runs
-the code from before it.
+the code from before it. Aqua applied it to production on December 15, 2026, before step 26 merged.
 
 ## Emailing entrants
 

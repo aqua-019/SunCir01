@@ -48,7 +48,7 @@ As planned on December 15, 2026:
   the pass that the portal scans, and faster results entry. Migration 0014, applied by Aqua before the merge.
 - 25: sign-ups: done (`3b5df6e`). A waitlist when an event is full, the team's notes on a sign-up, and a new event
   made from an earlier one. Migration 0015, applied by Aqua before the merge.
-- 26: messages and volunteers: done (this step). Reply by email from the portal with the thread on the message, hand a
+- 26: messages and volunteers: done (`77a456d`). Reply by email from the portal with the thread on the message, hand a
   message to a teammate (Mine in Messages, and on Today), booking requests tracked from New to Booked with Bookings
   under Events, and a volunteer list per event with Email the volunteers. Migration 0016, applied by Aqua before the
   merge.

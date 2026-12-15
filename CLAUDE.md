@@ -33,11 +33,12 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   arguments and answers, each gaining fields. Until it is in, the site's waitlist form answers 503 `waitlist_not_ready`
   ("The waitlist isn't open yet. Try again soon."), a note 503 `notes_not_ready` ("Notes aren't ready yet."), and the
   rest works as before.
-- Migration 0016 (`0016_messages_volunteers.sql`, step 26): Aqua applies it to production before step 26 merges. It
-  is additive: the `message_replies` table, the `messages` columns for handing, a booking's stage and a volunteer's
-  state, the reply and volunteer functions, `admin_list_messages_v2` (Mine) and `admin_messages_today`, and the email
-  audience functions and `admin_search` replaced with the same arguments and answers. Until it is in, the new actions
-  answer 503 `not_ready` ("This isn't ready yet."), Messages has no Mine, and the rest works as before.
+- Migration 0016 (`0016_messages_volunteers.sql`, step 26) is applied: Aqua applied it to production on December 15,
+  2026, before step 26 merged. It is additive: the `message_replies` table, the `messages` columns for handing, a
+  booking's stage and a volunteer's state, the reply and volunteer functions, `admin_list_messages_v2` (Mine) and
+  `admin_messages_today`, and the email audience functions and `admin_search` replaced with the same arguments and
+  answers. Where it is not in, the new actions answer 503 `not_ready` ("This isn't ready yet."), Messages has no
+  Mine, and the rest works as before.
 - Freeze: nothing merges to `main` from December 18 to December 20, 2026. A pull request not merged by the end of
   December 17 waits until December 21.
 - The plan, step by step: [docs/roadmap.md](docs/roadmap.md).
