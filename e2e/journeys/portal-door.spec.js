@@ -17,13 +17,21 @@ const checkedIn = (code) => sql.rows(`
 const payment = (code) => sql.rows(`select payment_status, coalesce(payment_method, '') from public.registrations where pass_code = ${sql.literal(code)}`)[0];
 const lastFour = (code) => code.replace(/-/g, '').slice(-4);
 
+// Every sign-up a journey here makes goes again once it ends, its people with it: these journeys run in Chromium and
+// again in WebKit, and would otherwise take 14 of June Circuit's 60 places from the journeys after them.
+const made = [];
+const mine = (u) => { made.push(u); return u; };
+test.afterEach(() => {
+  for (const u of made.splice(0)) sql.run(`delete from public.registrations where position(${sql.literal(u)} in contact_email) > 0`);
+});
+
 /** The door screen's own region (named by the event) and its status line, which screen readers hear. */
 const door = (page, name = 'June Circuit') => page.getByRole('region', { name });
 const said = (page, name) => door(page, name).getByRole('status').first();
 const findBox = (page) => page.getByRole('searchbox', { name: 'Find someone' });
 
 test('the door: find by name and by the last four, check in, Paid check in by cash, undo, other passes', { tag: '@phone' }, async ({ page, request }) => {
-  const u = unique();
+  const u = mine(unique());
   const family = await registerByApi(request, {
     event: 'jun15', email: `brandt.${u}@example.com`,
     people: [{ name: `Élodie Brandt ${u}`, division: 'adult' }, { name: `Noé Brandt ${u}`, division: 'youth' }],
@@ -35,6 +43,9 @@ test('the door: find by name and by the last four, check in, Paid check in by ca
   await page.goto('/admin/#event/jun15/door');
   await expect(page.getByRole('heading', { level: 1, name: 'June Circuit' })).toBeVisible();
   await expect(findBox(page)).toBeFocused();
+  // In Events, with the door's own help topic beside its title.
+  await expect(page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
+  await expect(door(page).getByRole('link', { name: 'Help: check people in at the door' })).toHaveAttribute('href', '#help/door');
 
   // By name, as typed at the door: no accents, any case. One match opens by itself.
   await findBox(page).fill(`elodie BRANDT ${u}`);
@@ -85,7 +96,7 @@ test('the door: find by name and by the last four, check in, Paid check in by ca
 });
 
 test('no signal: a check-in waits on the phone, through a reload, and goes when the signal is back; a payment never waits', async ({ page, request, context }) => {
-  const u = unique();
+  const u = mine(unique());
   const pair = await registerByApi(request, {
     event: 'jun15', email: `moss.${u}@example.com`,
     people: [{ name: `Ren Moss ${u}`, division: 'adult' }, { name: `Ula Moss ${u}`, division: 'adult' }],
@@ -135,7 +146,7 @@ test('no signal: a check-in waits on the phone, through a reload, and goes when 
 });
 
 test('a walk-up on a paid event: signed on the phone, paid by cash, checked in, the pass emailed with its QR code', { tag: '@phone' }, async ({ page, fakes }) => {
-  const u = unique();
+  const u = mine(unique());
   const [ivy, ash] = [`Ivy Rook ${u}`, `Ash Rook ${u}`];
   const email = `ivy.${u}@${FAKE_DOMAIN}`;
   await signIn(page, 'staff');
@@ -212,7 +223,7 @@ test('a walk-up on a full event is refused, and an owner is shown where to raise
 
 test('scanning a pass with the camera opens its sign-up, and the camera stops', async ({ request, browserName }) => {
   test.skip(browserName !== 'chromium', 'Chromium plays a file as the camera');
-  const u = unique();
+  const u = mine(unique());
   const solo = await registerByApi(request, { event: 'jun15', email: `scan.${u}@example.com`, people: [{ name: `Wyn Scan ${u}`, division: 'adult' }] });
   const browser = await chromium.launch({ args: passCamera(solo.pass_code, join(tmpdir(), `sc-pass-${u}.y4m`)) });
   try {

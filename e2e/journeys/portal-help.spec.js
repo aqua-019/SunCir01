@@ -124,8 +124,7 @@ test('Help: the search finds the banner, Take me there opens it, a group\'s "?" 
   await expect(help.getByRole('button', { name: 'Back to the preview' })).toBeVisible();
   const search = help.getByRole('searchbox', { name: 'Search the help' });
   await expect(search).toBeFocused();
-  // The sixteen from step 16 and four for event day (step 24).
-  await expect(help.getByRole('heading', { level: 3 })).toHaveCount(20);
+  await expect(help.getByRole('heading', { level: 3 })).toHaveCount(16);
   await search.fill('BANNÉR');
   await help.getByRole('button', { name: 'How do I show an announcement with dates?' }).click();
   await expect(help.getByRole('heading', { name: 'How do I show an announcement with dates?' })).toBeFocused();

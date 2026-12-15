@@ -88,6 +88,19 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
   }
 });
 
+test('no job installs a browser or system libraries: each that runs browsers restores Playwright\'s image (step 24)', () => {
+  assert.doesNotMatch(CI, /playwright install|install-deps|--with-deps|apt-get|apt install|ms-playwright/, 'nothing is installed on a runner');
+  for (const job of ['journeys', 'visual', 'a11y']) {
+    const body = jobBody(CI, job);
+    assert.match(body, /echo "image=\$\(node scripts\/in-image\.mjs --tag\)" >> "\$GITHUB_OUTPUT"/, `${job} names the image's tag`);
+    assert.match(body, /uses: actions\/cache\/restore@v4\n {8}with:\n {10}path: ~\/image\.tar\n {10}key: image-\$\{\{ steps\.pins\.outputs\.image \}\}/, `${job} restores the image`);
+    assert.match(body, /if: steps\.image\.outputs\.cache-hit == 'true'\n {8}run: docker load -i ~\/image\.tar/, `${job} loads it on a hit`);
+    assert.match(body, /if: steps\.image\.outputs\.cache-hit != 'true'\n {8}run: node scripts\/in-image\.mjs --prepare/, `${job} builds it on a miss`);
+    // Only the screenshots' first shard saves it (see above); the others would find the key taken.
+    assert.equal(/actions\/cache\/save@|docker save/.test(body), job === 'visual', `${job} ${job === 'visual' ? 'saves' : 'does not save'} the image`);
+  }
+});
+
 test('every Playwright project is run by one part, and each part\'s projects exist', () => {
   const projects = config.projects.map((p) => p.name);
   const suites = PARTS.flatMap((p) => p.suites);
@@ -105,15 +118,15 @@ test('each part runs what its npm script runs, so npm test, npm run test:… and
   const db = commandsFor('db');
   assert.deepEqual(db[0].args, ['scripts/test-seed.mjs']);
   assert.deepEqual(tail(db[1]), words(SCRIPTS['test:db']).slice(1));
-  // journeys: npm run test:e2e's projects (WebKit dropped only off CI, when it is not installed).
-  assert.deepEqual(tail(commandsFor('journeys', { ci: true })[0]), words(SCRIPTS['test:e2e']));
-  assert.deepEqual(tail(commandsFor('journeys', { ci: false, hasWebkit: true })[0]), words(SCRIPTS['test:e2e']));
-  assert.deepEqual(tail(commandsFor('journeys', { ci: false, hasWebkit: false })[0]), ['playwright', 'test', '--project=chromium']);
-  // visual: npm run test:visual, in the image.
-  assert.deepEqual(commandsFor('visual')[0].args, words(SCRIPTS['test:visual']).slice(1));
-  assert.match(SCRIPTS['test:visual'], /^node scripts\/in-image\.mjs /);
-  // a11y: npm run test:a11y.
-  assert.deepEqual(tail(commandsFor('a11y')[0]), words(SCRIPTS['test:a11y']));
+  // journeys, visual and a11y: npm run test:e2e, test:visual and test:a11y, each in Playwright's image (journeys and
+  // a11y since step 24), and the journeys always in Chromium and WebKit, which the image has.
+  for (const [part, script] of [['journeys', 'test:e2e'], ['visual', 'test:visual'], ['a11y', 'test:a11y']]) {
+    assert.deepEqual(commandsFor(part)[0].args, words(SCRIPTS[script]).slice(1), `${part} runs npm run ${script}`);
+    assert.match(SCRIPTS[script], /^node scripts\/in-image\.mjs /, `npm run ${script} runs in the image`);
+  }
+  assert.deepEqual(commandsFor('journeys')[0].args.slice(1), ['--project=chromium', '--project=webkit']);
+  // No npm script runs Playwright on the machine itself.
+  for (const [name, script] of Object.entries(SCRIPTS)) assert.doesNotMatch(script, /^playwright /, `npm run ${name}`);
   // Each Playwright run keeps its own report and results (SC_RUN), as before.
   assert.deepEqual(['journeys', 'visual', 'a11y'].map((p) => commandsFor(p)[0].env.SC_RUN), ['journeys', 'visual', 'a11y']);
   // Arguments after the part go to Playwright.

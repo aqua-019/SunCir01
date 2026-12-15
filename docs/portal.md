@@ -1,5 +1,5 @@
-The team portal (Layer 2): its five places and Today, its routes, entrants, payments and check-in, emailing, events and
-results, sessions and Auth.
+The team portal (Layer 2): its five places and Today, its routes, entrants, payments and check-in, event day at the door,
+emailing, events and results, sessions and Auth.
 
 # The team portal (Layer 2)
 
@@ -23,13 +23,14 @@ Step 23 put the portal in five places, each one tap away: **Today**, **Events**,
   of new messages, and a screen reader hears it as "Messages, 3 new" (the link's name). **On a computer** the same five
   sit under the header. The header holds the logo and who is signed in, and on a computer the search; Sign out and
   Change password moved to More (Sign out is also on the screen that asks for a new password, which cannot reach More).
-- The place a screen belongs to is marked `aria-current="page"`, also from inside it: an event, a new event → Events;
+- The place a screen belongs to is marked `aria-current="page"`, also from inside it: an event, its door screen, a new
+  event → Events;
   Photos and video, Email, Team, Payments, How the site is set up and the help → More.
 - **Editor Mode on a phone** hides the bar, so the editor has the whole screen; "← Portal" at its top goes back to
   Today. On a computer the bar stays.
 - **Addresses.** `#today` (the first screen, and `#overview` from before is replaced by it), `#events`,
   `#messages/<filter>` and `#messages/<filter>/<id>` (one message, opened), `#event/<slug>` with `/results`,
-  `/details`, `/photos`, `/signup/<id>` (one sign-up, opened and scrolled to, its button focused, also after a reload;
+  `/details`, `/photos`, `/door` (the door screen, step 24), `/signup/<id>` (one sign-up, opened and scrolled to, its button focused, also after a reload;
   "That sign-up is not on this event any more." when it has gone) or `?show=all|not_in|unpaid|no_photos` (the list
   filtered), `#new-event`, `#editor/...`, `#more`, `#media` (with `/unfinished` for the unfinished uploads),
   `#email` (owners, with `/unfinished`), `#team` (owners), `#payments` (owners), `#setup` and `#help`, `#help/<id>`.
@@ -62,8 +63,8 @@ a refresh draws again only a row that changed. Today reloads with **Refresh**, e
 when the tab is looked at again, never while Mark it past or the pass emails are on their way.
 
 **Next event**: the one the home page features (`featured` in `public/shared/rules.js`), with its date and time, how
-many days away, going, spots left (or No limit) and volunteers, and **Check-in** (its Sign-ups, the list showing
-everyone and the Find box focused, for the door) and **Sign-ups**. With none: "No event coming up.", and for owners
+many days away, going, spots left (or No limit) and volunteers, and **Check-in** (from step 24 its door screen, `#event/<slug>/door`, with
+the find box focused; its Sign-ups with Find focused before) and **Sign-ups**. With none: "No event coming up.", and for owners
 **New event**.
 
 **Search**: one box, "Find a person, pass code or message", at the top of Today on a phone and in the header on a
@@ -130,7 +131,8 @@ the number on Messages and Messages' "Email is off" when the portal opens on ano
   `portal-overview.js`) and `admin.js`: what the sign-in screen and Today need.
 - **The other screens on demand.** `media.js`, `portal-overview.js` (Events, Payments and How the site is set up, from
   step 23), `portal-email.js`, `portal-event.js`, `portal-details.js`, `portal-results.js`, `portal-media.js`,
-  `portal-team.js` and `portal-help.js` (`SCREEN_FILES` in `admin.js`) load:
+  `portal-team.js` and `portal-help.js`, and from step 24 the door screen's `door-core.js`, `portal-door.js` and
+  `portal-walkup.js` (`SCREEN_FILES` in `admin.js`) load:
   - while idle, once Today has been drawn (`requestIdleCallback`, or 200 ms later where there is none), so a tap
     on an event usually finds them there;
   - at once when the address names another screen (a deep link, a reload on `#event/jun15`, a bookmark), without
@@ -138,6 +140,8 @@ the number on Messages and Messages' "Email is off" when the portal opens on ano
   - otherwise the first time a screen needs them. Until they have run, the screen says "Opening…"; if one fails, "This
     screen could not open. Check the connection and try again." with **Try again**, which gets the focus. Try again
     fetches only the files that failed. A file is never fetched twice once it has run, and two taps share one load.
+  - The QR decoder (`public/admin/vendor/qr/`, step 24) loads only the first time Scan a pass is pressed in a browser
+    without a `BarcodeDetector` for QR codes, never with the page or the door screen.
   - Editor Mode's eleven files still load the first time `#editor` opens (step 17, [editor.md](editor.md)). The help
     (`#help`) also needs `help.js`, one of them: it loads with the help, once.
 - **Kept by key.** The sign-ups list keeps each row by its sign-up's id, Today each row by its id and Events each row
@@ -186,6 +190,9 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST checkin` | owner, staff | `{ registration_id, entrant_ids, checked_in }`. Leave `entrant_ids` out for everyone on the sign-up. `checked_in: false` undoes |
 | `POST payment` | owner, staff | `{ registration_id, status, method, note }`. `comp` and `refunded`, and any change to a comp or refunded sign-up, are owner only, and so is any change to a sign-up PayPal marked paid (403 `payment_online`) |
 | `POST payments/resolve` | owner | `{ id }` of a flagged PayPal payment: it has been dealt with in PayPal. Answers `{ changed, payment_flags }` |
+| `GET walkup?event=` | owner, staff | Step 24: what Add a walk-up asks, as the public sign-up asks it: `{ ready, today, event, site_version, questions, waiver, consent }`: the event's name, fees and status, the live site version's number, its sign-up questions for the event, its waiver word for word with its sha256 (the public form's `waiverOf`), and the consent lines' words. `ready` is false until 0014 is applied |
+| `POST walkup` | owner, staff | Step 24: one walk-up, `{ request_id, event, site_version, people: [{ name, division, answers }], email, phone, news_opt_in, answers, waiver_agreed, guardian_confirmed, waiver_name, photo_permission, paid, check_in }`, read by the public form's own rules (`lib/admin/walkups.js`, `validateSignup`) against the questions of the site version it names, and saved by `admin_add_walk_up` (0014): 201 `{ ok, replayed: false, pass_code, registration, totals, email }`, 200 the same with `replayed: true` for a repeated `request_id`. The price comes from the event row, never the body. 409 `event_full`, `event_not_open`, `form_changed`, `request_conflict`; 503 `walkups_not_ready` until 0014 is applied. A body of up to 32 KB |
+| `GET pass?code=` | owner, staff | Step 24: which event a pass code is for, when the door screen reads a code that is not on its list: `{ event: { slug, name, event_date } }`, or 404 "No sign-up has this pass code." Only a code of the site's shape is looked up, and nothing about the sign-up is answered |
 | `POST registration/update` | owner | `{ registration_id, contact_email, contact_phone, people: [{ id, name }] }` |
 | `POST registration/remove` | owner | `{ registration_id, reason, payment_status }`. Deletes the sign-up and its people; its places are free at once |
 | `GET export?event=` | owner | The event's entrants as a CSV download, one row per person. From step 15 with "Waiver version" and a column per question |
@@ -280,7 +287,8 @@ event's card on the overview before), so a reload stays on it.
   method, sign-up total in dollars (on the sign-up's first row only, so the column adds up to the event's total),
   checked-in time in New York, photo permission, news opt-in, signed-up time in New
   York; from step 15 the waiver version, then one column per question asked on the event (see "Forms and the waiver
-  (step 15)"). A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe. The export is
+  (step 15)"); from step 24 "Walk-up" last (Yes for a sign-up added at the door), so every column before it stays where
+  it was. A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe. The export is
   written to `audit_log` first; if that fails, no file leaves.
 - A sign-up that is gone answers 404 `not_found`. Every change locks the sign-up's row, so of two phones at once the
   second waits, sees the first's result, changes nothing more, and both end with the same state.
@@ -291,6 +299,77 @@ event's card on the overview before), so a reload stays on it.
   typed text, focus and the scroll position. From step 20 a reload draws again only the rows that changed, keyed by
   sign-up: with 300 sign-ups and one changed, 42 ms on the slow profile against 198 ms (see [perf.md](perf.md)).
   Times show in America/New_York.
+
+## Event day at the door (step 24)
+
+The door screen, `#event/<slug>/door`, is for checking people in at the door on a phone held in one hand. It opens from
+**Check-in** on Today's next event and from **Open the door screen** on any event's Sign-ups, sits under Events (marked
+in the bar) and keeps its event across a reload. `public/admin/portal-door.js` draws it, `public/admin/door-core.js`
+(`SCDOORCORE`, pure and unit tested in `test/door-core.test.js`) holds its rules, and `public/admin/portal-walkup.js`
+the walk-up form. It reads `GET event` and checks in through `POST checkin` and `POST payment`, as Sign-ups does; only
+the walk-up and the pass lookup have routes of their own (above).
+
+- **What it shows.** The event's name and day, three big numbers (checked in, still to come, walk-ups), the find box,
+  **Scan a pass** and **Add a walk-up**. "Updated <time>" under the list; the list is read again every 30 seconds
+  while the screen shows, unless something is on its way.
+- **Find someone** finds as it is typed, with no request per letter: a whole pass code (with or without its dashes, in
+  any case), its last four characters, or any person's name (capitals and accents ignored). Codes first, then names
+  that start with what was typed, then names that hold it; at most eight. The box has the focus when the screen opens.
+  "No one on the list matches…" says to check the spelling, try the last four, or add them as a walk-up.
+- **A sign-up found** shows each person with **Check in** (one tap, and **Undo** after), and an unpaid sign-up what it
+  owes, with **Paid, check in** in one tap per method (cash first) and **Check in, still owes**, as on Sign-ups. A
+  sign-up never shows anyone in before the server says so.
+- **Scan a pass** asks for the camera (the back one on a phone) and reads a few frames a second until one holds a pass
+  code of the site's shape: with `BarcodeDetector` where the browser has it for QR codes (Chrome on Android), and
+  elsewhere with the vendored decoder, `public/admin/vendor/qr/` (the `qr` package's decoder as it was
+  published, with its licences, `LICENSE` (Apache-2.0) and `LICENSE-MIT`), loaded the first time Scan is pressed. A
+  code on the list opens its sign-up; a code for another event says "This pass is for the <event>." with a link to
+  that event's door screen (`GET pass`); an unknown code says "No sign-up has this pass code." The camera stops when a
+  sign-up opens, the screen is left, the phone is put away, or Stop is pressed. Where there is no camera, or it is
+  not allowed, the screen says so, with "Type the name or the last four of the pass code instead.", and the find box
+  takes the focus. The portal's CSP is unchanged: the decoder is a
+  same-origin module (`script-src 'self'`), the camera's stream is a `srcObject`, which no CSP directive covers, and
+  the frames are read from a canvas.
+- **The queue.** A check-in made with no signal, or one that gets no answer or a 429, 502, 503 or 504, waits in a
+  queue and is sent when the signal is back (or with **Send now**): "Waiting to send (2)", and the person's line says
+  "Waiting to send", never that they are in. The queue holds ids only: a key, the event's slug, the sign-up's id and
+  the people's ids (none for everyone on it), never a name or an address, in `localStorage` under `sc-door-queue`, so
+  it outlasts a reload and signing out; it is sent the next time someone signs in and opens that event's door screen.
+  A check-in the server refuses for good (the sign-up removed, a person gone) is dropped, and the screen says to find
+  the person and check them in again. An undo is not queued. **A payment is never queued**: Paid, check in with no
+  answer says the payment may not have been saved and to try again when there is signal; once the payment is saved,
+  the check-in after it may wait in the queue. With no signal at all it is not sent: "No signal: try Paid, check in
+  again when there is signal. Nothing was saved."
+- **Signing out** clears the screen (the find box, the list and the walk-up form); only the queue stays.
+
+**Add a walk-up** signs up someone who turns up at the door, in three steps on the team member's phone. It asks what
+the public sign-up asks and no more, read by the public form's own rules (`validateSignup`):
+
+1. **Who** (the team member, with them): each person's name and adult or youth (at most 8), the email the pass goes
+   to, a phone number if they give one, the news box, and the sign-up form's questions as the public form asks them.
+2. **The waiver** (the person, holding the phone): the live site version's waiver for the event, word for word, the
+   guardian box when a youth is on it, photo permission, and their typed name. The words are the public sign-up's,
+   from `GET walkup`. The walk-up names the site version it was drawn from, as the public form does, so the waiver
+   saved with it is the one the person read, and a version it may no longer be sent from is refused (409
+   `form_changed`), with the server's words.
+3. **Paying** (the team member): the price, from the event (nothing typed sets it), paid now with one tap per method
+   or **Pays later**, and **Check them in now**, on unless it is turned off. A free or hosted event skips paying.
+
+`admin_add_walk_up` (0014) saves it through `register_signup_v2`, with its lock, its capacity check and its rules
+unchanged, then the payment and the check-in, in one transaction, and marks the sign-up `walk_up`. One audit row,
+`walk_up_added`, holds the team member and ids and counts only. One request id per walk-up, so pressing again after no
+answer never adds it twice. The pass email then goes as at sign-up, with its QR code and, while it owes something and
+paying online is on, its pay link. A full event says so and adds no one. Until 0014 is applied, Add a walk-up says
+"Walk-ups aren't ready yet." and the rest of the door screen works.
+
+**The QR code on the pass** (`lib/qr.js`, server only). The pass email carries the pass code as a QR code: a PNG made
+on the server with the `qr` package (MIT or Apache-2.0, no dependencies; a server dependency that never reaches
+`public/`), black modules on white with the standard's quiet zone of 4 modules, 12 pixels a module (348 pixels), shown
+at 174. It holds the pass code and nothing else (`SC-XXXX-XXXX-XXXX`: version 1, error correction M). It goes as an
+inline attachment, `pass-qr.png` with the content id `pass-qr`, shown with `<img src="cid:pass-qr">` and the alt text
+"QR code for pass SC-XXXX-XXXX-XXXX", so a mail program that shows no images still shows the code. The text part keeps
+the code as it was. The same PNG goes with a pass sent again (`pass/resend`, the waiting passes). The Resend fake keeps
+attachments, so the tests read the PNG back.
 
 ## Emailing entrants
 
@@ -385,6 +464,14 @@ The event screen has three parts, each with its own address: `#event/<slug>` (Si
   row).
 - Entering, changing and removing results: owners and staff, from the event's date on (409 `not_yet`). Adding is
   idempotent on `request_id`.
+- **Faster results (step 24).** Under each challenge's add form, **Enter a heat**: rows of name and value. Enter (Next
+  on a phone) moves from the name to the value and from the value to the next row's name, saving the row as it goes,
+  each row by itself with its own request id, so a row saved twice is saved once ("Already saved"). A row at the end is
+  always empty for the next. **Paste a list** takes lines of "name, value" or name, tab, value (from a timing app or
+  a spreadsheet), read by the same rules (`SCDOORCORE.readPaste`, then `SCRULES.readResultName` and `parseValue`) and
+  put in the rows, where each can be checked; nothing is saved until **Save the rows**. A row with a problem stays,
+  marked with what is wrong ("Enter the time as m:ss…"), and the others are saved. Every row goes through
+  `POST results/save`, as one result does.
 - Publishing: results show on the public site only once published (`results_published_at`). Owners and staff publish
   (not a draft, not before the date, not with no results); only owners take results down. After publishing, every
   saved change shows at the next load.

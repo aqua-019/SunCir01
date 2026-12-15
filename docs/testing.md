@@ -15,7 +15,7 @@ Every commit message and every pull request description ends with the attributio
 |---|---|---|---|
 | Unit | `test/*.test.js` | `npm test` | Nothing: no Docker, no network, a few seconds. The database tests in `test/db/` skip |
 | Database | `test/db/*.test.js` | `npm run test:db` | The local stack and the seed |
-| Browser | `e2e/journeys/` (journeys), `e2e/visual/` (screenshots), `e2e/a11y/` (axe) | `npm run test:e2e`, `npm run test:visual`, `npm run test:a11y` | The local stack. Each run seeds afresh and starts the dev server with the fakes (or uses the one `npm run dev:local` started). The screenshots run inside Playwright's Docker image (from step 22, below) |
+| Browser | `e2e/journeys/` (journeys), `e2e/visual/` (screenshots), `e2e/a11y/` (axe) | `npm run test:e2e`, `npm run test:visual`, `npm run test:a11y` | The local stack, and Docker for Playwright's image: every browser test runs inside it (the screenshots from step 22, the journeys and axe from step 24, below). Each run seeds afresh and starts the dev server with the fakes (or uses the one `npm run dev:local` started) |
 
 ## npm run check (step 22)
 
@@ -26,13 +26,12 @@ Every commit message and every pull request description ends with the attributio
 |---|---|---|
 | `unit` | `node --test` on `test/*.test.js` (the database tests skip), as `npm test` | Unit tests (Node 22 and 24) |
 | `db` | The local stack (started, or found running), the seed, then the database tests, as `npm run test:db` | Database tests and journeys |
-| `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, as `npm run test:e2e`. WebKit runs only if it is installed here; if not, `check` says so and runs Chromium alone. CI always runs both, and fails if WebKit is missing | Database tests and journeys |
+| `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, inside Playwright's image, as `npm run test:e2e`. The image has both, so WebKit runs on every machine with Docker (before step 24 it ran on the host, and only where WebKit was installed) | Database tests and journeys |
 | `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 2, 2 of 2) |
-| `a11y` | axe on every page and window, as `npm run test:a11y` | Accessibility (1 of 2, 2 of 2) |
+| `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 2, 2 of 2) |
 
 ```bash
 npm ci
-npx playwright install chromium webkit   # once; WebKit is optional on a laptop
 npm run check                            # every part, in CI's order
 npm run check -- db                      # one part
 npm run check -- visual --shard=1/2      # one part, with arguments for Playwright (journeys, visual, a11y)
@@ -41,12 +40,15 @@ npm run check -- visual --shard=1/2      # one part, with arguments for Playwrig
 Each part starts the stack itself (`scripts/local-stack.mjs`, which also writes `.env.test`), so nothing needs to run
 first. CI's jobs run these same parts (`npm run check -- <part>`), and `test/check.test.js` holds the two together: CI
 runs every part once, in this order, and no suite outside them; every Playwright project belongs to one part; each part
-runs what its npm script runs. A suite added in one place and not the others fails the unit tests.
+runs what its npm script runs; and from step 24 every Playwright part runs in the image, no npm script runs Playwright on
+the machine itself, and no CI job installs a browser or system libraries. A suite added in one place and not the others
+fails the unit tests. Playwright can still be run on the host by hand (`npx playwright test --headed`, to watch a
+journey), with browsers installed there; what counts is the run in the image.
 
 `npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
 around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
-- **The database tests** cover: all twelve migrations applied from scratch, in order, on an empty database; the lockdown
+- **The database tests** cover: all fourteen migrations applied from scratch, in order, on an empty database; the lockdown
   (with the publishable key every table answers nothing and every function is refused, and `anon` and `authenticated`
   hold no privilege on any table, sequence or function); the races (two sign-ups for the last spot, two check-ins of
   one person, two saves of one event with the same `updated_at`, three tabs taking one message's recipients); and a
@@ -58,9 +60,13 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   lists), answers and the waiver saved by `register_signup_v2`, one shared waiver row however many sign-ups race to
   accept a new wording, the last spot with answers, the old `register_signup` and `submit_message` gone from step 19
   (0012) and their `_v2` with no answers saving what they saved, answers in the team notice and in Messages, a removal taking the answers with it, `site_form_version` with the
-  version rules, and `site_changed_keys` equal to `countChanges`.
-- **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone (WebKit runs in CI;
-  install it locally to run it there). Every page runs in New York time with reduced motion, which the site supports:
+  version rules, and `site_changed_keys` equal to `countChanges`. From step 24 `test/db/walkups.test.js`: 0014 in
+  place and locked down, a walk-up priced from the event, paid and checked in, marked `walk_up`, with the waiver word
+  for word; its audit row with ids and counts only; a repeated request id answering the first walk-up and a public
+  sign-up's request id refused; the price and capacity held as on the public form; one transaction (no sign-up,
+  payment or check-in left when the audit row fails); and the refusals.
+- **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone, both in
+  Playwright's image (from step 24; WebKit had to be installed on a laptop before). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
 - **Speed** (`e2e/journeys/speed.spec.js`, steps 17 and 20): the reel's `src` only when near; Editor Mode's files on
   demand and Try again; from step 20 the portal's other screens' files only after the first screen is drawn (Today from
@@ -71,16 +77,36 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   times passed in: the journeys run with reduced motion, where the water never steps down.
 - **The portal in five places** (`e2e/journeys/portal-today.spec.js`, step 23): Today's rows for an owner, each opening
   its place already filtered (the unpaid sign-ups, the new messages with the New filter and the bar's count, Check-in
-  with everyone shown and Find focused, Mark it past), and put back afterwards; for staff, no owner's row, no New event
+  opening the door screen with its find box focused (from step 24), Mark it past), and put back afterwards; for staff, no owner's row, no New event
   and More without Email, Team and Payments; the search finding a person and opening their sign-up, also after a
   reload, with the words in the `x-search` header and never in an address; the old `#overview` opening Today; and on a
   phone (`@phone`, also in WebKit), the bar at the bottom with links 44 px tall, More marked from inside Photos and
-  video, Editor Mode hiding the bar and "← Portal" going back. The other portal journeys open on Today.
+  video, Editor Mode hiding the bar and "← Portal" going back. The other portal journeys open on Today. From step 24
+  Check-in on the next event opens its door screen, with Find focused and Events marked.
+- **Event day** (`e2e/journeys/portal-door.spec.js`, step 24): on a phone (`@phone`, also in WebKit), the door screen
+  with Find focused, finding by name (accents and case ignored), by the last four and by the whole code, checking in,
+  "Paid, check in" by cash, Undo, another event's pass and an unknown one, and Open the door screen on Sign-ups; the
+  queue: a check-in made offline waits ("Waiting to send (1)") and goes once the signal is back, a check-in that gets
+  no answer waits through a reload, the queue is empty in `localStorage` afterwards, and a payment made offline is
+  never kept to send later; a walk-up on a paid event on a phone, through who, the waiver and paying by cash, checked
+  in, marked a walk-up, and its pass email in the Resend fake with `pass-qr.png` inline (`cid:pass-qr`); a full event
+  refusing a walk-up, with an owner shown where to raise the capacity; scanning (Chromium only, below), where the
+  decoder's files load only once Scan is pressed; and a heat entered row by row and pasted, with a bad row kept and
+  marked.
+- **The camera fake** (`e2e/support/camera.js`, step 24). Chromium plays a Y4M file as the camera
+  (`--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-video-capture=<file>`):
+  `passCamera(code, file)` draws the pass code's QR code with `lib/qr.js` (the modules the pass email's PNG is made of)
+  black on white in the middle of each frame, writes the file and answers those flags, and the scanning journey
+  launches its own Chromium with them. Headless Chromium on Linux has no `BarcodeDetector`, so the journey exercises
+  the vendored decoder, the path an iPhone takes. WebKit has no such fake camera, so scanning runs in Chromium only.
 - **The unit tests import the shared rules directly** (step 19): `public/shared/rules.js` and `rich.js` are imported
   as the modules they are, and the window the browser files run in (`pageWindow()` in `test/site-window.js`) has their
   globals set, as a page has. The tests that kept the browser's and the server's copies equal are gone with the second
   copies; every assertion they made about behaviour runs against the one copy. `test/shared.test.js` holds every file in
-  `public/shared/` pure and stand-alone, and `test/request.test.js` holds `SCAPI.send` to its retry rules.
+  `public/shared/` pure and stand-alone, and `test/request.test.js` holds `SCAPI.send` to its retry rules. From step
+  24 `public/admin/vendor/` is the one exception to the browser files' rules: it holds the QR decoder as the `qr`
+  package published it (ES modules, with its `LICENSE` and `LICENSE-MIT`), and `test/shared.test.js` checks that it
+  holds those files and nothing else, and that only `portal-door.js` names it.
 - **Find things by role and visible text.** No test ids are added to the site. The only ids tests use are the
   honeypot fields (hidden by design) and, to frame a screenshot or an axe scan, the public page's section ids.
 - **Test data** (`test/fixtures/seed.json`): events in 2030, made-up names, `@example.com` addresses. A journey makes
@@ -96,7 +122,7 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
 `supabase/config.toml` is for the local stack only, with public sign-up off in Auth. The CLI version is pinned in
 `package.json` (`config.supabase_cli`, 3.6.0) and CI installs that one. The CLI takes each migration's number as its
-version: `0001_init.sql` to `0012_drop_old_signup.sql` apply as they are, as versions 0001 to 0012, and are not renamed.
+version: `0001_init.sql` to `0014_walk_ups.sql` apply as they are, as versions 0001 to 0014, and are not renamed.
 `scripts/local-stack.mjs` writes `.env.test` from `supabase status -o env --override-name ...`.
 
 **Its ports (step 19).** The stack needs 54321 (the REST API and Auth) and 54322 (the database), from
@@ -116,8 +142,8 @@ deployment) wraps the process's `fetch`: requests to `api.resend.com`, `api-m.sa
 answered by `scripts/fakes.mjs`, Supabase and loopback go through, and every other host fails as a network error
 would.
 
-- **Resend** keeps every email (from, to, subject, text, HTML, idempotency key) and answers the same key with the
-  first id.
+- **Resend** keeps every email (from, to, subject, text, HTML, idempotency key, and from step 24 its attachments:
+  file name, content id and the base64 content) and answers the same key with the first id.
 - **PayPal** makes orders and captures; an order waits for approval, which says how its capture goes: approved,
   pending or declined. The same `PayPal-Request-Id` answers the first result, so nothing is captured twice.
 - **Blob** signs uploads, keeps the bytes sent to the presigned URL and answers `head()` truthfully.
@@ -228,11 +254,25 @@ portal view from before changed (the header, and the five places in place of the
 from `#overview`), and so did every Editor view (the five places at 1440; at 390 the bar is hidden and "← Portal" is at
 the top). The portal's views from before step 12 still hide the Editor's tab. No public view changed.
 
-### Playwright's image (step 22)
+From step 24 the screenshots also take event day, as staff, with the five places as step 23's views have them (Events
+marked): `portal-door` (the door screen, at 390 and 1440), `portal-door-found` (the Delgado family found by name, owing
+$40, with the line that holds the pass code's last four masked, as `portal-search` masks its codes),
+`portal-door-walkup` and `portal-door-waiver` (Add a walk-up's first two steps, filled in: who, and the waiver to read
+and sign) and `portal-results-heat` (a heat of three pasted lines put in the rows, one marked, nothing saved, with the
+status line saying so). What changed from before: `portal-event-signups`, `portal-email-composer` (the event screen
+above it) and `portal-signup-answers` (the card a fraction of a pixel lower), from "Open the door screen" under an
+event's numbers; `portal-event-results` (Enter a heat under the add form); and `portal-help` at 390 and 1440 (the four
+event-day topics). Every other baseline is unchanged.
+
+### Playwright's image (step 22, and from step 24 every browser test)
 
 The screenshots are made and compared inside Playwright's own Docker image, `mcr.microsoft.com/playwright:v<version>-noble`,
 where `<version>` is the installed `@playwright/test`'s (1.63.0), read from `node_modules/@playwright/test/package.json`
-so that an upgrade moves the image with it. `scripts/in-image.mjs` runs them, the same on a laptop as on CI:
+so that an upgrade moves the image with it. `scripts/in-image.mjs` runs them, the same on a laptop as on CI. From step
+24 the journeys (`npm run test:e2e`, Chromium and WebKit) and axe (`npm run test:a11y`) run there too: the image
+already has Chromium, WebKit and their system libraries, so no CI job installs them. Before, the journeys' job installed
+WebKit's and Chromium's libraries from Ubuntu's mirror on every run, and on step 23's first run that took 17 of the
+job's 24 minutes. A side effect: WebKit's `@phone` journeys run on any laptop with Docker, with nothing installed.
 
 - `npm run test:visual` compares; `npm run test:visual:update` makes or updates baselines (`--update-snapshots=changed`).
   Both pass any further arguments to Playwright (`npm run test:visual -- --grep editor`).
@@ -251,8 +291,8 @@ so that an upgrade moves the image with it. `scripts/in-image.mjs` runs them, th
 - **A laptop and the runner.** The pixels are the same: the browser, its libraries and the fonts all come from the
   image. What differs is around it: on a Mac or Windows, Docker Desktop must have host networking turned on (Settings,
   Resources, Network), and on Apple Silicon the image runs emulated as `linux/amd64` (slower, the same pixels). The
-  node_modules installed on the host are used inside (no package needs building). The journeys and axe run on the host
-  as before.
+  node_modules installed on the host are used inside (no package needs building). From step 24 the journeys and axe
+  run in the image as well; only the database tests and the unit tests run on the host.
 - **Baselines are made in the image, on a laptop or on CI, never outside it.** On a laptop: `npm run test:visual:update`,
   then commit what changed. Or run the "Update screenshots" workflow on the branch (Actions tab, or
   `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>`), or add
@@ -313,6 +353,12 @@ From step 23 axe checks the ten views of the portal in five places at 390 and 14
 new" with the number shown beside the word, and Mark it past is named "Mark it past: <event>", so each name starts
 with its visible words. Nothing was added to `known.json` for them.
 
+From step 24 axe checks the door screen (`portal-door` at 390 and 1440), a sign-up found on it (`portal-door-found`), the
+walk-up form's first two steps (`portal-door-walkup`, `portal-door-waiver`) and a pasted heat of results
+(`portal-results-heat`), in Playwright's image like every other axe run. The door's buttons are named by their words
+("Paid, check in, paid by Cash", "Undo check-in for <name>"), its status line is a `status` region, and each walk-up
+step's heading takes the focus. Nothing was added to `known.json` for them.
+
 ## Flaky tests (step 22)
 
 A test that fails and then passes on its retry (CI retries once, `retries: 1`) leaves the run green, so it is named:
@@ -353,10 +399,11 @@ runners' speed (the same 93 journeys took 4.6 minutes in one and 6.8 in the othe
 
 - Every job keeps one worker (`workers: 1`): one database and one server. The screenshots and axe projects are
   `fullyParallel`, so `--shard` can split their one file each by test; with one worker they still run one at a time.
-- npm, Playwright's browsers (Chromium and WebKit for the journeys, Chromium alone for axe) and Playwright's image are
-  cached. The image is kept with `docker save` under its tag, restored with `docker load`, and saved as soon as it is
-  built, whatever the tests then do, by the first screenshot shard only (on a miss both build it, and the second's save
-  would find the key taken). A pull request's runs read only what its own earlier runs and main's saved, not what a run
+- npm and Playwright's image are cached; from step 24 no browser is installed or cached on a runner. The image is kept
+  with `docker save` under its tag, restored with `docker load` by every job that runs browsers (the journeys, both
+  screenshot shards and both axe shards: about 10 seconds to restore and 30 to 45 to load), and saved as soon as it is
+  built, whatever the tests then do, by the first screenshot shard only (on a miss each of those jobs builds it, and a
+  second save would find the key taken). Building it on a miss installs only psql and DejaVu (`e2e/image/Dockerfile`). A pull request's runs read only what its own earlier runs and main's saved, not what a run
   started by hand on its branch saved: a new key (a new Playwright, a changed `e2e/image/Dockerfile`) is built in a
   pull request's first run, and in every pull request's first run until main has run with it.
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in

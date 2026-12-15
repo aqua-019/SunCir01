@@ -672,7 +672,8 @@ a.need-in:hover{border-color:var(--line-strong);border-left-color:var(--gold)}
 .screen.door{max-width:42rem}
 .door,.door .hint,.door small,.door .chk small,.door .seg label,.door .pp-who small{font-size:1rem}
 .door .btn,.door .btn.sm{min-height:48px}
-.door h1{margin-bottom:.1rem;overflow-wrap:anywhere}
+.door .screen-h{margin-bottom:.1rem}
+.door h1{min-width:0;overflow-wrap:anywhere}
 .door-day{color:var(--ink-2);font-weight:600;margin-bottom:.9rem}
 .door-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:0 0 .9rem}
 .door-tile{display:grid;align-content:start;gap:.15rem;padding:.75rem .6rem;background:var(--surface);border:1px solid var(--line)}

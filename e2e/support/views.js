@@ -957,11 +957,11 @@ VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => v.kind === 'public' 
 // ------------------------------------------------------------------ event day (step 24)
 // The door screen as a phone at the door shows it (390) and at 1440; a sign-up that owes, found by name; the walk-up
 // form's first two steps, filled in; and a heat of results put in the rows from a pasted list (not saved, so the
-// results the other views show stay as they are). Staff do the day-of work, so staff sign in.
-WIDTHS['portal-door'] = [390, 1440];
+// results the other views show stay as they are). Staff do the day-of work, so staff sign in. Taken as step 23's are,
+// with the five places in the bar (Events marked).
 
 async function doorScreen(page) {
-  await portal(page, '#event/jun15/door', 'staff');
+  await places(page, '#event/jun15/door', 'staff');
   await expect(page.getByRole('heading', { level: 1, name: 'June Circuit' })).toBeVisible();
   await expect(page.getByRole('searchbox', { name: 'Find someone' })).toBeFocused();
 }
@@ -977,13 +977,14 @@ async function walkUpFilled(page) {
 }
 
 const STEP24 = [
-  { name: 'portal-door', kind: 'portal-door', open: async ({ page }) => { await doorScreen(page); return {}; } },
+  { name: 'portal-door', kind: 'portal-places', open: async ({ page }) => { await doorScreen(page); return {}; } },
   { name: 'portal-door-found', kind: 'portal', open: async ({ page }) => {
     await doorScreen(page);
     await page.getByRole('searchbox', { name: 'Find someone' }).fill('delgado');
     await expect(page.getByRole('group', { name: 'Owes $40.00' })).toBeVisible();
     await settle(page);
-    return {};
+    // The seed's pass codes are new on every run: the line with the last four is covered, as in portal-search.
+    return { mask: [page.locator('.door-sub')] };
   } },
   { name: 'portal-door-walkup', kind: 'portal', open: async ({ page }) => {
     await walkUpFilled(page);
@@ -998,7 +999,7 @@ const STEP24 = [
     return {};
   } },
   { name: 'portal-results-heat', kind: 'portal', open: async ({ page }) => {
-    await portal(page, '#event/nov08/results', 'staff');
+    await places(page, '#event/nov08/results', 'staff');
     await expect(page.getByRole('heading', { name: 'Enter a heat · 400m Run' })).toBeVisible();
     await page.getByRole('button', { name: 'Paste a list' }).click();
     await page.getByRole('textbox', { name: 'Paste a list' }).fill('Ana Ruiz, 1:18\nBen Ortiz\t1:24\nCy Lam, soon');

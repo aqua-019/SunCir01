@@ -43,7 +43,7 @@
   // ---------------------------------------------------------------- the screen, built once
   var ui = {};
   function build() {
-    ui.back = h('a', { href: '#overview', text: '← Sign-ups' });
+    ui.back = h('a', { href: '#events', text: '← Sign-ups' }); // openDoor points it at the event
     ui.name = h('h1', { id: 'door-h', text: 'Door' });
     ui.day = h('p', { class: 'door-day' });
     ui.tiles = h('div', { class: 'door-tiles' });
@@ -69,7 +69,10 @@
     ui.walk = h('div', { class: 'door-walk', hidden: true });
     ui.section = h('section', { class: 'screen door', 'data-screen': 'door', hidden: true, 'aria-labelledby': 'door-h' }, [
       h('p', { class: 'ev-back' }, [ui.back]),
-      ui.name,
+      // The "?" opens the door's help topic, as every screen's does (step 23).
+      h('div', { class: 'screen-h' }, [ui.name, h('span', { class: 'h-acts' }, [
+        h('a', { class: 'help-q', href: '#help/door', 'aria-label': 'Help: check people in at the door', text: '?' })
+      ])]),
       ui.day,
       ui.tiles,
       ui.wait,
