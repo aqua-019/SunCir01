@@ -48,7 +48,7 @@ journey), with browsers installed there; what counts is the run in the image.
 `npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
 around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
-- **The database tests** cover: all fifteen migrations applied from scratch, in order, on an empty database; the lockdown
+- **The database tests** cover: all sixteen migrations applied from scratch, in order, on an empty database; the lockdown
   (with the publishable key every table answers nothing and every function is refused, and `anon` and `authenticated`
   hold no privilege on any table, sequence or function); the races (two sign-ups for the last spot, two check-ins of
   one person, two saves of one event with the same `updated_at`, three tabs taking one message's recipients); and a
@@ -70,7 +70,14 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   marking the entry signed up; removal with Undo within 10 minutes and gone for good after; every entry going with its
   event, its emails keeping only whether each went; the owners' export; the team's note with who and when, at most 500
   characters, removed when empty, and its audit row with no words; Today's waitlists (`admin_waitlist_today`); and the
-  search finding a note's words and waitlist entries.
+  search finding a note's words and waitlist entries. From step 26 `test/db/messages.test.js`: 0016 in place and locked
+  down; a reply saved with its email under `reply/<message id>/<request id>`, to that message's address only, the
+  message read, a replay answering the first reply and a request id used elsewhere refused; no reply to a claim, to a
+  message with no address, or with no words; handing to a teammate, yourself and nobody, one audit row each; the
+  stages, Booked's day, time and price and their checks; Bookings in its order; the volunteer states, the list and the
+  two volunteer audiences; a deleted message taking its replies and blanking their email records; Mine
+  (`admin_list_messages_v2`); Today's three counts (`admin_messages_today`); and the search finding a message by its
+  reply's words, and only that message.
 - **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone, both in
   Playwright's image (from step 24; WebKit had to be installed on a laptop before). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
@@ -89,6 +96,13 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   phone (`@phone`, also in WebKit), the bar at the bottom with links 44 px tall, More marked from inside Photos and
   video, Editor Mode hiding the bar and "← Portal" going back. The other portal journeys open on Today. From step 24
   Check-in on the next event opens its door screen, with Find focused and Events marked.
+- **Messages and volunteers** (`e2e/journeys/portal-messages.spec.js`, step 26): a reply to a contact message, with the
+  Resend fake getting one email, to that address only, with the reply's idempotency key, and the message showing its
+  thread; with email off, Reply saying so and nothing saved or sent; a message handed to the staff member, who sees
+  "N messages handed to you" on Today, opens Mine from it, sees it handed to them, and marks it done (Mine's count
+  going down); a booking request moved to Talking, then Booked with a day, a time and a price, and found in Bookings
+  under Events; a volunteer confirmed, then Email the volunteers (Confirmed) going to the confirmed ones only; and
+  `@phone` (also in WebKit), Reply on a phone.
 - **Event day** (`e2e/journeys/portal-door.spec.js`, step 24): on a phone (`@phone`, also in WebKit), the door screen
   with Find focused, finding by name (accents and case ignored), by the last four and by the whole code, checking in,
   "Paid, check in" by cash, Undo, another event's pass and an unknown one, and Open the door screen on Sign-ups; the
@@ -284,6 +298,23 @@ event like this one" at the end of Details), `portal-signup-answers` (the Team n
 `portal-search` at 390 and 1440 and `portal-door-found` at 390; and `portal-help` at 390 and 1440 (the three sign-up
 topics). Every other baseline, the public pages' included, is unchanged.
 
+From step 26 the screenshots also take messages and volunteers, as the owner: `portal-message-thread` (a message
+read and replied to, with its thread), `portal-reply` (the reply form filled in), `portal-booking-booked` (a booking
+request at Booked with its day, time and price, handed to Jordan Saltmarsh), `portal-bookings` (Bookings: two to come
+and one past, folded) at 390, and `portal-volunteers` (June Circuit's Volunteers: by role, two confirmed and one
+offered) at 390 and 1440. Their messages and replies are put in with fixed moments and taken away again afterwards.
+`portal-today-empty` confirms the seed's two volunteer offers while it is taken, and puts them back. What changed from
+before: Today's new row, "2 volunteers to confirm" for June Circuit (the seed's two offers), in `portal-today`,
+`portal-today-staff` and `portal-search` at 390 and 1440 and `portal-overview` at 390 (the old address, opening Today);
+the Mine filter in `portal-messages` at 390 and `portal-messages-volunteers` at 390 and 1440, where each offer also
+shows its state (Offered) and role; Reply, Take it and Hand to… on an opened message in `portal-messages-answers`;
+Bookings under New event in `portal-events` at 390 and 1440; the four new topics in `portal-help` at 390 and 1440; and
+the event's parts with Volunteers in `portal-event-signups`, `portal-event-results`, `portal-event-details`,
+`portal-event-photos`, `portal-email-composer`, `portal-signup-note` and `portal-waitlist` at 390. With five parts on a
+phone each is as wide as its word, in type a little smaller than before (15 px at 390), and with six (the Waitlist
+showing, class `six`, step 25's `five`) smaller still (13 px), so every word stays on one line. Every other baseline,
+the public pages' included, is unchanged.
+
 ### Playwright's image (step 22, and from step 24 every browser test)
 
 The screenshots are made and compared inside Playwright's own Docker image, `mcr.microsoft.com/playwright:v<version>-noble`,
@@ -383,6 +414,12 @@ From step 25 axe checks the waitlist window and its done window (`waitlist-form`
 Waitlist part (`portal-waitlist`), a sign-up's team note (`portal-signup-note`) and New event made from an earlier one
 (`portal-new-event-from`). The window's people counts are labelled selects described by their hint, each entry's
 checkbox is named "Pick <name> to offer a spot", and the toast with Undo is a `status` region. Nothing was added to
+`known.json` for them.
+
+From step 26 axe checks a message with its thread (`portal-message-thread`), the reply form (`portal-reply`), a booking
+at Booked (`portal-booking-booked`), Bookings (`portal-bookings`) and an event's Volunteers (`portal-volunteers`, at
+390 and 1440). The thread is a list named "The thread", the reply form is a form named "Reply to <name>", each stage
+and each volunteer state is a radio in a named group, and Hand to… is a labelled select. Nothing was added to
 `known.json` for them.
 
 ## Flaky tests (step 22)

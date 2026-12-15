@@ -51,7 +51,8 @@ To turn email on, with no code change:
    overview, or run the script in [running.md](running.md) once.
 
 Every email has an idempotency key (`pass/<registration id>`, `msg/<message id>/<address>`, and from the portal
-`entrants/<email id>/<recipient id>`, `pass/<registration id>/<request id>` and `test/<email id>`), kept by Resend for
+`entrants/<email id>/<recipient id>`, `pass/<registration id>/<request id>`, `test/<email id>`, and from step 26 a
+reply's `reply/<message id>/<request id>`), kept by Resend for
 24 hours, so a retry or a replayed request is never delivered twice. Reserved test addresses (`example.com`,
 `example.org`, `example.net`, `localhost`, `*.test`, `*.example`, `*.invalid`) are never emailed. The Free plan
 stops at 100 emails a day: a sign-up still succeeds, and its email is recorded as `failed` with

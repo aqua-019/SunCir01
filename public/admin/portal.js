@@ -173,7 +173,11 @@
     missing_api_key: 'The Resend key is missing',
     internal_server_error: 'The email service had a problem',
     application_error: 'The email service had a problem',
-    error: 'Something went wrong'
+    error: 'Something went wrong',
+    // step 26
+    volunteer_withdrawn: 'The offer to volunteer was removed',
+    no_longer_confirmed: 'No longer a confirmed volunteer',
+    message_removed: 'The message was removed'
   };
   function reasonText(code, http) {
     if (!code) return '';

@@ -1,5 +1,5 @@
 The team portal (Layer 2): its five places and Today, its routes, entrants, payments and check-in, event day at the door,
-the waitlist and the team's notes, emailing, events and results, sessions and Auth.
+the waitlist and the team's notes, messages and volunteers, emailing, events and results, sessions and Auth.
 
 # The team portal (Layer 2)
 
@@ -24,13 +24,13 @@ Step 23 put the portal in five places, each one tap away: **Today**, **Events**,
   sit under the header. The header holds the logo and who is signed in, and on a computer the search; Sign out and
   Change password moved to More (Sign out is also on the screen that asks for a new password, which cannot reach More).
 - The place a screen belongs to is marked `aria-current="page"`, also from inside it: an event, its door screen, a new
-  event → Events;
+  event, Bookings (step 26) → Events;
   Photos and video, Email, Team, Payments, How the site is set up and the help → More.
 - **Editor Mode on a phone** hides the bar, so the editor has the whole screen; "← Portal" at its top goes back to
   Today. On a computer the bar stays.
-- **Addresses.** `#today` (the first screen, and `#overview` from before is replaced by it), `#events`,
-  `#messages/<filter>` and `#messages/<filter>/<id>` (one message, opened), `#event/<slug>` with `/results`,
-  `/details`, `/photos`, `/waitlist` (step 25), `/door` (the door screen, step 24), `/signup/<id>` (one sign-up, opened and scrolled to, its button focused, also after a reload;
+- **Addresses.** `#today` (the first screen, and `#overview` from before is replaced by it), `#events`, `#bookings`
+  (step 26), `#messages/<filter>` and `#messages/<filter>/<id>` (one message, opened), `#event/<slug>` with `/results`,
+  `/details`, `/photos`, `/waitlist` (step 25), `/volunteers` (step 26), `/door` (the door screen, step 24), `/signup/<id>` (one sign-up, opened and scrolled to, its button focused, also after a reload;
   "That sign-up is not on this event any more." when it has gone) or `?show=all|not_in|unpaid|no_photos` (the list
   filtered), `#new-event`, `#editor/...`, `#more`, `#media` (with `/unfinished` for the unfinished uploads),
   `#email` (owners, with `/unfinished`), `#team` (owners), `#payments` (owners), `#setup` and `#help`, `#help/<id>`.
@@ -48,10 +48,13 @@ them. A row a role may not act on is never in that role's answer.
 |---|---|---|---|
 | "N result claims to check" | owners, staff | per event with open claims | the event's Results |
 | "N new messages" (bookings, volunteers, claims) | owners, staff | any new message | `#messages/new` |
+| "N messages handed to you" (step 26) | owners, staff | messages handed to the one signed in and not done | `#messages/mine` |
+| "N booking requests waiting for an answer" (step 26) | owners, staff | booking requests still New (no stage), not done and with no reply | `#messages/bookings` |
 | "<event>: its day has passed", with **Mark it past** | owners | an open or closed event after its date | marks it past there |
 | "N results not published" | owners, staff | an event from its date on with results not published | the event's Results |
 | "N unpaid sign-ups · $X owed" | owners, staff | an open or closed event in the next 14 days | `#event/<slug>?show=unpaid` |
 | "N people on the waitlist for <event>, and a spot is free" (step 25) | owners, staff | an open event from today on with a capacity, a spot free and someone waiting (or offered a spot and not signed up) | the event's Waitlist |
+| "N volunteers to confirm" (step 26) | owners, staff | the next event (as below) has volunteer offers still Offered | the event's Volunteers |
 | Pass emails waiting, with the batch-by-batch send | owners | email on and passes waiting | sends them there |
 | "N PayPal payments to check" | owners | flagged payments nobody dealt with | `#payments` |
 | "N emails to entrants not finished" | owners | unfinished messages to entrants | `#email/unfinished` |
@@ -72,7 +75,9 @@ the find box focused; its Sign-ups with Find focused before) and **Sign-ups**. W
 computer (typing there opens Today). Two letters or more: people (by name with or without accents, email, phone or
 the last characters of a pass code, with or without dashes, and from step 25 by every word of their sign-up's team
 note, marked **Note**, the note itself never shown), from step 25 people on a waitlist (by name or email, in a
-**Waitlist** group with their state), messages (by name, email or words) and events (by name or slug), at most 10 of
+**Waitlist** group with their state), messages (by name, email or words, and from step 26 by every word of a reply the
+team sent to it, its subject or its body; the message's own first line is shown, never the reply's) and events (by name
+or slug), at most 10 of
 each, newest first, with "N more. Type more of it to narrow the search." A person opens their sign-up
 (`#event/<slug>/signup/<id>`), someone on a waitlist their event's Waitlist, a message opens in Messages, an event its
 screen. The latest search wins: an
@@ -83,20 +88,23 @@ server sees (the query goes in the request, the screen keeps it in page memory o
 counts. The words go in the request header `x-search`, URI-encoded; a `?q=` in the address is refused (400
 `search_in_address`), because Vercel's logs keep every address with its query. Until migration 0013 is applied the
 search answers 503 `search_not_ready` and the box says "Search isn't ready yet." Until 0015 is applied it answers as
-step 23 made it, with no Waitlist group and no notes.
+step 23 made it, with no Waitlist group and no notes, and until 0016 is applied a reply's words find nothing.
 
 ### Events, Messages and More
 
 - **Events** (`#events`, from `GET overview`): one row per event with its status, date ("its day has passed" when it
   has), going, spots left and unpaid. Coming up first (soonest first), then "Drafts · not on the site", then "Past
-  events (N)" folded. **New event** for owners. An event's screen shows, under its name, what the old overview's card
-  showed and its parts do not, each a link: volunteers (to `#messages/volunteers`), new messages, the results state
+  events (N)" folded. **New event** for owners, and from step 26 **Bookings** (`#bookings`, the booked requests). An
+  event's screen shows, under its name, what the old overview's card
+  showed and its parts do not, each a link: volunteers (to `#messages/volunteers`, and from step 26 to the event's Volunteers), new messages, the results state
   and claims to check (to its Results), and its photos and videos (to its Photos).
-- **Messages** has filters, each with its count: New, Bookings, Volunteers, Claims, Messages (the contact form) and
-  All, as `#messages/new`, `/bookings`, `/volunteers`, `/claims`, `/contact` and `/all`. `#messages` shows New when
-  there are new messages, and All otherwise. `GET messages` filters in the database with `?kind=` and `?status=`, so
-  every page is full and "Show older messages" stays right. Until 0013 is applied the list shows everything, as
-  before, with "Filters aren't ready yet."
+- **Messages** has filters, each with its count: New, Mine (step 26), Bookings, Volunteers, Claims, Messages (the
+  contact form) and All, as `#messages/new`, `/mine`, `/bookings`, `/volunteers`, `/claims`, `/contact` and `/all`.
+  `#messages` shows New when there are new messages, and All otherwise. `GET messages` filters in the database with
+  `?kind=` and `?status=`, and from step 26 `?mine=1` (the messages handed to you and not done), so every page is full
+  and "Show older messages" stays right. Until 0013 is applied the list shows everything, as before, with "Filters
+  aren't ready yet." Until 0016 is applied there is no Mine, and `#messages/mine` shows All with "This isn't ready
+  yet."
 - **More** (`#more`): Photos and video; Email, Team and Payments (owners); How the site is set up; How do I…; Change
   password; Sign out.
 - **Payments** (`#payments`, owners): the PayPal payments to check, with Open the event and Mark as dealt with, as the
@@ -172,11 +180,18 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST logout` | signed in | Ends this session at Supabase and clears both cookies |
 | `GET me` | signed in | `{ me }` |
 | `POST password` | signed in | `{ current, new }`. Clears `must_change_password` and signs every other session out |
-| `GET today` | owner, staff | Step 23: everything Today shows, in one answer: `{ today, rows, next, unchecked, new_messages }`, and `email_on` for owners. `rows` are codes and numbers only (`lib/admin/today.js` says which, in what order and for whom), `next` the next event with `days`, `going`, `spots_left`, `capacity` and `volunteers`, and `unchecked` the sources that could not be read. Each source is read on its own; one that fails leaves its rows out and is logged as a code. From step 25 the waitlists too (`admin_waitlist_today`, 0015): before 0015 there is no such row and nothing unchecked |
-| `GET search` | owner, staff | Step 23: the words in the `x-search` header (URI-encoded, 2 to 80 characters), never in the address (400 `search_in_address`; 400 `too_short`, `too_long`, `invalid`). `{ people, messages, events }`, each `{ total, more, items }`, at most 10 items each, each with the portal address it opens (`open`). From step 25 (0015) also `waitlist` (`{ id, name, state, joined_at, event, open }`, opening the event's Waitlist), and each person `has_note`, found by every word of the note too. Never logged or audited: the log has the counts. 503 `search_not_ready` until 0013 is applied |
+| `GET today` | owner, staff | Step 23: everything Today shows, in one answer: `{ today, rows, next, unchecked, new_messages }`, and `email_on` for owners. `rows` are codes and numbers only (`lib/admin/today.js` says which, in what order and for whom), `next` the next event with `days`, `going`, `spots_left`, `capacity` and `volunteers`, and `unchecked` the sources that could not be read. Each source is read on its own; one that fails leaves its rows out and is logged as a code. From step 25 the waitlists too (`admin_waitlist_today`, 0015): before 0015 there is no such row and nothing unchecked. From step 26 the rows `mine`, `bookings` and `volunteers` (`admin_messages_today`, 0016, for the one asking; `inbox` in `unchecked` when it fails): before 0016 there are no such rows and nothing unchecked |
+| `GET search` | owner, staff | Step 23: the words in the `x-search` header (URI-encoded, 2 to 80 characters), never in the address (400 `search_in_address`; 400 `too_short`, `too_long`, `invalid`). `{ people, messages, events }`, each `{ total, more, items }`, at most 10 items each, each with the portal address it opens (`open`). From step 25 (0015) also `waitlist` (`{ id, name, state, joined_at, event, open }`, opening the event's Waitlist), and each person `has_note`, found by every word of the note too. From step 26 (0016) a message is found by every word of a reply the team sent to it too. Never logged or audited: the log has the counts. 503 `search_not_ready` until 0013 is applied |
 | `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages, and from step 8 `updated_at`, `results` (how many), `results_published_at`, `open_claims` and `date_passed` (open or closed after its date), and from step 9 `media` (how many items); also whether email is on, `pass_emails: { waiting, test_addresses, undeliverable }`, `paypal: { configured, env, webhook, links_in_email }`, `media: { configured }` and, for owners only, `payment_flags` (the flagged PayPal payments nobody has dealt with, or null if they could not be read) |
-| `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next, counts }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }`. From step 15 every message carries `answers` (its saved answers, `[]` for none). From step 23 `?kind=` (`contact`, `privacy`, `booking`, `volunteer`, `claim`) and `?status=` (`new`, `read`, `done`) filter it in the database (400 `invalid` for another value), and `counts` is `{ all: { total, new }, <kind>: { total, new } }`. Before 0013 is applied: the whole list as before with `counts` null, and 503 `filters_not_ready` when a filter is asked for |
+| `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next, counts }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }`. From step 15 every message carries `answers` (its saved answers, `[]` for none). From step 23 `?kind=` (`contact`, `privacy`, `booking`, `volunteer`, `claim`) and `?status=` (`new`, `read`, `done`) filter it in the database (400 `invalid` for another value), and `counts` is `{ all: { total, new }, <kind>: { total, new } }`. Before 0013 is applied: the whole list as before with `counts` null, and 503 `filters_not_ready` when a filter is asked for. From step 26 `?mine=1` (400 `invalid` for another value) lists the messages handed to the one asking and not done (`admin_list_messages_v2`, 0016), `counts` gains `mine: { total, new }`, and each message carries `assigned` (`{ to, by, at }` with `to` and `by` as `{ id, name }`, or null), `stage` and `booked` (a booking request), `volunteer_state` (a volunteer offer), `replies` (the thread: `{ id, at, by, subject, body, email: { status, reason } }`, oldest first) and `reply_subject`. Before 0016: as step 23 answers it, without them, and 503 `not_ready` for `?mine=1` |
 | `POST messages/status` | owner, staff | `{ id, status }` with `new`, `read` or `done` |
+| `POST message/reply` | owner, staff | Step 26: `{ id, request_id, subject, body }`. One email to that message's address only (never a claim, 409 `no_reply`), plain text of 1 to 5,000 characters, signed with the sender's name: `{ ok, replayed, status, reason, message }` with the thread. 409 `email_off` with email off, and nothing saved. A body of up to 64 KB |
+| `POST message/assign` | owner, staff | Step 26: `{ id, to }`, `to` a teammate's id (yourself: Take it) or null (Nobody): `{ ok, changed, message }`. 404 `not_found` for someone not on the team. Nobody is emailed |
+| `POST message/stage` | owner, staff | Step 26: `{ id, stage, day, start, price }` on a booking request: `new`, `talking`, `booked` (with `day` YYYY-MM-DD, `start` HH:MM, an hour long, and an optional `price` in dollars, kept in cents) or `not_booked`: `{ ok, changed, message }`. 409 `not_a_booking` |
+| `POST message/volunteer` | owner, staff | Step 26: `{ id, state }` on a volunteer offer: `offered`, `confirmed` or `not_needed`: `{ ok, changed, message }`. 409 `not_a_volunteer` |
+| `GET teammates` | owner, staff | Step 26: the active team for Hand to: `{ team: [{ id, name, role }], me }` |
+| `GET bookings` | owner, staff | Step 26: the booking requests at Booked: `{ upcoming, past, past_count }`, those still to come soonest first, then the latest 50 past ones, latest first |
+| `GET volunteers?event=` | owner, staff | Step 26: every volunteer offer on the event, by role in the site's order: `{ event, roles: [{ id, name, need, gone, counts, offers }], counts: { offers, confirmed }, email: { configured } }` |
 | `GET staff` | owner | The team: name, email, role, active, `must_change_password`, last seen |
 | `POST staff` | owner | `{ name, email, role }`. Answers a temporary password once. An address that already has an account (someone deactivated, or an Auth user with no staff row) is re-activated or reused with a new temporary password instead of failing |
 | `POST staff/reset` | owner | `{ id }`. A new temporary password, answered once. Not for yourself: use `POST password` |
@@ -210,7 +225,7 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `GET waiver?id=` | owner, staff | Step 15: one waiver wording a sign-up accepted, `{ waiver: { id, title, text, full, first_used_at } }`, word for word. 400 `invalid`, 404 `not_found` |
 | `GET emails` | owner | The email history, newest first, 50 at a time: `{ emails, next, unfinished, email }`. Optional `?event=`, `?kind=` (`event_message`, `pass`, `team_notice`, `test`) and `?before=` |
 | `GET email?id=` | owner | One email with its subject, body and every recipient's address, status, reason and time |
-| `POST email/preview` | owner | `{ event, audience, registration_ids, subject, body, include_pass }`. Saves nothing. Answers how many emails and sign-ups, the test addresses left out, the text as the first recipient gets it, the daily count and whether email is on |
+| `POST email/preview` | owner | `{ event, audience, registration_ids, subject, body, include_pass }`. From step 26 `audience` may also be `volunteers_confirmed` or `volunteers` (the event's volunteers, confirmed or every offer; no pass). Saves nothing. Answers how many emails and sign-ups, the test addresses left out, the text as the first recipient gets it, the daily count and whether email is on |
 | `POST email/test` | owner | The same, plus `request_id`. One email to the signed-in owner's own address, with "Test:" before the subject |
 | `POST email/send` | owner | The same, plus `request_id` and `expected_count`. Saves the message and queues one recipient per address: `{ id, replayed, counts }` |
 | `POST email/continue` | owner | `{ id }`. Sends the next batch: `{ batch, email, left, busy_elsewhere }` |
@@ -431,6 +446,53 @@ empty, the slug follows the new date, and it saves as a draft through `POST even
 Until 0015 is applied: the site's waitlist form answers "The waitlist isn't open yet. Try again soon." (503
 `waitlist_not_ready`), the Waitlist part "The waitlist isn't ready yet. Try again soon.", a note "Notes aren't ready
 yet.", Today has no waitlist row and the search no Waitlist group; everything else works as before.
+
+## Messages and volunteers (step 26)
+
+Step 26 lets the team answer a message from the portal, hand it to a teammate, follow a booking request to Booked, and
+confirm an event's volunteers. The screens are `public/admin/portal-messages.js` (a message's Reply, Hand to…, stage and
+thread, and Bookings) and `public/admin/portal-volunteers.js` (an event's Volunteers); the handlers
+`lib/admin/handlers/messages.js`, their pure readers and shapes `lib/admin/inbox.js`; the database
+`0016_messages_volunteers.sql`.
+
+- **Reply** (owners and staff): on a contact message, a privacy note, a booking request or a volunteer offer, never a
+  claim (it has no address). The subject is filled in ("Re: your message to Sunset Circuit", "Re: your booking request
+  (School field day, Wed Mar 6)", "Re: volunteering as Timers at June Circuit"), and the reply is plain text of 1 to 5,000
+  characters; only `https://` addresses become links. It goes to that message's address only, from `EMAIL_FROM` with
+  `EMAIL_REPLY_TO`, signed with the sender's name, through `sendEmail()` with the idempotency key
+  `reply/<message id>/<request id>`, recorded in `email_log` as kind `reply` (Email's history lists it under
+  **Replies**). A reserved test address is recorded and never emailed, as everywhere. With email off Reply says so
+  ("Email is off on this deployment: nothing was sent and nothing was saved.", 409 `email_off`) and nothing is saved. Each reply is kept in
+  `message_replies` and the message shows its thread: the message, then each reply with who sent it, when, and how its
+  email went. Replying to a new message marks it read. A reply's words are never logged; its audit row
+  (`message_replied`) holds the reply's and the email's ids only. Deleting a message deletes its replies, and their
+  email records keep the counts but lose the address and the words.
+- **Hand to…**: any message to anyone on the team (`assigned_to`, `assigned_at`, `assigned_by`), **Take it** for
+  yourself, or **Nobody**. The message says "Handed to Morgan by Sasha, 12:04". One `message_assigned` audit row per
+  change (the staff ids from and to); nobody is emailed. What is handed to you and not done is **Mine** in Messages and
+  "N messages handed to you" on Today.
+- **A booking request's stage**: New, Talking, Booked or Not booked (`stage`, null for New). **Booked** asks for the day
+  (the request's own day filled in) and the start time at the venue, lasts an hour (`booked_for`, a `timestamptz` made
+  from the day and time in America/New_York), and takes an optional price in dollars, kept as `price_cents`.
+  **Bookings** (`#bookings`, under Events) lists the booked requests, those to come soonest first and then the past ones,
+  each opening as in Messages. Today counts the requests still New with no reply: "N booking requests waiting for an
+  answer".
+- **An event's Volunteers** (`#event/<slug>/volunteers`, a part of every event): every offer to volunteer at it, grouped
+  by role in the site's order (a role no longer on the site last), each with **Offered**, **Confirmed** or **Not
+  needed** (`volunteer_state`, null for Offered) changed with one tap, and **Reply**. At the top, how many are confirmed
+  for each role against how many it needs. Owners have **Email the volunteers**: the entrants' composer with the
+  audience "Volunteers on this event", Confirmed (the default) or Everyone who offered, one email per address. Today
+  shows "N volunteers to confirm" for the next event. The public counts (how many offered for a role) still count every
+  offer.
+
+Every change is one transaction with its audit row: `message_replied`, `message_assigned`, `message_stage` (the stage
+codes from and to) and `message_volunteer` (the state codes from and to). Ids and codes only: never an address, a
+name, a subject, a body, a day, a time or a price.
+
+**Before 0016 is applied** the new columns, table and functions are not there: Reply, Hand to…, a stage, a volunteer's
+state, Bookings and the Volunteers part answer 503 `not_ready`, "This isn't ready yet.", Mine is not shown, Today has
+none of its three rows, and everything else works as step 25 left it. 0016 is additive and safe while production runs
+the code from before it.
 
 ## Emailing entrants
 

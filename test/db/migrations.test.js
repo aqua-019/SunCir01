@@ -1,4 +1,4 @@
-// All fifteen migrations apply from scratch, in order, without error: on a new, empty database in the local stack's
+// All sixteen migrations apply from scratch, in order, without error: on a new, empty database in the local stack's
 // Postgres, each file in its own psql session that stops at the first error. Supabase's own auth schema is copied in
 // first (the migrations refer to auth.users), and the result must match the database the CLI built.
 
@@ -37,18 +37,19 @@ after(() => {
   if (!skip) run(`drop database if exists ${FRESH} with (force);`);
 });
 
-test('the migration files are 0001 to 0015, named as they always were', { skip }, () => {
-  assert.deepEqual(FILES.map((f) => f.slice(0, 4)), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015']);
+test('the migration files are 0001 to 0016, named as they always were', { skip }, () => {
+  assert.deepEqual(FILES.map((f) => f.slice(0, 4)), ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '0009', '0010', '0011', '0012', '0013', '0014', '0015', '0016']);
   assert.equal(FILES[11], '0012_drop_old_signup.sql');
   assert.equal(FILES[12], '0013_portal.sql');
   assert.equal(FILES[13], '0014_walk_ups.sql');
   assert.equal(FILES[14], '0015_signups.sql');
-  // The CLI records each file's number as its version: the stack's history shows all fifteen, in order.
+  assert.equal(FILES[15], '0016_messages_volunteers.sql');
+  // The CLI records each file's number as its version: the stack's history shows all sixteen, in order.
   assert.deepEqual(rows('select version from supabase_migrations.schema_migrations order by version').map((r) => r[0]),
     FILES.map((f) => f.slice(0, 4)));
 });
 
-test('all fifteen apply from scratch, in order, without error, and build what the CLI built', { skip }, () => {
+test('all sixteen apply from scratch, in order, without error, and build what the CLI built', { skip }, () => {
   run(`create database ${FRESH};`);
   copyAuthSchema(FRESH);
   for (const file of FILES) {

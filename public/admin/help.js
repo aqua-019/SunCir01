@@ -228,7 +228,7 @@
     { id: 'messages', title: 'How do I answer a message?', go: '#messages',
       steps: [
         'Open Messages. New shows the ones nobody has read; the other choices show one kind each.',
-        'Tap a message to read it. Reply from your own email or phone with the links in it.',
+        'Tap a message to read it. Press Reply to answer it by email from here, or use the links in it.',
         'Press Mark read, or Mark done once it is dealt with. Mark new puts it back.'
       ],
       keywords: ['message', 'messages', 'contact', 'booking', 'volunteer', 'reply', 'answer', 'read', 'done', 'new', 'inbox'] },
@@ -302,7 +302,40 @@
         'Pick the new date and press Save. It starts as a draft, with no sign-ups, results, photos or messages.',
         'Check its Details, then set its status to Open.'
       ],
-      keywords: ['copy', 'duplicate', 'new event', 'again', 'repeat', 'earlier', 'same', 'template', 'next month', 'clone'] }
+      keywords: ['copy', 'duplicate', 'new event', 'again', 'repeat', 'earlier', 'same', 'template', 'next month', 'clone'] },
+    // step 26: messages and volunteers
+    { id: 'reply', title: 'How do I answer a message by email?', go: '#messages',
+      steps: [
+        'Open the message in Messages and press Reply. A result claim has no Reply.',
+        'The subject is filled in. Write the reply in plain text: a web address starting with https:// becomes a link.',
+        'Press Send reply. It goes to that message\'s address only, from the team\'s address, signed with your name.',
+        'The reply shows under the message, with who sent it and when. Their answer comes back to the team inbox.'
+      ],
+      keywords: ['reply', 'answer', 'respond', 'email back', 'write back', 'thread'] },
+    { id: 'hand', title: 'How do I hand a message to a teammate?', go: '#messages/mine',
+      steps: [
+        'Open the message, press Hand to…, choose who, then Hand over. Take it hands it to you.',
+        'The message says who has it, who handed it to them and when. Nobody is emailed.',
+        'Messages handed to you are under Mine, and Today counts them.',
+        'Choose Nobody to hand it back to the whole team.'
+      ],
+      keywords: ['hand', 'assign', 'teammate', 'take it', 'mine', 'delegate', 'who has it'] },
+    { id: 'bookings', title: 'How do I mark a booking request booked?', go: '#bookings',
+      steps: [
+        'Open the request in Messages, under Bookings. Under Stage, choose Talking while you agree it.',
+        'Choose Booked, then the day and the start time: it lasts an hour. The price is optional.',
+        'Press Book it. Bookings, under Events, lists the booked ones still to come, soonest first.',
+        'Not booked closes it without a booking.'
+      ],
+      keywords: ['booking', 'book', 'stage', 'talking', 'booked', 'not booked', 'school', 'gym', 'birthday', 'party', 'calendar'] },
+    { id: 'volunteers', title: 'How do I confirm volunteers?', go: '#events',
+      steps: [
+        'Open the event in Events, then its Volunteers.',
+        'Every offer is listed under its role. Tap Confirmed or Not needed; the counts at the top follow.',
+        'Reply answers one volunteer. Owners can Email the volunteers: the confirmed ones, or everyone who offered.',
+        'The site goes on counting every offer.'
+      ],
+      keywords: ['volunteer', 'volunteers', 'confirm', 'role', 'timers', 'helpers', 'email the volunteers', 'offer'] }
   ];
   var ALL = PORTAL.concat(TOPICS);
 

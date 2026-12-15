@@ -758,8 +758,13 @@ const STEP23 = [
   { name: 'portal-today-empty', kind: 'portal-places', open: async ({ page }) => {
     const fresh = sql.rows(`select id from public.messages where status = 'new'`).map((r) => r[0]);
     const list = fresh.map(sql.literal).join(', ') || 'null';
-    sql.run(`update public.messages set status = 'read' where id in (${list}); update public.events set status = 'past' where slug = 'may25';`);
-    const done = () => sql.run(`update public.messages set status = 'new' where id in (${list}); update public.events set status = 'open' where slug = 'may25';`);
+    // From step 26 the seed's volunteer offers are confirmed too, so Today has no "volunteers to confirm".
+    const offered = sql.rows(`select id from public.messages where kind = 'volunteer' and volunteer_state is null`).map((r) => r[0]);
+    const vols = offered.map(sql.literal).join(', ') || 'null';
+    sql.run(`update public.messages set status = 'read' where id in (${list}); update public.events set status = 'past' where slug = 'may25';
+             update public.messages set volunteer_state = 'confirmed' where id in (${vols});`);
+    const done = () => sql.run(`update public.messages set status = 'new' where id in (${list}); update public.events set status = 'open' where slug = 'may25';
+             update public.messages set volunteer_state = null where id in (${vols});`);
     try {
       await places(page, '#today');
       await expect(page.getByText('Nothing needs you right now.')).toBeVisible();
@@ -1097,3 +1102,108 @@ const STEP25 = [
   } },
 ];
 VIEWS.push(...STEP25, ...THEMES_14.flatMap((id) => STEP25.filter((v) => v.kind === 'public').map((v) => themed(v, id))));
+// ------------------------------------------------------------------ messages and volunteers (step 26)
+// A message with its thread, the reply form, a booking request at Booked (handed to a teammate), the Bookings screen,
+// and June Circuit's volunteer list, which is taken at 1440 as well (as the portal's places are). Their messages are
+// made here at fixed moments and taken out again by done().
+
+const STAFF_ID = (name) => `(select id from public.staff where display_name = ${sql.literal(name)})`;
+const minutesFromNow = (n) => new Date(NOW.getTime() + n * 60_000).toISOString(); // NOW being the browser's fixed clock
+
+/** A message as the site's forms leave one, received at NOW plus `minutes` (or at `at`), with the step 26 columns in
+ *  `extra` (SQL values by column). Answers its id. */
+function message26({ kind, name, email, phone = null, body = null, details = {}, event = null, minutes = -90, at, status = 'new', extra = {} }) {
+  const cols = ['kind', 'from_name', 'from_email', 'from_phone', 'body', 'details', 'status', 'created_at', 'event_id', ...Object.keys(extra)];
+  const vals = [kind, name, email, phone, body, JSON.stringify(details), status, at || minutesFromNow(minutes)].map(sql.literal)
+    .concat(event ? `(select id from public.events where slug = ${sql.literal(event)})` : 'null', Object.values(extra));
+  return sql.value(`insert into public.messages (${cols.join(', ')}) values (${vals.join(', ')}) returning id`);
+}
+
+/** A reply on a message, as the portal leaves one once its email has gone: sent by Morgan Tidewell at NOW plus `minutes`. */
+function reply26(id, { subject, body, minutes }) {
+  const at = sql.literal(minutesFromNow(minutes)), s = sql.literal(subject), b = sql.literal(body), m = sql.literal(id);
+  sql.run(`with l as (insert into public.email_log (kind, subject, body, recipient_count, message_id, sent_by, created_at)
+                      values ('reply', ${s}, ${b}, 1, ${m}, ${STAFF_ID('Morgan Tidewell')}, ${at}) returning id),
+                r as (insert into public.email_log_recipients (log_id, email, status, created_at)
+                      select l.id, (select from_email from public.messages where id = ${m}), 'sent', ${at} from l)
+           insert into public.message_replies (message_id, staff_id, subject, body, email_log_id, request_id, created_at)
+           select ${m}, ${STAFF_ID('Morgan Tidewell')}, ${s}, ${b}, l.id, gen_random_uuid(), ${at} from l`);
+}
+
+const forget26 = (names) => () => sql.run(`delete from public.email_log where message_id in (select id from public.messages where from_name in (${names.map(sql.literal).join(', ')}));
+  delete from public.messages where from_name in (${names.map(sql.literal).join(', ')})`);
+
+const SCHOOL = { what: 'school', date: '2030-03-06', city: 'Tampa', people: 40, pay: 'host', extras: [], estimate_cents: 95000 };
+/** A booking at Booked: its day and start time at the venue, and its price in cents (null: none). */
+const BOOKED = (day, time, cents) => ({ stage: `'booked'`, price_cents: String(cents),
+  booked_for: `(${sql.literal(`${day} ${time}`)}::timestamp at time zone 'America/New_York')` });
+
+/** One message on the Messages screen (All), opened. */
+async function opened26(page, name) {
+  await portal(page, '#messages/all');
+  const item = page.getByRole('region', { name: 'Messages' }).getByRole('listitem').filter({ has: page.locator('.msg-name', { hasText: name }) });
+  await item.locator('summary').first().click();
+  return item;
+}
+
+VIEWS.push(
+  { name: 'portal-message-thread', kind: 'portal', known: 'portal-messages', open: async ({ page }) => {
+    const id = message26({ kind: 'contact', name: 'Tess Marlow', email: 'tess.marlow@example.com', minutes: -150,
+      body: 'Can my son run with me? He is 11 and has done two 5Ks this year.' });
+    reply26(id, { minutes: -35, subject: 'Re: your message to Sunset Circuit',
+      body: 'Hi Tess,\n\nYes: from 10 he runs in Youth, and you sign up together on one form.\n\nSee you on the 15th.' });
+    sql.run(`update public.messages set status = 'read' where id = ${sql.literal(id)}`);
+    const item = await opened26(page, 'Tess Marlow');
+    await expect(item.getByRole('list', { name: 'The thread' }).getByRole('listitem')).toHaveCount(2);
+    await settle(page);
+    return { target: item, scope: 'li.msg:has(ol.thread)', done: forget26(['Tess Marlow']) };
+  } },
+  { name: 'portal-reply', kind: 'portal', known: 'portal-messages', open: async ({ page }) => {
+    message26({ kind: 'contact', name: 'Owen Quay', email: 'owen.quay@example.com', minutes: -50,
+      body: 'Where do we park on the night? Our group is coming in two cars.' });
+    const item = await opened26(page, 'Owen Quay');
+    await item.getByRole('button', { name: 'Reply', exact: true }).click();
+    const form = item.getByRole('form', { name: 'Reply to Owen Quay' });
+    await form.getByRole('textbox', { name: 'Reply' }).fill('Hi Owen,\n\nPark on 2nd Ave: the lot by the pier fills by 5.\nThe map: https://sunset-circuit.com/#where');
+    await page.evaluate(() => document.activeElement?.blur());
+    await settle(page);
+    return { target: item, scope: 'li.msg:has(form.reply)', done: forget26(['Owen Quay']) };
+  } },
+  { name: 'portal-booking-booked', kind: 'portal', known: 'portal-messages', open: async ({ page }) => {
+    message26({ kind: 'booking', name: 'Priya Lakeside', email: 'priya.lakeside@example.com', phone: '(904) 555-0147', minutes: -240, status: 'read',
+      body: 'Field day for our school: two classes, about forty children.', details: SCHOOL,
+      extra: { ...BOOKED('2030-03-06', '16:00', 35000), assigned_to: STAFF_ID('Jordan Saltmarsh'), assigned_by: STAFF_ID('Morgan Tidewell'),
+        assigned_at: sql.literal(minutesFromNow(-56)) } });
+    const item = await opened26(page, 'Priya Lakeside');
+    await expect(item.getByRole('radio', { name: 'Booked', exact: true })).toBeChecked();
+    await settle(page);
+    return { target: item, scope: 'li.msg:has(form.booked-form)', done: forget26(['Priya Lakeside']) };
+  } },
+  { name: 'portal-bookings', kind: 'portal', open: async ({ page }) => {
+    message26({ kind: 'booking', name: 'Priya Lakeside', email: 'priya.lakeside@example.com', minutes: -240, status: 'read',
+      body: 'Field day for our school: two classes, about forty children.', details: SCHOOL, extra: BOOKED('2030-03-06', '16:00', 35000) });
+    message26({ kind: 'booking', name: 'Cole Brightwater', email: 'cole.brightwater@example.com', minutes: -300, status: 'done',
+      body: 'A team morning for our gym members.', details: { ...SCHOOL, what: 'gym', date: '2030-04-20', city: 'Jacksonville Beach', people: 25, estimate_cents: 75000 },
+      extra: BOOKED('2030-04-20', '09:30', null) });
+    message26({ kind: 'booking', name: 'Mara Seagrove', email: 'mara.seagrove@example.com', minutes: -60 * 24 * 90, status: 'done',
+      body: 'A sunset session for our conference, before the dinner.', details: { ...SCHOOL, what: 'conference', date: '2026-10-03', city: 'St. Augustine', people: 60, estimate_cents: 180000 },
+      extra: BOOKED('2026-10-03', '11:00', 60000) });
+    await portal(page, '#bookings');
+    await expect(page.getByRole('heading', { name: 'Coming up' })).toBeVisible();
+    await expect(page.locator('[data-bind="bookings"] > ul.msgs > li')).toHaveCount(2);
+    await settle(page);
+    return { done: forget26(['Priya Lakeside', 'Cole Brightwater', 'Mara Seagrove']) };
+  } },
+  { name: 'portal-volunteers', kind: 'portal-places', open: async ({ page }) => {
+    message26({ kind: 'volunteer', name: 'Noor Bayside', email: 'noor.bayside@example.com', phone: '(904) 555-0162', event: 'jun15', at: '2026-12-03T14:20:00Z', // beside the seed's offers
+      body: 'I timed the October one and can do it again.', details: { role: 'timers' }, extra: { volunteer_state: `'confirmed'` } });
+    sql.run(`update public.messages set volunteer_state = 'confirmed' where from_name = 'Iris Calloway'`);
+    await portal(page, '#event/jun15/volunteers');
+    await expect(page.getByRole('region', { name: 'Timers' }).getByRole('listitem')).toHaveCount(2);
+    await settle(page);
+    return { done: () => {
+      forget26(['Noor Bayside'])();
+      sql.run(`update public.messages set volunteer_state = null where from_name = 'Iris Calloway'`);
+    } };
+  } },
+);

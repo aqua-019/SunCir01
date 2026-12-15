@@ -217,11 +217,12 @@
 
   // ---------------------------------------------------------------- the event screen's line
   // What the overview's card showed of this event and the event's own parts do not: volunteers, new messages, the
-  // results and the photos. From the last overview read, read again when older than a minute.
+  // results and the photos. From the last overview read, read again when older than a minute. From step 26 the
+  // volunteers lead to the event's own Volunteers part.
   function alsoLine(e) {
     var res = e.results_published_at ? 'Results live' : e.results ? plural(e.results, 'result', 'results') + ', not published' : 'No results yet';
     var bits = [
-      h('a', { href: '#messages/volunteers', text: plural(e.volunteers, 'volunteer', 'volunteers') }),
+      h('a', { href: partHref(e.slug, 'volunteers'), text: plural(e.volunteers, 'volunteer', 'volunteers') }),
       h('a', { href: '#messages/new', text: plural(e.new_messages, 'new message', 'new messages') }),
       h('a', { href: partHref(e.slug, 'results'), text: res + (e.open_claims ? ' · ' + plural(e.open_claims, 'claim', 'claims') + ' to check' : '') }),
       h('a', { href: partHref(e.slug, 'photos'), text: plural(e.media, 'photo or video', 'photos and videos') })

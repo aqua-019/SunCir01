@@ -100,6 +100,8 @@
    <span class="h-acts"><a class="help-q" href="#help/event-status" aria-label="Help: open, close or mark an event past">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
   </div>
   <p class="ev-new" data-owner hidden><a class="btn alt sm" href="#new-event">New event</a> <span class="hint">Starts as a draft, not on the site.</span></p>
+  <!-- Step 26: the booked requests, owners and staff. -->
+  <p class="ev-new ev-bk"><a class="btn alt sm" href="#bookings">Bookings</a> <span class="hint">Booked requests, soonest first.</span></p>
   <div class="ev-rows" data-bind="events"></div>
  </section>
 
@@ -117,6 +119,18 @@
   <button type="button" class="btn alt wide" data-act="more-messages" hidden>Show older messages</button>
  </section>
 
+ <!-- Bookings (step 26, under Events): booking requests moved to Booked, those still to come soonest first, then past
+      ones (owners and staff). -->
+ <section class="screen" data-screen="bookings" hidden aria-labelledby="bk-h">
+  <p class="ev-back"><a href="#events">&larr; Events</a></p>
+  <div class="screen-h">
+   <h1 id="bk-h">Bookings</h1>
+   <span class="h-acts"><a class="help-q" href="#help/bookings" aria-label="Help: mark a booking request booked">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
+  </div>
+  <p class="hint">Booking requests moved to Booked in Messages. Each lasts an hour. Open one to see the request, reply or change it.</p>
+  <div class="bk" data-bind="bookings"></div>
+ </section>
+
  <!-- One event: entrants, payments and check-in. The address is #event/<slug>, so a reload stays here. -->
  <section class="screen" data-screen="event" hidden aria-labelledby="ev-h">
   <p class="ev-back"><a href="#events">&larr; Events</a></p>
@@ -128,13 +142,14 @@
   <!-- Step 23: what the overview's card showed of this event and the parts below do not: from GET overview. -->
   <p class="ev-also" data-bind="ev-also" hidden></p>
   <!-- Four parts: #event/<slug>, #event/<slug>/results, #event/<slug>/details and #event/<slug>/photos; from step 25 a
-       fifth, #event/<slug>/waitlist, shown when the event has a waitlist. -->
+       fifth, #event/<slug>/waitlist, shown when the event has a waitlist; from step 26 #event/<slug>/volunteers. -->
   <nav class="ev-parts" aria-label="This event">
    <a data-ev-part="signups" href="#events">Sign-ups</a>
    <a data-ev-part="results" href="#events">Results</a>
    <a data-ev-part="details" href="#events">Details</a>
    <a data-ev-part="photos" href="#events">Photos</a>
    <a data-ev-part="waitlist" href="#events" hidden>Waitlist</a>
+   <a data-ev-part="volunteers" href="#events">Volunteers</a>
   </nav>
   <div data-ev-view="signups">
   <div class="tiles ev-tiles" data-bind="ev-totals"></div>
@@ -180,6 +195,14 @@
   <div data-ev-view="waitlist" hidden>
    <div data-bind="waitlist"></div>
   </div>
+  <!-- Volunteers (step 26): every offer to volunteer at this event by role, each confirmed with one tap (owners and
+       staff); owners can email them. -->
+  <div data-ev-view="volunteers" hidden>
+   <div class="tiles ev-tiles" data-bind="vol-counts"></div>
+   <p class="vol-acts" data-owner hidden><button type="button" class="btn alt sm" data-act="vol-compose" aria-expanded="false">Email the volunteers</button></p>
+   <div data-bind="vol-mail"></div>
+   <div data-bind="vol"></div>
+  </div>
  </section>
 
  <!-- Media: every photo and video, the home strip, the gallery, the reel and the drone recap (owners and staff). -->
@@ -215,7 +238,7 @@
    <span class="h-acts"><a class="help-q" href="#help/email-entrants" aria-label="Help: email the people signed up">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
   </div>
   <p class="notice" data-bind="email-off" hidden>Email is off. Nothing is emailed yet: every email the site would have sent is listed here as not sent.</p>
-  <p class="hint mail-about">Every email the site and the portal send: passes, messages to entrants, team notices and tests. Open one to see who it went to and how it went.</p>
+  <p class="hint mail-about">Every email the site and the portal send: passes, messages to entrants and volunteers, team notices, tests and replies. Open one to see who it went to and how it went.</p>
   <form class="ev-filter" data-form="mail-filter" novalidate>
    <fieldset>
     <legend class="sr">Show</legend>
@@ -225,6 +248,7 @@
      <label><input type="radio" name="kind" value="pass">Passes</label>
      <label><input type="radio" name="kind" value="team_notice">Team notices</label>
      <label><input type="radio" name="kind" value="test">Tests</label>
+     <label><input type="radio" name="kind" value="reply">Replies</label>
     </div>
    </fieldset>
   </form>
@@ -358,8 +382,8 @@
 <script defer src="/admin/entrants.js"></script>
 <!-- The portal's own files (step 18): the shared helpers, the shared state, Today (step 23), then admin.js last. The
      other screens' files (media.js, portal-overview, portal-email, portal-event, portal-details, portal-results,
-     portal-media, portal-team, portal-help) are loaded by admin.js the first time one of those screens opens, or once
-     Today is drawn and idle (step 20). -->
+     portal-media, portal-team, portal-help, and from step 26 portal-messages and portal-volunteers) are loaded by
+     admin.js the first time one of those screens opens, or once Today is drawn and idle (step 20). -->
 <script defer src="/admin/dom.js"></script>
 <script defer src="/admin/portal.js"></script>
 <script defer src="/admin/portal-today.js"></script>

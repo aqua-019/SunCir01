@@ -281,7 +281,7 @@ const HOUR = 3600 * 1000;
 
 // ---------------------------------------------------------------- the routes
 
-test('the route table: sixty-eight routes, login the only public one', () => {
+test('the route table: seventy-five routes, login the only public one', () => {
   assert.deepEqual(Object.keys(ROUTES).sort(), [
     'GET email', 'GET emails', 'GET event', 'GET export', 'GET me', 'GET media', 'GET messages', 'GET overview', 'GET pass',
     'GET results', 'GET search', 'GET site', 'GET site/media', 'GET site/state', 'GET site/version', 'GET staff', 'GET today', 'GET waitlist', 'GET waitlist/export', 'GET waiver', 'GET walkup', 'POST checkin', 'POST claims/assign', 'POST claims/dismiss', 'POST email/continue',
@@ -293,7 +293,10 @@ test('the route table: sixty-eight routes, login the only public one', () => {
     'POST registration/update', 'POST results/publish', 'POST results/remove', 'POST results/save', 'POST site/check-links', 'POST site/discard',
     'POST site/draft', 'POST site/preview-link', 'POST site/publish', 'POST site/restore', 'POST staff', 'POST staff/reset', 'POST staff/update',
     'POST waitlist/offer', 'POST waitlist/remove', 'POST waitlist/restore', 'POST walkup',
-  ]);
+    // step 26
+    'GET bookings', 'GET teammates', 'GET volunteers', 'POST message/assign', 'POST message/reply', 'POST message/stage',
+    'POST message/volunteer',
+  ].sort());
   for (const [k, r] of Object.entries(ROUTES)) assert.equal(r.access === 'public', k === 'POST login', k);
   const ownerOnly = Object.entries(ROUTES).filter(([, r]) => r.roles && !r.roles.includes('staff')).map(([k]) => k).sort();
   assert.deepEqual(ownerOnly, [
@@ -302,11 +305,11 @@ test('the route table: sixty-eight routes, login the only public one', () => {
     'POST media/clear', 'POST passes/send', 'POST payments/resolve', 'POST registration/remove',
     'POST registration/update', 'POST staff', 'POST staff/reset', 'POST staff/update',
   ]);
-  // Only the composer's routes, an event's details, the media order, a site draft, the link check and a walk-up (step 24)
-  // read more than 10 KB.
+  // Only the composer's routes, a reply (step 26), an event's details, the media order, a site draft, the link check and
+  // a walk-up (step 24) read more than 10 KB.
   const big = Object.entries(ROUTES).filter(([, r]) => r.maxBody).map(([k]) => k).sort();
   assert.deepEqual(big, ['POST email/preview', 'POST email/send', 'POST email/test', 'POST event/create', 'POST event/update', 'POST media/place',
-    'POST site/check-links', 'POST site/draft', 'POST walkup']);
+    'POST message/reply', 'POST site/check-links', 'POST site/draft', 'POST walkup']);
   const duringChange = Object.entries(ROUTES).filter(([, r]) => r.duringPasswordChange).map(([k]) => k).sort();
   assert.deepEqual(duringChange, ['GET me', 'POST logout', 'POST password']);
 });
