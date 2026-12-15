@@ -323,4 +323,27 @@
     replyMessage: replyMessage, assignMessage: assignMessage, stageMessage: stageMessage, volunteerState: volunteerState,
     teammates: teammates, bookings: bookings, volunteers: volunteers
   };
+
+  // ---------------------------------------------------------------- step 27: Numbers and Activity
+  function numbersQuery(event, compare) {
+    var q = [];
+    if (event) q.push('event=' + encodeURIComponent(event));
+    if (compare && compare.length) q.push('compare=' + compare.map(encodeURIComponent).join(','));
+    return q.length ? '?' + q.join('&') : '';
+  }
+  /* GET numbers (owners, staff): { today, events, signups: { chosen, compare }, owner } and, for owners only, payments
+     and returning. event: a slug, or none for the next event; compare: up to three past events' slugs. */
+  function numbers(event, compare) { return request('GET', 'numbers' + numbersQuery(event, compare)); }
+  /* GET numbers/export (owners): the same numbers as CSV, never a name. Answers { ok, file: { blob, name } }. */
+  function numbersExport(event, compare) { return request('GET', 'numbers/export' + numbersQuery(event, compare), null, true); }
+  /* GET activity (owners): { rows, next, staff, events }, 50 rows at a time, newest first. f: { before, staff, event,
+     kind }, each optional; pass next back as before for the following 50. */
+  function activity(f) {
+    var q = [];
+    ['before', 'staff', 'event', 'kind'].forEach(function (k) { if (f && f[k]) q.push(k + '=' + encodeURIComponent(f[k])); });
+    return request('GET', 'activity' + (q.length ? '?' + q.join('&') : ''));
+  }
+  window.SCADMIN.numbers = numbers;
+  window.SCADMIN.numbersExport = numbersExport;
+  window.SCADMIN.activity = activity;
 })();

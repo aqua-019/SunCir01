@@ -309,6 +309,8 @@
    <li data-owner hidden><a href="#email"><b>Email</b><span>Every email sent: passes, messages to entrants and team notices.</span></a></li>
    <li data-owner hidden><a href="#team"><b>Team</b><span>Who can sign in: add someone, or reset a password.</span></a></li>
    <li data-owner hidden><a href="#payments"><b>Payments</b><span>PayPal payments to check, and how paying online is set up.</span></a></li>
+   <li><a href="#numbers"><b>Numbers</b><span>Sign-ups over time, and each event&rsquo;s people, check-ins and helpers.</span></a></li>
+   <li data-owner hidden><a href="#activity"><b>Activity</b><span>What the team did, newest first.</span></a></li>
    <li><a href="#setup"><b>How the site is set up</b><span>Email, paying online and uploads: on or off.</span></a></li>
    <li><a href="#help"><b>How do I&hellip;</b><span>Short answers, each with a way to the place.</span></a></li>
    <li><button type="button" data-act="change-password"><b>Change password</b><span>Any other phone or computer you are signed in on is signed out.</span></button></li>
@@ -342,6 +344,26 @@
   <p class="ev-back"><a href="#more">&larr; More</a></p>
   <h1 id="hp-h">How do I&hellip;</h1>
   <div data-bind="help"></div>
+ </section>
+
+ <!-- Numbers (owners and staff, step 27): #numbers, #numbers/<slug>[?compare=<slug>,...]. portal-numbers.js draws it. -->
+ <section class="screen" data-screen="numbers" hidden aria-labelledby="nb-h">
+  <p class="ev-back"><a href="#more">&larr; More</a></p>
+  <div class="screen-h">
+   <h1 id="nb-h">Numbers</h1>
+   <span class="h-acts"><a class="help-q" href="#help/numbers" aria-label="Help: read the numbers">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
+  </div>
+  <div class="nb" data-bind="numbers"></div>
+ </section>
+
+ <!-- Activity (owners, step 27): what the team did, newest first. portal-activity.js draws it. -->
+ <section class="screen" data-screen="activity" hidden aria-labelledby="ac-h">
+  <p class="ev-back"><a href="#more">&larr; More</a></p>
+  <div class="screen-h">
+   <h1 id="ac-h">Activity</h1>
+   <span class="h-acts"><a class="help-q" href="#help/activity" aria-label="Help: see what the team did">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
+  </div>
+  <div class="ac" data-bind="activity"></div>
  </section>
 </main>
 

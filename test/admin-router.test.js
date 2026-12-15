@@ -281,7 +281,7 @@ const HOUR = 3600 * 1000;
 
 // ---------------------------------------------------------------- the routes
 
-test('the route table: seventy-five routes, login the only public one', () => {
+test('the route table: seventy-eight routes, login the only public one', () => {
   assert.deepEqual(Object.keys(ROUTES).sort(), [
     'GET email', 'GET emails', 'GET event', 'GET export', 'GET me', 'GET media', 'GET messages', 'GET overview', 'GET pass',
     'GET results', 'GET search', 'GET site', 'GET site/media', 'GET site/state', 'GET site/version', 'GET staff', 'GET today', 'GET waitlist', 'GET waitlist/export', 'GET waiver', 'GET walkup', 'POST checkin', 'POST claims/assign', 'POST claims/dismiss', 'POST email/continue',
@@ -296,11 +296,13 @@ test('the route table: seventy-five routes, login the only public one', () => {
     // step 26
     'GET bookings', 'GET teammates', 'GET volunteers', 'POST message/assign', 'POST message/reply', 'POST message/stage',
     'POST message/volunteer',
+    // step 27
+    'GET activity', 'GET numbers', 'GET numbers/export',
   ].sort());
   for (const [k, r] of Object.entries(ROUTES)) assert.equal(r.access === 'public', k === 'POST login', k);
   const ownerOnly = Object.entries(ROUTES).filter(([, r]) => r.roles && !r.roles.includes('staff')).map(([k]) => k).sort();
   assert.deepEqual(ownerOnly, [
-    'GET email', 'GET emails', 'GET export', 'GET staff', 'GET waitlist/export', 'POST email/continue', 'POST email/preview', 'POST email/retry',
+    'GET activity', 'GET email', 'GET emails', 'GET export', 'GET numbers/export', 'GET staff', 'GET waitlist/export', 'POST email/continue', 'POST email/preview', 'POST email/retry',
     'POST email/send', 'POST email/stop', 'POST email/test', 'POST event/create', 'POST event/delete', 'POST event/update',
     'POST media/clear', 'POST passes/send', 'POST payments/resolve', 'POST registration/remove',
     'POST registration/update', 'POST staff', 'POST staff/reset', 'POST staff/update',
