@@ -259,6 +259,22 @@
   function addWalkUp(body) { return request('POST', 'walkup', body); }
   /* GET pass?code=: the event a pass code is for, { event: { slug, name, event_date } }; 404 when no sign-up has it. */
   function passEvent(code) { return request('GET', 'pass?code=' + encodeURIComponent(code)); }
+  /* Step 25: an event's waitlist (owners and staff). GET waitlist: { today, event, counts: { entries, waiting, offered,
+     signed_up, people_waiting, capacity, going, spots_free }, entries: [{ id, joined_at, name, email, phone, adults,
+     youth, people, state, offers, offered_at, offered_by, signed_up_at, pass_code, offer_email }], email: { configured } }.
+     503 waitlist_not_ready until migration 0015 is applied. */
+  function waitlist(slug) { return request('GET', 'waitlist?event=' + encodeURIComponent(slug)); }
+  /* POST waitlist/offer: { event, ids } (1 to 20). Marks each offered and emails each the link to sign up. Answers
+     { offered, skipped, emails: { sent, skipped, failed }, email, waitlist } (waitlist null when it could not be read). */
+  function waitlistOffer(slug, ids) { return request('POST', 'waitlist/offer', { event: slug, ids: ids }, false, BATCH_TIMEOUT_MS); }
+  /* POST waitlist/remove: { id }. { removed, counts }. POST waitlist/restore (Undo, within 10 minutes): { entry, counts }. */
+  function waitlistRemove(id) { return request('POST', 'waitlist/remove', { id: id }); }
+  function waitlistRestore(id) { return request('POST', 'waitlist/restore', { id: id }); }
+  /* GET waitlist/export (owners): the waitlist as CSV, apart from the entrants'. { ok, file: { blob, name } }. */
+  function waitlistExport(slug) { return request('GET', 'waitlist/export?event=' + encodeURIComponent(slug), null, true); }
+  /* POST registration/note (owners and staff): the team's note on a sign-up, up to 500 characters; empty removes it.
+     { changed, registration, totals }, as every change to a sign-up. 503 notes_not_ready until 0015 is applied. */
+  function registrationNote(registrationId, text) { return request('POST', 'registration/note', { registration_id: registrationId, note: text }); }
 
   /* A random request id (a UUID), so a repeated request is recognised and never acted on twice: the page's own (SCAPI). */
   var newId = window.SCAPI.newId;
@@ -282,6 +298,8 @@
     site: site, siteVersion: siteVersion, siteDraft: siteDraft, sitePublish: sitePublish, siteDiscard: siteDiscard,
     siteRestore: siteRestore, sitePreviewLink: sitePreviewLink, siteMedia: siteMedia, siteState: siteState, siteCheckLinks: siteCheckLinks,
     newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange,
-    walkUpForm: walkUpForm, addWalkUp: addWalkUp, passEvent: passEvent
+    walkUpForm: walkUpForm, addWalkUp: addWalkUp, passEvent: passEvent,
+    waitlist: waitlist, waitlistOffer: waitlistOffer, waitlistRemove: waitlistRemove, waitlistRestore: waitlistRestore,
+    waitlistExport: waitlistExport, registrationNote: registrationNote
   };
 })();

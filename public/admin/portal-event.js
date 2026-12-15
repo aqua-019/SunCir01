@@ -1,14 +1,14 @@
 /* One event (#event/<slug>): the header, the Sign-ups part (the list as cards or a table, search, filters and
    sorting, an open sign-up with its payment, check-in, answers, waiver, corrections and removal, the export), the
-   four parts (Sign-ups, Results, Details, Photos) and their reloads, picking sign-ups for an email, and a sign-up's
-   pass email again.
+   parts (Sign-ups, Results, Details, Photos and from step 25 Waitlist) and their reloads, and picking sign-ups for an
+   email. Step 25's Waitlist part, a sign-up's team note and its pass email line are drawn by portal-signups.js.
 
    From step 23 an address can open the event at one sign-up (#event/<slug>/signup/<id>, from the search), with a
    filter (#event/<slug>?show=unpaid, from Today) or ready to find someone (Today's Check-in), and the "?" beside the
    title opens the help for the part showing.
 
    Adds to SCPORTAL: stopEventTimer, clearEvent, openEvent, loadEvent, renderEvent, renderList, visibleRegs,
-   bindEvent, refreshPart. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files, show
+   bindEvent, refreshPart, runReg. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files, show
    (admin.js); drawDetails (portal-details.js); loadResults, drawResults (portal-results.js); freshMail, picking,
    composeButton, toggleCompose, drawMail, updateMail, pickBox, pickAllBox, allShowingPicked (portal-email.js);
    openMedia, loadMedia (portal-media.js); drawAlso (portal-overview.js).
@@ -21,19 +21,19 @@
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars,
-    plural = D.plural, fmtClock = D.fmtClock, lower = D.lower, mailto = D.mailto, row = D.row, place = D.place;
+    plural = D.plural, fmtClock = D.fmtClock, mailto = D.mailto, row = D.row, place = D.place;
   var state = P.state, bound = P.bound, setText = P.setText, setHidden = P.setHidden, status = P.status,
     note = P.note, loading = P.loading, loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy,
     STATUS_LABEL = P.STATUS_LABEL, flagText = P.flagText, captureLine = P.captureLine, REFRESH_MS = P.REFRESH_MS,
-    typing = P.typing, answerRows = P.answerRows, partHref = P.partHref, reasonText = P.reasonText,
-    resumeText = P.resumeText;
+    typing = P.typing, answerRows = P.answerRows, partHref = P.partHref;
   // From the other files, found in SCPORTAL when called (a file may load after this one).
   var show = P.late('show'), drawDetails = P.late('drawDetails'), loadResults = P.late('loadResults'),
     drawResults = P.late('drawResults'), freshMail = P.late('freshMail'), picking = P.late('picking'),
     composeButton = P.late('composeButton'), toggleCompose = P.late('toggleCompose'), drawMail = P.late('drawMail'),
     updateMail = P.late('updateMail'), openMedia = P.late('openMedia'), loadMedia = P.late('loadMedia'),
     drawAlso = P.late('drawAlso'), pickBox = P.late('pickBox'), pickAllBox = P.late('pickAllBox'),
-    allShowingPicked = P.late('allShowingPicked');
+    allShowingPicked = P.late('allShowingPicked'), loadWaitlist = P.late('loadWaitlist'), drawWaitlist = P.late('drawWaitlist'),
+    noteBox = P.late('noteBox'), noteTag = P.late('noteTag'), passBox = P.late('passBox');
   // Shared with other files (see portal.js): this file's copy follows every P.share.
   var md;
   P.watch('md', function (v) { md = v; });
@@ -99,7 +99,8 @@
     stopEventTimer();
     ev.timer = setInterval(function () { autoRefresh(); }, REFRESH_MS);
     if (ev.data) renderEvent();
-    loadEvent(!ev.data && ev.part !== 'results' && ev.part !== 'photos');
+    loadEvent(!ev.data && ev.part !== 'results' && ev.part !== 'photos' && ev.part !== 'waitlist');
+    if (ev.part === 'waitlist') { drawWaitlist(); loadWaitlist(!ev.wl || !ev.wl.data); }
     if (ev.part === 'results') {
       drawResults();
       loadResults(!ev.res);
@@ -141,6 +142,7 @@
     if (state.screen !== 'event' || document.hidden || typing()) return;
     if (ev.part === 'results') { if (!ev.rsaving) loadResults(false); return; }
     if (ev.part === 'photos') { if (!md.saving) loadMedia(false); return; }
+    if (ev.part === 'waitlist') { if (!ev.wl || !ev.wl.saving) loadWaitlist(false); return; }
     if (ev.saving) return;
     loadEvent(false);
   }
@@ -351,7 +353,7 @@
         h('span', { class: 'reg-names' }, r.people.map(function (p) {
           return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]);
         })),
-        h('span', { class: 'reg-tags' }, [payTag(r), inTag(r), photoTag(r)])
+        h('span', { class: 'reg-tags' }, [payTag(r), inTag(r), photoTag(r), noteTag(r)])
       ]),
       open ? body(r) : null
     ]);
@@ -391,7 +393,7 @@
     var row = h('tr', { class: regClass(r), 'data-reg': r.id, 'aria-busy': ev.busy[r.id] ? 'true' : null }, [
       picks ? h('td', { class: 'g-pick' }, [pickBox(r)]) : null,
       h('td', { class: 'g-names' }, [h('button', { type: 'button', class: 'g-toggle', 'aria-expanded': open ? 'true' : 'false', 'data-k': r.id + ':toggle', onclick: function () { toggle(r.id); } },
-        r.people.map(function (p) { return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]); }))]),
+        r.people.map(function (p) { return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]); })), noteTag(r)]),
       h('td', { class: 'num' }, [String(r.people.length), h('small', { text: adults + ' A · ' + (r.people.length - adults) + ' Y' })]),
       h('td', { class: 'g-email', text: r.contact_email || '' }),
       h('td', { class: 'g-phone', text: r.contact_phone || '' }),
@@ -454,6 +456,7 @@
     if (r.payment_status === 'unpaid') kids.push(owes(r));
     kids.push(people(r));
     kids.push(payment(r, owner));
+    kids.push(noteBox(r));
     kids.push(passBox(r));
     kids.push(details(r));
     if (owner) { kids.push(correct(r)); kids.push(remove(r)); }
@@ -909,6 +912,7 @@
       if (state.screen !== 'event') return;
       if (ev.part === 'results') { if (!ev.rsaving) loadResults(false); }
       else if (ev.part === 'photos') { if (!md.saving && !typing()) loadMedia(false); }
+      else if (ev.part === 'waitlist') { if (!ev.wl || !ev.wl.saving) loadWaitlist(false); }
       else if (!ev.saving) loadEvent(false);
     });
   }
@@ -917,7 +921,7 @@
   // Sign-ups (#event/<slug>), Results (#event/<slug>/results), Details (#event/<slug>/details) and, from step 9, Photos
   // (#event/<slug>/photos, drawn by the photos and videos section below). Each part loads and
   // reloads on its own; the header above them comes from GET event.
-  var PART_NAMES = { signups: 'Sign-ups', results: 'Results', details: 'Details', photos: 'Photos' };
+  var PART_NAMES = { signups: 'Sign-ups', results: 'Results', details: 'Details', photos: 'Photos', waitlist: 'Waitlist' };
 
   function showPart() {
     var p = ev.part || 'signups';
@@ -929,6 +933,8 @@
     $all('[data-ev-view]').forEach(function (v) { v.hidden = v.getAttribute('data-ev-view') !== p; });
     var q = bound('ev-help')[0], help = PART_HELP[p];
     if (q && help) { q.setAttribute('href', '#help/' + help[0]); q.setAttribute('aria-label', 'Help: ' + help[1]); }
+    // Step 25: the Waitlist part shows when the event has a waitlist (or it is the part open)
+    $all('[data-ev-part="waitlist"]').forEach(function (a) { a.hidden = p !== 'waitlist' && !(ev.data && ev.data.waitlist && ev.data.waitlist.entries); });
   }
   // Step 23: the topic the "?" beside the title opens, for each part.
   var PART_HELP = { signups: ['checkin', 'check someone in'], results: ['results', 'enter results and publish them'],
@@ -938,59 +944,11 @@
   function refreshPart(manual) {
     if (ev.part === 'results') return loadResults(manual);
     if (ev.part === 'photos') return loadMedia(manual);
+    if (ev.part === 'waitlist') return loadWaitlist(manual);
     loadEvent(manual);
-  }
-
-  // ---- the pass email of one sign-up, and sending it again (owners and staff)
-  function passBox(r) {
-    var pe = r.pass_email;
-    if (pe === undefined) return null; // the line could not be read this time: say nothing rather than something wrong
-    var k = r.id + ':pass-again', label = 'Email the pass again', text;
-    if (!pe) {
-      text = 'Never tried.';
-      label = 'Email the pass';
-    } else {
-      var bits = [];
-      if (pe.status === 'sent') bits.push('Sent ' + when(pe.at) + (pe.sent_to_current ? '.' : ', to an earlier address.'));
-      else if (pe.status === 'queued') bits.push('On its way.');
-      else if (pe.status) bits.push((pe.status === 'failed' ? 'Failed' : 'Not sent') + (pe.at ? ' ' + when(pe.at) : '') + ': ' + lower(reasonText(pe.reason)) + '.');
-      if (pe.status !== 'sent' && pe.last_sent_at) bits.push('Last sent ' + when(pe.last_sent_at) + (pe.sent_to_current ? '.' : ', to an earlier address.'));
-      if (!pe.last_sent_at) label = 'Email the pass';
-      else if (!pe.sent_to_current) label = 'Send the pass to the new address';
-      text = bits.join(' ');
-    }
-    return h('section', { class: 'reg-passmail' }, [
-      h('p', null, [h('b', { text: 'Pass email: ' }), text]),
-      h('div', { class: 'row' }, [
-        button(label, 'alt sm', k, function () { resendPass(r, k); }),
-        h('span', { class: 'hint', text: 'To ' + (r.contact_email || 'no address') })
-      ])
-    ]);
-  }
-
-  // A new request id for every press: the button is busy until the answer, and the server refuses a second pass to
-  // the same sign-up within a minute, so a double tap sends one.
-  function resendPass(r, key) {
-    run(r, key, function () { return A.resendPass(r.id, A.newId()); }, function (mine, d) {
-      mine.again = true; // reload, so the pass email line shows this one
-      if (d.status === 'sent') return d.replayed ? 'That pass had already gone.' : 'Pass emailed to ' + r.contact_email + '.';
-      if (d.status === 'queued') return 'The pass is on its way.';
-      var why = d.reason === 'daily_quota_exceeded' && d.resume_at
-        ? 'the daily email limit is reached. Try again after ' + resumeText(d.resume_at)
-        : lower(reasonText(d.reason));
-      mine.errors[r.id] = 'The pass was not sent: ' + why + '.';
-      status(mine.errors[r.id]);
-      return null;
-    }, function (mine, res) {
-      if (res.status === 0) {
-        return 'Not confirmed: the portal could not be reached, so the pass may or may not have gone. Look at the pass email line ' +
-          'once the list reloads before you press again.';
-      }
-      return 'The pass was not sent. ' + (A.errorOf(res).message || 'Something went wrong.');
-    });
   }
 
   P.add({ stopEventTimer: stopEventTimer, clearEvent: clearEvent, openEvent: openEvent, loadEvent: loadEvent,
     renderEvent: renderEvent, renderList: renderList, visibleRegs: visibleRegs, bindEvent: bindEvent,
-    refreshPart: refreshPart });
+    refreshPart: refreshPart, runReg: run });
 })();

@@ -769,3 +769,32 @@ a.need-in:hover{border-color:var(--line-strong);border-left-color:var(--gold)}
 .heat-row .heat-said .btn{margin-left:.5rem}
 .heat-acts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.9rem}
 .heat-paste textarea{width:100%;min-height:8rem;padding:.6rem .8rem;border:1.5px solid var(--line-strong);background:var(--field);font:inherit}
+/* step 25: the event's Waitlist part, the toast with Undo, a sign-up's team note and its mark on the list */
+.ev-parts a[hidden]{display:none}
+.wl-line{margin:0 0 .3rem;font-family:var(--font-d);font-size:1.45rem;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.wl-line.free{color:var(--gold)}
+.wl-acts{justify-content:flex-start;gap:.4rem .9rem;margin:1rem 0 .6rem}
+.wl-list{display:grid;gap:.6rem;margin:0;padding:0;list-style:none}
+.wl-list .wl{display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line-strong)}
+.wl-list .wl.wl-offered{border-left-color:var(--gold)}
+.wl-list .wl.wl-signed{border-left-color:var(--sea)}
+.wl-pick{display:flex;align-items:flex-start;justify-content:center;min-width:48px;padding-top:.85rem}
+.wl-pick input{width:22px;height:22px}
+.wl-main{min-width:0;padding:.7rem .9rem .8rem 0}
+.wl-main p{margin:0 0 .3rem;overflow-wrap:anywhere}
+.wl-who b{font-size:1.05rem}
+.wl-who small{color:var(--ink-2);font-weight:600}
+.tag.wl-waiting{background:transparent;color:var(--ink);border:1.5px solid var(--line-strong)}
+.tag.wl-offered{background:var(--gold);color:var(--on-navy)}
+.tag.wl-signed{background:var(--sea);color:var(--ink)}
+.wl-mail{color:var(--err);font-weight:600}
+.wl-row-acts{justify-content:flex-start;margin-top:.5rem}
+.wl-export{justify-content:flex-start;gap:.4rem .9rem;margin-top:1.2rem}
+.pt-toast{position:fixed;z-index:31;left:1rem;right:1rem;bottom:calc(5.2rem + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:36rem;margin-inline:auto;padding:.55rem 1rem;background:var(--surface-2);border-left:4px solid var(--sea);font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.pt-toast:empty{display:none}
+.reg-teamnote{margin-top:1rem;padding-top:.75rem;border-top:1px solid var(--line)}
+.reg-teamnote textarea{width:100%;min-height:5.5rem;resize:vertical}
+.reg-teamnote .hint{margin:.25rem 0}
+.note-acts{justify-content:flex-start;align-items:center;gap:.4rem .9rem;margin-top:.5rem}
+.tag.has-note{background:transparent;color:var(--gold);border:1.5px solid var(--gold)}
+.g-names .tag.has-note{margin-top:.25rem}

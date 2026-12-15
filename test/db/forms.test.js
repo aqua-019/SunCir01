@@ -82,9 +82,10 @@ test('0011 is in place after 0010: waiver_texts, the answers columns and the fun
   // service_role may read a wording and add one, and nothing else: rows are only ever added.
   const priv = (p) => value(`select has_table_privilege('service_role', 'public.waiver_texts', '${p}')`);
   assert.deepEqual(['select', 'insert', 'update', 'delete', 'truncate'].map(priv), ['t', 't', 'f', 'f', 'f']);
-  // The new columns, with defaults that let step 14's inserts go on as before.
+  // The new columns, with defaults that let step 14's inserts go on as before (from step 25 the waitlist has a form_version of its own).
   const cols = rows(`select table_name || '.' || column_name || ' ' || coalesce(column_default, 'no default') from information_schema.columns
-                      where table_schema = 'public' and column_name in ('answers', 'form_version', 'waiver_id', 'waiver_version') order by 1`).map((r) => r[0]);
+                      where table_schema = 'public' and table_name in ('entrants', 'messages', 'registrations')
+                        and column_name in ('answers', 'form_version', 'waiver_id', 'waiver_version') order by 1`).map((r) => r[0]);
   assert.deepEqual(cols, [
     "entrants.answers '[]'::jsonb", 'messages.answers \'[]\'::jsonb', 'messages.form_version no default',
     "registrations.answers '[]'::jsonb", 'registrations.form_version no default', 'registrations.waiver_id no default', 'registrations.waiver_version no default',

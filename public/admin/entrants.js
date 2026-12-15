@@ -18,7 +18,7 @@
   // True when the sign-up matches what was typed in the one search box: a name (anyone on it, or the waiver name),
   // an email address, a phone number, or a pass code. A pass code matches with or without its dashes, in any case,
   // whole or by its last four or more characters. From step 15 also an answer to the forms' questions, as shown (the
-  // sign-up's own or anyone's on it).
+  // sign-up's own or anyone's on it), and from step 25 a word in the team's note.
   function answerTexts(reg) {
     var out = [];
     function add(list) { (list || []).forEach(function (a) { if (a && a.shown) out.push(a.shown); }); }
@@ -30,7 +30,7 @@
     var q = String(query || '').trim();
     if (!q) return true;
     var f = fold(q);
-    var names = (reg.people || []).map(function (p) { return p.name; }).concat(reg.waiver_name || []).concat(answerTexts(reg));
+    var names = (reg.people || []).map(function (p) { return p.name; }).concat(reg.waiver_name || []).concat(answerTexts(reg)).concat(reg.team_note || []);
     for (var i = 0; i < names.length; i++) if (fold(names[i]).indexOf(f) >= 0) return true;
     if (reg.contact_email && reg.contact_email.toLowerCase().indexOf(q.toLowerCase()) >= 0) return true;
     var d = digits(q);

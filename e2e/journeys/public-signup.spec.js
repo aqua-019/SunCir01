@@ -57,6 +57,15 @@ test('with email off the sign-up still succeeds and its pass email is recorded a
 
 test.describe('refusals, in the page\'s own words', () => {
   test('a full event', async ({ page }) => {
+    // From step 25 a full event's Register opens its waitlist: the page here was loaded while Sprint Heat still had
+    // both its spots, and the server's own count refuses the sign-up.
+    await page.route('**/api/events', async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      const jun29 = body.events.find((e) => e.slug === 'jun29');
+      Object.assign(jun29, { going: 0, spots_left: jun29.capacity });
+      await route.fulfill({ response: res, json: body });
+    });
     await page.goto('/');
     await homeReady(page);
     await eventCard(page, 'Sprint Heat').getByRole('button', { name: 'Register' }).click();

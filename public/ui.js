@@ -88,7 +88,7 @@
         if (R && R.ev) { var now = S.events.filter(function (e) { return e.id === R.ev.id; })[0]; if (now) R.ev = now; }
       } else if (LIVE.state !== 'live') { LIVE.state = 'down'; S.events = RULES.listed(clone(SC.events), venueToday()); }
       pickFeatured();
-      renderEvents(); renderSchedule(); renderVol(); refresh();
+      renderEvents(); renderSchedule(); renderVol(); refresh(); openLinked();
     });
   }
 
@@ -345,6 +345,7 @@
     var ev = evById(id || FEAT);
     if (ev.iso && ev.iso < venueToday()) { toast(T('signup.toast.past')); return; }
     if (ev.status === 'closed') { toast(T('signup.toast.soon')); return; }
+    if (isFull(ev)) { wlOpen(ev); return; }
     R = { ev: ev, step: 0, people: [{ name: '', div: 'Adult', answers: {} }], email: '', phone: '', news: false, photo: false, photoAsked: false, photoNote: '', agree: false, guardian: false, sig: '',
       answers: {}, rid: newId(), trapOff: false, busy: false, done: null };
     regDraw(); dlg('sc-reg', T('signup.window.label')).showModal(); focusTitle();
@@ -584,6 +585,73 @@
     else if (t.hasAttribute('data-copy')) { var txt = T('signup.copy.text', { event: R.ev.name, date: dateText(R.ev), place: R.ev.place, city: R.ev.city, code: S.reg ? S.reg.code : '' });
       try { navigator.clipboard.writeText(txt).then(function () { toast(T('signup.copy.done')); }, function () { toast(txt); }); } catch (x) { toast(txt); } }
   });
+
+  /* ---------- the waitlist (step 25) ----------
+     While an event has no spot left, its Register buttons open this short form instead of the sign-up steps: how many
+     are coming, a name, an email, a phone if they like and the news box. No waiver and no payment. It posts to
+     /api/message with kind 'waitlist', one attempt per opening: a retry after no answer or a 5xx sends the same id, and
+     the same address on the same event answers the first entry. With a spot on every event nothing here is drawn. */
+  function isFull(ev) { return LIVE.state === 'live' && typeof ev.cap === 'number' && going(ev) >= ev.cap; }
+  function wlCount(id, label, v) {
+    var o = ''; for (var i = 0; i <= 8; i++) o += '<option value="' + i + '"' + (i === v ? ' selected' : '') + '>' + i + '</option>';
+    return '<div class="fld"><label for="' + id + '">' + esc(label) + '</label><select id="' + id + '" aria-describedby="wl-n-h">' + o + '</select></div>';
+  }
+  function wlOpen(ev) {
+    var d = dlg('sc-wait', T('waitlist.window.label')), att = { rid: newId(), trapOff: false, busy: false };
+    d.classList.add('mini');
+    d.innerHTML = head(esc(ev.name) + ' · ' + esc(dateText(ev)), esc(T('waitlist.title')), esc(T('signup.close'))) + '</header>' +
+      '<div class="dlg-b"><form id="wl-f" novalidate><p class="err" role="alert" hidden></p>' +
+      '<p class="note">' + esc(T('waitlist.note')) + '</p>' +
+      '<fieldset class="fld"><legend class="lbl">' + esc(T('waitlist.people')) + '</legend><div class="two">' +
+      wlCount('wl-ad', T('waitlist.adults'), 1) + wlCount('wl-yo', T('waitlist.youth'), 0) + '</div><span class="hint" id="wl-n-h">' + esc(T('waitlist.people.hint')) + '</span></fieldset>' +
+      field('wl-name', esc(T('waitlist.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') +
+      field('wl-em', esc(T('waitlist.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', esc(T('waitlist.email.hint')), '') +
+      field('wl-ph', esc(T('waitlist.phone')) + ' ' + OPT(), 'type="tel" maxlength="30" autocomplete="tel" inputmode="tel"', esc(T('waitlist.phone.hint')), '') +
+      '<label class="chk"><input type="checkbox" id="wl-news"><span><b>' + esc(T('waitlist.news')) + '</b></span></label>' + trap('wl-hp') +
+      '</form><p class="safe">' + I.lock + ' ' + esc(T('waitlist.safe')) + '</p></div>' +
+      '<footer class="dlg-f"><button type="button" class="btn alt" data-close>' + esc(T('waitlist.cancel')) + '</button><button type="submit" class="btn" form="wl-f">' + esc(T('waitlist.join')) + '</button></footer>';
+    var f = $('#wl-f', d), er = $('.err', f), btn = $('[form="wl-f"]', d);
+    function bad(msg, n) { er.hidden = false; er.textContent = msg; if (n) n.focus(); }
+    f.onsubmit = function (e) {
+      e.preventDefault(); if (att.busy) return;
+      var ad = $('#wl-ad', f), yo = $('#wl-yo', f), nm = $('#wl-name', f), em = $('#wl-em', f), ph = $('#wl-ph', f),
+        adults = +ad.value, youthN = +yo.value, name = nm.value.trim(), to = em.value.trim();
+      if (!(adults + youthN >= 1 && adults + youthN <= 8)) return bad(T('waitlist.error.people'), ad);
+      if (!name) return bad(T('waitlist.error.name'), nm);
+      if (!EMAIL_RE.test(to)) return bad(T('waitlist.error.email'), em);
+      er.hidden = true; att.busy = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+      var body = { request_id: att.rid, kind: 'waitlist', event: ev.id, adults: adults, youth: youthN, name: name, email: to, phone: ph.value.trim(),
+        news_opt_in: $('#wl-news', f).checked, website: trapValue('wl-hp', att) }, v = siteVersion();
+      if (v !== null) body.site_version = v;
+      API.sendMessage(body).then(function (res) {
+        att.busy = false; btn.disabled = false; btn.removeAttribute('aria-busy');
+        if (!d.contains(f)) return;
+        var how = API.outcome(res, 'message'), x = API.errorOf(res);
+        if (how === 'done') {
+          d.innerHTML = '<div class="dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('waitlist.done.title')) + '</h2><p class="lead sent">' + esc(T('waitlist.done.lead', { event: ev.name })) + '</p></div>' +
+            '<footer class="dlg-f"><span></span><button type="button" class="btn" data-close>' + esc(T('waitlist.done.done')) + '</button></footer>';
+          var t = $('[data-title]', d); if (t) t.focus(); return;
+        }
+        if (how === 'dropped') trapClear('wl-hp', att);
+        if (how === 'refused' || how === 'dropped') att.rid = newId();
+        /* A spot came free, or the event changed: the list is read again, so the next press does the right thing. */
+        if (res.status === 404 || res.status === 409) loadEvents();
+        bad(res.status === 503 && x.code === 'waitlist_not_ready' ? T('waitlist.error.not_ready')
+          : x.message || (res.ok ? T('waitlist.error.incomplete') : res.status ? T('waitlist.error.server') : T('waitlist.error.offline')),
+          x.field === 'name' ? nm : x.field === 'email' ? em : x.field === 'phone' ? ph : x.field === 'adults' ? ad : null);
+      });
+    };
+    if (!d.open) d.showModal(); var t = $('[data-title]', d); if (t) t.focus();
+  }
+  /* An offer email's link, /#signup/<slug>: once the events have loaded, sign-up opens for that event (or its waitlist,
+     if the spot has gone again), and the address goes back to the plain page. Read once, on the first load. */
+  var LINKED = /^#signup\/([a-z0-9][a-z0-9-]{0,63})$/.exec(location.hash || '');
+  function openLinked() {
+    if (!LINKED || LIVE.state !== 'live') return;
+    var slug = LINKED[1]; LINKED = null;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (x) { /* the address stays */ }
+    if (S.events.some(function (e) { return e.id === slug; })) regOpen(slug);
+  }
 
   /* ---------- one page per event: results by challenge, points, overall (D0838, D0142, LAW-23) ---------- */
   /* Published results come from GET /api/results: { events, records }, newest event first. Until it answers the board,

@@ -27,7 +27,7 @@
   P.watch('ev', function (v) { ev = v; });
 
   // ---------------------------------------------------------------- email: words, times and counts
-  var KIND_WORD = { event_message: 'To entrants', pass: 'Pass', team_notice: 'Team notice', test: 'Test' };
+  var KIND_WORD = { event_message: 'To entrants', pass: 'Pass', team_notice: 'Team notice', test: 'Test', waitlist: 'Waitlist', waitlist_offer: 'Spot offered' };
   var RCPT_WORD = { sent: 'Sent', failed: 'Failed', skipped: 'Not sent', queued: 'Queued' };
   var AUDIENCE_WORD = { all: 'Everyone on the event', unpaid: 'Unpaid sign-ups', selected: 'Sign-ups picked by hand' };
   // Resend counts a day in UTC: the next midnight UTC is when the daily limit starts again.

@@ -127,12 +127,14 @@
   <p class="ev-sub"><span class="tag" data-bind="ev-status" hidden></span> <span data-bind="ev-when"></span></p>
   <!-- Step 23: what the overview's card showed of this event and the parts below do not: from GET overview. -->
   <p class="ev-also" data-bind="ev-also" hidden></p>
-  <!-- Four parts: #event/<slug>, #event/<slug>/results, #event/<slug>/details and #event/<slug>/photos. -->
+  <!-- Four parts: #event/<slug>, #event/<slug>/results, #event/<slug>/details and #event/<slug>/photos; from step 25 a
+       fifth, #event/<slug>/waitlist, shown when the event has a waitlist. -->
   <nav class="ev-parts" aria-label="This event">
    <a data-ev-part="signups" href="#events">Sign-ups</a>
    <a data-ev-part="results" href="#events">Results</a>
    <a data-ev-part="details" href="#events">Details</a>
    <a data-ev-part="photos" href="#events">Photos</a>
+   <a data-ev-part="waitlist" href="#events" hidden>Waitlist</a>
   </nav>
   <div data-ev-view="signups">
   <div class="tiles ev-tiles" data-bind="ev-totals"></div>
@@ -173,6 +175,10 @@
   <!-- Photos: the event's photos and videos in the board's order, uploads and photo permission (owners and staff). -->
   <div data-ev-view="photos" hidden>
    <div class="md" data-bind="photos"></div>
+  </div>
+  <!-- Waitlist (step 25): who is waiting for a spot, offering one, removing with Undo (owners and staff). -->
+  <div data-ev-view="waitlist" hidden>
+   <div data-bind="waitlist"></div>
   </div>
  </section>
 
