@@ -132,7 +132,39 @@
         'Photo captions and alt text: Photos and video, under More.',
         'The core sign-up fields (the names, adult or youth, email, phone and the waiver box) and the portal itself cannot be changed.'
       ],
-      keywords: ['price', 'fee', 'cost', 'date', 'time', 'spots', 'capacity', 'results', 'caption', 'alt text', 'portal', 'sign-up fields', 'cannot', 'can\'t', 'event'] }
+      keywords: ['price', 'fee', 'cost', 'date', 'time', 'spots', 'capacity', 'results', 'caption', 'alt text', 'portal', 'sign-up fields', 'cannot', 'can\'t', 'event'] },
+    // Step 24: event day.
+    { id: 'door', title: 'How do I check people in at the door?', go: '#overview',
+      steps: [
+        'Open the event, then Open the door screen under its numbers.',
+        'Type a name, the pass code or its last four. The list narrows as you type.',
+        'Tap Check in for each person, or Check in everyone. If they still owe, tap how they paid: Paid, check in.',
+        'With no signal, a check-in waits and shows Waiting to send. It goes by itself when the signal is back. A payment needs a signal.'
+      ],
+      keywords: ['door', 'check in', 'check-in', 'arrive', 'pass', 'code', 'last four', 'signal', 'offline', 'queue', 'paid', 'cash', 'event day'] },
+    { id: 'scan', title: 'How do I scan a pass?', go: '#overview',
+      steps: [
+        'On the door screen, tap Scan a pass and allow the camera.',
+        'Hold the QR code from the pass email in the frame. Their sign-up opens by itself.',
+        'If the camera is not allowed or there is none, type the last four of the pass code instead.'
+      ],
+      keywords: ['scan', 'qr', 'camera', 'pass', 'code', 'phone', 'door'] },
+    { id: 'walkup', title: 'How do I add someone who turns up without signing up?', go: '#overview',
+      steps: [
+        'On the door screen, tap Add a walk-up and fill in each person, the email for the pass, and the questions.',
+        'Hand them the phone to read the waiver, tick the boxes and sign with their name.',
+        'Tap how they paid (or Pays later). They are checked in and the pass is emailed.',
+        'If the event is full, an owner can raise the capacity in the event\'s Details.'
+      ],
+      keywords: ['walk-up', 'walk up', 'walkup', 'door', 'turn up', 'no sign-up', 'waiver', 'sign', 'add', 'pay', 'full', 'capacity'] },
+    { id: 'heat', title: 'How do I enter a whole heat of results?', go: '#overview',
+      steps: [
+        'Open the event, then Results, from the event\'s day.',
+        'In Enter a heat, type a name, press Enter (Next on a phone), type the time or reps, press Enter again.',
+        'Each row is saved by itself; a new row starts below. A row that fails says so, with Try again.',
+        'Or tap Paste a list and paste lines of name, time. Check the rows, then save them.'
+      ],
+      keywords: ['results', 'heat', 'times', 'reps', 'enter', 'paste', 'list', 'spreadsheet', 'fast'] }
   ];
 
   // Step 23: the rest of the portal's jobs. In the order the help screen lists them, after Today's.

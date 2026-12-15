@@ -117,10 +117,21 @@ test('the portal loads the shared modules up front and defers every script; Edit
   assert.match(editorFiles, /^\[\['\/site\.js', 'SCSITE'\]/, 'site.js first, after the modules index.html ran');
 });
 
+// Step 24: public/admin/vendor/ holds third-party code as it was published, with its licence: the QR decoder, an ES
+// module that only the door screen loads, with import(), the first time Scan a pass is pressed.
+test('public/admin/vendor/ holds the QR decoder with its licence, loaded only by the door screen', () => {
+  const vendor = readdirSync(new URL('public/admin/vendor/', ROOT), { recursive: true }).sort();
+  assert.deepEqual(vendor, ['qr', 'qr/LICENSE', 'qr/LICENSE-MIT', 'qr/decode.js', 'qr/index.js']);
+  const users = readdirSync(new URL('public/', ROOT), { recursive: true })
+    .filter((f) => /\.(js|html)$/.test(f) && !f.startsWith('admin/vendor/') && read('public/' + f).includes('vendor/qr'));
+  assert.deepEqual(users, ['admin/portal-door.js']);
+  assert.match(read('public/admin/portal-door.js'), /import\(DECODER\)/);
+});
+
 test('nothing loads public/rules.js any more, and every classic script is a classic script', () => {
   assert.equal(existsSync(new URL('public/rules.js', ROOT)), false);
   const browserFiles = (dir) => readdirSync(new URL(dir, ROOT), { withFileTypes: true })
-    .flatMap((e) => (e.isDirectory() ? (e.name === 'shared' ? [] : browserFiles(`${dir}${e.name}/`)) : e.name.endsWith('.js') ? [`${dir}${e.name}`] : []));
+    .flatMap((e) => (e.isDirectory() ? (e.name === 'shared' || e.name === 'vendor' ? [] : browserFiles(`${dir}${e.name}/`)) : e.name.endsWith('.js') ? [`${dir}${e.name}`] : []));
   const files = [...browserFiles('public/'), 'site/templates/admin.html', 'site/templates/home.html', 'site/templates/gallery.html', 'site/templates/pay.html', 'lib/site/render.js'];
   for (const f of files) {
     const src = read(f);

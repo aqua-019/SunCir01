@@ -2,8 +2,8 @@
 // anything under api/, lib/ or public/.
 //
 // The process's fetch is wrapped. Requests to these hosts are answered here, in the shapes the real services use:
-//   api.resend.com                 POST /emails: kept (from, to, subject, text, html, the idempotency key), answered
-//                                  with an id. The same idempotency key answers the first id again, as Resend does.
+//   api.resend.com                 POST /emails: kept (from, to, subject, text, html, attachments, the idempotency
+//                                  key), answered with an id. The same idempotency key answers the first id again, as Resend does.
 //   api-m.sandbox.paypal.com       the token, orders, capture, captures and webhook verification. An order waits for
 //                                  "approval" (POST /__fakes/paypal/approve, which the browser tests call from their
 //                                  stand-in for PayPal's approval page), which also says how its capture goes:
@@ -132,6 +132,8 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     state.emails.push({
       id, from: msg.from, to: msg.to, subject: msg.subject, text: msg.text, html: msg.html,
       reply_to: msg.reply_to, idempotency_key: key, at: new Date().toISOString(),
+      // step 24: the pass email's QR code, as sent (file name, type, content id and the base64 content)
+      ...(Array.isArray(msg.attachments) ? { attachments: msg.attachments } : {}),
     });
     const answer = { id };
     if (key) state.resendKeys.set(key, answer);

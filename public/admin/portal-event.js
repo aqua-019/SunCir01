@@ -212,6 +212,7 @@
     } else box.appendChild(tile('Free', (e.kind === 'hosted' ? 'hosted event' : 'event') + ': nothing to pay'));
     box.appendChild(t.capacity == null ? tile('No limit', 'on places') : tile(String(t.spots_left), (t.spots_left === 1 ? 'place left' : 'places left') + ' of ' + t.capacity));
     box.appendChild(tile(String(t.registrations), t.registrations === 1 ? 'sign-up' : 'sign-ups'));
+    box.appendChild(h('p', { class: 'door-link' }, [h('a', { class: 'btn', href: '#event/' + ev.slug + '/door', text: 'Open the door screen' })]));
     drawMail();
     renderList();
   }

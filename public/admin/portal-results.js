@@ -1,5 +1,7 @@
 /* An event's Results part (#event/<slug>/results, owners and staff): results entered on the night, publishing,
-   records and claims.
+   records and claims. Step 24: Enter a heat (rows of name and value, each saved by itself once its value is in, with
+   its own request id) and Paste a list (lines of "name, value", read by SCDOORCORE.readPaste with the same rules,
+   shown in the rows before anything is saved).
 
    Adds to SCPORTAL: loadResults, drawResults. Takes from SCPORTAL: what portal.js adds, as listed below. Shares: ev
    (portal-event.js).
@@ -411,6 +413,197 @@
     ]);
   }
 
+  // ---------------------------------------------------------------- a heat at once (step 24)
+  // Rows of name and value. Enter (Next on a phone) moves from the name to the value, and from the value to the next
+  // row's name, saving the row as it goes: a row is saved by itself, with its own request id, once its value is in.
+  // A row at the end is always empty, for the next one. A pasted list fills rows that are saved only on Save the rows.
+  // Each row: { rid, name, text, state: 'new' | 'bad' | 'saving' | 'saved' | 'failed', why }.
+  function heatOf(c) {
+    if (!ev.rheat) ev.rheat = {};
+    if (!ev.rheat[c.id]) ev.rheat[c.id] = { rows: [], paste: false };
+    var hs = ev.rheat[c.id];
+    if (!hs.rows.length || hs.rows[hs.rows.length - 1].name || hs.rows[hs.rows.length - 1].text || hs.rows[hs.rows.length - 1].state !== 'new') hs.rows.push(heatRow('', ''));
+    return hs;
+  }
+  function heatRow(name, text) { return { rid: A.newId(), name: name, text: text, state: 'new', why: null }; }
+  function blank(row) { return row.state === 'new' && !row.name.trim() && !row.text.trim(); }
+
+  // The row checked by the same rules as the add form: { ok, name, value } or { ok: false, why }.
+  function heatCheck(c, row) {
+    var n = R.readResultName(oneLine(row.name));
+    if (!n.ok) return { ok: false, why: n.message };
+    var v = R.parseValue(c.unit, row.text);
+    if (!v.ok) return { ok: false, why: row.text.trim() ? v.message : 'Add the ' + (c.unit === 'time' ? 'time.' : 'reps.') };
+    return { ok: true, name: n.value, value: v.value };
+  }
+
+  function buildHeat(c) {
+    var hs = heatOf(c), unit = c.unit === 'time' ? 'time' : 'reps';
+    var list = h('ol', { class: 'heat-rows', 'aria-label': 'Rows of ' + c.name + ' results' });
+    var area = h('textarea', { id: 'heat-paste-' + c.id, rows: '6', spellcheck: 'false', 'aria-describedby': 'heat-paste-h-' + c.id });
+    var pasteErr = h('p', { class: 'msg-err', role: 'alert', hidden: true });
+    var pasteBox = h('div', { class: 'heat-paste fld', hidden: !hs.paste }, [
+      h('label', { for: 'heat-paste-' + c.id, text: 'Paste a list' }),
+      h('span', { class: 'hint', id: 'heat-paste-h-' + c.id, text: 'One per line: the name, a comma (or a tab), then the ' + unit + '. Nothing is saved until you press Save the rows.' }),
+      area, pasteErr,
+      h('button', { type: 'button', class: 'btn sm', text: 'Put them in the rows', onclick: function () {
+        if (!window.SCDOORCORE) { pasteErr.textContent = 'The list could not be read. Reload the page and try again.'; pasteErr.hidden = false; return; }
+        var read = window.SCDOORCORE.readPaste(area.value, c.unit, R);
+        if (!read.length) { pasteErr.textContent = 'Paste at least one line.'; pasteErr.hidden = false; return area.focus(); }
+        pasteErr.hidden = true;
+        hs.rows = hs.rows.filter(function (row) { return !blank(row); });
+        read.forEach(function (x) {
+          var row = heatRow(x.nameText, x.valueText);
+          if (x.error) { row.state = 'bad'; row.why = 'Line ' + x.line + ': ' + x.error; }
+          else row.why = 'Ready to save.';
+          hs.rows.push(row);
+        });
+        hs.rows.push(heatRow('', ''));
+        hs.paste = false;
+        area.value = '';
+        pasteBox.hidden = true;
+        var bad = read.filter(function (x) { return x.error; }).length;
+        drawRows();
+        status(plural(read.length, 'line', 'lines') + ' put in the rows' + (bad ? ', ' + bad + ' with a problem to fix' : '') + '. Nothing is saved yet: press Save the rows.');
+        var first = $('.heat-row.bad input', list) || $('[data-heat-save]', card);
+        if (first) first.focus();
+      } })
+    ]);
+    var card = h('form', { class: 'card res-heat', novalidate: true, 'data-heat': c.id, onsubmit: function (e) { e.preventDefault(); } }, [
+      h('h2', { class: 'sub', text: 'Enter a heat · ' + c.name }),
+      h('p', { class: 'hint', text: 'Type a name, press Enter (Next on a phone), type the ' + unit + ', press Enter again. Each row is saved by itself.' }),
+      h('div', { class: 'heat-row heat-head', 'aria-hidden': 'true' }, [h('span', { text: 'Name' }), h('span', { text: c.unit === 'time' ? 'Time' : 'Reps' })]),
+      list,
+      h('div', { class: 'heat-acts' }, [
+        h('button', { type: 'button', class: 'btn sm', 'data-heat-save': '', text: 'Save the rows', onclick: function () { saveAll(); } }),
+        h('button', { type: 'button', class: 'btn alt sm', text: 'Paste a list', 'aria-expanded': hs.paste ? 'true' : 'false', onclick: function (e) {
+          hs.paste = pasteBox.hidden;
+          pasteBox.hidden = !hs.paste;
+          e.currentTarget.setAttribute('aria-expanded', hs.paste ? 'true' : 'false');
+          if (hs.paste) area.focus();
+        } }),
+        h('button', { type: 'button', class: 'btn alt sm', text: 'Clear saved rows', onclick: function () {
+          hs.rows = hs.rows.filter(function (row) { return row.state !== 'saved'; });
+          heatOf(c);
+          drawRows();
+        } })
+      ]),
+      pasteBox
+    ]);
+
+    function drawRows() {
+      list.textContent = '';
+      hs.rows.forEach(function (row, i) { list.appendChild(rowEl(row, i)); });
+    }
+
+    function rowEl(row, i) {
+      var nId = 'heat-n-' + row.rid, vId = 'heat-v-' + row.rid, locked = row.state === 'saving' || row.state === 'saved';
+      var nameIn = h('input', { id: nId, class: 'heat-n', type: 'text', list: 'res-names', maxlength: '40', autocomplete: 'off', autocapitalize: 'words',
+        autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', readonly: locked });
+      var valueIn = h('input', { id: vId, class: 'heat-v', type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next', readonly: locked });
+      nameIn.value = row.name;
+      valueIn.value = row.text;
+      var said = h('p', { class: 'heat-said', 'aria-live': 'polite' });
+      // Each box names its row ("Row 2, athlete"); the words over the first row are for the eye only.
+      var li = h('li', { class: 'heat-row', 'data-rid': row.rid }, [
+        h('div', { class: 'fld' }, [h('label', { for: nId, class: 'sr', text: 'Row ' + (i + 1) + ', athlete' }), nameIn]),
+        h('div', { class: 'fld' }, [h('label', { for: vId, class: 'sr', text: 'Row ' + (i + 1) + ', ' + unit }), valueIn]),
+        said
+      ]);
+      function edited() {
+        if (row.state === 'saving' || row.state === 'saved') return;
+        row.name = nameIn.value;
+        row.text = valueIn.value;
+        if (row.state !== 'new') { row.state = 'new'; row.why = null; paint(row, li); }
+      }
+      nameIn.addEventListener('input', edited);
+      valueIn.addEventListener('input', edited);
+      nameIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); valueIn.focus(); } });
+      valueIn.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if ((row.state === 'new' || row.state === 'bad') && !blank(row) && !send(row, li)) return valueIn.focus();
+        nextRow(row);
+      });
+      paint(row, li);
+      return li;
+    }
+
+    // The next row's name box, a new empty row at the end when this was the last.
+    function nextRow(row) {
+      var at = hs.rows.indexOf(row);
+      var next = hs.rows.slice(at + 1).filter(function (x) { return x.state === 'new' || x.state === 'bad'; })[0];
+      if (!next) {
+        next = heatRow('', '');
+        hs.rows.push(next);
+        list.appendChild(rowEl(next, hs.rows.length - 1));
+      }
+      var el = $('#heat-n-' + next.rid, list);
+      if (el) el.focus();
+    }
+
+    function paint(row, li) {
+      li = li || $('[data-rid="' + row.rid + '"]', list);
+      if (!li) return;
+      li.className = 'heat-row' + (row.state === 'saved' ? ' saved' : row.state === 'bad' || row.state === 'failed' ? ' bad' : '');
+      var locked = row.state === 'saving' || row.state === 'saved';
+      Array.prototype.forEach.call(li.querySelectorAll('input'), function (x) { x.readOnly = locked; });
+      var said = $('.heat-said', li);
+      said.textContent = row.why || (row.state === 'saving' ? 'Saving…' : '');
+      if (row.state === 'failed') {
+        said.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Try again', onclick: function () { send(row, li, true); } }));
+      }
+    }
+
+    // Saves one row: false when it cannot go as typed (the row says why). again: Try again, with the same request id.
+    function send(row, li, again) {
+      if (row.state === 'saving' || row.state === 'saved') return true;
+      var ok = heatCheck(c, row);
+      if (!ok.ok) { row.state = 'bad'; row.why = ok.why; paint(row, li); return false; }
+      var mine = ev, shown = R.formatValue(c.unit, ok.value);
+      row.state = 'saving';
+      row.why = 'Saving ' + (ok.name || 'Unknown Athlete') + ' · ' + shown + '…';
+      paint(row, li);
+      rrun('heat:' + row.rid, function () {
+        return A.saveResult({ event: mine.slug, challenge: c.id, name: ok.name || '', value: ok.value, request_id: row.rid });
+      }, function (m, data) {
+        row.state = 'saved';
+        row.why = (data.replayed ? 'Already saved: ' : 'Saved: ') + (ok.name || 'Unknown Athlete') + ' · ' + shown + (c.unit === 'reps' ? ' reps' : '') + '.';
+        paint(row);
+        return row.why;
+      }, function (m, res) {
+        var err = A.errorOf(res);
+        row.state = 'failed';
+        row.why = res.status === 0
+          ? 'Not confirmed: no answer came, so this row may not have been saved. Try again is safe.'
+          : 'Not saved. ' + (err.message || 'Something went wrong.');
+        paint(row);
+        status((ok.name || 'Unknown Athlete') + ' · ' + shown + ': ' + row.why);
+        return true;
+      });
+      return true;
+    }
+
+    // Save the rows: every row typed or pasted and not yet saved. A row with a problem stays, marked.
+    function saveAll() {
+      var todo = hs.rows.filter(function (row) { return (row.state === 'new' || row.state === 'bad' || row.state === 'failed') && !blank(row); });
+      if (!todo.length) { status('Nothing to save: every row is saved or empty.'); return; }
+      var bad = 0;
+      todo.forEach(function (row) {
+        if (row.state === 'failed') row.state = 'new';
+        if (!send(row)) bad++;
+      });
+      if (bad) {
+        status(plural(bad, 'row has', 'rows have') + ' a problem to fix first. The others are being saved.');
+        var first = $('.heat-row.bad input', list);
+        if (first) first.focus();
+      }
+    }
+
+    drawRows();
+    return card;
+  }
+
   // The results part. Its parts are redrawn in their own boxes; the add form is kept while its challenge shows.
   function drawResults() {
     var host = bound('res')[0];
@@ -441,7 +634,7 @@
     var addFor = c ? c.id + ':' + canEnter() : '';
     if (b.addFor !== addFor) {
       b.add.textContent = '';
-      if (c && canEnter()) b.add.appendChild(buildAdd(c));
+      if (c && canEnter()) { b.add.appendChild(buildAdd(c)); b.add.appendChild(buildHeat(c)); }
       else if (c) b.add.appendChild(h('p', { class: 'notice', text: 'Results can be entered from ' + day(e.event_date) + ', the day of the event.' }));
       b.addFor = addFor;
     }
