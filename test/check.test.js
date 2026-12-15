@@ -77,6 +77,15 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
     assert.match(body, /matrix:\s*\n\s*shard: \[1, 2\]/, `${job} runs as two shards`);
     assert.match(body, /fail-fast: false/, `${job}'s shards both finish`);
   }
+  // On a miss both screenshot shards build the image; only the first writes and saves it, so neither finds the key taken.
+  const visual = jobBody(CI, 'visual');
+  for (const step of ['docker save', 'actions/cache/save@']) {
+    const at = visual.indexOf(step);
+    assert.ok(at > 0, `the visual job has ${step}`);
+    const before = visual.slice(0, at);
+    const cond = before.slice(before.lastIndexOf('if:')).split('\n')[0];
+    assert.match(cond, /cache-hit != 'true' && matrix\.shard == 1$/, `${step} runs on a miss, in the first shard only`);
+  }
 });
 
 test('every Playwright project is run by one part, and each part\'s projects exist', () => {

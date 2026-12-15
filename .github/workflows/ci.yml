@@ -130,7 +130,9 @@ jobs:
           version: ${{ steps.pins.outputs.supabase }}
 
       # Playwright's image with psql and DejaVu added (e2e/image/Dockerfile). Its tag holds the Playwright version and
-      # the Dockerfile's hash, so either changing makes a new one. Saved as soon as it is built, whatever the tests do.
+      # the Dockerfile's hash, so either changing makes a new one. Saved as soon as it is built, whatever the tests do,
+      # by the first shard only: on a miss both shards build the same image, and the second's save would find the key
+      # taken.
       - name: Restore Playwright's image
         id: image
         uses: actions/cache/restore@v4
@@ -142,9 +144,12 @@ jobs:
         run: docker load -i ~/image.tar && rm ~/image.tar
       - name: Pull and build Playwright's image
         if: steps.image.outputs.cache-hit != 'true'
-        run: node scripts/in-image.mjs --prepare && docker save -o ~/image.tar "${{ steps.pins.outputs.image }}"
+        run: node scripts/in-image.mjs --prepare
+      - name: Write Playwright's image for the cache
+        if: steps.image.outputs.cache-hit != 'true' && matrix.shard == 1
+        run: docker save -o ~/image.tar "${{ steps.pins.outputs.image }}"
       - name: Cache Playwright's image
-        if: steps.image.outputs.cache-hit != 'true'
+        if: steps.image.outputs.cache-hit != 'true' && matrix.shard == 1
         uses: actions/cache/save@v4
         with:
           path: ~/image.tar

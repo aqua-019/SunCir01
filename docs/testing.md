@@ -316,7 +316,8 @@ runs one part of `npm run check`, the command a laptop runs:
   `fullyParallel`, so `--shard` can split their one file each by test; with one worker they still run one at a time.
 - npm, Playwright's browsers (Chromium and WebKit for the journeys, Chromium alone for axe) and Playwright's image are
   cached. The image is kept with `docker save` under its tag, restored with `docker load`, and saved as soon as it is
-  built, whatever the tests then do.
+  built, whatever the tests then do, by the first screenshot shard only (on a miss both build it, and the second's save
+  would find the key taken).
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
   WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
   it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of2-…`.
@@ -331,6 +332,13 @@ branch once (`workflow_dispatch`); that run is on the same commit, so its result
 other. Runs on one branch share a concurrency group (`ci-<branch>`), so a newer commit's run replaces an older one's
 still running; on main they queue. Merge with a merge commit, as every step has: a squash would carry `[skip ci]` into
 main's commit and skip its run.
+
+No other commit message may hold those words, not even to quote them. GitHub reads `[skip ci]`, `[ci skip]`,
+`[no ci]`, `[skip actions]` and `[actions skip]` anywhere in a pull request's head commit message, or in a pushed commit's,
+and then starts no `pull_request` or `push` run at all. Step 22's first commit quoted the bot's message and got no run.
+If that happens, start CI once on the branch by hand, as the workflow does: "Run workflow" on CI's page in the Actions
+tab, or `gh api -X POST repos/aqua-019/SunCir01/actions/workflows/ci.yml/dispatches -f ref=<branch>`. The run is on
+the same commit, so it shows on the pull request.
 
 - **No password or key goes up with them.** A trace keeps what a test typed and the bodies of the requests it sent,
   so before the upload `scripts/scrub-artifacts.mjs` replaces with asterisks every `.env.test` value named
