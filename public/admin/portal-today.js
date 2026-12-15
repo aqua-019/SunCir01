@@ -87,7 +87,7 @@
           h('b', { class: 'need-t', text: e.name + ': its day has passed' }),
           h('span', { class: 'need-s', text: day(e.event_date) + '. Mark it past to move it to the past events.' })
         ]),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Mark it past', 'aria-label': 'Mark ' + e.name + ' past', disabled: !!td.busy[r.id],
+        h('button', { type: 'button', class: 'btn alt sm', text: 'Mark it past', 'aria-label': 'Mark it past: ' + e.name, disabled: !!td.busy[r.id],
           onclick: function (x) { markPast(r, x.currentTarget); } })
       ]));
       return li;

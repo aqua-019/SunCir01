@@ -2,8 +2,8 @@
 // reduced motion it never plays by itself; the portal loads Editor Mode's files only when Editor Mode opens, once, and
 // "Try again" works after a failed load. Every site version is removed before and after each test.
 // Step 20: the portal's other screens load on demand ("Opening…", "Try again", never twice, deep links after a reload)
-// and while idle once the overview is drawn; the sign-ups list's refresh keeps unchanged rows as the same nodes, with
-// the focus, the search and the words typed in the open sign-up.
+// and while idle once the first screen (Today, from step 23) is drawn; the sign-ups list's refresh keeps unchanged
+// rows as the same nodes, with the focus, the search and the words typed in the open sign-up.
 import { test, expect, sql, signIn, adminCall, homeReady, unique, registerByApi } from '../support/fixtures.js';
 import { openSignUp } from '../support/portal.js';
 
@@ -72,13 +72,13 @@ test('the reel with reduced motion: the same src when near, and it never plays b
 const EDITOR_FILES = ['/site.js', '/admin/editor-core.js', '/admin/editor-tools.js', '/admin/editor-layout.js', '/admin/editor-forms.js', '/admin/help.js', '/admin/editor-help.js', '/admin/editor-fields.js', '/admin/editor-preview.js', '/admin/editor-sheets.js', '/admin/editor.js'];
 const count = (asked, file) => asked.filter((p) => p === file).length;
 
-test('the portal: the overview loads without Editor Mode\'s files; opening it loads each once, in order', async ({ page }) => {
+test('the portal: Today loads without Editor Mode\'s files; opening it loads each once, in order', async ({ page }) => {
   await signIn(page, 'owner');
   const asked = [];
   // the portal's own requests: Editor Mode's preview frame loads the home page and its files too
   page.on('request', (r) => { if (r.frame() === page.mainFrame()) asked.push(new URL(r.url()).pathname); });
   await page.goto('/admin/');
-  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
   await page.waitForLoadState('networkidle');
   for (const f of EDITOR_FILES) expect(count(asked, f), f).toBe(0);
   expect(await page.evaluate(() => typeof window.SCEDITOR)).toBe('undefined');
@@ -89,8 +89,8 @@ test('the portal: the overview loads without Editor Mode\'s files; opening it lo
   expect(asked.filter((p) => EDITOR_FILES.includes(p))).toEqual(EDITOR_FILES);
 
   // Away and back: nothing is loaded again.
-  await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Overview' }).click();
-  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
   await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Editor' }).click();
   await expect(page.getByRole('searchbox', { name: 'Find any text' })).toBeVisible();
   for (const f of EDITOR_FILES) expect(count(asked, f), f).toBe(1);
@@ -127,29 +127,37 @@ test('the portal: a failed load says so, and Try again opens Editor Mode', async
 });
 
 // ------------------------------------------------------------------ step 20: the portal's screens on demand
-const SCREEN_FILES = ['/admin/media.js', '/admin/portal-email.js', '/admin/portal-event.js', '/admin/portal-details.js',
-  '/admin/portal-results.js', '/admin/portal-media.js', '/admin/portal-team.js'];
+// From step 23 Today comes with the page, and the Events, Payments and How the site is set up screens (the overview's
+// file) and the help come on demand with the others.
+const SCREEN_FILES = ['/admin/media.js', '/admin/portal-overview.js', '/admin/portal-email.js', '/admin/portal-event.js',
+  '/admin/portal-details.js', '/admin/portal-results.js', '/admin/portal-media.js', '/admin/portal-team.js', '/admin/portal-help.js'];
 const SCREENS = [
+  ['#events', { name: 'Events', level: 1 }],
   ['#messages', { name: 'Messages', level: 1 }],
   ['#media', { name: 'Photos and video', level: 1 }],
   ['#email', { name: 'Email', level: 1 }],
   ['#team', { name: 'Team', level: 1 }],
   ['#new-event', { name: 'New event', level: 1 }],
+  ['#payments', { name: 'Payments', level: 1 }],
+  ['#setup', { name: 'How the site is set up', level: 1 }],
+  ['#more', { name: 'More', level: 1 }],
 ];
 
-test('the portal: the other screens\' files come once the overview is drawn, each once, and every screen opens', async ({ page }) => {
+test('the portal: the other screens\' files come once Today is drawn, each once, and every screen opens', async ({ page }) => {
   await signIn(page, 'owner');
   const asked = [];
   page.on('request', (r) => { if (r.frame() === page.mainFrame()) asked.push(new URL(r.url()).pathname); });
   await page.goto('/admin/');
-  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
   const html = await (await page.request.get('/admin/')).text();
   for (const f of SCREEN_FILES) expect(html, f).not.toContain(f);
-  // fetched while idle, after the overview's call
+  expect(html).toContain('/admin/portal-today.js');
+  // fetched while idle, after Today's call (Today makes no call to GET overview)
   await expect.poll(() => SCREEN_FILES.filter((f) => !asked.includes(f))).toEqual([]);
-  const overview = asked.indexOf('/api/admin/overview');
-  expect(overview).toBeGreaterThan(-1);
-  for (const f of SCREEN_FILES) expect(asked.indexOf(f), f).toBeGreaterThan(overview);
+  const today = asked.indexOf('/api/admin/today');
+  expect(today).toBeGreaterThan(-1);
+  for (const f of SCREEN_FILES) expect(asked.indexOf(f), f).toBeGreaterThan(today);
+  expect(asked.indexOf('/api/admin/overview')).toBe(-1);
 
   for (const [hash, heading] of SCREENS) {
     await page.goto('/admin/' + hash);
@@ -160,7 +168,7 @@ test('the portal: the other screens\' files come once the overview is drawn, eac
   for (const f of SCREEN_FILES) expect(count(asked, f), f).toBe(1);
 });
 
-test('the portal: a deep link opens its screen after a reload, before the overview is ever drawn', async ({ page }) => {
+test('the portal: a deep link opens its screen after a reload, before Today is ever drawn', async ({ page }) => {
   await signIn(page, 'staff');
   await page.goto('/admin/#event/jun15');
   await expect(page.getByRole('searchbox', { name: 'Find a sign-up' })).toBeVisible();
@@ -169,9 +177,12 @@ test('the portal: a deep link opens its screen after a reload, before the overvi
   await page.reload();
   await expect(page.getByRole('searchbox', { name: 'Find a sign-up' })).toBeVisible();
   await expect(page.getByText('Opening…')).toHaveCount(0);
-  // The counts' call to /api/admin/overview is made on every screen, as before; the overview itself is never drawn.
-  await expect(page.locator('[data-screen="overview"]')).toBeHidden();
-  expect(await page.locator('[data-bind="events"]').evaluate((el) => el.childElementCount), 'no event card drawn').toBe(0);
+  // The counts' call to /api/admin/overview is made on every screen but Today, as before; Today is never drawn, nor
+  // the Events list.
+  await expect(page.locator('[data-screen="today"]')).toBeHidden();
+  expect(asked).not.toContain('/api/admin/today');
+  expect(await page.locator('[data-bind="needs"]').evaluate((el) => el.childElementCount), 'no row of Today drawn').toBe(0);
+  expect(await page.locator('[data-bind="events"]').evaluate((el) => el.childElementCount), 'no event row drawn').toBe(0);
   for (const f of SCREEN_FILES) expect(count(asked, f), f).toBe(1);
 });
 

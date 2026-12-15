@@ -107,14 +107,15 @@
     if (ev.part === 'photos') openMedia(slug);
   }
 
-  // Where the address asks the Sign-ups to be: the search and filter set so the sign-up shows, and it opens.
+  // Where the address asks the Sign-ups to be: the search and filter set so the sign-up shows, and it opens. Check-in
+  // (find) shows everyone, whatever filter the list had.
   var SHOWS = ['all', 'not_in', 'unpaid', 'no_photos'];
   function arrive(to) {
     if (!to.signup && !to.show && !to.find) return;
     ev.query = '';
     var q = $('#ev-q');
     if (q) q.value = '';
-    if (to.signup || to.show) {
+    if (to.signup || to.show || to.find) {
       ev.filter = SHOWS.indexOf(to.show) >= 0 ? to.show : 'all';
       $all('[data-form="ev-filter"] input[name="show"]').forEach(function (i) { i.checked = i.value === ev.filter; });
     }

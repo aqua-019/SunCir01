@@ -9,10 +9,14 @@ test('staff are not offered the owners\' tools', async ({ page }) => {
   await signIn(page, 'staff');
   await page.goto('/admin/');
   const nav = page.getByRole('navigation', { name: 'Portal' });
-  await expect(nav.getByRole('link', { name: 'Overview' })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Team' })).toHaveCount(0);
-  await expect(nav.getByRole('link', { name: 'Email' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Today' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'New event' })).toHaveCount(0);
+  // Step 23: Team and Email are under More, for owners only.
+  await nav.getByRole('link', { name: 'More' }).click();
+  const more = page.locator('[data-screen="more"]');
+  await expect(more.getByRole('link', { name: /^Photos and video/ })).toBeVisible();
+  await expect(more.getByRole('link', { name: /^Team/ })).toHaveCount(0);
+  await expect(more.getByRole('link', { name: /^Email/ })).toHaveCount(0);
 
   await page.goto('/admin/#event/jun15');
   await expect(page.getByRole('heading', { name: 'June Circuit', level: 1 })).toBeVisible();
