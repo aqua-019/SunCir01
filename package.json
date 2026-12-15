@@ -6,10 +6,10 @@
     "test": "node --test \"test/*.test.js\" \"test/db/*.test.js\"",
     "dev:local": "node scripts/dev-local.mjs",
     "test:db": "node --env-file-if-exists=.env.test --test --test-concurrency=1 \"test/db/*.test.js\"",
-    "test:e2e": "playwright test --project=chromium --project=webkit",
+    "test:e2e": "node scripts/in-image.mjs --project=chromium --project=webkit",
     "test:visual": "node scripts/in-image.mjs --project=visual",
     "test:visual:update": "node scripts/in-image.mjs --project=visual --update-snapshots=changed",
-    "test:a11y": "playwright test --project=a11y",
+    "test:a11y": "node scripts/in-image.mjs --project=a11y",
     "check": "node scripts/check.mjs",
     "perf": "node scripts/perf.mjs",
     "seed:events": "node scripts/seed-events.mjs",
@@ -18,7 +18,8 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "@vercel/blob": "^2.9.0",
-    "@vercel/functions": "^4.0.0"
+    "@vercel/functions": "^4.0.0",
+    "qr": "0.7.2"
   },
   "overrides": {
     "zod": "4.6.7"

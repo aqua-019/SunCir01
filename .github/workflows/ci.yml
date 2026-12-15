@@ -4,7 +4,10 @@
 #
 # Since step 22 the suites run side by side, each job on its own runner with its own stack and seed, and every job runs
 # one part of `npm run check` (scripts/check.mjs), the same command as on a laptop; test/check.test.js keeps the two
-# naming the same suites. The screenshots are compared inside Playwright's Docker image (scripts/in-image.mjs).
+# naming the same suites. Every Playwright run, the journeys, the screenshots and axe, happens inside Playwright's Docker
+# image (scripts/in-image.mjs): the screenshots since step 22, the journeys and axe since step 24. The image has the
+# browsers and their system libraries, so no job installs them; each job restores the image from the cache (the
+# screenshots' first shard saves it) and builds it only when the cache misses.
 #
 # One run per commit: a pull request's commits run here through pull_request, and main's through push. The
 # update-screenshots workflow's commit says [skip ci], so it starts nothing by itself; that workflow starts this one on
@@ -61,30 +64,31 @@ jobs:
         id: pins
         run: |
           echo "supabase=$(node -p "require('./package.json').config.supabase_cli")" >> "$GITHUB_OUTPUT"
-          echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "image=$(node scripts/in-image.mjs --tag)" >> "$GITHUB_OUTPUT"
       - uses: supabase/setup-cli@v1
         with:
           version: ${{ steps.pins.outputs.supabase }}
 
-      - name: Cache Playwright's Chromium and WebKit
-        id: browsers
-        uses: actions/cache@v4
+      # Playwright's image, the screenshots' own (see the visual job), with Chromium, WebKit and their system libraries
+      # in it: nothing is installed on the runner (step 24). Restored only; the screenshots' first shard saves it.
+      - name: Restore Playwright's image
+        id: image
+        uses: actions/cache/restore@v4
         with:
-          path: ~/.cache/ms-playwright
-          # The key the stack job used before step 22 for the same two browsers, so main's cache is used.
-          key: playwright-${{ runner.os }}-${{ steps.pins.outputs.playwright }}
-      - name: Install Playwright's Chromium and WebKit
-        if: steps.browsers.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium webkit
-      - name: Install the browsers' system libraries
-        if: steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium webkit
+          path: ~/image.tar
+          key: image-${{ steps.pins.outputs.image }}
+      - name: Load Playwright's image
+        if: steps.image.outputs.cache-hit == 'true'
+        run: docker load -i ~/image.tar && rm ~/image.tar
+      - name: Pull and build Playwright's image
+        if: steps.image.outputs.cache-hit != 'true'
+        run: node scripts/in-image.mjs --prepare
 
-      # Each part starts the local stack (migrations 0001 to 0012) or finds it running; db seeds, and every Playwright
-      # run seeds afresh in its global set-up.
+      # Each part starts the local stack (every migration in supabase/migrations) or finds it running; db seeds, and
+      # every Playwright run seeds afresh in its global set-up.
       - name: Database tests
         run: npm run check -- db
-      - name: Browser journeys (Chromium at 1440, WebKit as an iPhone)
+      - name: Browser journeys, in Playwright's image (Chromium at 1440, WebKit as an iPhone)
         if: ${{ !cancelled() }}
         run: npm run check -- journeys
 
@@ -131,8 +135,8 @@ jobs:
 
       # Playwright's image with psql and DejaVu added (e2e/image/Dockerfile). Its tag holds the Playwright version and
       # the Dockerfile's hash, so either changing makes a new one. Saved as soon as it is built, whatever the tests do,
-      # by the first shard only: on a miss both shards build the same image, and the second's save would find the key
-      # taken.
+      # by this job's first shard only: on a miss every job that runs browsers builds the same image, and a second save
+      # would find the key taken. The journeys and a11y jobs restore it and never save it.
       - name: Restore Playwright's image
         id: image
         uses: actions/cache/restore@v4
@@ -194,25 +198,26 @@ jobs:
         id: pins
         run: |
           echo "supabase=$(node -p "require('./package.json').config.supabase_cli")" >> "$GITHUB_OUTPUT"
-          echo "playwright=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "image=$(node scripts/in-image.mjs --tag)" >> "$GITHUB_OUTPUT"
       - uses: supabase/setup-cli@v1
         with:
           version: ${{ steps.pins.outputs.supabase }}
 
-      - name: Cache Playwright's Chromium
-        id: browsers
-        uses: actions/cache@v4
+      # Playwright's image, restored only, as in the journeys job (step 24).
+      - name: Restore Playwright's image
+        id: image
+        uses: actions/cache/restore@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pins.outputs.playwright }}-chromium
-      - name: Install Playwright's Chromium
-        if: steps.browsers.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - name: Install the browser's system libraries
-        if: steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+          path: ~/image.tar
+          key: image-${{ steps.pins.outputs.image }}
+      - name: Load Playwright's image
+        if: steps.image.outputs.cache-hit == 'true'
+        run: docker load -i ~/image.tar && rm ~/image.tar
+      - name: Pull and build Playwright's image
+        if: steps.image.outputs.cache-hit != 'true'
+        run: node scripts/in-image.mjs --prepare
 
-      - name: Accessibility
+      - name: Accessibility, in Playwright's image
         run: npm run check -- a11y --shard=${{ matrix.shard }}/2
 
       - name: Take the passwords and keys out of the reports

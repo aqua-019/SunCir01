@@ -46,14 +46,16 @@ test('Today: the owner\'s rows, and each one opens its place already filtered', 
     await expect(page.getByRole('radio', { name: 'Unpaid' })).toBeChecked();
     await expect(places(page).getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
 
-    // The next event is Sprint Heat now: Check-in opens its sign-ups, ready to find someone.
+    // The next event is Sprint Heat now: Check-in opens its door screen (step 24), ready to find someone, in Events.
     await places(page).getByRole('link', { name: 'Today' }).click();
     const next = page.locator('[data-bind="next"]');
     await expect(next.getByRole('heading', { name: 'Sprint Heat' })).toBeVisible();
     await expect(next.getByText('In 5 days')).toBeVisible();
     await next.getByRole('link', { name: 'Check-in' }).click();
-    await expect(page.getByRole('searchbox', { name: 'Find a sign-up' })).toBeFocused();
-    await expect(page.getByRole('radio', { name: 'All' })).toBeChecked();
+    await expect(page).toHaveURL(/#event\/jun29\/door$/);
+    await expect(page.getByRole('heading', { name: 'Sprint Heat', level: 1 })).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Find someone' })).toBeFocused();
+    await expect(places(page).getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
 
     // An open event whose day has gone: marked past from its row, and the row goes.
     await places(page).getByRole('link', { name: 'Today' }).click();

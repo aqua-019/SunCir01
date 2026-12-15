@@ -1,6 +1,9 @@
 #!/usr/bin/env node
-// Runs Playwright inside Playwright's own Docker image (step 22), so that a screenshot comes out the same on a laptop as
-// on the CI runner. `npm run test:visual` and `npm run test:visual:update` run through here, locally and on CI alike.
+// Runs Playwright inside Playwright's own Docker image, locally and on CI alike. Since step 22 the screenshots run here
+// (`npm run test:visual` and `npm run test:visual:update`), so a screenshot comes out the same on a laptop as on the CI
+// runner. Since step 24 the journeys and axe do too (`npm run test:e2e`, `npm run test:a11y`): the image already has
+// Chromium, WebKit and their system libraries, so no CI job installs them (one did, from a slow Ubuntu mirror, for up
+// to 17 minutes), and WebKit's @phone journeys run on any machine that has Docker.
 //
 //   node scripts/in-image.mjs [playwright test arguments]   e.g. --project=visual --shard=1/2
 //   node scripts/in-image.mjs --prepare                     pull and build the image only (CI does this once, then caches it)
@@ -73,7 +76,7 @@ function fail(message) {
 
 function docker(args, opts = {}) {
   const r = spawnSync('docker', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, ...opts });
-  if (r.error?.code === 'ENOENT') fail('in-image: docker is not installed. The screenshots run inside Playwright\'s Docker image: install Docker, start it and run this again.');
+  if (r.error?.code === 'ENOENT') fail('in-image: docker is not installed. The browser tests run inside Playwright\'s Docker image: install Docker, start it and run this again.');
   return r;
 }
 
@@ -83,7 +86,7 @@ export function prepare() {
   const base = baseImage(version);
   const tag = imageTag(version);
   if (docker(['version', '--format', '{{.Server.Version}}']).status !== 0) {
-    fail('in-image: Docker is not running. The screenshots run inside Playwright\'s Docker image: start Docker and run this again.');
+    fail('in-image: Docker is not running. The browser tests run inside Playwright\'s Docker image: start Docker and run this again.');
   }
   if (docker(['image', 'inspect', tag]).status === 0) return tag;
   if (docker(['image', 'inspect', base]).status !== 0) {

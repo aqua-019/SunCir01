@@ -129,6 +129,25 @@ export function bannerDays(starts, ends, today) {
 }
 export function bannerShows(starts, ends, today) { return bannerDays(starts, ends, today) === 'showing'; }
 
+// A name on a result or a claim (step 24 moved it here from lib/challenges.js, so the results screen's paste reader
+// checks a name as the server does): one line, 1 to 40 characters, as typed with white space folded. Empty means
+// unclaimed where that is allowed (opts.required false). Answers { ok: true, value } (null when empty and allowed) or
+// { ok: false, message }.
+export const RESULT_NAME_MAX = 40;
+export function readResultName(v, opts) {
+  const required = !!(opts && opts.required);
+  const unread = { ok: false, message: 'The name could not be read. Type it again.' };
+  const missing = required ? { ok: false, message: 'Add the name to show.' } : { ok: true, value: null };
+  if (v == null || v === '') return missing;
+  if (typeof v !== 'string') return unread;
+  const s = v.normalize('NFC').replace(/\s+/g, ' ').trim();
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(s)) return unread;
+  if (!s) return missing;
+  if (Array.from(s).length > RESULT_NAME_MAX) return { ok: false, message: 'Names can be up to ' + RESULT_NAME_MAX + ' characters.' };
+  return { ok: true, value: s };
+}
+
 // Which of a form's questions apply (step 15). form is a form ({ questions }) or its list of questions. A sign-up
 // question applies when its events are empty or hold the event's slug. With a division ('adult' or 'youth', any
 // case), the questions asked of a person of that division: asked for each person, for everyone or that division.
@@ -198,4 +217,4 @@ export function eventFieldProblem(field, v) {
   return null;
 }
 
-if (typeof window !== 'undefined') window.SCRULES = { CHALLENGES, CHALLENGE_IDS, LIMITS, venueToday, dayOf, listed, featured, isValue, parseValue, formatValue, points, beats, rank, bannerDays, bannerShows, questionsFor, momentOf, EVENT_LIMITS, EVENT_SLUG, EVENT_TIME, eventFieldProblem };
+if (typeof window !== 'undefined') window.SCRULES = { CHALLENGES, CHALLENGE_IDS, LIMITS, venueToday, dayOf, listed, featured, isValue, parseValue, formatValue, points, beats, rank, bannerDays, bannerShows, questionsFor, momentOf, EVENT_LIMITS, EVENT_SLUG, EVENT_TIME, eventFieldProblem, RESULT_NAME_MAX, readResultName };

@@ -85,8 +85,8 @@
     composeButton();
   }
 
-  // to (step 23): { signup: a sign-up's id to open and show, show: a filter (all, not_in, unpaid, no_photos), find: true
-  // to put the focus in Find }, from the address.
+  // to (step 23): { signup: a sign-up's id to open and show, show: a filter (all, not_in, unpaid, no_photos) }, from the
+  // address. (Today's Check-in opened Sign-ups with the focus in Find until step 24; it opens the door screen now.)
   function openEvent(slug, part, to) {
     if (ev.slug !== slug) {
       clearEvent();
@@ -107,21 +107,19 @@
     if (ev.part === 'photos') openMedia(slug);
   }
 
-  // Where the address asks the Sign-ups to be: the search and filter set so the sign-up shows, and it opens. Check-in
-  // (find) shows everyone, whatever filter the list had.
+  // Where the address asks the Sign-ups to be: the search and filter set so the sign-up shows, and it opens.
   var SHOWS = ['all', 'not_in', 'unpaid', 'no_photos'];
   function arrive(to) {
-    if (!to.signup && !to.show && !to.find) return;
+    if (!to.signup && !to.show) return;
     ev.query = '';
     var q = $('#ev-q');
     if (q) q.value = '';
-    if (to.signup || to.show || to.find) {
+    if (to.signup || to.show) {
       ev.filter = SHOWS.indexOf(to.show) >= 0 ? to.show : 'all';
       $all('[data-form="ev-filter"] input[name="show"]').forEach(function (i) { i.checked = i.value === ev.filter; });
     }
     if (to.signup) { ev.openId = to.signup; ev.reveal = to.signup; }
     if (ev.data) renderList();
-    if (to.find && q) q.focus();
   }
 
   // Once the list is drawn: the sign-up the address named, scrolled to with its toggle focused.
@@ -212,6 +210,7 @@
     } else box.appendChild(tile('Free', (e.kind === 'hosted' ? 'hosted event' : 'event') + ': nothing to pay'));
     box.appendChild(t.capacity == null ? tile('No limit', 'on places') : tile(String(t.spots_left), (t.spots_left === 1 ? 'place left' : 'places left') + ' of ' + t.capacity));
     box.appendChild(tile(String(t.registrations), t.registrations === 1 ? 'sign-up' : 'sign-ups'));
+    box.appendChild(h('p', { class: 'door-link' }, [h('a', { class: 'btn', href: '#event/' + ev.slug + '/door', text: 'Open the door screen' })]));
     drawMail();
     renderList();
   }

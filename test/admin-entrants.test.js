@@ -656,14 +656,14 @@ test('export: a CSV download, one row per person, Excel-ready, formulas made saf
 
   const lines = r.text.slice(1).split('\r\n');
   assert.equal(lines.pop(), '');
-  assert.equal(lines[0], 'Event,Pass code,Name,Adult or youth,Contact email,Phone,Payment status,Payment method,Sign-up total (USD),Checked in (New York),Photo permission,News opt-in,Signed up (New York),Waiver version');
+  assert.equal(lines[0], 'Event,Pass code,Name,Adult or youth,Contact email,Phone,Payment status,Payment method,Sign-up total (USD),Checked in (New York),Photo permission,News opt-in,Signed up (New York),Waiver version,Walk-up');
   assert.equal(lines.length, 5, 'a header and one row per person');
-  assert.equal(lines[1], "December Circuit,SC-2345-6789-AFHK,Ana Ruiz,Adult,ana@example.com,'+1 904 555 0100,Unpaid,,40.00,2026-12-19 16:01,No,Yes,2026-12-19 16:00,", 'signed before waiver versions were kept: no version');
+  assert.equal(lines[1], "December Circuit,SC-2345-6789-AFHK,Ana Ruiz,Adult,ana@example.com,'+1 904 555 0100,Unpaid,,40.00,2026-12-19 16:01,No,Yes,2026-12-19 16:00,,No", 'signed before waiver versions were kept: no version; not a walk-up');
   assert.ok(lines[2].startsWith('December Circuit,SC-2345-6789-AFHK,Leo Ruiz,Youth,'));
   // The sign-up's total is on its first person's row only: adding up the column counts each sign-up once.
   assert.equal(lines[2].split(',')[8], '', 'no total on the second person of a sign-up');
   assert.equal(lines[3].split(',')[8], '', 'nor on the third');
-  assert.equal(lines[4], `December Circuit,SC-MRWX-Y234-5678,"'=HYPERLINK(""http://evil"")",Adult,x@example.com,,Unpaid,,20.00,,Yes,No,2026-12-19 16:01,`);
+  assert.equal(lines[4], `December Circuit,SC-MRWX-Y234-5678,"'=HYPERLINK(""http://evil"")",Adult,x@example.com,,Unpaid,,20.00,,Yes,No,2026-12-19 16:01,,No`);
 
   const audit = w.store.auditRows.find((a) => a.action === 'export');
   assert.equal(audit.staffId, w.owner.id);
@@ -740,16 +740,16 @@ test('export: a waiver version column, then the questions in the published order
   const r = await w.call('GET', 'export?event=dec19');
   assert.equal(r.status, 200);
   const lines = r.text.slice(1).split('\r\n');
-  assert.ok(lines[0].endsWith(',Signed up (New York),Waiver version,T-shirt size,School,How did you hear about us?,Rules read'), lines[0]);
-  assert.ok(lines[1].endsWith(',2,M,,A friend,Yes'), lines[1]);
-  assert.ok(lines[2].endsWith(",2,S,'=1+1,A friend,Yes"), 'a person\'s answers on their row, the formula guard on every cell');
-  assert.ok(lines[3].endsWith(',2,,,A friend,Yes'));
-  assert.ok(lines[4].endsWith(',2026-12-19 16:01,,,,,'), 'signed before: empty cells');
+  assert.ok(lines[0].endsWith(',Signed up (New York),Waiver version,T-shirt size,School,How did you hear about us?,Rules read,Walk-up'), lines[0]);
+  assert.ok(lines[1].endsWith(',2,M,,A friend,Yes,No'), lines[1]);
+  assert.ok(lines[2].endsWith(",2,S,'=1+1,A friend,Yes,No"), 'a person\'s answers on their row, the formula guard on every cell');
+  assert.ok(lines[3].endsWith(',2,,,A friend,Yes,No'));
+  assert.ok(lines[4].endsWith(',2026-12-19 16:01,,,,,,No'), 'signed before: empty cells');
   // The published document cannot be read: the columns follow the order the answers first appear in, and the file still goes.
   w.store.down.site = true;
   const later = await w.call('GET', 'export?event=dec19');
   assert.equal(later.status, 200);
-  assert.ok(later.text.split('\r\n')[0].endsWith(',Waiver version,How did you hear about us?,Rules read,T-shirt size,School'));
+  assert.ok(later.text.split('\r\n')[0].endsWith(',Waiver version,How did you hear about us?,Rules read,T-shirt size,School,Walk-up'));
   const audit = w.store.auditRows.filter((a) => a.action === 'export').pop();
   assert.deepEqual(Object.keys(audit.details).sort(), ['event', 'people', 'registrations'], 'no answers in the audit row');
 });

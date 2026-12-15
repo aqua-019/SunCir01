@@ -248,6 +248,18 @@
      server takes up to 20 seconds; the call waits a little longer. */
   function siteCheckLinks(urls) { return request('POST', 'site/check-links', { urls: urls }, false, 30000); }
 
+  /* GET walkup?event= (step 24, the door screen): { ready, today, event: { slug, name, status, kind, event_date,
+     fee_adult_cents, fee_youth_cents, capacity }, site_version, questions, waiver: { sha256, title, text, full },
+     consent: { the public sign-up's words for the news box and the waiver step } }. ready is false until migration 0014. */
+  function walkUpForm(slug) { return request('GET', 'walkup?event=' + encodeURIComponent(slug)); }
+  /* POST walkup: what the public sign-up sends (request_id, event, site_version, people, email, phone, news_opt_in,
+     answers, waiver_agreed, guardian_confirmed, waiver_name, photo_permission), with paid (a method, or null: pays
+     later) and check_in. Answers { ok, replayed, pass_code, registration, totals, email: 'sent' | 'skipped' | 'failed' }.
+     503 walkups_not_ready until migration 0014; 409 event_full when the people do not fit. */
+  function addWalkUp(body) { return request('POST', 'walkup', body); }
+  /* GET pass?code=: the event a pass code is for, { event: { slug, name, event_date } }; 404 when no sign-up has it. */
+  function passEvent(code) { return request('GET', 'pass?code=' + encodeURIComponent(code)); }
+
   /* A random request id (a UUID), so a repeated request is recognised and never acted on twice: the page's own (SCAPI). */
   var newId = window.SCAPI.newId;
   /* The error the server sent, { code, message, field }, or an empty object: the one errorOf (SCAPI). */
@@ -269,6 +281,7 @@
     mediaFeature: mediaFeature, mediaDelete: mediaDelete, mediaClear: mediaClear,
     site: site, siteVersion: siteVersion, siteDraft: siteDraft, sitePublish: sitePublish, siteDiscard: siteDiscard,
     siteRestore: siteRestore, sitePreviewLink: sitePreviewLink, siteMedia: siteMedia, siteState: siteState, siteCheckLinks: siteCheckLinks,
-    newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange
+    newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange,
+    walkUpForm: walkUpForm, addWalkUp: addWalkUp, passEvent: passEvent
   };
 })();

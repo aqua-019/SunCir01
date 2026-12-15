@@ -39,14 +39,15 @@
     freshMailList = P.late('freshMailList'), loadEmails = P.late('loadEmails'), openMedia = P.late('openMedia'),
     stopMediaTimer = soft('stopMediaTimer'), loadMedia = P.late('loadMedia'), clearMedia = soft('clearMedia'),
     loadMessages = P.late('loadMessages'), closeTemp = soft('closeTemp'), onCopy = P.late('onCopy'),
-    loadTeam = P.late('loadTeam'), onAdd = P.late('onAdd');
+    loadTeam = P.late('loadTeam'), onAdd = P.late('onAdd'),
+    openDoor = P.late('openDoor'), stopDoor = soft('stopDoor'), clearDoor = soft('clearDoor');
   // Shared with other files (see portal.js): this file's copy follows every P.share.
   var mailList;
   P.watch('mailList', function (v) { mailList = v; });
 
   // ---------------------------------------------------------------- screens
   // The place each screen is in: the one marked in the bar.
-  var PLACE = { today: 'today', events: 'events', event: 'events', 'new-event': 'events', messages: 'messages', editor: 'editor',
+  var PLACE = { today: 'today', events: 'events', event: 'events', 'new-event': 'events', door: 'events', messages: 'messages', editor: 'editor',
     more: 'more', media: 'more', email: 'more', team: 'more', payments: 'more', setup: 'more', help: 'more' };
   var TITLE = { today: 'Today', events: 'Events', 'new-event': 'New event', messages: 'Messages', editor: 'Editor Mode', more: 'More',
     media: 'Photos and video', email: 'Email', team: 'Team', payments: 'Payments', setup: 'How the site is set up', help: 'How do I…' };
@@ -56,11 +57,13 @@
     if (screen !== 'today') stopTodayTimer();
     if (screen !== 'event') stopEventTimer();
     if (screen !== 'media') stopMediaTimer();
+    if (screen !== 'door') stopDoor();
     if (screen !== 'password') unmountPassword();
     if (state.screen === 'editor' && screen !== 'editor' && window.SCEDITOR) window.SCEDITOR.leave();
     state.screen = screen;
     document.body.setAttribute('data-now', screen);
-    if (screen !== 'event') document.title = TITLE[screen] ? TITLE[screen] + ' · Sunset Circuit Team' : 'Sunset Circuit Team';
+    // An event's screen and its door screen name the event themselves.
+    if (screen !== 'event' && screen !== 'door') document.title = TITLE[screen] ? TITLE[screen] + ' · Sunset Circuit Team' : 'Sunset Circuit Team';
     $all('[data-screen]').forEach(function (el) { el.hidden = el.getAttribute('data-screen') !== screen; });
     var signedIn = !!state.me;
     $all('[data-when="in"]').forEach(function (el) { el.hidden = !signedIn; });
@@ -82,13 +85,12 @@
     var target = screenOf(tab);
     if (NEEDS_FILES.indexOf(target) >= 0 && (!screenFiles.ready() || (target === 'help' && !helpFiles.ready()))) return openScreens(target);
     unopening();
+    // Step 24: the door screen, #event/<slug>/door (in Events, as an event's screens are).
+    var door = /^event\/([a-z0-9][a-z0-9-]{0,63})\/door$/.exec(tab);
+    if (door) return openDoor(door[1]);
     // An event's parts; from step 23 also one sign-up (from the search) and a filter (from Today).
     var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos)|\/signup\/([0-9a-f-]{36}))?(?:\?show=(all|not_in|unpaid|no_photos))?$/.exec(tab);
-    if (m) {
-      var find = state.findOnOpen === m[1];
-      state.findOnOpen = null;
-      return openEvent(m[1], m[2] || 'signups', { signup: m[3] || null, show: m[4] || null, find: find });
-    }
+    if (m) return openEvent(m[1], m[2] || 'signups', { signup: m[3] || null, show: m[4] || null });
     // Editor Mode (editor.js) has its own addresses: #editor, #editor/<group>, #editor/history, #editor/search?q=.
     var ed = /^editor(?:\/(.*))?$/.exec(tab);
     // Photos and video at one of its places, from Editor Mode's "Change" (or the unfinished uploads, from Today).
@@ -225,10 +227,11 @@
 
   // Step 20: every screen but Today and More (and Editor Mode, above) needs these, which the page does not load: they
   // come the first time one of those screens opens, or once Today is drawn and the phone is idle, whichever is first.
-  // media.js before portal-media.js, which uses it.
+  // media.js before portal-media.js, which uses it; from step 24 the door screen's three, last (door-core.js first).
   var SCREEN_FILES = [['/admin/media.js', 'SCMEDIA'], ['/admin/portal-overview.js', 'loadEvents'], ['/admin/portal-email.js', 'loadEmails'],
     ['/admin/portal-event.js', 'openEvent'], ['/admin/portal-details.js', 'drawDetails'], ['/admin/portal-results.js', 'loadResults'],
-    ['/admin/portal-media.js', 'openMedia'], ['/admin/portal-team.js', 'loadMessages'], ['/admin/portal-help.js', 'openHelp']];
+    ['/admin/portal-media.js', 'openMedia'], ['/admin/portal-team.js', 'loadMessages'], ['/admin/portal-help.js', 'openHelp'],
+    ['/admin/door-core.js', 'SCDOORCORE'], ['/admin/portal-door.js', 'openDoor'], ['/admin/portal-walkup.js', 'walkUp']];
   var screenFiles = fileGroup(SCREEN_FILES, false);
   var eventBound = false;
   function loadScreenFiles() {
@@ -333,6 +336,7 @@
     closeTemp();
     clearEvent();
     clearMedia();
+    clearDoor();
     if (window.SCEDITOR) window.SCEDITOR.wipe();
     P.share('nev', { dd: {}, slugTyped: false, busy: false, msg: null, field: null });
     bound('new-event').forEach(function (el) { el.textContent = ''; });

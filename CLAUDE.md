@@ -10,13 +10,18 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 - 0.5 is in progress, steps 22 to 27: more team tools and Layer 2 functions, the portal simpler and quicker for the
   team, and further clean-up. Step 22 is done: a CI that passes the first time, and clean-up. Step 23 is done: the
   portal in five places (Today, Events, Messages, Editor, More), Today in place of the overview, search, Messages filters and
-  help for the whole portal ([docs/portal.md](docs/portal.md)).
+  help for the whole portal ([docs/portal.md](docs/portal.md)). Step 24 is done: event day, the door screen
+  (`#event/<slug>/door`) with scanning and a queue for a weak signal, walk-ups, a QR code on the pass, and faster
+  results; the journeys and axe run inside Playwright's image, as the screenshots do.
 - Migration 0012 (`0012_drop_old_signup.sql`, written in step 19) is applied: Aqua applied it to production on
   December 15, 2026, before the freeze. Only `register_signup_v2` and `submit_message_v2` remain, and service_role can
   execute both.
 - Migration 0013 (`0013_portal.sql`, step 23) is applied: Aqua applies it to production before step 23 merges. It is
   additive and adds `admin_search` and `admin_list_messages_filtered`; where it is not in, the portal's search and
   Messages filters say they are not ready yet.
+- Migration 0014 (`0014_walk_ups.sql`, step 24): Aqua applies it to production before step 24 merges. It is additive:
+  `registrations.walk_up` and `admin_add_walk_up`, with `admin_registration_json` gaining `walk_up`. Until it is in,
+  Add a walk-up answers 503 `walkups_not_ready` ("Walk-ups aren't ready yet.") and the rest of the door screen works.
 - Freeze: nothing merges to `main` from December 18 to December 20, 2026. A pull request not merged by the end of
   December 17 waits until December 21.
 - The plan, step by step: [docs/roadmap.md](docs/roadmap.md).
@@ -66,7 +71,8 @@ A summary: each rule's detail is in the doc it ends with.
   The one exception is `public/shared/` (from step 19): the rules the browser and the server share, written once, as
   ES modules. They are pure (no page, no `fetch`, no keys, no `process`, no timers), import nothing, not even each
   other, and each sets its old browser global (`window.SCRULES`, `window.SCRICH`); the pages and the portal load them
-  as modules, and `lib/` imports them by path. Every call from the page goes through `window.SCAPI` in
+  as modules, and `lib/` imports them by path. From step 24 `public/admin/vendor/qr/` holds the QR decoder as its
+  package published it, with its licence, loaded only by the door screen. Every call from the page goes through `window.SCAPI` in
   `public/api.js`. In the portal, every call it makes goes through `window.SCADMIN` in `public/admin/api.js`, which
   sends through `SCAPI.send`. [docs/folders.md](docs/folders.md), [docs/site.md](docs/site.md),
   [docs/portal.md](docs/portal.md)
@@ -115,12 +121,12 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 
 - `npm test`: the unit tests, with no database (the database tests skip).
 - `npm run test:db`: the database tests, against the local stack.
-- `npm run test:e2e`: the browser journeys, in Chromium and, for `@phone`, WebKit as an iPhone.
+- `npm run test:e2e`: the browser journeys, in Chromium and, for `@phone`, WebKit as an iPhone, inside Playwright's image.
 - `npm run check`: everything CI runs, in CI's order (unit, db, journeys, visual, a11y), stopping at the first part
   that fails; `npm run check -- <part>` runs one.
 - `npm run test:visual`: the screenshots against the baselines, inside Playwright's Docker image.
 - `npm run test:visual:update`: make or update the baselines, in the same image.
-- `npm run test:a11y`: axe on every page and window.
+- `npm run test:a11y`: axe on every page and window, inside Playwright's image.
 - `npm run dev:local`: the local stack, the seed and the site at https://localhost:3443 with the fakes on.
 - `npm run perf -- <url>`: three loads as an iPhone 13, with a table and JSON in `perf-results/`.
 

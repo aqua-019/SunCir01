@@ -953,3 +953,60 @@ export const VIEWS = [
 // ------------------------------------------------------------------ the three new themes (step 14)
 // (The step 15 views are not repeated in every theme: sign-up's second step is taken in High contrast above.)
 VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => v.kind === 'public' && v.only !== 'screens' && !v.theme && !STEP14.includes(v) && !STEP15.includes(v)).map((v) => themed(v, id))));
+
+// ------------------------------------------------------------------ event day (step 24)
+// The door screen as a phone at the door shows it (390) and at 1440; a sign-up that owes, found by name; the walk-up
+// form's first two steps, filled in; and a heat of results put in the rows from a pasted list (not saved, so the
+// results the other views show stay as they are). Staff do the day-of work, so staff sign in. Taken as step 23's are,
+// with the five places in the bar (Events marked).
+
+async function doorScreen(page) {
+  await places(page, '#event/jun15/door', 'staff');
+  await expect(page.getByRole('heading', { level: 1, name: 'June Circuit' })).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: 'Find someone' })).toBeFocused();
+}
+
+async function walkUpFilled(page) {
+  await doorScreen(page);
+  await page.getByRole('button', { name: 'Add a walk-up' }).click();
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Rowan Hale');
+  await page.getByRole('button', { name: 'Add a person' }).click();
+  await page.getByRole('textbox', { name: 'Name', exact: true }).nth(1).fill('Ellis Hale');
+  await page.getByRole('group', { name: 'Adult or youth' }).nth(1).getByRole('radio', { name: 'Youth' }).check();
+  await page.getByRole('textbox', { name: 'Email, for the pass' }).fill('rowan.hale@example.com');
+}
+
+const STEP24 = [
+  { name: 'portal-door', kind: 'portal-places', open: async ({ page }) => { await doorScreen(page); return {}; } },
+  { name: 'portal-door-found', kind: 'portal', open: async ({ page }) => {
+    await doorScreen(page);
+    await page.getByRole('searchbox', { name: 'Find someone' }).fill('delgado');
+    await expect(page.getByRole('group', { name: 'Owes $40.00' })).toBeVisible();
+    await settle(page);
+    // The seed's pass codes are new on every run: the line with the last four is covered, as in portal-search.
+    return { mask: [page.locator('.door-sub')] };
+  } },
+  { name: 'portal-door-walkup', kind: 'portal', open: async ({ page }) => {
+    await walkUpFilled(page);
+    await settle(page);
+    return {};
+  } },
+  { name: 'portal-door-waiver', kind: 'portal', open: async ({ page }) => {
+    await walkUpFilled(page);
+    await page.getByRole('button', { name: 'Next: hand them the phone' }).click();
+    await expect(page.getByRole('heading', { name: 'Read and sign' })).toBeFocused();
+    await settle(page);
+    return {};
+  } },
+  { name: 'portal-results-heat', kind: 'portal', open: async ({ page }) => {
+    await places(page, '#event/nov08/results', 'staff');
+    await expect(page.getByRole('heading', { name: 'Enter a heat · 400m Run' })).toBeVisible();
+    await page.getByRole('button', { name: 'Paste a list' }).click();
+    await page.getByRole('textbox', { name: 'Paste a list' }).fill('Ana Ruiz, 1:18\nBen Ortiz\t1:24\nCy Lam, soon');
+    await page.getByRole('button', { name: 'Put them in the rows' }).click();
+    await expect(page.getByText(/^Line 3: /)).toBeVisible();
+    await settle(page);
+    return { target: page.locator('.res-heat'), scope: '.res-heat' };
+  } },
+];
+VIEWS.push(...STEP24);

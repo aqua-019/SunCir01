@@ -67,9 +67,8 @@ npm test                                  # unit tests: no Docker, a few seconds
 node scripts/local-stack.mjs              # then, with Docker: the local database
 node scripts/test-seed.mjs
 npm run test:db                           # database tests: migrations, lockdown, races, rules
-npx playwright install chromium webkit    # once
-npm run test:e2e                          # browser journeys: Chromium, and WebKit as an iPhone
-npm run test:a11y                         # accessibility (axe)
+npm run test:e2e                          # browser journeys: Chromium, and WebKit as an iPhone (in Playwright's image)
+npm run test:a11y                         # accessibility (axe, in Playwright's image)
 npm run test:visual                       # screenshots: compare only on CI (see below)
 ```
 

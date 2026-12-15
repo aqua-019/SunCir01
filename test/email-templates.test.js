@@ -68,7 +68,9 @@ test('pass email html: light, escaped, works in dark mode, always with a text pa
   assert.ok(t.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;, adult'));
   assert.ok(t.html.includes('Park &amp; &quot;Pier&quot;'));
   assert.ok(t.html.includes('<meta name="color-scheme" content="light dark">'));
-  assert.ok(!/<img|<link|@import|url\(|background(-color)?:|[^-]color:/i.test(t.html), 'no images, web fonts, tracking or colours of its own');
+  assert.ok(!/<link|@import|url\(|background(-color)?:|[^-]color:/i.test(t.html), 'no web fonts, tracking or colours of its own');
+  // Step 24: the one image is the pass's QR code, attached inline, never fetched from anywhere.
+  assert.deepEqual([...t.html.matchAll(/<img\b[^>]*>/g)].map((m) => /src="([^"]*)"/.exec(m[0])[1]), ['cid:pass-qr']);
   assert.ok(t.html.includes('SC-2345-6789-AFHK'));
 });
 

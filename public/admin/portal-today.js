@@ -144,8 +144,8 @@
         stat('Volunteers', e.volunteers)
       ]),
       h('div', { class: 'row next-acts' }, [
-        // Check-in opens its Sign-ups ready to find someone (step 24 builds the door screen).
-        h('a', { class: 'btn sm', href: '#event/' + e.slug, text: 'Check-in', onclick: function () { state.findOnOpen = e.slug; } }),
+        // Check-in opens the event's door screen (step 24), its find box ready.
+        h('a', { class: 'btn sm', href: '#event/' + e.slug + '/door', text: 'Check-in' }),
         h('a', { class: 'btn alt sm', href: '#event/' + e.slug, text: 'Sign-ups' })
       ])
     ]));
