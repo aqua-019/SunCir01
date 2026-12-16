@@ -21,7 +21,8 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   - 27: numbers and history: Numbers (`#numbers`, owners and staff) and Activity (`#activity`, owners), under More.
 - 0.6 is under way (steps 28 to 36): the redesign of both layers, from the design pack in
   [docs/design/0.6/](docs/design/0.6/README.md). Who changes which part of the look: [docs/look.md](docs/look.md).
-  - 28: the look's foundation (the colour sets, the pattern, the kit): to come.
+  - 28: the look's foundation: four colour sets (Dusk, Graphite, Sunrise, High contrast) in place of the themes, the
+    tide pattern, the kit (`public/look.css`, `public/look.js`), schema 6 and its five word changes, and portal colours.
   - 29: the home page, top half: to come.
   - 30: the home page, bottom half and the library sections: to come.
   - 31: the windows, the gallery, the pay page and the previews: to come.
@@ -55,18 +56,25 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 - Money is integer cents. Dates and times use real date and time types,
   in America/New_York.
 
-## The Start Line look is approved
+## The 0.6 look
 
-The public site's look is "Start Line", approved on the December 8, 2026 call. Do not change how it looks or
-behaves (colours, type, layout, motion, sound, copy, the sign-up flow) unless you are asked to. Back-end work
-goes beside the site, not into it.
+The approved look is 0.6's, in [docs/design/0.6/](docs/design/0.6/README.md) (decided December 16, 2026); "Start Line"
+is no longer the approved look, and its colours carry on as Dusk. Steps 28 to 36 build it: what is built so far, and who
+changes which part, is in [docs/look.md](docs/look.md). A step changes the look only as its prompt and the design pack
+say, and only inside its own parts' blocks.
 
-Start Line stays the default and the approved look: with Start Line and every switch on, the pages are the same as
-before, pixel for pixel, with no stylesheet link and no attribute added.
+- **Four colour sets**: Dusk (the default, the pages' own `:root`), Graphite, Sunrise and High contrast (a file each in
+  `public/themes/`), chosen for the site in Editor Mode's Look group, and for the portal by each person under More, on
+  their browser. The values are binding: [docs/design/0.6/tokens.md](docs/design/0.6/tokens.md).
+- **The kit**: `public/look.css` and `public/look.js` (`window.SCLOOK`), one set of components for both layers, every
+  class `lk-`. Glass is for controls only.
+- **The tide pattern** on every ground, never in High contrast; **two springs** for every motion, none under reduced
+  motion or Motion off.
+- Every page works with each switch off, in each set, on a phone and a computer. No new font, no new library, no inline
+  style where the CSP applies.
 
-From step 21 the hero's heading meets 3:1 on the sky at the sizes the tests measure (the sky holds a darker colour
-behind its last line; where it still falls short is in [docs/themes.md](docs/themes.md)), and Start Line is not the
-final design: both layers are redesigned in 0.6 or 0.7.
+The hero's heading meets 3:1 on the sky in every set at the sizes the tests measure; where it still falls short is in
+[docs/themes.md](docs/themes.md).
 
 What each step changed on the public site, and where its data comes from: [docs/site.md](docs/site.md).
 
@@ -118,7 +126,8 @@ A summary: each rule's detail is in the doc it ends with.
 
 ## Folders
 
-- `public/`: Layer 1, the public site's files, served as the site root, and Layer 2, the portal, in `public/admin/`.
+- `public/`: Layer 1, the public site's files, served as the site root, and Layer 2, the portal, in `public/admin/`;
+  the 0.6 kit both share (`look.css`, `look.js`, `look/tide.svg`) and the colour sets (`themes/`): [docs/look.md](docs/look.md).
 - `site/`: `site/templates/`, the three public pages as templates, drawn on the server by `api/page.js`.
 - `api/`: the nine Vercel Functions, the only code that holds secrets.
 - `lib/`: server-only modules shared by `api/` and `scripts/`; the portal's handlers are in `lib/admin/handlers/`.
@@ -157,8 +166,8 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 | Photos and video, uploading, Vercel Blob | [docs/media.md](docs/media.md) |
 | The site document, drawing and caching the pages, versions | [docs/site-document.md](docs/site-document.md) |
 | Editor Mode, arranging the home page, help, the publish checklist, two editors | [docs/editor.md](docs/editor.md) |
-| Themes, the switches, the tokens, contrast | [docs/themes.md](docs/themes.md) |
-| The 0.6 look, which step owns which part of the CSS | [docs/look.md](docs/look.md) |
+| The site's colour set and the three switches, the hero's words on the sky | [docs/themes.md](docs/themes.md) |
+| The 0.6 look: the colour sets, the tokens, the pattern, the kit, portal colours, contrast, which step owns which part of the CSS | [docs/look.md](docs/look.md) |
 | The forms' questions and the waiver | [docs/forms.md](docs/forms.md) |
 | The team portal: routes, entrants, email, events, results, sessions | [docs/portal.md](docs/portal.md) |
 | Tests, `npm run check`, the fakes, screenshots and Playwright's image, axe, flaky tests, CI | [docs/testing.md](docs/testing.md) |

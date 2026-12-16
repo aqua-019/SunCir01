@@ -213,7 +213,7 @@ test('the server applies headers by the browser\'s path, redirects /index.html, 
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 test('step 17: a .js or .css with sc-dpl= is kept a year; without it, as before; fonts a year, media a day', () => {
   const cc = (path, query = '') => headersFor(config, path, new URLSearchParams(query)).get('cache-control');
-  for (const path of ['/ui.js', '/ui.css', '/site.js', '/data.js', '/api.js', '/home.js', '/shared/rules.js', '/shared/rich.js', '/shore.js', '/sections.css', '/themes/blue-hour.css',
+  for (const path of ['/ui.js', '/ui.css', '/site.js', '/data.js', '/api.js', '/home.js', '/shared/rules.js', '/shared/rich.js', '/shore.js', '/sections.css', '/themes/graphite.css',
     '/gallery/gallery.js', '/gallery/gallery.css', '/pay/pay.js', '/pay/pay.css', '/fonts/v1/fonts.css',
     '/admin/admin.js', '/admin/portal-event.js', '/admin/admin.css', '/admin/editor.js']) {
     assert.equal(cc(path, 'dpl=dpl_7Gk2mQ&sc-dpl=dpl_7Gk2mQ'), IMMUTABLE, path);

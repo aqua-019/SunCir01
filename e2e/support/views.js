@@ -16,8 +16,9 @@
 //   { only } on a view: 'screens' (a screenshot only: one section on its own, whose page the accessibility check sees
 //            whole in home-everything) or 'a11y' (the accessibility check only).
 //   { known } on a view: the place whose known accessibility problems it has (a view of the home page in other words).
-//   { theme } on a view (step 14): the theme it is drawn in. The accessibility check allows no color-contrast problem at
-//            all there, known or not.
+//   { theme } on a view (step 14): the colour set the site is drawn in (a theme before step 28).
+//   { portalSet } on a view (step 28): the colour set the portal is drawn in, chosen on the browser (axe only).
+// From step 28 the accessibility check allows no color-contrast problem at all, known or not, in any view or set.
 //
 // The browser clock is fixed (page.clock.setFixedTime) relative to the 2030 test events, so the countdown and the
 // featured event never move; the times the portal shows come from the seed's fixed moments.
@@ -327,7 +328,8 @@ const STEP13 = [
 // ------------------------------------------------------------------ themes and switches (step 14)
 // While LOOK is set, every version siteDoc makes is drawn in that theme (a view's own document change included).
 let LOOK = null;
-// With Start Line: the top of the home page with the particle water off, and the reel with the sound off.
+// With Dusk (Start Line before step 28): the top of the home page with the particle water off, and the reel with the
+// sound off.
 const STEP14 = [
   { name: 'water-off-top', kind: 'public', known: 'home', open: async ({ page }) => {
     await homeWith(page, (doc) => { doc.theme.water = false; });
@@ -344,9 +346,10 @@ const STEP14 = [
     return { target: reel, scope: '#reel', done: clearSite };
   } },
 ];
-// Every public view the accessibility check looks at, again in each new theme. Screenshots of these in each theme:
-// the home page, the gallery and the pay page full length, sign-up's first step, and everything at once.
-const THEMES_14 = ['blue-hour', 'low-tide', 'high-contrast'];
+// Every public view the accessibility check looks at, again in each colour set but Dusk (from step 28; the three themes
+// of step 14 before). Screenshots of these in each set: the home page, the gallery and the pay page full length,
+// sign-up's first step, and everything at once.
+const THEMES_14 = ['graphite', 'sunrise', 'high-contrast'];
 const THEME_SHOTS = ['home', 'gallery', 'pay-payable', 'signup-step-1', 'home-everything'];
 function themed(view, id) {
   return { ...view, name: `${id}-${view.name}`, theme: id, known: view.known || view.name, only: THEME_SHOTS.includes(view.name) ? undefined : 'a11y',
@@ -441,16 +444,16 @@ const EDITOR = [
     await page.evaluate(() => document.activeElement?.blur());
     return { target: picker, scope: '.ed-lib-pick', exclude: 'iframe', done: clearSite };
   } },
-  // Step 14: the Look group, with Blue Hour and the water off in the draft while Start Line is on the site.
+  // Step 14: the Look group, from step 28 with Graphite and the water off in the draft while Dusk is on the site.
   { name: 'editor-look', kind: 'editor', open: async ({ page }) => {
     await editor(page, '#editor/look', async () => {
       await siteDoc(page, () => {});
-      await siteDoc(page, (doc) => { doc.theme = { ...doc.theme, id: 'blue-hour', water: false }; }, { publish: false });
+      await siteDoc(page, (doc) => { doc.theme = { ...doc.theme, id: 'graphite', water: false }; }, { publish: false });
     });
-    const themes = page.getByRole('radiogroup', { name: 'Theme' });
+    const themes = page.getByRole('radiogroup', { name: 'Colours' });
     await expect(themes.getByRole('radio')).toHaveCount(4);
-    await expect(themes.getByRole('radio', { name: 'Blue Hour', exact: true })).toBeChecked();
-    await expect(themes.getByRole('radio', { name: 'Start Line Now on the site' })).not.toBeChecked();
+    await expect(themes.getByRole('radio', { name: 'Graphite', exact: true })).toBeChecked();
+    await expect(themes.getByRole('radio', { name: 'Dusk Now on the site' })).not.toBeChecked();
     for (const name of ['Motion', 'Particle water', 'Sound']) await expect(page.getByRole('switch', { name, exact: true })).toBeAttached();
     await expect(page.getByRole('switch', { name: 'Particle water' })).not.toBeChecked();
     await blankFrame(page);
@@ -950,7 +953,7 @@ export const VIEWS = [
   // ------------------------------------------------------------------ layouts, the library and the banner (step 13)
   ...STEP13,
 
-  // ------------------------------------------------------------------ the switches with Start Line (step 14)
+  // ------------------------------------------------------------------ the switches with Dusk (step 14)
   ...STEP14,
 
   // ------------------------------------------------------------------ the forms' questions and the waiver (step 15)
@@ -959,7 +962,7 @@ export const VIEWS = [
   // ------------------------------------------------------------------ the portal in five places (step 23)
   ...STEP23,
 ];
-// ------------------------------------------------------------------ the three new themes (step 14)
+// ------------------------------------------------------------------ the three other colour sets (step 14, the sets from 28)
 // (The step 15 views are not repeated in every theme: sign-up's second step is taken in High contrast above.)
 VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => v.kind === 'public' && v.only !== 'screens' && !v.theme && !STEP14.includes(v) && !STEP15.includes(v)).map((v) => themed(v, id))));
 
@@ -1290,7 +1293,28 @@ const BY_STEP = [];
 const owns = (step, views) => BY_STEP.push({ step, views });
 
 // ── views: step 28 (the look's foundation) ──
-owns(28, []);
+// The kit page (scripts/kit-page.mjs, served with the fakes only): every component of the kit in each colour set.
+const kit = (id) => ({ name: `kit-${id}`, kind: 'public', known: 'kit', open: async ({ page }) => {
+  await page.goto(`/__test/kit?set=${id}`);
+  await expect(page.getByRole('heading', { name: 'Start line', level: 1 })).toBeVisible();
+  await expect(page.locator('main.kit')).toHaveAttribute('data-set', id);
+  return {};
+} });
+owns(28, ['dusk', 'graphite', 'sunrise', 'high-contrast'].map(kit));
+// Every view of the portal and of Editor Mode the accessibility check looks at, again in each portal colour set but
+// Dusk (axe only; <set>-<view>, owned with its view). A person's set is kept on their browser (sc-portal-set), so it is
+// put there before the page opens; Editor Mode's preview shows the site's set, and axe leaves the frame out anyway.
+const PORTAL_KINDS = ['portal', 'portal-places', 'editor', 'editor-wide', 'editor-phone'];
+function inPortalSet(view, id) {
+  return { ...view, name: `${id}-${view.name}`, portalSet: id, known: view.known || view.name, only: 'a11y',
+    open: async (args) => {
+      await args.page.addInitScript((set) => { try { localStorage.setItem('sc-portal-set', set); } catch { /* Dusk */ } }, id);
+      const shown = await view.open(args);
+      await expect(args.page.locator('html')).toHaveAttribute('data-portal-set', id);
+      return shown;
+    } };
+}
+VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => PORTAL_KINDS.includes(v.kind) && v.only !== 'screens').map((v) => inPortalSet(v, id))));
 // ── end: step 28 ──
 
 // ── views: step 29 (the home page, top half) ──
@@ -1331,7 +1355,7 @@ owns(35, [/^editor-/]);
 // ── end: step 35 ──
 
 {
-  const base = (v) => (v.theme ? v.name.slice(v.theme.length + 1) : v.name);
+  const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);
   const ordered = [];
   for (const { step, views } of BY_STEP) {
     for (const x of views) {

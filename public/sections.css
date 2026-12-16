@@ -99,7 +99,7 @@ section.l-across .lanes{grid-template-columns:1fr}
 .lib h2+.lib-body,.lib .eyebrow+h2+.lib-body{margin-top:1rem}
 .lib-body{font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.55;color:var(--ink-2);max-width:62ch}
 .lib-body b{color:var(--ink)}
-.lib-body span:not([class]){color:var(--gold)}
+.lib-body span:not([class]){color:var(--hl)}
 .lib-cols{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(1.5rem,4vw,3.5rem);align-items:center}
 @media(max-width:900px){
 .lib-cols{grid-template-columns:1fr}
@@ -159,10 +159,10 @@ a.lib-logo:hover{outline:2px solid var(--gold);outline-offset:2px}
 /* quote: large, or with the person's photo */
 .lib-q{display:grid;gap:1.2rem;max-width:58rem}
 .lib-q blockquote p{font-family:var(--font-d);font-weight:800;font-size:clamp(1.9rem,4.4vw,3.2rem);line-height:1.02;text-transform:uppercase}
-.lib-q blockquote p::before{content:"\201C";color:var(--gold)}
-.lib-q blockquote p::after{content:"\201D";color:var(--gold)}
+.lib-q blockquote p::before{content:"\201C";color:var(--hl)}
+.lib-q blockquote p::after{content:"\201D";color:var(--hl)}
 .lib-q figcaption{display:grid;gap:.15rem;margin-top:1rem}
-.lib-q figcaption b{font-family:var(--font-d);font-size:1.25rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.lib-q figcaption b{font-family:var(--font-d);font-size:1.25rem;letter-spacing:.06em;text-transform:uppercase;color:var(--hl)}
 .lib-q figcaption span{color:var(--ink-2)}
 .lib-quote.l-photo .lib-q{grid-template-columns:minmax(0,220px) 1fr;align-items:center;gap:clamp(1.2rem,3vw,2.6rem)}
 .lib-q-photo{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:var(--r)}

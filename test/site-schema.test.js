@@ -33,10 +33,10 @@ test('the default document validates, every word fits its limits, and it is far 
   assert.deepEqual(Object.keys(DEFAULT_DOCUMENT.lists).sort(), Object.keys(LISTS).sort());
 });
 
-test('the default document has the ten sections, each once, shown everywhere in 0.2\'s layout, in 0.2 order, and Start Line with every switch on', () => {
+test('the default document has the ten sections, each once, shown everywhere in 0.2\'s layout, in 0.2 order, and Dusk with every switch on', () => {
   const d = defaultDocument();
-  assert.equal(d.schema, 5);
-  assert.deepEqual(d.theme, { id: 'start-line', motion: true, water: true, sound: true });
+  assert.equal(d.schema, 6);
+  assert.deepEqual(d.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.deepEqual(d.sections.map((s) => s.type), ['hero', 'intro', 'records', 'lanes', 'board', 'events', 'reel', 'book', 'crew', 'faq']);
   assert.ok(d.sections.every((s) => s.show === 'all' && s.id === s.type && s.layout === LAYOUTS[s.type][0].id && !('content' in s)));
   assert.deepEqual(d.nav.banner, { on: false, words: '', tone: 'gold', starts: null, ends: null });
@@ -180,7 +180,8 @@ test('meta: the share image is a media id or null, robots one of two lines', () 
   assert.equal(validate(d).ok, true);
   refuses((x) => { x.meta.share_image = 'https://example.com/x.jpg'; }, 'bad_media');
   refuses((x) => { x.meta.robots = 'index'; }, 'bad_choice');
-  refuses((x) => { x.schema = 6; }, 'bad_schema');
+  refuses((x) => { x.schema = 7; }, 'bad_schema');
+  refuses((x) => { x.schema = 5; }, 'bad_schema');
   refuses((x) => { x.schema = 4; }, 'bad_schema');
   refuses((x) => { x.schema = 3; }, 'bad_schema');
   refuses((x) => { x.schema = 2; }, 'bad_schema');

@@ -1,5 +1,6 @@
-// Editor Mode, the look (step 14): Blue Hour chosen and published, then Start Line restored from the history and the
-// page exactly as it was; the particle water turned off on a phone (no WebGL context is ever asked for, and sign-up still
+// Editor Mode, the look (step 14; from step 28 the colour sets): Graphite chosen and published, its stylesheet last in
+// <head> on all three pages; then Dusk restored from the history, with no link and the page exactly as it was; and
+// Dusk chosen again in Colours, which puts the link away. The particle water turned off on a phone (no WebGL context is ever asked for, and sign-up still
 // works); the sound turned off (no sound button, and no AudioContext is ever made); and motion turned off (the reveals do
 // not run, even for a visitor whose system allows motion). Every site version is removed before and after each test.
 import { test, expect, sql, signIn, adminCall, unique, homeReady } from '../support/fixtures.js';
@@ -43,42 +44,63 @@ async function drawn(page, path) {
   expect(r.status()).toBe(200);
   return (await r.text()).replace(/<meta name="sc-version" content="\d+">/, '').replace(/,"version":\d+\}<\/script>/, '}</script>');
 }
-/** The theme's stylesheet link, if any, and whether it is the last thing in <head>. */
+/** The colour set's stylesheet link, if any, and whether it is the last thing in <head>. */
 const themeLink = (page) => page.evaluate(() => {
   const links = [...document.querySelectorAll('link[rel="stylesheet"][href^="/themes/"]')];
   return { hrefs: links.map((l) => l.getAttribute('href')), last: links.length ? document.head.lastElementChild === links[0] : null };
 });
-const pageBg = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+/** The page's ground as the screen shows it, in sRGB: the sets write their colours as oklch(), which getComputedStyle
+ *  keeps, so the colour is painted on a canvas and read back. */
+const pageBg = (page) => page.evaluate(() => {
+  const c = document.createElement('canvas').getContext('2d');
+  c.fillStyle = getComputedStyle(document.body).backgroundColor;
+  c.fillRect(0, 0, 1, 1);
+  const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+  return `rgb(${r}, ${g}, ${b})`;
+});
+// Each set's ground: its theme-color, and the page's background (lib/site/themes.js).
+const GROUND = { dusk: { hex: '#0F1423', rgb: 'rgb(15, 20, 35)' }, graphite: { hex: '#131313', rgb: 'rgb(19, 19, 19)' } };
+const PATHS = ['/', '/gallery', '/pay'];
+async function inDusk(page) {
+  for (const path of PATHS) {
+    await page.goto(path);
+    if (path === '/') await homeReady(page);
+    expect(await themeLink(page), path).toEqual({ hrefs: [], last: null });
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', GROUND.dusk.hex);
+    expect(await pageBg(page), path).toBe(GROUND.dusk.rgb);
+  }
+}
 
-test('the owner chooses Blue Hour and publishes it; restoring the version before it brings Start Line back exactly', async ({ page }) => {
+test('the owner chooses Graphite and publishes it: the three pages load it; restoring the version before brings Dusk back exactly', async ({ page }) => {
   await signIn(page, 'owner');
   await publishDoc(page);
   const before = { home: await drawn(page, '/'), gallery: await drawn(page, '/gallery'), pay: await drawn(page, '/pay') };
   expect(before.home).not.toContain('/themes/');
 
   await openEditor(page, 'look');
-  const themes = page.getByRole('radiogroup', { name: 'Theme' });
-  await expect(themes.getByRole('radio')).toHaveCount(4);
-  await expect(themes.getByRole('radio', { name: 'Start Line Now on the site' })).toBeChecked();
-  await themes.getByRole('radio', { name: 'Blue Hour', exact: true }).check();
-  await expect(said(page, 'Theme: Blue Hour')).toBeAttached();
-  await expect(themes.getByRole('radio', { name: 'Blue Hour', exact: true })).toBeFocused();
+  const sets = page.getByRole('radiogroup', { name: 'Colours' });
+  await expect(sets.getByRole('radio')).toHaveCount(4);
+  await expect(sets.getByRole('radio', { name: 'Dusk Now on the site' })).toBeChecked();
+  for (const name of ['Graphite', 'Sunrise', 'High contrast']) await expect(sets.getByRole('radio', { name, exact: true })).not.toBeChecked();
+  await sets.getByRole('radio', { name: 'Graphite', exact: true }).check();
+  await expect(said(page, 'Colours: Graphite')).toBeAttached();
+  await expect(sets.getByRole('radio', { name: 'Graphite', exact: true })).toBeFocused();
   await saved(page);
-  // The preview reloads in the chosen theme.
-  await expect(preview(page).locator('link[href="/themes/blue-hour.css"]')).toBeAttached();
+  // The preview reloads in the chosen set.
+  await expect(preview(page).locator('link[href="/themes/graphite.css"]')).toBeAttached();
   await bar(page).getByRole('button', { name: '1 change' }).click();
-  await expect(page.getByRole('dialog').getByText('Theme: Start Line → Blue Hour')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Colours: Dusk → Graphite')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await publishNow(page);
 
-  for (const path of ['/', '/gallery', '/pay']) {
+  for (const path of PATHS) {
     await page.goto(path);
-    expect(await themeLink(page), path).toEqual({ hrefs: ['/themes/blue-hour.css'], last: true });
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#120F24');
-    expect(await pageBg(page), path).toBe('rgb(18, 15, 36)');
+    expect(await themeLink(page), path).toEqual({ hrefs: ['/themes/graphite.css'], last: true });
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', GROUND.graphite.hex);
+    expect(await pageBg(page), path).toBe(GROUND.graphite.rgb);
   }
   await openEditor(page, 'look');
-  await expect(page.getByRole('radio', { name: 'Blue Hour Now on the site' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Graphite Now on the site' })).toBeChecked();
 
   await openEditor(page, 'history');
   await page.getByRole('button', { name: 'Restore version 1' }).click();
@@ -87,11 +109,24 @@ test('the owner chooses Blue Hour and publishes it; restoring the version before
   expect(await drawn(page, '/')).toBe(before.home);
   expect(await drawn(page, '/gallery')).toBe(before.gallery);
   expect(await drawn(page, '/pay')).toBe(before.pay);
-  await page.goto('/');
-  await homeReady(page);
-  expect(await themeLink(page)).toEqual({ hrefs: [], last: null });
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0E121B');
-  expect(await pageBg(page)).toBe('rgb(14, 18, 27)');
+  await inDusk(page);
+});
+
+test('the owner chooses Graphite, publishes, then chooses Dusk in Colours and publishes: the link is gone from all three pages', async ({ page }) => {
+  await signIn(page, 'owner');
+  await publishDoc(page, (doc) => { doc.theme.id = 'graphite'; });
+  await page.goto('/gallery');
+  expect(await themeLink(page)).toEqual({ hrefs: ['/themes/graphite.css'], last: true });
+
+  await openEditor(page, 'look');
+  const sets = page.getByRole('radiogroup', { name: 'Colours' });
+  await expect(sets.getByRole('radio', { name: 'Graphite Now on the site' })).toBeChecked();
+  await sets.getByRole('radio', { name: 'Dusk', exact: true }).check();
+  await expect(said(page, 'Colours: Dusk')).toBeAttached();
+  await saved(page);
+  await expect(preview(page).locator('link[href^="/themes/"]')).toHaveCount(0);
+  await publishNow(page);
+  await inDusk(page);
 });
 
 test('@phone the particle water turned off on a phone: no WebGL context is ever asked for, and sign-up still works', async ({ page }) => {

@@ -81,7 +81,7 @@
     var hid = 'ed-hp-h';
     if (!panel || panel.parentNode !== host) {
       if (panel && panel.parentNode) panel.parentNode.removeChild(panel);
-      panel = h('div', { class: 'ed-hp' + (wide ? '' : ' full'), role: 'dialog', 'aria-modal': wide ? null : 'true', 'aria-labelledby': hid });
+      panel = h('div', { class: 'ed-hp lk-ground' + (wide ? '' : ' full'), role: 'dialog', 'aria-modal': wide ? null : 'true', 'aria-labelledby': hid });
       panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
       host.appendChild(panel);
     }

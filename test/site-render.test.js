@@ -94,6 +94,31 @@ const STEP21 = [
     '</dl>\n<div class="b-go" data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">Register now</button></div>\n</div>'],
 ];
 
+// Step 28 (schema 6): the default document is Dusk, whose theme-color is its ground (#0F1423), on all three pages. On
+// the home page the hero card's button says the header's Register (its own Register now is gone), and the four new
+// words are drawn hidden, each after a comment naming the step that draws its control: the phone menu's two in the
+// header (step 29), See the board on the card (step 29) and Back to the start line in the footer (step 30).
+// The kit is linked on all three: look.css after the fonts and before ui.css, look.js deferred before the page's own
+// first script that needs it (ui.js, or pay.js on the pay page).
+const STEP28_ALL = [
+  ['<meta name="theme-color" content="#0E121B">', '<meta name="theme-color" content="#0F1423">'],
+  [/<link rel="stylesheet" href="(\/?)ui\.css">/, '<link rel="stylesheet" href="$1look.css">\n<link rel="stylesheet" href="$1ui.css">'],
+  [/<script defer src="(\/?)(ui|pay\/pay)\.js"><\/script>/, '<script defer src="$1look.js"></script>\n<script defer src="$1$2.js"></script>'],
+];
+const STEP28_HOME = [
+  ['data-ev="dec19">Register now</button></div>',
+    'data-ev="dec19">Register</button><!-- Step 28: the card\'s See the board words, kept hidden until step 29 draws its glass button. --><span hidden>See the board</span></div>'],
+  ['data-per="VLAW-154">Register</button>\n </div>\n</header>',
+    'data-per="VLAW-154">Register</button>\n  <!-- Step 28: the phone menu button\'s words, kept hidden (not drawn, not focusable, not read) until step 29 draws the button. -->\n'
+    + '  <span hidden>Menu</span><span hidden>Close the menu</span>\n </div>\n</header>'],
+  [/(  <small>Sunset Circuit began [^<]*<\/small>\n)( <\/div>\n<\/footer>)/,
+    '$1  <!-- Step 28: the link back to the top\'s words, kept hidden until step 30 draws the link. -->\n  <span hidden>Back to the start line</span>\n$2'],
+  // The alternate ground (--bg-alt) with its own pattern layer, on the three bands.
+  ['<section class="sec band" id="board">', '<section class="sec band lk-alt" id="board">'],
+  ['<section class="sec band" id="book">', '<section class="sec band lk-alt" id="book">'],
+  ['<section class="sec band" id="faq">', '<section class="sec band lk-alt" id="faq">'],
+];
+
 // Step 17: the fonts come from the site, on all three pages. The same faces, so the same pixels.
 const STEP17 = [
   ['<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
@@ -129,7 +154,7 @@ const STEP19 = {
 
 // From step 28 the home page's style element is laid out by part (docs/look.md, "Parts and their owners"): its rules
 // are compared as a set (each rule with its @media, comments and order aside), and the rest of the page as before.
-// A rule that step 28 or later changes is listed in a STYLE list of its own, [0.2's rule, the new rule].
+// A rule that step 28 or later changes is listed in a STYLE list of its own: how to find 0.2's rule, and the new rule.
 function styleRules(css) {
   const out = []; let i = 0;
   css = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -145,7 +170,29 @@ function styleRules(css) {
   return out;
 }
 const STYLE = /<style>\n?([\s\S]*?)<\/style>/;
-const STYLE_CHANGES = [];
+// Step 28: Dusk's tokens in place of Start Line's (the block public/pay/pay.css holds too, test/site-themes.test.js),
+// and in 13 rules a colour's role or a curve: the gold words are highlight text (--hl), big numbers --num, the lanes'
+// numbers sun as text, the bands the alternate ground, and the header's transitions the colour spring.
+const STEP28_STYLE = [
+  ['.band', 'background:linear-gradient(180deg,var(--sea),var(--deep))', 'background:var(--bg-alt)'],
+  ['.board .big', 'color:var(--gold)', 'color:var(--num)'],
+  ['.eyebrow', 'color:var(--gold)', 'color:var(--hl)'],
+  ['.foot a:hover,.foot button:hover', 'color:var(--gold)', 'color:var(--hl)'],
+  ['.hero h1 span', 'color:var(--gold)', 'color:var(--hl)'],
+  ['.intro p.big b', 'color:var(--gold)', 'color:var(--hl)'],
+  ['.lane .n', 'color:var(--coral)', 'color:var(--coral-text)'],
+  ['.offers em', 'color:var(--gold)', 'color:var(--hl)'],
+  ['.player-row', 'color:var(--gold)', 'color:var(--hl)'],
+  ['.side dd', 'color:var(--gold)', 'color:var(--hl)'],
+  ['.top nav a:hover', 'border-color:var(--gold)', 'border-color:var(--hl)'],
+  ['.top nav a', 'transition:border-color .2s var(--ease)', 'transition:border-color var(--spring-fx-t) var(--spring-fx)'],
+  ['.top', 'transition:background-color .2s var(--ease)', 'transition:background-color var(--spring-fx-t) var(--spring-fx)'],
+];
+const DUSK_RULE = styleRules(readFileSync(new URL('../public/pay/pay.css', import.meta.url), 'utf8')).find((r) => r.startsWith(':root{'));
+const STYLE_CHANGES = [
+  [(rules) => rules.find((r) => r.startsWith(':root{')), DUSK_RULE],
+  ...STEP28_STYLE.map(([head, from, to]) => [(rules) => rules.find((r) => r.startsWith(head + '{') && r.includes(from)), (r) => r.replace(from, to)]),
+];
 function apart(html) {
   const m = STYLE.exec(html);
   if (!m) return { page: html, rules: [] };
@@ -154,7 +201,7 @@ function apart(html) {
 
 function expected(page) {
   let s = fixture(page);
-  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16, STEP21) : []).concat(STEP17, STEP19[page]);
+  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16, STEP21, STEP28_HOME) : []).concat(STEP17, STEP19[page], STEP28_ALL);
   for (const [from, to] of changes) {
     const count = from instanceof RegExp ? (s.match(new RegExp(from.source, 'g')) || []).length : s.split(from).length - 1;
     assert.equal(count, 1, 'a listed change is not in 0.2 exactly once: ' + String(from).slice(0, 60));
@@ -173,10 +220,11 @@ for (const page of ['home', 'gallery', 'pay']) {
     assert.ok(html.includes('<meta name="twitter:card" content="summary">\n'));
     const got = apart(html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, ''));
     const want = apart(expected(page));
-    for (const [from, to] of page === 'home' ? STYLE_CHANGES : []) {
+    for (const [find, to] of page === 'home' ? STYLE_CHANGES : []) {
+      const from = find(want.rules);
       const k = want.rules.indexOf(from);
-      assert.ok(k >= 0, 'a listed rule is in the style: ' + from.slice(0, 60));
-      want.rules.splice(k, 1, ...[].concat(to));
+      assert.ok(k >= 0, 'a listed rule is in the style: ' + String(find).slice(0, 80));
+      want.rules.splice(k, 1, ...[].concat(typeof to === 'function' ? to(from) : to));
     }
     assert.equal(norm(got.page), norm(want.page));
     assert.deepEqual(got.rules, want.rules.sort(), 'the style holds the same rules');

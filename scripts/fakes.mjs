@@ -17,8 +17,9 @@
 // TypeError, as a network failure would be, so no test can reach a real service.
 //
 // /__fakes/* (what the fakes saw, PayPal's approval, Blob's files) and /__test/settings (email, PayPal and Blob on or
-// off, the database reachable or not, and VERCEL_ENV=preview or not) are added to the dev server. Settings are the environment variables the code already reads, set to fake
-// values: nothing about them is secret, and none of them works anywhere real.
+// off, the database reachable or not, and VERCEL_ENV=preview or not) and /__test/kit?set=<id>[&motion=off] (step 28:
+// the kit page, scripts/kit-page.mjs) are added to the dev server. Settings are the environment variables the code
+// already reads, set to fake values: nothing about them is secret, and none of them works anywhere real.
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import { registerHooks } from 'node:module';
@@ -481,6 +482,18 @@ export function installFakes({ log = console, siteOrigin } = {}) {
           for (const name of ['email', 'paypal', 'blob', 'database', 'preview']) if (typeof b[name] === 'boolean') fakes.setting(name, b[name]);
         }
         sendJson(res, 200, fakes.settings());
+        return true;
+      }
+      // Step 28: the kit page, every component of public/look.css in one colour set (scripts/kit-page.mjs).
+      if ((p === '/__test/kit' || p === '/__test/kit.css') && req.method === 'GET') {
+        const { kitPage, kitCss, KIT_CSP } = await import('./kit-page.mjs');
+        const css = p.endsWith('.css');
+        res.writeHead(200, {
+          'content-type': css ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8',
+          'cache-control': 'no-store',
+          ...(css ? {} : { 'content-security-policy': KIT_CSP, 'x-robots-tag': 'noindex, nofollow' }),
+        });
+        res.end(css ? kitCss() : kitPage(url.searchParams.get('set') || 'dusk', { motion: url.searchParams.get('motion') !== 'off' }));
         return true;
       }
       if (p === '/__fakes/state' && req.method === 'GET') {

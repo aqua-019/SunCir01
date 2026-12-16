@@ -7,7 +7,9 @@
 // for a while, one entry per rule and place with a line on what it is; take it out when it is fixed (a smaller count
 // is never a failure).
 //
-// From step 14 every public view is also checked in each new theme, where no color-contrast problem is allowed at all.
+// From step 14 every public view is also checked in each new theme. From step 28 every view is checked in each of the
+// four colour sets (the site's for the public views, the portal's own for the portal and Editor Mode's), and no
+// color-contrast problem is allowed at all, in any view or set, whatever its impact.
 //
 // SC_A11Y_RECORD=1 writes what it finds to test-results/a11y-found.json as well, to help write known.json.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -48,11 +50,10 @@ for (const view of VIEWS.filter((v) => v.only !== 'screens')) {
           return !known || f.nodes > known.nodes;
         }).map(({ rule, impact, nodes, help, targets }) => ({ rule, impact, nodes, help, targets }));
         expect(fresh, `new serious or critical problems on ${view.name} at ${width}`).toEqual([]);
-        // In a new theme (step 14) no color-contrast problem at all, whatever its impact.
-        if (view.theme) {
-          const contrast = violations.filter((v) => v.id === 'color-contrast').map((v) => ({ impact: v.impact, targets: v.nodes.map((n) => n.target.join(' ')) }));
-          expect(contrast, `color-contrast in ${view.theme} on ${view.name} at ${width}`).toEqual([]);
-        }
+        // No color-contrast problem at all, whatever its impact, in any view or colour set (step 14 for the themes; every
+        // view from step 28).
+        const contrast = violations.filter((v) => v.id === 'color-contrast').map((v) => ({ impact: v.impact, targets: v.nodes.map((n) => n.target.join(' ')) }));
+        expect(contrast, `color-contrast in ${view.theme || view.portalSet || 'dusk'} on ${view.name} at ${width}`).toEqual([]);
       } finally {
         shown.done?.();
       }

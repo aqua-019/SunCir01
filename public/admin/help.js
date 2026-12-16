@@ -68,11 +68,11 @@
     { id: 'look', title: 'How do I change the look?', go: '#editor/look',
       steps: [
         'Open Look.',
-        'Choose one of the four themes. Start Line is the approved look.',
+        'Under Colours, choose one of the four colour sets: Dusk, Graphite, Sunrise or High contrast. Dusk is the site\'s own.',
         'Turn motion, particle water or sound off if you need to.',
         'The preview shows the new look. It goes live when you publish.'
       ],
-      keywords: ['theme', 'look', 'colour', 'color', 'style', 'dark', 'contrast', 'motion', 'animation', 'water', 'sound', 'design'] },
+      keywords: ['theme', 'look', 'colour', 'color', 'colours', 'colour set', 'dusk', 'graphite', 'sunrise', 'light', 'style', 'dark', 'contrast', 'motion', 'animation', 'water', 'sound', 'design'] },
     { id: 'questions', title: 'How do I add questions to a form?', go: '#editor/form-signup',
       steps: [
         'Open Forms and choose the form: sign-up, the booking request, the volunteer form or Message the team.',

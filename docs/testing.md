@@ -28,7 +28,7 @@ Every commit message and every pull request description ends with the attributio
 | `db` | The local stack (started, or found running), the seed, then the database tests, as `npm run test:db` | Database tests and journeys |
 | `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, inside Playwright's image, as `npm run test:e2e`. The image has both, so WebKit runs on every machine with Docker (before step 24 it ran on the host, and only where WebKit was installed) | Database tests and journeys |
 | `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 2, 2 of 2) |
-| `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 2, 2 of 2) |
+| `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 3, 2 of 3, 3 of 3; two shards before step 28) |
 
 ```bash
 npm ci
@@ -331,6 +331,24 @@ and 1440. The two events are put in and taken away again; their numbers never mo
 today. What changed from before: `portal-more` at 390 and 1440 (Numbers, and for owners Activity, under Payments) and
 `portal-help` at 390 and 1440 (the two new topics). Every other baseline, the public pages' included, is unchanged.
 
+From step 28 (0.6's first step) every view belongs to the step of 0.6 that brings it into the new look: the blocks at
+the end of `views.js` (`owns(<step>, …)`, from `docs/design/0.6/coverage.md`), in whose order the views run. A step of
+0.6 adds its views inside its own block; a view's set views (`graphite-…`, `sunrise-…`, `high-contrast-…`) go with it.
+Step 28's first commit laid the CSS out by part and changed no style: on every view at both widths every element's
+computed style was compared, old stylesheets against new (no difference in any), and every screenshot passed unchanged
+on it. Run in the steps' order, a staff member signs in before `portal-team` is taken, so that view first puts the staff
+member back to "Has not signed in yet", as the seed left them. Then the colour sets, the ground and its pattern, the
+type, focus and motion tokens came in for both layers, so every baseline was made again (in the image). The views of
+Blue Hour and Low Tide are replaced by the same views in Graphite and Sunrise (`graphite-…`, `sunrise-…`); High
+contrast's keep their names. The kit page (`/__test/kit?set=<id>`, served with the fakes only) is taken in each set
+(`kit-dusk`, `kit-graphite`, `kit-sunrise`, `kit-high-contrast`) at 390 and 1440: every component of the kit, every
+variant, size and state. The pattern's layer is fixed to the screen, so a page taken full length shows it where the
+screen first stood. A window or section taken on its own leaves it out (`e2e/visual/on-its-own.css`), as it leaves out
+the fixed header and bottom bar: taller than the screen, it moved with each scroll Playwright made, and two pictures in
+a row could differ (`volunteer-window` at 390 did, in the first whole run). Counts: 208 baselines changed (every one but
+Blue Hour's and Low Tide's), 28 added (the five views of `graphite-…` and the five of `sunrise-…` at both widths, 20,
+and the kit's 8) and 20 removed (`blue-hour-…`, `low-tide-…`): 236 in all, 228 before.
+
 ### Playwright's image (step 22, and from step 24 every browser test)
 
 The screenshots are made and compared inside Playwright's own Docker image, `mcr.microsoft.com/playwright:v<version>-noble`,
@@ -444,6 +462,15 @@ chart is hidden from screen readers, which read the same numbers in the tables u
 per day" (always there, shown by Show as a table); the tiles are a named group, and Activity's filters labelled
 selects. Nothing was added to `known.json` for them.
 
+From step 28 axe checks every view in each of the four colour sets: the public views in the site's set, as step 14's
+themes were (`graphite-…`, `sunrise-…`, `high-contrast-…`, a published version in that set), and every view of the
+portal and of Editor Mode in the portal's own set, chosen on the browser before the page opens (`sc-portal-set`, the
+same names; Editor Mode's preview frame is left out, as before). The set views that are not screenshots are axe only.
+No `color-contrast` problem is allowed in any view or set, Dusk's included, whatever its impact. The kit page is
+checked in each set. Nothing was added to `known.json`. That is 538 checks (286 before), about 30 minutes on one
+worker in the image, and three shards on CI. The first run found one problem: the pay page's total, in `--gold` on
+Sunrise's card (Sunrise's gold is for fills only), which now takes `--num`, as tokens.md gives big numbers.
+
 ## Flaky tests (step 22)
 
 A test that fails and then passes on its retry (CI retries once, `retries: 1`) leaves the run green, so it is named:
@@ -489,18 +516,22 @@ Before step 22, one `stack` job ran the database tests, the journeys, the screen
 and axe's Chromium (see the cache note below), which costs a job 40 to 90 seconds; the rest of the spread is the
 runners' speed (the same 93 journeys took 4.6 minutes in one and 6.8 in the other).
 
+From step 28 axe runs as three shards (Accessibility (1 of 3) to (3 of 3), `check -- a11y --shard=N/3`): it checks
+every view in each of the four colour sets, 538 checks where there were 286, which in two shards would come close to
+the job's 20 minutes. The screenshots stay in two.
+
 - Every job keeps one worker (`workers: 1`): one database and one server. The screenshots and axe projects are
   `fullyParallel`, so `--shard` can split their one file each by test; with one worker they still run one at a time.
 - npm and Playwright's image are cached; from step 24 no browser is installed or cached on a runner. The image is kept
   with `docker save` under its tag, restored with `docker load` by every job that runs browsers (the journeys, both
-  screenshot shards and both axe shards: about 10 seconds to restore and 30 to 45 to load), and saved as soon as it is
+  screenshot shards and the three axe shards: about 10 seconds to restore and 30 to 45 to load), and saved as soon as it is
   built, whatever the tests then do, by the first screenshot shard only (on a miss each of those jobs builds it, and a
   second save would find the key taken). Building it on a miss installs only psql and DejaVu (`e2e/image/Dockerfile`). A pull request's runs read only what its own earlier runs and main's saved, not what a run
   started by hand on its branch saved: a new key (a new Playwright, a changed `e2e/image/Dockerfile`) is built in a
   pull request's first run, and in every pull request's first run until main has run with it.
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
   WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
-  it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of2-…`.
+  it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of3-…`.
 - A job whose part fails stops there; the database tests and the journeys share a job, and the journeys still run when
   the database tests fail, as before.
 

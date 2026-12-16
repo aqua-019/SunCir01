@@ -1,0 +1,166 @@
+// The 0.6 look's kit (step 28): public/look.js's pure parts (SCLOOK.pure), public/look.css's rules that a test can
+// hold (glass on controls only, the springs as the one voice, the still frame under reduced motion and Motion off,
+// the pattern), and the portal's own colours (public/admin/set.js: the stored set read before the first paint, an
+// unknown or refused one as Dusk, and its list the same as lib/site/themes.js's).
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { THEME_LIST } from '../lib/site/themes.js';
+
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const plain = (x) => JSON.parse(JSON.stringify(x));
+
+// ---------------------------------------------------------------- SCLOOK
+function loadLook() {
+  const window = {};
+  vm.runInNewContext(read('public/look.js'), { window, document: undefined }, { filename: 'look.js' });
+  return window.SCLOOK;
+}
+const L = loadLook();
+
+test('SCLOOK: the segmented chip sits on the chosen segment, measured from the row', () => {
+  assert.deepEqual(plain(L.pure.indicator({ left: 100, width: 300 }, { left: 104, width: 80 })), { x: 4, w: 80 });
+  assert.deepEqual(plain(L.pure.indicator({ left: 10 }, { left: 190.25, width: 72.5 })), { x: 180.25, w: 72.5 });
+  assert.equal(L.pure.indicator({ left: 0 }, null), null, 'nothing chosen: no chip');
+  assert.equal(L.pure.indicator({ left: 0 }, { left: 5, width: 0 }), null, 'a hidden segment: no chip');
+});
+
+test('SCLOOK: slide to confirm goes 0 to 1 with the drag, and confirms past 90% only', () => {
+  assert.equal(L.pure.progress(0, 300), 0);
+  assert.equal(L.pure.progress(150, 300), 0.5);
+  assert.equal(L.pure.progress(-40, 300), 0, 'never below the start');
+  assert.equal(L.pure.progress(400, 300), 1, 'never past the end');
+  assert.equal(L.pure.progress(50, 0), 0, 'no track yet: nothing moves');
+  assert.equal(L.pure.CONFIRM_AT, 0.9);
+  assert.equal(L.pure.confirms(0.89), false);
+  assert.equal(L.pure.confirms(0.9), true);
+  assert.equal(L.pure.confirms(1), true);
+  assert.equal(L.pure.confirms(L.pure.progress(269, 300)), false, 'a drag to 89.7% springs back');
+  assert.equal(L.pure.confirms(L.pure.progress(271, 300)), true);
+});
+
+test('SCLOOK: a slider\'s fill is its value\'s share of the range', () => {
+  assert.equal(L.pure.share(70, 0, 120), 58.33);
+  assert.equal(L.pure.share('5', '0', '10'), 50);
+  assert.equal(L.pure.share(-3, 0, 10), 0);
+  assert.equal(L.pure.share(12, 0, 10), 100);
+  assert.equal(L.pure.share(5, 10, 10), 0, 'an empty range');
+  assert.equal(L.pure.share('x', 0, 10), 0);
+});
+
+// ---------------------------------------------------------------- look.css
+const css = read('public/look.css');
+const rules = (text) => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
+
+test('look.css: glass only on controls, never on a panel, a raised card, a well or a photo', () => {
+  const CONTROLS = ['.lk-clear', '.lk-search', '.lk-word', '.lk-seg', '.lk-caption', '.lk-dock', '.lk-tabbar', '.lk-toast', '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon'];
+  const glassy = rules(css).filter((r) => /backdrop-filter:\s*var|background-color:\s*var\(--glass(-solid)?\)|--glass-depth\)/.test(r.body));
+  assert.ok(glassy.length >= 3, 'the recipe is there');
+  for (const r of glassy) {
+    for (const sel of r.sel.split(',').map((s) => s.trim())) {
+      assert.ok(CONTROLS.some((c) => sel === c || sel.startsWith(c + ':') || sel.startsWith(c + '::')), `${sel} is a control`);
+    }
+  }
+  for (const r of rules(css)) {
+    if (/\.lk-(panel|raised|well|media|table)\b/.test(r.sel)) assert.doesNotMatch(r.body, /backdrop-filter|--glass\b/, `${r.sel} stays opaque`);
+  }
+});
+
+test('look.css: every motion is a spring; reduced motion and Motion off build no sheen', () => {
+  const bodies = rules(css).map((r) => r.body).join(';');
+  for (const m of bodies.matchAll(/(?:transition|animation)(?:-timing-function)?:([^;]+)/g)) {
+    const v = m[1];
+    if (/^\s*none/.test(v) || /^\s*lk-sheen 5s linear/.test(v) || /^\s*lk-turn/.test(v)) continue;
+    assert.match(v, /var\(--spring(-fx)?\)/, `a spring: ${v.trim()}`);
+  }
+  assert.match(css, /--spring:linear\(0,\.0267,/);
+  assert.match(css, /--spring-fx:linear\(0,\.0576,/);
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{\s*\.lk-sun::after\{content:none\}/);
+  assert.match(css, /html\[data-motion=off\] \.lk-sun::after\{content:none\}/);
+  assert.match(css, /animation:lk-sheen 5s linear 1\.2s infinite/, 'the sheen every 5 s, after 1.2 s');
+});
+
+test('look.css: the pattern is the tile, as a mask, behind everything, never printed; the press is .96', () => {
+  assert.match(css, /body::before,\.lk-alt::before,\.lk-ground::before\{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var\(--pat\);/);
+  assert.match(css, /-webkit-mask:url\(\/look\/tide\.svg\) 0 0\/168px 168px repeat;mask:url\(\/look\/tide\.svg\) 0 0\/168px 168px repeat/);
+  assert.match(css, /@media print\{\s*body::before,\.lk-alt::before,\.lk-ground::before\{display:none\}/);
+  assert.match(css, /\.lk-btn:active\{transform:scale\(\.96\)/);
+  assert.match(css, /\.lk-ink:active,\.lk-ledge:active\{transform:translateY\(3px\)/);
+  const tile = read('public/look/tide.svg');
+  assert.match(tile, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="168" height="168"/);
+  assert.match(tile, /stroke-width="1\.2" stroke-linecap="round"/);
+  assert.doesNotMatch(tile, /<script|on\w+=|href=/i, 'a plain drawing');
+});
+
+test('look.css: no style here needs an inline style or a font that is not the site\'s', () => {
+  assert.doesNotMatch(css, /@import|url\((?!\/look\/tide\.svg\))/, 'the tile is the only file it names');
+  assert.doesNotMatch(css, /font-family:(?!var\(--font-[db]\))|font:[^;]*?(Arial|Helvetica|serif)/);
+});
+
+// ---------------------------------------------------------------- the portal's own set
+function fakeStorage(values = {}, { refuse = false } = {}) {
+  const data = { ...values };
+  return {
+    getItem(k) { if (refuse) throw new Error('SecurityError'); return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+    setItem(k, v) { if (refuse) throw new Error('QuotaExceededError'); data[k] = String(v); },
+    data,
+  };
+}
+// The set script in a page that has only a <head>: what it writes before the stylesheets, and the attributes it sets.
+function loadSet({ storage, dpl = null, refuseStorage = false } = {}) {
+  const written = [];
+  const attrs = {};
+  const metas = { 'meta[name="sc-dpl"]': dpl ? { getAttribute: () => dpl } : null, 'meta[name="theme-color"]': { content: '#0F1423', setAttribute(k, v) { this[k] = v; } } };
+  const document = {
+    readyState: 'loading',
+    write: (s) => written.push(s),
+    documentElement: { setAttribute: (k, v) => { attrs[k] = v; } },
+    querySelector: (q) => metas[q] || null,
+    querySelectorAll: () => [],
+    addEventListener() {},
+  };
+  const window = {};
+  Object.defineProperty(window, 'localStorage', { get() { if (refuseStorage) throw new Error('SecurityError'); return storage; } });
+  vm.runInNewContext(read('public/admin/set.js'), { window, document }, { filename: 'set.js' });
+  return { S: window.SCSET, written, attrs, themeColor: metas['meta[name="theme-color"]'].content };
+}
+
+test('portal colours: the list is themes.js\'s, Dusk first', () => {
+  const { S } = loadSet({ storage: fakeStorage() });
+  assert.deepEqual(plain(S.LIST), THEME_LIST.map((t) => ({ id: t.id, name: t.name, line: t.line, swatches: t.swatches.map((s) => s.color), theme_color: t.theme_color, stylesheet: t.stylesheet })));
+  assert.equal(S.KEY, 'sc-portal-set');
+  assert.equal(S.NOTE, 'This changes how the portal looks on this browser only. The site keeps its own colours.');
+});
+
+test('portal colours: a stored set is written in before the stylesheets, tagged with the deployment', () => {
+  const { S, written, attrs, themeColor } = loadSet({ storage: fakeStorage({ 'sc-portal-set': 'sunrise' }), dpl: 'dpl_abc123' });
+  assert.equal(S.current, 'sunrise');
+  assert.deepEqual(written, ['<link rel="stylesheet" href="/themes/sunrise.css?dpl=dpl_abc123&amp;sc-dpl=dpl_abc123" data-portal-set="sunrise">']);
+  assert.equal(attrs['data-portal-set'], 'sunrise');
+  assert.equal(themeColor, '#F5EFE7', 'the browser\'s bar in the set\'s ground');
+  assert.equal(S.href('graphite', null), '/themes/graphite.css');
+  assert.equal(S.href('graphite', 'x"><script>'), '/themes/graphite.css', 'a strange deployment id is left out');
+  assert.equal(S.href('dusk', 'dpl_1'), null, 'Dusk has no file');
+});
+
+test('portal colours: nothing stored, an unknown value or a refusing browser is Dusk, with nothing written', () => {
+  for (const [what, opts] of [
+    ['nothing stored', { storage: fakeStorage() }],
+    ['an unknown set', { storage: fakeStorage({ 'sc-portal-set': 'blue-hour' }) }],
+    ['a value that is not a set', { storage: fakeStorage({ 'sc-portal-set': '<b>' }) }],
+    ['storage that throws', { storage: fakeStorage({ 'sc-portal-set': 'sunrise' }, { refuse: true }) }],
+    ['no storage at all', { refuseStorage: true }],
+  ]) {
+    const { S, written, attrs, themeColor } = loadSet(opts);
+    assert.equal(S.current, 'dusk', what);
+    assert.deepEqual(written, [], `${what}: nothing written`);
+    assert.equal(attrs['data-portal-set'], 'dusk');
+    assert.equal(themeColor, '#0F1423');
+  }
+  const { S } = loadSet({ storage: fakeStorage() });
+  assert.equal(S.read(null), 'dusk');
+  assert.equal(S.read({ getItem: () => 'high-contrast' }), 'high-contrast');
+  assert.equal(S.read({ getItem: () => { throw new Error('no'); } }), 'dusk');
+});

@@ -412,3 +412,79 @@ portal and 145 ms on a first load. On the server, `GET numbers` answered in 16 m
 The three files the step adds load while idle with the other screens' files (`SCREEN_FILES`), never before Today is
 drawn: `charts.js` 9.1 KB (3.5 KB gzipped), `portal-numbers.js` 18.5 KB (5.9 KB) and `portal-activity.js` 16.2 KB
 (5.2 KB).
+
+## Before 0.6
+
+Step 28 brings the 0.6 look in (the kit's `look.css` and `look.js` on every page, a colour set's file where one is
+chosen, the pattern's tile, `backdrop-filter` on controls). Before it, `npm run perf -- <url> --runs 3` (and
+`npm run perf -- https://localhost:3443 --portal --runs 3`) on the local stack and the test seed, with the server
+started as step 20's "How it is measured" says (Skew Protection's two variables, so the files carry the deployment's
+tag as on Vercel), as an iPhone 13, on December 16, 2026, at `f2a8021` (0.5 closed, the design pack in): medians of
+three. "Slow" is the script's 4G and 4× CPU run; "usable" in the portal is the first screen's content drawn.
+
+| Page | Load | Requests | Bytes | First paint | Largest paint | Other |
+|---|---|---|---|---|---|---|
+| `/` | first | 27 | 867 KB | 168 ms | 168 ms | 15 long tasks, 2,717 ms (the particle water) |
+| `/` | slow | | | 572 ms | 572 ms | |
+| `/` | returning | 26 (4 over the network) | 89 KB | 176 ms | | |
+| `/gallery` | first | 27 | 897 KB | 112 ms | 164 ms | |
+| `/gallery` | slow | | | 464 ms | 1,092 ms | |
+| `/gallery` | returning | | 11 KB | 60 ms | 120 ms | |
+| `/pay` | first | 12 | 200 KB | 80 ms | 80 ms | |
+| `/pay` | slow | | | 448 ms | 560 ms | |
+| `/pay` | returning | | 6.5 KB | 56 ms | | |
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes | Usable | Main thread busy |
+|---|---|---|---|---|
+| Sign-in, first | 20 | 407 KB | 139 ms | 126 ms |
+| Sign-in, returning | | 0.7 KB | 86 ms | |
+| Signed in, first | 42 | 868 KB | 176 ms | 183 ms |
+| Signed in, returning | | 1.6 KB | 212 ms | 154 ms |
+| Refresh | | | 51 ms | |
+| An event's Sign-ups, opened | | | 72 ms | |
+| Editor Mode, opened | 34 | 739 KB | 110 ms | 195 ms |
+
+The JSON of each run is in `perf-results/` on the machine that ran it (not committed). Step 28's numbers, measured the
+same way, are under "Step 28: the look's foundation" below.
+
+## Step 28: the look's foundation
+
+Measured as "Before 0.6" above (the same server, seed and commands), on December 16, 2026, with step 28's changes in.
+Before → after, medians of three.
+
+| Page | Load | Requests | Bytes | First paint | Largest paint | Other |
+|---|---|---|---|---|---|---|
+| `/` | first | 27 → 30 | 867 → 911 KB | 168 → 132 ms | 168 → 132 ms | 15 → 16 long tasks, 2,717 → 2,479 ms |
+| `/` | slow | | | 572 → 556 ms | 572 → 556 ms | |
+| `/` | returning | 26 → 29 (4 → 4 over the network) | 89 → 92 KB | 176 → 192 ms | | |
+| `/gallery` | first | 27 → 30 | 897 → 940 KB | 112 → 88 ms | 164 → 140 ms | |
+| `/gallery` | slow | | | 464 → 412 ms | 1,092 → 1,144 ms | |
+| `/gallery` | returning | (2 → 2 over the network) | 11.2 → 11.3 KB | 60 → 48 ms | 120 → 108 ms | |
+| `/pay` | first | 12 → 15 | 200 → 242 KB | 80 → 76 ms | 80 → 76 ms | |
+| `/pay` | slow | | | 448 → 452 ms | 560 → 572 ms | |
+| `/pay` | returning | (1 → 1 over the network) | 6.5 → 6.6 KB | 56 → 48 ms | | |
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes | Usable | Main thread busy |
+|---|---|---|---|---|
+| Sign-in, first | 20 → 24 | 407 → 461 KB | 139 → 116 ms | 126 → 109 ms |
+| Sign-in, returning | | 0.7 → 0.7 KB | 86 → 90 ms | |
+| Signed in, first | 42 → 46 | 868 → 921 KB | 176 → 137 ms | 183 → 171 ms |
+| Signed in, returning | | 1.6 → 1.6 KB | 212 → 160 ms | 154 → 141 ms |
+| Refresh | | | 51 → 48 ms | |
+| An event's Sign-ups, opened | | | 72 → 50 ms | |
+| Editor Mode, opened | 34 → 36 | 739 → 744 KB | 110 → 72 ms | 195 → 143 ms |
+
+Every time is within 10% of before or better. What the step adds is three files on every page (`look.css`, 30 KB, 8.2
+KB gzipped; `look.js`, 7.7 KB, 2.7 KB; the tile `look/tide.svg`, 0.8 KB) and a fourth in the portal (`admin/set.js`,
+6.8 KB, 2.6 KB), all tagged with the deployment and kept a year, but the tile, kept a day (`/look/` in `vercel.json`,
+[caching.md](caching.md)): a returning visit asks the network for nothing more than before. The one number past 10% is
+the pay page's bytes, 200 → 242 KB (+21%), since the kit is a large share of a small page; over the wire it is 141 →
+154 KB gzipped (+9%). The home page's first load is 44 KB more: the kit's files (40 KB) and 3.6 KB more page, whose
+Dusk block now writes each colour as `oklch()` with its hex beside it.
+
+First paint on a computer's speed varies widely between loads of the same page (the home page's from 76 to 216 ms in
+seven loads), so the two commits were also served side by side and loaded in turns, fifteen times each, as an iPhone
+13 with no slowdown: the home page's first contentful paint 136 → 148 ms (median; +9%), the gallery's 80 → 76 ms, the
+pay page's 60 → 64 ms, and the portal's sign-in page 84 → 64 ms first and 24 → 32 ms returning (largest paint). The
+sign-in page's 8 ms on a return, measured before the tile had its day's cache, are its four new files read from the
+cache and the tile asked for again; in the table above, with the tile cached, it is 86 → 90 ms.
