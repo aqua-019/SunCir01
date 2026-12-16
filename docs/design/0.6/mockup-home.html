@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunset Circuit 0.6 · the public home page, phone and computer</title>
+<!--
+  Reference mockup for Sunset Circuit 0.6, drawn on December 16, 2026 and chosen by Aqua the same day.
+  Open it through a static server at the repo root, so the fonts load from public/fonts/v1:
+    python3 -m http.server 5055   then   http://localhost:5055/docs/design/0.6/mockup-home.html
+  What is binding: the values in tokens.md and the rules in README.md. What this file shows: composition, depth,
+  shapes and how the components sit together. Words here are illustrative: the site document's words win.
+-->
+<link rel="stylesheet" href="/public/fonts/v1/fonts.css">
+<style>body{margin:0;padding:24px 16px;background:#0B0D12;color:#E8E4DE;font:14px/1.4 system-ui,sans-serif}</style>
+</head>
+<body>
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Sunset Circuit 0.6 public home page redesign, every section from header to footer, in liquid glass with three switchable colour sets.</h2>
+
+<style>
+.L *{box-sizing:border-box}.L{--sp:linear(0,.0267,.0922,.1793,.2757,.3733,.4668,.5531,.6304,.6982,.7565,.8058,.847,.8809,.9085,.9307,.9483,.9621,.9728,.981,.9872,.9918,.9951,.9975,.9991,1);font-family:Barlow,system-ui,sans-serif;color:var(--ink);background:var(--g);position:relative;isolation:isolate;container-type:inline-size;overflow:hidden;margin:0 auto}
+.L[data-set=dusk]{--g:#0F1423;--s1:#181E2D;--s2:#222838;--ln:#303543;--mid:#5C6470;--ink:#F0EAE1;--ink2:#CEBEA9;--ink3:#969FAE;--sun:#F28058;--hl:#F6C65B;--gold:#F6C65B;--sea:#5595B9;--foc:#92C1FD;--on:#22110B;--pat:rgba(240,234,225,.075);--gt:rgba(30,38,58,.46);--rim:rgba(255,255,255,.30);--sh:rgba(0,0,0,.55);--well:#0A0E19;--hi:.34;--k1:#0E1A3A;--k2:#1C3F68;--k3:#7A5A78;--k4:#E77A57;--k5:#F6B35C;--w1:#123257;--w2:#0B1E3D;--tx:#F0EAE1;--alt:#131A2A}
+.L[data-set=graphite]{--g:#131313;--s1:#1C1B1B;--s2:#282625;--ln:#343231;--mid:#6C6865;--ink:#EBE9E6;--ink2:#BDBAB6;--ink3:#989591;--sun:#F28058;--hl:#F6C65B;--gold:#F6C65B;--sea:#6F99AE;--foc:#92C1FD;--on:#22110B;--pat:rgba(235,233,230,.065);--gt:rgba(40,38,37,.48);--rim:rgba(255,255,255,.24);--sh:rgba(0,0,0,.6);--well:#0B0B0B;--hi:.3;--k1:#0D0D0D;--k2:#1C1B1A;--k3:#33302E;--k4:#7E4634;--k5:#E9774F;--w1:#1F1D1C;--w2:#0E0E0E;--tx:#EBE9E6;--alt:#181717}
+.L[data-set=sunrise]{--g:#F5EFE7;--s1:#FDFAF5;--s2:#EDE5D9;--ln:#DBD1C5;--mid:#8F8478;--ink:#241C17;--ink2:#574A42;--ink3:#6D6157;--sun:#F28058;--hl:#AF3F17;--gold:#EDB345;--sea:#1E6C8E;--foc:#1570D1;--on:#22110B;--pat:rgba(36,28,23,.075);--gt:rgba(253,250,245,.58);--rim:rgba(255,255,255,.95);--sh:rgba(90,60,40,.22);--well:#E8DED0;--hi:.7;--k1:#F3E4D3;--k2:#F7D3BA;--k3:#F2B08F;--k4:#EA9070;--k5:#F6C88A;--w1:#8FBFCC;--w2:#4D8FA6;--tx:#241C17;--alt:#EFE7DC}
+.L .pat{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+.L .gl{position:relative;background:var(--gt);-webkit-backdrop-filter:blur(3px) saturate(1.8);backdrop-filter:blur(3px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 1px 0 0 rgba(255,138,108,.16),inset -1px 0 0 rgba(120,170,255,.16),0 10px 26px -12px var(--sh)}
+.L .gl::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(110% 70% at 28% -18%,rgb(255 255 255/var(--hi)),transparent 58%)}
+.L .d{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:.9;margin:0}
+.L .k{font:700 12px/1.2 'Barlow Condensed';letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);display:flex;align-items:center;gap:10px}.L .k::before{content:"";width:22px;height:3px;border-radius:2px;background:var(--sun)}
+.L .t{font:700 13px/1 'Barlow Condensed';letter-spacing:.1em;text-transform:uppercase}
+.L .p{font-size:15px;line-height:1.55;color:var(--ink2);margin:0}
+.L .num{font-family:'Barlow Condensed';font-weight:800;font-variant-numeric:tabular-nums;line-height:.9}
+.L .sec{padding:56px 18px;position:relative}.L .in{max-width:1152px;margin:0 auto}
+.L .h2{font-size:42px;margin:10px 0 18px}
+.L .b{height:44px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;font:700 14px/1 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase;color:var(--ink);cursor:pointer;white-space:nowrap;transition:transform .23s var(--sp)}.L .b:active{transform:scale(.96)}
+.L .b1{background:var(--sun);color:var(--on);border-radius:20px;corner-shape:squircle;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.14),0 10px 24px -8px color-mix(in oklch,var(--sun) 70%,transparent);position:relative;overflow:hidden}
+.L .b1::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-120%);animation:sheen 5s 1.2s infinite}
+@keyframes sheen{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.L .b2{border-radius:999px}.L .b3{background:color-mix(in oklch,var(--ink) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--ink) 26%,transparent);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%);padding-right:26px}
+.L .b4{background:var(--s2);border-radius:10px;box-shadow:inset 0 1px 0 color-mix(in oklch,var(--ink) 14%,transparent),0 3px 0 color-mix(in oklch,var(--s2) 55%,black)}
+.L .b5{background:var(--ink);color:var(--g);border-radius:10px;box-shadow:0 3px 0 color-mix(in oklch,var(--ink) 55%,black)}
+.L .panel{background:var(--s1);border-radius:20px;box-shadow:inset 0 0 0 1px var(--ln)}
+.L .raised{background:var(--s2);border-radius:20px;box-shadow:inset 0 1px 0 color-mix(in oklch,var(--ink) 10%,transparent),0 18px 34px -18px var(--sh),0 2px 6px -2px var(--sh)}
+.L .well{background:var(--well);border-radius:18px;box-shadow:inset 0 2px 6px rgba(0,0,0,.3),inset 0 0 0 1px var(--ln)}
+.L .chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font:700 12px/1 'Barlow Condensed';letter-spacing:.1em;text-transform:uppercase}
+.L .seg{display:inline-flex;padding:4px;border-radius:999px;gap:2px;flex-wrap:wrap}.L .seg span{height:32px;padding:0 13px;display:flex;align-items:center;border-radius:999px;font:700 13px 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}.L .seg .on{background:color-mix(in oklch,var(--ink) 92%,transparent);color:var(--g)}
+.L .sun{top:47%}.L .sky{background:linear-gradient(180deg,var(--k1) 0%,var(--k2) 30%,var(--k3) 55%,var(--k4) 74%,var(--k5) 82%)}
+.L .ph{border-radius:18px;position:relative;overflow:hidden;background:radial-gradient(14% 20% at var(--x,70%) 58%,#FFF3C4,var(--k5) 45%,transparent 70%),linear-gradient(180deg,var(--k2),var(--k4) 58%,var(--k5) 62%,var(--w1) 63%,var(--w2) 80%,color-mix(in oklch,var(--k5) 35%,#3a2c22) 81%)}
+.L .bar{height:8px;border-radius:9px;background:color-mix(in oklch,var(--mid) 35%,transparent);overflow:hidden}.L .bar i{display:block;height:100%;border-radius:9px;background:var(--sun)}
+.L table{width:100%;border-collapse:collapse;font-size:14px}.L td,.L th{padding:9px 8px;text-align:left}.L th{font:700 11px 'Barlow Condensed';letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}.L tbody tr:nth-child(odd){background:color-mix(in oklch,var(--ink) 4%,transparent)}
+.L .g2,.L .g3,.L .g4{display:grid;gap:14px}.L .g4{grid-template-columns:repeat(2,1fr)}
+@container (min-width:800px){.L .sun{top:44%!important}.L .sec{padding:96px 64px}.L .h2{font-size:68px}.L .g2{grid-template-columns:1fr 1fr;gap:28px}.L .g3{grid-template-columns:repeat(3,1fr)}.L .g4{grid-template-columns:repeat(4,1fr)}.L .heroT{font-size:132px!important}.L .dn{display:flex!important}.L .mn{display:none!important}.L .side{grid-template-columns:1.35fr 1fr!important}}
+@media (prefers-reduced-motion:reduce){.L *{animation:none!important;transition:none!important}}
+</style>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px">
+<span style="font-size:13px;color:var(--text-secondary,#666)">Colour set</span><button data-s="dusk" aria-pressed="true">Dusk</button><button data-s="graphite" aria-pressed="false">Graphite</button><button data-s="sunrise" aria-pressed="false">Sunrise</button>
+<span style="font-size:13px;color:var(--text-secondary,#666);margin-left:12px">View</span><button data-v="phone" aria-pressed="true">Phone</button><button data-v="desk" aria-pressed="false">Computer</button>
+</div>
+<div id="vp" style="width:390px;margin:0 auto;border-radius:22px;overflow:hidden;box-shadow:0 0 0 .5px rgba(127,127,127,.35)">
+<div class="L" id="L" data-set="dusk">
+<svg class="pat" aria-hidden="true"><defs><pattern id="tide2" width="168" height="168" patternUnits="userSpaceOnUse"><g fill="none" stroke="var(--pat)" stroke-width="1.2" stroke-linecap="round"><path d="M0 34c14-7 28-7 42 0s28 7 42 0 28-7 42 0 28 7 42 0"/><path d="M0 42c14-6 28-6 42 0s28 6 42 0 28-6 42 0 28 6 42 0" opacity=".6"/><path d="M0 126c14-7 28-7 42 0s28 7 42 0 28-7 42 0 28 7 42 0"/><path d="M22 96a12 12 0 0 1 24 0M14 96h40M34 78v-5M22 82l-3-3M46 82l3-3M14 90l-4-1M54 90l4-1"/><path d="M112 82l8 7-8 7M124 82l8 7-8 7"/><path d="M132 150v-14M138 150v-14" stroke-dasharray="2 4"/></g><g fill="var(--pat)"><circle cx="78" cy="70" r="1.1"/><circle cx="96" cy="108" r="1"/><circle cx="150" cy="60" r="1.1"/><circle cx="62" cy="150" r="1"/><circle cx="8" cy="150" r="1.2"/><circle cx="104" cy="18" r="1"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#tide2)"/></svg>
+
+<div style="background:var(--gold);color:#2A1E05;text-align:center;padding:8px 14px;font:700 13px/1.2 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase">Dec 19 sign-up closes Friday · 12 spots left</div>
+
+<section class="sky" style="position:relative;min-height:690px;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;left:0;right:0;top:56%;height:44%;background:repeating-linear-gradient(180deg,rgb(255 236 200/.12) 0 1px,transparent 1px 9px),linear-gradient(180deg,color-mix(in oklch,var(--k5) 50%,var(--w1)) 0%,var(--w1) 20%,var(--w2) 100%);mask:linear-gradient(180deg,#000,#000 60%,transparent);-webkit-mask:linear-gradient(180deg,#000,#000 60%,transparent)"></div>
+<div class="sun" aria-hidden="true" style="position:absolute;left:62%;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,#FFF3C4 0 38%,var(--k5) 62%,transparent 72%);filter:blur(.5px)"></div>
+<div aria-hidden="true" style="position:absolute;left:calc(62% + 40px);top:56%;width:60px;height:44%;background:repeating-linear-gradient(180deg,rgba(255,236,190,.5) 0 2px,transparent 2px 7px);mask:linear-gradient(180deg,#000,transparent 80%);-webkit-mask:linear-gradient(180deg,#000,transparent 80%);filter:blur(1.2px)"></div>
+<nav class="gl" style="position:absolute;left:12px;right:12px;top:12px;height:56px;border-radius:999px;display:flex;align-items:center;gap:6px;padding:0 6px 0 16px;z-index:2" aria-label="Sections">
+<span style="font:800 18px 'Barlow Condensed';letter-spacing:.06em;color:var(--tx)">SUNSET <span style="color:var(--sun)">CIRCUIT</span></span>
+<span class="dn" style="display:none;flex:1;justify-content:center;gap:22px" ><span class="t" style="color:var(--tx)">Results</span><span class="t" style="color:color-mix(in oklch,var(--tx) 62%,transparent)">Events</span><span class="t" style="color:color-mix(in oklch,var(--tx) 62%,transparent)">Book</span><span class="t" style="color:color-mix(in oklch,var(--tx) 62%,transparent)">Volunteer</span><span class="t" style="color:color-mix(in oklch,var(--tx) 62%,transparent)">FAQ</span></span>
+<span class="mn" style="flex:1"></span>
+<button class="b b1" style="height:44px">Register</button>
+<button class="b b2 gl mn" style="width:44px;padding:0;color:var(--tx)" aria-label="Menu">≡</button>
+</nav>
+<div class="in" style="position:relative;padding:118px 18px 0">
+<div class="k" style="color:color-mix(in oklch,var(--tx) 78%,transparent)">Jacksonville Beach · every month</div>
+<h1 class="d heroT" style="font-size:60px;margin:14px 0 0;color:var(--tx)">Four challenges.<br><span style="color:var(--hl)">One sunset.</span></h1>
+<div class="gl" style="margin-top:28px;border-radius:24px;padding:14px;max-width:560px">
+<div style="display:flex;align-items:center;gap:12px">
+<div style="width:54px;height:58px;border-radius:14px;background:var(--sun);color:var(--on);display:grid;place-items:center;text-align:center"><div><div class="t" style="font-size:11px">Dec</div><div class="num" style="font-size:28px">19</div></div></div>
+<div style="flex:1;min-width:0"><div class="t" style="font-size:11px;color:color-mix(in oklch,var(--tx) 70%,transparent)">Next Circuit · Saturday</div><div style="font:700 19px/1.15 'Barlow Condensed';letter-spacing:.04em;text-transform:uppercase;color:var(--tx)">4:00 pm · Oceanfront Park</div><div style="font-size:13px;color:color-mix(in oklch,var(--tx) 78%,transparent)">Adults $20 · Youth $10 · all-in</div></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;text-align:center" aria-label="Countdown">
+<div class="well" style="padding:8px 0;border-radius:12px;background:color-mix(in oklch,var(--well) 70%,transparent)"><div class="num" style="font-size:30px;color:var(--tx)">03</div><div class="t" style="font-size:10px;color:var(--ink3)">days</div></div>
+<div class="well" style="padding:8px 0;border-radius:12px;background:color-mix(in oklch,var(--well) 70%,transparent)"><div class="num" style="font-size:30px;color:var(--tx)">06</div><div class="t" style="font-size:10px;color:var(--ink3)">hrs</div></div>
+<div class="well" style="padding:8px 0;border-radius:12px;background:color-mix(in oklch,var(--well) 70%,transparent)"><div class="num" style="font-size:30px;color:var(--tx)">12</div><div class="t" style="font-size:10px;color:var(--ink3)">min</div></div>
+<div class="well" style="padding:8px 0;border-radius:12px;background:color-mix(in oklch,var(--well) 70%,transparent)"><div class="num" style="font-size:30px;color:var(--tx)">40</div><div class="t" style="font-size:10px;color:var(--ink3)">sec</div></div>
+</div>
+<div style="display:flex;gap:8px;margin-top:12px"><button class="b b2 gl" style="flex:1;color:var(--tx)">See the board</button><span class="chip gl" style="height:44px;color:var(--tx);padding:0 14px">77 of 80 left</span></div>
+</div>
+</div>
+<span class="chip gl" style="position:absolute;right:12px;bottom:14px;color:var(--tx)">◉ Particle water · Pause</span>
+</section>
+
+<section class="sec"><div class="in g2" style="align-items:end">
+<p class="d" style="font-size:30px;line-height:1.05;letter-spacing:.005em;text-wrap:balance">A 400m sprint, pushups, squat jumps and a plank. <span style="background:linear-gradient(transparent 58%,color-mix(in oklch,var(--sun) 55%,transparent) 58%);color:var(--ink)">Every result is timed, counted, scored and kept</span>, so next month you race your own number.</p>
+<p class="p" style="max-width:38ch;text-wrap:pretty">Kids and adults, first-timers and contenders, on the same sand. Show up once and you are on the board.</p>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="in">
+<div class="k">Records to beat</div>
+<div class="g4" style="margin-top:14px">
+<div class="well" style="padding:14px"><div class="t" style="font-size:11px;color:var(--ink3)">400m run</div><div class="num" style="font-size:46px;color:var(--hl);margin-top:8px">1:06</div><div style="font-size:12.5px;color:var(--ink2);margin-top:6px">David H. · Nov 9</div></div>
+<div class="well" style="padding:14px"><div class="t" style="font-size:11px;color:var(--ink3)">Pushups</div><div class="num" style="font-size:46px;color:var(--ink);margin-top:8px">82</div><div style="font-size:12.5px;color:var(--ink2);margin-top:6px">Shaun · Oct 14</div></div>
+<div class="well" style="padding:14px"><div class="t" style="font-size:11px;color:var(--ink3)">Squat jumps</div><div class="num" style="font-size:46px;color:var(--ink);margin-top:8px">55</div><div style="font-size:12.5px;color:var(--ink2);margin-top:6px">Ben S. · Oct 14</div></div>
+<div class="well" style="padding:14px"><div class="t" style="font-size:11px;color:var(--ink3)">Plank</div><div class="num" style="font-size:46px;color:var(--ink);margin-top:8px">3:43</div><div style="font-size:12.5px;color:var(--ink2);margin-top:6px">Trey · Oct 14</div></div>
+</div>
+<div style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px -18px 0;padding:0 18px 6px;scrollbar-width:none">
+<div class="ph" style="flex:0 0 72%;max-width:300px;aspect-ratio:4/5;scroll-snap-align:start;--x:76%"><span class="chip gl" style="position:absolute;left:10px;bottom:10px;color:var(--tx)">The 400m, flat out</span></div>
+<div class="ph" style="flex:0 0 72%;max-width:300px;aspect-ratio:4/5;scroll-snap-align:start;--x:30%"><span class="chip gl" style="position:absolute;left:10px;bottom:10px;color:var(--tx)">Plank at sunset</span></div>
+<div class="ph" style="flex:0 0 72%;max-width:300px;aspect-ratio:4/5;scroll-snap-align:start;--x:55%"><span class="chip gl" style="position:absolute;left:10px;bottom:10px;color:var(--tx)">Everyone who came</span></div>
+<div class="ph" style="flex:0 0 72%;max-width:300px;aspect-ratio:4/5;scroll-snap-align:start;--x:85%"><span class="chip gl" style="position:absolute;left:10px;bottom:10px;color:var(--tx)">Winners' celebration</span></div>
+</div>
+<a class="t" style="display:inline-block;margin-top:12px;color:var(--ink);box-shadow:inset 0 -2px 0 var(--sun);padding-bottom:4px">See every photo and video →</a>
+</div></section>
+
+<section class="sec" style="background:var(--alt)"><div class="in">
+<div class="k">Pick your lane</div><h2 class="d h2">Everyone starts on the same line.</h2>
+<div class="g3">
+<div class="raised" style="padding:18px;border-radius:28px;corner-shape:squircle;position:relative;overflow:hidden"><div class="num" style="font-size:64px;color:var(--sun)">1</div><div class="d" style="font-size:26px;margin-top:6px">First time</div><p class="p" style="margin:8px 0 16px">Register on your phone, bring the kids, check in with one scan. Nobody starts fast.</p><button class="b b4" style="width:100%">Register</button></div>
+<div class="panel" style="padding:18px;border-radius:28px 6px 28px 6px"><div class="num" style="font-size:64px;color:var(--hl)">2</div><div class="d" style="font-size:26px;margin-top:6px">Beat your score</div><p class="p" style="margin:8px 0 16px">Your marks from last time are on the event page. Take a second off the 400 or add a rep.</p><button class="b b3" style="width:100%">Last results</button></div>
+<div class="panel" style="padding:18px;border-radius:6px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%)"><div class="num" style="font-size:64px;color:var(--ink3)">3</div><div class="d" style="font-size:26px;margin-top:6px">Train to win</div><p class="p" style="margin:8px 0 16px">Points across all four challenges decide the night. The prize is a flat $100.</p><button class="b b2 gl" style="width:100%">The standings</button></div>
+</div></div></section>
+
+<section class="sec"><div class="in">
+<div class="k">Event page · October Circuit · Oct 14</div>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h2 class="d h2" style="margin-bottom:0">The board.</h2>
+<div class="seg gl"><span class="on">Oct 14</span><span>Sep 12</span><span>Apr 5</span><span>Feb 22</span></div></div>
+<div style="display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;margin:22px 0 18px;max-width:520px" aria-label="Overall top three">
+<div style="text-align:center"><div class="t">Ben S.</div><div style="font-size:12px;color:var(--ink3)">22 pts</div><div class="raised" style="height:74px;margin-top:8px;border-radius:14px 14px 4px 4px;display:grid;place-items:center"><span class="num" style="font-size:34px;color:var(--ink3)">2</span></div></div>
+<div style="text-align:center"><div class="t" style="color:var(--hl)">Trey</div><div style="font-size:12px;color:var(--ink3)">28 pts</div><div style="height:104px;margin-top:8px;border-radius:16px 16px 4px 4px;display:grid;place-items:center;background:var(--sun);color:var(--on);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 14px 30px -12px color-mix(in oklch,var(--sun) 80%,transparent)"><span class="num" style="font-size:46px">1</span></div></div>
+<div style="text-align:center"><div class="t">Sean</div><div style="font-size:12px;color:var(--ink3)">22 pts</div><div class="raised" style="height:58px;margin-top:8px;border-radius:14px 14px 4px 4px;display:grid;place-items:center"><span class="num" style="font-size:30px;color:var(--ink3)">3</span></div></div>
+</div>
+<div class="g2">
+<div class="panel" style="padding:8px 6px;overflow:hidden"><table><thead><tr><th>#</th><th>Athlete</th><th style="width:46%">Points</th></tr></thead><tbody>
+<tr><td class="num" style="font-size:17px">1</td><td>Trey</td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:100%"></i></div><b class="num" style="font-size:17px">28</b></div></td></tr>
+<tr><td class="num" style="font-size:17px">2</td><td>Ben S.</td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:79%"></i></div><b class="num" style="font-size:17px">22</b></div></td></tr>
+<tr><td class="num" style="font-size:17px">3</td><td>Sean</td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:79%"></i></div><b class="num" style="font-size:17px">22</b></div></td></tr>
+<tr><td class="num" style="font-size:17px">4</td><td>Hampus S.</td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:64%"></i></div><b class="num" style="font-size:17px">18</b></div></td></tr>
+<tr><td class="num" style="font-size:17px">5</td><td><span style="color:var(--ink3)">Unknown athlete</span> <span class="chip" style="height:22px;background:color-mix(in oklch,var(--gold) 22%,transparent);color:var(--ink)">Claim</span></td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:57%;background:var(--mid)"></i></div><b class="num" style="font-size:17px">16</b></div></td></tr>
+</tbody></table></div>
+<div class="panel" style="padding:12px">
+<div class="seg gl" role="tablist" aria-label="Challenge"><span class="on">Squats</span><span>Pushups</span><span>Plank</span><span>400m</span></div>
+<div style="margin-top:12px;display:grid;gap:8px">
+<div style="display:grid;grid-template-columns:22px 1fr 44px;gap:8px;align-items:center"><span class="num" style="font-size:17px">1</span><div><div style="font-size:14px">Ben S.</div><div class="bar" style="height:6px;margin-top:4px"><i style="width:100%;background:var(--hl)"></i></div></div><b class="num" style="font-size:20px;text-align:right">55</b></div>
+<div style="display:grid;grid-template-columns:22px 1fr 44px;gap:8px;align-items:center"><span class="num" style="font-size:17px">2</span><div><div style="font-size:14px">Trey</div><div class="bar" style="height:6px;margin-top:4px"><i style="width:87%;background:var(--hl)"></i></div></div><b class="num" style="font-size:20px;text-align:right">48</b></div>
+<div style="display:grid;grid-template-columns:22px 1fr 44px;gap:8px;align-items:center"><span class="num" style="font-size:17px">3</span><div><div style="font-size:14px">Hampus S.</div><div class="bar" style="height:6px;margin-top:4px"><i style="width:85%;background:var(--hl)"></i></div></div><b class="num" style="font-size:20px;text-align:right">47</b></div>
+<div style="display:grid;grid-template-columns:22px 1fr 44px;gap:8px;align-items:center"><span class="num" style="font-size:17px">4</span><div><div style="font-size:14px">Nate</div><div class="bar" style="height:6px;margin-top:4px"><i style="width:69%;background:var(--hl)"></i></div></div><b class="num" style="font-size:20px;text-align:right">38</b></div>
+</div></div>
+</div></div></section>
+
+<section class="sec" style="background:var(--alt)"><div class="in">
+<div class="k">Schedule</div><h2 class="d h2">Next starts.</h2>
+<div class="g2 side">
+<div>
+<div class="t" style="color:var(--ink3);margin-bottom:10px">This month</div>
+<div class="raised" style="padding:12px;display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center">
+<div style="border-radius:14px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln);text-align:center;padding:8px 0"><div class="t" style="font-size:11px;color:var(--sun)">Dec</div><div class="num" style="font-size:30px">19</div><div class="t" style="font-size:10px;color:var(--ink3)">Sat</div></div>
+<div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="d" style="font-size:21px">December Circuit</span><span class="chip gl" style="height:22px;width:64px;justify-content:center">New</span></div><div style="font-size:13px;color:var(--ink2);margin-top:2px">Oceanfront Park · starts 4:00 pm</div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div class="bar" style="flex:1"><i style="width:4%"></i></div><span style="font-size:12.5px;color:var(--ink2)">77 of 80 left</span></div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px"><span class="chip" style="background:color-mix(in oklch,var(--ink) 8%,transparent)">$20 adults · $10 youth</span><button class="b b4" style="height:40px">Register</button></div></div>
+</div>
+<div class="t" style="color:var(--ink3);margin:18px 0 10px">April</div>
+<div class="panel" style="padding:12px;display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center">
+<div style="border-radius:14px;box-shadow:inset 0 0 0 1px var(--ln);text-align:center;padding:8px 0"><div class="t" style="font-size:11px;color:var(--ink3)">Apr</div><div class="num" style="font-size:30px">10</div><div class="t" style="font-size:10px;color:var(--ink3)">Sat</div></div>
+<div><div class="d" style="font-size:21px">Tampa Circuit</div><div style="font-size:13px;color:var(--ink2);margin-top:2px">Hosted · guests register free</div><span class="chip" style="margin-top:8px;box-shadow:inset 0 0 0 1px var(--mid);color:var(--ink2)">Sign-up opens soon</span></div>
+</div>
+</div>
+<div class="panel" style="padding:16px">
+<div class="t" style="color:var(--ink3)">Sat, Dec 19 · minute by minute</div>
+<div style="margin-top:12px;position:relative;padding-left:18px;border-left:2px solid var(--ln);display:grid;gap:12px">
+<div style="position:relative"><span style="position:absolute;left:-25px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px color-mix(in oklch,var(--sun) 25%,transparent)"></span><b class="num" style="font-size:17px">3:30</b> <span style="font-size:14px">Check-in opens</span><div style="font-size:12.5px;color:var(--ink3)">Show your pass, collect a bib</div></div>
+<div style="position:relative"><span style="position:absolute;left:-24px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--mid)"></span><b class="num" style="font-size:17px">4:00</b> <span style="font-size:14px">400m run</span><div style="font-size:12.5px;color:var(--ink3)">Heats by division, timed at the line</div></div>
+<div style="position:relative"><span style="position:absolute;left:-24px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--mid)"></span><b class="num" style="font-size:17px">4:20</b> <span style="font-size:14px">Pushups · 4:35 squat jumps</span></div>
+<div style="position:relative"><span style="position:absolute;left:-24px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--mid)"></span><b class="num" style="font-size:17px">4:50</b> <span style="font-size:14px">Plank · longest hold wins</span></div>
+<div style="position:relative"><span style="position:absolute;left:-24px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--hl)"></span><b class="num" style="font-size:17px">5:29</b> <span style="font-size:14px">Sunset</span><div style="font-size:12.5px;color:var(--ink3)">Awards and podium photos</div></div>
+</div>
+<div class="well" style="margin-top:16px;padding:12px;display:flex;gap:12px;align-items:center"><span aria-hidden="true" style="width:46px;height:46px;border-radius:10px;background:repeating-conic-gradient(var(--ink) 0 25%,transparent 0 50%) 0 0/11px 11px;opacity:.85"></span><div><div class="t">Race day runs on one scan</div><div style="font-size:12.5px;color:var(--ink2)">One pass covers the family, waivers included.</div></div></div>
+</div>
+</div></div></section>
+
+<section class="sec"><div class="in">
+<div class="k">From the start line</div><h2 class="d h2">Watch the reel. Hear the set.</h2>
+<div class="g2 side">
+<div class="ph" style="aspect-ratio:16/10;--x:64%"><span class="b b2 gl" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;padding:0;font-size:22px;color:var(--tx)" aria-label="Play the reel">▶</span><span class="chip gl" style="position:absolute;left:10px;bottom:10px;color:var(--tx)">Start line to sprint · 0:42</span></div>
+<div class="panel" style="padding:16px">
+<div class="d" style="font-size:22px">The start-line set</div><p class="p" style="font-size:13.5px;margin-top:6px">Off until you ask. 100 beats a minute, with a kick on every fourth.</p>
+<div style="display:flex;gap:4px;align-items:flex-end;height:40px;margin:14px 0" aria-hidden="true"><i style="flex:1;height:30%;background:var(--sun);border-radius:3px"></i><i style="flex:1;height:65%;background:var(--sun);border-radius:3px"></i><i style="flex:1;height:45%;background:var(--sun);border-radius:3px"></i><i style="flex:1;height:90%;background:var(--hl);border-radius:3px"></i><i style="flex:1;height:50%;background:var(--sun);border-radius:3px"></i><i style="flex:1;height:72%;background:var(--sun);border-radius:3px"></i><i style="flex:1;height:38%;background:var(--sun);border-radius:3px"></i><i style="flex:1;height:84%;background:var(--hl);border-radius:3px"></i><i style="flex:1;height:44%;background:var(--sun);border-radius:3px"></i><i style="flex:1;height:60%;background:var(--sun);border-radius:3px"></i></div>
+<div style="display:flex;gap:8px;align-items:center"><button class="b b2 gl">▶ Play the set</button><span style="flex:1;position:relative;height:24px;display:flex;align-items:center"><span style="position:absolute;inset:auto 0;height:6px;border-radius:9px;background:color-mix(in oklch,var(--mid) 45%,transparent)"></span><span style="position:absolute;left:0;width:60%;height:6px;border-radius:9px;background:var(--sea)"></span><span class="gl" style="position:absolute;left:calc(60% - 16px);width:32px;height:22px;border-radius:999px"></span></span><span class="num" style="font-size:16px">60</span></div>
+<div class="well" style="margin-top:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div class="t">Drone footage</div><div style="font-size:12.5px;color:var(--ink2)">Plays here when the recap is ready.</div></div><span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);color:var(--ink2)">Soon</span></div>
+</div>
+</div></div></section>
+
+<section class="sec" style="background:var(--alt)"><div class="in">
+<div class="k">Book the Circuit</div><h2 class="d h2">We bring the start line to you.</h2>
+<div class="g2 side">
+<div style="display:grid;gap:10px">
+<div class="raised" style="padding:14px;display:flex;justify-content:space-between;gap:10px;box-shadow:inset 0 0 0 2px var(--sun),0 18px 34px -18px var(--sh)"><div><div class="d" style="font-size:20px">Schools</div><div style="font-size:13px;color:var(--ink2)">A field day where every kid gets a score.</div></div><div style="text-align:right"><div class="t" style="font-size:11px;color:var(--ink3)">From</div><div class="num" style="font-size:26px">$950</div></div></div>
+<div class="panel" style="padding:14px;display:flex;justify-content:space-between;gap:10px"><div><div class="d" style="font-size:20px">Gyms</div><div style="font-size:13px;color:var(--ink2)">A member challenge night with a leaderboard.</div></div><div style="text-align:right"><div class="t" style="font-size:11px;color:var(--ink3)">From</div><div class="num" style="font-size:26px">$750</div></div></div>
+<div class="panel" style="padding:14px;display:flex;justify-content:space-between;gap:10px"><div><div class="d" style="font-size:20px">Conferences</div><div style="font-size:13px;color:var(--ink2)">A sunrise or sunset session for attendees.</div></div><div style="text-align:right"><div class="t" style="font-size:11px;color:var(--ink3)">From</div><div class="num" style="font-size:26px">$1,800</div></div></div>
+<div class="panel" style="padding:14px;display:flex;justify-content:space-between;gap:10px"><div><div class="d" style="font-size:20px">Birthday parties</div><div style="font-size:13px;color:var(--ink2)">The guests run, jump and take the podium.</div></div><div style="text-align:right"><div class="t" style="font-size:11px;color:var(--ink3)">From</div><div class="num" style="font-size:26px">$350</div></div></div>
+</div>
+<div class="raised" style="padding:16px">
+<div class="t" style="color:var(--ink3)">About how many people?</div>
+<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span style="flex:1;position:relative;height:28px;display:flex;align-items:center"><span style="position:absolute;inset:auto 0;height:6px;border-radius:9px;background:color-mix(in oklch,var(--mid) 45%,transparent)"></span><span style="position:absolute;left:0;width:48%;height:6px;border-radius:9px;background:var(--sea)"></span><span class="gl" style="position:absolute;left:calc(48% - 18px);width:36px;height:24px;border-radius:999px"></span></span><span class="well" style="width:64px;height:40px;border-radius:12px;display:grid;place-items:center"><b class="num" style="font-size:22px">60</b></span></div>
+<div class="t" style="color:var(--ink3);margin-top:16px">Who pays?</div>
+<div class="seg gl" style="margin-top:8px;display:flex"><span class="on" style="flex:1;justify-content:center">We pay, guests free</span><span style="flex:1;justify-content:center">Guests pay</span></div>
+<div class="t" style="color:var(--ink3);margin-top:16px">Add to the day</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><span class="chip" style="background:color-mix(in oklch,var(--sea) 28%,transparent)">✓ DJ or emcee $250</span><span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);color:var(--ink2)">Drone video $300</span><span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);color:var(--ink2)">Podium photos $200</span><span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);color:var(--ink2)">T-shirts $14 each</span></div>
+<div class="well" style="margin-top:16px;padding:12px"><div style="display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink2)"><span>Schools · 60-minute Circuit · up to 120</span><span class="num" style="font-size:16px;color:var(--ink)">$950</span></div><div style="display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink2);margin-top:6px"><span>DJ or emcee</span><span class="num" style="font-size:16px;color:var(--ink)">$250</span></div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;padding-top:10px;border-top:1px dashed var(--ln)"><span class="t">Estimate</span><span class="num" style="font-size:30px;color:var(--hl)">$1,200</span></div></div>
+<button class="b b5" style="width:100%;margin-top:14px;height:48px">Request a quote</button>
+</div>
+</div></div></section>
+
+<section class="sec"><div class="in g2">
+<div><div class="k">Volunteer</div><h2 class="d h2">Crew sheet, event by event.</h2><p class="p">Named jobs with a count of open spots for each date. Take one in two taps.</p>
+<div class="seg gl" style="margin-top:16px"><span class="on">Dec 19</span><span>Apr 10</span></div>
+<div class="gl" style="margin-top:16px;border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center;max-width:360px"><span style="width:30px;height:30px;border-radius:50%;background:color-mix(in oklch,var(--sea) 30%,transparent);display:grid;place-items:center" aria-hidden="true">✓</span><div style="flex:1"><div class="t">Spot taken</div><div style="font-size:13px;color:var(--ink2)">Avery · Timer · Dec 19</div></div><button class="b b2 gl" style="height:32px;padding:0 12px;font-size:13px">Undo</button></div>
+</div>
+<div class="panel" style="padding:6px">
+<div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--ln)"><div><div class="t">Timers</div><div style="font-size:12.5px;color:var(--ink3)">Run a stopwatch at the 400m finish</div><div style="display:flex;gap:4px;margin-top:6px" aria-label="2 of 4 filled"><i style="width:18px;height:6px;border-radius:3px;background:var(--sea)"></i><i style="width:18px;height:6px;border-radius:3px;background:var(--sea)"></i><i style="width:18px;height:6px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--mid)"></i><i style="width:18px;height:6px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--mid)"></i><span style="font-size:12px;color:var(--ink2);margin-left:6px">2 of 4</span></div></div><button class="b b4" style="height:40px">Take a spot</button></div>
+<div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--ln)"><div><div class="t">Rep counters</div><div style="font-size:12.5px;color:var(--ink3)">Count pushups and squat jumps</div><div style="display:flex;gap:4px;margin-top:6px"><i style="width:18px;height:6px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--mid)"></i><i style="width:18px;height:6px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--mid)"></i><i style="width:18px;height:6px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--mid)"></i><i style="width:18px;height:6px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--mid)"></i><span style="font-size:12px;color:var(--ink2);margin-left:6px">0 of 6</span></div></div><button class="b b4" style="height:40px">Take a spot</button></div>
+<div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px"><div><div class="t">DJ or emcee</div><div style="font-size:12.5px;color:var(--ink3)">Run the music and call the heats</div><div style="display:flex;gap:4px;margin-top:6px"><i style="width:18px;height:6px;border-radius:3px;background:var(--sea)"></i><span style="font-size:12px;color:var(--ink2);margin-left:6px">1 of 1 · full</span></div></div><button class="b b4" style="height:40px;color:var(--ink3)" disabled>Full</button></div>
+</div>
+</div></section>
+
+<section class="sec" style="background:var(--alt)"><div class="in">
+<div class="k">FAQ</div><h2 class="d h2">Before you line up.</h2>
+<div class="gl" style="border-radius:999px;height:48px;display:flex;align-items:center;padding:0 16px;gap:10px;max-width:520px"><span aria-hidden="true" style="color:var(--ink3)">⌕</span><span style="font-size:15px">park</span><span style="margin-left:auto;font-size:12.5px;color:var(--ink3)">2 answers</span></div>
+<div class="g2" style="margin-top:18px">
+<div style="display:grid;gap:8px">
+<div class="t" style="color:var(--ink3)">Before you come</div>
+<div class="raised" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:10px;font-weight:600">Where is it, and where do I <mark style="background:color-mix(in oklch,var(--gold) 45%,transparent);color:inherit;border-radius:3px;padding:0 2px">park</mark>?<span aria-hidden="true">−</span></div><p class="p" style="font-size:14px;margin-top:8px">Oceanfront Park, 429 1st St S, Jacksonville Beach. Street <mark style="background:color-mix(in oklch,var(--gold) 45%,transparent);color:inherit;border-radius:3px;padding:0 2px">park</mark>ing is free along 1st Street, so arrive early for the best spots.</p></div>
+<div class="panel" style="padding:14px 16px;display:flex;justify-content:space-between;font-weight:600">Do I have to be fit to join?<span aria-hidden="true">+</span></div>
+<div class="panel" style="padding:14px 16px;display:flex;justify-content:space-between;font-weight:600">Can my kids take part?<span aria-hidden="true">+</span></div>
+</div>
+<div style="display:grid;gap:8px;align-content:start">
+<div class="t" style="color:var(--ink3)">On the day</div>
+<div class="panel" style="padding:14px 16px;display:flex;justify-content:space-between;font-weight:600">How does check-in work?<span aria-hidden="true">+</span></div>
+<div class="panel" style="padding:14px 16px;display:flex;justify-content:space-between;font-weight:600">What if the weather turns?<span aria-hidden="true">+</span></div>
+<div style="font-size:14px;color:var(--ink2);margin-top:6px">Not answered here? <a class="t" style="color:var(--ink);box-shadow:inset 0 -2px 0 var(--sun)">Message the team</a></div>
+</div>
+</div></div></section>
+
+<footer class="sec" style="padding-bottom:28px"><div class="in">
+<div class="g2" style="align-items:start">
+<div><div style="font:800 24px 'Barlow Condensed';letter-spacing:.06em">SUNSET <span style="color:var(--sun)">CIRCUIT</span></div><p class="p" style="margin-top:8px">Race. Recharge. Rise.<br>Oceanfront Park, 429 1st St S<br>Jacksonville Beach, FL 32250</p></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+<div style="display:grid;gap:8px;font-size:14px;align-content:start"><div class="t" style="color:var(--ink3)">Circuit</div><span>Results</span><span>Events</span><span>Book the Circuit</span><span>Volunteer</span><span>FAQ</span></div>
+<div style="display:grid;gap:8px;font-size:14px;align-content:start"><div class="t" style="color:var(--ink3)">More</div><span>Gallery</span><span>Podcast</span><span>Sponsors</span><span>Contact</span><span>Privacy</span></div>
+<div style="display:grid;gap:8px;font-size:14px;align-content:start"><div class="t" style="color:var(--ink3)">Team</div><span>Team portal</span><span>Design notes</span></div>
+</div></div>
+<div style="margin-top:28px;padding-top:14px;border-top:1px solid var(--ln);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--ink3)"><span>© 2026 Sunset Circuit</span><span>Back to the start line ↑</span></div>
+</div></footer>
+</div></div>
+<script>
+const L=document.getElementById('L'),vp=document.getElementById('vp');
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{L.dataset.set=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{const d=b.dataset.v==='desk';vp.style.width=d?'1280px':'390px';vp.style.zoom=d?(Math.min(1,(vp.parentElement.clientWidth||680)/1280)).toFixed(3):'1';document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+</script>
+</body>
+</html>

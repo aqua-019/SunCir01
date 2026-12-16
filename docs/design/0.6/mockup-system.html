@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunset Circuit 0.6 · the design system: colour sets, pattern, components</title>
+<!--
+  Reference mockup for Sunset Circuit 0.6, drawn on December 16, 2026 and chosen by Aqua the same day.
+  Open it through a static server at the repo root, so the fonts load from public/fonts/v1:
+    python3 -m http.server 5055   then   http://localhost:5055/docs/design/0.6/mockup-system.html
+  What is binding: the values in tokens.md and the rules in README.md. What this file shows: composition, depth,
+  shapes and how the components sit together. Words here are illustrative: the site document's words win.
+-->
+<link rel="stylesheet" href="/public/fonts/v1/fonts.css">
+<style>body{margin:0;padding:24px 16px;background:#0B0D12;color:#E8E4DE;font:14px/1.4 system-ui,sans-serif}</style>
+</head>
+<body>
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Sunset Circuit 0.6 design system: three colour sets, a themed background pattern and liquid glass components with three to four variants each.</h2>
+
+<style>
+.sc *{box-sizing:border-box}.sc{--sp:linear(0,.0267,.0922,.1793,.2757,.3733,.4668,.5531,.6304,.6982,.7565,.8058,.847,.8809,.9085,.9307,.9483,.9621,.9728,.981,.9872,.9918,.9951,.9975,.9991,1);position:relative;overflow:hidden;border-radius:16px;font-family:Barlow,system-ui,sans-serif;color:var(--ink);background:var(--g);padding:22px 20px 26px;isolation:isolate}
+.sc[data-set=dusk]{--g:#0F1423;--s1:#181E2D;--s2:#222838;--ln:#303543;--mid:#5C6470;--ink:#F0EAE1;--ink2:#CEBEA9;--ink3:#969FAE;--sun:#F28058;--sunt:#F28058;--gold:#F6C65B;--sea:#5595B9;--dsk:#AF81A5;--foc:#92C1FD;--on:#22110B;--pat:rgba(240,234,225,.075);--gt:rgba(30,38,58,.46);--rim:rgba(255,255,255,.30);--sh:rgba(0,0,0,.55);--well:#0A0E19;--num:#F6C65B;--hi:.34;--k1:#0E1A3A;--k2:#1C3F68;--k3:#7A5A78;--k4:#E77A57;--k5:#F6B35C}
+.sc[data-set=graphite]{--g:#131313;--s1:#1C1B1B;--s2:#282625;--ln:#343231;--mid:#6C6865;--ink:#EBE9E6;--ink2:#BDBAB6;--ink3:#989591;--sun:#F28058;--sunt:#F28058;--gold:#F6C65B;--sea:#6F99AE;--dsk:#9A8495;--foc:#92C1FD;--on:#22110B;--pat:rgba(235,233,230,.065);--gt:rgba(40,38,37,.48);--rim:rgba(255,255,255,.24);--sh:rgba(0,0,0,.6);--well:#0B0B0B;--num:#F6C65B;--hi:.3;--k1:#0D0D0D;--k2:#1E1D1C;--k3:#3A3431;--k4:#8C4A35;--k5:#F28058}
+.sc[data-set=sunrise]{--g:#F5EFE7;--s1:#FDFAF5;--s2:#EDE5D9;--ln:#DBD1C5;--mid:#8F8478;--ink:#241C17;--ink2:#574A42;--ink3:#6D6157;--sun:#F28058;--sunt:#AF3F17;--gold:#EDB345;--sea:#1E6C8E;--dsk:#925D86;--foc:#1570D1;--on:#22110B;--pat:rgba(36,28,23,.075);--gt:rgba(253,250,245,.58);--rim:rgba(255,255,255,.95);--sh:rgba(90,60,40,.22);--well:#E8DED0;--num:#AF3F17;--hi:.7;--k1:#F7E9DA;--k2:#F9D2B8;--k3:#F4A98A;--k4:#E98A6B;--k5:#9CC3D0}
+.sc .pat{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+.sc h3{font:800 22px/1 'Barlow Condensed',sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:22px 0 4px;color:var(--ink)}
+.sc .lab{font:600 11px/1.3 'Barlow Condensed';letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.sc .id{font:400 11px/1.4 ui-monospace,Menlo,monospace;color:var(--ink3)}
+.sc .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;margin-top:10px}
+.sc .gl{position:relative;background:var(--gt);-webkit-backdrop-filter:blur(3px) saturate(1.8);backdrop-filter:blur(3px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 0 -1px 0 rgba(255,255,255,.05),inset 1px 0 0 rgba(255,138,108,.16),inset -1px 0 0 rgba(120,170,255,.16),0 10px 26px -12px var(--sh)}
+.sc .gl::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(110% 70% at 28% -18%,rgb(255 255 255/var(--hi)),transparent 58%),linear-gradient(0deg,rgb(255 255 255/.06),transparent 40%)}
+.sc button{font:700 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border:0;color:var(--ink);transition:transform .23s var(--sp),filter .23s var(--sp),background-color .23s var(--sp)}
+.sc button:active{transform:scale(.96)}
+.sc button:focus-visible{outline:3px solid var(--foc);outline-offset:3px}
+.sc .b{height:48px;padding:0 22px;display:inline-flex;align-items:center;gap:8px}
+.sc .b1{background:var(--sun);color:var(--on);border-radius:16px;corner-shape:squircle;border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.14),0 10px 24px -8px color-mix(in oklch,var(--sun) 70%,transparent)}
+.sc .b1:hover{background:color-mix(in oklch,var(--sun) 88%,white)}
+.sc .b2{border-radius:999px}
+.sc .b3{background:color-mix(in oklch,var(--ink) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--ink) 26%,transparent);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);padding-right:30px;border-radius:0}
+.sc .b3:hover{background:color-mix(in oklch,var(--ink) 13%,transparent)}
+.sc .b4{background:var(--s2);border-radius:10px;box-shadow:inset 0 1px 0 color-mix(in oklch,var(--ink) 14%,transparent),0 3px 0 color-mix(in oklch,var(--s2) 55%,black)}
+.sc .b4:active{transform:translateY(3px);box-shadow:inset 0 1px 0 color-mix(in oklch,var(--ink) 10%,transparent),0 0 0 color-mix(in oklch,var(--s2) 55%,black)}
+.sc .b[disabled]{cursor:not-allowed;filter:saturate(.2);color:color-mix(in oklch,var(--ink) 55%,var(--g))}
+.sc .spec{display:flex;flex-direction:column;gap:6px;min-width:0}.sc .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}.sc .g4 .b{justify-content:center;padding:0 10px}
+.sc .card{border-radius:18px;padding:14px;min-height:118px;flex:1 1 130px}
+.sc .c1{background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln)}
+.sc .c2{background:var(--s2);box-shadow:inset 0 1px 0 color-mix(in oklch,var(--ink) 10%,transparent),0 18px 34px -18px var(--sh),0 2px 6px -2px var(--sh)}
+.sc .c3{background:linear-gradient(180deg,var(--k2),var(--k4) 70%,var(--k5));display:flex;align-items:flex-end;padding:10px}
+.sc .c4{background:var(--well);box-shadow:inset 0 2px 6px rgba(0,0,0,.35),inset 0 0 0 1px var(--ln)}
+.sc .big{font:800 34px/1 'Barlow Condensed';font-variant-numeric:tabular-nums;color:var(--num)}
+.sc .sw{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin-top:10px}
+.sc .sw div{border-radius:10px;height:54px;padding:6px;display:flex;align-items:flex-end;font:500 10.5px/1.2 ui-monospace,monospace}
+.sc input[type=text]{all:unset;box-sizing:border-box;height:48px;width:100%;padding:0 16px;font:500 15px Barlow;color:var(--ink)}
+.sc .f1{border-radius:999px}
+.sc input.f2{background:var(--s2);border-radius:12px;box-shadow:inset 0 0 0 1px var(--ln)}
+.sc input.f3{border-bottom:2px solid var(--mid);border-radius:0;padding:0 2px!important}
+.sc .chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font:700 12.5px/1 'Barlow Condensed';letter-spacing:.1em;text-transform:uppercase}
+.sc .seg{display:inline-flex;padding:4px;border-radius:999px;gap:2px}
+.sc .seg span{height:32px;padding:0 14px;display:flex;align-items:center;border-radius:999px;font:700 13px 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+.sc .seg .on{background:color-mix(in oklch,var(--ink) 92%,transparent);color:var(--g);box-shadow:0 4px 12px -4px var(--sh)}
+.sc .sw2{position:relative;border-radius:999px;background:color-mix(in oklch,var(--mid) 45%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.sc .sw2 i{position:absolute;top:2px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.sc .sw2.on{background:var(--sea)}
+@media (prefers-reduced-motion:reduce){.sc *{transition:none!important;animation:none!important}}
+</style>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px" role="radiogroup" aria-label="Colour set">
+<span style="font-size:13px;color:var(--text-secondary,#666)">Colour set</span>
+<button data-s="dusk" aria-pressed="true">Dusk</button><button data-s="graphite" aria-pressed="false">Graphite</button><button data-s="sunrise" aria-pressed="false">Sunrise</button>
+</div>
+<div class="sc" id="sc" data-set="dusk">
+<svg class="pat" aria-hidden="true"><defs><pattern id="tide" width="168" height="168" patternUnits="userSpaceOnUse"><g fill="none" stroke="var(--pat)" stroke-width="1.2" stroke-linecap="round"><path d="M0 34c14-7 28-7 42 0s28 7 42 0 28-7 42 0 28 7 42 0"/><path d="M0 42c14-6 28-6 42 0s28 6 42 0 28-6 42 0 28 6 42 0" opacity=".6"/><path d="M0 126c14-7 28-7 42 0s28 7 42 0 28-7 42 0 28 7 42 0"/><path d="M22 96a12 12 0 0 1 24 0M14 96h40M34 78v-5M22 82l-3-3M46 82l3-3M14 90l-4-1M54 90l4-1"/><path d="M112 82l8 7-8 7M124 82l8 7-8 7"/><path d="M132 150v-14M138 150v-14" stroke-dasharray="2 4"/></g><g fill="var(--pat)"><circle cx="78" cy="70" r="1.1"/><circle cx="96" cy="108" r="1"/><circle cx="150" cy="60" r="1.1"/><circle cx="62" cy="150" r="1"/><circle cx="8" cy="150" r="1.2"/><circle cx="104" cy="18" r="1"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#tide)"/></svg>
+<div class="lab">Colour set · three inputs, OKLCH roles</div>
+<div class="sw" id="sw"></div>
+<div class="id" style="margin-top:6px">D3997 three-input LCH theme engine · D0151 OKLCH palette system · D3373 sunset accent the same in every set · PALRULE-02 accent budget</div>
+<h3>Buttons · four ranks</h3>
+<div class="g4">
+<div class="spec"><button class="b b1">Register <span aria-hidden="true">→</span></button><span class="lab">Sun · primary</span><span class="id">fill 100% · depth 3 · squircle 22<br>one per view · D2128 D3840</span></div>
+<div class="spec"><button class="b b2 gl">See the board</button><span class="lab">Clear glass</span><span class="id">tint 46% · rim + fringe · pill<br>D0256 D0175 D0768</span></div>
+<div class="spec"><button class="b b3">Book the Circuit</button><span class="lab">Start-line cut</span><span class="id">fill 7% · hairline · chevron<br>D4991 shape rank</span></div>
+<div class="spec"><button class="b b4">Take a spot</button><span class="lab">Ledge · tactile</span><span class="id">opaque · 3 px ledge sinks<br>D0575 press acknowledged</span></div>
+</div>
+<div class="row" style="margin-top:12px"><button class="b b1" style="height:40px;padding:0 16px;font-size:14px">Pay $30</button><button class="b b2 gl" style="height:40px;padding:0 16px;font-size:14px" aria-label="Share"><span aria-hidden="true">↗</span> Share</button><button class="b b3" style="height:40px;font-size:14px">Last results</button><button class="b b4" style="height:40px;padding:0 16px;font-size:14px" disabled>Full</button><span class="id" style="align-self:center">40 px row · 8 px gaps</span></div>
+<h3>Surfaces · glass only on controls</h3>
+<div class="row">
+<div class="card c1"><div class="lab">Panel · depth 0</div><p style="margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--ink2)">Content stays opaque. NOPAIR-42 keeps glass off reading surfaces.</p></div>
+<div class="card c2"><div class="lab">Raised · depth 2</div><p style="margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--ink2)">Two-layer contact and drop shadow.</p></div>
+<div class="card c3"><span class="gl chip" style="color:var(--ink)">400m · 1:06</span></div>
+<div class="card c4"><div class="lab">Inset well · depth −1</div><div class="big" style="margin-top:10px">3:43</div><div class="id">plank record</div></div>
+</div>
+<div class="id" style="margin-top:6px">D0354 glass card only over media · D2176 corner shapes · D0194 scrim, veil and frost steps</div>
+<h3>Fields</h3>
+<div class="row" style="flex-wrap:nowrap">
+<div style="flex:1"><div class="lab" style="margin-bottom:6px">Glass</div><div class="gl f1"><input type="text" class="f1" placeholder="Search names or pass codes"></div></div>
+<div style="flex:1"><div class="lab" style="margin-bottom:6px">Filled</div><input type="text" class="f2" value="Avery Brooks"></div>
+<div style="flex:1"><div class="lab" style="margin-bottom:6px">Underline</div><input type="text" class="f3" placeholder="you@example.com"></div>
+</div>
+<h3>Badges and tabs</h3>
+<div class="row" style="align-items:center">
+<span class="chip gl" style="width:64px;height:22px;justify-content:center;font-size:11.5px;padding:0">New</span>
+<span class="chip" style="background:color-mix(in oklch,var(--sea) 22%,transparent);color:var(--ink)"><span style="width:8px;height:8px;border-radius:50%;background:var(--sea)"></span>Open</span>
+<span class="chip" style="background:var(--gold);color:#2A1E05">12 left</span>
+<span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);color:var(--ink2)">Youth</span>
+</div>
+<div class="row" style="align-items:center">
+<div class="seg gl" role="tablist" aria-label="Challenge"><span class="on">400m</span><span>Pushups</span><span>Squats</span><span>Plank</span></div>
+<div style="display:flex;gap:18px;font:700 14px 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase"><span style="color:var(--ink);box-shadow:inset 0 -2px 0 var(--sun);padding-bottom:6px">Dec 19</span><span style="color:var(--ink3)">Jan 16</span><span style="color:var(--ink3)">Feb 20</span></div>
+</div>
+<h3>Switches, slider, slide to confirm</h3>
+<div class="row" style="align-items:center">
+<span class="sw2" style="width:38px;height:22px"><i style="left:2px;width:18px;height:18px"></i></span>
+<span class="sw2 on" style="width:48px;height:28px"><i style="left:22px;width:24px;height:24px"></i></span>
+<span class="sw2 on" style="width:62px;height:36px"><i style="left:28px;width:32px;height:32px"></i></span>
+<span style="flex:1;min-width:150px;position:relative;height:28px;display:flex;align-items:center"><span style="position:absolute;left:0;right:0;height:6px;border-radius:9px;background:color-mix(in oklch,var(--mid) 45%,transparent)"></span><span style="position:absolute;left:0;width:58%;height:6px;border-radius:9px;background:var(--sea)"></span><span class="gl" style="position:absolute;left:calc(58% - 18px);width:36px;height:24px;border-radius:999px"></span></span>
+</div>
+<div class="gl" style="margin-top:12px;height:56px;border-radius:999px;display:flex;align-items:center;padding:4px;overflow:hidden">
+<span style="position:absolute;inset:0;width:38%;border-radius:999px;background:linear-gradient(90deg,color-mix(in oklch,var(--sun) 15%,transparent),color-mix(in oklch,var(--sun) 55%,transparent))"></span>
+<span style="position:relative;width:48px;height:48px;border-radius:999px;margin-left:calc(38% - 52px);background:#fff;display:grid;place-items:center;color:#22110B;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35)" aria-hidden="true">›</span>
+<span style="position:relative;flex:1;text-align:center;font:700 15px 'Barlow Condensed';letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)">Slide to pay $30</span>
+</div>
+<div class="id" style="margin-top:6px">Switch 22 · 28 · 36 px, lens 1.55 × knob · slide confirms past 90% · D4597 numeric twin on the slider</div>
+<h3>Navigation · three bars</h3>
+<div class="gl" style="margin-top:10px;border-radius:999px;height:52px;display:flex;align-items:center;gap:6px;padding:0 6px 0 16px"><span style="font:800 16px 'Barlow Condensed';letter-spacing:.06em">SUNSET <span style="color:var(--sun)">CIRCUIT</span></span><span style="flex:1;display:flex;justify-content:center;gap:16px;font:700 13px 'Barlow Condensed';letter-spacing:.1em;color:var(--ink2)"><span style="color:var(--ink)">RESULTS</span><span>EVENTS</span><span>BOOK</span><span>CREW</span><span>FAQ</span></span><button class="b b1" style="height:40px;padding:0 16px;font-size:13px">Register</button></div>
+<div class="row" style="flex-wrap:nowrap">
+<div class="gl" style="flex:1;border-radius:26px;height:58px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;text-align:center;font:700 11.5px 'Barlow Condensed';letter-spacing:.1em;color:var(--ink2)"><span style="color:var(--ink)">◎<br>TODAY</span><span>▦<br>EVENTS</span><span>✉<br>MESSAGES</span><span>≡<br>MORE</span></div>
+<div style="flex:1;height:58px;border-radius:14px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ln);display:flex;align-items:center;justify-content:space-between;padding:0 14px"><span style="font:800 15px 'Barlow Condensed';letter-spacing:.06em">SUNSET <span style="color:var(--sun)">CIRCUIT</span></span><span class="gl" style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center" aria-label="Menu">≡</span></div>
+</div>
+<div class="id" style="margin-top:6px">D0213 floating pill nav · D0212 bottom tab bar · D3473 blur-curtain menu · D3167 group-dim links</div>
+<h3>Toast and alert</h3>
+<div class="row">
+<div class="gl" style="flex:1 1 220px;border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:center"><span style="width:30px;height:30px;border-radius:50%;background:color-mix(in oklch,var(--sea) 30%,transparent);display:grid;place-items:center" aria-hidden="true">✓</span><div style="flex:1"><div style="font:700 15px 'Barlow Condensed';letter-spacing:.06em;text-transform:uppercase">Spot taken</div><div style="font-size:13px;color:var(--ink2)">Timer · Dec 19</div></div><button class="b b2 gl" style="height:32px;padding:0 12px;font-size:13px">Undo</button></div>
+<div class="gl" style="flex:1 1 220px;border-radius:24px;padding:16px;text-align:center;-webkit-backdrop-filter:blur(14px) saturate(1.8);backdrop-filter:blur(14px) saturate(1.8)"><div style="font:600 16px Barlow">Remove this sign-up?</div><div style="font-size:13px;color:var(--ink2);margin:4px 0 12px">Its 3 places are freed at once.</div><div style="display:flex;gap:8px"><button class="b b2 gl" style="flex:1;height:40px;justify-content:center">Cancel</button><button class="b b1" style="flex:1;height:40px;justify-content:center;border-radius:14px">Remove</button></div></div>
+</div>
+<div class="id" style="margin-top:6px">D0614 undo snackbar · D0883 consequence-explicit dialog · Cancel first, the main action last</div>
+</div>
+<script>
+const SW={dusk:[['ground','#0F1423','oklch .195 .032 268'],['surface','#222838','oklch .28 .03 268'],['neutral','#5C6470','oklch .50 .022 262'],['ink','#F0EAE1','oklch .94 .014 80'],['sand','#CEBEA9','oklch .81 .034 75'],['sun','#F28058','oklch .72 .15 40'],['gold','#F6C65B','oklch .85 .135 85'],['tide','#5595B9','oklch .64 .085 235']],
+graphite:[['ground','#131313','oklch .185 0 0'],['surface','#282625','oklch .27 .003 60'],['neutral','#6C6865','oklch .52 .006 60'],['ink','#EBE9E6','oklch .935 .005 80'],['stone','#BDBAB6','oklch .79 .006 75'],['sun','#F28058','oklch .72 .15 40'],['gold','#F6C65B','oklch .85 .135 85'],['tide','#6F99AE','oklch .66 .055 230']],
+sunrise:[['ground','#F5EFE7','oklch .955 .013 80'],['surface','#EDE5D9','oklch .925 .018 75'],['neutral','#8F8478','oklch .62 .022 70'],['ink','#241C17','oklch .235 .016 55'],['clay','#574A42','oklch .42 .022 55'],['sun','#F28058','oklch .72 .15 40'],['sun text','#AF3F17','oklch .52 .155 38'],['tide','#1E6C8E','oklch .50 .09 232']]};
+const sc=document.getElementById('sc'),sw=document.getElementById('sw');
+function draw(s){sc.dataset.set=s;sw.innerHTML='';SW[s].forEach(([n,h,o])=>{const d=document.createElement('div');d.style.background=h;const l=parseInt(h.slice(1,3),16)*.3+parseInt(h.slice(3,5),16)*.59+parseInt(h.slice(5,7),16)*.11;d.style.color=l>140?'#1a1410':'#f4efe8';d.style.boxShadow='inset 0 0 0 1px rgba(127,127,127,.25)';d.textContent=n+' '+h;d.title=o;sw.appendChild(d)});document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s))}
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>draw(b.dataset.s)));draw('dusk');
+</script>
+</body>
+</html>
