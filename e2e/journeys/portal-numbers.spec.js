@@ -1,0 +1,185 @@
+// Numbers and Activity (step 27). Two past events made by hand (test/fixtures/numbers.mjs), whose every number is
+// known: the owner sees them as a chart and as a table and downloads them without a name in the file; staff see the
+// same counts with no money and no names; Activity shows an owner's own change in words, filtered to one kind.
+import { test, expect, unique, signIn, sql, adminCall } from '../support/fixtures.js';
+import { numbersSql, numbersGoneSql, slugs, FALL, SPRING, EXPECTED } from '../../test/fixtures/numbers.mjs';
+
+/** The two events, under a prefix of their own, and removed again after the test. */
+function withEvents() {
+  const prefix = `e2e-num-${unique()}-`;
+  sql.run(numbersSql(prefix));
+  return { prefix, ...slugs(prefix), gone: () => sql.run(numbersGoneSql(prefix)) };
+}
+
+const picker = (page) => page.getByRole('region', { name: 'Numbers', exact: true }).getByRole('combobox', { name: 'Event', exact: true });
+const filter = (page, name) => page.getByRole('region', { name: 'Activity', exact: true }).getByRole('combobox', { name, exact: true });
+const tile = (page, label) => page.locator('.nb-tiles .tile').filter({ has: page.getByText(label, { exact: true }) }).locator('b');
+
+test('the owner\'s Numbers: the chart, the same numbers as a table, and a download with no names', async ({ page }) => {
+  const ev = withEvents();
+  try {
+    await signIn(page, 'owner');
+    await page.goto(`/admin/#numbers/${ev.fall}?compare=${ev.spring}`);
+    await expect(page.getByRole('heading', { name: 'Numbers', level: 1 })).toBeVisible();
+    await expect(picker(page)).toHaveValue(ev.fall);
+
+    // The event's own numbers.
+    await expect(tile(page, 'people going')).toHaveText(String(EXPECTED.fall.people));
+    await expect(page.locator('.nb-tiles')).toContainText(`${EXPECTED.fall.adults} adults · ${EXPECTED.fall.youth} youth`);
+    await expect(tile(page, 'sign-ups')).toHaveText(String(EXPECTED.fall.registrations));
+    await expect(tile(page, 'walk-up')).toHaveText(String(EXPECTED.fall.walk_ups));
+    await expect(tile(page, 'checked in')).toHaveText(String(EXPECTED.fall.checked_in));
+    await expect(tile(page, 'no-shows')).toHaveText(String(EXPECTED.fall.no_shows));
+    await expect(tile(page, 'volunteer confirmed')).toHaveText(String(EXPECTED.fall.volunteers));
+    await expect(tile(page, 'on the waitlist')).toHaveText(String(EXPECTED.fall.waitlist));
+    await expect(page.locator('.nb-tiles')).toContainText(`${EXPECTED.fall.waitlist_people} people`);
+
+    // The chart: a bar for each day anyone signed up, the total's line, the spring run's laid over it, and a key.
+    const chart = page.locator('.nb svg');
+    await expect(chart).toBeVisible();
+    await expect(chart.locator('.nb-bar')).toHaveCount(EXPECTED.fall.days.length);
+    await expect(chart.locator('path.nb-line')).toHaveCount(2);
+    await expect(page.locator('.nb-legend')).toContainText(FALL.name);
+    await expect(page.locator('.nb-legend')).toContainText(SPRING.name);
+
+    // The table under it holds the same numbers, for screen readers until it is shown.
+    const fallTable = page.getByRole('table', { name: `${FALL.name}: sign-ups per day` });
+    await expect(fallTable).toBeAttached();
+    await page.getByRole('button', { name: 'Show as a table' }).click();
+    await expect(fallTable).toBeVisible();
+    const rows = fallTable.locator('tbody tr');
+    await expect(rows).toHaveCount(EXPECTED.fall.days.length);
+    const cells = await rows.evaluateAll((trs) => trs.map((tr) => [...tr.children].slice(1).map((c) => Number(c.textContent))));
+    expect(cells).toEqual(EXPECTED.fall.days.map((d) => [d.days_before, d.people, d.total]));
+    await expect(page.getByRole('table', { name: `${SPRING.name}: sign-ups per day` })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hide the table' })).toBeVisible();
+
+    // Owners: how people paid, and who came back (by email and name).
+    await expect(page.getByRole('heading', { name: 'How people paid' })).toBeVisible();
+    const paid = page.getByRole('table', { name: FALL.name, exact: true });
+    await expect(paid.getByRole('row', { name: /^Paid online with PayPal/ })).toContainText('$20.00');
+    await expect(paid.getByRole('row', { name: /^Comp/ })).toContainText('$40.00');
+    await expect(page.getByRole('heading', { name: 'Returning athletes' })).toBeVisible();
+    await expect(page.getByText('matched by email and name')).toBeVisible();
+    await page.getByText('Show who').click();
+    for (const r of EXPECTED.returning) await expect(page.locator('.nb-who')).toContainText(r.name);
+    for (const name of EXPECTED.notReturning) await expect(page.locator('.nb-who')).not.toContainText(name);
+
+    // The download: written to the audit log first, the numbers on the screen, and nobody's name.
+    const audits = Number(sql.value(`select count(*) from public.audit_log where action = 'numbers_export'`));
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as CSV' }).click()]);
+    expect(download.suggestedFilename()).toMatch(/^sunset-circuit-numbers-\d{4}-\d{2}-\d{2}\.csv$/);
+    const text = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
+    expect(text).toContain(FALL.name);
+    expect(text).toContain('Sign-ups per day');
+    expect(text).toContain('2025-10-19,20,1,4');
+    expect(text).toContain('How people paid');
+    expect(text).toContain('Walk-ups');
+    expect(text).toContain('On the waitlist');
+    for (const name of [...EXPECTED.returning.map((r) => r.name), ...EXPECTED.notReturning, 'Jose', 'jose nunez', 'Eve Hart', 'Rob Walk',
+      'Ana Wait', 'Ben Wait']) {
+      expect(text.toLowerCase()).not.toContain(name.toLowerCase());
+    }
+    expect(text).not.toContain('@example.com');
+    expect(Number(sql.value(`select count(*) from public.audit_log where action = 'numbers_export'`))).toBe(audits + 1);
+    expect(sql.value(`select details ->> 'event' from public.audit_log where action = 'numbers_export' order by created_at desc limit 1`)).toBe(ev.fall);
+  } finally {
+    ev.gone();
+  }
+});
+
+test('staff see the same counts, but no money, no names and no download', async ({ page }) => {
+  const ev = withEvents();
+  try {
+    await signIn(page, 'staff');
+    // Numbers is under More for staff too; Activity is not.
+    await page.goto('/admin/#more');
+    const more = page.getByRole('region', { name: 'More', exact: true });
+    await expect(more.getByRole('link', { name: /^Numbers/ })).toBeVisible();
+    await expect(more.getByRole('link', { name: /^Activity/ })).toHaveCount(0);
+    await page.goto(`/admin/#numbers/${ev.fall}`);
+    await expect(tile(page, 'people going')).toHaveText(String(EXPECTED.fall.people));
+    await expect(tile(page, 'checked in')).toHaveText(String(EXPECTED.fall.checked_in));
+    await expect(page.locator('.nb svg .nb-bar')).toHaveCount(EXPECTED.fall.days.length);
+
+    await expect(page.getByRole('heading', { name: 'How people paid' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Returning athletes' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Download as CSV' })).toHaveCount(0);
+    const words = await page.getByRole('main').innerText();
+    expect(words).not.toMatch(/\$\d/);
+    for (const name of [...EXPECTED.returning.map((r) => r.name), ...EXPECTED.notReturning]) expect(words).not.toContain(name);
+
+    // The server keeps them back too, not only the screen.
+    const { status, data } = await adminCall(page, `numbers?event=${ev.fall}`);
+    expect(status).toBe(200);
+    expect(data.owner).toBe(false);
+    expect(data).not.toHaveProperty('payments');
+    expect(data).not.toHaveProperty('returning');
+    expect((await adminCall(page, `numbers/export?event=${ev.fall}`)).status).toBe(403);
+    expect((await adminCall(page, 'activity')).status).toBe(403);
+  } finally {
+    ev.gone();
+  }
+});
+
+test('Activity: the owner\'s own change, in words, with the list filtered to one kind and one event', async ({ page }) => {
+  const ev = withEvents();
+  try {
+    await signIn(page, 'owner');
+    const first = (await adminCall(page, 'me')).data.me.name.trim().split(/\s+/)[0];
+    const eve = sql.value(`select id from public.registrations where contact_email = 'eve@example.com'
+      and event_id = (select id from public.events where slug = ${sql.literal(ev.fall)})`);
+    const r = await adminCall(page, 'payment', { registration_id: eve, status: 'paid', method: 'cash' });
+    expect(r.status).toBe(200);
+
+    // Reached from More.
+    await page.goto('/admin/#more');
+    await page.getByRole('region', { name: 'More', exact: true }).getByRole('link', { name: /^Activity/ }).click();
+    await expect(page).toHaveURL(/#activity$/);
+    await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible();
+    const said = `${first} marked a sign-up paid (cash) for the ${FALL.name}`;
+    await expect(page.locator('.ac-row').first()).toContainText(said);
+
+    // Only check-in: the payment is not in it.
+    await filter(page, 'Kind').selectOption({ label: 'Check-in' });
+    await expect(filter(page, 'Kind')).toHaveValue('checkin');
+    await expect(page.getByRole('region', { name: 'Activity', exact: true })).not.toContainText(said);
+
+    // Sign-ups and payments, at the fall run only: the payment, without the event's name repeated.
+    await filter(page, 'Kind').selectOption({ label: 'Sign-ups and payments' });
+    await filter(page, 'Event').selectOption(ev.fall);
+    const row = page.locator('.ac-row').first();
+    await expect(row).toContainText(`${first} marked a sign-up paid (cash)`);
+    await expect(row).not.toContainText(FALL.name);
+    // Never an entrant's name or email.
+    await expect(page.getByRole('main')).not.toContainText('Eve Hart');
+    await expect(page.getByRole('main')).not.toContainText('@example.com');
+  } finally {
+    ev.gone();
+  }
+});
+
+test('@phone Numbers on a phone: the next event first, then a past one chosen, its chart and its table', async ({ page }) => {
+  const ev = withEvents();
+  try {
+    await signIn(page, 'owner');
+    await page.goto('/admin/#numbers');
+    await expect(page.getByRole('heading', { name: 'Numbers', level: 1 })).toBeVisible();
+    // The next event first: one coming up, not a past one.
+    const next = sql.value(`select slug from public.events where status <> 'draft' and event_date >= (now() at time zone 'America/New_York')::date
+      order by event_date, slug limit 1`);
+    if (next) await expect(picker(page)).toHaveValue(next);
+
+    await picker(page).selectOption(ev.fall);
+    await expect(page).toHaveURL(new RegExp(`#numbers/${ev.fall}$`));
+    await expect(tile(page, 'people going')).toHaveText(String(EXPECTED.fall.people));
+    const chart = page.locator('.nb svg');
+    await expect(chart).toBeVisible();
+    const box = await chart.boundingBox();
+    expect(box.width).toBeLessThanOrEqual(page.viewportSize().width);
+    await page.getByRole('button', { name: 'Show as a table' }).click();
+    await expect(page.getByRole('table', { name: `${FALL.name}: sign-ups per day` }).locator('tbody tr')).toHaveCount(EXPECTED.fall.days.length);
+  } finally {
+    ev.gone();
+  }
+});

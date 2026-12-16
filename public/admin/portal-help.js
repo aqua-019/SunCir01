@@ -55,7 +55,7 @@
   function drawTopic(t) {
     var go = t.go;
     // Owners' places, for staff: the topic still reads, and Take me there goes where they can go.
-    if (!P.isOwner() && /^#(team|payments|new-event|email)/.test(go)) go = '#events';
+    if (!P.isOwner() && /^#(team|payments|new-event|email|activity)/.test(go)) go = '#events';
     return h('article', { class: 'hp-topic', 'aria-labelledby': 'hp-t' }, [
       h('p', { class: 'ev-back' }, [h('a', { href: '#help', text: '← All topics' })]),
       h('h2', { id: 'hp-t', class: 'hp-title', tabindex: '-1', text: t.title }),

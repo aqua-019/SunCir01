@@ -330,6 +330,7 @@ test('help: the search finds by title and keyword, ignoring case and accents', (
 test('help: the portal\'s topics, and one search over them and Editor Mode\'s', () => {
   const asked = ['checkin', 'paid', 'find-person', 'email-entrants', 'pass-again', 'results', 'claim', 'event-status', 'new-event', 'teammate', 'today'];
   asked.push('reply', 'hand', 'bookings', 'volunteers'); // step 26
+  asked.push('numbers', 'activity'); // step 27
   const ids = plain(H.portal.map((t) => t.id));
   for (const id of asked) assert.ok(ids.includes(id), `${id} is a portal topic`);
   assert.equal(H.all.length, H.portal.length + H.topics.length);
@@ -339,7 +340,7 @@ test('help: the portal\'s topics, and one search over them and Editor Mode\'s', 
     assert.ok(t.steps.length >= 2 && t.steps.length <= 6, `${t.id}: 2 to 6 steps`);
     assert.ok(t.steps.every((s) => typeof s === 'string' && s.length > 0 && s.length <= 200), `${t.id}: short steps`);
     assert.ok(Array.isArray(t.keywords) && t.keywords.length, `${t.id}: keywords`);
-    assert.match(t.go, /^#(today|events|new-event|team|payments|setup|bookings|messages(\/(new|mine|bookings|volunteers|claims|contact|all))?)$/, `${t.id}: ${t.go} is an address the portal opens`);
+    assert.match(t.go, /^#(today|events|new-event|team|payments|setup|bookings|numbers|activity|messages(\/(new|mine|bookings|volunteers|claims|contact|all))?)$/, `${t.id}: ${t.go} is an address the portal opens`);
     assert.equal(H.byId(t.id), t, `${t.id} is found by its id`);
   }
   // Editor Mode's panel searches its own topics; the help screen searches both.
@@ -353,6 +354,8 @@ test('help: the portal\'s topics, and one search over them and Editor Mode\'s', 
   assert.equal(first('claim'), 'claim');
   assert.equal(first('hand to'), 'hand');
   assert.equal(first('confirm volunteers'), 'volunteers');
+  assert.equal(first('how many signed up'), 'numbers');
+  assert.equal(first('who did what'), 'activity');
   assert.equal(first('banner'), 'banner', 'Editor Mode\'s topics too');
   assert.equal(first('CHÉCK IN'), 'checkin', 'capitals and accents ignored');
   assert.ok(H.search('check in').every((t) => H.topics.includes(t)), 'Editor Mode\'s panel: its own topics only');

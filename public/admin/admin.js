@@ -6,15 +6,16 @@
    the top on a computer and in a bar at the bottom on a phone. Every screen is in one of them (PLACE), which is marked
    aria-current="page". The addresses: #today (and the old #overview), #events, #event/<slug>[/results|/details|
    /photos], #event/<slug>/signup/<id>, #event/<slug>?show=<filter>, #new-event, #messages[/<filter>[/<id>]], #editor/...,
-   #more, #media[/<place>], #email[/unfinished], #team, #payments, #setup and #help[/<topic>].
+   #more, #media[/<place>], #email[/unfinished], #team, #payments, #setup, #help[/<topic>], and from step 27
+   #numbers[/<slug>][?compare=<slug>,...] and #activity (owners).
 
    Adds to SCPORTAL: show. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files, openToday,
    loadToday, stopTodayTimer, clearToday (portal-today.js); loadEvents, loadPayments, loadSetup, clearOverview
    (portal-overview.js); stopEventTimer, clearEvent, openEvent, bindEvent, refreshPart (portal-event.js); drawNewEvent
    (portal-details.js); cancelRuns, freshMailList, loadEmails (portal-email.js); openMedia, stopMediaTimer, loadMedia,
    clearMedia (portal-media.js); loadMessages, clearMessages, closeTemp, onCopy, loadTeam, onAdd (portal-team.js);
-   openHelp, clearHelp (portal-help.js). Shares: mailList (portal-email.js). Replaces (with P.share): nev
-   (portal-details.js), mailList (portal-email.js).
+   openHelp, clearHelp (portal-help.js); loadNumbers (portal-numbers.js); loadActivity (portal-activity.js). Shares:
+   mailList (portal-email.js). Replaces (with P.share): nev (portal-details.js), mailList (portal-email.js).
 
    A classic script, loaded last. Every call to the server goes through window.SCADMIN (api.js). Everything the server
    sends is put on the page as text, never as HTML. Times are shown in America/New_York, where the events are. */
@@ -41,6 +42,8 @@
     loadMessages = P.late('loadMessages'), closeTemp = soft('closeTemp'), onCopy = P.late('onCopy'),
     loadTeam = P.late('loadTeam'), onAdd = P.late('onAdd'),
     openDoor = P.late('openDoor'), stopDoor = soft('stopDoor'), clearDoor = soft('clearDoor');
+  // step 27: Numbers (portal-numbers.js) and Activity (portal-activity.js)
+  var loadNumbers = P.late('loadNumbers'), loadActivity = P.late('loadActivity');
   // Shared with other files (see portal.js): this file's copy follows every P.share.
   var mailList;
   P.watch('mailList', function (v) { mailList = v; });
@@ -48,9 +51,11 @@
   // ---------------------------------------------------------------- screens
   // The place each screen is in: the one marked in the bar.
   var PLACE = { today: 'today', events: 'events', event: 'events', 'new-event': 'events', door: 'events', bookings: 'events', messages: 'messages', editor: 'editor',
-    more: 'more', media: 'more', email: 'more', team: 'more', payments: 'more', setup: 'more', help: 'more' };
+    more: 'more', media: 'more', email: 'more', team: 'more', payments: 'more', setup: 'more', help: 'more',
+    numbers: 'more', activity: 'more' };
   var TITLE = { today: 'Today', events: 'Events', 'new-event': 'New event', bookings: 'Bookings', messages: 'Messages', editor: 'Editor Mode', more: 'More',
-    media: 'Photos and video', email: 'Email', team: 'Team', payments: 'Payments', setup: 'How the site is set up', help: 'How do I…' };
+    media: 'Photos and video', email: 'Email', team: 'Team', payments: 'Payments', setup: 'How the site is set up', help: 'How do I…',
+    numbers: 'Numbers', activity: 'Activity' };
 
   function show(screen) {
     if (state.screen === 'team' && screen !== 'team') closeTemp();
@@ -130,6 +135,16 @@
       mailList.place = 'unfinished';
       return loadEmails(false);
     }
+    // Step 27: #numbers, #numbers/<slug> and #numbers/<slug>?compare=<slug>,<slug>; #activity (owners).
+    var nm = /^numbers(?:\/([a-z0-9][a-z0-9-]{0,63}))?(?:\?compare=([a-z0-9,-]{0,200}))?$/.exec(tab);
+    if (nm) {
+      show('numbers');
+      return loadNumbers(nm[1] || null, nm[2] ? nm[2].split(',').filter(Boolean) : []);
+    }
+    if (tab === 'activity' && owner) {
+      show('activity');
+      return loadActivity(false);
+    }
     // #overview (before step 23) is Today now.
     if (tab === 'overview' && window.history && history.replaceState) history.replaceState(null, '', '#today');
     if (SCREENS.indexOf(tab) < 0 || (OWNERS.indexOf(tab) >= 0 && !owner)) tab = 'today';
@@ -138,9 +153,9 @@
     load(tab);
   }
   // The screens an address names on its own, the ones for owners only, and the ones that need SCREEN_FILES.
-  var SCREENS = ['today', 'events', 'messages', 'more', 'media', 'email', 'team', 'payments', 'setup', 'help', 'bookings'];
-  var OWNERS = ['email', 'team', 'payments'];
-  var NEEDS_FILES = ['events', 'event', 'new-event', 'messages', 'media', 'email', 'team', 'payments', 'setup', 'help', 'bookings'];
+  var SCREENS = ['today', 'events', 'messages', 'more', 'media', 'email', 'team', 'payments', 'setup', 'help', 'bookings', 'numbers', 'activity'];
+  var OWNERS = ['email', 'team', 'payments', 'activity'];
+  var NEEDS_FILES = ['events', 'event', 'new-event', 'messages', 'media', 'email', 'team', 'payments', 'setup', 'help', 'bookings', 'numbers', 'activity'];
 
   // ---------------------------------------------------------------- files loaded on demand (steps 17 and 20)
   // Step 20: the deployment's id, when the page carries it (api/page.js draws it with Skew Protection on), goes on every
@@ -229,13 +244,15 @@
   // Step 20: every screen but Today and More (and Editor Mode, above) needs these, which the page does not load: they
   // come the first time one of those screens opens, or once Today is drawn and the phone is idle, whichever is first.
   // media.js before portal-media.js, which uses it; from step 24 the door screen's three (door-core.js first); from step
-  // 25 the sign-ups' two (signups.js first); from step 26 the message features and the volunteer list, last.
+  // 25 the sign-ups' two (signups.js first); from step 26 the message features and the volunteer list; from step 27 the
+  // charts (charts.js, before portal-numbers.js, which uses it), Numbers and Activity, last.
   var SCREEN_FILES = [['/admin/media.js', 'SCMEDIA'], ['/admin/portal-overview.js', 'loadEvents'], ['/admin/portal-email.js', 'loadEmails'],
     ['/admin/portal-event.js', 'openEvent'], ['/admin/portal-details.js', 'drawDetails'], ['/admin/portal-results.js', 'loadResults'],
     ['/admin/portal-media.js', 'openMedia'], ['/admin/portal-team.js', 'loadMessages'], ['/admin/portal-help.js', 'openHelp'],
     ['/admin/door-core.js', 'SCDOORCORE'], ['/admin/portal-door.js', 'openDoor'], ['/admin/portal-walkup.js', 'walkUp'],
     ['/admin/signups.js', 'SCSIGNUPS'], ['/admin/portal-signups.js', 'loadWaitlist'],
-    ['/admin/portal-messages.js', 'decorateMessage'], ['/admin/portal-volunteers.js', 'openVolunteers']];
+    ['/admin/portal-messages.js', 'decorateMessage'], ['/admin/portal-volunteers.js', 'openVolunteers'],
+    ['/admin/charts.js', 'SCCHARTS'], ['/admin/portal-numbers.js', 'loadNumbers'], ['/admin/portal-activity.js', 'loadActivity']];
   var screenFiles = fileGroup(SCREEN_FILES, false);
   var eventBound = false;
   function loadScreenFiles() {
@@ -306,6 +323,8 @@
     else if (tab === 'event') refreshPart(true);
     else if (tab === 'new-event') drawNewEvent();
     else if (tab === 'bookings') P.loadBookings();
+    else if (tab === 'numbers') loadNumbers();
+    else if (tab === 'activity') loadActivity(false);
   }
 
   function showSignin(note) {

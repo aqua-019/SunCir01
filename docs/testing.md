@@ -103,6 +103,13 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   going down); a booking request moved to Talking, then Booked with a day, a time and a price, and found in Bookings
   under Events; a volunteer confirmed, then Email the volunteers (Confirmed) going to the confirmed ones only; and
   `@phone` (also in WebKit), Reply on a phone.
+- **Numbers and activity** (`e2e/journeys/portal-numbers.spec.js`, step 27): two past events made by hand
+  (`test/fixtures/numbers.mjs`, every number worked out by hand) put in and taken away again; the owner's Numbers with
+  its tiles (walk-ups, volunteers confirmed and the waitlist among them), the chart's bars and lines, the table with the
+  same numbers, how people paid, the returning athletes, and the CSV, with its audit row and no name in it; staff seeing
+  Numbers under More and not Activity, no money and no names, and the server keeping them back (403 for the CSV and
+  Activity); Activity reached from More, the owner's own change in words, filtered to one kind and one event; and
+  `@phone` (also in WebKit), Numbers on a phone, the next event first, then a past one chosen, with its chart and table.
 - **Event day** (`e2e/journeys/portal-door.spec.js`, step 24): on a phone (`@phone`, also in WebKit), the door screen
   with Find focused, finding by name (accents and case ignored), by the last four and by the whole code, checking in,
   "Paid, check in" by cash, Undo, another event's pass and an unknown one, and Open the door screen on Sign-ups; the
@@ -315,6 +322,15 @@ phone each is as wide as its word, in type a little smaller than before (15 px a
 showing, class `six`, step 25's `five`) smaller still (13 px), so every word stays on one line. Every other baseline,
 the public pages' included, is unchanged.
 
+From step 27 the screenshots also take Numbers and Activity, with the five places as step 23's views have them (More
+marked): `portal-numbers` (the owner's Numbers for the fall run of `test/fixtures/numbers.mjs` with the spring run laid
+over it, how people paid and the returning athletes) and `portal-numbers-table` (the same, with Show as a table) at 390
+and 1440, `portal-numbers-staff` (staff's, with no money and no names) at 390, and `portal-activity` (ten audit rows
+pinned to January 9 and 10, 2030, in the seed's two team members' names, with every other row taken out first) at 390
+and 1440. The two events are put in and taken away again; their numbers never move and the chart does not depend on
+today. What changed from before: `portal-more` at 390 and 1440 (Numbers, and for owners Activity, under Payments) and
+`portal-help` at 390 and 1440 (the two new topics). Every other baseline, the public pages' included, is unchanged.
+
 ### Playwright's image (step 22, and from step 24 every browser test)
 
 The screenshots are made and compared inside Playwright's own Docker image, `mcr.microsoft.com/playwright:v<version>-noble`,
@@ -421,6 +437,12 @@ at Booked (`portal-booking-booked`), Bookings (`portal-bookings`) and an event's
 390 and 1440). The thread is a list named "The thread", the reply form is a form named "Reply to <name>", each stage
 and each volunteer state is a radio in a named group, and Hand to… is a labelled select. Nothing was added to
 `known.json` for them.
+
+From step 27 axe checks Numbers for the owner (`portal-numbers`, and `portal-numbers-table` with the table shown, at 390
+and 1440), Numbers for staff (`portal-numbers-staff` at 390) and Activity (`portal-activity` at 390 and 1440). The
+chart is hidden from screen readers, which read the same numbers in the tables under it, named "<event>: sign-ups
+per day" (always there, shown by Show as a table); the tiles are a named group, and Activity's filters labelled
+selects. Nothing was added to `known.json` for them.
 
 ## Flaky tests (step 22)
 

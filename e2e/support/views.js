@@ -25,6 +25,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, signIn, registerByApi, sql, homeReady, adminCall, account, answered, BASE } from './fixtures.js';
 import { regDialog } from './site.js';
 import { daysBetween } from '../../lib/admin/today.js';
+import { numbersSql, numbersGoneSql } from '../../test/fixtures/numbers.mjs';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
 const AFTER_ALL = new Date('2031-01-10T17:00:00Z'); // no test event ahead: "Coming soon"
@@ -1205,5 +1206,71 @@ VIEWS.push(
       forget26(['Noor Bayside'])();
       sql.run(`update public.messages set volunteer_state = null where from_name = 'Iris Calloway'`);
     } };
+  } },
+);
+
+// ------------------------------------------------------------------ Numbers and Activity (step 27)
+// Numbers shows two past events made by hand (test/fixtures/numbers.mjs), the fall run with the spring run laid over
+// it: their numbers never move, and the chart does not depend on today. Activity shows ten rows pinned to two days
+// around NOW, in the seed's two team members' names, with every other row of the audit log taken out first (the
+// sign-ins of the views before it carry the real clock's times). Taken as step 23's are, with the five places in the bar
+// (More marked); staff's at 390 only.
+
+const NUMBERS = 'num-';
+function numbersEvents() {
+  sql.run(numbersGoneSql(NUMBERS));
+  sql.run(numbersSql(NUMBERS));
+  return () => sql.run(numbersGoneSql(NUMBERS));
+}
+async function numbersOpen(page, role) {
+  const done = numbersEvents();
+  await places(page, `#numbers/${NUMBERS}fall${role === 'owner' ? `?compare=${NUMBERS}spring` : ''}`, role);
+  await expect(page.getByRole('heading', { name: 'Sign-ups over time' })).toBeVisible();
+  return done;
+}
+
+/** The ten rows Activity shows: [New York time, who (owner, staff or nobody), action, target, details]. */
+function activitySql() {
+  const ev = (slug) => `(select id from public.events where slug = ${sql.literal(slug)})`;
+  const who = { owner: `(select id from public.staff where role = 'owner' order by created_at limit 1)`,
+    staff: `(select id from public.staff where role = 'staff' order by created_at limit 1)`, none: 'null' };
+  const rows = [
+    ['2030-01-10 19:02', 'owner', 'checkin', `'registration', gen_random_uuid()`, `jsonb_build_object('event_id', ${ev('jun15')}, 'people', 3)`],
+    ['2030-01-10 18:40', 'staff', 'payment', `'registration', gen_random_uuid()`,
+      `jsonb_build_object('event_id', ${ev('jun15')}, 'from', 'unpaid', 'to', 'paid', 'method', 'cash')`],
+    ['2030-01-10 12:05', 'owner', 'site_published', `'site_version', gen_random_uuid()`, `jsonb_build_object('version', 7)`],
+    ['2030-01-10 09:30', 'owner', 'email_queued', `'email', gen_random_uuid()`, `jsonb_build_object('event_id', ${ev('jun15')}, 'recipients', 24)`],
+    ['2030-01-10 08:45', 'owner', 'sign_in', `'staff', ${who.owner}`, `'{}'::jsonb`],
+    ['2030-01-09 16:20', 'staff', 'result_added', `'result', gen_random_uuid()`, `jsonb_build_object('event_id', ${ev('nov08')})`],
+    ['2030-01-09 15:10', 'owner', 'event_updated', `'event', ${ev('jul20')}`,
+      `jsonb_build_object('fields', jsonb_build_array('status'), 'status_from', 'draft', 'status_to', 'open')`],
+    ['2030-01-09 11:00', 'none', 'payment_captured', `'payment', gen_random_uuid()`, `jsonb_build_object('event_id', ${ev('jun15')})`],
+    ['2030-01-09 10:15', 'owner', 'staff_added', `'staff', ${who.staff}`, `jsonb_build_object('role', 'staff')`],
+    ['2030-01-09 09:00', 'owner', 'media_uploaded', `'media', gen_random_uuid()`, `jsonb_build_object('kind', 'photo')`],
+  ];
+  return `begin;
+delete from public.audit_log;
+insert into public.audit_log (created_at, staff_id, action, target_type, target_id, details) values
+${rows.map(([at, by, action, target, details]) => `  ((${sql.literal(at)}::timestamp at time zone 'America/New_York'), ${who[by]}, ${sql.literal(action)}, ${target}, ${details})`).join(',\n')};
+commit;`;
+}
+
+VIEWS.push(
+  { name: 'portal-numbers', kind: 'portal-places', open: async ({ page }) => ({ done: await numbersOpen(page, 'owner') }) },
+  { name: 'portal-numbers-table', kind: 'portal-places', open: async ({ page }) => {
+    const done = await numbersOpen(page, 'owner');
+    await page.getByRole('button', { name: 'Show as a table' }).click();
+    await expect(page.getByRole('table', { name: 'Numbers Fall Run: sign-ups per day' })).toBeVisible();
+    await settle(page);
+    return { done };
+  } },
+  { name: 'portal-numbers-staff', kind: 'portal', open: async ({ page }) => ({ done: await numbersOpen(page, 'staff') }) },
+  { name: 'portal-activity', kind: 'portal-places', open: async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await signIn(page, 'owner');
+    sql.run(activitySql());
+    await places(page, '#activity', null);
+    await expect(page.getByText('Morgan checked in 3 people at the June Circuit')).toBeVisible();
+    return {};
   } },
 );

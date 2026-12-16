@@ -1,5 +1,4 @@
-The plan: 0.4 step by step, as it closed; 0.5 step by step, as planned on December 15, 2026; and the versions after it
-to 1.0.
+The plan: 0.4 and 0.5 step by step, as each closed, and the versions after 0.5 to 1.0.
 
 # 0.4, done
 
@@ -34,29 +33,31 @@ production on December 15, 2026, before the freeze (December 18 to 20, 2026). On
 StartLine2 as a theme with its own layouts, the portal's redesign and pages beyond the three. They belong to the
 redesign in 0.6 or 0.7.
 
-# 0.5, step by step
+# 0.5, done
 
-0.5: more team tools and Layer 2 functions, the portal made simpler and quicker for the team, and further clean-up.
-As planned on December 15, 2026:
+Step 27 closes 0.5 (steps 22 to 27): more team tools and Layer 2 functions, the portal made simpler and quicker for the
+team, and further clean-up. Planned on December 15, 2026, built in parallel and merged in order:
 
-- 22: a CI that passes the first time, and clean-up: done (`7a70fa3`).
-- 23: a simpler portal: done (`0d77403`). "Today" replaces the overview and opens on what needs someone; a bottom bar
-  on phones with Today, Events, Messages, Editor and More; the less-used screens under More; one search across people,
-  messages and events; Messages filtered in the database; "How do I…" help for the whole portal. Migration 0013,
-  applied by Aqua before the merge.
-- 24: event day: done (`7daa322`). A check-in screen for the door, walk-ups added and paid on the spot, a QR code on
-  the pass that the portal scans, and faster results entry. Migration 0014, applied by Aqua before the merge.
-- 25: sign-ups: done (`3b5df6e`). A waitlist when an event is full, the team's notes on a sign-up, and a new event
-  made from an earlier one. Migration 0015, applied by Aqua before the merge.
-- 26: messages and volunteers: done (this step). Reply by email from the portal with the thread on the message, hand a
-  message to a teammate (Mine in Messages, and on Today), booking requests tracked from New to Booked with Bookings
-  under Events, and a volunteer list per event with Email the volunteers. Migration 0016, applied by Aqua before the
-  merge.
-- 27: numbers and history, closing 0.5. Sign-ups over time, how people paid, returning athletes, and "who did what"
-  for owners.
+- 22: a CI that passes the first time, and clean-up: done (`7a70fa3`, pull request 23).
+- 23: a simpler portal: done (`0d77403`, pull request 24). "Today" replaces the overview and opens on what needs
+  someone; a bottom bar on phones with Today, Events, Messages, Editor and More; the less-used screens under More; one
+  search across people, messages and events; Messages filtered in the database; "How do I…" help for the whole portal.
+  Migration 0013, applied by Aqua before the merge.
+- 24: event day: done (`7daa322`, pull request 25). A check-in screen for the door, walk-ups added and paid on the
+  spot, a QR code on the pass that the portal scans, and faster results entry. Migration 0014, applied by Aqua before
+  the merge.
+- 25: sign-ups: done (`3b5df6e`, pull request 26). A waitlist when an event is full, the team's notes on a sign-up, and
+  a new event made from an earlier one. Migration 0015, applied by Aqua before the merge.
+- 26: messages and volunteers: done (`77a456d`, pull request 27). Reply by email from the portal with the thread on the
+  message, hand a message to a teammate (Mine in Messages, and on Today), booking requests tracked from New to Booked
+  with Bookings under Events, and a volunteer list per event with Email the volunteers. Migration 0016, applied by Aqua
+  on December 15, 2026, before the merge.
+- 27: numbers and history: done (this step). Numbers for owners and staff (sign-ups over time, each event's people,
+  check-ins, walk-ups, volunteers and waitlist), with how people paid and the returning athletes for owners, and
+  Activity, "who did what", for owners. Migration 0017, reads only, applied by Aqua before the merge.
 
-Any of 24 to 26 may move to 0.6, 0.7 or 0.8. The team's session in Editor Mode comes after step 23, on the newest live
-version.
+Still to do from 0.5: nothing. Migrations 0013 to 0017 are applied to production. Not made in 0.5: the team's session in
+Editor Mode, planned for after step 23 (below, under "Not in a version yet").
 
 What step 22 changed: CI runs as parallel jobs, each a part of `npm run check`, in about 8 to 9 minutes from the push
 instead of 34; the screenshots are made and compared inside Playwright's Docker image, on a laptop as on CI; each
@@ -98,15 +99,38 @@ from an earlier one" in [portal.md](portal.md), and step 25 in [site.md](site.md
 codes are fixed, so no screenshot masks them ([testing.md](testing.md)). Aqua applies 0015 before the merge; until then
 the form says "The waitlist isn't open yet. Try again soon." and notes "Notes aren't ready yet."
 
+What step 26 changed: messages and volunteers ("Messages and volunteers" in [portal.md](portal.md)). Replies by email
+from a message, saved with it as its thread; a message handed to a teammate, with Mine in Messages and a row on Today;
+a booking request's stages, New, Talking, Booked and Not booked, with the booked ones under Events as Bookings; an
+event's Volunteers, Offered, Confirmed and Not needed, with Email the volunteers. Aqua applied 0016 on December 15,
+2026, before the merge.
+
+What step 27 changed: two screens under More ("Numbers and activity" in [portal.md](portal.md)).
+
+- **Numbers** (`#numbers`, owners and staff): the next event first, its people signed up per day in New York time as
+  a bar for each day and a line for the total so far, with up to three past events laid over it by days before the
+  event; the same numbers as a table; each event's people going (adults, youth), sign-ups, walk-ups (counted apart),
+  checked in, no-shows (past), volunteers confirmed and the waitlist. Owners also see how people paid (counts and
+  dollars) and the returning athletes, matched by email and name, and download the numbers as a CSV with no name in
+  it, written to the audit log first. One request, `GET numbers`, answered from one database function per kind of
+  number; the charts are plain SVG drawn by `public/admin/charts.js`.
+- **Activity** (`#activity`, owners): the audit log newest first, 50 at a time, one sentence per action, filtered by
+  person, event and kind. Only the team's and the events' names are joined, never an entrant's name, an email or a
+  message's words.
+- Migration 0017 only reads: four functions for the numbers, one for the audit log and its helper. Aqua applied it
+  before the merge.
+- Help topics for both, in the portal's help.
+
 # After 0.5
 
-- **0.6 or 0.7**: a full redesign of the public site and the portal (Layers 1 and 2), designed as mock-ups first.
-  The four themes are likely replaced. Image formats (WebP through Vercel Image Optimization, step 20's report) come
-  with it, or earlier if the photos grow.
+- **0.6 or 0.7**: a full redesign of the public site and the portal (Layers 1 and 2), designed as mock-ups first and
+  built over 0.5's portal structure (the five places, Today, Events, Messages, Editor and More, and the screens under
+  them). The four themes are likely replaced. Image formats come with it: WebP through Vercel Image Optimization (step
+  20's report in [perf.md](perf.md)), or earlier if the photos grow.
 - **0.8**: further clean-up and tightening, and the team's comments. Then payments:
   - PayPal's live credentials;
   - Bitcoin invoicing;
   - one record of payments by Bitcoin, PayPal and card;
   - a merch shop through Printful.
 - **1.0**: the handover to Sasha's own accounts.
-- The team's session in Editor Mode: after step 23, on the newest live version, with the metrics kept for it.
+- **Not in a version yet**: the team's session in Editor Mode, on the newest live version, with the metrics kept for it.
