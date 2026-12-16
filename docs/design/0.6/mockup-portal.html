@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunset Circuit 0.6 · the team portal: Today, the door, an event's sign-ups, Numbers</title>
+<!--
+  Reference mockup for Sunset Circuit 0.6, drawn on December 16, 2026 and chosen by Aqua the same day.
+  Open it through a static server at the repo root, so the fonts load from public/fonts/v1:
+    python3 -m http.server 5055   then   http://localhost:5055/docs/design/0.6/mockup-portal.html
+  What is binding: the values in tokens.md and the rules in README.md. What this file shows: composition, depth,
+  shapes and how the components sit together. Words here are illustrative: the site document's words win.
+-->
+<link rel="stylesheet" href="/public/fonts/v1/fonts.css">
+<style>body{margin:0;padding:24px 16px;background:#0B0D12;color:#E8E4DE;font:14px/1.4 system-ui,sans-serif}</style>
+</head>
+<body>
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Sunset Circuit 0.6 team portal redesign: Today, the door screen, an event's sign-ups and Numbers, on phones, in the three colour sets.</h2>
+
+<style>
+.P *{box-sizing:border-box}.P{display:grid;grid-template-columns:repeat(2,318px);justify-content:center;gap:20px 30px}
+.P[data-set=dusk]{--g:#0F1423;--s1:#181E2D;--s2:#222838;--ln:#303543;--mid:#5C6470;--ink:#F0EAE1;--ink2:#CEBEA9;--ink3:#969FAE;--sun:#F28058;--hl:#F6C65B;--gold:#F6C65B;--sea:#5595B9;--on:#22110B;--pat:rgba(240,234,225,.075);--gt:rgba(30,38,58,.5);--rim:rgba(255,255,255,.30);--sh:rgba(0,0,0,.55);--well:#0A0E19;--hi:.34;--ok:#7CC4A0}
+.P[data-set=graphite]{--g:#131313;--s1:#1C1B1B;--s2:#282625;--ln:#343231;--mid:#6C6865;--ink:#EBE9E6;--ink2:#BDBAB6;--ink3:#989591;--sun:#F28058;--hl:#F6C65B;--gold:#F6C65B;--sea:#6F99AE;--on:#22110B;--pat:rgba(235,233,230,.065);--gt:rgba(40,38,37,.52);--rim:rgba(255,255,255,.24);--sh:rgba(0,0,0,.6);--well:#0B0B0B;--hi:.3;--ok:#86BFA3}
+.P[data-set=sunrise]{--g:#F5EFE7;--s1:#FDFAF5;--s2:#EDE5D9;--ln:#DBD1C5;--mid:#8F8478;--ink:#241C17;--ink2:#574A42;--ink3:#6D6157;--sun:#F28058;--hl:#AF3F17;--gold:#EDB345;--sea:#1E6C8E;--on:#22110B;--pat:rgba(36,28,23,.075);--gt:rgba(253,250,245,.62);--rim:rgba(255,255,255,.95);--sh:rgba(90,60,40,.22);--well:#E8DED0;--hi:.7;--ok:#2F7A57}
+.P .ph{width:390px;height:780px;zoom:.815;position:relative;overflow:hidden;border-radius:44px;background:var(--g);color:var(--ink);font-family:Barlow,system-ui,sans-serif;isolation:isolate;box-shadow:0 0 0 6px #05070B,0 0 0 7px #2A3140}
+.P .pat{position:absolute;inset:0;z-index:-1;width:100%;height:100%}
+.P .gl{position:relative;background:var(--gt);-webkit-backdrop-filter:blur(3px) saturate(1.8);backdrop-filter:blur(3px) saturate(1.8);box-shadow:inset 0 1px 0 var(--rim),inset 1px 0 0 rgba(255,138,108,.16),inset -1px 0 0 rgba(120,170,255,.16),0 10px 26px -12px var(--sh)}
+.P .gl::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(110% 70% at 28% -18%,rgb(255 255 255/var(--hi)),transparent 58%)}
+.P .d{font-family:'Barlow Condensed';font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:.92;margin:0}
+.P .t{font:700 12.5px/1.1 'Barlow Condensed';letter-spacing:.1em;text-transform:uppercase}
+.P .num{font-family:'Barlow Condensed';font-weight:800;font-variant-numeric:tabular-nums;line-height:.9}
+.P .s{font-size:13px;color:var(--ink2)}
+.P .x{padding:54px 16px 0}
+.P .panel{background:var(--s1);border-radius:20px;box-shadow:inset 0 0 0 1px var(--ln)}
+.P .raised{background:var(--s2);border-radius:20px;box-shadow:inset 0 1px 0 color-mix(in oklch,var(--ink) 10%,transparent),0 18px 34px -18px var(--sh)}
+.P .well{background:var(--well);border-radius:16px;box-shadow:inset 0 2px 6px rgba(0,0,0,.3),inset 0 0 0 1px var(--ln)}
+.P .b{height:40px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;font:700 13.5px/1 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+.P .b1{background:var(--sun);color:var(--on);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px -8px color-mix(in oklch,var(--sun) 70%,transparent)}
+.P .b2{border-radius:999px}.P .b4{background:var(--s2);border-radius:10px;box-shadow:inset 0 1px 0 color-mix(in oklch,var(--ink) 14%,transparent),0 3px 0 color-mix(in oklch,var(--s2) 55%,black)}
+.P .chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font:700 11.5px/1 'Barlow Condensed';letter-spacing:.1em;text-transform:uppercase}
+.P .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.P .seg{display:flex;padding:3px;border-radius:999px;gap:2px}.P .seg span{flex:1;height:32px;display:flex;align-items:center;justify-content:center;border-radius:999px;font:700 12.5px 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}.P .seg .on{background:color-mix(in oklch,var(--ink) 92%,transparent);color:var(--g)}
+.P .row{display:flex;align-items:center;gap:10px;padding:12px 14px}.P .row+.row{border-top:1px solid var(--ln)}
+.P .tab{position:absolute;left:12px;right:12px;bottom:14px;height:64px;border-radius:30px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font:700 10.5px/1.1 'Barlow Condensed';letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.P .tab i{display:block;font-style:normal;font-size:18px;margin-bottom:3px}
+.P .lab{font:600 11px 'Barlow Condensed';letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);text-align:center;margin-top:10px}
+</style>
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px"><span style="font-size:13px;color:var(--text-secondary,#666)">Colour set</span><button data-s="dusk" aria-pressed="true">Dusk</button><button data-s="graphite" aria-pressed="false">Graphite</button><button data-s="sunrise" aria-pressed="false">Sunrise</button></div>
+<div class="P" id="P" data-set="dusk">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="tide3" width="168" height="168" patternUnits="userSpaceOnUse"><g fill="none" stroke="var(--pat)" stroke-width="1.2" stroke-linecap="round"><path d="M0 34c14-7 28-7 42 0s28 7 42 0 28-7 42 0 28 7 42 0"/><path d="M0 126c14-7 28-7 42 0s28 7 42 0 28-7 42 0 28 7 42 0"/><path d="M22 96a12 12 0 0 1 24 0M14 96h40M34 78v-5M22 82l-3-3M46 82l3-3"/><path d="M112 82l8 7-8 7M124 82l8 7-8 7"/></g><g fill="var(--pat)"><circle cx="78" cy="70" r="1.1"/><circle cx="150" cy="60" r="1.1"/><circle cx="62" cy="150" r="1"/></g></pattern></defs></svg>
+
+<div><div class="ph"><svg class="pat" aria-hidden="true"><rect width="100%" height="100%" fill="url(#tide3)"/></svg><div class="x">
+<div style="display:flex;align-items:center;justify-content:space-between"><div><div style="font:800 15px 'Barlow Condensed';letter-spacing:.06em">SUNSET <span style="color:var(--sun)">TEAM</span></div><div class="s" style="font-size:12px">Morgan Tidewell · Owner</div></div><span class="chip gl" style="height:28px"><span class="dot" style="background:var(--ok)"></span>Saved</span></div>
+<div style="display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 12px"><h3 class="d" style="font-size:40px">Today</h3><span class="t" style="color:var(--ink3)">Wed, Dec 16</span></div>
+<div class="gl" style="height:48px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 16px;color:var(--ink3);font-size:14.5px"><span aria-hidden="true">⌕</span>People, pass codes, messages</div>
+<div class="t" style="color:var(--ink3);margin:18px 0 8px">What needs you</div>
+<div class="panel" style="overflow:hidden">
+<div class="row"><span class="chip" style="background:var(--sun);color:var(--on);min-width:34px;justify-content:center">4</span><div style="flex:1;font-size:14.5px">New messages</div><span style="color:var(--ink3)">›</span></div>
+<div class="row"><span class="chip" style="background:var(--gold);color:#2A1E05;min-width:34px;justify-content:center">2</span><div style="flex:1;font-size:14.5px">Result claims to check</div><span style="color:var(--ink3)">›</span></div>
+<div class="row"><span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);min-width:34px;justify-content:center">3</span><div style="flex:1;font-size:14.5px">Unpaid for Dec 19 · <b class="num" style="font-size:16px">$60</b></div><span style="color:var(--ink3)">›</span></div>
+<div class="row"><span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);min-width:34px;justify-content:center">2</span><div style="flex:1;font-size:14.5px">Waiting on the waitlist</div><span style="color:var(--ink3)">›</span></div>
+</div>
+<div class="t" style="color:var(--ink3);margin:18px 0 8px">Next event</div>
+<div class="raised" style="padding:14px">
+<div style="display:flex;gap:12px;align-items:center"><div style="width:50px;height:54px;border-radius:14px;background:var(--well);box-shadow:inset 0 0 0 1px var(--ln);display:grid;place-items:center;text-align:center"><div><div class="t" style="font-size:10px;color:var(--sun)">Dec</div><div class="num" style="font-size:26px">19</div></div></div><div><div class="d" style="font-size:21px">December Circuit</div><div class="s">Sat · Oceanfront Park · 4:00 pm · in 3 days</div></div></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px;text-align:center">
+<div class="well" style="padding:9px 0"><div class="num" style="font-size:26px">3</div><div class="t" style="font-size:10px;color:var(--ink3)">going</div></div>
+<div class="well" style="padding:9px 0"><div class="num" style="font-size:26px">77</div><div class="t" style="font-size:10px;color:var(--ink3)">spots left</div></div>
+<div class="well" style="padding:9px 0"><div class="num" style="font-size:26px">3<span style="font-size:16px;color:var(--ink3)">/17</span></div><div class="t" style="font-size:10px;color:var(--ink3)">crew</div></div>
+</div>
+<div style="display:flex;gap:8px;margin-top:12px"><button class="b b1" style="flex:1;height:44px">Check-in</button><button class="b b2 gl" style="flex:1;height:44px">Sign-ups</button></div>
+</div>
+</div>
+<nav class="tab gl" aria-label="Portal"><span style="color:var(--ink)"><i>◎</i>Today</span><span><i>▦</i>Events</span><span style="position:relative"><i>✉</i>Messages<b style="position:absolute;top:-4px;left:58%;background:var(--sun);color:var(--on);border-radius:9px;font-size:10px;padding:1px 5px">4</b></span><span><i>✎</i>Editor</span><span><i>≡</i>More</span></nav>
+</div><div class="lab">Today</div></div>
+
+<div><div class="ph"><svg class="pat" aria-hidden="true"><rect width="100%" height="100%" fill="url(#tide3)"/></svg><div class="x">
+<div style="display:flex;align-items:center;justify-content:space-between"><span class="t" style="color:var(--ink2)">‹ Sign-ups</span><span class="chip" style="background:color-mix(in oklch,var(--gold) 24%,transparent)"><span class="dot" style="background:var(--gold)"></span>Offline · 2 to send</span></div>
+<h3 class="d" style="font-size:34px;margin:14px 0 2px">December Circuit</h3><div class="s">Sat, Dec 19 · door</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px">
+<div class="well" style="padding:10px 12px"><div class="num" style="font-size:34px;color:var(--ok)">1</div><div class="t" style="font-size:10px;color:var(--ink3);margin-top:4px">checked in</div></div>
+<div class="well" style="padding:10px 12px"><div class="num" style="font-size:34px">7</div><div class="t" style="font-size:10px;color:var(--ink3);margin-top:4px">still to come</div></div>
+<div class="well" style="padding:10px 12px"><div class="num" style="font-size:34px">0</div><div class="t" style="font-size:10px;color:var(--ink3);margin-top:4px">walk-ups</div></div>
+</div>
+<div class="gl" style="height:48px;border-radius:999px;display:flex;align-items:center;gap:10px;padding:0 16px;margin-top:12px;font-size:15px"><span aria-hidden="true" style="color:var(--ink3)">⌕</span>delgado<span style="margin-left:auto;color:var(--ink3)">✕</span></div>
+<div style="display:flex;gap:8px;margin-top:10px"><button class="b b2 gl" style="flex:1">▣ Scan a pass</button><button class="b b2 gl" style="flex:1">＋ Add a walk-up</button></div>
+<div class="raised" style="margin-top:12px;padding:14px;box-shadow:inset 0 0 0 2px color-mix(in oklch,var(--gold) 60%,transparent),0 18px 34px -18px var(--sh)">
+<div class="d" style="font-size:19px">Rosa, Lucia and Mateo Delgado</div><div class="s" style="font-size:12px">Pass …A4H8 · 3 people</div>
+<div style="display:flex;align-items:baseline;gap:8px;margin-top:10px"><span class="num" style="font-size:28px;color:var(--hl)">Owes $40</span><span class="s">not paid yet</span></div>
+<div class="t" style="font-size:11px;color:var(--ink3);margin:10px 0 6px">Paid, check in · how did they pay?</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><button class="b b4">Cash</button><button class="b b4">Card</button><button class="b b4">PayPal</button><button class="b b4">Venmo</button><button class="b b4">Zelle</button><button class="b b4">Bitcoin</button></div>
+<button class="b b2" style="width:100%;margin-top:8px;box-shadow:inset 0 0 0 1px var(--mid)">Check in, still owes</button>
+</div>
+<div class="gl" style="margin-top:12px;border-radius:20px;padding:10px 12px;display:flex;gap:10px;align-items:center"><span style="width:26px;height:26px;border-radius:50%;background:color-mix(in oklch,var(--ok) 30%,transparent);display:grid;place-items:center;font-size:13px" aria-hidden="true">✓</span><div style="flex:1;font-size:13.5px">Avery Brooks checked in</div><button class="b b2 gl" style="height:30px;font-size:12px">Undo</button></div>
+</div></div><div class="lab">Door</div></div>
+
+<div><div class="ph"><svg class="pat" aria-hidden="true"><rect width="100%" height="100%" fill="url(#tide3)"/></svg><div class="x">
+<div class="t" style="color:var(--ink2)">‹ Events</div>
+<h3 class="d" style="font-size:34px;margin:12px 0 2px">December Circuit</h3><div class="s">Sat, Dec 19 · 3 sign-ups · $60 to collect</div>
+<div class="seg gl" style="margin-top:12px"><span class="on">Sign-ups</span><span>Results</span><span>Photos</span><span>Details</span></div>
+<div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap"><span class="chip" style="background:color-mix(in oklch,var(--ink) 90%,transparent);color:var(--g)">All 3</span><span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);color:var(--ink2)">Unpaid 1</span><span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);color:var(--ink2)">In 1</span><span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);color:var(--ink2)">Waitlist 2</span></div>
+<div class="panel" style="margin-top:10px;overflow:hidden">
+<div class="row"><div style="flex:1"><div style="font-weight:600;font-size:14.5px">Avery Brooks</div><div class="s" style="font-size:12px">2 people · card</div></div><span class="chip" style="background:color-mix(in oklch,var(--ok) 22%,transparent)">✓ In</span></div>
+<div class="row"><div style="flex:1"><div style="font-weight:600;font-size:14.5px">Rosa Delgado</div><div class="s" style="font-size:12px">3 people · note: bringing a stroller</div></div><span class="chip" style="background:color-mix(in oklch,var(--gold) 26%,transparent)">◐ Owes $40</span></div>
+<div class="row"><div style="flex:1"><div style="font-weight:600;font-size:14.5px">Jordan Saltmarsh</div><div class="s" style="font-size:12px">1 person · PayPal</div></div><span class="chip" style="box-shadow:inset 0 0 0 1px var(--mid);color:var(--ink2)">○ Paid</span></div>
+</div>
+<div class="raised" style="margin-top:14px;padding:14px">
+<div class="t" style="color:var(--ink3)">Email entrants</div>
+<div style="font-weight:600;margin-top:6px">Parking moves to 2nd Street</div><div class="s" style="font-size:12.5px;margin-top:2px">With each sign-up's pass · 3 emails</div>
+<div class="gl" style="margin-top:12px;height:48px;border-radius:999px;display:flex;align-items:center;padding:4px;overflow:hidden"><span style="position:absolute;inset:0;width:30%;border-radius:999px;background:linear-gradient(90deg,color-mix(in oklch,var(--sun) 12%,transparent),color-mix(in oklch,var(--sun) 50%,transparent))"></span><span style="position:relative;width:40px;height:40px;border-radius:999px;margin-left:calc(30% - 44px);background:#fff;color:#22110B;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.35)" aria-hidden="true">›</span><span class="t" style="position:relative;flex:1;text-align:center;color:var(--ink2)">Slide to send 3 emails</span></div>
+</div>
+</div>
+<nav class="tab gl" aria-label="Portal"><span><i>◎</i>Today</span><span style="color:var(--ink)"><i>▦</i>Events</span><span><i>✉</i>Messages</span><span><i>✎</i>Editor</span><span><i>≡</i>More</span></nav>
+</div><div class="lab">An event's sign-ups</div></div>
+
+<div><div class="ph"><svg class="pat" aria-hidden="true"><rect width="100%" height="100%" fill="url(#tide3)"/></svg><div class="x">
+<div class="t" style="color:var(--ink2)">‹ More</div>
+<h3 class="d" style="font-size:40px;margin:12px 0 10px">Numbers</h3>
+<div class="seg gl"><span class="on">Dec 19</span><span>vs Oct 14</span><span>vs Sep 12</span></div>
+<div class="panel" style="margin-top:12px;padding:12px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="t" style="color:var(--ink3)">Sign-ups by day before</span><span class="s" style="font-size:12px"><span style="color:var(--sun)">━</span> Dec 19 <span style="color:var(--ink3)">┄</span> Oct 14</span></div>
+<svg viewBox="0 0 300 120" style="width:100%;height:120px;margin-top:6px" aria-label="Sign-ups over time"><g stroke="var(--ln)" stroke-width="1"><line x1="0" y1="110" x2="300" y2="110"/><line x1="0" y1="72" x2="300" y2="72" stroke-dasharray="2 4"/><line x1="0" y1="34" x2="300" y2="34" stroke-dasharray="2 4"/></g><path d="M0 108 L40 104 L80 98 L120 90 L160 76 L200 60 L240 44 L280 30 L300 22" fill="none" stroke="var(--ink3)" stroke-width="2" stroke-dasharray="4 4"/><path d="M0 109 L40 108 L80 106 L120 103 L160 100" fill="none" stroke="var(--sun)" stroke-width="3" stroke-linecap="round"/><circle cx="160" cy="100" r="5" fill="var(--sun)"/><text x="166" y="96" font-size="11" fill="var(--ink2)" font-family="Barlow">3 today</text><text x="0" y="122" font-size="9" fill="var(--ink3)" font-family="Barlow">−21 days</text><text x="262" y="122" font-size="9" fill="var(--ink3)" font-family="Barlow">event</text></svg>
+</div>
+<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">
+<div class="well" style="padding:12px"><div class="num" style="font-size:30px">3</div><div class="t" style="font-size:10px;color:var(--ink3);margin-top:4px">going · Dec 19</div></div>
+<div class="well" style="padding:12px"><div class="num" style="font-size:30px">2</div><div class="t" style="font-size:10px;color:var(--ink3);margin-top:4px">on the waitlist</div></div>
+<div class="well" style="padding:12px"><div class="num" style="font-size:30px">4</div><div class="t" style="font-size:10px;color:var(--ink3);margin-top:4px">no-shows · Oct 14</div></div>
+<div class="well" style="padding:12px"><div class="num" style="font-size:30px">6</div><div class="t" style="font-size:10px;color:var(--ink3);margin-top:4px">came back twice</div></div>
+</div>
+<div class="panel" style="margin-top:10px;padding:12px">
+<div class="t" style="color:var(--ink3)">How people paid · all events</div>
+<div style="display:flex;height:14px;border-radius:8px;overflow:hidden;margin-top:10px;gap:2px"><i style="flex:40;background:var(--sea)"></i><i style="flex:25;background:var(--ink3)"></i><i style="flex:20;background:var(--hl)"></i><i style="flex:15;background:repeating-linear-gradient(45deg,var(--sun) 0 4px,transparent 4px 7px)"></i></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px;font-size:12px;color:var(--ink2)"><span><span class="dot" style="background:var(--sea)"></span> Card 40%</span><span><span class="dot" style="background:var(--ink3)"></span> Cash 25%</span><span><span class="dot" style="background:var(--hl)"></span> PayPal 20%</span><span><span class="dot" style="background:var(--sun)"></span> Unpaid 15% (striped)</span></div>
+</div>
+</div>
+<nav class="tab gl" aria-label="Portal"><span><i>◎</i>Today</span><span><i>▦</i>Events</span><span><i>✉</i>Messages</span><span><i>✎</i>Editor</span><span style="color:var(--ink)"><i>≡</i>More</span></nav>
+</div><div class="lab">Numbers</div></div>
+</div>
+<script>
+const P=document.getElementById('P');document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{P.dataset.set=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
+</script>
+</body>
+</html>
