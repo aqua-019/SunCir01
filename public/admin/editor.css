@@ -1,6 +1,8 @@
 /* Editor Mode (#editor): the portal's colours and type, phone first. One column on a phone (the outline, then the
    fields, the preview full screen from the bar); three panes from 1024 px: the outline, the fields and the preview.
    The bar with Save and Publish stays at the bottom of the screen. Only this screen uses these rules. */
+
+/* ── part: editor (step 35) ── */
 body[data-now="editor"] main.wrap{width:calc(100% - 2rem);max-width:110rem;padding-bottom:11rem}
 body[data-now="editor"] .status{bottom:calc(9.5rem + env(safe-area-inset-bottom))}
 .ed-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem}
@@ -9,7 +11,6 @@ body[data-now="editor"] .status{bottom:calc(9.5rem + env(safe-area-inset-bottom)
 .ed-panes{display:block}
 .ed-outline,.ed-main{min-width:0}
 .ed-view{display:none}
-
 /* the outline */
 .ed-find{display:grid;gap:6px;margin-bottom:.75rem}
 .ed-find label{font-weight:700;font-size:.95rem}
@@ -23,7 +24,6 @@ body[data-now="editor"] .status{bottom:calc(9.5rem + env(safe-area-inset-bottom)
 .ed-sub-h{margin:.5rem 0 .1rem 1.6rem;font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
 .ed-badge{flex:0 0 auto;padding:.1rem .4rem;background:var(--gold);color:var(--on-navy);font-size:.75rem;font-weight:700}
 .ed-badge.bad{background:var(--err)}
-
 /* the fields */
 .ed-back{margin:0 0 .25rem}
 .ed-back a{display:inline-flex;align-items:center;min-height:44px;font-weight:700}
@@ -72,7 +72,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-switch::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;background:var(--ink-2)}
 .ed-switch:checked{background:var(--gold);border-color:var(--gold)}
 .ed-switch:checked::after{left:27px;background:var(--on-navy)}
-
 /* lists */
 .ed-list{margin-top:.25rem}
 .ed-list-h{margin:0;font-size:1.15rem}
@@ -91,7 +90,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-item-b{padding:0 .9rem .5rem;border-top:1px solid var(--line)}
 .ed-item-b .ed-f:last-child{border-bottom:0}
 .ed-item-b .ed-list{padding:.75rem 0}
-
 /* the share picture */
 .ed-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.5rem}
 .ed-pick>.hint,.ed-pick>.ed-note{grid-column:1/-1}
@@ -101,7 +99,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-pick-o:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 .ed-pick-o img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:var(--surface-2)}
 .ed-pick-none{display:grid;place-items:center;aspect-ratio:4/3;background:var(--surface-2);font-weight:700}
-
 /* Photos and video */
 .ed-media{display:grid;gap:1rem}
 .ed-media .notice{margin:0}
@@ -112,7 +109,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-tiles .ed-tile{max-width:none}
 .ed-tile img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:var(--surface-2)}
 .ed-tile.empty{display:grid;place-items:center;min-height:5rem;padding:.5rem;background:var(--surface-2);color:var(--ink-2);text-align:center}
-
 /* history and search */
 .ed-hist{list-style:none;margin:1rem 0;padding:0;display:grid;gap:.6rem}
 .ed-hist-v{display:grid;gap:.25rem;padding:.9rem 1rem;background:var(--surface);border:1px solid var(--line)}
@@ -126,7 +122,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-result:hover{border-color:var(--line-strong)}
 .ed-result .ed-where{margin:0}
 .ed-snip{color:var(--ink-2);font-size:.9rem;overflow-wrap:anywhere}
-
 /* the changes list */
 .ed-changes{list-style:none;margin:.5rem 0 1rem;padding:0;display:grid;gap:.6rem;max-height:50vh;overflow:auto}
 .ed-changes li{display:grid;gap:.15rem;padding:.6rem .75rem;background:var(--surface);border-left:3px solid var(--gold);overflow-wrap:anywhere}
@@ -138,7 +133,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-ch-new{color:var(--ink)}
 .ed-errs{margin:0 0 1rem;padding-left:1.2rem;color:var(--err)}
 .ed-errs a{color:var(--err);font-weight:700}
-
 /* the bar */
 .ed-bar{position:fixed;z-index:35;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line-strong);box-shadow:0 -8px 30px rgba(0,0,0,.35)}
 .ed-bar-in{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem .75rem;width:calc(100% - 2rem);max-width:110rem;margin:0 auto;padding:.45rem 0 calc(.5rem + env(safe-area-inset-bottom))}
@@ -157,7 +151,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-toast{position:fixed;z-index:36;left:1rem;right:1rem;bottom:calc(8.5rem + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:32rem;margin-inline:auto;padding:.55rem 1rem;background:var(--surface-2);border-left:4px solid var(--gold);font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.45)}
 .ed-toast:empty{display:none}
 .ed-toast .lnk{min-height:40px;padding:.3rem 0}
-
 /* sheets: the changes, publish, discard, two people at once, restore, a preview link */
 .ed-sheet{position:fixed;z-index:50;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(5,8,14,.75)}
 .ed-sheet[hidden]{display:none}
@@ -167,7 +160,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-sheet-in .row{justify-content:flex-end}
 .ed-sheet-in .fld .ed-box{min-height:48px}
 .ed-sheet-in .ed-count{display:block;text-align:right}
-
 /* the preview: full screen on a phone, from the bar's Preview button */
 .ed-view-bar{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem .75rem;margin-bottom:.5rem}
 .ed-page-fld{margin-top:0;flex:1 1 10rem}
@@ -183,40 +175,38 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed.ed-full .ed-view{position:fixed;z-index:45;inset:0;display:flex;flex-direction:column;padding:max(.5rem,env(safe-area-inset-top)) .75rem calc(.75rem + env(safe-area-inset-bottom));background:var(--bg)}
 .ed.ed-full .ed-back-edit{display:inline-flex}
 .ed.ed-full .ed-bar,.ed.ed-full .ed-toast{display:none}
-
 @media (max-width:1023px){
- .ed[data-view="outline"] .ed-main{display:none}
- .ed[data-view="group"] .ed-outline,.ed[data-view="history"] .ed-outline,.ed[data-view="arrange"] .ed-outline{display:none}
- .ed[data-view="search"] .ed-tree{display:none}
- .ed-main{padding-top:.25rem}
+.ed[data-view="outline"] .ed-main{display:none}
+.ed[data-view="group"] .ed-outline,.ed[data-view="history"] .ed-outline,.ed[data-view="arrange"] .ed-outline{display:none}
+.ed[data-view="search"] .ed-tree{display:none}
+.ed-main{padding-top:.25rem}
 }
 @media (max-width:699px){
- /* a phone: the six buttons on one row under the state, sharing the width */
- .ed-bar-acts{flex-wrap:nowrap;width:100%;gap:.25rem}
- .ed-bar-acts>.btn{flex:1 1 auto;padding-inline:.35rem}
+/* a phone: the six buttons on one row under the state, sharing the width */
+.ed-bar-acts{flex-wrap:nowrap;width:100%;gap:.25rem}
+.ed-bar-acts>.btn{flex:1 1 auto;padding-inline:.35rem}
 }
 @media (min-width:700px){
- .ed-sheet{align-items:center;padding:1rem}
- .ed-ch-pair{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:.5rem}
- .ed-ch-arrow{display:inline;color:var(--ink-2)}
- .ed-tiles{grid-template-columns:repeat(4,1fr)}
+.ed-sheet{align-items:center;padding:1rem}
+.ed-ch-pair{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:.5rem}
+.ed-ch-arrow{display:inline;color:var(--ink-2)}
+.ed-tiles{grid-template-columns:repeat(4,1fr)}
 }
 @media (min-width:1024px){
- body[data-now="editor"] main.wrap{padding-bottom:5.5rem}
- body[data-now="editor"] .status{bottom:calc(5.5rem + env(safe-area-inset-bottom))}
- .ed-preview-btn{display:none}
- .ed-panes{position:sticky;top:0;display:grid;grid-template-columns:17rem minmax(0,1fr) minmax(0,1.15fr);gap:1.25rem;height:calc(100dvh - 4.75rem)}
- .ed-outline,.ed-main{overflow:auto;padding:0 .4rem 1rem 0}
- .ed-main{padding-left:.25rem}
- .ed-view{display:flex;flex-direction:column;min-height:0;padding-bottom:.75rem}
- .ed-frame-box{min-height:0}
- .ed-toast{bottom:calc(5rem + env(safe-area-inset-bottom))}
- .ed-bar-in{flex-wrap:nowrap}
+body[data-now="editor"] main.wrap{padding-bottom:5.5rem}
+body[data-now="editor"] .status{bottom:calc(5.5rem + env(safe-area-inset-bottom))}
+.ed-preview-btn{display:none}
+.ed-panes{position:sticky;top:0;display:grid;grid-template-columns:17rem minmax(0,1fr) minmax(0,1.15fr);gap:1.25rem;height:calc(100dvh - 4.75rem)}
+.ed-outline,.ed-main{overflow:auto;padding:0 .4rem 1rem 0}
+.ed-main{padding-left:.25rem}
+.ed-view{display:flex;flex-direction:column;min-height:0;padding-bottom:.75rem}
+.ed-frame-box{min-height:0}
+.ed-toast{bottom:calc(5rem + env(safe-area-inset-bottom))}
+.ed-bar-in{flex-wrap:nowrap}
 }
 @media (prefers-reduced-motion:no-preference){
- .ed-hit{transition:outline-color .3s}
+.ed-hit{transition:outline-color .3s}
 }
-
 /* ---------- step 13: arranging the home page, the library picker, the banner and the sharing previews.
    Start Line custom properties only. */
 .ed-arr{list-style:none;margin:1rem 0;padding:0;display:grid;gap:.25rem}
@@ -241,7 +231,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-arr-del p{margin:0}
 .ed-arr-phone{margin-top:.6rem}
 .ed-show-note{margin-top:1rem}
-
 .ed-lib-pick{width:min(46rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:1.2rem;background:var(--bg);color:var(--ink);border:2px solid var(--line-strong)}
 .ed-lib-pick::backdrop{background:color-mix(in srgb,var(--bg) 78%,transparent)}
 .ed-lib-pick h2{margin:0 0 .3rem;font-size:1.8rem}
@@ -255,16 +244,13 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-lib-draw .g{fill:var(--gold)}
 .ed-lib-draw .k{fill:var(--bg)}
 .ed-lib-draw .w{fill:var(--ink)}
-
 .ed-plist{list-style:none;margin:.3rem 0;padding:0;display:grid;gap:.35rem}
 .ed-plist li{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;padding:.4rem;background:var(--surface);border:1px solid var(--line)}
 .ed-plist img{width:64px;height:48px;object-fit:cover;background:var(--surface-2)}
 .ed-plist span{flex:1 1 10rem}
-
 .ed-banner-st{margin:.4rem 0;padding:.45rem .7rem;font-weight:700;border-left:4px solid var(--line-strong);background:var(--surface)}
 .ed-banner-st.st-showing{border-color:var(--gold)}
 .ed-banner-st.st-waiting{border-color:var(--coral)}
-
 .ed-share{display:grid;gap:.5rem;margin-top:1.2rem}
 .ed-share-h{margin:.6rem 0 0;font-size:1.05rem}
 .ed-serp,.ed-card{max-width:36rem;background:var(--ink);color:var(--bg)}
@@ -281,7 +267,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-card-u{font-size:.74rem;letter-spacing:.06em}
 .ed-card-t{font-weight:700}
 .ed-card-d{font-size:.86rem}
-
 /* the look (step 14): the theme cards are one radio group, the switches are switches */
 .ed-look-set{margin:1rem 0 0;padding:0;border:0;min-width:0}
 .ed-look-set>legend{padding:0;margin:0 0 .5rem;font-weight:700;font-size:1.15rem}
@@ -322,7 +307,6 @@ textarea.ed-box{resize:vertical;min-height:5.5rem}
 .ed-q-range-r .fld{display:grid;gap:4px;margin:0}
 .ed-q-range-r label{font-size:.9rem;font-weight:700;color:var(--ink-2)}
 .ed-q-grid .ed-lib-o{min-height:6.5rem}
-
 /* ---------- step 16: help, "Before you publish" and two people at once. The portal's colours only. */
 .ed-hp-row{margin-bottom:.75rem}
 .ed-hp-open{width:100%;justify-content:flex-start;min-height:44px}
@@ -355,7 +339,6 @@ body.ed-hp-on{overflow:hidden}
 .ed-hp-steps{margin:.25rem 0 .5rem;padding-left:1.6rem;display:grid;gap:.55rem;line-height:1.45;list-style:decimal}
 .ed-hp-steps li::marker{color:var(--gold);font-weight:700}
 .ed-hp-topic .btn{min-height:44px}
-
 .ed-cl{margin:0 0 .5rem}
 .ed-cl h3{margin-top:.25rem}
 .ed-cl-k{margin:.9rem 0 .3rem;font-size:.95rem;letter-spacing:.08em;text-transform:uppercase}
@@ -374,10 +357,10 @@ body.ed-hp-on{overflow:hidden}
 .ed-cl-clear,.ed-cl-none{margin:.3rem 0;padding:.5rem .75rem;background:var(--surface);border-left:4px solid var(--gold);font-weight:600}
 .ed-cl-none{border-left-color:var(--line-strong)}
 .ed-cl-wait{margin:.6rem 0 0}
-
 .ed-else:empty{display:none}
 .ed-else-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;margin:0 0 .9rem}
 .ed-else-t{margin:0;flex:1 1 20rem}
 .ed-else-a{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
 .ed-else-a .btn{min-height:44px}
 .ed-else-x{min-height:44px;padding:.3rem .4rem}
+/* ── end: editor ── */

@@ -3,13 +3,23 @@
    step 14 the reel with the Sound switch off), so the default document draws exactly as 0.2 did. The page's custom properties only (the theme's tokens, step 14): no fonts,
    colours or libraries of its own. Sponsor logos sit on --paper, white in every theme (public/admin/media.js fills every
    photo's canvas white first). */
-:root{--sc-banner-h:2.3rem}
 
+/* ── part: tokens (step 28) ── */
+:root{--sc-banner-h:2.3rem}
+/* ── end: tokens ── */
+
+/* ── part: shared (shared) ── */
+@media(min-width:901px){
 /* Where a section shows. Phones are up to 900px wide (the bar with Register shows), computers wider. A link to a
    section shown on one kind of screen carries the same class. */
-@media(min-width:901px){.sc-phone{display:none!important}}
-@media(max-width:900px){.sc-computer{display:none!important}}
+.sc-phone{display:none!important}
+}
+@media(max-width:900px){
+.sc-computer{display:none!important}
+}
+/* ── end: shared ── */
 
+/* ── part: banner (step 29) ── */
 /* The announcement banner: first in the header, so it moves with it. site.js keeps --sc-banner-h at its height, and
    the top of the page and every section's scroll stop move down by that much, so it covers nothing. */
 .sc-banner{font-size:.92rem;font-weight:600;line-height:1.35}
@@ -21,41 +31,69 @@
 .sc-banner.t-night{background:var(--deep);color:var(--ink);border-bottom:1px solid var(--line)}
 body:has(.sc-banner:not([hidden])) .hero-in{padding-top:calc(clamp(6.2rem,12vw,8.5rem) + var(--sc-banner-h))}
 body:has(.top .sc-banner:not([hidden])) section{scroll-margin-top:calc(72px + var(--sc-banner-h))}
+/* ── end: banner ── */
 
+/* ── part: hero (step 29) ── */
 /* ---------------------------------------------------------------- the 0.2 sections' other layouts */
 /* hero: text centred */
 .hero.l-centred .hero-in{text-align:center}
+/* ── end: hero ── */
+
+/* ── part: intro (step 29) ── */
 /* intro: centred, one column */
 .intro.l-centred .wrap{grid-template-columns:1fr;justify-items:center;text-align:center;max-width:62rem}
 .intro.l-centred .lede{margin-inline:auto}
+/* ── end: intro ── */
+
+/* ── part: records (step 29) ── */
 /* records: photos in a grid, two by two */
 section.l-grid .strip{grid-template-columns:repeat(2,minmax(0,1fr))}
 section.l-grid .strip .ph{aspect-ratio:4/3}
 /* records: photos in a carousel, swiped on phones; ui.js adds the arrows, shown on computers */
 section.l-carousel .strip{display:flex;gap:.6rem;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;overscroll-behavior-x:contain}
 section.l-carousel .strip>*{flex:0 0 min(82%,420px);scroll-snap-align:start}
-@media(min-width:901px){section.l-carousel .strip>*{flex-basis:calc((100% - 1.2rem)/2.5)}}
+@media(min-width:901px){
+section.l-carousel .strip>*{flex-basis:calc((100% - 1.2rem)/2.5)}
+}
 .car-nav{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.6rem}
-@media(max-width:900px){.car-nav{display:none}}
+@media(max-width:900px){
+.car-nav{display:none}
+}
+/* ── end: records ── */
+
+/* ── part: lanes (step 29) ── */
 /* lanes: three across */
 section.l-across .lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;border-top:0}
 section.l-across .lane{grid-template-columns:1fr;align-content:start;align-items:start;padding:1.4rem;border:2px solid var(--ink)}
 section.l-across .lane p,section.l-across .lane .btn{grid-column:auto}
 section.l-across .lane .btn{justify-self:start}
-@media(max-width:900px){section.l-across .lanes{grid-template-columns:1fr}}
-/* events, book and crew: the box, the quote form or the crew sheet on the left (on computers; phones keep one column) */
-@media(min-width:901px){
- #events.l-left .cols,#book.l-left .cols,#crew.l-left .cols{grid-template-columns:1fr 1.3fr}
- #events.l-left .cols>:last-child,#book.l-left .cols>:last-child,#crew.l-left .cols>:last-child{order:-1}
+@media(max-width:900px){
+section.l-across .lanes{grid-template-columns:1fr}
 }
+/* ── end: lanes ── */
+
+/* ── part: columns (step 30) ── */
+@media(min-width:901px){
+/* events, book and crew: the box, the quote form or the crew sheet on the left (on computers; phones keep one column) */
+#events.l-left .cols,#book.l-left .cols,#crew.l-left .cols{grid-template-columns:1fr 1.3fr}
+#events.l-left .cols>:last-child,#book.l-left .cols>:last-child,#crew.l-left .cols>:last-child{order:-1}
+}
+/* ── end: columns ── */
+
+/* ── part: reel (step 30) ── */
 /* reel: the video above the player */
 #reel.l-above .watch-g{grid-template-columns:1fr}
 /* reel with the Sound switch off (step 14): no player, the video and the drone line under it, in one column */
 .watch-g.one{grid-template-columns:1fr}
 .watch-v{display:grid;gap:1.25rem;min-width:0}
+/* ── end: reel ── */
+
+/* ── part: faq (step 30) ── */
 /* faq: one column */
 #faq.l-one .faq-g{grid-template-columns:1fr;max-width:52rem}
+/* ── end: faq ── */
 
+/* ── part: library (step 30) ── */
 /* ---------------------------------------------------------------- library sections */
 .lib .eyebrow:empty,.lib h2:empty,.lib .lib-body:empty,.lib-q figcaption span:empty{display:none}
 .lib h2+.lib-body,.lib .eyebrow+h2+.lib-body{margin-top:1rem}
@@ -63,7 +101,9 @@ section.l-across .lane .btn{justify-self:start}
 .lib-body b{color:var(--ink)}
 .lib-body span:not([class]){color:var(--gold)}
 .lib-cols{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(1.5rem,4vw,3.5rem);align-items:center}
-@media(max-width:900px){.lib-cols{grid-template-columns:1fr}}
+@media(max-width:900px){
+.lib-cols{grid-template-columns:1fr}
+}
 /* text: a narrow column, or centred */
 .lib-text .lib-col{max-width:46rem}
 .lib-text.l-centred .lib-col{margin-inline:auto;text-align:center}
@@ -72,15 +112,23 @@ section.l-across .lane .btn{justify-self:start}
 .lib-photo{display:grid;gap:.5rem}
 .lib-photo figcaption{font-size:.86rem;color:var(--ink-2)}
 .lib-ti.lib-solo .lib-cols{grid-template-columns:1fr}
-@media(min-width:901px){.lib-ti.l-left .lib-cols{grid-template-columns:1fr 1.1fr}.lib-ti.l-left .lib-photo{order:-1}}
+@media(min-width:901px){
+.lib-ti.l-left .lib-cols{grid-template-columns:1fr 1.1fr}
+.lib-ti.l-left .lib-photo{order:-1}
+}
 /* photos: 3, 2 or 4 across (2 on phones) */
 .lib-grid{margin-top:1.4rem;grid-template-columns:repeat(3,minmax(0,1fr))}
 .lib-photos.l-two .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lib-photos.l-four .lib-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(max-width:700px){.lib-photos .lib-grid,.lib-photos.l-four .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lib-photos.l-two .lib-grid{grid-template-columns:1fr}}
+@media(max-width:700px){
+.lib-photos .lib-grid,.lib-photos.l-four .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lib-photos.l-two .lib-grid{grid-template-columns:1fr}
+}
 /* video: wide under the words, or beside them */
 .lib-video .lib-cols{grid-template-columns:1fr;align-items:start}
-@media(min-width:901px){.lib-video.l-beside .lib-cols{grid-template-columns:1fr 1.6fr}}
+@media(min-width:901px){
+.lib-video.l-beside .lib-cols{grid-template-columns:1fr 1.6fr}
+}
 /* call to action: a gold band, or quiet */
 .lib-cta{padding:clamp(2.6rem,6vw,4.2rem) 0;background:var(--gold);color:var(--on-navy)}
 .lib-cta .wrap{display:grid;justify-items:start;gap:1rem}
@@ -100,7 +148,9 @@ section.l-across .lane .btn{justify-self:start}
    has the gap below it that the other sections' headings have (.sec-h). */
 .lib-logos{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:clamp(1.6rem,3vw,2.6rem);list-style:none;padding:0}
 .lib-logos>li{display:flex;flex:0 0 12.5rem;min-width:0}
-@media(max-width:700px){.lib-logos>li{flex-basis:calc(50% - .4rem)}}
+@media(max-width:700px){
+.lib-logos>li{flex-basis:calc(50% - .4rem)}
+}
 .lib-sponsors.l-grid .lib-logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12.5rem),1fr))}
 .lib-logo{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:7rem;padding:.9rem 1rem;overflow:hidden;border-radius:var(--r);background:var(--paper);color:var(--on-paper);font-family:var(--font-d);font-weight:800;font-size:1.25rem;line-height:1.1;text-transform:uppercase;text-align:center;text-decoration:none;overflow-wrap:anywhere}
 .lib-logo span{display:block;width:100%;text-align:center}
@@ -109,17 +159,24 @@ a.lib-logo:hover{outline:2px solid var(--gold);outline-offset:2px}
 /* quote: large, or with the person's photo */
 .lib-q{display:grid;gap:1.2rem;max-width:58rem}
 .lib-q blockquote p{font-family:var(--font-d);font-weight:800;font-size:clamp(1.9rem,4.4vw,3.2rem);line-height:1.02;text-transform:uppercase}
-.lib-q blockquote p::before{content:"\201C";color:var(--gold)} .lib-q blockquote p::after{content:"\201D";color:var(--gold)}
+.lib-q blockquote p::before{content:"\201C";color:var(--gold)}
+.lib-q blockquote p::after{content:"\201D";color:var(--gold)}
 .lib-q figcaption{display:grid;gap:.15rem;margin-top:1rem}
 .lib-q figcaption b{font-family:var(--font-d);font-size:1.25rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
 .lib-q figcaption span{color:var(--ink-2)}
 .lib-quote.l-photo .lib-q{grid-template-columns:minmax(0,220px) 1fr;align-items:center;gap:clamp(1.2rem,3vw,2.6rem)}
 .lib-q-photo{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:var(--r)}
-@media(max-width:700px){.lib-quote.l-photo .lib-q{grid-template-columns:1fr}.lib-q-photo{max-width:180px}}
+@media(max-width:700px){
+.lib-quote.l-photo .lib-q{grid-template-columns:1fr}
+.lib-q-photo{max-width:180px}
+}
 /* numbers: in a row, or two by two */
 .lib-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:1px;margin-top:1.4rem;background:var(--line);border:1px solid var(--line)}
 .lib-numbers.l-two .lib-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lib-nums>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:.2rem;padding:1.3rem 1.25rem;background:var(--surface)}
 .lib-nums dd{font-family:var(--font-d);font-size:clamp(2.8rem,5.6vw,4.4rem);font-weight:800;line-height:.9;color:var(--ink)}
 .lib-nums dt{font-family:var(--font-d);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
-@media(max-width:700px){.lib-nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+.lib-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* ── end: library ── */

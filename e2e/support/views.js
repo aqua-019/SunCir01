@@ -931,6 +931,9 @@ export const VIEWS = [
     return {};
   } },
   { name: 'portal-team', kind: 'portal', open: async ({ page }) => {
+    // As the seed left them, whichever views ran first (from step 28 the views run by owning step, and staff sign in
+    // earlier): the staff member has not signed in yet.
+    sql.run("update public.staff set last_seen_at = null where role = 'staff';");
     await portal(page, '#team');
     await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible();
     return { mask: lastSeen(page) };
@@ -1274,3 +1277,72 @@ VIEWS.push(
     return {};
   } },
 );
+
+// ══════════════════════════════════════════════════════════════════ the views by owning step (0.6, from step 28)
+// Every view belongs to the step of 0.6 that brings it into the new look and remakes its screenshots
+// (docs/design/0.6/coverage.md, "The screenshot views and their owners"). The views above stay where the step that made
+// them put them; each block below names the views one step owns, and a step of 0.6 adds its new views inside its own
+// block (as objects in its list), and nowhere else, so 29 to 35 do not collide. A view's set views (high-contrast-… and
+// the other sets') go with it. VIEWS runs in the blocks' order. Every view is owned exactly once: a view left out, or
+// named twice, stops the run.
+const BY_STEP = [];
+/** A step's views: names of views above (a RegExp for a family), then any view objects of its own. */
+const owns = (step, views) => BY_STEP.push({ step, views });
+
+// ── views: step 28 (the look's foundation) ──
+owns(28, []);
+// ── end: step 28 ──
+
+// ── views: step 29 (the home page, top half) ──
+// home, home-coming-soon and fallback are remade by 29 and again by 30, after rebasing on 29.
+owns(29, ['home', 'home-coming-soon', 'fallback', 'banner-gold', 'banner-coral', 'banner-night', 'water-off-top',
+  'layout-hero-centred', 'layout-intro-centred', 'layout-records-grid', 'layout-records-carousel', 'layout-lanes-across']);
+// ── end: step 29 ──
+
+// ── views: step 30 (the home page, bottom half, and the library) ──
+owns(30, ['sound-off-reel', 'layout-events-left', 'layout-reel-above', 'layout-book-left', 'layout-crew-left', 'layout-faq-one',
+  /^library-/, 'home-everything']);
+// ── end: step 30 ──
+
+// ── views: step 31 (the windows, the gallery, the pay page, previews) ──
+owns(31, ['signup-step-1', 'signup-step-2', 'signup-step-3', 'signup-step-4', 'message-window', 'booking-window', 'volunteer-window',
+  'claim-window', 'viewer', 'gallery', 'pay-payable', 'pay-paid', 'pay-online-off', 'waitlist-form', 'waitlist-done',
+  'forms-signup-step-1', 'forms-signup-step-2', 'forms-signup-step-4', 'forms-booking', 'forms-volunteer', 'forms-contact']);
+// ── end: step 31 ──
+
+// ── views: step 32 (the portal's frame and quick places) ──
+owns(32, ['portal-sign-in', 'portal-overview', 'portal-today', 'portal-today-staff', 'portal-today-empty', 'portal-events',
+  'portal-bookings', 'portal-booking-booked', 'portal-messages', 'portal-messages-volunteers', 'portal-messages-answers',
+  'portal-message-thread', 'portal-reply', 'portal-more', 'portal-setup', 'portal-payments', 'portal-search', 'portal-help', 'portal-team']);
+// ── end: step 32 ──
+
+// ── views: step 33 (an event, and event day) ──
+owns(33, ['portal-event-signups', 'portal-event-results', 'portal-event-details', 'portal-event-photos', 'portal-signup-answers',
+  'portal-waiver-window', 'portal-signup-note', 'portal-door', 'portal-door-found', 'portal-door-walkup', 'portal-door-waiver',
+  'portal-results-heat', 'portal-waitlist', 'portal-volunteers', 'portal-new-event-from']);
+// ── end: step 33 ──
+
+// ── views: step 34 (More's working screens) ──
+owns(34, ['portal-media', 'portal-email-composer', 'portal-numbers', 'portal-numbers-table', 'portal-numbers-staff', 'portal-activity']);
+// ── end: step 34 ──
+
+// ── views: step 35 (Editor Mode) ──
+owns(35, [/^editor-/]);
+// ── end: step 35 ──
+
+{
+  const base = (v) => (v.theme ? v.name.slice(v.theme.length + 1) : v.name);
+  const ordered = [];
+  for (const { step, views } of BY_STEP) {
+    for (const x of views) {
+      if (typeof x === 'object' && !(x instanceof RegExp)) { ordered.push(x); continue; }
+      const group = VIEWS.filter((v) => (x instanceof RegExp ? x.test(base(v)) : base(v) === x));
+      if (!group.length) throw new Error(`views.js: step ${step} owns ${x}, and no view is called that`);
+      ordered.push(...group);
+    }
+  }
+  const twice = [...new Set(ordered.filter((v, i) => ordered.indexOf(v) !== i).map((v) => v.name))];
+  const left = VIEWS.filter((v) => !ordered.includes(v)).map((v) => v.name);
+  if (twice.length || left.length) throw new Error(`views.js: every view is owned by one step (owned twice: ${twice.join(', ') || 'none'}; by none: ${left.join(', ') || 'none'})`);
+  VIEWS.splice(0, VIEWS.length, ...ordered);
+}

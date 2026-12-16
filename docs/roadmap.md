@@ -121,6 +121,21 @@ What step 27 changed: two screens under More ("Numbers and activity" in [portal.
   before the merge.
 - Help topics for both, in the portal's help.
 
+# 0.6, under way
+
+0.6 is the redesign of both layers, built from the design pack in [design/0.6/](design/0.6/README.md) in nine steps.
+Who changes which part of the look: "Parts and their owners" in [look.md](look.md).
+
+- 28, the look's foundation (the colour sets, the pattern, the kit): to come.
+- 29, the home page, top half (banner, header, phone bar, hero, intro, records, lanes, the board): to come.
+- 30, the home page, bottom half and the library sections: to come.
+- 31, the windows, the gallery, the pay page and the previews: to come.
+- 32, the portal's frame and quick places, and the portal's colours: to come.
+- 33, an event and event day: to come.
+- 34, More's working screens (photos and video, email, Numbers, Activity): to come.
+- 35, Editor Mode: to come.
+- 36, the checks that close 0.6: to come.
+
 # After 0.5
 
 - **0.6 or 0.7**: a full redesign of the public site and the portal (Layers 1 and 2), designed as mock-ups first and

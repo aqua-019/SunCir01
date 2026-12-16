@@ -19,6 +19,17 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   - 26: messages and volunteers: replies by email with the thread on the message, handing a message to a teammate
     (Mine), a booking request's stages with Bookings under Events, and an event's Volunteers.
   - 27: numbers and history: Numbers (`#numbers`, owners and staff) and Activity (`#activity`, owners), under More.
+- 0.6 is under way (steps 28 to 36): the redesign of both layers, from the design pack in
+  [docs/design/0.6/](docs/design/0.6/README.md). Who changes which part of the look: [docs/look.md](docs/look.md).
+  - 28: the look's foundation (the colour sets, the pattern, the kit): to come.
+  - 29: the home page, top half: to come.
+  - 30: the home page, bottom half and the library sections: to come.
+  - 31: the windows, the gallery, the pay page and the previews: to come.
+  - 32: the portal's frame and quick places, and the portal's colours: to come.
+  - 33: an event and event day: to come.
+  - 34: More's working screens: to come.
+  - 35: Editor Mode: to come.
+  - 36: the checks that close 0.6: to come.
 - Migrations 0012 to 0017 are applied to production. 0012 (`0012_drop_old_signup.sql`, step 19): Aqua applied it on
   December 15, 2026, before the freeze; only `register_signup_v2` and `submit_message_v2` remain, and service_role can
   execute both. 0013 (`0013_portal.sql`, step 23), 0014 (`0014_walk_ups.sql`, step 24) and 0015 (`0015_signups.sql`,
@@ -147,6 +158,7 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 | The site document, drawing and caching the pages, versions | [docs/site-document.md](docs/site-document.md) |
 | Editor Mode, arranging the home page, help, the publish checklist, two editors | [docs/editor.md](docs/editor.md) |
 | Themes, the switches, the tokens, contrast | [docs/themes.md](docs/themes.md) |
+| The 0.6 look, which step owns which part of the CSS | [docs/look.md](docs/look.md) |
 | The forms' questions and the waiver | [docs/forms.md](docs/forms.md) |
 | The team portal: routes, entrants, email, events, results, sessions | [docs/portal.md](docs/portal.md) |
 | Tests, `npm run check`, the fakes, screenshots and Playwright's image, axe, flaky tests, CI | [docs/testing.md](docs/testing.md) |

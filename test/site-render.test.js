@@ -127,6 +127,31 @@ const STEP19 = {
   ],
 };
 
+// From step 28 the home page's style element is laid out by part (docs/look.md, "Parts and their owners"): its rules
+// are compared as a set (each rule with its @media, comments and order aside), and the rest of the page as before.
+// A rule that step 28 or later changes is listed in a STYLE list of its own, [0.2's rule, the new rule].
+function styleRules(css) {
+  const out = []; let i = 0;
+  css = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const block = (from) => { let d = 0; for (let k = from; k < css.length; k++) { if (css[k] === '{') d++; else if (css[k] === '}') { d--; if (!d) return k; } } return css.length; };
+  const tidy = (r) => r.replace(/\s+/g, ' ').replace(/\s*([{};,>])\s*/g, '$1').trim();
+  while (i < css.length) {
+    const open = css.indexOf('{', i); if (open < 0) break;
+    const head = css.slice(i, open).trim(); const end = block(open);
+    if (/^@media/.test(head)) for (const r of styleRules(css.slice(open + 1, end))) out.push(tidy(head) + '{' + r + '}');
+    else out.push(tidy(head + '{' + css.slice(open + 1, end) + '}'));
+    i = end + 1;
+  }
+  return out;
+}
+const STYLE = /<style>\n?([\s\S]*?)<\/style>/;
+const STYLE_CHANGES = [];
+function apart(html) {
+  const m = STYLE.exec(html);
+  if (!m) return { page: html, rules: [] };
+  return { page: html.replace(STYLE, '<style></style>'), rules: styleRules(m[1]).sort() };
+}
+
 function expected(page) {
   let s = fixture(page);
   const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16, STEP21) : []).concat(STEP17, STEP19[page]);
@@ -146,7 +171,15 @@ for (const page of ['home', 'gallery', 'pay']) {
     assert.match(html, VERSION_LINE);
     assert.match(html, /<meta property="og:type" content="website">\n<meta property="og:site_name" content="Sunset Circuit">\n<meta property="og:title" content="[^"]+">\n/);
     assert.ok(html.includes('<meta name="twitter:card" content="summary">\n'));
-    assert.equal(norm(html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, '')), norm(expected(page)));
+    const got = apart(html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, ''));
+    const want = apart(expected(page));
+    for (const [from, to] of page === 'home' ? STYLE_CHANGES : []) {
+      const k = want.rules.indexOf(from);
+      assert.ok(k >= 0, 'a listed rule is in the style: ' + from.slice(0, 60));
+      want.rules.splice(k, 1, ...[].concat(to));
+    }
+    assert.equal(norm(got.page), norm(want.page));
+    assert.deepEqual(got.rules, want.rules.sort(), 'the style holds the same rules');
   });
 }
 
