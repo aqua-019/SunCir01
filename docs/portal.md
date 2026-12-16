@@ -1,5 +1,6 @@
-The team portal (Layer 2): its five places and Today, its routes, entrants, payments and check-in, event day at the door,
-the waitlist and the team's notes, messages and volunteers, emailing, events and results, sessions and Auth.
+The team portal (Layer 2): the portal in 0.5, its five places and Today, its routes, entrants, payments and check-in,
+event day at the door, the waitlist and the team's notes, messages and volunteers, numbers and activity, emailing,
+events and results, sessions and Auth.
 
 # The team portal (Layer 2)
 
@@ -13,6 +14,25 @@ portal's own, as before: after a 401 `signed_out`, `GET me` refreshes the sessio
 There is no public sign-up of any kind: the first owner is
 made by hand (see `README.md`) and everyone after is added from the Team screen.
 
+## The portal in 0.5
+
+0.5 (steps 22 to 27) left the portal in five places, each one tap away: a bar at the bottom on a phone, a row under
+the header on a computer. What each holds:
+
+- **Today** (`#today`): only what is waiting for someone, each with how many and a tap to it; the next event with its
+  people, spots left, volunteers and Check-in; and the search for a person, a pass code, a message or an event.
+- **Events** (`#events`): every event, and each event's screen: its sign-ups with check-in and payments, the door
+  screen (`/door`) with scanning and walk-ups, Results, Details, Photos, the Waitlist and the Volunteers. Bookings and
+  a new event (owners, also from an earlier one) open from here.
+- **Messages** (`#messages`): what came in from the site, contact messages, booking requests, volunteer offers and
+  result claims, filtered by kind and status, with Mine (handed to you); replies by email with the thread, Hand to…, a
+  booking's stage and a volunteer's state.
+- **Editor** (`#editor`): Editor Mode, the public site's words, photos, layout, theme and forms, and publishing.
+- **More** (`#more`): Photos and video, Numbers, How the site is set up, How do I… (the help), Change password and
+  Sign out for everyone; Email, Team, Payments and Activity for owners.
+
+Every screen has a "?" that opens its help topic, and the help (`#help`) answers "How do I…" for the whole portal.
+
 ## The portal in five places (step 23)
 
 Step 23 put the portal in five places, each one tap away: **Today**, **Events**, **Messages**, **Editor** and
@@ -25,7 +45,7 @@ Step 23 put the portal in five places, each one tap away: **Today**, **Events**,
   Change password moved to More (Sign out is also on the screen that asks for a new password, which cannot reach More).
 - The place a screen belongs to is marked `aria-current="page"`, also from inside it: an event, its door screen, a new
   event, Bookings (step 26) → Events;
-  Photos and video, Email, Team, Payments, How the site is set up and the help → More.
+  Photos and video, Email, Team, Payments, How the site is set up, Numbers and Activity (step 27) and the help → More.
 - **Editor Mode on a phone** hides the bar, so the editor has the whole screen; "← Portal" at its top goes back to
   Today. On a computer the bar stays.
 - **Addresses.** `#today` (the first screen, and `#overview` from before is replaced by it), `#events`, `#bookings`
@@ -33,7 +53,8 @@ Step 23 put the portal in five places, each one tap away: **Today**, **Events**,
   `/details`, `/photos`, `/waitlist` (step 25), `/volunteers` (step 26), `/door` (the door screen, step 24), `/signup/<id>` (one sign-up, opened and scrolled to, its button focused, also after a reload;
   "That sign-up is not on this event any more." when it has gone) or `?show=all|not_in|unpaid|no_photos` (the list
   filtered), `#new-event`, `#editor/...`, `#more`, `#media` (with `/unfinished` for the unfinished uploads),
-  `#email` (owners, with `/unfinished`), `#team` (owners), `#payments` (owners), `#setup` and `#help`, `#help/<id>`.
+  `#email` (owners, with `/unfinished`), `#team` (owners), `#payments` (owners), `#numbers` (step 27, with `/<slug>`
+  and `?compare=<slug>,<slug>`), `#activity` (owners, step 27), `#setup` and `#help`, `#help/<id>`.
   An owner's address opens nothing for staff.
 
 ### Today
@@ -192,6 +213,9 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `GET teammates` | owner, staff | Step 26: the active team for Hand to: `{ team: [{ id, name, role }], me }` |
 | `GET bookings` | owner, staff | Step 26: the booking requests at Booked: `{ upcoming, past, past_count }`, those still to come soonest first, then the latest 50 past ones, latest first |
 | `GET volunteers?event=` | owner, staff | Step 26: every volunteer offer on the event, by role in the site's order: `{ event, roles: [{ id, name, need, gone, counts, offers }], counts: { offers, confirmed }, email: { configured } }` |
+| `GET numbers` | owner, staff | Step 27: `?event=<slug>` (none: the next event) and `?compare=<slug>,<slug>` (at most three past events; 400 `invalid`). `{ today, events, signups: { chosen, compare }, owner }`: each event's numbers, and the chosen event's sign-ups per day with the total so far, walk-ups left out. Owners also get `payments` (`{ events, all }`, counts and cents by kind and method) and `returning` (`{ people, list }`); staff's answer has neither key. 404 `not_found` for an event not there. 503 `not_ready` before 0017 |
+| `GET numbers/export` | owner | Step 27: the same query, as a CSV download (`sunset-circuit-numbers-<date>.csv`) with no name in it. One `numbers_export` audit row first, with the event and counts |
+| `GET activity` | owner | Step 27: `?staff=<id>`, `?event=<slug>`, `?kind=<kind>` and `?before=<at>~<id>` (the answer's `next`). `{ rows, next, staff, events }`, 50 rows newest first, each `{ id, at, action, staff_id, who, target_name, event_slug, event_name, details }`, the details numbers and codes only. 400 `invalid` for a value not in the lists. 503 `not_ready` before 0017 |
 | `GET staff` | owner | The team: name, email, role, active, `must_change_password`, last seen |
 | `POST staff` | owner | `{ name, email, role }`. Answers a temporary password once. An address that already has an account (someone deactivated, or an Auth user with no staff row) is re-activated or reused with a new temporary password instead of failing |
 | `POST staff/reset` | owner | `{ id }`. A new temporary password, answered once. Not for yourself: use `POST password` |
@@ -263,7 +287,9 @@ change, remove and publish results, make a result the record and deal with claim
 deleting events, corrections, removals, comp and refunded, exports, emailing entrants, the waiting passes, the email
 history, taking results down and setting a record by hand are for `owner` only; anyone on the team may email one
 sign-up its pass again. From step 25 owners and staff both see the waitlist, offer spots, remove and restore entries,
-and write a sign-up's team note; exporting the waitlist and making a new event from an earlier one are for owners. From step 9 staff also upload photos and videos, write their words, show and hide them, set
+and write a sign-up's team note; exporting the waitlist and making a new event from an earlier one are for owners.
+From step 27 owners and staff both see Numbers; how people paid, the returning athletes, the CSV and Activity are for
+owners. From step 9 staff also upload photos and videos, write their words, show and hide them, set
 every place and slot, and delete their own uploads that have never been shown; owners delete any item and clear
 unfinished uploads. From step 11 owners and staff both save, publish, discard and restore versions of the site
 document, and from step 12 both use Editor Mode and make preview links. An owner cannot demote,
@@ -492,7 +518,61 @@ name, a subject, a body, a day, a time or a price.
 **Before 0016 is applied** the new columns, table and functions are not there: Reply, Hand to…, a stage, a volunteer's
 state, Bookings and the Volunteers part answer 503 `not_ready`, "This isn't ready yet.", Mine is not shown, Today has
 none of its three rows, and everything else works as step 25 left it. 0016 is additive and safe while production runs
-the code from before it.
+the code from before it. Aqua applied it to production on December 15, 2026, before step 26 merged.
+
+## Numbers and activity (step 27)
+
+Two screens under More. Both read only: nothing on them changes anything but the CSV's audit row.
+
+### Numbers
+
+`#numbers`, for owners and staff, from one request, `GET numbers`, which reads one database function per kind of
+number (migration 0017) at once. `#numbers/<slug>` opens an event, `?compare=` adds the past events laid over it.
+
+- **The event** opens on the next event (the first not dated before today in New York; with none, the latest). Event
+  chooses another, upcoming or past.
+- **The tiles**: people going (adults, youth), sign-ups made ahead, walk-ups (step 24, counted apart), checked in,
+  no-shows (a past event only: going and not checked in), volunteers confirmed (step 26) and, for an upcoming event or
+  one with anyone waiting, the waitlist (step 25: entries not removed and not signed up, with their people).
+- **Sign-ups over time**: a bar for the people who signed up each day, in New York time, and a line for the total so
+  far, from the day sign-up opened (the first time the portal opened the event, or its first sign-up, whichever came
+  first) to the event's day. Walk-ups are left out of the chart: they are counted apart. Compare with past events lays
+  up to three past events' lines over it, by days before each event, with a key. The chart is plain SVG drawn by
+  `public/admin/charts.js` (`SCCHARTS`): the chosen event in the portal's coral, the past events in three more colours,
+  checked for colour blindness against the card, each past event's line also dashed, and a key naming them. Tap or
+  point at a day to see its numbers. **Show as a table** shows the same numbers as a table per event (day, days before,
+  people, total so far); the tables are always there for a screen reader, and the chart is hidden from it.
+- **Each event**: one line per event, its people, check-ins, walk-ups, no-shows, volunteers and waitlist; a tap opens
+  it.
+- **Owners also see** how people paid, per event and across every event (paid at check-in by method, paid online with
+  PayPal, comp, free, refunded and still unpaid, as counts and dollars, each sign-up once as it stands now), and the
+  **returning athletes**: the people checked in at more than one event, matched by email and name (the email in lower
+  case, the name with case, accents and spaces ignored; the same name on two emails is two people), how many and, behind
+  Show who, their names and events. Their names are owners only: never in the CSV, never in a log, never in staff's
+  answer.
+- **Download as CSV** (owners): `GET numbers/export`, the numbers on the screen (each event, the chosen event's
+  sign-ups per day and the events laid over it, how people paid, and how many came back), with no name in it. A
+  `numbers_export` audit row is written first, with the event and counts; if it cannot be written there is no file.
+
+Staff get the same events, tiles, chart and table; their answer has no `payments` and no `returning` key, and the
+screen no money, no names and no download.
+
+### Activity
+
+`#activity`, owners only, from `GET activity`: the audit log, newest first, 50 at a time (Show older), each row one
+sentence from `public/admin/portal-activity.js`, with who did it and when: "Morgan marked a sign-up paid (cash) for the
+Fall Run", "Jordan handed a message to Sam", "Morgan added 2 walk-ups at the Fall Run". An action it has no sentence
+for shows its code. Filters: **Person** (the team, deactivated members included), **Event** and **Kind** (Sign-ups and
+payments, Check-in, Results, Emails, The site, Photos, Events, Messages, The team). Every audit action belongs to exactly one
+kind, in `ACTIVITY_KINDS` in `lib/admin/numbers.js`, and a test fails when an action has no kind or no sentence.
+
+Only the team's and the events' names are joined (and the teammate a message was handed to). Never an entrant's name,
+an email, a pass code, a message's words or a removal's reason: `activity_details` (0017) keeps only an audit row's
+numbers and codes.
+
+**Before 0017 is applied** both screens say "This isn't ready yet." (503 `not_ready`), and everything else works.
+0017 only reads, and is safe while production runs the code from before it. Aqua applied it to production before step
+27 merged.
 
 ## Emailing entrants
 

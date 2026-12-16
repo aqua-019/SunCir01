@@ -1,7 +1,7 @@
-# Page speed (steps 17 and 20)
+# Page speed (steps 17, 20, 23 and 27)
 
-Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, with the image formats
-report at the end.
+Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, then the image formats
+report, Today in place of the overview (step 23) and Numbers (step 27).
 
 ## How it is measured
 
@@ -390,3 +390,25 @@ the overview at `7929424` and Today on this step, against the same database, wit
 Today asks for less: its answer holds codes and numbers, not every event. An event's Sign-ups now asks `GET overview`
 too, once, for the event's line (volunteers, new messages, results and photos), which the overview had already read.
 Editor Mode's 6 ms is within what moves between sets of runs of the same code (20 to 30 ms for busy times, above).
+
+## Step 27: Numbers
+
+Numbers opens with one request, `GET numbers`, which reads its numbers from the database in one go (one function per
+kind of number, called at once). Measured on December 16, 2026 on the local stack, as an iPhone 13 with no slowdown,
+five runs each, medians: the time from the start until the screen's first content is drawn (Today's first row,
+Numbers' chart, Messages' first message), for the seed's next event.
+
+| | Median | Requests to `/api/admin` |
+|---|---|---|
+| Numbers, opened from Today (its files already loaded while idle) | 35 ms | 1: `GET numbers` |
+| `/admin/#numbers`, signed in, a first load | 145 ms | `GET me`, `GET numbers`, and the shell's `GET overview` (Messages' count, as on every screen but Today) |
+| `/admin/#messages`, signed in, a first load, in the same runs | 156 ms | `GET me`, `GET overview` and `GET messages`, twice each |
+| `/admin/` (Today), signed in, a first load, in the same runs | 116 ms | `GET me`, `GET today` |
+
+The overview took 167 ms (signed in, returning, usable, in step 23's table above); Numbers takes 35 ms from inside the
+portal and 145 ms on a first load. On the server, `GET numbers` answered in 16 ms (median of ten), `GET overview` in
+26 ms and `GET today` in 23 ms in the same runs.
+
+The three files the step adds load while idle with the other screens' files (`SCREEN_FILES`), never before Today is
+drawn: `charts.js` 9.1 KB (3.5 KB gzipped), `portal-numbers.js` 18.5 KB (5.9 KB) and `portal-activity.js` 16.2 KB
+(5.2 KB).

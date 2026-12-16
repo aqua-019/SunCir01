@@ -111,9 +111,11 @@
     var list = [
       tile(e.people, 'people going', plural(e.adults, 'adult', 'adults') + ' · ' + e.youth + ' youth'),
       tile(e.registrations, e.registrations === 1 ? 'sign-up' : 'sign-ups'),
+      tile(e.walk_ups, e.walk_ups === 1 ? 'walk-up' : 'walk-ups'),
       tile(e.checked_in, 'checked in'),
       e.no_shows != null ? tile(e.no_shows, e.no_shows === 1 ? 'no-show' : 'no-shows') : null,
-      tile(e.volunteers, e.volunteers === 1 ? 'volunteer offer' : 'volunteer offers')
+      tile(e.volunteers, e.volunteers === 1 ? 'volunteer confirmed' : 'volunteers confirmed'),
+      e.upcoming || e.waitlist ? tile(e.waitlist, 'on the waitlist', e.waitlist ? plural(e.waitlist_people, 'person', 'people') : null) : null
     ];
     return h('div', { class: 'tiles nb-tiles', 'aria-label': 'This event', role: 'group' }, list);
   }
@@ -129,7 +131,7 @@
       } });
     return h('section', { class: 'card nb-chart', 'aria-labelledby': 'nb-chart-h' }, [
       h('h2', { id: 'nb-chart-h', text: 'Sign-ups over time' }),
-      h('p', { class: 'hint', text: opened + 'People signed up each day, in New York time, and the total so far.' }),
+      h('p', { class: 'hint', text: opened + 'People signed up each day, in New York time, and the total so far. Walk-ups are counted apart.' }),
       h('ul', { class: 'nb-legend', 'data-bind': 'nb-legend', hidden: true }),
       h('div', { class: 'nb-plot', 'data-bind': 'nb-plot' }),
       h('p', { class: 'nb-read', 'data-bind': 'nb-read', 'aria-hidden': 'true', text: 'Tap or point at a day to see its numbers.' }),
@@ -272,9 +274,11 @@
         h('p', { class: 'nb-line' }, [
           bit(e.people, 'going', '(' + plural(e.adults, 'adult', 'adults') + ', ' + e.youth + ' youth)'),
           bit(e.registrations, e.registrations === 1 ? 'sign-up' : 'sign-ups'),
+          e.walk_ups ? bit(e.walk_ups, e.walk_ups === 1 ? 'walk-up' : 'walk-ups') : null,
           bit(e.checked_in, 'checked in'),
           e.no_shows != null ? bit(e.no_shows, e.no_shows === 1 ? 'no-show' : 'no-shows') : null,
-          bit(e.volunteers, e.volunteers === 1 ? 'volunteer offer' : 'volunteer offers')
+          bit(e.volunteers, e.volunteers === 1 ? 'volunteer confirmed' : 'volunteers confirmed'),
+          e.waitlist ? bit(e.waitlist, 'on the waitlist') : null
         ])
       ]));
     });

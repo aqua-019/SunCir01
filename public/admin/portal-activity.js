@@ -30,6 +30,9 @@
   var STATUS = { paid: 'paid', unpaid: 'unpaid', comp: 'comp', free: 'free', refunded: 'refunded' };
   var METHOD = { cash: 'cash', card: 'card', paypal: 'PayPal', venmo: 'Venmo', zelle: 'Zelle', bitcoin: 'Bitcoin', other: 'other' };
   var MESSAGE = { 'new': 'new', read: 'read', done: 'done' };
+  // Step 26: a booking request's stage and a volunteer's state, in Messages' own words.
+  var STAGE = { 'new': 'New', talking: 'Talking', booked: 'Booked', not_booked: 'Not booked' };
+  var VOLUNTEER = { offered: 'moved a volunteer back to Offered', confirmed: 'confirmed a volunteer', not_needed: 'marked a volunteer Not needed' };
   var EVENT_STATUS = { open: 'opened sign-up for', closed: 'closed sign-up for', draft: 'made a draft of', past: 'marked as past' };
   var MEDIA = { photo: 'a photo', video: 'a video' };
   var LIST = { home: 'the home page photos', gallery: 'the gallery', event: 'the photos' };
@@ -52,6 +55,16 @@
     message_status: function (s) {
       return MESSAGE[s.d.to] ? s.who + ' marked a message ' + MESSAGE[s.d.to] : s.who + ' changed a message’s status';
     },
+    message_replied: function (s) { return s.who + ' answered a message by email'; },
+    message_assigned: function (s) {
+      if (s.named) return s.self ? s.who + ' took a message' : s.who + ' handed a message to ' + s.named;
+      return Object.prototype.hasOwnProperty.call(s.d, 'to') && s.d.to === null
+        ? s.who + ' put a message back for anyone to take' : s.who + ' handed a message to a teammate';
+    },
+    message_stage: function (s) {
+      return STAGE[s.d.to] ? s.who + ' moved a booking request to ' + STAGE[s.d.to] : s.who + ' moved a booking request';
+    },
+    message_volunteer: function (s) { return s.who + ' ' + (VOLUNTEER[s.d.to] || 'changed a volunteer’s state'); },
     // check-in
     checkin: function (s) { return s.who + ' checked in ' + s.n(s.d.people, 'person', 'people') + s.at; },
     checkin_undo: function (s) { return s.who + ' undid the check-in of ' + s.n(s.d.people, 'person', 'people') + s.at; },
@@ -71,6 +84,18 @@
     payment_flag_resolved: function (s) { return s.who + ' dealt with a flagged PayPal payment' + s.for; },
     registration_corrected: function (s) { return s.who + ' corrected a sign-up' + s.for; },
     registration_removed: function (s) { return s.who + ' removed a sign-up' + s.for; },
+    registration_note: function (s) { return s.who + ' wrote a note on a sign-up' + s.for; },
+    walk_up_added: function (s) {
+      var p = Number(s.d.people) || 0;
+      return s.who + ' added ' + (p > 1 ? p + ' walk-ups' : 'a walk-up') + s.at;
+    },
+    waitlist_offered: function (s) {
+      var e = Number(s.d.entries) || 0;
+      return s.who + ' offered a spot to ' + (e > 1 ? e + ' on the waitlist' : 'someone on the waitlist') + s.for;
+    },
+    waitlist_removed: function (s) { return s.who + ' took someone off the waitlist' + s.for; },
+    waitlist_restored: function (s) { return s.who + ' put someone back on the waitlist' + s.for; },
+    waitlist_export: function (s) { return s.who + ' downloaded the waitlist' + s.for; },
     export: function (s) { return s.who + ' downloaded the sign-ups' + s.for; },
     numbers_export: function (s) { return s.who + ' downloaded the numbers'; },
     // emails
@@ -128,6 +153,9 @@
     var s = {
       who: r.who ? first(r.who) : paypal ? 'PayPal' : 'Someone',
       them: r.target_name ? first(r.target_name) : r.target_name === null && r.who ? 'themselves' : 'someone',
+      // a message handed to a teammate (step 26): their first name, and whether it was the one who did it
+      named: r.target_name ? first(r.target_name) : null,
+      self: !!r.target_name && r.target_name === r.who,
       at: here ? ' at ' + evName : '',
       'for': here ? ' for ' + evName : '',
       event: evName,

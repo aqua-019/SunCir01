@@ -25,10 +25,14 @@ test('the owner\'s Numbers: the chart, the same numbers as a table, and a downlo
 
     // The event's own numbers.
     await expect(tile(page, 'people going')).toHaveText(String(EXPECTED.fall.people));
-    await expect(page.locator('.nb-tiles')).toContainText('7 adults · 2 youth');
+    await expect(page.locator('.nb-tiles')).toContainText(`${EXPECTED.fall.adults} adults · ${EXPECTED.fall.youth} youth`);
     await expect(tile(page, 'sign-ups')).toHaveText(String(EXPECTED.fall.registrations));
+    await expect(tile(page, 'walk-up')).toHaveText(String(EXPECTED.fall.walk_ups));
     await expect(tile(page, 'checked in')).toHaveText(String(EXPECTED.fall.checked_in));
     await expect(tile(page, 'no-shows')).toHaveText(String(EXPECTED.fall.no_shows));
+    await expect(tile(page, 'volunteer confirmed')).toHaveText(String(EXPECTED.fall.volunteers));
+    await expect(tile(page, 'on the waitlist')).toHaveText(String(EXPECTED.fall.waitlist));
+    await expect(page.locator('.nb-tiles')).toContainText(`${EXPECTED.fall.waitlist_people} people`);
 
     // The chart: a bar for each day anyone signed up, the total's line, the spring run's laid over it, and a key.
     const chart = page.locator('.nb svg');
@@ -70,7 +74,10 @@ test('the owner\'s Numbers: the chart, the same numbers as a table, and a downlo
     expect(text).toContain('Sign-ups per day');
     expect(text).toContain('2025-10-19,20,1,4');
     expect(text).toContain('How people paid');
-    for (const name of [...EXPECTED.returning.map((r) => r.name), ...EXPECTED.notReturning, 'Jose', 'jose nunez', 'Eve Hart']) {
+    expect(text).toContain('Walk-ups');
+    expect(text).toContain('On the waitlist');
+    for (const name of [...EXPECTED.returning.map((r) => r.name), ...EXPECTED.notReturning, 'Jose', 'jose nunez', 'Eve Hart', 'Rob Walk',
+      'Ana Wait', 'Ben Wait']) {
       expect(text.toLowerCase()).not.toContain(name.toLowerCase());
     }
     expect(text).not.toContain('@example.com');
@@ -85,6 +92,11 @@ test('staff see the same counts, but no money, no names and no download', async 
   const ev = withEvents();
   try {
     await signIn(page, 'staff');
+    // Numbers is under More for staff too; Activity is not.
+    await page.goto('/admin/#more');
+    const more = page.getByRole('region', { name: 'More', exact: true });
+    await expect(more.getByRole('link', { name: /^Numbers/ })).toBeVisible();
+    await expect(more.getByRole('link', { name: /^Activity/ })).toHaveCount(0);
     await page.goto(`/admin/#numbers/${ev.fall}`);
     await expect(tile(page, 'people going')).toHaveText(String(EXPECTED.fall.people));
     await expect(tile(page, 'checked in')).toHaveText(String(EXPECTED.fall.checked_in));
@@ -120,7 +132,10 @@ test('Activity: the owner\'s own change, in words, with the list filtered to one
     const r = await adminCall(page, 'payment', { registration_id: eve, status: 'paid', method: 'cash' });
     expect(r.status).toBe(200);
 
-    await page.goto('/admin/#activity');
+    // Reached from More.
+    await page.goto('/admin/#more');
+    await page.getByRole('region', { name: 'More', exact: true }).getByRole('link', { name: /^Activity/ }).click();
+    await expect(page).toHaveURL(/#activity$/);
     await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible();
     const said = `${first} marked a sign-up paid (cash) for the ${FALL.name}`;
     await expect(page.locator('.ac-row').first()).toContainText(said);

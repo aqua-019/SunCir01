@@ -52,12 +52,12 @@ test('0017: six functions, service_role only, security invoker, an empty search_
   }
 });
 
-test('each event: sign-ups, people going (adults, youth), checked in, no-shows and volunteers, as worked out by hand', { skip }, async () => {
+test('each event: sign-ups made ahead, people going (adults, youth), walk-ups, checked in, no-shows, volunteers confirmed and the waitlist, as worked out by hand', { skip }, async () => {
   const ans = await store.numbersEvents();
   assert.match(ans.today, /^\d{4}-\d{2}-\d{2}$/);
   const fall = ans.events.find((e) => e.slug === S.fall);
   const spring = ans.events.find((e) => e.slug === S.spring);
-  const keys = ['registrations', 'people', 'adults', 'youth', 'checked_in', 'no_shows', 'volunteers'];
+  const keys = ['registrations', 'people', 'adults', 'youth', 'walk_ups', 'checked_in', 'no_shows', 'volunteers', 'waitlist', 'waitlist_people'];
   assert.deepEqual(pick(fall, keys), pick(EXPECTED.fall, keys));
   assert.deepEqual(pick(spring, keys), pick(EXPECTED.spring, keys));
   assert.deepEqual([fall.name, fall.event_date, fall.upcoming], [FALL.name, FALL.event_date, false]);
@@ -225,4 +225,20 @@ test('activity shows numbers and codes only: no words, no pass code, no ids, no 
   assert.ok(row);
   assert.equal(row.event_name, null);
   run(`delete from public.audit_log where details ->> 'event' = 'dbt-num-gone'`);
+
+  // Step 26: a message handed to a teammate names them (a team name), and never shows their id; handed back to
+  // nobody, the details keep to: null (an id in from or to is left out); anything else in to is left out too, and
+  // breaks nothing.
+  const msg = '00000000-0000-4000-8000-0000000000aa';
+  run(`delete from public.audit_log where target_id = ${lit(msg)}`);
+  audit('2025-11-09T15:05:00Z', owner, 'message_assigned', 'message', msg, { from: null, to: staff });
+  audit('2025-11-09T15:06:00Z', owner, 'message_assigned', 'message', msg, { from: staff, to: null });
+  audit('2025-11-09T15:07:00Z', owner, 'message_assigned', 'message', msg, { from: null, to: 'Not An Id' });
+  const handed = (await store.activity({ actions: ['message_assigned'], limit: 101 })).rows.filter((r) => r.at.startsWith('2025-11-09'));
+  assert.deepEqual(handed.map((r) => [r.target_name, r.details]), [
+    [null, { from: null }],
+    [null, { to: null }],
+    ['Jordan Saltmarsh', { from: null }],
+  ]);
+  run(`delete from public.audit_log where target_id = ${lit(msg)}`);
 });

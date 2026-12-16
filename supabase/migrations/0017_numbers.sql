@@ -1,17 +1,20 @@
 -- 0017_numbers: the portal's Numbers and Activity screens (step 27). Reads only.
 --
--- Five functions, each a read for one kind of number, and one for the audit log in words. No table, column, index,
+-- Six functions: four reads, one for each kind of number, the audit log in words, and its helper. No table, column, index,
 -- trigger or row is added, changed or removed, and no earlier function is replaced, so it is safe to apply while
 -- production runs the code from before step 27 (which calls none of them). Until it is applied, GET numbers and
--- GET activity answer 503 not_ready ("This isn't ready yet.").
+-- GET activity answer 503 not_ready ("This isn't ready yet."). It reads what 0014 to 0016 added (registrations.walk_up,
+-- the waitlist, messages.volunteer_state), so it applies after them.
 --
 -- Every day is a day in New York: a sign-up's day is (created_at at time zone 'America/New_York')::date, and today
 -- is now() in New York. Drafts are left out of every number: they have no sign-ups and are not on the site.
 --
---   admin_numbers_events()                    each event's numbers: sign-ups, people going (adults, youth), checked
---                                             in, no-shows (past events only) and volunteers
---   admin_numbers_signups(event, compare)     one event's sign-ups per day with the total so far, and up to three
---                                             past events' to lay over it, by days before the event
+--   admin_numbers_events()                    each event's numbers: sign-ups made ahead, people going (adults,
+--                                             youth), walk-ups (step 24), checked in, no-shows (past events only),
+--                                             volunteers confirmed (step 26) and the waitlist (step 25)
+--   admin_numbers_signups(event, compare)     one event's sign-ups per day with the total so far (walk-ups left out:
+--                                             they are counted apart), and up to three past events' to lay over it,
+--                                             by days before the event
 --   admin_numbers_payments()                  how people paid, per event and across all events: counts and cents
 --                                             (owners only, which /api/admin checks)
 --   admin_numbers_returning()                 the people checked in at more than one event, matched by email and
@@ -40,18 +43,28 @@ as $$
            count(*)::integer as people,
            count(*) filter (where n.division = 'adult')::integer as adults,
            count(*) filter (where n.division = 'youth')::integer as youth,
-           count(*) filter (where n.checked_in_at is not null)::integer as checked_in
+           count(*) filter (where n.checked_in_at is not null)::integer as checked_in,
+           count(*) filter (where r.walk_up)::integer as walk_ups
       from public.entrants as n
+      join public.registrations as r on r.id = n.registration_id
      group by n.event_id
   ), regs as (
-    select r.event_id, count(*)::integer as registrations
+    select r.event_id, count(*) filter (where not r.walk_up)::integer as registrations
       from public.registrations as r
      group by r.event_id
   ), vols as (
     select m.event_id, count(*)::integer as volunteers
       from public.messages as m
-     where m.kind = 'volunteer' and m.from_email is not null and m.event_id is not null
+     where m.kind = 'volunteer' and m.volunteer_state = 'confirmed' and m.event_id is not null
      group by m.event_id
+  ), waits as (
+    -- as waitlist_counts (0015) counts them: on the list (not removed) and not signed up yet, offered a spot or not
+    select w.event_id,
+           count(*)::integer as waitlist,
+           sum(w.adults + w.youth)::integer as waitlist_people
+      from public.waitlist as w
+     where w.removed_at is null and w.signed_up_at is null
+     group by w.event_id
   )
   select jsonb_build_object(
     'today', (select d from today),
@@ -63,9 +76,12 @@ as $$
         'people', coalesce(p.people, 0),
         'adults', coalesce(p.adults, 0),
         'youth', coalesce(p.youth, 0),
+        'walk_ups', coalesce(p.walk_ups, 0),
         'checked_in', coalesce(p.checked_in, 0),
         'no_shows', case when e.event_date < t.d then coalesce(p.people, 0) - coalesce(p.checked_in, 0) end,
-        'volunteers', coalesce(v.volunteers, 0))
+        'volunteers', coalesce(v.volunteers, 0),
+        'waitlist', coalesce(w.waitlist, 0),
+        'waitlist_people', coalesce(w.waitlist_people, 0))
       order by (e.event_date < t.d), case when e.event_date >= t.d then e.event_date end asc,
                e.event_date desc, e.slug), '[]'::jsonb))
     from public.events as e
@@ -73,10 +89,11 @@ as $$
     left join people as p on p.event_id = e.id
     left join regs as g on g.event_id = e.id
     left join vols as v on v.event_id = e.id
+    left join waits as w on w.event_id = e.id
    where e.status <> 'draft';
 $$;
 comment on function public.admin_numbers_events() is
-  'Numbers (step 27): every event but drafts, upcoming first (soonest first), then past (latest first), with sign-ups, people going (adults, youth), checked in, no-shows (past events only: going and not checked in) and volunteers, and today in New York. Called by /api/admin only.';
+  'Numbers (step 27): every event but drafts, upcoming first (soonest first), then past (latest first), with sign-ups made ahead, people going (adults, youth), walk-ups, checked in, no-shows (past events only: going and not checked in), volunteers confirmed and the waitlist (entries and people not signed up yet), and today in New York. Called by /api/admin only.';
 
 -- ---------------------------------------------------------------- admin_numbers_signups
 -- p_event: the chosen event's slug, or null for the next event (the first not dated before today; with none, the
@@ -128,7 +145,7 @@ begin
     select r.event_id, (r.created_at at time zone 'America/New_York')::date as day, count(n.id)::integer as people
       from public.registrations as r
       join public.entrants as n on n.registration_id = r.id
-     where r.event_id in (select id from picked)
+     where r.event_id in (select id from picked) and not r.walk_up
      group by r.event_id, 2
   ), running as (
     select d.event_id, d.day, d.people,
@@ -171,7 +188,7 @@ begin
 end;
 $$;
 comment on function public.admin_numbers_signups(text, text[]) is
-  'Numbers (step 27): one event''s people signed up per New York day with the total so far, from the day sign-up opened, and up to three past events'' to lay over it by days before the event. The next event when p_event is null. Called by /api/admin only.';
+  'Numbers (step 27): one event''s people signed up per New York day with the total so far (walk-ups left out), from the day sign-up opened, and up to three past events'' to lay over it by days before the event. The next event when p_event is null. Called by /api/admin only.';
 
 -- ---------------------------------------------------------------- admin_numbers_payments
 -- How people paid, as the sign-ups stand now: each sign-up once, by its payment status, its whole total in cents.
@@ -286,7 +303,7 @@ as $$
     from jsonb_each(coalesce(p_details, '{}'::jsonb)) as d(k, v)
    where k = any (array[
            'active', 'adults', 'amount_cents', 'attempt', 'audience', 'based_on', 'by_hand', 'bytes', 'challenge',
-           'challenges', 'changed_keys', 'checked_in', 'claims_closed', 'compare', 'count', 'email_changed', 'events',
+           'challenges', 'changed_keys', 'checked_in', 'claims_closed', 'compare', 'count', 'email_changed', 'entries', 'events',
            'feature', 'fields', 'from', 'full', 'include_pass', 'kind', 'list', 'marked_paid', 'method', 'named',
            'names_changed', 'new_address', 'new_draft', 'not_sent', 'note_changed', 'paid_online', 'payment_method',
            'payment_status', 'people', 'phone_changed', 'previous', 'previous_method', 'reason', 'recipients',
@@ -310,7 +327,7 @@ comment on function public.activity_details(text, jsonb) is
 -- member's, one event's (by slug) or one kind's (p_actions, the actions the kind holds: /api/admin knows them). Each
 -- row: { id, at, action, staff_id, who, event_slug, event_name, target_name, details }. who is the staff member's
 -- name (null for PayPal and the site); the event is the one the row names by id, by being about it, or by slug;
--- target_name is the team member a team change was about. Nothing else is joined. Also the filters' choices: every
+-- target_name is the team member a team change was about, or a message was handed to. Nothing else is joined. Also the filters' choices: every
 -- staff member { id, name, active } and every event { slug, name, event_date }, drafts included.
 create function public.admin_activity(p_before_at timestamptz, p_before_id uuid, p_staff uuid, p_event text,
                                       p_actions text[], p_limit integer)
@@ -345,13 +362,18 @@ as $$
                'id', p.id, 'at', p.created_at, 'action', p.action, 'staff_id', p.staff_id, 'who', s.display_name,
                'event_slug', coalesce(e.slug, case when (p.details ->> 'event') ~ '^[a-z0-9][a-z0-9-]{0,63}$' then p.details ->> 'event' end),
                'event_name', e.name,
-               'target_name', case when p.target_type = 'staff' and p.target_id is distinct from p.staff_id then t.display_name end,
+               'target_name', case when p.target_type = 'staff' and p.target_id is distinct from p.staff_id then t.display_name
+                                   when p.action = 'message_assigned' then h.display_name end,
                'details', public.activity_details(p.action, p.details))
              order by p.created_at desc, p.id desc)
         from picked as p
         left join public.staff as s on s.id = p.staff_id
         left join public.events as e on e.id = p.event_id
-        left join public.staff as t on p.target_type = 'staff' and t.id = p.target_id), '[]'::jsonb),
+        left join public.staff as t on p.target_type = 'staff' and t.id = p.target_id
+        left join public.staff as h
+               on h.id = case when p.action = 'message_assigned'
+                               and (p.details ->> 'to') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                              then (p.details ->> 'to')::uuid end), '[]'::jsonb),
     'staff', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.display_name, 'active', s.active)
                                         order by s.active desc, lower(s.display_name), s.id)
                          from public.staff as s), '[]'::jsonb),

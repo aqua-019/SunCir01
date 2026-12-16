@@ -852,6 +852,8 @@ a.need-in:hover{border-color:var(--line-strong);border-left-color:var(--gold)}
 @media (min-width:720px){
  .stage-box .seg{grid-auto-flow:column;grid-template-columns:none}
  .bk-grid{grid-template-columns:1fr 1fr 1fr}
+}
+
 /* ---------------------------------------------------------------- Numbers and Activity (step 27)
    The chart's colours: the portal's coral for the chosen event, then three for the past events laid over it, checked
    for colour blindness against the card (see docs/portal.md). Text stays in the portal's inks; a line's colour and

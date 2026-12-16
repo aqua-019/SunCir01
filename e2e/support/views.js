@@ -1206,6 +1206,9 @@ VIEWS.push(
       forget26(['Noor Bayside'])();
       sql.run(`update public.messages set volunteer_state = null where from_name = 'Iris Calloway'`);
     } };
+  } },
+);
+
 // ------------------------------------------------------------------ Numbers and Activity (step 27)
 // Numbers shows two past events made by hand (test/fixtures/numbers.mjs), the fall run with the spring run laid over
 // it: their numbers never move, and the chart does not depend on today. Activity shows ten rows pinned to two days

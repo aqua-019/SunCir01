@@ -122,6 +122,18 @@ test('Activity: the sentences read as the team would say them; an action with no
   assert.equal(sentence(row({ action: 'staff_updated', target_name: 'Jordan Saltmarsh', details: { name_changed: true } })), 'Morgan changed Jordan’s name');
   assert.equal(sentence(row({ action: 'event_updated', details: { status_from: 'draft', status_to: 'open' } })), 'Morgan opened sign-up for the December Circuit');
   assert.equal(sentence(row({ action: 'event_deleted', event_slug: 'dec19', event_name: null })), 'Morgan deleted the event dec19');
+  // steps 24 to 26
+  assert.equal(sentence(row({ action: 'walk_up_added', details: { people: 2, adults: 1, youth: 1 } })), 'Morgan added 2 walk-ups at the December Circuit');
+  assert.equal(sentence(row({ action: 'walk_up_added', details: { people: 1 } }), 'dec19'), 'Morgan added a walk-up');
+  assert.equal(sentence(row({ action: 'waitlist_offered', details: { entries: 2 } })), 'Morgan offered a spot to 2 on the waitlist for the December Circuit');
+  assert.equal(sentence(row({ action: 'waitlist_removed' })), 'Morgan took someone off the waitlist for the December Circuit');
+  assert.equal(sentence(row({ action: 'registration_note' })), 'Morgan wrote a note on a sign-up for the December Circuit');
+  assert.equal(sentence(row({ action: 'message_assigned', event_slug: null, event_name: null, target_name: 'Jordan Saltmarsh' })), 'Morgan handed a message to Jordan');
+  assert.equal(sentence(row({ action: 'message_assigned', event_slug: null, event_name: null, target_name: 'Morgan Tidewell' })), 'Morgan took a message');
+  assert.equal(sentence(row({ action: 'message_assigned', event_slug: null, event_name: null, details: { to: null } })), 'Morgan put a message back for anyone to take');
+  assert.equal(sentence(row({ action: 'message_stage', event_slug: null, event_name: null, details: { from: 'talking', to: 'booked' } })), 'Morgan moved a booking request to Booked');
+  assert.equal(sentence(row({ action: 'message_volunteer', event_slug: null, event_name: null, details: { from: 'offered', to: 'confirmed' } })), 'Morgan confirmed a volunteer');
+  assert.equal(sentence(row({ action: 'message_replied', event_slug: null, event_name: null })), 'Morgan answered a message by email');
   assert.equal(sentence(row({ action: 'something_new' })), 'something_new');
   assert.equal(sentence(row({ action: 'toString' })), 'toString', 'only the table’s own actions');
 });
@@ -142,7 +154,7 @@ test('readNumbersQuery: an event or none, up to three past events to compare, ea
 test('readActivityQuery: a cursor, a person, an event and a kind, each checked; the kind becomes its actions', () => {
   const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
   const r = readActivityQuery(q(`before=${encodeURIComponent(`2026-12-09T15:04:05.123456+00:00~${id}`)}&staff=${id.toUpperCase()}&event=dec19&kind=checkin`));
-  assert.deepEqual(r, { ok: true, beforeAt: '2026-12-09T15:04:05.123456+00:00', beforeId: id, staff: id, event: 'dec19', kind: 'checkin', actions: ['checkin', 'checkin_undo'] });
+  assert.deepEqual(r, { ok: true, beforeAt: '2026-12-09T15:04:05.123456+00:00', beforeId: id, staff: id, event: 'dec19', kind: 'checkin', actions: ['checkin', 'checkin_undo', 'walk_up_added'] });
   assert.deepEqual(readActivityQuery(q('')), { ok: true, beforeAt: null, beforeId: null, staff: null, event: null, kind: null, actions: null });
   assert.equal(readActivityQuery(q('before=yesterday')).error.field, 'before');
   assert.equal(readActivityQuery(q('staff=morgan')).error.field, 'staff');
@@ -309,7 +321,7 @@ test('GET activity: owners only, 50 at a time, the kind sent as its actions', as
   assert.equal(r.data.rows[0].action, 'checkin');
   assert.equal(r.data.next, null);
   assert.deepEqual(JSON.parse(w.store.calls[0].slice('activity '.length)),
-    { beforeAt: null, beforeId: null, staff: null, event: 'dec19', actions: ['checkin', 'checkin_undo'], limit: 51 });
+    { beforeAt: null, beforeId: null, staff: null, event: 'dec19', actions: ['checkin', 'checkin_undo', 'walk_up_added'], limit: 51 });
   assert.equal((await w.call('activity?before=nope')).status, 400);
 });
 

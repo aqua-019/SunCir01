@@ -335,7 +335,23 @@
         'Reply answers one volunteer. Owners can Email the volunteers: the confirmed ones, or everyone who offered.',
         'The site goes on counting every offer.'
       ],
-      keywords: ['volunteer', 'volunteers', 'confirm', 'role', 'timers', 'helpers', 'email the volunteers', 'offer'] }
+      keywords: ['volunteer', 'volunteers', 'confirm', 'role', 'timers', 'helpers', 'email the volunteers', 'offer'] },
+    // step 27
+    { id: 'numbers', title: 'How do I see how sign-ups are going?', go: '#numbers',
+      steps: [
+        'Open More, then Numbers. It opens on the next event; choose another under Event.',
+        'The chart shows people signed up each day and the total so far. Show as a table gives the same numbers.',
+        'Compare with past events lays up to three past events over this one, by days before each event.',
+        'Walk-ups are counted apart. Owners also see how people paid, who came back, and Download as CSV.'
+      ],
+      keywords: ['numbers', 'stats', 'statistics', 'chart', 'graph', 'how many', 'sign-ups', 'totals', 'compare', 'report', 'returning', 'csv'] },
+    { id: 'activity', title: 'How do I see what the team did?', go: '#activity',
+      steps: [
+        'Open More, then Activity (owners). The newest is first, 50 at a time; Show older goes further back.',
+        'Choose a person, an event or a kind to see only those.',
+        'It names the team member and the event, never anyone who signed up.'
+      ],
+      keywords: ['activity', 'history', 'log', 'audit', 'who did', 'what happened', 'changes', 'team'] }
   ];
   var ALL = PORTAL.concat(TOPICS);
 
