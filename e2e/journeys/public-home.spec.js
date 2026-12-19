@@ -68,6 +68,6 @@ test('with /api unreachable the page lists data.js events with no headcounts and
   // The fallback results still show, with nothing said.
   await expect(page.getByRole('region', { name: 'Overall standings' })).toBeVisible();
   // Pressing Register says so too.
-  await page.getByRole('button', { name: 'Register now' }).click();
+  await page.locator('.board').getByRole('button', { name: 'Register', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Sign-up is unavailable right now.' }).last()).toBeVisible();
 });

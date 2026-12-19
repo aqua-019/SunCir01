@@ -32,7 +32,8 @@ test('the top\'s facts are a dl of dt and dd pairs, with the Register button aft
   for (const g of groups) assert.match(g, /^<dt>[^<]*<\/dt><dd[^>]*>[^<]*<\/dd>$/, g);
   assert.equal(dl.replace(/<div[^>]*>[\s\S]*?<\/div>/g, '').trim(), '', 'nothing in the dl but its groups');
   assert.doesNotMatch(dl, /<button/);
-  assert.match(board, /<\/dl>\s*<div class="b-go" data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">Register now<\/button><\/div>/);
+  // Step 28: the button says the header's Register; See the board waits, hidden, for step 29's glass button.
+  assert.match(board, /<\/dl>\s*<div class="b-go" data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">Register<\/button><!--[^>]*--><span hidden>See the board<\/span><\/div>/);
 });
 
 test('the results board\'s scrollers are in the tab order and named: the standings by their heading, a challenge by its tab', () => {

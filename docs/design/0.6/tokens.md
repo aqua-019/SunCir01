@@ -29,7 +29,7 @@ kept where the meaning is the same, so less code moves; new roles get new names.
 | well (depth −1) | `--well` | #0A0E19 | #0B0B0B | #E8DED0 | #000000 |
 | field (filled input) | `--field` | = raised | = raised | = raised | #1C1C1C |
 | line (hairlines, row rules) | `--line` | oklch(.33 .026 268) #303543 | oklch(.32 .003 60) #343231 | oklch(.865 .02 75) #DBD1C5 | #5C5C5C |
-| neutral (the common mid: control borders, inactive, tracks) | `--neutral`, and `--line-strong` | oklch(.50 .022 262) #5C6470 | oklch(.52 .006 60) #6C6865 | oklch(.62 .022 70) #8F8478 | #8A8A8A |
+| neutral (the common mid: control borders, inactive, tracks) | `--neutral`, and `--line-strong` | oklch(.549 .021 258) #6A727E | oklch(.544 .007 60) #736F6C | oklch(.596 .022 70) #887D71 | #8A8A8A |
 | ink | `--ink` | oklch(.94 .014 80) #F0EAE1 | oklch(.935 .005 80) #EBE9E6 | oklch(.235 .016 55) #241C17 | #FFFFFF |
 | ink 2 (sand, stone, clay) | `--ink-2` | oklch(.81 .034 75) #CEBEA9 | oklch(.79 .006 75) #BDBAB6 | oklch(.42 .022 55) #574A42 | #E6E6E6 |
 | ink 3 (labels, captions) | `--ink-3` | oklch(.70 .024 262) #969FAE | oklch(.67 .006 70) #989591 | oklch(.50 .022 60) #6D6157 | #CCCCCC |
@@ -38,7 +38,7 @@ kept where the meaning is the same, so less code moves; new roles get new names.
 | sun as text | `--coral-text` | = sun | = sun | oklch(.52 .155 38) #AF3F17 | = sun |
 | gold (highlight) | `--gold` | oklch(.85 .135 85) #F6C65B | same | oklch(.80 .14 80) #EDB345 (fills only) | #FFD400 |
 | text on gold | `--on-gold` | #2A1E05 | #2A1E05 | #2A1E05 | #000000 |
-| highlight text (the gold words, kicker numbers) | `--hl` | #F6C65B | #F6C65B | #AF3F17 | #FFD400 |
+| highlight text (the gold words, kicker numbers) | `--hl` | #F6C65B | #F6C65B | oklch(.505 .155 38) #AA3A10 | #FFD400 |
 | big numbers | `--num` | #F6C65B | #F6C65B | #AF3F17 | #FFD400 |
 | tide (on switches, progress, info) | `--tide` | oklch(.64 .085 235) #5595B9 | oklch(.66 .055 230) #6F99AE | oklch(.50 .09 232) #1E6C8E | #7FC8F0 |
 | dusk (a quiet third hue, charts only) | `--mauve` | oklch(.66 .075 335) #AF81A5 | oklch(.64 .035 335) #9A8495 | oklch(.55 .09 335) #925D86 | #E0B0D8 |
@@ -63,11 +63,25 @@ Measured from the hex values; the step that builds the tokens measures them agai
 | tide on surface | 5.06 | 5.60 | 5.62 | 10.27 |
 | success on raised | 7.18 | 7.17 | 4.99 | 11.33 |
 | error on raised | 7.54 | 7.72 | 5.27 | 9.18 |
-| neutral on ground (borders, 3:1) | 3.07 | 3.37 | 3.20 | 6.08 |
+| neutral on ground (borders, 3:1) | 3.78 | 3.73 | 3.52 | 6.08 |
+| neutral on raised (borders, 3:1) | 3.02 | 3.03 | 3.22 | 4.94 |
+| neutral on well (borders, 3:1) | 3.97 | 3.95 | 3.03 | 6.08 |
 | text on gold | 10.22 | 10.22 | 8.66 | 14.67 |
 
 The Sunrise sun-as-text is darker than in the first mockup draft (#AF3F17, not #BC461E, which was 4.17:1 on raised).
 The mockups in this folder use the corrected value.
+
+Step 28 measured every pair again from the CSS (`test/site-themes.test.js`) and changed four values, each the least
+that passes:
+
+- `--neutral` (and `--line-strong`) in Dusk, Graphite and Sunrise: a control's border sits on every ground and surface,
+  not only on the ground, and the drawn values fell short on raised (Dusk #5C6470 2.46:1, Graphite #6C6865 2.73:1,
+  Sunrise #8F8478 2.93:1, and 2.75:1 on its well) and on the alternate ground. Lightened (darkened in Sunrise) along the
+  same hue until the weakest of the grounds and the well reaches 3:1: Dusk #6A727E, Graphite #736F6C, Sunrise #887D71.
+- `--hl` in Sunrise: the hero's kicker is highlight text on the light sky, and #AF3F17 was 4.22:1 on `--sky-2`
+  (#F7D3BA). #AA3A10 is 4.51:1 there. `--num` and `--coral-text` stay #AF3F17.
+- `--shadow` in High contrast is "none" above; in the CSS it is `transparent`, so the shadows that use it draw nothing.
+
 
 ## Glass (the material)
 

@@ -65,12 +65,21 @@ function scriptsOf(html) {
   return { list, inline: run.map((t) => t[2].trim()) };
 }
 
-function holdsOrder(label, html, before) {
+// `early`: the one script a page may run at once, as the parser meets it (from step 28 the portal's admin/set.js, which
+// writes the person's colour set before the first paint): first of all, before every stylesheet, and nothing else.
+function holdsOrder(label, html, before, early = []) {
   const { list, inline } = scriptsOf(html);
   assert.deepEqual(inline, [], `${label}: no inline script runs`);
-  const firstClassic = list.findIndex((s) => !s.module);
+  early.forEach((src, i) => {
+    assert.equal(list[i] && list[i].src, src, `${label}: ${src} is first`);
+    assert.ok(!list[i].module && !list[i].defer && !list[i].async, `${label}: ${src} runs at once`);
+    const sheet = html.search(/<link rel="stylesheet"/);
+    assert.ok(sheet > 0 && html.indexOf(`src="/${src}"`) < sheet, `${label}: ${src} comes before every stylesheet`);
+  });
+  const firstClassic = list.findIndex((s, i) => !s.module && i >= early.length);
   list.forEach((s, i) => {
     assert.ok(!s.async, `${label}: ${s.src} is not async`);
+    if (i < early.length) return;
     if (s.module) {
       assert.match(s.src, /^shared\/[a-z]+\.js$/, `${label}: only the shared files are modules`);
       assert.ok(i < firstClassic, `${label}: ${s.src} comes before every classic script`);
@@ -87,13 +96,13 @@ function holdsOrder(label, html, before) {
 test('the load order holds on all three pages: the shared modules, then every script deferred, in order', async () => {
   const home = holdsOrder('home', await renderedPage('home'), [
     ['shared/rich.js', 'site.js'], ['shared/rules.js', 'site.js'], ['site.js', 'data.js'], ['data.js', 'ui.js'], ['api.js', 'ui.js'],
-    ['shore.js', 'home.js'], ['ui.js', 'home.js']]);
-  assert.deepEqual(home, ['shared/rich.js', 'shared/rules.js', 'site.js', 'data.js', 'shore.js', 'api.js', 'ui.js', 'home.js']);
+    ['shore.js', 'home.js'], ['ui.js', 'home.js'], ['look.js', 'ui.js']]);
+  assert.deepEqual(home, ['shared/rich.js', 'shared/rules.js', 'site.js', 'data.js', 'shore.js', 'api.js', 'look.js', 'ui.js', 'home.js']);
   const gallery = holdsOrder('gallery', await renderedPage('gallery'), [
-    ['shared/rich.js', 'site.js'], ['shared/rules.js', 'site.js'], ['site.js', 'ui.js'], ['ui.js', 'gallery/gallery.js']]);
-  assert.deepEqual(gallery, ['shared/rich.js', 'shared/rules.js', 'site.js', 'data.js', 'api.js', 'ui.js', 'gallery/gallery.js']);
+    ['shared/rich.js', 'site.js'], ['shared/rules.js', 'site.js'], ['site.js', 'ui.js'], ['ui.js', 'gallery/gallery.js'], ['look.js', 'ui.js']]);
+  assert.deepEqual(gallery, ['shared/rich.js', 'shared/rules.js', 'site.js', 'data.js', 'api.js', 'look.js', 'ui.js', 'gallery/gallery.js']);
   const pay = holdsOrder('pay', await renderedPage('pay'), [['shared/rich.js', 'site.js'], ['site.js', 'pay/pay.js']]);
-  assert.deepEqual(pay, ['shared/rich.js', 'site.js', 'api.js', 'pay/pay.js']);
+  assert.deepEqual(pay, ['shared/rich.js', 'site.js', 'api.js', 'look.js', 'pay/pay.js']);
   // with the particle water off there is no shore.js, and home.js starts the page without it
   const doc = defaultDocument();
   doc.theme = { ...doc.theme, water: false };
@@ -104,7 +113,7 @@ test('the load order holds on all three pages: the shared modules, then every sc
 
 test('the portal loads the shared modules up front and defers every script; Editor Mode\'s files still wait for #editor', () => {
   const html = read('site/templates/admin.html');
-  const list = holdsOrder('portal', html, [['shared/rules.js', 'admin/portal-today.js'], ['shared/rich.js', 'admin/admin.js']]);
+  const list = holdsOrder('portal', html, [['shared/rules.js', 'admin/portal-today.js'], ['shared/rich.js', 'admin/admin.js'], ['look.js', 'admin/admin.js']], ['admin/set.js']);
   assert.equal(list[list.length - 1], 'admin/admin.js', 'admin.js last');
   assert.ok(!list.includes('site.js') && !list.some((s) => /editor/.test(s)), 'Editor Mode is not loaded up front');
   // Step 20: nor are the other screens' files (admin.js loads them on demand); from step 23 the overview's file is one,

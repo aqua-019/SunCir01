@@ -281,7 +281,7 @@
     }
     // The look.
     var look = lookChanges(spec, pub, doc);
-    if (look.length) add('info', 'look', 'The whole site changes look: ' + look.map(function (x) { return x.label; }).join('; ') + '.', 'Look', { group: 'look' });
+    if (look.length) add('info', 'look', 'The home page, the gallery and the pay page all change. ' + look.map(function (x) { return x.label; }).join('; ') + '.', 'Look', { group: 'look' });
     // The forms: a required question new to sign-up while an event is open, and questions no longer asked.
     var open = (o.events || []).filter(function (e) { return e && e.status === 'open' && (!today || String(e.date || '') >= today); });
     questionsIn(doc, 'signup').forEach(function (q, qi) {

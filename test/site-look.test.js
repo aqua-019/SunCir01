@@ -1,15 +1,17 @@
 // Step 14: the look. Schema 3's theme ({ id, motion, water, sound }), its upgrade from schemas 1 and 2 and its checks;
-// then what the renderer draws for each theme and each switch. Start Line with every switch on draws exactly as
-// before. Pure: no database, no network.
+// then what the renderer draws for each set and each switch. From step 28 (schema 6) the id is one of the four colour
+// sets, Dusk first and the default: step 14's three Start Line themes become Dusk and High contrast stays, every schema
+// from 1 to 5 comes up to 6, and the five word changes come with it. Pure: no database, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { render, lookOf, switchBlocks } from '../lib/site/render.js';
 import { loadTemplates } from '../lib/site/templates.js';
 import { defaultDocument } from '../lib/site/default.js';
-import { upgrade } from '../lib/site/upgrade.js';
+import { upgrade, WORDS_15, WORDS_25, WORDS_28, WORDS_28_GONE, THEME_TO_SET } from '../lib/site/upgrade.js';
 import { validate } from '../lib/site/schema.js';
-import { THEMES, SWITCHES, THEME_DEFAULT, specJson } from '../lib/site/spec.js';
+import { THEMES, SWITCHES, THEME_DEFAULT, SCHEMA, WORDS, specJson } from '../lib/site/spec.js';
+import { DEFAULT_WORDS } from '../lib/site/default.js';
 import { THEME_LIST } from '../lib/site/themes.js';
 import { arrangedDocument } from './fixtures/arranged.js';
 
@@ -27,9 +29,32 @@ function look(change) {
   Object.assign(d.theme, change);
   return d;
 }
+// Dusk's theme-color, the ground of the default page.
+const DUSK_GROUND = '#0F1423';
+// A version saved under step 25 to 27: schema 5, a step 14 theme, the hero card's own Register words and none of step
+// 28's four.
+function asSchema5(doc, id = 'start-line') {
+  const out = { ...clone(doc), schema: 5, theme: { ...doc.theme, id } };
+  for (const k of WORDS_28) delete out.words[k];
+  out.words['hero.board.register'] = 'Register now';
+  return out;
+}
+// Under step 15 to 24: schema 4, without the waitlist's words.
+function asSchema4(doc, id) {
+  const out = { ...asSchema5(doc, id), schema: 4 };
+  for (const k of WORDS_25) delete out.words[k];
+  return out;
+}
+// Under step 14: schema 3, without the forms and step 15's words.
+function asSchema3(doc, id) {
+  const out = { ...asSchema4(doc, id), schema: 3 };
+  delete out.forms;
+  for (const k of WORDS_15) delete out.words[k];
+  return out;
+}
 // A version saved under step 13: schema 2, the theme a string.
-function asSchema2(doc) {
-  return { ...clone(doc), schema: 2, theme: 'start-line' };
+function asSchema2(doc, id = 'start-line') {
+  return { ...asSchema3(doc, id), schema: 2, theme: id };
 }
 function codes(doc) {
   return validate(doc).errors.map((e) => `${e.path} ${e.code}`);
@@ -40,12 +65,16 @@ function head(html) {
 
 /* ---------- schema 3 ---------- */
 
-test('the spec: four themes, three switches, Start Line with every switch on by default', () => {
-  assert.deepEqual(THEMES, ['start-line', 'blue-hour', 'low-tide', 'high-contrast']);
+test('the spec: four colour sets, three switches, Dusk with every switch on by default', () => {
+  assert.deepEqual(THEMES, ['dusk', 'graphite', 'sunrise', 'high-contrast']);
   assert.deepEqual(SWITCHES.map((w) => w.id), ['motion', 'water', 'sound']);
-  assert.deepEqual({ ...THEME_DEFAULT }, { id: 'start-line', motion: true, water: true, sound: true });
+  assert.deepEqual({ ...THEME_DEFAULT }, { id: 'dusk', motion: true, water: true, sound: true });
+  assert.equal(SCHEMA, 6);
+  assert.deepEqual(defaultDocument().theme, { id: 'dusk', motion: true, water: true, sound: true });
+  assert.equal(defaultDocument().schema, 6);
   const spec = specJson();
-  assert.equal(spec.schema, 5);
+  assert.equal(spec.schema, 6);
+  assert.deepEqual(spec.themes.map((t) => t.name), ['Dusk', 'Graphite', 'Sunrise', 'High contrast']);
   assert.deepEqual(spec.themes.map((t) => t.id), THEMES);
   assert.ok(spec.themes.every((t) => t.name && t.line && t.swatches.length === 5));
   assert.deepEqual(spec.switches.map((w) => w.line), [
@@ -55,11 +84,11 @@ test('the spec: four themes, three switches, Start Line with every switch on by 
   ]);
 });
 
-test('a schema 2 document (any step 13 version) upgrades to Start Line with every switch on, and draws exactly as before', () => {
+test('a schema 2 document (any step 13 version) upgrades to Dusk with every switch on, and draws as the default', () => {
   const two = asSchema2(defaultDocument());
   const up = upgrade(two);
-  assert.equal(up.schema, 5);
-  assert.deepEqual(up.theme, { id: 'start-line', motion: true, water: true, sound: true });
+  assert.equal(up.schema, 6);
+  assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(two.theme, 'start-line', 'the upgrade leaves its argument alone');
   assert.deepEqual(up, defaultDocument());
   const arranged = arrangedDocument({ ...IDS, banner: true });
@@ -69,32 +98,128 @@ test('a schema 2 document (any step 13 version) upgrades to Start Line with ever
   }
 });
 
-test('production\'s version 1 (schema 1) comes up through every step and draws exactly as the default', () => {
+test('production\'s version 1 (schema 1) comes up through every step, in Dusk, and draws exactly as the default', () => {
   const up = upgrade(clone(V1));
-  assert.equal(up.schema, 5);
-  assert.deepEqual(up.theme, { id: 'start-line', motion: true, water: true, sound: true });
+  assert.equal(up.schema, 6);
+  assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
+  assert.equal(up.words['hero.board.see'], 'See the board');
+  assert.ok(!('hero.board.register' in up.words), 'the card\'s own Register words are gone');
   assert.equal(validate(up).ok, true);
-  for (const page of PAGES) assert.equal(draw(clone(V1), page), draw(defaultDocument(), page), page);
+  for (const page of PAGES) {
+    const html = draw(clone(V1), page);
+    assert.equal(html, draw(defaultDocument(), page), page);
+    assert.match(html, new RegExp(`<meta name="theme-color" content="${DUSK_GROUND}">`), page);
+    assert.doesNotMatch(html, /\/themes\//, page);
+  }
 });
 
-test('the check: a known theme, each switch on or off, nothing else', () => {
+/* ---------- schema 6 (step 28) ---------- */
+
+test('schema 6: every schema from 2 to 5 comes up to the default document, and draws as it', () => {
+  const def = defaultDocument();
+  for (const [n, down] of [[2, asSchema2], [3, asSchema3], [4, asSchema4], [5, asSchema5]]) {
+    const old = down(def);
+    assert.equal(old.schema, n);
+    assert.equal(validate(old).ok, false, `schema ${n} is not the current schema`);
+    const up = upgrade(old);
+    assert.equal(up.schema, 6, `schema ${n}`);
+    assert.deepEqual(up, def, `schema ${n}`);
+    assert.equal(validate(up).ok, true, `schema ${n}`);
+    for (const page of PAGES) assert.equal(draw(old, page), draw(def, page), `schema ${n} ${page}`);
+  }
+});
+
+test('schema 6: Start Line, Blue Hour and Low Tide become Dusk, High contrast stays, and the switches are kept', () => {
+  assert.deepEqual({ ...THEME_TO_SET }, { 'start-line': 'dusk', 'blue-hour': 'dusk', 'low-tide': 'dusk', 'high-contrast': 'high-contrast' });
+  for (const [from, to] of Object.entries(THEME_TO_SET)) {
+    for (const [n, down] of [[2, asSchema2], [3, asSchema3], [5, asSchema5]]) {
+      const old = down(defaultDocument(), from);
+      if (n > 2) old.theme = { id: from, motion: false, water: true, sound: false };
+      const up = upgrade(old);
+      assert.equal(up.theme.id, to, `${from} from schema ${n}`);
+      assert.deepEqual(up.theme, n > 2 ? { id: to, motion: false, water: true, sound: false } : { id: to, motion: true, water: true, sound: true }, `${from} from schema ${n}`);
+      assert.equal(validate(up).ok, true, `${from} from schema ${n}`);
+    }
+  }
+  // an id that was never a theme is left for the check to refuse
+  const odd = asSchema5(defaultDocument(), 'neon');
+  assert.equal(upgrade(odd).theme.id, 'neon');
+  assert.deepEqual(codes(upgrade(odd)), ['/theme/id bad_theme']);
+  // a schema 6 document keeps its set
+  for (const id of THEMES) assert.equal(upgrade(look({ id })).theme.id, id);
+});
+
+test('schema 6: the five word changes, and a schema 5 document\'s own words are kept', () => {
+  assert.deepEqual(WORDS_28, ['header.menu', 'header.menu.close', 'hero.board.see', 'footer.top']);
+  assert.deepEqual(WORDS_28_GONE, ['hero.board.register']);
+  const want = { 'header.menu': 'Menu', 'header.menu.close': 'Close the menu', 'hero.board.see': 'See the board', 'footer.top': 'Back to the start line' };
+  for (const [k, text] of Object.entries(want)) {
+    assert.ok(WORDS[k], `${k} is in the spec`);
+    assert.equal(DEFAULT_WORDS[k], text, k);
+    assert.equal(defaultDocument().words[k], text, k);
+  }
+  assert.equal(WORDS['header.menu'].at, 'home/header');
+  assert.equal(WORDS['header.menu.close'].kind, 'label');
+  assert.equal(WORDS['hero.board.see'].at, 'home/hero');
+  assert.equal(WORDS['footer.top'].at, 'home/footer');
+  assert.ok(!('hero.board.register' in WORDS), 'the card\'s own Register is gone from the spec');
+  assert.ok(!('hero.board.register' in DEFAULT_WORDS));
+  assert.equal(Object.keys(WORDS).length, 517);
+  assert.equal(Object.keys(DEFAULT_WORDS).length, 517);
+  // a schema 5 document's edited words stay; a word it already has under a step 28 key is not replaced
+  const five = asSchema5(defaultDocument());
+  five.words['hero.board.register'] = 'Sign up now';
+  five.words['hero.title'] = 'Our own title';
+  five.words['footer.top'] = 'Up';
+  const up = upgrade(five);
+  assert.equal(up.words['hero.title'], 'Our own title');
+  assert.equal(up.words['footer.top'], 'Up');
+  assert.equal(up.words['header.menu'], 'Menu');
+  assert.ok(!('hero.board.register' in up.words));
+  assert.equal(validate(up).ok, true);
+  // a schema 6 document that still names the removed word is refused
+  const stale = defaultDocument(); stale.words['hero.board.register'] = 'Register now';
+  assert.ok(codes(stale).some((c) => c.startsWith('/words/hero.board.register ')), 'the removed word is not a word');
+});
+
+test('the four new words are drawn hidden, until steps 29 and 30 draw their controls; the card says the header\'s Register', () => {
+  const doc = defaultDocument();
+  doc.nav.register = 'Sign up';
+  const html = draw(doc);
+  for (const text of ['Menu', 'Close the menu', 'See the board', 'Back to the start line']) {
+    assert.match(html, new RegExp(`<span hidden>${text}</span>`), text);
+    assert.equal(html.split('>' + text + '<').length, 2, `${text} once, and only hidden`);
+  }
+  assert.equal(html.split('>Sign up</button>').length, 3, 'the header and the card say the header\'s Register');
+  const top = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
+  assert.match(top, /<span hidden>Menu<\/span><span hidden>Close the menu<\/span>\n <\/div>\n$/);
+  assert.match(html, /<div class="b-go" data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">Sign up<\/button><!--[^>]*--><span hidden>See the board<\/span><\/div>/);
+  const foot = html.slice(html.indexOf('<footer class="foot">'), html.indexOf('</footer>'));
+  assert.match(foot, /<small>[^<]*<\/small>\n  <!--[^>]*-->\n  <span hidden>Back to the start line<\/span>/);
+  for (const page of ['gallery', 'pay']) assert.doesNotMatch(draw(doc, page), /<span hidden>/, page);
+});
+
+test('the check: a known colour set, each switch on or off, nothing else', () => {
   for (const id of THEMES) assert.equal(validate(look({ id })).ok, true, id);
   assert.equal(validate(look({ motion: false, water: false, sound: false })).ok, true);
   assert.deepEqual(codes(look({ id: 'neon' })), ['/theme/id bad_theme']);
+  for (const id of ['start-line', 'blue-hour', 'low-tide']) assert.deepEqual(codes(look({ id })), ['/theme/id bad_theme'], `${id} is not a set in schema 6`);
+  assert.match(validate(look({ id: 'start-line' })).errors[0].message, /dusk, graphite, sunrise, high-contrast/);
   assert.deepEqual(codes(look({ water: 'off' })), ['/theme/water bad_switch']);
   assert.deepEqual(codes(look({ motion: 0, sound: null })), ['/theme/motion bad_switch', '/theme/sound bad_switch']);
   assert.deepEqual(codes(look({ colour: '#fff' })), ['/theme/colour unknown_key']);
   const missing = defaultDocument(); delete missing.theme.sound;
   assert.deepEqual(codes(missing), ['/theme/sound missing_key']);
-  const str = defaultDocument(); str.theme = 'start-line';
+  const str = defaultDocument(); str.theme = 'dusk';
   assert.deepEqual(codes(str), ['/theme not_object']);
 });
 
-test('lookOf reads the switches as on unless false, and an unknown theme as Start Line', () => {
-  assert.deepEqual(lookOf(defaultDocument()), { id: 'start-line', motion: true, water: true, sound: true });
-  assert.deepEqual(lookOf({ theme: { id: 'low-tide', water: false } }), { id: 'low-tide', motion: true, water: false, sound: true });
-  assert.deepEqual(lookOf({ theme: { id: 'neon' } }).id, 'start-line');
-  assert.deepEqual(lookOf({}), { id: 'start-line', motion: true, water: true, sound: true });
+test('lookOf reads the switches as on unless false, and an unknown set as Dusk', () => {
+  assert.deepEqual(lookOf(defaultDocument()), { id: 'dusk', motion: true, water: true, sound: true });
+  assert.deepEqual(lookOf({ theme: { id: 'sunrise', water: false } }), { id: 'sunrise', motion: true, water: false, sound: true });
+  assert.deepEqual(lookOf({ theme: { id: 'neon' } }).id, 'dusk');
+  assert.deepEqual(lookOf({ theme: { id: 'start-line' } }).id, 'dusk', 'a step 14 id the upgrade did not see');
+  assert.deepEqual(lookOf({}), { id: 'dusk', motion: true, water: true, sound: true });
 });
 
 test('switch blocks: kept while on, left out while off, negated blocks the other way, markers never drawn', () => {
@@ -108,13 +233,17 @@ test('switch blocks: kept while on, left out while off, negated blocks the other
   }
 });
 
-/* ---------- themes ---------- */
+/* ---------- colour sets ---------- */
 
-test('Start Line links no theme and keeps its theme-color; every page draws as before', () => {
+test('Dusk links no stylesheet, and its theme-color is its ground', () => {
+  assert.equal(THEME_LIST[0].id, 'dusk');
+  assert.equal(THEME_LIST[0].stylesheet, null);
+  assert.equal(THEME_LIST[0].theme_color, DUSK_GROUND);
   for (const page of PAGES) {
     const html = draw(defaultDocument(), page);
     assert.doesNotMatch(html, /\/themes\//, page);
-    assert.match(html, /<meta name="theme-color" content="#0E121B">/, page);
+    assert.match(html, new RegExp(`<meta name="theme-color" content="${DUSK_GROUND}">`), page);
+    assert.equal(html.split('name="theme-color"').length, 2, `${page}: one theme-color`);
     assert.doesNotMatch(html, /data-motion/, page);
   }
 });
@@ -127,9 +256,9 @@ for (const theme of THEME_LIST.filter((t) => t.stylesheet)) {
       assert.ok(h.trimEnd().endsWith(`<link rel="stylesheet" href="${theme.stylesheet}">`), `${page}: the theme is last in <head>`);
       assert.equal(h.split('/themes/').length, 2, `${page}: one theme link`);
       assert.match(h, new RegExp(`<meta name="theme-color" content="${theme.theme_color}">`), page);
-      // nothing else changes: the same page as Start Line's, apart from the link and the colour
+      // nothing else changes: the same page as Dusk's, apart from the link and the colour
       const base = draw(defaultDocument(), page);
-      assert.equal(html.replace(`<link rel="stylesheet" href="${theme.stylesheet}">\n`, '').replace(theme.theme_color, '#0E121B'), base, page);
+      assert.equal(html.replace(`<link rel="stylesheet" href="${theme.stylesheet}">\n`, '').replace(`content="${theme.theme_color}"`, `content="${DUSK_GROUND}"`), base, page);
     }
   });
 }
@@ -176,7 +305,7 @@ test('Sound off: the reel\'s sound player is not drawn; the drone line stays, un
   for (const page of ['gallery', 'pay']) assert.equal(draw(doc, page), draw(defaultDocument(), page), page);
 });
 
-test('all three off, in every theme: each leaves out its part, and the pages still draw', () => {
+test('all three off, in every colour set: each leaves out its part, and the pages still draw', () => {
   for (const id of THEMES) {
     const doc = look({ id, motion: false, water: false, sound: false });
     assert.equal(validate(doc).ok, true, id);

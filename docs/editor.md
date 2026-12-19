@@ -5,7 +5,7 @@ Editor Mode (steps 12, 13 and 16): the tab, fields, the live preview, saving, ar
 The portal's "Editor" tab, for owners and staff, on a phone or a computer: every word on `/`, its windows, `/gallery`
 and `/pay`, the lists (the FAQ and the rest), the header and footer, the share picture and the search words, with a
 live preview, publishing and the history, and from step 13 the home page's arrangement (see "Arranging the home
-page"), from step 14 the look (see "Themes (step 14)") and from step 15 the forms' questions and the waiver (see "Forms
+page"), from step 14 the look (from step 28 the colour set and the switches: [themes.md](themes.md)) and from step 15 the forms' questions and the waiver (see "Forms
 and the waiver (step 15)"). The document never holds HTML, CSS or script: only
 step 11's rich marks.
 
@@ -16,8 +16,10 @@ step 11's rich marks.
   (a library section's fields), from step 14 `#editor/look`, and from step 15 `#editor/form-<form>` (a form's
   questions). The screen's title is "Editor Mode".
 - It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 44
-  groups and 524 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
-  fields, and step 15 the four Forms groups, with the forms' 15 words and their four question lists), plus one group
+  groups and 553 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
+  fields, step 15 the four Forms groups, with the forms' 15 words and their four question lists, step 25 the waitlist
+  window's 26 words, and step 28 three more: the phone menu's two in "Header and footer" and See the board in the hero's
+  group, less the hero card's own Register), plus one group
   per library section; a change to the arrangement builds them again. The outline: the pages (the home page with
   "Arrange the home page", its sections in their order with "Windows" under them, the gallery, the pay page, "Every
   page"), Header and footer (with "Announcement banner"), Look, Lists, Forms, Sharing and search, Photos and video, and
@@ -233,7 +235,7 @@ of [site.md](site.md)). The help's words are portal words, in portal code: none 
     names that is not on the site ("It will not show until it is shown on the Media tab.").
   - **Good to know**: blocks nothing. A link to a section shown on one kind of screen ("Shows on computers only, with
     The reel."); no share picture ("Shared links will show without a picture."); a search title over 60 characters or a
-    description over 155; the banner on but out of its days (its status line's words); a new theme or switch ("The
+    description over 155; the banner on but out of its days (its status line's words); a new colour set or switch ("The
     whole site changes look: …"); a required question new to sign-up while an event is open ("People who already
     signed up for … were not asked it."); a question no longer asked ("Answers already given stay with their
     sign-ups."); a link the check could not test ("Could not be checked: open it yourself to check.", with the link).

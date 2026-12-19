@@ -1,0 +1,371 @@
+/* The 0.6 look's kit (step 28): one set of components for both layers, from docs/design/0.6/ (README.md's table,
+   tokens.md's values, mockup-system.html's drawing). Linked after the fonts and before ui.css on /, /gallery, /pay and
+   /admin. Every class starts lk-, so nothing here touches a page until a step puts a class on it. The colours are the
+   set's (the :root block of each page, and public/themes/<set>.css after it); this file adds the names kept from Start
+   Line, the springs, the radii, the type sizes and the depths, the same in every set. docs/look.md shows each class.
+
+   Rules CSS cannot hold, which every step keeps by hand (docs/look.md, "Rules the kit cannot hold"):
+   - Glass is for controls only. Panels, cards, tables, lists and text blocks are opaque (lk-panel, lk-raised, lk-well,
+     lk-media): no class here puts glass on them, and none is to be added.
+   - Give glass something to bend: the pattern, a photo, the sky or the water, never a flat fill.
+   - At most three glass layers on screen at once: the bar or dock, one sheet, one toast.
+   - 8 px at least between two glass controls; rows of controls are 40 or 48 px.
+   - One accent-filled control per view: the Sun button. Where the Sun is already in view, a section's own main action
+     is the Ink button.
+   - Dialogs: Cancel first, the main action last and solid; one sentence says what happens. A red action only for a
+     destruction the person did not choose.
+   - Disabled is a state, not a fade: the disabled attribute, and a changed label where it helps ("Full").
+   - No state by colour alone: every dot, chip, bar and chart series has a word, an icon or a shape too.
+   - Slide to confirm only before one email goes to many people at once.
+   - Honest scarcity: a count or a countdown is a live value, never made up. */
+
+/* ── part: kit tokens (step 28) ── */
+:root{
+ /* Start Line's names, kept for the code that reads them until step 36, each the set's role that took its place */
+ --coral-hi:var(--coral-text);--navy:var(--gold);--on-navy:var(--on-gold);--tag-bg:var(--gold);--tag-ink:var(--on-gold);
+ --ink-hi:var(--ink);--deep:var(--well);--sea:color-mix(in oklab,var(--tide) 34%,var(--surface));--cream:var(--water-foam);
+ --sea-1:var(--water-1);--sea-2:var(--water-2);--bar:color-mix(in oklab,var(--coral) 42%,transparent);
+ --top-bg:color-mix(in oklab,var(--bg) 94%,transparent);--dock-bg:color-mix(in oklab,var(--bg) 96%,transparent);
+ --band-card:color-mix(in oklab,var(--bg) 55%,transparent);--meter-bg:color-mix(in oklab,var(--well) 82%,transparent);
+ --meter-line:color-mix(in oklab,var(--ink) 55%,transparent);--shade:var(--shadow);
+ --scrim:color-mix(in oklab,var(--well) 72%,transparent);--photo-fade:color-mix(in oklab,var(--well) 88%,transparent);
+ --toast-bg:var(--surface-2);--toast-line:color-mix(in oklab,var(--ink) 16%,transparent);
+ /* motion: one voice (tokens.md). --spring for what moves or scales, --spring-fx for colour and opacity */
+ --spring-t:226ms;--spring-fx-t:231ms;
+ --spring:linear(0,.0267,.0922,.1793,.2757,.3733,.4668,.5531,.6304,.6982,.7565,.8058,.847,.8809,.9085,.9307,.9483,.9621,.9728,.981,.9872,.9918,.9951,.9975,.9991,1);
+ --spring-fx:linear(0,.0576,.1805,.3211,.4555,.5733,.6714,.7504,.8125,.8604,.8968,.9242,.9446,.9597,.9708,.979,.9849,.9892,.9922,.9945,.9961,.9972,.998,.9986,1);
+ /* shape */
+ --r-panel:20px;--r-raised:20px;--r-well:18px;--r-media:18px;--r-sun:22px;--r-ledge:10px;--r-pill:999px;--r-field:12px;
+ --r-toast:20px;--r-alert:24px;
+ /* depth */
+ --depth-panel:inset 0 0 0 1px var(--line);
+ --depth-raised:inset 0 1px 0 color-mix(in oklab,var(--ink) 10%,transparent),0 18px 34px -18px var(--shadow),0 2px 6px -2px var(--shadow);
+ --depth-well:inset 0 2px 6px rgba(0,0,0,.3),inset 0 0 0 1px var(--line);
+ /* type: phone to computer (tokens.md, "Type"); rem, so High contrast's --text-size grows them */
+ --fs-hero:clamp(3.75rem,1.5rem + 9.4vw,8.25rem);--fs-h2:clamp(2.625rem,1.8rem + 3.4vw,4.25rem);--fs-title:2.5rem;
+ --fs-kicker:.75rem;--fs-label:.875rem;--fs-body:.9375rem;--fs-small:.8125rem;
+ /* glass */
+ --glass-blur:blur(calc(3px * var(--glass-fx))) saturate(calc(1 + .8 * var(--glass-fx)));
+ --glass-blur-lg:blur(calc(14px * var(--glass-fx))) saturate(calc(1 + .8 * var(--glass-fx)));
+ --glass-depth:inset 0 1px 0 var(--glass-rim),inset 0 -1px 0 rgba(255,255,255,.05),
+  inset 1px 0 0 rgb(255 138 108 / calc(.16 * var(--glass-fx))),inset -1px 0 0 rgb(120 170 255 / calc(.16 * var(--glass-fx))),
+  0 10px 26px -12px var(--shadow),0 0 0 1px var(--glass-edge);
+ --glass-shine:radial-gradient(110% 70% at 28% -18%,rgb(255 255 255 / var(--glass-hi)),transparent 58%),linear-gradient(0deg,rgb(255 255 255 / calc(.06 * var(--glass-fx))),transparent 40%);
+}
+/* No linear(): the springs fall back to the nearest plain curve (tokens.md: linear() where supported). */
+@supports not (transition-timing-function:linear(0,1)){
+:root{--spring:cubic-bezier(.2,.8,.25,1);--spring-fx:cubic-bezier(.2,.8,.25,1)}
+}
+/* ── end: kit tokens ── */
+
+/* ── part: ground (step 28) ── */
+/* The tide pattern on every ground: a fixed layer behind everything, filled with --pat through the tile as a mask.
+   High contrast's --pat is transparent. An alternate ground (lk-alt) or a pane that covers the page (lk-ground) draws
+   its own layer. Never inside a photo, a video or a table, and never printed. */
+body::before,.lk-alt::before,.lk-ground::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--pat);
+ -webkit-mask:url(/look/tide.svg) 0 0/168px 168px repeat;mask:url(/look/tide.svg) 0 0/168px 168px repeat}
+.lk-alt{background:var(--bg-alt);clip-path:inset(0)}
+:where(.lk-alt){position:relative;isolation:isolate}
+.lk-ground{background:var(--bg);isolation:isolate;clip-path:inset(0)}
+:where(.lk-ground){position:relative}
+@media print{
+body::before,.lk-alt::before,.lk-ground::before{display:none}
+}
+/* ── end: ground ── */
+
+/* ── part: glass (step 28) ── */
+/* The one recipe, on controls only: the tint, a 3 px blur, the rim and the fringe, a soft drop, and a specular layer.
+   Sheets, alerts and dialogs blur 14 px. The portal's tint is 4 points stronger (--glass-p, set by admin.css). */
+.lk-clear,.lk-search,.lk-word,.lk-seg,.lk-caption,.lk-dock,.lk-tabbar,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-icon{
+ position:relative;background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+ box-shadow:var(--glass-depth)}
+.lk-alert,.lk-sheet{-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg)}
+.lk-clear::after,.lk-search::after,.lk-word::after,.lk-seg::after,.lk-caption::after,.lk-dock::after,.lk-tabbar::after,
+.lk-toast::after,.lk-alert::after,.lk-sheet::after,.lk-confirm::after,.lk-icon::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+/* No backdrop-filter, or reduced transparency: the tint goes to 92% and the blur goes; nothing else changes. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.lk-clear,.lk-search,.lk-word,.lk-seg,.lk-caption,.lk-dock,.lk-tabbar,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-icon{background-color:var(--glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce){
+.lk-clear,.lk-search,.lk-word,.lk-seg,.lk-caption,.lk-dock,.lk-tabbar,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-icon{
+ background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+/* ── end: glass ── */
+
+/* ── part: type (step 28) ── */
+.lk-kicker{display:flex;align-items:center;gap:10px;font:700 var(--fs-kicker)/1.2 var(--font-d);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.lk-kicker::before{content:"";flex:none;width:22px;height:3px;border-radius:2px;background:var(--coral)}
+.lk-display{font:800 var(--fs-hero)/.9 var(--font-d);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
+.lk-display .lk-hl,.lk-hl{color:var(--hl)}
+.lk-h2{font:800 var(--fs-h2)/.9 var(--font-d);text-transform:uppercase;color:var(--ink)}
+.lk-title{font:800 var(--fs-title)/.95 var(--font-d);text-transform:uppercase;color:var(--ink)}
+.lk-label{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
+.lk-body{font:400 var(--fs-body)/1.55 var(--font-b);color:var(--ink-2)}
+.lk-small{font:400 var(--fs-small)/1.45 var(--font-b)}
+.lk-num{font-family:var(--font-d);font-weight:800;font-variant-numeric:tabular-nums;color:var(--num)}
+/* ── end: type ── */
+
+/* ── part: buttons (step 28) ── */
+/* Four ranks and Ink: Sun (the one accent fill), Ink, Clear glass, Start-line cut, Ledge. 44 px tall on the public
+   pages; lk-32, lk-40, lk-48 and lk-64 for the others. A button under 44 px still takes a 44 px touch. */
+.lk-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;
+ border:0;border-radius:var(--r-pill);font:700 .9375rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;
+ color:var(--ink);background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;
+ transition:transform var(--spring-t) var(--spring),background-color var(--spring-fx-t) var(--spring-fx),color var(--spring-fx-t) var(--spring-fx),box-shadow var(--spring-fx-t) var(--spring-fx)}
+.lk-btn::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0;min-width:44px}
+.lk-btn.lk-32{min-height:32px;padding:0 12px;font-size:.8125rem}
+.lk-btn.lk-40{min-height:40px;padding:0 16px;font-size:.875rem}
+.lk-btn.lk-48{min-height:48px}
+.lk-btn.lk-64{min-height:64px;padding:0 30px;font-size:1.125rem}
+.lk-btn:active{transform:scale(.96);transition-duration:0ms,var(--spring-fx-t),var(--spring-fx-t),var(--spring-fx-t)}
+.lk-btn:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+/* Sun: the accent fill, depth 3, a squircle; a light band crosses it every 5 s. Its glow, like the knobs' drops below,
+   is drawn at --glass-fx: 1 in every set but High contrast, which has no shadow (tokens.md), and there it is nothing. */
+.lk-sun{overflow:hidden;color:var(--on-coral);background:var(--coral);border-radius:var(--r-sun);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px var(--glass-edge),
+  0 calc(10px * var(--glass-fx)) calc(24px * var(--glass-fx)) calc(-8px * var(--glass-fx)) color-mix(in oklab,var(--coral) 70%,transparent)}
+@supports (corner-shape:squircle){
+.lk-sun{corner-shape:squircle}
+}
+.lk-sun:hover{background-color:color-mix(in oklab,var(--coral) 88%,white)}
+/* The sheen is clipped to the button, which would clip a small Sun's wider touch too: under 44 px its touch is a
+   clear border instead, and the fill stays inside it. */
+.lk-sun.lk-40{min-height:44px;border:2px solid transparent;background-clip:padding-box}
+.lk-sun.lk-32{min-height:44px;border:6px solid transparent;background-clip:padding-box}
+.lk-sun::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;
+ background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:translateX(-120%);
+ animation:lk-sheen 5s linear 1.2s infinite}
+@keyframes lk-sheen{0%{transform:translateX(-120%)}18%,100%{transform:translateX(330%)}}
+/* Ink: the ink fill, a 3 px ledge that sinks on press; a section's main action where the Sun is in view */
+.lk-ink{color:var(--bg);background:var(--ink);border-radius:var(--r-ledge);box-shadow:0 3px 0 color-mix(in oklab,var(--ink) 55%,black)}
+.lk-ink:hover{background-color:color-mix(in oklab,var(--ink) 90%,var(--bg))}
+.lk-ink:active,.lk-ledge:active{transform:translateY(3px);box-shadow:0 0 0 transparent}
+/* Clear glass: the tint, rim and fringe, a pill */
+.lk-clear{color:var(--ink)}
+.lk-clear:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
+/* Start-line cut: ink at 7%, a 1 px hairline at 26%, a chevron end */
+.lk-cut{border-radius:0;padding-right:30px;background:color-mix(in oklab,var(--ink) 7%,transparent);
+ box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 26%,transparent);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
+.lk-cut::before{inset:0}
+.lk-cut:hover{background-color:color-mix(in oklab,var(--ink) 13%,transparent)}
+/* Ledge: opaque raised, a 3 px ledge that sinks on press */
+.lk-ledge{color:var(--ink);background:var(--surface-2);border-radius:var(--r-ledge);
+ box-shadow:inset 0 1px 0 color-mix(in oklab,var(--ink) 14%,transparent),0 3px 0 color-mix(in oklab,var(--surface-2) 55%,black),0 0 0 1px var(--glass-edge)}
+.lk-ledge:hover{background-color:color-mix(in oklab,var(--surface-2) 90%,var(--ink))}
+/* an icon in a round glass button (a menu, a close) */
+.lk-icon{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;color:var(--ink);cursor:pointer}
+.lk-icon::before{content:"";position:absolute;inset:-2px}
+/* ── end: buttons ── */
+
+/* ── part: surfaces (step 28) ── */
+/* Opaque, at three depths: panel (0), raised (2), well (−1); and media, a photo or video full bleed. */
+.lk-panel{background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--depth-panel)}
+.lk-raised{background:var(--surface-2);border-radius:var(--r-raised);box-shadow:var(--depth-raised)}
+.lk-well{background:var(--well);border-radius:var(--r-well);box-shadow:var(--depth-well)}
+.lk-media{position:relative;overflow:hidden;border-radius:var(--r-media);background:var(--well)}
+.lk-media>img,.lk-media>video{display:block;width:100%;height:100%;object-fit:cover}
+.lk-caption{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:var(--r-pill);
+ font:700 .78rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+/* ── end: surfaces ── */
+
+/* ── part: fields (step 28) ── */
+/* Filled (surface 2, 12 px, hairline), glass (a pill, for search), underline (a 2 px neutral line). Selects, text
+   areas, checkboxes and radios follow the filled field. */
+.lk-field,.lk-search,.lk-line{display:block;width:100%;min-height:48px;padding:0 16px;font:500 .9375rem/1.3 var(--font-b);color:var(--ink);border:0;outline-offset:2px}
+.lk-field{background:var(--field);border-radius:var(--r-field);box-shadow:inset 0 0 0 1px var(--neutral)}
+textarea.lk-field{min-height:7.5rem;padding:12px 16px;resize:vertical}
+select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
+.lk-select{position:relative;display:block}
+.lk-select::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.lk-search{border-radius:var(--r-pill);background-color:var(--glass)}
+.lk-line{border-radius:0;padding:0 2px;background:transparent;box-shadow:inset 0 -2px 0 var(--neutral)}
+.lk-field::placeholder,.lk-search::placeholder,.lk-line::placeholder{color:var(--ink-3);opacity:1}
+.lk-field:focus-visible,.lk-search:focus-visible,.lk-line:focus-visible{outline:var(--focus-w) solid var(--focus)}
+.lk-check,.lk-radio{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:22px;height:22px;margin:0;
+ background:var(--field);box-shadow:inset 0 0 0 1.5px var(--neutral);cursor:pointer;
+ transition:background-color var(--spring-fx-t) var(--spring-fx),box-shadow var(--spring-fx-t) var(--spring-fx)}
+.lk-check{border-radius:6px}
+.lk-radio{border-radius:50%}
+.lk-check::before,.lk-radio::before{content:"";position:absolute;inset:-11px}
+.lk-check:checked{background:var(--tide);box-shadow:inset 0 0 0 1.5px var(--tide)}
+.lk-check:checked::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.lk-radio:checked{background:var(--tide);box-shadow:inset 0 0 0 1.5px var(--tide),inset 0 0 0 6px var(--field)}
+.lk-check:focus-visible,.lk-radio:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+/* ── end: fields ── */
+
+/* ── part: badges (step 28) ── */
+/* Glass word (one word, 64 × 22), status chip (the state's colour at 22% with a dot, and its word), count chip (gold),
+   outline tag (1 px neutral). */
+.lk-word,.lk-status,.lk-count,.lk-tag{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:var(--r-pill);
+ font:700 .78rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.lk-word{justify-content:center;min-width:64px;height:22px;padding:0 10px;font-size:.72rem;color:var(--ink)}
+.lk-status{--tone:var(--tide);color:var(--ink);background:color-mix(in oklab,var(--tone) 22%,transparent)}
+.lk-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone)}
+.lk-status.lk-ok{--tone:var(--ok)}
+.lk-status.lk-err{--tone:var(--err)}
+.lk-status.lk-sun{--tone:var(--coral)}
+.lk-status.lk-quiet{--tone:var(--neutral)}
+.lk-count{color:var(--on-gold);background:var(--gold)}
+.lk-tag{color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--neutral)}
+/* ── end: badges ── */
+
+/* ── part: tabs (step 28) ── */
+/* Glass segmented (28, 32 or 40 px; the chosen one ink at 92% with ground words; SCLOOK slides it), underline tabs (a
+   2 px sun line under the current one), filter chips (with counts). */
+.lk-seg{display:inline-flex;gap:2px;padding:4px;border-radius:var(--r-pill);isolation:isolate}
+.lk-seg>*{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 14px;border:0;border-radius:var(--r-pill);
+ font:700 .8125rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:transparent;cursor:pointer;
+ transition:color var(--spring-fx-t) var(--spring-fx)}
+.lk-seg>*::before{content:"";position:absolute;inset:calc((100% - 44px) / 2) 0}
+.lk-seg.lk-28>*{min-height:28px;padding:0 12px;font-size:.75rem}
+.lk-seg.lk-40>*{min-height:40px;padding:0 18px;font-size:.875rem}
+.lk-seg>[aria-selected=true],.lk-seg>[aria-pressed=true],.lk-seg>[aria-current]:not([aria-current=false]),.lk-seg>:has(>input:checked){
+ color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow)}
+.lk-seg>:has(>input) input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.lk-seg>:focus-visible,.lk-seg>:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+/* SCLOOK's indicator: one chip that slides to the chosen segment (--lk-x, --lk-w); the segments themselves go clear */
+.lk-seg[data-lk-slide]>*{background:transparent;box-shadow:none}
+.lk-seg[data-lk-slide]>.lk-seg-i{position:absolute;z-index:-1;top:4px;bottom:4px;left:0;min-height:0;padding:0;width:var(--lk-w,0);
+ transform:translateX(var(--lk-x,0));background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow);
+ pointer-events:none;transition:transform var(--spring-t) var(--spring),width var(--spring-t) var(--spring)}
+.lk-seg[data-lk-slide]>.lk-seg-i::before{content:none}
+.lk-tabs{display:flex;gap:18px;border:0}
+.lk-tabs>*{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;
+ font:700 .875rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-decoration:none;cursor:pointer}
+.lk-tabs>[aria-selected=true],.lk-tabs>[aria-current]:not([aria-current=false]){color:var(--ink);box-shadow:inset 0 -2px 0 var(--coral-text)}
+.lk-filters{display:flex;flex-wrap:wrap;gap:8px}
+.lk-filters>*{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);
+ font:700 .8125rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:var(--surface-2);
+ box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;position:relative}
+.lk-filters>*::before{content:"";position:absolute;inset:-4px 0}
+.lk-filters>* b{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.lk-filters>[aria-pressed=true],.lk-filters>[aria-selected=true]{color:var(--bg);background:var(--ink);box-shadow:none}
+.lk-filters>[aria-pressed=true] b,.lk-filters>[aria-selected=true] b{color:var(--bg)}
+/* ── end: tabs ── */
+
+/* ── part: switches (step 28) ── */
+/* An input type=checkbox role=switch: 22, 28 or 36 px; the track neutral at 45%, tide when on; a white knob that grows
+   1.55 times while pressed. */
+.lk-switch{-webkit-appearance:none;appearance:none;position:relative;flex:none;--h:28px;width:calc(var(--h) * 1.72);height:var(--h);margin:0;
+ border-radius:var(--r-pill);background:color-mix(in oklab,var(--neutral) 45%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),inset 0 0 0 1px var(--neutral);cursor:pointer;
+ transition:background-color var(--spring-fx-t) var(--spring-fx)}
+.lk-switch.lk-22{--h:22px}
+.lk-switch.lk-36{--h:36px}
+.lk-switch::before{content:"";position:absolute;left:0;right:0;top:calc((var(--h) - 44px) / 2);bottom:calc((var(--h) - 44px) / 2)}
+.lk-switch::after{content:"";position:absolute;top:2px;left:2px;width:calc(var(--h) - 4px);height:calc(var(--h) - 4px);border-radius:50%;
+ background:#FFFFFF;box-shadow:0 calc(2px * var(--glass-fx)) calc(6px * var(--glass-fx)) rgba(0,0,0,.35);transition:transform var(--spring-t) var(--spring)}
+.lk-switch:checked{background:var(--tide);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.lk-switch:checked::after{transform:translateX(calc(var(--h) * .72))}
+.lk-switch:active::after{transform:scale(1.55)}
+.lk-switch:checked:active::after{transform:translateX(calc(var(--h) * .72)) scale(1.55)}
+.lk-switch:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+/* ── end: switches ── */
+
+/* ── part: slider (step 28) ── */
+/* An input type=range: a 6 px track, the tide fill (--lk-v, which SCLOOK keeps), a 36 × 24 glass thumb; its value is
+   written beside it (an output). */
+.lk-slider{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
+.lk-slider::-webkit-slider-runnable-track{height:6px;border-radius:9px;
+ background:linear-gradient(90deg,var(--tide) var(--lk-v,50%),color-mix(in oklab,var(--neutral) 45%,transparent) var(--lk-v,50%))}
+.lk-slider::-moz-range-track{height:6px;border-radius:9px;background:color-mix(in oklab,var(--neutral) 45%,transparent)}
+.lk-slider::-moz-range-progress{height:6px;border-radius:9px;background:var(--tide)}
+.lk-slider::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:24px;margin-top:-9px;border-radius:var(--r-pill);
+ background:var(--glass-solid);box-shadow:inset 0 1px 0 var(--glass-rim),0 4px 12px -4px var(--shadow),0 0 0 1px var(--neutral)}
+.lk-slider::-moz-range-thumb{width:36px;height:24px;border:0;border-radius:var(--r-pill);
+ background:var(--glass-solid);box-shadow:inset 0 1px 0 var(--glass-rim),0 4px 12px -4px var(--shadow),0 0 0 1px var(--neutral)}
+.lk-slider:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+.lk-slider+output,.lk-value{font:800 1rem/1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
+/* ── end: slider ── */
+
+/* ── part: confirm (step 28) ── */
+/* Slide to confirm, only before one email goes to many people at once: a 56 px glass track, a 48 px white knob, a sun
+   fill; past 90% it confirms. The knob is a button, so Enter or Space does the same from the keyboard. SCLOOK drives it. */
+.lk-confirm{display:flex;align-items:center;height:56px;padding:4px;border-radius:var(--r-pill);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.lk-confirm-fill{position:absolute;inset:0;width:calc(52px + var(--lk-p,0) * (100% - 56px));border-radius:var(--r-pill);pointer-events:none;
+ background:linear-gradient(90deg,color-mix(in oklab,var(--coral) 15%,transparent),color-mix(in oklab,var(--coral) 55%,transparent))}
+.lk-confirm-knob{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;
+ background:#FFFFFF;color:#22110B;font:800 1.4rem/1 var(--font-d);box-shadow:0 calc(4px * var(--glass-fx)) calc(14px * var(--glass-fx)) rgba(0,0,0,.35);
+ cursor:grab;touch-action:none;
+ transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px)))}
+.lk-confirm[data-lk-moving] .lk-confirm-knob{cursor:grabbing}
+.lk-confirm:not([data-lk-moving]) .lk-confirm-knob,.lk-confirm:not([data-lk-moving]) .lk-confirm-fill{transition:transform var(--spring-t) var(--spring),width var(--spring-t) var(--spring)}
+.lk-confirm-knob:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+.lk-confirm-label{position:relative;flex:1;padding:0 12px;text-align:center;font:700 .9375rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.lk-confirm[data-lk-done] .lk-confirm-label{color:var(--ink)}
+/* ── end: confirm ── */
+
+/* ── part: bars (step 28) ── */
+/* The floating glass dock (the public header), the glass bottom bar (the portal on a phone, the public Register bar),
+   the solid top bar (the portal's header, Editor Mode). */
+.lk-dock{display:flex;align-items:center;gap:6px;min-height:52px;padding:0 6px 0 16px;border-radius:var(--r-pill)}
+.lk-tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;min-height:58px;border-radius:26px}
+.lk-tabbar>*{display:grid;justify-items:center;gap:2px;min-height:48px;align-content:center;font:700 .72rem/1 var(--font-d);letter-spacing:.1em;
+ text-transform:uppercase;color:var(--ink-2);text-decoration:none}
+.lk-tabbar>[aria-current]:not([aria-current=false]){color:var(--ink)}
+.lk-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 14px;background:var(--surface);box-shadow:var(--depth-panel)}
+/* ── end: bars ── */
+
+/* ── part: messages (step 28) ── */
+/* Toast (glass, 20 px, an icon in a circle, a title, a line, Undo), alert (glass, 14 px blur, 24 px), sheet (glass
+   chrome over opaque content). Each arrives or rises once. */
+.lk-toast{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-toast);color:var(--ink);animation:lk-arrive var(--spring-t) var(--spring) both}
+.lk-toast-i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:color-mix(in oklab,var(--tide) 30%,transparent);color:var(--ink)}
+.lk-toast-t{font:700 .9375rem/1.2 var(--font-d);letter-spacing:.06em;text-transform:uppercase}
+.lk-toast-l{font-size:.8125rem;color:var(--ink-2)}
+.lk-alert{padding:16px;border-radius:var(--r-alert);color:var(--ink);text-align:center;animation:lk-arrive var(--spring-t) var(--spring) both}
+.lk-alert-acts{display:flex;gap:8px;margin-top:12px}
+.lk-alert-acts>*{flex:1}
+.lk-sheet{padding:10px;border-radius:var(--r-alert) var(--r-alert) 0 0;color:var(--ink);animation:lk-rise var(--spring-t) var(--spring) both}
+.lk-sheet-body{position:relative;z-index:1;padding:16px;border-radius:calc(var(--r-alert) - 8px);background:var(--surface);box-shadow:var(--depth-panel)}
+@keyframes lk-arrive{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes lk-rise{from{transform:translateY(40px);opacity:0}}
+/* ── end: messages ── */
+
+/* ── part: tables (step 28) ── */
+/* Labels in condensed capitals in ink 3, rows striped at ink 4%, numbers tabular. */
+.lk-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.lk-table th{padding:10px 12px;text-align:left;font:700 .75rem/1.2 var(--font-d);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
+ border-bottom:1px solid var(--line)}
+.lk-table td{padding:10px 12px;border-bottom:1px solid var(--line)}
+.lk-table tbody tr:nth-child(even){background:color-mix(in oklab,var(--ink) 4%,transparent)}
+.lk-table .lk-n{text-align:right}
+/* ── end: tables ── */
+
+/* ── part: meters (step 28) ── */
+/* Bars and meters: an 8 px track, neutral at 35%, a sun or tide fill, the number beside it in words. A meter or a
+   progress element. */
+.lk-meter{-webkit-appearance:none;appearance:none;display:block;width:100%;height:8px;border:0;border-radius:9px;overflow:hidden;
+ background:color-mix(in oklab,var(--neutral) 35%,transparent);color:var(--coral)}
+.lk-meter::-webkit-meter-bar{height:8px;border:0;border-radius:9px;background:color-mix(in oklab,var(--neutral) 35%,transparent)}
+.lk-meter::-webkit-meter-optimum-value,.lk-meter::-webkit-meter-suboptimum-value,.lk-meter::-webkit-meter-even-less-good-value{border-radius:9px;background:currentColor}
+.lk-meter::-moz-meter-bar{border-radius:9px;background:currentColor}
+.lk-meter::-webkit-progress-bar{border-radius:9px;background:color-mix(in oklab,var(--neutral) 35%,transparent)}
+.lk-meter::-webkit-progress-value{border-radius:9px;background:currentColor}
+.lk-meter::-moz-progress-bar{border-radius:9px;background:currentColor}
+.lk-meter.lk-tide{color:var(--tide)}
+.lk-meter-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+/* ── end: meters ── */
+
+/* ── part: states (step 28) ── */
+/* Disabled is a state, not a fade: desaturated, the words toward the ground. Busy: a turning ring, still under reduced
+   motion. Selected and checked are above, by component. */
+.lk-btn:disabled,.lk-btn[aria-disabled=true],.lk-seg>:disabled,.lk-filters>:disabled,.lk-switch:disabled,.lk-check:disabled,.lk-radio:disabled,
+.lk-field:disabled,.lk-search:disabled,.lk-line:disabled,.lk-slider:disabled{cursor:not-allowed;filter:saturate(.2);color:color-mix(in oklab,var(--ink) 55%,var(--bg))}
+.lk-sun:disabled,.lk-sun[aria-disabled=true]{color:color-mix(in oklab,var(--on-coral) 70%,var(--coral))}
+.lk-btn:disabled:active,.lk-btn[aria-disabled=true]:active{transform:none}
+.lk-sun:disabled::after,.lk-sun[aria-disabled=true]::after{animation:none;content:none}
+.lk-btn[aria-busy=true]{cursor:progress}
+.lk-btn[aria-busy=true]::after{content:"";position:static;width:14px;height:14px;border-radius:50%;background:none;transform:none;
+ border:2px solid currentColor;border-right-color:transparent;animation:lk-turn .8s linear infinite}
+@keyframes lk-turn{to{transform:rotate(1turn)}}
+/* ── end: states ── */
+
+/* ── part: still (step 28) ── */
+/* Reduced motion and Motion off build no sheen and no springs: the still first frame is what ships. ui.css already
+   stops every animation and transition; the sheen layer is not drawn at all. */
+@media (prefers-reduced-motion:reduce){
+.lk-sun::after{content:none}
+}
+html[data-motion=off] .lk-sun::after{content:none}
+/* ── end: still ── */

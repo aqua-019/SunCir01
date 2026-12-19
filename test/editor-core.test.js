@@ -27,7 +27,10 @@ const field = (m, id) => m.fields[id];
 test('the fields come from the spec: every word once, the lists, the header and footer, sharing and search', () => {
   const m = model();
   assert.equal(m.groups.length, 44, "38, from step 13 the announcement banner, from step 14 the look, and from step 15 the four forms");
-  assert.equal(m.order.length, 550, "500, from step 13 the banner's five, from step 15 the forms' fifteen words and four question lists, and from step 25 the waitlist's twenty-six words");
+  assert.equal(m.order.length, 553, "500, from step 13 the banner's five, from step 15 the forms' fifteen words and four question lists, from step 25 the waitlist's twenty-six words, and from step 28 four words more and one less");
+  for (const k of ['header.menu', 'header.menu.close', 'footer.top']) assert.equal(m.fields[k].group, 'header-footer', k);
+  assert.equal(m.fields['hero.board.see'].group, 'section-hero');
+  assert.ok(!m.fields['hero.board.register'], 'the card\'s own Register is gone');
   const words = Object.keys(SPEC.words);
   for (const k of words) assert.ok(m.fields[k], k);
   assert.equal(new Set(m.order).size, m.order.length, 'no field twice');
@@ -294,32 +297,37 @@ test('the look (step 14): its own group after the header and footer, and its cha
   assert.equal(look.part, 'look');
   assert.deepEqual(plain(look.fields), [], 'its controls are the cards and switches, not word fields');
   assert.ok(ids.indexOf('look') > ids.indexOf('header-footer'));
-  assert.deepEqual(plain(SPEC.themes.map((t) => t.name)), ['Start Line', 'Blue Hour', 'Low Tide', 'High contrast']);
+  assert.deepEqual(plain(SPEC.themes.map((t) => t.name)), ['Dusk', 'Graphite', 'Sunrise', 'High contrast']);
+  assert.equal(look.linkLabel, 'Colours, motion, water and sound');
   for (const t of SPEC.themes) {
     assert.ok(t.line.length > 10, t.id);
     assert.equal(t.swatches.length, 5, t.id);
   }
   assert.deepEqual(plain(SPEC.switches.map((w) => w.label)), ['Motion', 'Particle water', 'Sound']);
 
-  assert.deepEqual(plain(C.lookOf(DEF)), { id: 'start-line', motion: true, water: true, sound: true });
-  assert.deepEqual(plain(C.lookOf({ theme: 'blue-hour' })), { id: 'start-line', motion: true, water: true, sound: true }, 'only the object counts');
-  assert.equal(C.themeName(SPEC, 'low-tide'), 'Low Tide');
+  assert.deepEqual(plain(C.lookOf(DEF)), { id: 'dusk', motion: true, water: true, sound: true });
+  assert.deepEqual(plain(C.lookOf({ theme: 'graphite' })), { id: 'dusk', motion: true, water: true, sound: true }, 'only the object counts');
+  assert.equal(C.themeName(SPEC, 'sunrise'), 'Sunrise');
+  assert.equal(C.themeName(SPEC, 'high-contrast'), 'High contrast');
 
   const doc = plain(DEF);
-  doc.theme = { id: 'blue-hour', motion: true, water: false, sound: true };
+  doc.theme = { id: 'graphite', motion: true, water: false, sound: true };
   const lines = plain(C.changes(m, DEF, doc)).filter((c) => c.group === 'look');
-  assert.deepEqual(lines.map((c) => c.label), ['Theme: Start Line → Blue Hour', 'Particle water: on → off']);
+  assert.deepEqual(lines.map((c) => c.label), ['Colours: Dusk → Graphite', 'Particle water: on → off']);
   for (const c of lines) {
     assert.equal(c.kind, 'line');
     assert.equal(c.groupLabel, 'Look');
   }
   const back = plain(doc);
-  back.theme = { sound: false, id: 'start-line', water: true, motion: false };
+  back.theme = { sound: false, id: 'dusk', water: true, motion: false };
   assert.deepEqual(plain(C.changes(m, doc, back)).filter((c) => c.group === 'look').map((c) => c.label),
-    ['Theme: Blue Hour → Start Line', 'Motion: on → off', 'Particle water: off → on', 'Sound: on → off']);
+    ['Colours: Graphite → Dusk', 'Motion: on → off', 'Particle water: off → on', 'Sound: on → off']);
+  const hc = plain(DEF);
+  hc.theme = { ...hc.theme, id: 'high-contrast' };
+  assert.deepEqual(plain(C.lookChanges(SPEC, DEF, hc)).map((c) => c.label), ['Colours: Dusk → High contrast']);
   // Key order is never a change.
   const same = plain(DEF);
-  same.theme = { sound: true, water: true, motion: true, id: 'start-line' };
+  same.theme = { sound: true, water: true, motion: true, id: 'dusk' };
   assert.deepEqual(plain(C.changes(m, DEF, same)), []);
   assert.equal(validate(doc).ok, true);
 });

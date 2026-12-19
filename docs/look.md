@@ -1,0 +1,311 @@
+# The look
+
+0.6 brings both layers into one new look, designed first as mock-ups ([design/0.6/](design/0.6/README.md)) and built in
+steps 28 to 36 ([roadmap.md](roadmap.md)). This file says what the look is made of, where its code is and who changes
+what. The values themselves are in [design/0.6/tokens.md](design/0.6/tokens.md), which is binding: this file names them
+and says where they live.
+
+Step 28 laid the foundation: the four colour sets, the tide pattern on every ground, and the kit (`public/look.css` and
+`public/look.js`), one set of components for both layers. It applied the new colours, ground, pattern, type and motion
+tokens everywhere, and changed no section's shape: steps 29 to 35 restyle the parts with the kit.
+
+## The colour sets
+
+Four sets, the same on the public site and the portal. The site's set is the team's choice, published with the site
+document (`theme.id`, Editor Mode's Look group); the portal's is each person's own, on their browser (below).
+
+| Set | id | Line | File |
+|---|---|---|---|
+| Dusk (the default) | `dusk` | Night navy and sand, with the sunset accent: the Start Line colours, carried on. | none: it is the pages' own `:root` |
+| Graphite | `graphite` | Black and warm grey, with the sunset accent: the quietest. | `public/themes/graphite.css` |
+| Sunrise | `sunrise` | Light sand and clay, with the sunset accent: for daytime and bright screens. | `public/themes/sunrise.css` |
+| High contrast | `high-contrast` | Black, white and gold, larger type and solid controls: the most readable. | `public/themes/high-contrast.css` |
+
+- **Dusk is the base.** The same `:root` block, in `oklch()` with each colour's hex in a comment, opens
+  `site/templates/home.html`'s style, `public/gallery/gallery.css`, `public/pay/pay.css` and `public/admin/admin.css`
+  (there as `:where(:root)`, so a set linked before it still wins). `test/site-themes.test.js` keeps the four equal.
+- **A set's file** is one `:root` rule that sets every token Dusk sets, and nothing else: no other selector, no `var()`,
+  `url()` or `!important`; colours as `oklch()` with the hex in a comment; the fonts as Dusk's. The renderer links it last
+  in `<head>` on the three public pages (a same-origin stylesheet: the pay page's CSP has no `'unsafe-inline'`) and
+  writes the set's `theme-color` (its ground). Dusk has no file and no link.
+- `lib/site/themes.js` holds each set's id, name, line, five swatches (ground, raised, ink, sun, and gold or, in Sunrise,
+  sun as text), theme-color and stylesheet; `public/admin/set.js` holds the same list for the portal, and a test keeps
+  the two equal.
+- **High contrast** keeps 0.3's promises: 112.5% type (`--text-size`), every link underlined (`--link-deco`), a 4 px
+  focus ring (`--focus-w`), the footer in one column and the segmented rows wrapping below 360 px. No pattern
+  (`--pat` is transparent), no blur, no fringe, no shine (`--glass-fx: 0`): controls are solid `#111111` with a 1 px
+  white border (`--glass-edge`). No shadow: `--shadow` is transparent, so every drop built from it draws nothing, and a
+  drop in another colour (the Sun button's coral glow, the white knobs' drops) is drawn at `--glass-fx`, so it is nothing
+  here and as before in the other sets. `test/look.test.js` allows no other blurred drop.
+- Blue Hour and Low Tide retired with schema 6 (a document that chose either comes up as Dusk). Start Line's colours
+  are Dusk's: a document that chose Start Line comes up as Dusk.
+
+## The tokens
+
+Each set sets the colour roles of [tokens.md](design/0.6/tokens.md) under its site token names: the grounds (`--bg`,
+`--bg-alt`, `--surface`, `--surface-2`, `--well`, `--field`), lines (`--line`, `--neutral`, `--line-strong`), ink
+(`--ink`, `--ink-2`, `--ink-3`), the accent and its partners (`--coral`, `--on-coral`, `--coral-text`, `--gold`,
+`--on-gold`, `--hl`, `--num`), the other hues (`--tide`, `--mauve`, `--ok`, `--err`, `--focus`), the paper of the
+printed pass (`--paper`, `--on-paper`, `--on-paper-2`), glass (`--glass`, `--glass-p`, `--glass-solid`, `--glass-rim`,
+`--glass-hi`, `--glass-fx`, `--glass-edge`, `--shadow`), the pattern (`--pat`), the sky and the water (`--sky-1` to
+`--sky-5`, `--sky-hold`, `--sky-hold-from`, `--sky-hold-to`, `--sun-1` to `--sun-3`, `--sun-glow`, `--water-1`,
+`--water-2` and the particle water's seven `--water-*`, which stay hex: `shore.js` and the event art in `ui.js` read
+them), and type and shape (`--font-d`, `--font-b`, `--text-size`, `--r`, `--r-btn`, `--focus-w`, `--link-deco`,
+`--foot-narrow`, `--seg-narrow-flow`, `--seg-narrow-cols`, `--scheme`, the page's `color-scheme`).
+
+`--gold` is a fill (a badge, a border, a bar), never the colour of words: in Sunrise it is too light to read on the
+light grounds. Gold words take `--hl` and big numbers `--num`, which are Sunrise's darker accent and the gold in the other
+sets. The pay page's total is `--num` from step 28, as axe found it in gold on Sunrise's card.
+
+`--coral`, the sun, is for fills with their own words on them (the Sun button, a coral banner), never the only sign of
+a state. A line, mark or icon that is the only sign of a state (the chosen tab's line, a current place, an "on" mark)
+uses `--coral-text`: in Sunrise `--coral` is about 2.1 to 2.5:1 on the light grounds and `--coral-text` 4.7 to 5.7:1;
+in the other three sets they are the same colour. The underline tabs' chosen line is `--coral-text` from step 28: beside
+it, the chosen tab's ink against the others' `--ink-3` is 2.79:1 in Sunrise, so the line is what shows the state.
+`test/site-themes.test.js` holds `--coral-text` at 3:1 on every ground in every set, and `test/look.test.js` allows no
+`--coral` line, border, outline or icon on a chosen state.
+
+`public/look.css` adds what is the same in every set, in its `:root`:
+
+- **Start Line's names, kept until step 36**, each now an alias of the role that took its place: `--coral-hi`
+  (`--coral-text`), `--navy` (`--gold`), `--on-navy` (`--on-gold`), `--tag-bg` and `--tag-ink` (gold and on gold),
+  `--ink-hi` (`--ink`), `--deep` (`--well`), `--sea` (tide over the surface), `--cream` (`--water-foam`), `--sea-1` and
+  `--sea-2` (`--water-1`, `--water-2`), `--bar`, `--top-bg`, `--dock-bg`, `--band-card`, `--meter-bg`, `--meter-line`,
+  `--shade` (`--shadow`), `--scrim`, `--photo-fade`, `--toast-bg` and `--toast-line` (mixes of the set's ground, well and
+  ink). Step 36 replaces their last uses and removes them.
+- **Motion**: `--spring` (what moves or scales, 226 ms) and `--spring-fx` (colour and opacity, 231 ms), as `linear()`
+  curves, with `--spring-t` and `--spring-fx-t` for their lengths; under `@supports not` `linear()` both fall back to
+  one plain curve. Start Line's `--ease` and `--dur-sheet` are gone: every transition uses a spring.
+- **Shape**: `--r-panel`, `--r-raised` (20), `--r-well`, `--r-media` (18), `--r-sun` (22), `--r-ledge` (10),
+  `--r-field` (12), `--r-toast` (20), `--r-alert` (24), `--r-pill`.
+- **Depth**: `--depth-panel`, `--depth-raised`, `--depth-well`.
+- **Type**: `--fs-hero`, `--fs-h2`, `--fs-title`, `--fs-kicker`, `--fs-label`, `--fs-body`, `--fs-small`, in rem, so
+  High contrast's larger type grows them.
+- **Glass**: `--glass-blur`, `--glass-blur-lg`, `--glass-depth`, `--glass-shine`, built from the set's glass tokens.
+
+What every Start Line token became is in [design/0.6/applied/step-28.md](design/0.6/applied/step-28.md).
+
+## The pattern (tide)
+
+A 168 × 168 px tile, `public/look/tide.svg` (the path data of `mockup-system.html`'s `<pattern id="tide">`, stroked
+black), used as a mask over a layer filled with the set's `--pat`. So one file serves every set, and the colour is a
+token:
+
+```css
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--pat);
+ -webkit-mask:url(/look/tide.svg) 0 0/168px 168px repeat;mask:url(/look/tide.svg) 0 0/168px 168px repeat}
+```
+
+- Every ground shows it: the page (`body::before`, on all four pages), and any section or pane with a ground of its
+  own. An alternate section (`--bg-alt`: the home page's board, book and FAQ bands) carries `lk-alt`; a pane that covers
+  the page with the ground (Editor Mode's panes, a portal sheet) carries `lk-ground`. Each draws its own layer, fixed
+  like the page's and clipped to the section (`clip-path: inset(0)`), so the tiles line up across the edges. What a
+  section clips: nothing that stays inside it. A control at a section's edge keeps its focus ring inside the padding.
+- It never moves, takes no pointer event, is not printed, and is never inside a photo, a video or a table (those are
+  opaque, above it).
+- High contrast's `--pat` is transparent: no pattern.
+
+## Glass
+
+The material for controls only (README, "The rules"). One recipe: the set's tint (`--glass`), a 3 px blur with
+saturation, a top rim, a warm and a cool fringe, a soft drop and a specular layer in `::after`. Sheets, alerts and
+dialogs blur 14 px. In the portal the tint is 4 points stronger: `admin.css` sets `--glass: var(--glass-p)` on its
+body. With no `backdrop-filter`, or under `prefers-reduced-transparency`, the tint goes to 92% (`--glass-solid`) and the
+blur goes. High contrast sets `--glass-fx: 0`, which takes the blur, the fringe and the shine away, and its `--glass` is
+solid.
+
+No class puts glass on a panel, a card, a table, a list or a block of text, and none is to be added (`test/look.test.js`
+checks which classes carry it).
+
+## Motion
+
+One voice: the two springs, and nothing else. A press scales to .96 at once and springs back; the Ink and Ledge buttons
+sink 3 px instead. The Sun button's sheen crosses it every 5 s. Toasts and alerts arrive, sheets rise, the segmented
+chip slides, a switch's knob grows 1.55 times while pressed.
+
+Under `prefers-reduced-motion` or the site's Motion off switch (`data-motion="off"` on `<html>`), `ui.css` stops every
+animation and transition, and `look.css` does not draw the sheen at all, so the Sun button has no animation
+(`getAnimations()` is empty: a journey checks it). The first frame is what ships.
+
+## The kit
+
+Every component of README's table, in `public/look.css` (linked after the fonts and before `ui.css` on `/`, `/gallery`,
+`/pay` and `/admin`) and `public/look.js` (deferred, before the page's own script). Every class starts `lk-`, so the kit
+touches nothing until a step puts a class on it. Sizes: `lk-32`, `lk-40`, `lk-48`, `lk-64` (buttons; 44 px is the
+public default), `lk-28`, `lk-40` (segmented rows; 32 is the default), `lk-22`, `lk-36` (switches; 28 is the default).
+Anything under 44 px still takes a 44 px touch.
+
+| Component | Class, one example |
+|---|---|
+| Sun button (the one accent fill) | `<button class="lk-btn lk-sun">Register</button>` |
+| Ink button (a section's main action where the Sun is in view) | `<a class="lk-btn lk-ink" href="#book">Book the team</a>` |
+| Clear glass button | `<button class="lk-btn lk-clear lk-40">Filter</button>` |
+| Start-line cut | `<a class="lk-btn lk-cut" href="/gallery">See all photos</a>` |
+| Ledge button | `<button class="lk-btn lk-ledge lk-48">Export</button>` |
+| Icon button | `<button class="lk-icon" aria-label="Menu">…</button>` |
+| Panel, raised, well (opaque, depth 0, 2, −1) | `<div class="lk-panel">…</div>`, `lk-raised`, `lk-well` |
+| Media and its caption | `<figure class="lk-media"><img …><figcaption class="lk-caption">Heat 2</figcaption></figure>` |
+| Filled field, glass search, underline field | `<input class="lk-field">`, `<input type="search" class="lk-search">`, `<input class="lk-line">` |
+| Select, text area | `<span class="lk-select"><select class="lk-field">…</select></span>`, `<textarea class="lk-field">` |
+| Checkbox, radio | `<input type="checkbox" class="lk-check">`, `<input type="radio" class="lk-radio">` |
+| Glass word, status chip, count chip, outline tag | `<span class="lk-word">Live</span>`, `<span class="lk-status lk-ok">Paid</span>` (`lk-err`, `lk-sun`, `lk-quiet`), `<span class="lk-count">12</span>`, `<span class="lk-tag">Adults</span>` |
+| Segmented (glass) | `<div class="lk-seg" role="tablist"><button role="tab" aria-selected="true">All</button>…</div>` |
+| Underline tabs | `<nav class="lk-tabs"><a aria-current="page" href="#">Sign-ups</a>…</nav>` |
+| Filter chips with counts | `<div class="lk-filters"><button aria-pressed="true">New <b>4</b></button>…</div>` |
+| Switch | `<input type="checkbox" role="switch" class="lk-switch">` |
+| Slider and its value | `<input type="range" class="lk-slider"><output>50</output>` |
+| Slide to confirm | `<div class="lk-confirm" data-lk-done-words="Sent"><span class="lk-confirm-fill"></span><button class="lk-confirm-knob" aria-label="Send to 214 people">›</button><span class="lk-confirm-label">Slide to send</span><span data-lk-say class="sr-only" aria-live="polite"></span></div>` |
+| Floating dock, bottom tab bar, top bar | `<nav class="lk-dock">`, `<nav class="lk-tabbar">`, `<header class="lk-topbar">` |
+| Toast | `<div class="lk-toast" role="status"><span class="lk-toast-i">✓</span><div><p class="lk-toast-t">Saved</p><p class="lk-toast-l">…</p></div></div>` |
+| Alert | `<div class="lk-alert" role="alertdialog">…<div class="lk-alert-acts"><button class="lk-btn lk-clear">Cancel</button><button class="lk-btn lk-sun">Delete</button></div></div>` |
+| Sheet | `<div class="lk-sheet"><div class="lk-sheet-body">…</div></div>` |
+| Table | `<table class="lk-table">…<td class="lk-n">$25.00</td>…</table>` |
+| Bars and meters | `<meter class="lk-meter" value=".6">`, `<progress class="lk-meter lk-tide">` in a `lk-meter-row` with the number in words |
+| Kicker with the sun dash, display headings | `<p class="lk-kicker">Round 4</p>`, `<h1 class="lk-display">Run <span class="lk-hl">the shore</span></h1>`, `lk-h2`, `lk-title`, `lk-label`, `lk-body`, `lk-small` |
+| Tabular numbers | `<b class="lk-num">1:04.2</b>` |
+
+**States.** Hover (each rank has its own); pressed (scale .96 within 150 ms, Ink and Ledge sink 3 px); focus (a 3 px
+`--focus` ring 3 px out; 4 px in High contrast); disabled (the `disabled` attribute or `aria-disabled="true"`:
+desaturated, the words toward the ground, no press, a changed label where it helps); busy (`aria-busy="true"`: a
+turning ring); selected and current (`aria-selected`, `aria-pressed`, `aria-current`, a checked radio inside a
+segment); checked (the tide fill).
+
+**Fallbacks.** No `backdrop-filter`, or reduced transparency: the 92% tint, no blur. `corner-shape: squircle` on the
+Sun button where supported, round corners elsewhere. `linear()` springs where supported, one plain curve elsewhere.
+
+## SCLOOK (`public/look.js`)
+
+`window.SCLOOK` finds the kit's parts once the page is parsed, and again when a page calls `SCLOOK.init(root)` on markup
+it has drawn.
+
+- `init(root)`: wires every `.lk-seg`, `.lk-slider` and `.lk-confirm` under `root` (the document by default), once each.
+- `place(row)`: moves a segmented row's chip to its chosen segment now (after the page changes the choice in code).
+- A segmented row gets one chip (`.lk-seg-i`) that slides to the chosen segment; without `look.js` the chosen segment
+  carries its own chip, so nothing is lost.
+- A slider keeps its tide fill (`--lk-v`) with its value.
+- Slide to confirm: a drag of the knob past 90% of the track confirms; Enter or Space on the knob confirms; a click
+  only nudges the knob, to show that it slides. Confirming fires `lk-confirm` on the track and says the track's
+  `data-lk-done-words` (or "Confirmed") in its live region (`[data-lk-say]`).
+- `SCLOOK.pure`: `indicator(rowBox, chosenBox)`, `progress(dx, travel)`, `confirms(p)`, `share(value, min, max)` and
+  `CONFIRM_AT`, numbers in and numbers out, run by `test/look.test.js`.
+
+Nothing in `look.js` animates by itself: the springs are CSS, so reduced motion and Motion off stop them there.
+
+## Rules the kit cannot hold
+
+The comment at the top of `look.css` lists them, and every step keeps them by hand:
+
+- Glass is for controls only; panels, cards, tables, lists and text are opaque.
+- Give glass something to bend: the pattern, a photo, the sky or the water, never a flat fill.
+- At most three glass layers on screen at once: the bar or dock, one sheet, one toast.
+- 8 px at least between two glass controls; rows of controls are 40 or 48 px.
+- One accent-filled control per view, the Sun button; where it is in view, a section's own main action is Ink.
+- Dialogs: Cancel first, the main action last and solid, one sentence that says what happens; red only for a
+  destruction the person did not choose.
+- Disabled is a state, not a fade.
+- No state by colour alone: every dot, chip, bar and chart series has a word, an icon or a shape too.
+- Slide to confirm only before one email goes to many people at once.
+- Honest scarcity: a count or a countdown is a live value, never made up.
+
+## Portal colours
+
+Each person chooses the portal's colours for themselves, under More ("Portal colours", owners and staff): the four sets
+as one radio group, each with its swatches and line, and "This changes how the portal looks on this browser only. The
+site keeps its own colours." The choice is kept in the browser (`localStorage`, `sc-portal-set`); nothing goes to the
+server. A browser that refuses storage, or holds an unknown id, gets Dusk.
+
+- `public/admin/set.js` (`window.SCSET`) is a classic, synchronous, same-origin script in the portal's `<head>`, before
+  its stylesheets. It reads the choice and, for any set but Dusk, writes the set's own stylesheet (`/themes/<id>.css`,
+  with the deployment's tag) with `document.write`, and the set's `theme-color`, so the first paint is already in the
+  chosen set: there is no Dusk flash. `admin.css`'s Dusk block is `:where(:root)`, so the set wins whatever the order.
+- Choosing swaps the link at once, with no reload.
+- The portal never follows the site's set; Editor Mode's preview frame shows the site in the site's set.
+- Step 32 styles the row; step 28 made it work.
+
+## Contrast
+
+`test/site-themes.test.js` reads every set from its CSS (Dusk from the pages' `:root`, the others from their files),
+converts `oklch()` to sRGB, resolves the kit's aliases and mixes, and checks every pair of tokens.md in every set: 4.5:1
+for text, 3:1 for large text, control borders and the focus ring. `SC_CONTRAST=1` prints every ratio. Step 28 changed
+four values, each the least that passes, in the CSS and in tokens.md: the neutral (control borders) in Dusk, Graphite
+and Sunrise, which fell short on the raised surface, and Sunrise's highlight text, which fell short on its sky
+(tokens.md, "Measured contrast").
+
+The hero's words on the sky (step 21's test) pass in every set. The sky's stops stay where Start Line put them until
+step 29 redraws the hero; each set holds a colour behind the heading's last line:
+
+| Set | `--sky-hold` | From, to |
+|---|---|---|
+| Dusk | #926273 (gold 3.1:1, ink 4.2:1) | 48%, 52.5% |
+| Graphite | #7E4634, its own `--sky-4` (gold 4.7:1) | 48%, 52.5% |
+| Sunrise | #F1AC8B (the heading is ink on a light sky: ink 8.8:1, highlight 3.3:1) | 48%, 52.5% |
+| High contrast | #050D1A, its own `--sky-3` (a flat, near-black sky) | 46%, 46% |
+
+## Adding a set
+
+1. Copy a set's file in `public/themes/` and change the values: every token, `oklch()` with the hex in a comment.
+2. Add a row to `THEME_LIST` in `lib/site/themes.js` (id, name, line, five swatches, theme-color, stylesheet) and the
+   same to `LIST` in `public/admin/set.js` (a test keeps the two equal). `THEMES` in `lib/site/spec.js`, which the
+   validator reads, follows `THEME_LIST`.
+3. Run `SC_CONTRAST=1 node --test test/site-themes.test.js` until every pair passes.
+4. Add its id to `THEMES_14` in `e2e/support/views.js` and a kit view for it, then make the baselines in Playwright's
+   image.
+
+## The kit page
+
+With the fakes on (`SC_FAKES=1`, as in `npm run dev:local` and the tests), the local server answers
+`/__test/kit?set=<id>`: every component, variant, size and state on one page, in the chosen set
+(`scripts/kit-page.mjs`). It is never deployed. The screenshots `kit-dusk`, `kit-graphite`, `kit-sunrise` and
+`kit-high-contrast` (390 and 1440) and axe run on it.
+
+## Parts and their owners
+
+Every rule of the site's stylesheets sits in one marked block, named after a part in
+[design/0.6/coverage.md](design/0.6/coverage.md):
+
+```css
+/* ── part: hero (step 29) ── */
+…
+/* ── end: hero ── */
+```
+
+The step in the marker is the step of 0.6 that brings the part into the new look. A step changes the rules inside its
+own blocks and nowhere else, so steps 29 to 35 never edit the same lines. Two blocks are nobody's to restyle:
+
+- `tokens` (step 28): the colour set's tokens, and only those.
+- `shared`: rules every part leans on (the reset, type, buttons, fields, tags, the segmented control). No later step
+  edits them; a part that needs something different overrides it inside its own block.
+
+A rule that serves one part but was written beside another stays in the block of the part it serves. A part's rules
+keep their order inside its block, and the blocks of one file are in the order of each part's first rule, so laying
+the files out moved no rule past another that could set the same property on the same element with equal specificity:
+step 28 checked every pair of moved rules, and compared every element's computed style on every screenshot view, old
+stylesheets against new.
+
+| File | Its blocks, in order |
+|---|---|
+| `site/templates/home.html` (the home page's own style) | tokens, shared, columns (30), header (29), hero (29), intro (29), records (29), lanes (29), board (29), events (30), reel (30), book (30), footer (30), phone-bar (29), signup (31) |
+| `public/ui.css` (both pages' controls and windows) | shared, windows (31), signup (31), toasts (31), events (30), board (29), book (30), crew (30), reel (30), viewer (31), claim (31), faq (30), notes (31), preview (31), questions (31) |
+| `public/sections.css` (the home page's sections and layouts) | tokens, shared, banner (29), hero (29), intro (29), records (29), lanes (29), columns (30), reel (30), faq (30), library (30) |
+| `public/admin/admin.css` (the portal) | tokens, shared, frame (32), passwords (32), messages (32), team (32), event (33), sign-ups (33), email (34), payments (32), details (33), results (33), photos (33), media (34), search (32), today (32), portal-events (32), more (32), setup (32), help (32), door (33), portal-waitlist (33), bookings (32), volunteers (33), numbers (34), activity (34) |
+| `public/admin/editor.css` (Editor Mode) | editor (35) |
+
+The parts and their owners, from coverage.md:
+
+| Step | Parts |
+|---|---|
+| 28 | tokens |
+| 29 | banner, header, phone-bar, hero, intro, records, lanes, board |
+| 30 | events, reel, book, crew, faq, footer, library, columns (the 0.2 sections' left and right layouts) |
+| 31 | windows (`dialog.sc-dlg` and its parts), signup, claim, notes, viewer, toasts, questions (the forms' questions), the gallery's and the pay page's own files, preview |
+| 32 | sign-in, passwords, frame (the bar, the five places, "?", the status line, the portal's sheets and toasts), today, search, portal-events (Events), bookings, messages, more, help, setup, payments, team |
+| 33 | event (an event's screen and its parts' tabs), sign-ups, door, results, details, photos (an event's Photos part, and the photo list the media screen shares), portal-waitlist, volunteers, new-event |
+| 34 | media (`#media`'s own parts), email, numbers, activity |
+| 35 | editor |
+
+A part with no rules of its own yet (sign-in and new-event lean on shared rules) gets its block when its step first
+needs one, in the file where its rules go.
+
+The screenshot views are grouped the same way: at the end of `e2e/support/views.js` one marked block per step names the
+views that step owns (coverage.md, "The screenshot views and their owners"), and a step adds its new views inside its
+own block. A view's set views go with it. Every view is owned exactly once, or the run stops.

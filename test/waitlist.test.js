@@ -218,7 +218,7 @@ test('the senders through lib/email.js: a reserved test address is never emailed
 // ---------------------------------------------------------------- the site document: schema 5
 
 test('schema 5: a schema 4 document comes up with the waitlist form\'s words, at their defaults, and keeps its own', () => {
-  assert.equal(SCHEMA, 5);
+  assert.equal(SCHEMA, 6, 'step 28 made it 6: the colour sets');
   assert.equal(WORDS_25.length, 26);
   assert.ok(WORDS_25.every((k) => k.startsWith('waitlist.') && k in WORDS));
   const four = defaultDocument();
@@ -226,7 +226,7 @@ test('schema 5: a schema 4 document comes up with the waitlist form\'s words, at
   for (const k of WORDS_25) delete four.words[k];
   four.words['hero.title'] = 'Changed';
   const up = upgrade(four);
-  assert.equal(up.schema, 5);
+  assert.equal(up.schema, 6);
   for (const k of WORDS_25) assert.equal(up.words[k], DEFAULT_WORDS[k], k);
   assert.equal(up.words['hero.title'], 'Changed');
   assert.equal(validate(up).ok, true);

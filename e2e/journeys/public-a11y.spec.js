@@ -12,8 +12,16 @@ const badLists = (scope) => scope.evaluateAll((lists) => lists.flatMap((dl) => [
   return [`${dl.className || 'dl'} > ${kid.tagName.toLowerCase()}${kid.className ? '.' + kid.className : ''}`];
 })));
 
-/** The outline an element draws with the keyboard's focus on it. */
-const ring = (loc) => loc.evaluate((el) => { const s = getComputedStyle(el); return `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor} ${s.outlineOffset}`; });
+/** The outline an element draws with the keyboard's focus on it, its colour as the screen shows it in sRGB (the colour
+ *  sets write oklch() from step 28, which getComputedStyle keeps). */
+const ring = (loc) => loc.evaluate((el) => {
+  const s = getComputedStyle(el);
+  const c = document.createElement('canvas').getContext('2d');
+  c.fillStyle = s.outlineColor;
+  c.fillRect(0, 0, 1, 1);
+  const hex = '#' + [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return `${s.outlineStyle} ${s.outlineWidth} ${hex} ${s.outlineOffset}`;
+});
 
 test('the results board scrolls sideways from the keyboard, each scroller named, with the page\'s focus ring', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -38,7 +46,7 @@ test('the results board scrolls sideways from the keyboard, each scroller named,
   await page.keyboard.press('Shift+Tab');
   await expect(overall).toBeFocused();
   expect(await ring(overall)).toBe(tabRing);
-  expect(tabRing).toMatch(/^solid 3px rgb\(158, 197, 255\) 2px$/);
+  expect(tabRing).toBe('solid 3px #92C1FD 2px'); // Dusk's focus colour (step 28; #9EC5FF before)
 
   // At 390 the standings are wider than the screen: the arrow keys scroll them.
   const scroll = () => overall.evaluate((el) => ({ left: el.scrollLeft, room: el.scrollWidth - el.clientWidth }));
@@ -54,13 +62,15 @@ test('the results board scrolls sideways from the keyboard, each scroller named,
   await expect(page.getByRole('tabpanel', { name })).toHaveAttribute('tabindex', '0');
 });
 
-test('the top\'s facts are a list of dt and dd pairs, with Register now after it', async ({ page }) => {
+test('the top\'s facts are a list of dt and dd pairs, with Register after it', async ({ page }) => {
   await page.goto('/');
   await homeReady(page);
   expect(await badLists(page.locator('dl'))).toEqual([]);
   const board = page.locator('.board');
   await expect(board.locator('dl').getByRole('button')).toHaveCount(0);
-  await expect(board.getByRole('button', { name: 'Register now' })).toBeVisible();
+  // Step 28: the header's Register words; See the board is hidden until step 29 draws its button.
+  await expect(board.getByRole('button', { name: 'Register', exact: true })).toBeVisible();
+  await expect(board.getByText('See the board')).toBeHidden();
   await expect(board.getByRole('term')).toHaveText(['Next Circuit', 'Start', 'Where', 'Countdown', 'Entry']);
 });
 

@@ -10,46 +10,101 @@
 {{x share}}<link rel="preload" href="/fonts/v1/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/v1/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/v1/fonts.css">
+<link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="ui.css">
 <style>
-/* Direction 02 · Start Line · round 2. The site's own dark tokens, scoreboard type, results up front.
-   Signature: a dusk horizon. Sky holds the words, 3,000,000 GPU particles (750,000 on phones) roll in as swell
-   under a setting sun, and a solid board holds the action. Corners are square throughout; only the sun is round.
-   Same Sunset Circuit colours. One easing voice: cubic-bezier(0,0,.2,1). The focus ring sits outside the palette. */
-:root{color-scheme:dark;
- --bg:#0E121B;--surface:#171C26;--surface-2:#222938;--field:#0E121B;--ink:#F7F3ED;--ink-2:#B8A994;--line:#29303D;--line-strong:#6B7689;
- --coral:#F37149;--coral-hi:#FF9D80;--coral-lo:#FF9D80;--on-coral:#151C28;--gold:#FFC61A;--navy:#FFC61A;--on-navy:#151C28;--deep:#081C45;--sea:#13406C;
- --focus:#9EC5FF;--err:#FFB4A8;--bar:rgba(243,113,73,.42);--tag-bg:#FFC61A;--tag-ink:#151C28;
- --ink-hi:#FFFFFF;--paper:#FFFFFF;--on-paper:#151C28;--on-paper-2:#525F7A;--cream:#FCFAF8;
- --sky-1:#081C45;--sky-2:#13406C;--sky-3:#8A5A66;--sky-hold:#A5605E;--sky-hold-from:48%;--sky-hold-to:52.5%;--sky-4:#F37149;--sky-5:#FB9851;--sea-1:#0C2552;--sea-2:#081C45;
- --sun-1:#FFF3C4;--sun-2:#FFC61A;--sun-3:#FB9851;--sun-glow:rgba(255,198,26,.35);
- --water-deep:#081C45;--water-sea:#13406C;--water-coral:#F37149;--water-gold:#FFC61A;--water-foam:#FFFFFF;--water-sand:#CFC6B8;--water-wet:#A0ADB7;
- --top-bg:rgba(14,18,27,.94);--dock-bg:rgba(14,18,27,.96);--band-card:rgba(14,18,27,.55);--meter-bg:rgba(8,28,69,.82);--meter-line:rgba(255,255,255,.55);
- --shade:rgba(8,28,69,.4);--scrim:rgba(8,28,69,.6);--photo-fade:rgba(8,28,69,.88);--toast-bg:#151C28;--toast-line:rgba(255,255,255,.16);
- --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
- --text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;--foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}
+/* The home page. From step 28 the 0.6 look: its colour set (Dusk below, or the site's set linked last in <head>), the
+   tide pattern on every ground, and the springs as the one voice of motion (public/look.css). Signature: a dusk horizon.
+   The sky holds the words, 3,000,000 GPU particles (750,000 on phones) roll in as swell under a setting sun, and a
+   solid board holds the action. Steps 29 and 30 redraw the sections from docs/design/0.6/. The focus ring sits outside
+   the palette. */
+
+/* ── part: tokens (step 28) ── */
+/* Dusk, the default colour set: docs/design/0.6/tokens.md's values as oklch(), the hex in a comment. Graphite, Sunrise
+   and High contrast (a file each) set every token here and nothing else. Names kept from Start Line for the code
+   that reads them (--navy, --sea, --cream and the rest), the springs, radii and type sizes are public/look.css's :root.
+   This block is the same in site/templates/home.html, public/gallery/gallery.css, public/pay/pay.css and
+   public/admin/admin.css (test/site-themes.test.js). */
+:root{color-scheme:var(--scheme);
+ /* grounds and surfaces */
+ --bg:oklch(.194 .031 269.3)/* #0F1423 */;--bg-alt:oklch(.219 .033 265.7)/* #131A2A */;
+ --surface:oklch(.237 .03 267.3)/* #181E2D */;--surface-2:oklch(.278 .031 268.5)/* #222838 */;
+ --well:oklch(.166 .024 268.4)/* #0A0E19 */;--field:oklch(.278 .031 268.5)/* #222838 */;
+ --line:oklch(.33 .026 269.6)/* #303543 */;--neutral:oklch(.549 .021 258.4)/* #6A727E */;
+ --line-strong:oklch(.549 .021 258.4)/* #6A727E */;
+ /* ink */
+ --ink:oklch(.939 .014 78.3)/* #F0EAE1 */;--ink-2:oklch(.809 .034 74.7)/* #CEBEA9 */;
+ --ink-3:oklch(.7 .024 260.7)/* #969FAE */;
+ /* the accents */
+ --coral:oklch(.72 .15 39.8)/* #F28058 */;--on-coral:oklch(.2 .031 40.2)/* #22110B */;
+ --coral-text:oklch(.72 .15 39.8)/* #F28058 */;--gold:oklch(.849 .135 84.9)/* #F6C65B */;
+ --on-gold:oklch(.244 .043 83.1)/* #2A1E05 */;--hl:oklch(.849 .135 84.9)/* #F6C65B */;
+ --num:oklch(.849 .135 84.9)/* #F6C65B */;--tide:oklch(.641 .085 234.9)/* #5595B9 */;
+ --mauve:oklch(.66 .075 334.3)/* #AF81A5 */;--ok:oklch(.763 .09 161.5)/* #7CC4A0 */;
+ --err:oklch(.8 .1 14.9)/* #F7A3A9 */;--focus:oklch(.8 .099 254.9)/* #92C1FD */;
+ /* paper: the pass, a switch's knob, a sponsor's logo */
+ --paper:oklch(.939 .014 78.3)/* #F0EAE1 */;--on-paper:oklch(.234 .016 53.8)/* #241C17 */;
+ --on-paper-2:oklch(.42 .022 53.5)/* #574A42 */;
+ /* glass, shadow and the pattern */
+ --glass:rgba(30,38,58,.46);--glass-p:rgba(30,38,58,.50);--glass-solid:rgba(30,38,58,.92);
+ --glass-rim:rgba(255,255,255,.30);--glass-hi:.34;--glass-fx:1;--glass-edge:transparent;--shadow:rgba(0,0,0,.55);
+ --pat:rgba(240,234,225,.075);
+ /* the sky, the sun and the water */
+ --sky-1:oklch(.228 .064 266)/* #0E1A3A */;--sky-2:oklch(.364 .082 254)/* #1C3F68 */;
+ --sky-3:oklch(.511 .061 328.5)/* #7A5A78 */;--sky-hold:oklch(.552 .066 356.6)/* #926273 */;--sky-hold-from:48%;
+ --sky-hold-to:52.5%;--sky-4:oklch(.696 .144 38.5)/* #E77A57 */;--sky-5:oklch(.8131 .1295 71.31)/* #F6B35C */;
+ --water-1:oklch(.315 .076 254.1)/* #123257 */;--water-2:oklch(.239 .064 259.7)/* #0B1E3D */;
+ --sun-1:oklch(.962 .062 95.4)/* #FFF3C4 */;--sun-2:oklch(.89 .099 82.5)/* #FBD58E */;
+ --sun-3:oklch(.8131 .1295 71.31)/* #F6B35C */;--sun-glow:rgba(246,179,92,.35);
+ /* the particle water's seven colours (hex: the water reads them) */
+ --water-deep:#0B1E3D;--water-sea:#123257;--water-coral:#F28058;--water-gold:#F6C65B;--water-foam:#F0EAE1;
+ --water-sand:#CEBEA9;--water-wet:#969FAE;
+ /* type, size and the layouts High contrast changes */
+ --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
+ --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;
+ --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}
+/* ── end: tokens ── */
+
+/* ── part: shared (shared) ── */
 option{color:var(--on-paper)}
 section{scroll-margin-top:72px}
 h1,h2,h3,h4{text-transform:uppercase;letter-spacing:.005em}
 .sec{padding:clamp(3.5rem,8vw,6rem) 0}
-.eyebrow{font-family:var(--font-d);font-weight:700;font-size:1.05rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.5rem}
+.eyebrow{font-family:var(--font-d);font-weight:700;font-size:1.05rem;letter-spacing:.14em;text-transform:uppercase;color:var(--hl);margin-bottom:.5rem}
 h2{font-size:clamp(2.6rem,6vw,4.6rem);font-weight:800;line-height:.92}
 .lede{font-size:clamp(1.05rem,1.4vw,1.2rem);color:var(--ink-2);max-width:58ch;margin-top:1rem}
 .sec-h{margin-bottom:clamp(1.6rem,3vw,2.6rem)}
 .btn{text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-d);font-size:1.15rem;font-weight:700}
 .btn.sm{font-size:1.02rem}
-figure.shot{display:grid;gap:.5rem;margin-top:1.6rem} figure.shot img{display:block;width:100%;height:auto} figure.shot figcaption{font-size:.86rem;color:var(--ink-2)}
+h4.sub{font-size:1.5rem;margin:2rem 0 .8rem}
+/* ── end: shared ── */
 
-.top{position:fixed;inset:0 0 auto 0;z-index:40;transition:background-color .2s var(--ease)}
+/* ── part: columns (step 30) ── */
+figure.shot{display:grid;gap:.5rem;margin-top:1.6rem}
+figure.shot img{display:block;width:100%;height:auto}
+figure.shot figcaption{font-size:.86rem;color:var(--ink-2)}
+.cols{display:grid;grid-template-columns:1.3fr 1fr;gap:clamp(1.5rem,4vw,3.5rem);align-items:start}
+@media(max-width:900px){
+.cols{grid-template-columns:1fr}
+}
+/* ── end: columns ── */
+
+/* ── part: header (step 29) ── */
+.top{position:fixed;inset:0 0 auto 0;z-index:40;transition:background-color var(--spring-fx-t) var(--spring-fx)}
 .top.stuck{background:var(--top-bg);backdrop-filter:blur(10px)}
 .top .wrap{display:flex;align-items:center;gap:1.5rem;min-height:68px}
 .logo{display:inline-flex;align-items:center;gap:.6rem;font-family:var(--font-d);font-weight:800;font-size:1.5rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:var(--link-deco);min-height:44px}
 .logo img{width:42px;height:42px;display:block}
 .top nav{display:flex;gap:.2rem;margin-left:auto}
-.top nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 .8rem;font-family:var(--font-d);font-weight:700;font-size:1.08rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:var(--link-deco);border-bottom:2px solid transparent;transition:border-color .2s var(--ease)}
-.top nav a:hover{border-color:var(--gold)}
-@media(max-width:940px){.top nav{display:none}.top .btn{margin-left:auto}}
+.top nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 .8rem;font-family:var(--font-d);font-weight:700;font-size:1.08rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:var(--link-deco);border-bottom:2px solid transparent;transition:border-color var(--spring-fx-t) var(--spring-fx)}
+.top nav a:hover{border-color:var(--hl)}
+@media(max-width:940px){
+.top nav{display:none}
+.top .btn{margin-left:auto}
+}
+/* ── end: header ── */
 
+/* ── part: hero (step 29) ── */
 /* hero: sky above a horizon at 56 percent, sea below. The sky holds --sky-hold from --sky-hold-from to --sky-hold-to,
    behind the heading's last line, and only then turns coral (step 21: the heading at 3:1 or more on the sky). */
 .hero{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(620px,88svh,880px);
@@ -59,7 +114,7 @@ figure.shot{display:grid;gap:.5rem;margin-top:1.6rem} figure.shot img{display:bl
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .hero-in{position:relative;padding-top:clamp(6.2rem,12vw,8.5rem)}
 .hero h1{font-size:clamp(3.4rem,10.2vw,9.2rem);font-weight:800;line-height:.84;color:var(--ink-hi)}
-.hero h1 span{display:block;color:var(--gold)}
+.hero h1 span{display:block;color:var(--hl)}
 .board{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-top:3px solid var(--gold)}
 .board .wrap{display:grid;grid-template-columns:auto auto 1fr auto auto auto;gap:1rem clamp(1.2rem,2.4vw,2.4rem);align-items:center;padding-block:1.1rem}
 /* The facts are a dl of dt and dd pairs; the Register button sits after it (step 21). The dl lays its pairs on the
@@ -67,76 +122,151 @@ figure.shot{display:grid;gap:.5rem;margin-top:1.6rem} figure.shot img{display:bl
 .board dl{grid-column:1/6;align-self:stretch;display:grid;grid-template-columns:auto auto 1fr auto auto;grid-template-columns:subgrid;align-items:center;row-gap:1rem}
 .board dt{font-family:var(--font-d);font-size:.92rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
 .board dd{font-family:var(--font-d);font-size:clamp(1.35rem,2vw,1.8rem);font-weight:800;text-transform:uppercase;line-height:1;white-space:nowrap}
-.board .big{color:var(--gold)}
+.board .big{color:var(--num)}
 .shore-meta{position:absolute;right:1rem;top:calc(56% + .8rem);display:flex;align-items:center;gap:.6rem;padding:.3rem .35rem .3rem .9rem;border-radius:var(--r);background:var(--meter-bg);color:var(--ink-hi);font-size:.82rem;font-weight:600}
 .shore-meta small{opacity:.75;font-size:.76rem}
 .shore-meta button{min-height:44px;padding:0 .9rem;border-radius:var(--r-btn);border:1.5px solid var(--meter-line);background:transparent;color:var(--ink-hi);font-weight:700;font-size:.8rem}
-@media(max-width:1180px){.board .wrap,.board dl{grid-template-columns:1fr 1fr 1fr}.board dl{grid-column:1/-1;grid-template-columns:subgrid}.board .b-go{display:none}.board dd{white-space:normal}}
-@media(max-width:900px){.board .wrap,.board dl{grid-template-columns:1fr 1fr}.board dl{grid-template-columns:subgrid}.board .b-where{grid-column:1/-1}.hero{min-height:800px}.shore-meta{top:auto;bottom:15.2rem;right:.6rem}}
+@media(max-width:1180px){
+.board .wrap,.board dl{grid-template-columns:1fr 1fr 1fr}
+.board dl{grid-column:1/-1;grid-template-columns:subgrid}
+.board .b-go{display:none}
+.board dd{white-space:normal}
+}
+@media(max-width:900px){
+.board .wrap,.board dl{grid-template-columns:1fr 1fr}
+.board dl{grid-template-columns:subgrid}
+.board .b-where{grid-column:1/-1}
+.hero{min-height:800px}
+.shore-meta{top:auto;bottom:15.2rem;right:.6rem}
+}
+/* ── end: hero ── */
 
+/* ── part: intro (step 29) ── */
 .intro .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:2rem 4rem;align-items:center}
 .intro p.big{font-size:clamp(1.3rem,2.3vw,1.85rem);line-height:1.3;font-weight:500}
-.intro p.big b{color:var(--gold);font-weight:700}
-@media(max-width:860px){.intro .wrap{grid-template-columns:1fr}}
+.intro p.big b{color:var(--hl);font-weight:700}
+@media(max-width:860px){
+.intro .wrap{grid-template-columns:1fr}
+}
+/* ── end: intro ── */
 
+/* ── part: records (step 29) ── */
 .marks{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
 .rec{background:var(--surface);padding:1.3rem 1.25rem;display:grid;gap:.1rem}
 .rec span{font-family:var(--font-d);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
 .rec b{font-family:var(--font-d);font-size:clamp(3rem,6vw,4.6rem);font-weight:800;line-height:.9;color:var(--ink-hi)}
-.rec small{font-size:.92rem;color:var(--ink-2)} .rec small b{font:inherit;font-weight:700;color:var(--ink)}
-@media(max-width:820px){.marks{grid-template-columns:repeat(2,1fr)}}
+.rec small{font-size:.92rem;color:var(--ink-2)}
+.rec small b{font:inherit;font-weight:700;color:var(--ink)}
+@media(max-width:820px){
+.marks{grid-template-columns:repeat(2,1fr)}
+}
 .strip{margin-top:1.25rem}
-@media(min-width:701px){.strip .ph{aspect-ratio:1/1}}
+@media(min-width:701px){
+.strip .ph{aspect-ratio:1/1}
+}
+/* ── end: records ── */
 
+/* ── part: lanes (step 29) ── */
 /* lanes: numbered like a track */
 .lanes{border-top:2px solid var(--ink)}
 .lane{display:grid;grid-template-columns:110px 1fr 1.4fr auto;gap:1rem 2rem;align-items:center;padding:1.5rem 0;border-bottom:2px solid var(--ink)}
-.lane .n{font-family:var(--font-d);font-size:5rem;font-weight:800;line-height:.8;color:var(--coral)}
-.lane h3{font-size:2.2rem;font-weight:800} .lane p{color:var(--ink-2)}
-@media(max-width:860px){.lane{grid-template-columns:64px 1fr}.lane .n{font-size:3.4rem}.lane p,.lane .btn{grid-column:2}}
+.lane .n{font-family:var(--font-d);font-size:5rem;font-weight:800;line-height:.8;color:var(--coral-text)}
+.lane h3{font-size:2.2rem;font-weight:800}
+.lane p{color:var(--ink-2)}
+@media(max-width:860px){
+.lane{grid-template-columns:64px 1fr}
+.lane .n{font-size:3.4rem}
+.lane p,.lane .btn{grid-column:2}
+}
+/* ── end: lanes ── */
 
-.band{background:linear-gradient(180deg,var(--sea),var(--deep))}
+/* ── part: board (step 29) ── */
+.band{background:var(--bg-alt)}
 .page-h{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:end;justify-content:space-between;margin-bottom:1.4rem}
 .podium{display:flex;gap:.4rem;align-items:end}
 .pd{display:grid;justify-items:center;gap:.1rem;padding:.6rem 1rem;min-width:104px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);font-size:.92rem;text-align:center}
 .pd-r{font-family:var(--font-d);font-size:1.8rem;font-weight:800;line-height:1}
-.pd.p1{order:2;padding-top:1.6rem;background:var(--gold);color:var(--on-navy);border-color:var(--gold)} .pd.p2{order:1;padding-top:1.05rem} .pd.p3{order:3}
-@media(max-width:520px){.pd{min-width:0;flex:1;padding-inline:.4rem}.podium{width:100%}}
+.pd.p1{order:2;padding-top:1.6rem;background:var(--gold);color:var(--on-navy);border-color:var(--gold)}
+.pd.p2{order:1;padding-top:1.05rem}
+.pd.p3{order:3}
+@media(max-width:520px){
+.pd{min-width:0;flex:1;padding-inline:.4rem}
+.podium{width:100%}
+}
 .band .res-card,.band .ev,.band .role{background:var(--band-card)}
-h4.sub{font-size:1.5rem;margin:2rem 0 .8rem}
+/* ── end: board ── */
 
-.cols{display:grid;grid-template-columns:1.3fr 1fr;gap:clamp(1.5rem,4vw,3.5rem);align-items:start}
-@media(max-width:900px){.cols{grid-template-columns:1fr}}
-.side{padding:1.4rem;border-radius:var(--r);border:1px solid var(--line);background:var(--surface)} .side h3{font-size:1.7rem;margin-bottom:.5rem} .side p{color:var(--ink-2)} .side .btn{margin-top:1rem}
+/* ── part: events (step 30) ── */
+.side{padding:1.4rem;border-radius:var(--r);border:1px solid var(--line);background:var(--surface)}
+.side h3{font-size:1.7rem;margin-bottom:.5rem}
+.side p{color:var(--ink-2)}
+.side .btn{margin-top:1rem}
 .side dl{display:grid;grid-template-columns:1fr 1fr;gap:.8rem 1rem;margin-top:1.2rem;padding-top:1.1rem;border-top:1px solid var(--line-strong)}
-.side dt{font-family:var(--font-d);font-size:.92rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)} .side dd{font-family:var(--font-d);font-weight:800;font-size:1.6rem;line-height:1.05;color:var(--gold)}
+.side dt{font-family:var(--font-d);font-size:.92rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.side dd{font-family:var(--font-d);font-weight:800;font-size:1.6rem;line-height:1.05;color:var(--hl)}
+/* ── end: events ── */
+
+/* ── part: reel (step 30) ── */
 .watch-g{display:grid;grid-template-columns:1.6fr 1fr;gap:1.25rem;align-items:start}
 .player{display:grid;gap:1.1rem;align-content:start;padding:1.4rem;border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
-.player h3{font-size:2rem} .player p{color:var(--ink-2)} .player-row{display:flex;align-items:center;gap:1rem;color:var(--gold)}
+.player h3{font-size:2rem}
+.player p{color:var(--ink-2)}
+.player-row{display:flex;align-items:center;gap:1rem;color:var(--hl)}
 .player .fld{margin-top:0}
-.slot{padding:1rem;border-radius:var(--r);border:1.5px dashed var(--line-strong);font-size:.92rem} .slot b{display:block;margin-bottom:.2rem;color:var(--ink)}
-@media(max-width:860px){.watch-g{grid-template-columns:1fr}}
+.slot{padding:1rem;border-radius:var(--r);border:1.5px dashed var(--line-strong);font-size:.92rem}
+.slot b{display:block;margin-bottom:.2rem;color:var(--ink)}
+@media(max-width:860px){
+.watch-g{grid-template-columns:1fr}
+}
+/* ── end: reel ── */
+
+/* ── part: book (step 30) ── */
 .card{padding:clamp(1.1rem,2.5vw,1.8rem);border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
 .card>.q>.fld:first-child{margin-top:0}
 .offers{display:grid;gap:0;margin-top:1.6rem;border-top:1px solid var(--line)}
 .offers li{display:grid;grid-template-columns:150px 1fr auto;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--line);align-items:baseline}
-.offers b{font-family:var(--font-d);font-size:1.35rem;text-transform:uppercase} .offers span{color:var(--ink-2)} .offers em{font-style:normal;font-family:var(--font-d);font-weight:700;font-size:1.2rem;color:var(--gold);white-space:nowrap}
-@media(max-width:560px){.offers li{grid-template-columns:1fr auto}.offers span{grid-column:1/-1}}
-.case{margin-top:1.4rem;padding:1.1rem 1.2rem;border-left:4px solid var(--gold);background:var(--surface)} .case h3{font-size:1.5rem} .case p{color:var(--ink-2)}
+.offers b{font-family:var(--font-d);font-size:1.35rem;text-transform:uppercase}
+.offers span{color:var(--ink-2)}
+.offers em{font-style:normal;font-family:var(--font-d);font-weight:700;font-size:1.2rem;color:var(--hl);white-space:nowrap}
+@media(max-width:560px){
+.offers li{grid-template-columns:1fr auto}
+.offers span{grid-column:1/-1}
+}
+.case{margin-top:1.4rem;padding:1.1rem 1.2rem;border-left:4px solid var(--gold);background:var(--surface)}
+.case h3{font-size:1.5rem}
+.case p{color:var(--ink-2)}
+/* ── end: book ── */
 
+/* ── part: footer (step 30) ── */
 footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
 .foot-g{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:2rem}
 .foot h3{font-size:1.05rem;letter-spacing:.12em;color:var(--ink-2);margin-bottom:.5rem}
 .foot a,.foot button{display:flex;align-items:center;min-height:40px;color:var(--ink);text-decoration:var(--link-deco);font-weight:600;background:none;border:0;padding:0;text-align:left}
-.foot a:hover,.foot button:hover{color:var(--gold)}
+.foot a:hover,.foot button:hover{color:var(--hl)}
 .foot small{display:block;margin-top:2rem;color:var(--ink-2);max-width:80ch}
-@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}
-@media(max-width:359px){.foot-g{grid-template-columns:var(--foot-narrow)}}
-@media(min-width:901px){footer.foot{padding-bottom:3rem}}
+@media(max-width:760px){
+.foot-g{grid-template-columns:1fr 1fr}
+}
+@media(max-width:359px){
+.foot-g{grid-template-columns:var(--foot-narrow)}
+}
+@media(min-width:901px){
+footer.foot{padding-bottom:3rem}
+}
+/* ── end: footer ── */
+
+/* ── part: phone-bar (step 29) ── */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:45;display:none;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom,0px));background:var(--dock-bg);border-top:2px solid var(--gold)}
-.dock b{font-family:var(--font-d);font-size:1.25rem;text-transform:uppercase;line-height:1} .dock small{display:block;color:var(--ink-2);font-size:.82rem}
-@media(max-width:900px){.dock{display:flex}}
+.dock b{font-family:var(--font-d);font-size:1.25rem;text-transform:uppercase;line-height:1}
+.dock small{display:block;color:var(--ink-2);font-size:.82rem}
+@media(max-width:900px){
+.dock{display:flex}
+}
+/* ── end: phone-bar ── */
+
+/* ── part: signup (step 31) ── */
 .dlg-h h2,.done h2{font-size:2rem}
+/* ── end: signup ── */
 </style>
 {{x styles}}{{x theme}}</head>
 <body>
@@ -153,6 +283,7 @@ footer.foot{border-top:1px solid var(--line);padding:3rem 0 7rem}
 <script defer src="shore.js"></script>
 <!--/sc:water-->
 <script defer src="api.js"></script>
+<script defer src="look.js"></script>
 <script defer src="ui.js"></script>
 <script defer src="home.js"></script>
 </body>
