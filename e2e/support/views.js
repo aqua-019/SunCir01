@@ -1294,13 +1294,14 @@ const owns = (step, views) => BY_STEP.push({ step, views });
 
 // ── views: step 28 (the look's foundation) ──
 // The kit page (scripts/kit-page.mjs, served with the fakes only): every component of the kit in each colour set.
+const KIT_SETS = { dusk: 'Dusk', graphite: 'Graphite', sunrise: 'Sunrise', 'high-contrast': 'High contrast' };
 const kit = (id) => ({ name: `kit-${id}`, kind: 'public', known: 'kit', open: async ({ page }) => {
   await page.goto(`/__test/kit?set=${id}`);
-  await expect(page.getByRole('heading', { name: 'Start line', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: KIT_SETS[id], level: 1, exact: true })).toBeVisible();
   await expect(page.locator('main.kit')).toHaveAttribute('data-set', id);
   return {};
 } });
-owns(28, ['dusk', 'graphite', 'sunrise', 'high-contrast'].map(kit));
+owns(28, Object.keys(KIT_SETS).map(kit));
 // Every view of the portal and of Editor Mode the accessibility check looks at, again in each portal colour set but
 // Dusk (axe only; <set>-<view>, owned with its view). A person's set is kept on their browser (sc-portal-set), so it is
 // put there before the page opens; Editor Mode's preview shows the site's set, and axe leaves the frame out anyway.

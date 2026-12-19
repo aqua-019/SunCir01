@@ -94,6 +94,53 @@ test('look.css: the pattern is the tile, as a mask, behind everything, never pri
   assert.doesNotMatch(tile, /<script|on\w+=|href=/i, 'a plain drawing');
 });
 
+test('look.css: a line, mark or icon that is a state\'s only sign is --coral-text, never --coral', () => {
+  // --coral is for fills with their own words on them; on Sunrise's light grounds it is about 2.1 to 2.5:1 (docs/look.md).
+  const state = rules(css).filter((r) => /\[aria-(selected|current|pressed|checked)|:checked/.test(r.sel));
+  assert.ok(state.length >= 5, 'the chosen states are there');
+  for (const r of state) {
+    for (const d of r.body.split(';')) {
+      const at = d.indexOf(':');
+      const prop = d.slice(0, at).trim();
+      if (/^(box-shadow|border[\w-]*|outline[\w-]*|color|fill|stroke|text-decoration[\w-]*)$/.test(prop)) {
+        assert.doesNotMatch(d.slice(at + 1), /var\(--coral\)/, `${r.sel}: its ${prop} marks a state, so --coral-text`);
+      }
+    }
+  }
+  assert.match(css, /\.lk-tabs>\[aria-selected=true\],\.lk-tabs>\[aria-current\]:not\(\[aria-current=false\]\)\{color:var\(--ink\);box-shadow:inset 0 -2px 0 var\(--coral-text\)\}/);
+});
+
+test('look.css: no shadow in High contrast: every blurred drop is --shadow or drawn at --glass-fx', () => {
+  // A box-shadow's layers, split at the commas outside brackets.
+  const layers = (v) => {
+    const out = [];
+    let depth = 0;
+    let cur = '';
+    for (const ch of v) {
+      if (ch === '(') depth++;
+      if (ch === ')') depth--;
+      if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+    }
+    return cur.trim() ? [...out, cur.trim()] : out;
+  };
+  let drops = 0;
+  for (const r of rules(css)) {
+    for (const d of r.body.split(';')) {
+      const at = d.indexOf(':');
+      if (!/^(box-shadow|--depth-[\w-]+|--glass-depth)$/.test(d.slice(0, at).trim())) continue;
+      for (const layer of layers(d.slice(at + 1))) {
+        if (/^inset\b/.test(layer)) continue;
+        // --shadow is transparent in High contrast, and --glass-fx is 0 there; the depth tokens are built from --shadow.
+        if (/var\(--shadow\)|var\(--glass-fx\)|var\(--(depth-[\w-]+|glass-depth)\)/.test(layer)) { drops++; continue; }
+        const blur = /^(-?[\d.]+(?:px)?)\s+(-?[\d.]+(?:px)?)(?:\s+(-?[\d.]+)(?:px)?)?/.exec(layer)?.[3];
+        assert.ok(!blur || Number(blur) === 0, `${r.sel}: a blurred drop that High contrast would keep: ${layer}`);
+      }
+    }
+  }
+  assert.ok(drops >= 6, 'the drops are there');
+  assert.match(css, /0 calc\(10px \* var\(--glass-fx\)\) calc\(24px \* var\(--glass-fx\)\) calc\(-8px \* var\(--glass-fx\)\) color-mix\(in oklab,var\(--coral\) 70%,transparent\)/, 'the Sun\'s glow');
+});
+
 test('look.css: no style here needs an inline style or a font that is not the site\'s', () => {
   assert.doesNotMatch(css, /@import|url\((?!\/look\/tide\.svg\))/, 'the tile is the only file it names');
   assert.doesNotMatch(css, /font-family:(?!var\(--font-[db]\))|font:[^;]*?(Arial|Helvetica|serif)/);

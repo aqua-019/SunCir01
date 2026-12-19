@@ -275,9 +275,12 @@ export const PAIRS = [
   ...[...GROUNDS, '--field'].map((bg) => ['--line-strong', bg, UI, 'field borders']),
   ...GROUNDS.map((bg) => ['--tide', bg, UI, 'a switch on, a checked box, a fill']),
   ...GROUNDS.map((bg) => ['--focus', bg, UI, 'focus ring']),
+  // A line, mark or icon that is the only sign of a state (the chosen tab's line) is --coral-text, never --coral
+  // (docs/look.md): beside it the chosen tab's ink and the others' --ink-3 can be under 3:1 (2.79:1 in Sunrise).
+  ...GROUNDS.map((bg) => ['--coral-text', bg, UI, 'a state\'s only mark: the chosen tab\'s line']),
   // Not held: the sun (--coral) on a ground. It is the same in every set (D3373), and on Sunrise's light grounds it is
-  // about 2.1 to 2.5:1; nothing depends on it: the Sun button is known by its words (--on-coral on --coral, above), and
-  // the kicker's dash is decoration beside its words.
+  // about 2.1 to 2.5:1; nothing depends on it: --coral is for fills with their own words on them (the Sun button is
+  // known by its words, --on-coral on --coral, above), and the kicker's dash is decoration beside its words.
 ];
 
 function colorOfPair(tokens, spec) {

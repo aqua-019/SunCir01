@@ -34,7 +34,9 @@ document (`theme.id`, Editor Mode's Look group); the portal's is each person's o
 - **High contrast** keeps 0.3's promises: 112.5% type (`--text-size`), every link underlined (`--link-deco`), a 4 px
   focus ring (`--focus-w`), the footer in one column and the segmented rows wrapping below 360 px. No pattern
   (`--pat` is transparent), no blur, no fringe, no shine (`--glass-fx: 0`): controls are solid `#111111` with a 1 px
-  white border (`--glass-edge`).
+  white border (`--glass-edge`). No shadow: `--shadow` is transparent, so every drop built from it draws nothing, and a
+  drop in another colour (the Sun button's coral glow, the white knobs' drops) is drawn at `--glass-fx`, so it is nothing
+  here and as before in the other sets. `test/look.test.js` allows no other blurred drop.
 - Blue Hour and Low Tide retired with schema 6 (a document that chose either comes up as Dusk). Start Line's colours
   are Dusk's: a document that chose Start Line comes up as Dusk.
 
@@ -54,6 +56,14 @@ them), and type and shape (`--font-d`, `--font-b`, `--text-size`, `--r`, `--r-bt
 `--gold` is a fill (a badge, a border, a bar), never the colour of words: in Sunrise it is too light to read on the
 light grounds. Gold words take `--hl` and big numbers `--num`, which are Sunrise's darker accent and the gold in the other
 sets. The pay page's total is `--num` from step 28, as axe found it in gold on Sunrise's card.
+
+`--coral`, the sun, is for fills with their own words on them (the Sun button, a coral banner), never the only sign of
+a state. A line, mark or icon that is the only sign of a state (the chosen tab's line, a current place, an "on" mark)
+uses `--coral-text`: in Sunrise `--coral` is about 2.1 to 2.5:1 on the light grounds and `--coral-text` 4.7 to 5.7:1;
+in the other three sets they are the same colour. The underline tabs' chosen line is `--coral-text` from step 28: beside
+it, the chosen tab's ink against the others' `--ink-3` is 2.79:1 in Sunrise, so the line is what shows the state.
+`test/site-themes.test.js` holds `--coral-text` at 3:1 on every ground in every set, and `test/look.test.js` allows no
+`--coral` line, border, outline or icon on a chosen state.
 
 `public/look.css` adds what is the same in every set, in its `:root`:
 

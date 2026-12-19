@@ -75,8 +75,8 @@ export function kitPage(setId, { motion = true } = {}) {
 </head>
 <body>
 <main class="kit" data-set="${set.id}">
-<p class="lk-kicker">The kit · ${esc(set.name)}</p>
-<h1 class="lk-display">Start <span class="lk-hl">line</span></h1>
+<p class="lk-kicker">The kit</p>
+<h1 class="lk-display"><span class="lk-hl">${esc(set.name)}</span></h1>
 <p class="lk-body">${esc(set.line)}</p>
 
 <h2 class="lk-h2">Buttons</h2>

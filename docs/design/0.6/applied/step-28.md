@@ -40,6 +40,11 @@ section records its own use of them when it puts the kit's classes on that secti
 - **Four token values changed** for contrast, each the least that passes: the neutral in Dusk, Graphite and Sunrise,
   and Sunrise's highlight text (tokens.md, "Measured contrast").
 - **High contrast's `--shadow`** is `transparent` where tokens.md says "none": the token is a colour inside shadows.
+  The drops in another colour (the Sun button's coral glow, the white knobs' drops) are drawn at `--glass-fx`, which is
+  0 there, so High contrast has no shadow at all (from the review of the pull request).
+- **The underline tabs' chosen line** is `--coral-text`, not the mockup's `--coral`: the line is the only sign of the
+  chosen tab, and the sun is about 2.3:1 on Sunrise's ground; in the other sets the two are the same colour
+  (docs/look.md: `--coral` is for fills with their own words on them).
 - **The phone menu's blur curtain** (D3473) is the header's, step 29.
 - **The Editor frame's highlight and the "preview has ended" page** keep their literal colours until 31 and 35.
 - **Particle water colours** stay hex (`--water-*`): `shore.js` and the event art read them with `getComputedStyle`,
@@ -96,3 +101,5 @@ Where they differ, on purpose:
 - The kit page adds what the mockup does not draw: the select, the text area, the disabled field, checkboxes and
   radios, the badge states, the filter chips, the meters, the table and the sheet.
 - The words are the mockup's own in places and the site's in others: the mockup's words are illustrative (README).
+- The kit page's heading is the set's name (Dusk, Graphite, Sunrise, High contrast), in the highlight colour, the one
+  place the page shows it in display type. Start Line is retired as a name.
