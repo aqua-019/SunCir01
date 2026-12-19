@@ -206,7 +206,7 @@
     }));
     ui.viewNote = h('p', { class: 'ed-view-note', hidden: true });
     ui.back = h('button', { type: 'button', class: 'btn alt sm ed-back-edit', text: 'Back to editing', onclick: closePreview });
-    ui.view = h('section', { class: 'ed-view', 'aria-label': 'Live preview' }, [
+    ui.view = h('section', { class: 'ed-view lk-ground', 'aria-label': 'Live preview' }, [
       h('div', { class: 'ed-view-bar' }, [
         ui.back,
         h('div', { class: 'fld ed-page-fld' }, [h('label', { for: 'ed-page', text: 'Page' }), ui.pageSel]),

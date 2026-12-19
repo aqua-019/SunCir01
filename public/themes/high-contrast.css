@@ -1,20 +1,43 @@
-/* High contrast: near-black, white and gold, with larger type: the most readable, in bright sun or for low vision.
-   A theme sets every token Start Line defines (the :root block of site/templates/home.html, gallery.css and pay.css)
-   and nothing else: custom properties on :root only. The page links it last in <head>, after its own styles.
-   test/site-themes.test.js holds that, and the contrast of every pair the page draws text or controls with.
-   Here the sky is a plain dark one behind the top's words, every text link is underlined (--link-deco), the focus
-   ring is thicker (--focus-w) and the type is larger (--text-size). Below 360 px the footer's columns stack
-   (--foot-narrow) and a row of choices wraps (--seg-narrow-flow, --seg-narrow-cols), so the larger type is never cut
-   and the page is never wider than the screen. */
+/* High contrast: black, white and gold, larger type and solid controls: the most readable. No pattern (--pat is
+   transparent), no blur (--glass-fx 0: glass is solid #111111 with a 1 px white edge, --glass-edge), every text link
+   underlined (--link-deco), a 4 px focus ring (--focus-w) and larger type (--text-size). Below 360 px the footer's
+   columns stack (--foot-narrow) and a row of choices wraps (--seg-narrow-flow, --seg-narrow-cols).
+   A colour set sets every token Dusk sets (the :root block of site/templates/home.html, public/gallery/gallery.css,
+   public/pay/pay.css and public/admin/admin.css) and nothing else: custom properties on :root only, plain values. The
+   values are docs/design/0.6/tokens.md's, as oklch() with the hex in a comment. A page links it last in <head>, after
+   its own styles; the portal links it for the person's own choice (More, Portal colours). test/site-themes.test.js
+   holds all of that, and the contrast of every pair in every set. How to add a set: docs/look.md. */
 :root{
- --bg:#000000;--surface:#111111;--surface-2:#1C1C1C;--field:#000000;--ink:#FFFFFF;--ink-2:#E6E6E6;--line:#5C5C5C;--line-strong:#FFFFFF;
- --coral:#FFD400;--coral-hi:#FFE566;--coral-lo:#FFE566;--on-coral:#000000;--gold:#FFD400;--navy:#FFD400;--on-navy:#000000;--deep:#000000;--sea:#0A1A33;
- --focus:#FFFFFF;--err:#FFB4A8;--bar:rgba(255,212,0,.5);--tag-bg:#FFD400;--tag-ink:#000000;
- --ink-hi:#FFFFFF;--paper:#FFFFFF;--on-paper:#000000;--on-paper-2:#333333;--cream:#FFFFFF;
- --sky-1:#000000;--sky-2:#000000;--sky-3:#04090F;--sky-hold:#04090F;--sky-hold-from:46%;--sky-hold-to:46%;--sky-4:#07111F;--sky-5:#0A1A33;--sea-1:#0A1A33;--sea-2:#000000;
- --sun-1:#FFF0A0;--sun-2:#FFD400;--sun-3:#FFD400;--sun-glow:rgba(255,212,0,.25);
- --water-deep:#000000;--water-sea:#0A1A33;--water-coral:#FFD400;--water-gold:#FFD400;--water-foam:#FFFFFF;--water-sand:#BFBFBF;--water-wet:#8C8C8C;
- --top-bg:rgba(0,0,0,.96);--dock-bg:rgba(0,0,0,.98);--band-card:rgba(0,0,0,.7);--meter-bg:rgba(0,0,0,.88);--meter-line:#FFFFFF;
- --shade:rgba(0,0,0,.5);--scrim:rgba(0,0,0,.75);--photo-fade:rgba(0,0,0,.92);--toast-bg:#000000;--toast-line:#FFFFFF;
- --font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;--font-b:"Barlow","Segoe UI",system-ui,sans-serif;
- --text-size:112.5%;--r:0;--r-btn:0;--focus-w:4px;--link-deco:underline;--foot-narrow:1fr;--seg-narrow-flow:row;--seg-narrow-cols:repeat(auto-fit,minmax(4.5rem,1fr));--ease:cubic-bezier(0,0,.2,1);--dur-sheet:.36s}
+ /* grounds and surfaces */
+ --bg:oklch(0 0 0)/* #000000 */;--bg-alt:oklch(.145 0 0)/* #0A0A0A */;--surface:oklch(.178 0 0)/* #111111 */;
+ --surface-2:oklch(.226 0 0)/* #1C1C1C */;--well:oklch(0 0 0)/* #000000 */;--field:oklch(.226 0 0)/* #1C1C1C */;
+ --line:oklch(.475 0 0)/* #5C5C5C */;--neutral:oklch(.633 0 0)/* #8A8A8A */;
+ --line-strong:oklch(.633 0 0)/* #8A8A8A */;
+ /* ink */
+ --ink:oklch(1 0 0)/* #FFFFFF */;--ink-2:oklch(.925 0 0)/* #E6E6E6 */;--ink-3:oklch(.845 0 0)/* #CCCCCC */;
+ /* the accents */
+ --coral:oklch(.72 .15 39.8)/* #F28058 */;--on-coral:oklch(.2 .031 40.2)/* #22110B */;
+ --coral-text:oklch(.72 .15 39.8)/* #F28058 */;--gold:oklch(.881 .181 94)/* #FFD400 */;
+ --on-gold:oklch(0 0 0)/* #000000 */;--hl:oklch(.881 .181 94)/* #FFD400 */;--num:oklch(.881 .181 94)/* #FFD400 */;
+ --tide:oklch(.7996 .0924 233.58)/* #7FC8F0 */;--mauve:oklch(.813 .077 332)/* #E0B0D8 */;
+ --ok:oklch(.85 .13 154.9)/* #83E7A8 */;--err:oklch(.815 .106 14.5)/* #FFA6AD */;--focus:oklch(1 0 0)/* #FFFFFF */;
+ /* paper: the pass, a switch's knob, a sponsor's logo */
+ --paper:oklch(1 0 0)/* #FFFFFF */;--on-paper:oklch(0 0 0)/* #000000 */;--on-paper-2:oklch(.321 0 0)/* #333333 */;
+ /* glass, shadow and the pattern */
+ --glass:oklch(.178 0 0)/* #111111 */;--glass-p:oklch(.178 0 0)/* #111111 */;
+ --glass-solid:oklch(.178 0 0)/* #111111 */;--glass-rim:rgba(255,255,255,.60);--glass-hi:0;--glass-fx:0;
+ --glass-edge:oklch(1 0 0)/* #FFFFFF */;--shadow:transparent;--pat:transparent;
+ /* the sky, the sun and the water */
+ --sky-1:oklch(0 0 0)/* #000000 */;--sky-2:oklch(.112 .015 246)/* #020509 */;
+ --sky-3:oklch(.158 .031 257.5)/* #050D1A */;--sky-hold:oklch(.158 .031 257.5)/* #050D1A */;--sky-hold-from:46%;
+ --sky-hold-to:46%;--sky-4:oklch(.194 .048 261.3)/* #08142A */;--sky-5:oklch(.219 .054 259)/* #0A1A33 */;
+ --water-1:oklch(.219 .054 259)/* #0A1A33 */;--water-2:oklch(0 0 0)/* #000000 */;
+ --sun-1:oklch(.881 .181 94)/* #FFD400 */;--sun-2:oklch(.881 .181 94)/* #FFD400 */;
+ --sun-3:oklch(.881 .181 94)/* #FFD400 */;--sun-glow:rgba(255,212,0,.25);
+ /* the particle water's seven colours (hex: the water reads them) */
+ --water-deep:#000000;--water-sea:#0A1A33;--water-coral:#F28058;--water-gold:#FFD400;--water-foam:#FFFFFF;
+ --water-sand:#CCCCCC;--water-wet:#8A8A8A;
+ /* type, size and the layouts High contrast changes */
+ --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
+ --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:112.5%;--r:0;--r-btn:0;--focus-w:4px;
+ --link-deco:underline;--foot-narrow:1fr;--seg-narrow-flow:row;--seg-narrow-cols:repeat(auto-fit,minmax(4.5rem,1fr));}

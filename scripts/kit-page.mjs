@@ -1,0 +1,167 @@
+// The kit page (step 28): every component of public/look.css in its variants, sizes and states, in one colour set, for
+// the screenshots (kit-<set>) and axe. The dev server answers /__test/kit?set=<id> and /__test/kit.css only with
+// SC_FAKES=1 (scripts/fakes.mjs), so it is never deployed. The page loads what a page of the site loads, in the same
+// order (the fonts, look.css, ui.css, the Dusk block, then the set's own file last), under the site's CSP: no inline
+// style and no inline script. Its words are made up, as the mockup's are; the site's words come from the site document.
+
+import { readFileSync } from 'node:fs';
+import { THEME_LIST, themeOf } from '../lib/site/themes.js';
+
+const ROOT = new URL('../', import.meta.url);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+export const KIT_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+/** The kit page's own stylesheet: Dusk's block, as the pay page has it, and the page's layout. */
+export function kitCss() {
+  const pay = readFileSync(new URL('public/pay/pay.css', ROOT), 'utf8');
+  const dusk = /:root\{color-scheme:var\(--scheme\);[^}]*\}/.exec(pay.replace(/\/\*[\s\S]*?\*\//g, ''));
+  if (!dusk) throw new Error('kit: no Dusk block in pay.css');
+  return `${dusk[0]}
+.kit{width:min(1120px,100% - 2rem);margin:0 auto;padding:28px 0 64px}
+.kit h1{font:800 2rem/1 var(--font-d);text-transform:uppercase;margin:0 0 6px}
+.kit h2{font:800 1.4rem/1 var(--font-d);text-transform:uppercase;letter-spacing:.02em;margin:34px 0 12px}
+.kit-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+.kit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.kit-cell{display:grid;gap:8px;align-content:start}
+.kit-cap{font:600 .72rem/1.3 var(--font-d);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.kit-card{min-height:118px;padding:14px}
+.kit-media{height:150px}
+.kit-photo{display:grid;gap:12px;align-items:end;min-height:180px;padding:12px;border-radius:var(--r-media);overflow:hidden;position:relative}
+.kit-photo>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.kit-photo{isolation:isolate}
+.kit-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px}
+.kit-big{font-size:2.1rem;line-height:1;margin-top:10px}
+.kit-wide{width:100%}
+.kit-sheet{max-width:420px}
+.kit-slide{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;max-width:420px}
+.kit-dock-links{flex:1;display:flex;justify-content:center;gap:16px;font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;color:var(--ink-2)}
+.kit-dock-name{font:800 1rem/1 var(--font-d);letter-spacing:.06em}
+.kit-dock-name b,.kit-sun-word{color:var(--coral-text)}
+.kit-alert-t{font:600 1rem/1.3 var(--font-b)}
+.kit-alert-l{font-size:.8125rem;color:var(--ink-2);margin:4px 0 0}
+`;
+}
+
+function buttons() {
+  const ranks = [['lk-sun', 'Register'], ['lk-ink', 'Book the Circuit'], ['lk-clear', 'See the board'], ['lk-cut', 'Last results'], ['lk-ledge', 'Take a spot']];
+  const sizes = [['lk-32', '32'], ['lk-40', '40'], ['', '44'], ['lk-48', '48'], ['lk-64', '64']];
+  let out = '';
+  for (const [rank, word] of ranks) {
+    out += `<div class="kit-cell"><span class="kit-cap">${rank.slice(3)}</span><div class="kit-row">`;
+    for (const [size, px] of sizes) out += `<button type="button" class="lk-btn ${rank} ${size}">${esc(word)} ${px}</button>`;
+    out += `<button type="button" class="lk-btn ${rank}" disabled>Full</button><button type="button" class="lk-btn ${rank}" aria-busy="true">Saving</button></div></div>`;
+  }
+  return out;
+}
+
+/** The page for one set; with motion off, <html> carries data-motion="off", as the site's Motion switch draws it. */
+export function kitPage(setId, { motion = true } = {}) {
+  const set = THEME_LIST.find((t) => t.id === setId) ? themeOf(setId) : themeOf('dusk');
+  const link = set.stylesheet ? `\n<link rel="stylesheet" href="${set.stylesheet}">` : '';
+  return `<!DOCTYPE html>
+<html lang="en"${motion ? '' : ' data-motion="off"'}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="${set.theme_color}">
+<title>The kit: ${esc(set.name)}</title>
+<link rel="stylesheet" href="/fonts/v1/fonts.css">
+<link rel="stylesheet" href="/look.css">
+<link rel="stylesheet" href="/ui.css">
+<link rel="stylesheet" href="/__test/kit.css">${link}
+<script defer src="/look.js"></script>
+</head>
+<body>
+<main class="kit" data-set="${set.id}">
+<p class="lk-kicker">The kit</p>
+<h1 class="lk-display"><span class="lk-hl">${esc(set.name)}</span></h1>
+<p class="lk-body">${esc(set.line)}</p>
+
+<h2 class="lk-h2">Buttons</h2>
+<div class="kit-grid">${buttons()}</div>
+<div class="kit-row"><button type="button" class="lk-icon" aria-label="Menu">≡</button><button type="button" class="lk-icon" aria-label="Close">×</button></div>
+
+<h2 class="lk-h2">Surfaces</h2>
+<div class="kit-grid">
+<div class="lk-panel kit-card"><p class="lk-label">Panel</p><p class="lk-body">Content stays opaque.</p></div>
+<div class="lk-raised kit-card"><p class="lk-label">Raised</p><p class="lk-body">Two-layer contact and drop shadow.</p></div>
+<figure class="lk-media kit-media"><img src="/media/s7-ocean.jpg" alt="The ocean at the start line"><figcaption class="lk-caption">400m · 1:06</figcaption></figure>
+<div class="lk-well kit-card"><p class="lk-label">Well</p><p class="lk-num kit-big">3:43</p><p class="lk-small">Plank record</p></div>
+</div>
+
+<h2 class="lk-h2">Fields</h2>
+<div class="kit-two">
+<div class="kit-cell"><label class="kit-cap" for="k-f1">Glass</label><input id="k-f1" class="lk-search" type="search" placeholder="Search names or pass codes"></div>
+<div class="kit-cell"><label class="kit-cap" for="k-f2">Filled</label><input id="k-f2" class="lk-field" type="text" value="Avery Brooks"></div>
+<div class="kit-cell"><label class="kit-cap" for="k-f3">Underline</label><input id="k-f3" class="lk-line" type="email" placeholder="you@example.com"></div>
+<div class="kit-cell"><label class="kit-cap" for="k-f4">Select</label><span class="lk-select"><select id="k-f4" class="lk-field"><option>Youth</option><option>Open</option><option>Masters</option></select></span></div>
+<div class="kit-cell"><label class="kit-cap" for="k-f5">Text area</label><textarea id="k-f5" class="lk-field">A note for the team.</textarea></div>
+<div class="kit-cell"><label class="kit-cap" for="k-f6">Disabled</label><input id="k-f6" class="lk-field" type="text" value="Closed" disabled></div>
+</div>
+<div class="kit-row">
+<label class="kit-row"><input class="lk-check" type="checkbox" checked> I agree</label>
+<label class="kit-row"><input class="lk-check" type="checkbox"> Email me</label>
+<label class="kit-row"><input class="lk-check" type="checkbox" disabled> Closed</label>
+</div>
+<fieldset class="kit-row"><legend class="kit-cap">Radio</legend>
+<label class="kit-row"><input class="lk-radio" type="radio" name="k-r" checked> Morning</label>
+<label class="kit-row"><input class="lk-radio" type="radio" name="k-r"> Evening</label>
+<label class="kit-row"><input class="lk-radio" type="radio" name="k-r" disabled> Night</label>
+</fieldset>
+
+<h2 class="lk-h2">Badges</h2>
+<div class="kit-row">
+<span class="lk-word">New</span><span class="lk-word">Live</span>
+<span class="lk-status">Open</span><span class="lk-status lk-ok">Checked in</span><span class="lk-status lk-err">Refused</span><span class="lk-status lk-sun">Waiting</span><span class="lk-status lk-quiet">Closed</span>
+<span class="lk-count">12 left</span><span class="lk-tag">Youth</span>
+</div>
+
+<h2 class="lk-h2">Tabs</h2>
+<div class="kit-row">
+<div class="lk-seg lk-28" role="tablist" aria-label="Distance, small"><button type="button" role="tab" aria-selected="true">400m</button><button type="button" role="tab" aria-selected="false">Pushups</button><button type="button" role="tab" aria-selected="false">Plank</button></div>
+<div class="lk-seg" role="tablist" aria-label="Challenge"><button type="button" role="tab" aria-selected="false">400m</button><button type="button" role="tab" aria-selected="true">Pushups</button><button type="button" role="tab" aria-selected="false">Squats</button><button type="button" role="tab" aria-selected="false">Plank</button></div>
+<div class="lk-seg lk-40" role="tablist" aria-label="Distance, large"><button type="button" role="tab" aria-selected="false">Men</button><button type="button" role="tab" aria-selected="false">Women</button><button type="button" role="tab" aria-selected="true">Youth</button></div>
+</div>
+<nav class="lk-tabs kit-row" aria-label="Dates"><a href="#dec" aria-current="page">Dec 19</a><a href="#jan">Jan 16</a><a href="#feb">Feb 20</a></nav>
+<div class="lk-filters kit-row" aria-label="Filter"><button type="button" aria-pressed="true">All <b>48</b></button><button type="button" aria-pressed="false">New <b>6</b></button><button type="button" aria-pressed="false">Mine <b>3</b></button><button type="button" aria-pressed="false" disabled>Spam <b>0</b></button></div>
+
+<h2 class="lk-h2">Switches, slider, slide to confirm</h2>
+<div class="kit-row">
+<label class="kit-row"><input class="lk-switch lk-22" type="checkbox" role="switch"> Sound</label>
+<label class="kit-row"><input class="lk-switch" type="checkbox" role="switch" checked> Motion</label>
+<label class="kit-row"><input class="lk-switch lk-36" type="checkbox" role="switch" checked> Particle water</label>
+<label class="kit-row"><input class="lk-switch" type="checkbox" role="switch" disabled> Closed</label>
+</div>
+<div class="kit-slide"><label class="sr" for="k-sl">Spots</label><input id="k-sl" class="lk-slider" type="range" min="0" max="120" value="70"><output class="lk-value" for="k-sl">70 spots</output></div>
+<div class="lk-confirm kit-sheet" data-lk-done-words="Sent to 212 people"><span class="lk-confirm-fill"></span><button type="button" class="lk-confirm-knob" aria-label="Slide, or press, to send to 212 people">›</button><span class="lk-confirm-label" aria-hidden="true">Slide to send to 212</span></div>
+
+<h2 class="lk-h2">Bars and meters</h2>
+<div class="kit-two">
+<div class="kit-cell"><div class="lk-meter-row"><meter class="lk-meter" min="0" max="120" value="96" aria-label="Spots taken">96 of 120</meter><span class="lk-small">96 of 120 taken</span></div>
+<div class="lk-meter-row"><progress class="lk-meter lk-tide" max="100" value="40" aria-label="Checked in">40%</progress><span class="lk-small">40% checked in</span></div></div>
+<table class="lk-table"><thead><tr><th scope="col">Name</th><th scope="col" class="lk-n">400m</th><th scope="col" class="lk-n">Plank</th></tr></thead>
+<tbody><tr><td>Avery Brooks</td><td class="lk-n">1:06</td><td class="lk-n">3:43</td></tr><tr><td>Jordan Lee</td><td class="lk-n">1:11</td><td class="lk-n">2:58</td></tr><tr><td>Sam Rivera</td><td class="lk-n">1:19</td><td class="lk-n">2:30</td></tr></tbody></table>
+</div>
+
+<h2 class="lk-h2">Navigation</h2>
+<nav class="lk-dock" aria-label="The dock"><span class="kit-dock-name">Sunset <b>Circuit</b></span><span class="kit-dock-links"><a href="#r">Results</a><a href="#e">Events</a><a href="#b">Book</a></span><button type="button" class="lk-btn lk-sun lk-40">Register</button></nav>
+<div class="kit-two">
+<nav class="lk-tabbar" aria-label="The bottom bar"><a href="#t" aria-current="page">Today</a><a href="#e2">Events</a><a href="#m">Messages</a><a href="#mo">More</a></nav>
+<div class="lk-topbar"><span class="kit-dock-name">Sunset <b>Circuit</b></span><button type="button" class="lk-icon" aria-label="Open the menu">≡</button></div>
+</div>
+
+<h2 class="lk-h2">Messages</h2>
+<div class="kit-photo"><img src="/media/s7-groupbeach.jpg" alt="">
+<div class="kit-two">
+<div class="lk-toast" role="status"><span class="lk-toast-i" aria-hidden="true">✓</span><div><p class="lk-toast-t">Spot taken</p><p class="lk-toast-l">Timer · Dec 19</p></div><button type="button" class="lk-btn lk-clear lk-32">Undo</button></div>
+<div class="lk-alert" role="alertdialog" aria-labelledby="k-al-t" aria-describedby="k-al-l"><p class="kit-alert-t" id="k-al-t">Remove this sign-up?</p><p class="kit-alert-l" id="k-al-l">Its 3 places are freed at once.</p><div class="lk-alert-acts"><button type="button" class="lk-btn lk-clear lk-40">Cancel</button><button type="button" class="lk-btn lk-sun lk-40">Remove</button></div></div>
+</div>
+</div>
+<div class="lk-sheet kit-sheet" role="dialog" aria-label="A sheet"><div class="lk-sheet-body"><p class="lk-label">Sheet</p><p class="lk-body">Glass chrome over opaque content.</p></div></div>
+</main>
+</body>
+</html>
+`;
+}

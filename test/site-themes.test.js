@@ -1,8 +1,11 @@
-// Step 14's themes. Start Line, the approved look, is the :root block the three pages share (site/templates/home.html,
-// public/gallery/gallery.css, public/pay/pay.css); every other theme is public/themes/<id>.css. Each theme file sets
-// every token Start Line defines and nothing else (custom properties on :root only), keeps the fonts, and agrees with
-// lib/site/themes.js (its swatches and theme-color). Then every theme's contrast, from its stylesheet (WCAG 2.2):
-// 4.5:1 for text, 3:1 for large text, control borders and the focus ring. Run with SC_CONTRAST=1 to print the table.
+// The 0.6 colour sets (step 28). Dusk, the default, is the :root block the pages share (site/templates/home.html,
+// public/gallery/gallery.css, public/pay/pay.css, and public/admin/admin.css as :where(:root)); Graphite, Sunrise and High
+// contrast are public/themes/<id>.css. Each set file sets every token Dusk sets and nothing else (custom properties on
+// :root only, plain values), and agrees with lib/site/themes.js (its swatches and theme-color). Colours are oklch() with
+// their hex in a comment, and the two agree. Then every set's contrast, from its stylesheet (WCAG 2.2): 4.5:1 for text,
+// 3:1 for large text, control borders and the focus ring: docs/design/0.6/tokens.md's pairs, the kit's, and the top's
+// words on the sky (step 21). The names kept from Start Line (--sea, --deep, --navy and the rest) are public/look.css's
+// :root, resolved here as the browser resolves them. Run with SC_CONTRAST=1 to print the table.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,107 +16,212 @@ import { THEMES } from '../lib/site/spec.js';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-// The declarations of a :root { ... } block, in order: [[name, value], ...].
+// The declarations of a block, in order: [[name, value], ...].
 function declarations(body) {
   return body.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
     const i = d.indexOf(':');
     return [d.slice(0, i).trim(), d.slice(i + 1).trim()];
   });
 }
-
-function rootOf(css) {
-  const m = /:root\s*\{([^}]*)\}/.exec(stripComments(css));
-  assert.ok(m, 'a :root block');
+function rootOf(css, selector = ':root') {
+  const esc = selector.replace(/[()]/g, '\\$&');
+  const m = new RegExp(`(?:^|[}\\s])${esc}\\s*\\{([^}]*)\\}`).exec(stripComments(css));
+  assert.ok(m, `a ${selector} block`);
   return declarations(m[1]);
 }
 
 const homeStyle = /<style>([\s\S]*?)<\/style>/.exec(read('site/templates/home.html'))[1];
-const START_LINE = Object.fromEntries(rootOf(homeStyle).filter(([k]) => k.startsWith('--')));
-const TOKENS = Object.keys(START_LINE);
+const DUSK = Object.fromEntries(rootOf(homeStyle).filter(([k]) => k.startsWith('--')));
+const TOKENS = Object.keys(DUSK);
+const KIT = Object.fromEntries(rootOf(read('public/look.css')));
 
 function tokensOf(id) {
-  if (id === 'start-line') return START_LINE;
+  if (id === 'dusk') return DUSK;
   return Object.fromEntries(rootOf(read(`public/themes/${id}.css`)));
 }
 
-test('the three pages share one Start Line block of tokens', () => {
+// ---------------------------------------------------------------- colour
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const gam = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+function toOklab([r, g, b]) {
+  [r, g, b] = [r, g, b].map(lin);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+function fromOklab([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
+    .map(gam).map((c) => Math.min(1, Math.max(0, c)));
+}
+/** sRGB, 0 to 1, with alpha: [r, g, b, a]. From #hex, rgb()/rgba(), oklch() (as CSS converts it to sRGB) or transparent. */
+export function parseColor(text) {
+  const t = text.trim();
+  let m = /^#([0-9a-f]{6})$/i.exec(t);
+  if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255).concat(1);
+  m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(t);
+  if (m) return [m[1] / 255, m[2] / 255, m[3] / 255, m[4] === undefined ? 1 : Number(m[4])];
+  m = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(t);
+  if (m) {
+    const [L, C, H] = m.slice(1).map(Number);
+    const h = (H * Math.PI) / 180;
+    return fromOklab([L, C * Math.cos(h), C * Math.sin(h)]).concat(1);
+  }
+  if (t === 'transparent') return [0, 0, 0, 0];
+  return null;
+}
+export const hexOf = (rgb) => '#' + rgb.slice(0, 3).map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+
+/** A token's colour in a set, resolving var() and color-mix(in oklab, ...) through the set and look.css's :root. */
+export function colorOf(tokens, name, depth = 0) {
+  assert.ok(depth < 10, `${name} resolves`);
+  const v = name in tokens ? tokens[name] : KIT[name];
+  assert.ok(v !== undefined, `${name} is a token`);
+  return valueOf(tokens, v, depth);
+}
+function valueOf(tokens, v, depth) {
+  v = v.trim();
+  let m = /^var\((--[\w-]+)\)$/.exec(v);
+  if (m) return colorOf(tokens, m[1], depth + 1);
+  m = /^color-mix\(in oklab,(.+?) (\d+(?:\.\d+)?)%,(.+)\)$/.exec(v);
+  if (m) {
+    const a = valueOf(tokens, m[1], depth + 1), b = valueOf(tokens, m[3], depth + 1), p = Number(m[2]) / 100;
+    // CSS mixes premultiplied by alpha; against transparent that is the first colour at the share as its alpha.
+    if (b[3] === 0) return [...a.slice(0, 3), a[3] * p];
+    const A = toOklab(a), B = toOklab(b);
+    return fromOklab(A.map((x, i) => x * p + B[i] * (1 - p))).concat(1);
+  }
+  const c = parseColor(v);
+  assert.ok(c, `a colour: ${v}`);
+  return c;
+}
+/** A colour over another (source-over), opaque. */
+const over = (top, under) => top.slice(0, 3).map((c, i) => c * top[3] + under[i] * (1 - top[3])).concat(1);
+
+function luminance([r, g, b]) { return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b); }
+export function contrast(a, b) {
+  const x = luminance(a), y = luminance(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+// ---------------------------------------------------------------- the blocks and the files
+test('the four pages share one Dusk block of tokens', () => {
   const home = rootOf(homeStyle);
-  assert.ok(TOKENS.length >= 60, 'Start Line names its colours, sizes and roundness as tokens');
+  assert.ok(TOKENS.length >= 60, 'Dusk names its colours, glass, sky, water, type and the layouts High contrast changes');
   for (const file of ['public/gallery/gallery.css', 'public/pay/pay.css']) {
     assert.deepEqual(rootOf(read(file)), home, `${file}'s :root is the page style's`);
   }
-  assert.equal(START_LINE['--text-size'], '100%');
-  assert.equal(START_LINE['--r'], '0');
-  assert.equal(START_LINE['--link-deco'], 'none');
+  // The portal links a person's own set before its stylesheets (More, Portal colours), so its Dusk block weighs
+  // nothing (:where) and the set's :root wins wherever it stands.
+  assert.deepEqual(rootOf(read('public/admin/admin.css'), ':where(:root)'), home, 'admin.css\'s :where(:root) is the page style\'s');
+  assert.equal(home.find(([k]) => k === 'color-scheme')?.[1], 'var(--scheme)', 'the set chooses light or dark');
+  assert.equal(DUSK['--text-size'], '100%');
+  assert.equal(DUSK['--link-deco'], 'none');
+  assert.equal(DUSK['--scheme'], 'dark');
 });
 
-test('themes.js lists the spec\'s themes, Start Line first and without a stylesheet', () => {
+test('look.css\'s :root holds the names kept from Start Line, the springs, radii and type, and no set token', () => {
+  for (const k of ['--sea', '--deep', '--navy', '--on-navy', '--tag-bg', '--tag-ink', '--ink-hi', '--coral-hi', '--cream', '--sea-1', '--sea-2',
+    '--bar', '--top-bg', '--dock-bg', '--band-card', '--meter-bg', '--meter-line', '--shade', '--scrim', '--photo-fade', '--toast-bg', '--toast-line']) {
+    assert.ok(k in KIT, `${k} is kept, as a set's role`);
+    assert.match(KIT[k], /var\(--/, `${k} follows the set`);
+  }
+  for (const k of Object.keys(KIT)) assert.ok(!(k in DUSK), `${k} is the kit's, not a set's`);
+  assert.match(KIT['--spring'], /^linear\(0,/);
+  assert.match(KIT['--spring-fx'], /^linear\(0,/);
+  assert.equal(KIT['--spring-t'], '226ms');
+  assert.equal(KIT['--spring-fx-t'], '231ms');
+  // Start Line's one curve and its sheet's time are gone: the springs took their place.
+  for (const [name, css] of [['home', homeStyle], ...['public/ui.css', 'public/sections.css', 'public/look.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'public/admin/admin.css', 'public/admin/editor.css'].map((f) => [f, read(f)])]) {
+    assert.doesNotMatch(css, /--ease|--dur-sheet|cubic-bezier\(0,0,\.2,1\)/, `${name} uses the springs`);
+  }
+});
+
+test('themes.js lists the four sets, Dusk first and without a stylesheet', () => {
   assert.deepEqual(THEME_LIST.map((t) => t.id), THEMES);
-  assert.equal(THEME_LIST[0].id, 'start-line');
+  assert.deepEqual(THEMES, ['dusk', 'graphite', 'sunrise', 'high-contrast']);
   assert.equal(THEME_LIST[0].stylesheet, null);
-  assert.equal(themeOf('nope').id, 'start-line');
+  assert.equal(themeOf('nope').id, 'dusk');
+  assert.equal(themeOf('blue-hour').id, 'dusk');
+  const lines = {
+    dusk: 'Night navy and sand, with the sunset accent: the Start Line colours, carried on.',
+    graphite: 'Black and warm grey, with the sunset accent: the quietest.',
+    sunrise: 'Light sand and clay, with the sunset accent: for daytime and bright screens.',
+    'high-contrast': 'Black, white and gold, larger type and solid controls: the most readable.',
+  };
   for (const t of THEME_LIST) {
-    assert.ok(t.name && t.line && !t.line.includes('\n'), `${t.id} has a name and one line`);
-    if (t.id !== 'start-line') assert.equal(t.stylesheet, `/themes/${t.id}.css`);
+    assert.equal(t.line, lines[t.id], `${t.id}'s line`);
+    assert.ok(t.name && !t.line.includes('\n'));
+    if (t.id !== 'dusk') assert.equal(t.stylesheet, `/themes/${t.id}.css`);
   }
   const files = readdirSync(new URL('../public/themes/', import.meta.url)).sort();
-  assert.deepEqual(files, THEME_LIST.filter((t) => t.stylesheet).map((t) => `${t.id}.css`).sort(), 'one file per theme, no other');
+  assert.deepEqual(files, THEME_LIST.filter((t) => t.stylesheet).map((t) => `${t.id}.css`).sort(), 'one file per set, no other');
 });
 
 for (const theme of THEME_LIST.filter((t) => t.stylesheet)) {
-  test(`${theme.id}.css sets every Start Line token and nothing else, on :root only`, () => {
+  test(`${theme.id}.css sets every Dusk token and nothing else, on :root only`, () => {
     const css = stripComments(read(`public/themes/${theme.id}.css`)).trim();
     assert.match(css, /^:root\s*\{[^{}]*\}$/, 'one :root rule and nothing else');
     const decls = rootOf(css);
     const names = decls.map(([k]) => k);
     assert.equal(new Set(names).size, names.length, 'each token once');
     for (const k of names) assert.ok(k.startsWith('--'), `${k} is a custom property`);
-    assert.deepEqual([...names].sort(), [...TOKENS].sort(), 'exactly Start Line\'s tokens');
+    assert.deepEqual([...names].sort(), [...TOKENS].sort(), 'exactly Dusk\'s tokens');
     const mine = Object.fromEntries(decls);
-    for (const k of ['--font-d', '--font-b', '--ease', '--dur-sheet']) assert.equal(mine[k], START_LINE[k], `${k} as Start Line's`);
+    for (const k of ['--font-d', '--font-b']) assert.equal(mine[k], DUSK[k], `${k} as Dusk's: no new font`);
     for (const [k, v] of decls) assert.ok(!/var\(|url\(|expression|!important/i.test(v), `${k} is a plain value`);
   });
 }
 
 for (const theme of THEME_LIST) {
-  test(`${theme.id}: themes.js's swatches and theme-color are its stylesheet's`, () => {
+  test(`${theme.id}: each oklch() is its hex, and themes.js's swatches and theme-color are its stylesheet's`, () => {
+    const file = theme.id === 'dusk' ? homeStyle : read(`public/themes/${theme.id}.css`);
+    const pairs = [...file.matchAll(/(--[\w-]+):(oklch\([^)]*\))\/\* (#[0-9A-F]{6}) \*\//g)];
+    assert.ok(pairs.length >= 35, 'its colours are written as oklch() with their hex');
+    for (const [, k, ok, hex] of pairs) assert.equal(hexOf(parseColor(ok)), hex, `${k}: ${ok} is ${hex}`);
     const tokens = tokensOf(theme.id);
     assert.equal(theme.swatches.length, 5);
-    for (const s of theme.swatches) assert.equal(tokens[s.token]?.toUpperCase(), s.color.toUpperCase(), `${s.token}`);
-    assert.equal(tokens['--bg'].toUpperCase(), theme.theme_color.toUpperCase(), 'theme-color is the background');
+    for (const s of theme.swatches) assert.equal(hexOf(colorOf(tokens, s.token)), s.color.toUpperCase(), `${s.token}`);
+    assert.equal(hexOf(colorOf(tokens, '--bg')), theme.theme_color.toUpperCase(), 'theme-color is the ground');
   });
 }
 
-// ---------------------------------------------------------------- contrast
-function rgb(hex) {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex);
-  assert.ok(m, `${hex} is a hex colour`);
-  const h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
-  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
-}
-function luminance(hex) {
-  const [r, g, b] = rgb(hex).map((c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-export function contrast(a, b) {
-  const x = luminance(a), y = luminance(b);
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-}
+test('High contrast: no pattern, no blur, solid controls with a white edge, larger type, underlined links, a 4 px ring', () => {
+  const hc = tokensOf('high-contrast');
+  assert.equal(hc['--pat'], 'transparent');
+  assert.equal(hc['--glass-fx'], '0', 'no blur, no fringe');
+  assert.equal(hc['--glass-hi'], '0', 'no specular');
+  assert.equal(hexOf(colorOf(hc, '--glass')), '#111111', 'solid glass');
+  assert.equal(colorOf(hc, '--glass')[3], 1);
+  assert.equal(hexOf(colorOf(hc, '--glass-edge')), '#FFFFFF');
+  assert.equal(hc['--text-size'], '112.5%');
+  assert.equal(hc['--link-deco'], 'underline');
+  assert.equal(hc['--focus-w'], '4px');
+  for (const id of ['dusk', 'graphite', 'sunrise']) {
+    const t = tokensOf(id);
+    assert.equal(t['--glass-fx'], '1', `${id} blurs`);
+    assert.equal(colorOf(t, '--glass-edge')[3], 0, `${id}: no edge`);
+    assert.ok(colorOf(t, '--pat')[3] > 0, `${id} draws the pattern`);
+  }
+});
 
+// ---------------------------------------------------------------- contrast
 const TEXT = 4.5, LARGE = 3, UI = 3;
-const SURFACES = ['--bg', '--surface', '--surface-2'];
+const GROUNDS = ['--bg', '--bg-alt', '--surface', '--surface-2'];
 
 // The top's words on the sky. Measured in the browser from their ink (not their boxes) at the screenshot sizes,
 // 390 x 844 and 1440 x 900, as a share of the top's height (step 21): the kicker's letters lie between 13.4% (390) and
-// 19.7% (1440); the heading's from 17.3% (390) down to 52.4% (1440), where its gold line ends. At 390 the heading ends at
-// 33.8%. The sky is .hero's linear-gradient in site/templates/home.html, read below with each theme's tokens. Light
-// letters on a sky blended between two stops are at their weakest at one of the stops (luminance is convex along the
-// blend), so the stops that bound the letters' rows are enough: the last stop at or above the top letter, every stop
-// among the letters, and the first stop at or below the bottom one. From step 21 Start Line's sky holds --sky-hold from
-// 48% to 52.5% and only then turns coral (--sky-4 at 53.6%), so its heading ends over --sky-hold. In the other themes
-// --sky-hold is their --sky-3, at --sky-3's own place (46%), so their sky is drawn as before. With the banner on, or
-// in a window shorter than about 790 px at 1440 wide, the heading sits lower on the sky than this: see "Contrast" in
-// docs/themes.md.
+// 19.7% (1440); the heading's from 17.3% (390) down to 52.4% (1440), where its last line ends. The sky is .hero's
+// linear-gradient in site/templates/home.html, read below with each set's tokens. Letters on a sky blended between two
+// stops are at their weakest at one of the stops (luminance is convex along the blend), so the stops that bound the
+// letters' rows are enough: the last stop at or above the top letter, every stop among the letters, and the first stop
+// at or below the bottom one. Dusk, Graphite and Sunrise hold --sky-hold from 48% to 52.5% and only then turn to
+// --sky-4 (at 53.6%), so their heading ends over the hold; High contrast's sky is flat and dark, its hold at --sky-3's
+// place (46%). With the banner on, or in a window shorter than about 790 px at 1440 wide, the heading sits lower on the
+// sky than this: see "Contrast" in docs/look.md.
 export const KICKER_AT = [13.4, 19.7];
 export const HEADING_AT = [17.3, 52.4];
 
@@ -125,14 +233,14 @@ const SKY = heroCss[1].split(/,(?![^(]*\))/).map((stop) => {
   return [m[1], m[3] || m[2]];
 });
 
-/** The sky's stops in a theme: [{ token, color, at }], each place resolved (a place above the one before is that one, as CSS draws it). */
+/** The sky's stops in a set: [{ token, at }], each place resolved (a place above the one before is that one, as CSS draws it). */
 export function skyStops(tokens) {
   let last = 0;
   return SKY.map(([token, at]) => {
     const v = at.startsWith('--') ? tokens[at] : at;
     assert.match(v, /^[\d.]+%$/, `${at} is a percentage`);
     last = Math.max(last, parseFloat(v));
-    return { token, color: tokens[token], at: last };
+    return { token, at: last };
   });
 }
 
@@ -145,34 +253,52 @@ export function skyBehind(tokens, [from, to]) {
   return [...new Set([above, ...among, below].map((s) => s.token))];
 }
 
+// [foreground, background, minimum, what]: a background may be a colour over another, written 'top|under'.
 export const PAIRS = [
-  ...SURFACES.flatMap((bg) => [['--ink', bg, TEXT, 'text'], ['--ink-2', bg, TEXT, 'second text']]),
-  ['--ink', '--field', TEXT, 'typed text'],
-  ['--ink', '--sea', TEXT, 'text on the band (top)'], ['--ink-2', '--sea', TEXT, 'second text on the band (top)'],
-  ['--ink', '--deep', TEXT, 'text on the band (bottom)'], ['--ink-2', '--deep', TEXT, 'second text on the band (bottom)'],
-  ...SURFACES.map((bg) => ['--gold', bg, TEXT, 'gold words']),
-  ['--coral', '--bg', TEXT, 'coral words'],
-  ['--on-coral', '--coral', TEXT, 'on coral'],
-  ['--on-navy', '--gold', TEXT, 'on gold'],
-  ['--on-navy', '--navy', TEXT, 'on a chosen control'],
-  ['--tag-ink', '--tag-bg', TEXT, 'tags'],
-  ['--on-navy', '--gold', TEXT, 'banner, Gold'],
-  ['--on-coral', '--coral', TEXT, 'banner, Coral'],
-  ['--ink', '--deep', TEXT, 'banner, Night'],
-  ['--err', '--bg', TEXT, 'errors'], ['--err', '--surface', TEXT, 'errors in a window'],
+  ...GROUNDS.flatMap((bg) => [
+    ['--ink', bg, TEXT, 'text'], ['--ink-2', bg, TEXT, 'second text'], ['--ink-3', bg, TEXT, 'labels and captions'],
+    ['--hl', bg, TEXT, 'highlight words'], ['--coral-text', bg, TEXT, 'sun as text'], ['--num', bg, LARGE, 'big numbers'],
+    ['--err', bg, TEXT, 'errors'], ['--ok', bg, TEXT, 'success'],
+  ]),
+  ['--tide', '--bg', TEXT, 'tide words'], ['--tide', '--surface', TEXT, 'tide words in a panel'],
+  ['--ink', '--well', TEXT, 'text in a well'], ['--ink-2', '--well', TEXT, 'second text in a well'], ['--num', '--well', LARGE, 'numbers in a well'],
+  ['--ink', '--field', TEXT, 'typed text'], ['--ink-3', '--field', TEXT, 'a field\'s hint'],
+  ['--ink', '--sea', TEXT, 'text on the sea'], ['--ink-2', '--sea', TEXT, 'second text on the sea'],
+  ['--ink', '--deep', TEXT, 'text on the deep, banner Night'], ['--ink-2', '--deep', TEXT, 'second text on the deep'],
+  ['--on-coral', '--coral', TEXT, 'the Sun button, banner Coral'], ['--on-gold', '--gold', TEXT, 'on gold: the count chip, banner Gold'],
+  ['--tag-ink', '--tag-bg', TEXT, 'tags'], ['--on-navy', '--navy', TEXT, 'a chosen control'],
   ['--on-paper', '--paper', TEXT, 'the pass'], ['--on-paper-2', '--paper', TEXT, 'the pass, small print'],
-  ['--ink-hi', '--toast-bg', TEXT, 'toasts'],
-  ['--bg', '--ink', TEXT, 'an open question\'s sign'],
-  ...[...SURFACES, '--field'].map((bg) => ['--line-strong', bg, UI, 'control borders']),
-  ...SURFACES.map((bg) => ['--focus', bg, UI, 'focus ring']),
+  ['--ink-hi', '--toast-bg', TEXT, 'toasts'], ['--bg', '--ink', TEXT, 'the Ink button, an open question\'s sign'],
+  ['--ink', '--band-card|--bg-alt', TEXT, 'a card on the alternate ground'],
+  ...['--tide', '--ok', '--err', '--coral'].flatMap((tone) => ['--bg', '--surface', '--surface-2'].map((bg) => ['--ink', `${tone}@22|${bg}`, TEXT, `a status chip (${tone})`])),
+  ...[...GROUNDS, '--field', '--well'].map((bg) => ['--neutral', bg, UI, 'control borders, a switch\'s track']),
+  ...[...GROUNDS, '--field'].map((bg) => ['--line-strong', bg, UI, 'field borders']),
+  ...GROUNDS.map((bg) => ['--tide', bg, UI, 'a switch on, a checked box, a fill']),
+  ...GROUNDS.map((bg) => ['--focus', bg, UI, 'focus ring']),
+  // A line, mark or icon that is the only sign of a state (the chosen tab's line) is --coral-text, never --coral
+  // (docs/look.md): beside it the chosen tab's ink and the others' --ink-3 can be under 3:1 (2.79:1 in Sunrise).
+  ...GROUNDS.map((bg) => ['--coral-text', bg, UI, 'a state\'s only mark: the chosen tab\'s line']),
+  // Not held: the sun (--coral) on a ground. It is the same in every set (D3373), and on Sunrise's light grounds it is
+  // about 2.1 to 2.5:1; nothing depends on it: --coral is for fills with their own words on them (the Sun button is
+  // known by its words, --on-coral on --coral, above), and the kicker's dash is decoration beside its words.
 ];
 
-/** Every pair a theme is held to: PAIRS, then the top's words on the sky stops behind them in that theme. */
+function colorOfPair(tokens, spec) {
+  // 'a|b': a over b; '--tone@22': the tone at 22% (as color-mix(in oklab, tone 22%, transparent)).
+  const one = (s) => {
+    const m = /^(--[\w-]+)@(\d+)$/.exec(s);
+    if (m) { const c = colorOf(tokens, m[1]); return [...c.slice(0, 3), c[3] * Number(m[2]) / 100]; }
+    return colorOf(tokens, s);
+  };
+  return spec.split('|').map(one).reduceRight((under, top) => (under ? over(top, under) : top), null);
+}
+
+/** Every pair a set is held to: PAIRS, then the top's words on the sky stops behind them in that set. */
 export function pairsOf(tokens) {
   return [
     ...PAIRS,
-    ...skyBehind(tokens, KICKER_AT).map((sky) => ['--gold', sky, TEXT, 'the top\'s kicker']),
-    ...skyBehind(tokens, HEADING_AT).flatMap((sky) => [['--ink-hi', sky, LARGE, 'the top\'s heading'], ['--gold', sky, LARGE, 'the top\'s heading, gold']]),
+    ...skyBehind(tokens, KICKER_AT).map((sky) => ['--hl', sky, TEXT, 'the top\'s kicker']),
+    ...skyBehind(tokens, HEADING_AT).flatMap((sky) => [['--ink-hi', sky, LARGE, 'the top\'s heading'], ['--hl', sky, LARGE, 'the top\'s heading, its last line']]),
   ];
 }
 
@@ -181,38 +307,34 @@ function report() {
   for (const t of THEME_LIST) {
     const tokens = tokensOf(t.id);
     for (const [fg, bg, min, what] of pairsOf(tokens)) {
-      const r = contrast(tokens[fg], tokens[bg]);
-      rows.push({ theme: t.id, pair: `${fg} on ${bg}`, what, ratio: Math.floor(r * 100) / 100, min, ok: r >= min });
+      const back = colorOfPair(tokens, bg);
+      const r = contrast(over(colorOf(tokens, fg), back), back);
+      rows.push({ set: t.id, pair: `${fg} on ${bg}`, what, ratio: Math.floor(r * 100) / 100, min, ok: r >= min });
     }
   }
   return rows;
 }
 
 if (process.env.SC_CONTRAST) {
-  for (const r of report()) console.log(`${r.ok ? '  ' : '!!'} ${r.theme.padEnd(14)} ${r.pair.padEnd(28)} ${String(r.ratio).padStart(6)} (>= ${r.min}) ${r.what}`);
+  for (const r of report()) console.log(`${r.ok ? '  ' : '!!'} ${r.set.padEnd(14)} ${r.pair.padEnd(32)} ${String(r.ratio).padStart(6)} (>= ${r.min}) ${r.what}`);
 }
 
 for (const theme of THEME_LIST) {
   test(`${theme.id}: every pair meets its contrast`, () => {
-    const below = report().filter((r) => r.theme === theme.id && !r.ok);
+    const below = report().filter((r) => r.set === theme.id && !r.ok);
     assert.deepEqual(below.map((r) => `${r.pair} (${r.what}): ${r.ratio} < ${r.min}`), []);
   });
 }
 
-test('the top\'s words: the sky behind them, in every theme', () => {
-  // Start Line (step 21): the heading's last line ends over the hold, above the coral.
-  assert.deepEqual(skyBehind(START_LINE, KICKER_AT), ['--sky-1', '--sky-2']);
-  assert.deepEqual(skyBehind(START_LINE, HEADING_AT), ['--sky-1', '--sky-2', '--sky-3', '--sky-hold']);
-  const hold = skyStops(START_LINE).filter((s) => s.token === '--sky-hold');
-  assert.deepEqual(hold.map((s) => s.at), [48, 52.5]);
-  assert.ok(hold[0].at <= HEADING_AT[1] && HEADING_AT[1] <= hold[1].at, 'the heading ends inside the hold');
-  // The other three: the hold is their --sky-3 at --sky-3's place, so their sky is drawn as before step 21, and their
-  // heading is held to --sky-4 as before.
-  for (const t of THEME_LIST.filter((x) => x.id !== 'start-line')) {
-    const tokens = tokensOf(t.id);
-    assert.equal(tokens['--sky-hold'], tokens['--sky-3'], `${t.id}: the hold is --sky-3`);
-    assert.equal(tokens['--sky-hold-from'], '46%', `${t.id}: from --sky-3's place`);
-    assert.equal(tokens['--sky-hold-to'], '46%', `${t.id}: to --sky-3's place`);
-    assert.deepEqual(skyBehind(tokens, HEADING_AT), ['--sky-1', '--sky-2', '--sky-3', '--sky-hold', '--sky-4']);
+test('the top\'s words: the sky behind them, in every set', () => {
+  for (const id of ['dusk', 'graphite', 'sunrise']) {
+    const tokens = tokensOf(id);
+    assert.deepEqual(skyBehind(tokens, KICKER_AT), ['--sky-1', '--sky-2'], `${id}: the kicker`);
+    assert.deepEqual(skyBehind(tokens, HEADING_AT), ['--sky-1', '--sky-2', '--sky-3', '--sky-hold'], `${id}: the heading ends over the hold`);
+    const hold = skyStops(tokens).filter((s) => s.token === '--sky-hold');
+    assert.deepEqual(hold.map((s) => s.at), [48, 52.5], `${id}: the hold`);
   }
+  const hc = tokensOf('high-contrast');
+  assert.equal(hc['--sky-hold'], hc['--sky-3'], 'High contrast: the hold is --sky-3');
+  assert.deepEqual(skyBehind(hc, HEADING_AT), ['--sky-1', '--sky-2', '--sky-3', '--sky-hold', '--sky-4']);
 });

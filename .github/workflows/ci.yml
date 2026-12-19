@@ -179,14 +179,15 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # Three shards from step 28: axe checks every view in each of the four colour sets (538 checks, 286 before).
   a11y:
-    name: Accessibility (${{ matrix.shard }} of 2)
+    name: Accessibility (${{ matrix.shard }} of 3)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -218,7 +219,7 @@ jobs:
         run: node scripts/in-image.mjs --prepare
 
       - name: Accessibility, in Playwright's image
-        run: npm run check -- a11y --shard=${{ matrix.shard }}/2
+        run: npm run check -- a11y --shard=${{ matrix.shard }}/3
 
       - name: Take the passwords and keys out of the reports
         id: scrub
@@ -228,7 +229,7 @@ jobs:
         if: (failure() || hashFiles('test-results/*/flaky.json') != '') && steps.scrub.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: a11y-shard${{ matrix.shard }}of2-run${{ github.run_id }}-attempt${{ github.run_attempt }}
+          name: a11y-shard${{ matrix.shard }}of3-run${{ github.run_id }}-attempt${{ github.run_attempt }}
           path: |
             playwright-report/
             test-results/

@@ -10,10 +10,10 @@ there: the sections' order, where each shows, their layouts, sections from a lib
 "Schema 2" in [site-document.md](site-document.md) and "Arranging the home page" in [editor.md](editor.md)). The default document, and any schema 1 document brought up to schema 2,
 still draw the same pages, pixel for pixel; each 0.2 section's first layout adds no class and no markup.
 
-From step 14 the team can also choose the whole site's look in Editor Mode: one of four ready-made themes (Start Line,
-Blue Hour, Low Tide, High contrast) and three switches (motion, particle water, sound), see "Themes (step 14)" in [themes.md](themes.md). Start
-Line stays the default and the approved look: with Start Line and every switch on, the pages are the same as before,
-pixel for pixel, with no stylesheet link and no attribute added. The portal itself is never themed.
+From step 14 the team can also choose the whole site's look in Editor Mode: until step 28 one of four ready-made themes
+(Start Line, Blue Hour, Low Tide, High contrast), from step 28 one of four colour sets (Dusk, Graphite, Sunrise, High
+contrast), and three switches (motion, particle water, sound), see [themes.md](themes.md). The default, Dusk, has no
+stylesheet link and no attribute added. The portal follows its own set, chosen by each person ([look.md](look.md)).
 
 From step 15 the team also adds questions to the four public forms in Editor Mode (sign-up, the booking request, the
 volunteer form and "Message the team"), and changes the waiver there; each sign-up keeps the waiver it accepted, word for
@@ -61,6 +61,13 @@ spot, the email's link is `/#signup/<slug>`: once the events have loaded, sign-u
 waitlist, if the spot has gone again), and the address goes back to the plain page. The team's side, and why the
 waitlist is a table of its own and not a message: "Sign-ups: the waitlist, the team's notes and a new event from an
 earlier one" in [portal.md](portal.md).
+
+Step 28 starts 0.6 and changes every page on purpose: every colour, the ground with its tide pattern, the type, focus
+and motion tokens are the new look's, in the colour set the document chooses (a Start Line, Blue Hour or Low Tide
+document comes up as Dusk, [themes.md](themes.md)). No section changed its shape or layout: steps 29 to 31 restyle them
+with the kit ([look.md](look.md)). The site document goes to schema 6 with five word changes, and the four new words are
+in the page, hidden, until their steps draw them ([site-document.md](site-document.md), "Schema 6"). The hero card's
+button shows the header's Register words until step 29.
 
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
@@ -180,7 +187,7 @@ The general difference: the browser trims and counts UTF-16 units as the visitor
 From step 7 the page has two additions, and nothing else about it changed. When paying online is on and the sign-up
 owes money, the confirmation says "You owe $30. Pay at check-in, or pay now online." with a "Pay now online" link to
 `/pay#<pay token>` (a new tab). The footer's "More" column links to `/admin` as "Team portal", a plain text link like
-its neighbours. The pay page itself is `site/templates/pay.html` with `public/pay/`, in the Start Line colours and
+its neighbours. The pay page itself is `site/templates/pay.html` with `public/pay/`, in the site's colour set and
 type (see "Paying online" in [paypal.md](paypal.md)).
 
 From step 9 the photos and videos come from `GET /api/media`, in the same four places as before, and nothing else about

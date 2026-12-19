@@ -27,9 +27,9 @@ the header on a computer. What each holds:
 - **Messages** (`#messages`): what came in from the site, contact messages, booking requests, volunteer offers and
   result claims, filtered by kind and status, with Mine (handed to you); replies by email with the thread, Hand to…, a
   booking's stage and a volunteer's state.
-- **Editor** (`#editor`): Editor Mode, the public site's words, photos, layout, theme and forms, and publishing.
-- **More** (`#more`): Photos and video, Numbers, How the site is set up, How do I… (the help), Change password and
-  Sign out for everyone; Email, Team, Payments and Activity for owners.
+- **Editor** (`#editor`): Editor Mode, the public site's words, photos, layout, colour set and forms, and publishing.
+- **More** (`#more`): Photos and video, Numbers, How the site is set up, How do I… (the help), Portal colours (step
+  28), Change password and Sign out for everyone; Email, Team, Payments and Activity for owners.
 
 Every screen has a "?" that opens its help topic, and the help (`#help`) answers "How do I…" for the whole portal.
 
@@ -126,8 +126,8 @@ step 23 made it, with no Waitlist group and no notes, and until 0016 is applied 
   and "Show older messages" stays right. Until 0013 is applied the list shows everything, as before, with "Filters
   aren't ready yet." Until 0016 is applied there is no Mine, and `#messages/mine` shows All with "This isn't ready
   yet."
-- **More** (`#more`): Photos and video; Email, Team and Payments (owners); How the site is set up; How do I…; Change
-  password; Sign out.
+- **More** (`#more`): Photos and video; Email, Team and Payments (owners); How the site is set up; How do I…; Portal
+  colours (step 28); Change password; Sign out.
 - **Payments** (`#payments`, owners): the PayPal payments to check, with Open the event and Mark as dealt with, as the
   overview had them, and how paying online is set up.
 - **How the site is set up** (`#setup`, owners and staff): Email, Paying online, PayPal's notifications, Pay links in
@@ -160,6 +160,15 @@ the number on Messages and Messages' "Email is off" when the portal opens on ano
   `public/admin/index.html`, with no site document and no database read: only the deployment's id is added to its
   scripts and stylesheets, and the CDN keeps it under the tag `admin`. See "The portal's page" in
   [caching.md](caching.md). `/admin/index.html` answers 308 to `/admin/`.
+- **The look (step 28).** First in `<head>`, before the stylesheets, `/admin/set.js` (classic and synchronous): it reads
+  the person's portal colours from the browser and, for any set but Dusk, writes the set's stylesheet with
+  `document.write`, so the first paint is in that set. Then the fonts, `/look.css` (the 0.6 kit, [look.md](look.md)),
+  `/ui.css`, `admin.css` and `editor.css`; `/look.js` (`window.SCLOOK`) is deferred, before `admin.js`. `admin.css`
+  opens with Dusk's tokens as `:where(:root)`, so a set's file wins in any order, and sets the portal's stronger glass
+  tint (`--glass-p`). **Portal colours** (More, owners and staff): the four sets as one radio group with their swatches
+  and lines, "This changes how the portal looks on this browser only. The site keeps its own colours." The choice is
+  `localStorage` `sc-portal-set`, read in a `try`; nothing goes to the server, and a refused or unknown value is Dusk.
+  The portal never follows the site's set, and Editor Mode's preview shows the site in the site's own set.
 - **What the page loads.** The shared modules (`/shared/rules.js`, `/shared/rich.js`), then `api.js`,
   `admin/api.js`, `entrants.js`, `dom.js`, `portal.js`, `portal-today.js` (from step 23, in place of
   `portal-overview.js`) and `admin.js`: what the sign-in screen and Today need.

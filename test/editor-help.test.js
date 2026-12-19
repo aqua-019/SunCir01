@@ -197,9 +197,9 @@ test('the checklist: good to know about sharing, search, the banner and the look
   assert.deepEqual(list(b).items, [], 'showing today: nothing to say');
 
   const l = SHARED();
-  l.theme = { ...l.theme, id: 'blue-hour', water: false };
+  l.theme = { ...l.theme, id: 'graphite', water: false };
   r = list(l);
-  assert.deepEqual(r.items.map((x) => [x.kind, x.text, x.fix]), [['info', 'The whole site changes look: Theme: Start Line → Blue Hour; Particle water: on → off.', { group: 'look' }]]);
+  assert.deepEqual(r.items.map((x) => [x.kind, x.text, x.fix]), [['info', 'The home page, the gallery and the pay page all change. Colours: Dusk → Graphite; Particle water: on → off.', { group: 'look' }]]);
 });
 
 test('the checklist: a required question new to sign-up while an event is open, and a question no longer asked', () => {
@@ -310,6 +310,15 @@ test('help: at least sixteen topics, each a question with 2 to 6 steps and a rea
   for (const g of groups) assert.ok(H.topicFor(g), `${g} has a topic`);
 });
 
+test('help: "How do I change the look?" speaks of the four colour sets', () => {
+  const look = H.byId('look');
+  assert.equal(look.title, 'How do I change the look?');
+  assert.equal(look.go, '#editor/look');
+  const text = look.steps.join(' ');
+  for (const name of ['Colours', 'colour sets', 'Dusk', 'Graphite', 'Sunrise', 'High contrast']) assert.ok(text.includes(name), name);
+  assert.doesNotMatch(text, /Start Line|theme/i);
+});
+
 test('help: the search finds by title and keyword, ignoring case and accents', () => {
   const first = (q) => H.search(q)[0] && H.search(q)[0].id;
   assert.equal(first('banner'), 'banner');
@@ -318,6 +327,9 @@ test('help: the search finds by title and keyword, ignoring case and accents', (
   assert.equal(first('waiver'), 'waiver');
   assert.equal(first('undo a publish'), 'undo');
   assert.equal(first('theme'), 'look');
+  assert.equal(first('colour set'), 'look');
+  assert.equal(first('Graphite'), 'look');
+  assert.equal(first('sunrise'), 'look');
   assert.equal(first('Prices'), 'elsewhere');
   assert.equal(first('two of us'), 'together');
   assert.equal(H.search('').length, H.topics.length, 'nothing typed: every topic');

@@ -5,13 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="same-origin">
-<meta name="theme-color" content="#0E121B">
+<meta name="theme-color" content="#0F1423">
 <title>Sunset Circuit Team</title>
 <link rel="icon" href="/media/logo.jpg">
 <link rel="apple-touch-icon" href="/media/logo.jpg">
 <link rel="preload" href="/fonts/v1/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/v1/barlow-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Step 28: the person's own colour set (More, Portal colours), from this browser, written in before the stylesheets so
+     the first paint is already in it. -->
+<script src="/admin/set.js"></script>
 <link rel="stylesheet" href="/fonts/v1/fonts.css">
+<link rel="stylesheet" href="/look.css">
 <link rel="stylesheet" href="/ui.css">
 <link rel="stylesheet" href="/admin/admin.css">
 <link rel="stylesheet" href="/admin/editor.css">
@@ -313,6 +317,7 @@
    <li data-owner hidden><a href="#activity"><b>Activity</b><span>What the team did, newest first.</span></a></li>
    <li><a href="#setup"><b>How the site is set up</b><span>Email, paying online and uploads: on or off.</span></a></li>
    <li><a href="#help"><b>How do I&hellip;</b><span>Short answers, each with a way to the place.</span></a></li>
+   <li class="more-set" data-portal-set-pick></li>
    <li><button type="button" data-act="change-password"><b>Change password</b><span>Any other phone or computer you are signed in on is signed out.</span></button></li>
    <li><button type="button" data-act="sign-out"><b>Sign out</b><span>Of this phone or computer.</span></button></li>
   </ul>
@@ -411,6 +416,7 @@
 <script defer src="/admin/portal-today.js"></script>
 <!-- Editor Mode's files (/site.js, editor-core, editor-tools, editor-layout, editor-forms, help, editor-help,
      editor-fields, editor-preview, editor-sheets, editor) are loaded by admin.js the first time #editor opens (step 17). -->
+<script defer src="/look.js"></script>
 <script defer src="/admin/admin.js"></script>
 </body>
 </html>

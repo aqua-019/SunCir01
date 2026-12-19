@@ -1,0 +1,45 @@
+/* Graphite: black and warm grey, with the sunset accent: the quietest. Warm-tinted greys (hue 60 to 80), a lifted
+   ground, and the sunset accent carrying the feeling.
+   A colour set sets every token Dusk sets (the :root block of site/templates/home.html, public/gallery/gallery.css,
+   public/pay/pay.css and public/admin/admin.css) and nothing else: custom properties on :root only, plain values. The
+   values are docs/design/0.6/tokens.md's, as oklch() with the hex in a comment. A page links it last in <head>, after
+   its own styles; the portal links it for the person's own choice (More, Portal colours). test/site-themes.test.js
+   holds all of that, and the contrast of every pair in every set. How to add a set: docs/look.md. */
+:root{
+ /* grounds and surfaces */
+ --bg:oklch(.187 0 0)/* #131313 */;--bg-alt:oklch(.206 .002 17.3)/* #181717 */;
+ --surface:oklch(.223 .002 17.3)/* #1C1B1B */;--surface-2:oklch(.27 .003 48.6)/* #282625 */;
+ --well:oklch(.15 0 0)/* #0B0B0B */;--field:oklch(.27 .003 48.6)/* #282625 */;
+ --line:oklch(.319 .003 48.6)/* #343231 */;--neutral:oklch(.544 .007 59.6)/* #736F6C */;
+ --line-strong:oklch(.544 .007 59.6)/* #736F6C */;
+ /* ink */
+ --ink:oklch(.935 .005 78.3)/* #EBE9E6 */;--ink-2:oklch(.79 .007 75.4)/* #BDBAB6 */;
+ --ink-3:oklch(.671 .007 75.4)/* #989591 */;
+ /* the accents */
+ --coral:oklch(.72 .15 39.8)/* #F28058 */;--on-coral:oklch(.2 .031 40.2)/* #22110B */;
+ --coral-text:oklch(.72 .15 39.8)/* #F28058 */;--gold:oklch(.849 .135 84.9)/* #F6C65B */;
+ --on-gold:oklch(.244 .043 83.1)/* #2A1E05 */;--hl:oklch(.849 .135 84.9)/* #F6C65B */;
+ --num:oklch(.849 .135 84.9)/* #F6C65B */;--tide:oklch(.66 .055 230.3)/* #6F99AE */;
+ --mauve:oklch(.639 .036 333.9)/* #9A8495 */;--ok:oklch(.757 .072 162.8)/* #86BFA3 */;
+ --err:oklch(.8 .1 14.9)/* #F7A3A9 */;--focus:oklch(.8 .099 254.9)/* #92C1FD */;
+ /* paper: the pass, a switch's knob, a sponsor's logo */
+ --paper:oklch(.935 .005 78.3)/* #EBE9E6 */;--on-paper:oklch(.234 .016 53.8)/* #241C17 */;
+ --on-paper-2:oklch(.42 .022 53.5)/* #574A42 */;
+ /* glass, shadow and the pattern */
+ --glass:rgba(40,38,37,.48);--glass-p:rgba(40,38,37,.52);--glass-solid:rgba(40,38,37,.92);
+ --glass-rim:rgba(255,255,255,.24);--glass-hi:.30;--glass-fx:1;--glass-edge:transparent;--shadow:rgba(0,0,0,.60);
+ --pat:rgba(235,233,230,.065);
+ /* the sky, the sun and the water */
+ --sky-1:oklch(.159 0 0)/* #0D0D0D */;--sky-2:oklch(.223 .002 67.7)/* #1C1B1A */;
+ --sky-3:oklch(.312 .006 56.2)/* #33302E */;--sky-hold:oklch(.458 .082 38.6)/* #7E4634 */;--sky-hold-from:48%;
+ --sky-hold-to:52.5%;--sky-4:oklch(.458 .082 38.6)/* #7E4634 */;--sky-5:oklch(.693 .152 39.7)/* #E9774F */;
+ --water-1:oklch(.233 .004 48.6)/* #1F1D1C */;--water-2:oklch(.164 0 0)/* #0E0E0E */;
+ --sun-1:oklch(.962 .062 95.4)/* #FFF3C4 */;--sun-2:oklch(.822 .093 55.3)/* #F4B58A */;
+ --sun-3:oklch(.693 .152 39.7)/* #E9774F */;--sun-glow:rgba(233,119,79,.35);
+ /* the particle water's seven colours (hex: the water reads them) */
+ --water-deep:#0E0E0E;--water-sea:#1F1D1C;--water-coral:#F28058;--water-gold:#F6C65B;--water-foam:#EBE9E6;
+ --water-sand:#BDBAB6;--water-wet:#989591;
+ /* type, size and the layouts High contrast changes */
+ --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
+ --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;
+ --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}

@@ -16,8 +16,9 @@
 //   { only } on a view: 'screens' (a screenshot only: one section on its own, whose page the accessibility check sees
 //            whole in home-everything) or 'a11y' (the accessibility check only).
 //   { known } on a view: the place whose known accessibility problems it has (a view of the home page in other words).
-//   { theme } on a view (step 14): the theme it is drawn in. The accessibility check allows no color-contrast problem at
-//            all there, known or not.
+//   { theme } on a view (step 14): the colour set the site is drawn in (a theme before step 28).
+//   { portalSet } on a view (step 28): the colour set the portal is drawn in, chosen on the browser (axe only).
+// From step 28 the accessibility check allows no color-contrast problem at all, known or not, in any view or set.
 //
 // The browser clock is fixed (page.clock.setFixedTime) relative to the 2030 test events, so the countdown and the
 // featured event never move; the times the portal shows come from the seed's fixed moments.
@@ -327,7 +328,8 @@ const STEP13 = [
 // ------------------------------------------------------------------ themes and switches (step 14)
 // While LOOK is set, every version siteDoc makes is drawn in that theme (a view's own document change included).
 let LOOK = null;
-// With Start Line: the top of the home page with the particle water off, and the reel with the sound off.
+// With Dusk (Start Line before step 28): the top of the home page with the particle water off, and the reel with the
+// sound off.
 const STEP14 = [
   { name: 'water-off-top', kind: 'public', known: 'home', open: async ({ page }) => {
     await homeWith(page, (doc) => { doc.theme.water = false; });
@@ -344,9 +346,10 @@ const STEP14 = [
     return { target: reel, scope: '#reel', done: clearSite };
   } },
 ];
-// Every public view the accessibility check looks at, again in each new theme. Screenshots of these in each theme:
-// the home page, the gallery and the pay page full length, sign-up's first step, and everything at once.
-const THEMES_14 = ['blue-hour', 'low-tide', 'high-contrast'];
+// Every public view the accessibility check looks at, again in each colour set but Dusk (from step 28; the three themes
+// of step 14 before). Screenshots of these in each set: the home page, the gallery and the pay page full length,
+// sign-up's first step, and everything at once.
+const THEMES_14 = ['graphite', 'sunrise', 'high-contrast'];
 const THEME_SHOTS = ['home', 'gallery', 'pay-payable', 'signup-step-1', 'home-everything'];
 function themed(view, id) {
   return { ...view, name: `${id}-${view.name}`, theme: id, known: view.known || view.name, only: THEME_SHOTS.includes(view.name) ? undefined : 'a11y',
@@ -441,16 +444,16 @@ const EDITOR = [
     await page.evaluate(() => document.activeElement?.blur());
     return { target: picker, scope: '.ed-lib-pick', exclude: 'iframe', done: clearSite };
   } },
-  // Step 14: the Look group, with Blue Hour and the water off in the draft while Start Line is on the site.
+  // Step 14: the Look group, from step 28 with Graphite and the water off in the draft while Dusk is on the site.
   { name: 'editor-look', kind: 'editor', open: async ({ page }) => {
     await editor(page, '#editor/look', async () => {
       await siteDoc(page, () => {});
-      await siteDoc(page, (doc) => { doc.theme = { ...doc.theme, id: 'blue-hour', water: false }; }, { publish: false });
+      await siteDoc(page, (doc) => { doc.theme = { ...doc.theme, id: 'graphite', water: false }; }, { publish: false });
     });
-    const themes = page.getByRole('radiogroup', { name: 'Theme' });
+    const themes = page.getByRole('radiogroup', { name: 'Colours' });
     await expect(themes.getByRole('radio')).toHaveCount(4);
-    await expect(themes.getByRole('radio', { name: 'Blue Hour', exact: true })).toBeChecked();
-    await expect(themes.getByRole('radio', { name: 'Start Line Now on the site' })).not.toBeChecked();
+    await expect(themes.getByRole('radio', { name: 'Graphite', exact: true })).toBeChecked();
+    await expect(themes.getByRole('radio', { name: 'Dusk Now on the site' })).not.toBeChecked();
     for (const name of ['Motion', 'Particle water', 'Sound']) await expect(page.getByRole('switch', { name, exact: true })).toBeAttached();
     await expect(page.getByRole('switch', { name: 'Particle water' })).not.toBeChecked();
     await blankFrame(page);
@@ -931,6 +934,9 @@ export const VIEWS = [
     return {};
   } },
   { name: 'portal-team', kind: 'portal', open: async ({ page }) => {
+    // As the seed left them, whichever views ran first (from step 28 the views run by owning step, and staff sign in
+    // earlier): the staff member has not signed in yet.
+    sql.run("update public.staff set last_seen_at = null where role = 'staff';");
     await portal(page, '#team');
     await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible();
     return { mask: lastSeen(page) };
@@ -947,7 +953,7 @@ export const VIEWS = [
   // ------------------------------------------------------------------ layouts, the library and the banner (step 13)
   ...STEP13,
 
-  // ------------------------------------------------------------------ the switches with Start Line (step 14)
+  // ------------------------------------------------------------------ the switches with Dusk (step 14)
   ...STEP14,
 
   // ------------------------------------------------------------------ the forms' questions and the waiver (step 15)
@@ -956,7 +962,7 @@ export const VIEWS = [
   // ------------------------------------------------------------------ the portal in five places (step 23)
   ...STEP23,
 ];
-// ------------------------------------------------------------------ the three new themes (step 14)
+// ------------------------------------------------------------------ the three other colour sets (step 14, the sets from 28)
 // (The step 15 views are not repeated in every theme: sign-up's second step is taken in High contrast above.)
 VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => v.kind === 'public' && v.only !== 'screens' && !v.theme && !STEP14.includes(v) && !STEP15.includes(v)).map((v) => themed(v, id))));
 
@@ -1274,3 +1280,94 @@ VIEWS.push(
     return {};
   } },
 );
+
+// ══════════════════════════════════════════════════════════════════ the views by owning step (0.6, from step 28)
+// Every view belongs to the step of 0.6 that brings it into the new look and remakes its screenshots
+// (docs/design/0.6/coverage.md, "The screenshot views and their owners"). The views above stay where the step that made
+// them put them; each block below names the views one step owns, and a step of 0.6 adds its new views inside its own
+// block (as objects in its list), and nowhere else, so 29 to 35 do not collide. A view's set views (high-contrast-… and
+// the other sets') go with it. VIEWS runs in the blocks' order. Every view is owned exactly once: a view left out, or
+// named twice, stops the run.
+const BY_STEP = [];
+/** A step's views: names of views above (a RegExp for a family), then any view objects of its own. */
+const owns = (step, views) => BY_STEP.push({ step, views });
+
+// ── views: step 28 (the look's foundation) ──
+// The kit page (scripts/kit-page.mjs, served with the fakes only): every component of the kit in each colour set.
+const KIT_SETS = { dusk: 'Dusk', graphite: 'Graphite', sunrise: 'Sunrise', 'high-contrast': 'High contrast' };
+const kit = (id) => ({ name: `kit-${id}`, kind: 'public', known: 'kit', open: async ({ page }) => {
+  await page.goto(`/__test/kit?set=${id}`);
+  await expect(page.getByRole('heading', { name: KIT_SETS[id], level: 1, exact: true })).toBeVisible();
+  await expect(page.locator('main.kit')).toHaveAttribute('data-set', id);
+  return {};
+} });
+owns(28, Object.keys(KIT_SETS).map(kit));
+// Every view of the portal and of Editor Mode the accessibility check looks at, again in each portal colour set but
+// Dusk (axe only; <set>-<view>, owned with its view). A person's set is kept on their browser (sc-portal-set), so it is
+// put there before the page opens; Editor Mode's preview shows the site's set, and axe leaves the frame out anyway.
+const PORTAL_KINDS = ['portal', 'portal-places', 'editor', 'editor-wide', 'editor-phone'];
+function inPortalSet(view, id) {
+  return { ...view, name: `${id}-${view.name}`, portalSet: id, known: view.known || view.name, only: 'a11y',
+    open: async (args) => {
+      await args.page.addInitScript((set) => { try { localStorage.setItem('sc-portal-set', set); } catch { /* Dusk */ } }, id);
+      const shown = await view.open(args);
+      await expect(args.page.locator('html')).toHaveAttribute('data-portal-set', id);
+      return shown;
+    } };
+}
+VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => PORTAL_KINDS.includes(v.kind) && v.only !== 'screens').map((v) => inPortalSet(v, id))));
+// ── end: step 28 ──
+
+// ── views: step 29 (the home page, top half) ──
+// home, home-coming-soon and fallback are remade by 29 and again by 30, after rebasing on 29.
+owns(29, ['home', 'home-coming-soon', 'fallback', 'banner-gold', 'banner-coral', 'banner-night', 'water-off-top',
+  'layout-hero-centred', 'layout-intro-centred', 'layout-records-grid', 'layout-records-carousel', 'layout-lanes-across']);
+// ── end: step 29 ──
+
+// ── views: step 30 (the home page, bottom half, and the library) ──
+owns(30, ['sound-off-reel', 'layout-events-left', 'layout-reel-above', 'layout-book-left', 'layout-crew-left', 'layout-faq-one',
+  /^library-/, 'home-everything']);
+// ── end: step 30 ──
+
+// ── views: step 31 (the windows, the gallery, the pay page, previews) ──
+owns(31, ['signup-step-1', 'signup-step-2', 'signup-step-3', 'signup-step-4', 'message-window', 'booking-window', 'volunteer-window',
+  'claim-window', 'viewer', 'gallery', 'pay-payable', 'pay-paid', 'pay-online-off', 'waitlist-form', 'waitlist-done',
+  'forms-signup-step-1', 'forms-signup-step-2', 'forms-signup-step-4', 'forms-booking', 'forms-volunteer', 'forms-contact']);
+// ── end: step 31 ──
+
+// ── views: step 32 (the portal's frame and quick places) ──
+owns(32, ['portal-sign-in', 'portal-overview', 'portal-today', 'portal-today-staff', 'portal-today-empty', 'portal-events',
+  'portal-bookings', 'portal-booking-booked', 'portal-messages', 'portal-messages-volunteers', 'portal-messages-answers',
+  'portal-message-thread', 'portal-reply', 'portal-more', 'portal-setup', 'portal-payments', 'portal-search', 'portal-help', 'portal-team']);
+// ── end: step 32 ──
+
+// ── views: step 33 (an event, and event day) ──
+owns(33, ['portal-event-signups', 'portal-event-results', 'portal-event-details', 'portal-event-photos', 'portal-signup-answers',
+  'portal-waiver-window', 'portal-signup-note', 'portal-door', 'portal-door-found', 'portal-door-walkup', 'portal-door-waiver',
+  'portal-results-heat', 'portal-waitlist', 'portal-volunteers', 'portal-new-event-from']);
+// ── end: step 33 ──
+
+// ── views: step 34 (More's working screens) ──
+owns(34, ['portal-media', 'portal-email-composer', 'portal-numbers', 'portal-numbers-table', 'portal-numbers-staff', 'portal-activity']);
+// ── end: step 34 ──
+
+// ── views: step 35 (Editor Mode) ──
+owns(35, [/^editor-/]);
+// ── end: step 35 ──
+
+{
+  const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);
+  const ordered = [];
+  for (const { step, views } of BY_STEP) {
+    for (const x of views) {
+      if (typeof x === 'object' && !(x instanceof RegExp)) { ordered.push(x); continue; }
+      const group = VIEWS.filter((v) => (x instanceof RegExp ? x.test(base(v)) : base(v) === x));
+      if (!group.length) throw new Error(`views.js: step ${step} owns ${x}, and no view is called that`);
+      ordered.push(...group);
+    }
+  }
+  const twice = [...new Set(ordered.filter((v, i) => ordered.indexOf(v) !== i).map((v) => v.name))];
+  const left = VIEWS.filter((v) => !ordered.includes(v)).map((v) => v.name);
+  if (twice.length || left.length) throw new Error(`views.js: every view is owned by one step (owned twice: ${twice.join(', ') || 'none'}; by none: ${left.join(', ') || 'none'})`);
+  VIEWS.splice(0, VIEWS.length, ...ordered);
+}

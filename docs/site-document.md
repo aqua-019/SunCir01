@@ -15,12 +15,12 @@ checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `5` from step 25 (`4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Themes (step 14)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
-| `theme` | From step 14 `{ id, motion, water, sound }`: the theme (`start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see "Themes (step 14)" in [themes.md](themes.md)). Schemas 1 and 2 had the string `"start-line"` |
+| `schema` | `6` from step 28 (`5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
+| `theme` | From step 14 `{ id, motion, water, sound }`: from step 28 the colour set (`dusk`, `graphite`, `sunrise` or `high-contrast`; before it the theme, `start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see [themes.md](themes.md) and [look.md](look.md)). Schemas 1 and 2 had the string `"start-line"` |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
 | `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
 | `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the ten 0.2 types `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 30 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
-| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
+| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
 | `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
 | `footer` | `columns`, each `{ id, title, links: [{ id, label, target }] }` |
 | `forms` | From step 15 `{ signup, booking, volunteer, contact }`, each `{ questions }`: the questions each form asks after its own fields (see "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
@@ -93,6 +93,24 @@ in `default.js`, so the team can change them in Editor Mode like any other word.
 with its default text where a document lacks it (`WORDS_25`), keeping any it has. The window opens only for an event
 with no spot left, so with spots on every event a schema 4 document upgraded draws the same page, pixel for pixel. A
 schema 4 version stays as it was in the database until it is saved again, as for every earlier schema.
+
+## Schema 6 (step 28)
+
+Schema 6 is 0.6's: the four colour sets replace the four themes, and five words change, the only public words 0.6 changes
+(no step from 29 to 35 adds, removes or changes one).
+
+- `theme.id`: `start-line`, `blue-hour` and `low-tide` become `dusk`, and `high-contrast` stays (rebuilt on the new
+  look); the switches are kept ([themes.md](themes.md)).
+- Four words are added, each a row in `spec.js` with its default text in `default.js`: `header.menu` "Menu" and
+  `header.menu.close` "Close the menu" (the phone menu's button, step 29), `hero.board.see` "See the board" (the hero
+  card's button, step 29) and `footer.top` "Back to the start line" (step 30). Each is drawn from now on, in a span
+  with the `hidden` attribute where its step will put it: in the page, with no visible pixel, and not read out as
+  stray words by a screen reader before its button or link exists.
+- One word is removed: `hero.board.register`. Until step 29 gives the card See the board, the card's button shows the
+  header's Register words (`register`), so the card keeps its shape.
+- `lib/site/upgrade.js`'s step 5 → 6 (`from5`) maps the id, adds the four words with their default text where a
+  document lacks them (`WORDS_28`), keeping any it has, and removes the gone one (`WORDS_28_GONE`). The page is drawn
+  in the new look, on purpose. No migration: the same jsonb column.
 
 ## How a page is drawn
 

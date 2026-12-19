@@ -8,8 +8,8 @@
      rows opens the library picker. Phones (under 768 px) get Show only. Every move is said in the toast (a status, so screen readers hear it).
    - The library sections' own fields: a photo or video picker, a list of photos, an https address.
    - The announcement banner's status line, and the search and shared-link previews in Sharing and search.
-   - The Look group (#editor/look, step 14): the four themes as cards in one radio group (name, line, five swatches,
-     "Now on the site" on the published one) and the three switches. Each change is saved a second after the last one,
+   - The Look group (#editor/look, step 14; from step 28 the colour sets): the four colour sets as cards in one radio
+     group, Colours (name, line, five swatches, "Now on the site" on the published one), and the three switches. Each change is saved a second after the last one,
      like an arrangement change, and the preview reloads in it. */
 (function () {
   'use strict';
@@ -370,11 +370,11 @@
       h('p', { class: 'hint', text: 'A thin line above the header on the home page and the gallery (not the pay page), moving with the header. Its days are New York days and include both ends.' })];
   }
 
-  // ---------------------------------------------------------------- the look (step 14)
+  // ---------------------------------------------------------------- the look (step 14; colour sets from step 28)
   // The swatches are coloured through element.style: the portal's CSP drops a style attribute.
   function lookExtras() {
     var S = spec(), e = ed(), look = C.lookOf(e.doc), live = C.lookOf(e.pub || e.def).id;
-    var kids = [h('p', { class: 'hint', text: 'Ready-made looks for the whole public site: the home page, the gallery and the pay page. Each sets the colours, the corners and the size of the type; the words and photos stay as they are. Changes save a second after the last one, and the preview follows.' })];
+    var kids = [h('p', { class: 'hint', text: 'Four colour sets for the whole public site: the home page, the gallery and the pay page. Each sets the colours; High contrast also makes the type larger and the controls solid. The words and photos stay as they are. Changes save a second after the last one, and the preview follows.' })];
     var list = h('div', { class: 'ed-themes' });
     (S.themes || []).forEach(function (t) {
       var id = 'ed-th-' + t.id;
@@ -394,7 +394,7 @@
         h('span', { class: 'ed-theme-d', id: id + '-d', text: t.line })
       ]));
     });
-    kids.push(h('fieldset', { class: 'ed-look-set', role: 'radiogroup' }, [h('legend', { text: 'Theme' }), list]));
+    kids.push(h('fieldset', { class: 'ed-look-set', role: 'radiogroup' }, [h('legend', { text: 'Colours' }), list]));
     var sw = h('div', { class: 'ed-look-sw' });
     (S.switches || []).forEach(function (w) {
       var id = 'ed-sw-' + w.id;
@@ -410,7 +410,7 @@
   function setTheme(id) {
     var d = C.clone(ed().doc);
     d.theme = Object.assign({}, C.lookOf(d), { id: id });
-    api.structural(d, 'Theme: ' + C.themeName(spec(), id) + '. The preview follows once it is saved.');
+    api.structural(d, 'Colours: ' + C.themeName(spec(), id) + '. The preview follows once it is saved.');
   }
   function setSwitch(w, on) {
     var d = C.clone(ed().doc);

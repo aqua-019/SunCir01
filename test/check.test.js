@@ -70,12 +70,16 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
   }
   assert.deepEqual(ran.map((r) => r.part), PART_NAMES, 'the parts CI runs, in order');
   assert.deepEqual(ran.map((r) => r.job), ['unit', 'journeys', 'journeys', 'visual', 'a11y']);
-  // The screenshots and the accessibility checks are split in two, by matrix; the others are not split.
-  for (const r of ran) assert.equal(r.args, ['visual', 'a11y'].includes(r.part) ? '--shard=${{ matrix.shard }}/2' : '', `${r.part}'s arguments`);
-  for (const job of ['visual', 'a11y']) {
+  // The screenshots are split in two and, from step 28, the accessibility checks in three (every view in each of the four
+  // colour sets), by matrix; the others are not split.
+  const SHARDS = { visual: 2, a11y: 3 };
+  for (const r of ran) assert.equal(r.args, SHARDS[r.part] ? `--shard=\${{ matrix.shard }}/${SHARDS[r.part]}` : '', `${r.part}'s arguments`);
+  for (const [job, n] of Object.entries(SHARDS)) {
     const body = jobBody(CI, job);
-    assert.match(body, /matrix:\s*\n\s*shard: \[1, 2\]/, `${job} runs as two shards`);
-    assert.match(body, /fail-fast: false/, `${job}'s shards both finish`);
+    const list = Array.from({ length: n }, (_, i) => i + 1).join(', ');
+    assert.ok(body.includes(`matrix:\n        shard: [${list}]`), `${job} runs as ${n} shards`);
+    assert.ok(body.includes(`of ${n})`), `${job}'s name says ${n}`);
+    assert.match(body, /fail-fast: false/, `${job}'s shards all finish`);
   }
   // On a miss both screenshot shards build the image; only the first writes and saves it, so neither finds the key taken.
   const visual = jobBody(CI, 'visual');
@@ -165,7 +169,7 @@ test('one CI run per commit: the bot\'s commit says [skip ci] and starts CI once
 
 test('every job that runs browsers uploads its reports on failure or after a flaky test, scrubbed first, named by job and shard', () => {
   const names = [...CI.matchAll(/name: ([^\n]+-run\$\{\{ github\.run_id \}\}-attempt\$\{\{ github\.run_attempt \}\})/g)].map((m) => m[1]);
-  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys', 'visual-shard${{ matrix.shard }}of2', 'a11y-shard${{ matrix.shard }}of2']);
+  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys', 'visual-shard${{ matrix.shard }}of2', 'a11y-shard${{ matrix.shard }}of3']);
   const scrubs = CI.match(/if: failure\(\) \|\| hashFiles\('test-results\/\*\/flaky\.json'\) != ''\n {8}run: node scripts\/scrub-artifacts\.mjs/g) || [];
   assert.equal(scrubs.length, 3, 'each scrubs on failure, or when flaky.json says a test passed only on its retry');
   const uploads = CI.match(/if: \(failure\(\) \|\| hashFiles\('test-results\/\*\/flaky\.json'\) != ''\) && steps\.scrub\.outcome == 'success'\n {8}uses: actions\/upload-artifact@v4/g) || [];
