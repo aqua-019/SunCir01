@@ -27,7 +27,9 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
     the hero's glass card with its countdown, and the intro, records, lanes and results board in the kit.
   - 30: the home page, bottom half and the library sections: Events, the reel, Book the Circuit, the crew, the FAQ,
     the footer with Back to the start line, and the eight library sections in the kit.
-  - 31: the windows, the gallery, the pay page and the previews: to come.
+  - 31: the windows, the gallery, the pay page and the previews: every window a glass sheet or dialog over a scrim in
+    the set's colour, sign-up's progress row and errors under their fields, one toast at a time, the dark viewer, and
+    the gallery, the pay page and the preview pages in the kit.
   - 32: the portal's frame and quick places, and the portal's colours: to come.
   - 33: an event and event day: to come.
   - 34: More's working screens: to come.

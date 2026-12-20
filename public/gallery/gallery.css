@@ -43,24 +43,46 @@
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
  --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;
  --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}
-h1,h2{text-transform:uppercase;letter-spacing:.005em}
-h1{font-size:clamp(2.4rem,10vw,4rem);font-weight:800}
-.btn{text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-d);font-size:1.15rem;font-weight:700}
+/* Step 31: the gallery in the 0.6 look. The banner first (sections.css), then a glass dock as the home page's: the
+   logo and name, and the way home as Clear glass. The title a display heading; each event a group, its name in
+   Condensed capitals and its date in ink 3; the tiles media cards, two across on a phone and four on a computer, each
+   caption a glass pill that shows on hover and focus (always where there is no hover). The viewer is ui.css's. While
+   /api/media answers, the tiles are wells. Back to Sunset Circuit is a Start-line cut. */
+h2{text-transform:uppercase;letter-spacing:.005em}
 .wrap{width:min(72rem,100% - 2rem)}
 
-.gal-bar{border-bottom:1px solid var(--line)}
-.gal-bar-in{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:60px;padding-top:env(safe-area-inset-top)}
-.logo{display:inline-flex;align-items:center;gap:.6rem;min-height:48px;font-family:var(--font-d);font-weight:800;font-size:1.3rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:var(--link-deco)}
-.logo img{display:block;width:36px;height:36px}
-.gal-home{display:inline-flex;align-items:center;min-height:44px;padding:0 .2rem;font-weight:700;text-underline-offset:3px}
+.gal-bar{position:sticky;top:0;z-index:40;pointer-events:none}
+.gal-bar>*{pointer-events:auto}
+.gal-dock-row{padding:12px 16px 0;pointer-events:none}
+.gal-dock{max-width:72rem;margin-inline:auto;justify-content:space-between;gap:8px;padding-right:6px;pointer-events:auto}
+.gal-dock .gal-home{flex:none;-webkit-backdrop-filter:none;backdrop-filter:none} /* glass in the dock's glass: no second blur */
+.logo{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;min-width:0;font:800 1.15rem/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
+.logo img{display:block;width:32px;height:32px;border-radius:50%}
+@media(max-width:359px){
+.logo span{display:none}
+}
 
-.gal{padding:1.8rem 0 4rem}
-.gal-lede{margin-top:.4rem;color:var(--ink-2);font-weight:600}
-.gal-g{margin-top:2.2rem}
-.gal-g h2{font-size:clamp(1.5rem,5.5vw,2rem);font-weight:800;line-height:1.05}
-.gal-g .hint{margin-top:.15rem}
-.gal-g .media{margin-top:.9rem}
-.gal-ld{display:block;width:12rem;max-width:60%;height:1.8rem;margin-top:2.2rem;background:var(--surface-2)}
-.gal-msg{margin-top:2rem;padding:.85rem 1rem;border-radius:var(--r);border-left:4px solid var(--gold);background:var(--surface);font-weight:600}
-.gal-foot{margin-top:2.5rem}
-.gal-foot a{color:var(--ink-2);font-weight:600;text-underline-offset:3px}
+.gal{padding:40px 0 56px}
+.gal h1{font-size:clamp(2.75rem,11vw,5rem)}
+.gal-lede{max-width:60ch;margin-top:12px;color:var(--ink-2);font-weight:500}
+.gal-g{margin-top:44px}
+.gal-g h2{font:800 clamp(1.5rem,5.5vw,2.125rem)/1.02 var(--font-d)}
+.gal-when{margin-top:6px;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.gal-g .media,.gal-ldm{margin-top:16px;gap:12px}
+.gal .ph{border-radius:var(--r-media);background:var(--well)}
+.gal .ph-c{left:10px;right:auto;bottom:10px;display:grid;gap:1px;max-width:calc(100% - 20px);min-height:28px;padding:6px 12px;border-radius:var(--r-alert);color:var(--ink);
+ background-image:none;background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth);
+ font-size:.8125rem;line-height:1.25;opacity:0;transform:translateY(6px);transition:opacity var(--spring-fx-t) var(--spring-fx),transform var(--spring-t) var(--spring)}
+.gal .ph-c small{opacity:1;color:var(--ink-2)}
+.gal .ph:hover .ph-c,.gal .ph:focus-visible .ph-c{opacity:1;transform:none}
+@media(hover:none){
+.gal .ph-c{opacity:1;transform:none}
+}
+@media (prefers-reduced-transparency:reduce){
+.gal .ph-c{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+.gal .ph-play{border-radius:50%;background-color:var(--glass-solid);color:var(--ink);box-shadow:var(--glass-depth)}
+.gal .ph.ld{background:var(--well);box-shadow:var(--depth-well)}
+.gal-ld{display:block;width:12rem;max-width:60%;height:1.8rem;margin-top:44px;border-radius:8px;background:var(--well)}
+.gal-msg{margin-top:32px;padding:16px 18px;font-weight:600;color:var(--ink-2)}
+.gal-foot{margin-top:48px;padding-top:20px;border-top:1px solid var(--line)}

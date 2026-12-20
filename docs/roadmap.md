@@ -138,7 +138,11 @@ Who changes which part of the look: "Parts and their owners" in [look.md](look.m
   and the library in the 0.6 look"). Events, the reel, Book the Circuit, the crew sheet, the FAQ and the footer (with
   Back to the start line), and the eight library sections in every layout, in the kit ([site.md](site.md),
   [design/0.6/applied/step-30.md](design/0.6/applied/step-30.md)).
-- 31, the windows, the gallery, the pay page and the previews: to come.
+- 31, the windows, the gallery, the pay page and the previews: done (pull request "Step 31: windows, the gallery and
+  the pay page in the 0.6 look"). Every window a glass sheet on a phone and a 560 to 640 px dialog on a computer over
+  a scrim in the set's colour, sign-up with its progress row and errors under their fields, one toast at a time, the
+  dark viewer, the gallery and the pay page in the kit ([site.md](site.md),
+  [design/0.6/applied/step-31.md](design/0.6/applied/step-31.md)).
 - 32, the portal's frame and quick places, and the portal's colours: to come.
 - 33, an event and event day: to come.
 - 34, More's working screens (photos and video, email, Numbers, Activity): to come.

@@ -61,6 +61,10 @@ Cancelled at PayPal, declined, or expired: the page says so and offers to try ag
 comp, free or refunded: it says so, with no button. A capture PayPal is still clearing says so and shows paid once
 PayPal finishes.
 
+From step 31 the page is the 0.6 look (`site/templates/pay.html`, `public/pay/pay.css`): one raised card with the total
+in a well, the PayPal button a 48 px Sun, and each state's message with a status chip (✓ paid, ! declined or not found,
+a clock while PayPal clears, i for the rest); in sandbox mode the test line is an outline tag. What it says is unchanged.
+
 ## Routes
 
 All under `/api/pay/`, JSON, errors in the public shape `{ error: { code, message, field } }`, `Cache-Control:

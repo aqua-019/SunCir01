@@ -1,6 +1,6 @@
 /* Shared component styles. Each page supplies the tokens (:root: Dusk's, and a colour set's from public/themes/ after
    them, step 28; the kit's own names, springs and radii are public/look.css's) and its own layout. Every colour here
-   is a token, apart from the "preview has ended" page at the end, which has no site document and so no set. */
+   is a token (step 31: the "preview has ended" page too, in Dusk's; the viewer's scrim is black at 92%). */
 
 /* ── part: shared (shared) ── */
 *,*::before,*::after{box-sizing:border-box}
@@ -132,77 +132,183 @@ legend.lbl{margin-bottom:8px}
 /* ── end: shared ── */
 
 /* ── part: windows (step 31) ── */
-/* dialogs: centred on desktop, bottom sheet on phones */
-dialog.sc-dlg{border:0;padding:0;color:var(--ink);background:var(--surface);width:min(580px,100% - 1.5rem);max-height:min(92dvh,880px);border-radius:var(--r);box-shadow:0 30px 80px var(--shade);overflow:hidden}
-dialog.sc-dlg::backdrop{background:var(--scrim)}
-dialog.sc-dlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;animation:dlgIn var(--spring-t) var(--spring) both}
-@keyframes dlgIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+/* Step 31: every window (dialog.sc-dlg) in the 0.6 look. A centred dialog 560 to 640 px wide on a computer, a sheet
+   rising from the bottom to the screen's full height on a phone, with the same three parts: a glass header bar (the
+   kicker, the title, Close as a Clear glass circle), the content on an opaque raised body, and a glass footer bar with
+   the actions, Back or Cancel first as Clear glass and the main action last, the window's one Sun. The glass is the
+   dialog's own (the tint, a 14 px blur over the scrim, the rim and the shine); a control on it takes its tint, rim and
+   highlight and no second blur. The scrim follows the set: the well at 80% (dark in Dusk and Graphite, a light veil in
+   Sunrise; D4674), solid in High contrast (--glass-fx is 0 there). It rises with --spring, at once under reduced motion
+   or Motion off; the page behind is inert, so the dock's Sun is out of view. */
+dialog.sc-dlg{border:0;padding:0;color:var(--ink);background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg);
+ box-shadow:var(--glass-depth),0 30px 80px -24px var(--shadow);width:min(600px,100% - 2rem);max-height:min(92dvh,880px);border-radius:var(--r-alert);overflow:hidden}
+dialog.sc-dlg::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+dialog.sc-dlg::backdrop{background:color-mix(in oklab,var(--well) calc(80% + 20% * (1 - var(--glass-fx))),transparent)}
+dialog.sc-dlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;animation:dlgIn var(--spring-t) var(--spring) backwards}
+dialog.sc-dlg[open]:has(>.dlg-b:first-child){grid-template-rows:minmax(0,1fr) auto}
+@keyframes dlgIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+dialog.sc-dlg{background-color:var(--glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce){
+dialog.sc-dlg{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 @media(max-width:640px){
-dialog.sc-dlg{margin:auto 0 0;width:100%;max-width:100%;max-height:94dvh;border-radius:var(--r) var(--r) 0 0}
+dialog.sc-dlg{margin:auto 0 0;width:100%;max-width:100%;height:calc(100dvh - 8px - env(safe-area-inset-top,0px));max-height:none;border-radius:var(--r-alert) var(--r-alert) 0 0}
 @keyframes dlgIn{from{transform:translateY(100%)}to{transform:none}}
 }
-.dlg-h{display:grid;grid-template-columns:1fr auto;gap:.5rem 1rem;padding:1.15rem 1.25rem .9rem;border-bottom:1px solid var(--line)}
-.dlg-h h2{font-size:1.45rem}
-.dlg-k{font-size:.82rem;font-weight:700;color:var(--ink-2);margin-bottom:.2rem}
-.dlg-h .x{width:44px;height:44px;display:grid;place-items:center;border-radius:var(--r-btn);border:1.5px solid var(--line-strong);background:transparent}
-.dlg-b{padding:1.2rem 1.25rem;overflow:auto;overscroll-behavior:contain}
-.dlg-b>.fld:first-child,.dlg-b>.err+.fld{margin-top:0}
-.dlg-f{display:flex;justify-content:space-between;gap:.75rem;padding:.9rem 1.25rem calc(.9rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
-.dlg-f .btn:last-child{flex:1;max-width:330px;margin-left:auto}
+/* The header bar: the kicker with the sun dash, the title as a display heading, Close at its end. */
+.dlg-h{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px 12px;padding:16px 14px 14px 22px}
+.dlg-k{display:flex;align-items:center;gap:10px;margin-bottom:8px;font:700 var(--fs-kicker)/1.25 var(--font-d);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.dlg-k::before{content:"";flex:none;width:22px;height:3px;border-radius:2px;background:var(--coral)}
+.dlg-h h2{font:800 1.75rem/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
+/* Glass on the window's glass: the tint, rim and highlight, no second blur (README, "Glass"). */
+dialog.sc-dlg .lk-icon,dialog.sc-dlg .lk-clear,dialog.sc-dlg .lk-seg,dialog.sc-dlg .lk-caption,dialog.sc-dlg .lk-toast{-webkit-backdrop-filter:none;backdrop-filter:none}
+.dlg-h .x{margin:-2px 0 0}
+.dlg-h .x svg{width:18px;height:18px}
+/* The body: opaque, raised, scrolling on its own. */
+.dlg-b{position:relative;z-index:1;margin:0 8px;padding:20px 18px 22px;border-radius:16px;background:var(--surface-2);box-shadow:var(--depth-raised);overflow:auto;overscroll-behavior:contain}
+.dlg-b:first-child{margin-top:8px}
+.dlg-b:last-child{margin-bottom:8px}
+.dlg-b>.fld:first-child,.dlg-b>.err+.fld,.dlg-b>form>.fld:first-child{margin-top:0}
+.dlg-b .note{color:var(--ink-2);font-size:var(--fs-body)}
+.dlg-b .hint{color:var(--ink-3)}
+.dlg-b .safe{color:var(--ink-3);font-size:var(--fs-small)}
+.dlg-b .safe svg{flex:none;color:var(--ink-2)}
+/* The footer bar: Back or Cancel first (Clear glass), the main action last (the Sun), 8 px apart or more. */
+.dlg-f{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+.dlg-f>:last-child{flex:1;max-width:330px;margin-left:auto}
+.dlg-f>span:first-child:empty{display:none}
 @media(min-width:641px){
-dialog.sc-dlg.mini{width:min(480px,100% - 1.5rem)}
+dialog.sc-dlg.mini{width:min(560px,100% - 2rem)}
 }
+/* A form's error: under the field it is about, in --err with the alert icon and its words; the field it names is
+   focused, as before. */
+dialog.sc-dlg .err{position:relative;margin:8px 0 0;padding-left:26px;font-size:var(--fs-small);font-weight:600;line-height:1.4;color:var(--err)}
+dialog.sc-dlg .err svg{position:absolute;left:0;top:0}
+dialog.sc-dlg .err:not([hidden]):first-child{margin:0 0 14px}
+/* The filled fields: the kit's, over the shared field rule (which is more specific). */
+dialog.sc-dlg :is(input,select,textarea).lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral)}
+dialog.sc-dlg :is(input,select).lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){padding:0 16px}
+dialog.sc-dlg select.lk-field:not([multiple]){padding-right:44px}
+dialog.sc-dlg [aria-invalid=true].lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){box-shadow:inset 0 0 0 2px var(--err)}
+dialog.sc-dlg .fld .hint{font-size:var(--fs-small);color:var(--ink-3)}
+dialog.sc-dlg .fld>label,dialog.sc-dlg .fld>.lbl,dialog.sc-dlg legend.lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+dialog.sc-dlg .fld .opt{font:500 var(--fs-small)/1 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink-3)}
+dialog.sc-dlg .chk{grid-template-columns:22px 1fr;align-items:start;gap:12px;padding:14px 16px;border:0;border-radius:var(--r-field);background:var(--surface);box-shadow:var(--depth-panel)}
+dialog.sc-dlg .chk input.lk-check{width:22px;height:22px;margin:1px 0 0}
+dialog.sc-dlg .chk:has(input:checked){border:0;box-shadow:inset 0 0 0 1.5px var(--tide)}
+dialog.sc-dlg .chk small{color:var(--ink-3)}
+/* The underline field (the waiver's signature). */
+dialog.sc-dlg .fld input.lk-line:not([type=checkbox]){border:0;border-radius:0;background:transparent;box-shadow:inset 0 -2px 0 var(--neutral);padding:0 2px;font-size:1.0625rem}
+dialog.sc-dlg .fld input.lk-line:focus-visible{box-shadow:inset 0 -2px 0 var(--focus)}
+/* The done screens (sign-up, waitlist, message): the tick in a tide circle, the title, the line. */
+.done{text-align:center}
+.done .pop{width:58px;height:58px;margin:4px auto 0;display:grid;place-items:center;border-radius:50%;background:color-mix(in oklab,var(--tide) 30%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--tide)}
+.done h2{font:800 2rem/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase;margin:.8rem 0 .4rem}
+.done .lead{color:var(--ink-2)}
 /* ── end: windows ── */
 
 /* ── part: signup (step 31) ── */
-.rail{grid-column:1/-1;display:flex;align-items:center;gap:6px}
-.rail i{flex:1;height:6px;border-radius:0;background:var(--line)}
-.rail i.on{background:var(--coral)}
-.rail span{font-size:.8rem;font-weight:700;color:var(--ink-2);margin-left:.5rem;white-space:nowrap}
+/* Step 31: the sign-up in the 0.6 look. The progress row: four segments, each a bar, its number (a tick once done)
+   and its step's word; the current one in --coral, the done ones in --ink 3, not colour alone. On a phone the words
+   give way to "Step n of 4", which is always there. Step 1: each person a panel, the division as glass segmented,
+   "Add a person" as a Start-line cut. Step 3: the waiver in a scrolling well, the signature an underline field.
+   Step 4: the answers in a panel, Change a small Start-line cut in place, the total a big number in a well. Done:
+   the pass code large in a well. */
+.rail{grid-column:1/-1;display:grid;gap:8px;margin-top:6px}
+.rail-s{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rail-s li{display:flex;align-items:center;gap:8px;min-width:0;padding-top:10px;position:relative;font:700 .75rem/1.15 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.rail-s li::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:2px;background:color-mix(in oklab,var(--ink) 14%,transparent)}
+.rail-s b{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:.75rem;letter-spacing:0;box-shadow:inset 0 0 0 1.5px var(--neutral);color:var(--ink-2)}
+.rail-s b svg{width:13px;height:13px;stroke-width:3}
+.rail-s span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rail-s .done::before{background:var(--ink-3)}
+.rail-s .done b{background:var(--ink-3);color:var(--bg);box-shadow:none}
+.rail-s .now{color:var(--ink)}
+.rail-s .now::before{background:var(--coral)}
+.rail-s .now b{background:var(--coral);color:var(--on-coral);box-shadow:none}
+.rail-n{font:700 .8125rem/1.2 var(--font-d);letter-spacing:.08em;color:var(--ink-2)}
+@media(max-width:640px){
+.rail-s span{display:none}
+}
+.ppl{display:grid;gap:12px}
+/* .pp, .waiver and .qn are also the portal's walk-up's names (public/admin/portal-walkup.js, portal-event.js): their
+   rules before step 31 stay as they were for it, and the windows' own look is scoped to the windows. */
 .pp{display:grid;grid-template-columns:1fr 190px;gap:0 .9rem;align-items:end;padding-bottom:1rem;margin-bottom:.2rem;border-bottom:1px dashed var(--line)}
 .pp .lnk{grid-column:1/-1;justify-self:start;font-size:.9rem}
+dialog.sc-dlg .pp{grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:2px 16px 16px;margin-bottom:0;border-bottom:0}
+.pp .div-seg>label{min-height:40px;padding:0 18px;font-size:.875rem}
+dialog.sc-dlg .pp>.lnk{margin-top:6px}
 @media(max-width:520px){
-.pp{grid-template-columns:1fr}
+.pp,dialog.sc-dlg .pp{grid-template-columns:1fr}
 }
-.add{width:100%;margin-top:1rem;border-style:dashed}
+.add{width:100%;margin-top:14px}
+.add svg{width:18px;height:18px}
 .waiver{padding:1rem;border-radius:var(--r);background:var(--surface-2);font-size:.93rem;margin-bottom:.4rem}
 .waiver h3{font-size:1.02rem;margin-bottom:.4rem}
 .waiver summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
+dialog.sc-dlg .waiver{max-height:min(15rem,38dvh);overflow:auto;padding:16px 18px;margin-bottom:4px;border-radius:var(--r-well);background:var(--well);font-size:var(--fs-small);color:var(--ink-2)}
+dialog.sc-dlg .waiver h3{font:800 1.125rem/1.1 var(--font-d);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);margin-bottom:8px}
+dialog.sc-dlg .waiver summary{color:var(--ink)}
 /* photo permission: its own block under the waiver boxes, and the pop-up that follows when it is left unticked */
 .waiver.photo{margin-top:18px}
+dialog.sc-dlg .waiver.photo{max-height:none}
 .waiver p+p{margin-top:.5rem}
-.rev>div{display:grid;grid-template-columns:110px 1fr auto;gap:.2rem .8rem;align-items:start;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.fld.sig{margin-top:22px}
+.rev{padding:2px 16px}
+.rev>div{display:grid;grid-template-columns:110px 1fr auto;gap:4px 12px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.rev>div:last-child{border-bottom:0}
 .rev dd{min-width:0;overflow-wrap:anywhere}
-.rev dt{font-weight:700;color:var(--ink-2);font-size:.9rem;padding-top:.15rem}
+.rev dt{padding-top:.2rem;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .rev small{color:var(--ink-2)}
-.rev .lnk{padding-top:0;min-height:36px;align-self:start}
+.rev .lk-cut{align-self:start;margin-top:-4px}
 .rev dd.ch{grid-column:2/-1;display:grid;grid-template-columns:1fr auto;grid-template-columns:subgrid;align-items:start}
 .rev dd.ch>div{min-width:0}
-.paybox{margin-top:1.1rem;padding:1rem;border-radius:var(--r);background:var(--surface-2)}
-.paybox .lbl{display:block;font-weight:700;font-size:.95rem;margin:.9rem 0 6px}
-.tot{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
-.tot b{font-family:var(--font-d);font-size:1.7rem}
-.done{text-align:center}
-.done h2{font-size:1.9rem;margin:.6rem 0 .3rem}
-.done .lead{color:var(--ink-2)}
-.done h3{font-size:1.05rem;margin:1.3rem 0 .5rem;text-align:left}
-.pop{width:58px;height:58px;margin:0 auto;display:grid;place-items:center;border-radius:var(--r);background:var(--navy);color:var(--on-navy);animation:pop var(--spring-t) var(--spring) both}
-@keyframes pop{0%{transform:scale(.6)}33%{transform:scale(1.09)}60%{transform:scale(.94)}100%{transform:scale(1)}}
-.pass{display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:center;text-align:left;margin-top:1.1rem;padding:1rem;border-radius:var(--r);border:1.5px solid var(--line-strong);background:var(--paper);color:var(--on-paper)}
-.pass canvas{width:124px;height:124px;border-radius:0}
-.pk{font-size:.78rem;font-weight:700;color:var(--on-paper-2)}
-.pc{font-family:var(--font-d);font-size:1.7rem;font-weight:800;letter-spacing:.02em;margin:.1rem 0 .3rem;white-space:nowrap}
-.done .pay-now{margin-top:1rem}
-.done .pay-go{margin-top:.6rem}
-.nextl{text-align:left;counter-reset:n;display:grid;gap:.6rem}
-.nextl li{counter-increment:n;display:grid;grid-template-columns:28px 1fr;gap:.6rem}
-.nextl li::before{content:counter(n);display:grid;place-items:center;width:26px;height:26px;border-radius:var(--r);background:var(--surface-2);font-weight:700;font-size:.85rem}
-.done .sent{margin-top:.9rem;overflow-wrap:anywhere}
+@media(max-width:520px){
+.rev>div{grid-template-columns:1fr auto}
+.rev dt,.rev dd,.rev dd.ch{grid-column:1/-1}
+}
+.paybox{margin-top:14px}
+.paybox .ln{padding:4px 2px}
+.paybox .tot.lk-well{margin-top:10px;padding:14px 18px;border-top:0}
+.tot{display:flex;justify-content:space-between;align-items:center;gap:12px;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.tot b{font-size:2.5rem;line-height:1;letter-spacing:0}
+.paybox .hint{margin-top:8px;color:var(--ink-3);font-size:var(--fs-small)}
+.paybox .lbl{display:block;margin:12px 0 0;font-weight:700;font-size:.95rem}
+.done h3{margin:22px 0 10px;text-align:left;font:800 1.125rem/1.1 var(--font-d);letter-spacing:.02em;text-transform:uppercase}
+.pass{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-top:18px;padding:16px;text-align:left}
+.pass canvas{width:124px;height:124px;border-radius:10px}
+.pass p{color:var(--ink-2)}
+.pk{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.12em;text-transform:uppercase}
+.pass .pc{display:inline-block;max-width:100%;margin:8px 0;padding:10px 16px;font:800 clamp(1.375rem,6.2vw,2.25rem)/1 var(--font-d);letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.pass .pw{font-weight:700;color:var(--ink);margin-bottom:2px}
+@media(max-width:420px){
+.pass{grid-template-columns:1fr;justify-items:center;text-align:center}
+}
+.done .pay-now{margin-top:16px}
+.done .pay-go{margin-top:10px}
+.nextl{text-align:left;counter-reset:n;display:grid;gap:10px}
+.nextl li{counter-increment:n;display:grid;grid-template-columns:28px 1fr;gap:10px;color:var(--ink-2)}
+.nextl li::before{content:counter(n);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface);box-shadow:var(--depth-panel);font:800 .85rem/1 var(--font-d);color:var(--ink)}
+.done .sent{margin-top:12px;overflow-wrap:anywhere}
 /* ── end: signup ── */
 
 /* ── part: toasts (step 31) ── */
-.sc-toast{position:fixed;left:50%;bottom:calc(1.1rem + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);max-width:min(520px,calc(100% - 2rem));padding:.8rem 1.1rem;border-radius:var(--r);background:var(--toast-bg);color:var(--ink-hi);font-weight:600;font-size:.93rem;opacity:0;pointer-events:none;transition:opacity var(--spring-fx-t) var(--spring-fx),transform var(--spring-t) var(--spring);z-index:90;box-shadow:0 12px 34px var(--shade);border:1px solid var(--toast-line)}
+/* Step 31: the kit's toast at the bottom centre, one at a time, four seconds (D3685), above the phone's Register bar
+   once it shows. It slides in with --spring and fades with --spring-fx; under reduced motion it is there at once.
+   Inside a window (whose glass makes it the toast's frame) it sits above the footer, solid, with no second blur. */
+.sc-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;width:max-content;max-width:min(480px,calc(100% - 32px));
+ transform:translate(-50%,16px);opacity:0;pointer-events:none;animation:none;transition:opacity var(--spring-fx-t) var(--spring-fx),transform var(--spring-t) var(--spring)}
 .sc-toast.on{opacity:1;transform:translate(-50%,0)}
+.sc-toast .lk-toast-l{font-size:.9375rem;font-weight:600;line-height:1.35;color:var(--ink)}
+.sc-toast .lk-toast-i svg{width:18px;height:18px}
+.sc-toast.ok .lk-toast-i{background:color-mix(in oklab,var(--ok) 30%,transparent)}
+.sc-toast.bad .lk-toast-i{background:color-mix(in oklab,var(--err) 28%,transparent)}
+@media(max-width:900px){
+body[data-sc-past] .sc-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+dialog.sc-dlg .sc-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px));background-color:var(--glass-solid)}
 /* ── end: toasts ── */
 
 /* ── part: events (step 30) ── */
@@ -420,16 +526,39 @@ table.res{font-size:.875rem}
 /* ── end: reel ── */
 
 /* ── part: viewer (step 31) ── */
-dialog.sc-dlg.wide{width:min(900px,100% - 1.5rem)}
-.lb-b{display:grid;gap:.7rem;justify-items:center}
-.lb{display:block;max-width:100%;max-height:min(68dvh,640px);width:auto;height:auto;background:var(--deep)}
+/* Step 31: the viewer, dark in every set (black at 92%, as the design asks), the whole screen. The count and caption
+   sit in a glass pill, the date and credit in another under the photo; Close, back and next are Clear glass circles,
+   solid here (on black a see-through tint would lose its words). The arrow keys step through as before. */
+dialog.sc-dlg.wide{width:100%;max-width:100%;height:100dvh;max-height:none;margin:0;border-radius:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+dialog.sc-dlg.wide::after{content:none}
+dialog.sc-dlg.wide::backdrop{background:color-mix(in oklab,black 92%,transparent)}
+dialog.sc-dlg.wide[open]{animation-name:lbIn}
+@keyframes lbIn{from{opacity:0}to{opacity:1}}
+.wide .dlg-h{align-items:center;padding:14px 16px}
+.wide .dlg-h>div{justify-self:start;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;max-width:100%;padding:10px 18px;border-radius:var(--r-alert);background:var(--glass-solid);box-shadow:var(--glass-depth)}
+.wide .dlg-k{margin:0}
+.wide .dlg-k::before{content:none}
+.wide .dlg-h h2{font:700 1rem/1.3 var(--font-b);letter-spacing:0;text-transform:none}
+dialog.sc-dlg.wide .lk-icon{width:48px;height:48px;background-color:var(--glass-solid)}
+.wide .lk-icon::before{inset:-2px}
+.lb-b{display:grid;place-content:center;justify-items:center;gap:12px;margin:0;padding:0 12px;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
+.lb{display:block;max-width:min(100%,1200px);max-height:calc(100dvh - 210px);width:auto;height:auto;border-radius:var(--r-media);background:var(--deep)}
+.lb-l{padding:6px 14px;border-radius:var(--r-pill);background:var(--glass-solid);box-shadow:var(--glass-depth);font-size:var(--fs-small);color:var(--ink-2)}
+.wide .dlg-f{justify-content:center;gap:16px}
+.wide .dlg-f>:last-child{flex:none;max-width:none;margin-left:0}
 /* ── end: viewer ── */
 
 /* ── part: claim (step 31) ── */
+/* Step 31: a claim on an unknown racer: the choices as small Clear glass pills, the name as a filled field, Claim in
+   Ink (the Sun stays the page's one). */
+/* .claim is also a portal name (portal-results.js): its rules stay as they were, and the board keeps its height (the
+   home page below it does not move); the claim's open form is scoped to the board. */
 .claim{display:grid;gap:.6rem;padding:.7rem .3rem 0;font-size:.92rem}
 .claim p{max-width:60ch}
 .claim-a{display:flex;flex-wrap:wrap;gap:.5rem}
 .claim .volf{max-width:420px}
+[data-sc=results] .claim .volf{max-width:440px}
+.claim .volf .fld input.lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);padding:0 16px}
 /* ── end: claim ── */
 
 /* ── part: faq (step 30) ── */
@@ -473,12 +602,15 @@ dialog.sc-dlg.wide{width:min(900px,100% - 1.5rem)}
 /* ── end: faq ── */
 
 /* ── part: notes (step 31) ── */
+/* The design notes and privacy windows: words on the raised body, the lists in ink 2, the record ids in a well. */
+.dlg-b.notes>p{color:var(--ink-2)}
+.dlg-b.notes .dots-l{color:var(--ink-2)}
 .reclist{display:grid;gap:.35rem}
 .reclist li{font-size:.86rem;line-height:1.4}
 .reclist b{font-weight:700}
 .reclist span{color:var(--ink-2)}
 .reclist span::before{content:" · "}
-.reclist code,.notes code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82em;background:var(--surface-2);padding:.05rem .3rem}
+.reclist code,.notes code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82em;background:var(--well);border-radius:6px;padding:.05rem .3rem}
 .fixl{display:grid;gap:.7rem;counter-reset:f}
 .fixl li{counter-increment:f;display:grid;gap:.15rem;padding-left:2rem;position:relative;font-size:.9rem}
 .fixl li::before{content:counter(f);position:absolute;left:0;top:.1rem;width:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
@@ -489,21 +621,36 @@ dialog.sc-dlg.wide{width:min(900px,100% - 1.5rem)}
 
 /* ── part: preview (step 31) ── */
 /* Preview links (Editor Mode): the thin line a shared preview carries, and the page an ended preview shows. Neither
-   is ever on the live site. */
-.sc-preview-bar{position:sticky;top:0;z-index:100;display:block;min-height:28px;padding:.3rem 1rem;background:var(--tag-bg);color:var(--tag-ink);font:600 .85rem/1.35 Barlow,system-ui,sans-serif;text-align:center}
+   is ever on the live site. Step 31: the line a solid bar in the well's colour; the ended page the ground with its
+   pattern and one raised card, always in Dusk (it links /pay/pay.css for Dusk's tokens: it has no site document and
+   so no set). */
+.sc-preview-bar{position:sticky;top:0;z-index:100;display:block;min-height:28px;padding:.3rem 1rem;background:var(--well);color:var(--ink);font:600 .85rem/1.35 var(--font-b);text-align:center;box-shadow:inset 0 -1px 0 var(--line)}
 .sc-preview-bar~.top{top:28px}
-.sc-preview-end{min-height:100vh;margin:0;background:#0E121B;color:#F4EFE6;font-family:Barlow,system-ui,sans-serif}
-.sc-preview-end main{width:min(36rem,100% - 2.5rem);margin:0 auto;padding:18vh 0 3rem}
-.sc-preview-end h1{font-size:2rem;margin-bottom:1rem}
-.sc-preview-end p{margin:0 0 1rem;color:#C9C3B8}
-.sc-preview-end a{color:#FFC61A;font-weight:700}
+.sc-preview-end{display:grid;place-items:center;min-height:100vh;min-height:100dvh;margin:0;padding:20px}
+.sc-preview-end main{width:min(34rem,100%);padding:28px 26px 26px}
+.sc-preview-end h1{margin-bottom:14px;font:800 2.25rem/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
+.sc-preview-end p{margin:0 0 1rem;color:var(--ink-2)}
+.sc-preview-end p:last-child{margin:22px 0 0}
+.sc-preview-end .lk-cut{color:var(--ink)}
 /* ── end: preview ── */
 
 /* ── part: questions (step 31) ── */
-/* step 15: the forms' own questions, drawn only when the team has added some (Editor Mode, Forms) */
+/* step 15: the forms' own questions, drawn only when the team has added some (Editor Mode, Forms). Step 31: short,
+   number and date as filled fields, long as a text area, one choice as glass segmented (wrapping when its options do
+   not fit one line) or, over six, a filled list, several choices and a tick as kit checkboxes; the help under the
+   label in ink 3, a number's bounds beside it. */
 .pp-q{grid-column:1/-1}
 .pp-q>.fld:first-child{margin-top:12px}
 .qn>legend+.hint{display:block;margin:-4px 0 4px}
+:is(dialog.sc-dlg,#book,#crew) .qn>legend+.hint{margin-bottom:6px}
+:is(dialog.sc-dlg,#book,#crew) .qn .hint{font-size:var(--fs-small);color:var(--ink-3)}
+.qn :is(input,select,textarea).lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral)}
+.qn :is(input,select).lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){padding:0 16px}
+.qn select.lk-field{padding-right:44px}
+.q-seg{display:flex;flex-wrap:wrap;width:100%;border-radius:24px}
+.q-seg>label{flex:1 1 auto;min-height:40px;padding:8px 16px;line-height:1.2;white-space:normal;text-align:center;border-radius:20px}
+.q-lim{float:right;margin-left:12px;font:600 var(--fs-small)/1.2 var(--font-b);letter-spacing:.02em;text-transform:none;color:var(--ink-3)}
+.qn .chk input.lk-check{width:22px;height:22px}
 .volf .vq{flex:1 0 100%;display:grid;gap:12px}
 .volf .vq .fld{margin:0}
 /* ── end: questions ── */

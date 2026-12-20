@@ -18,21 +18,23 @@
 <!-- The gallery: every photo and video the team put in the gallery, by event, newest first. The tiles and the viewer
      are the home page's (ui.js); gallery.js reads /api/media and lays them out. -->
 <header class="gal-bar">
-{{x banner}} <div class="wrap gal-bar-in">
-  <a class="logo" href="/"><img src="/media/logo.jpg" alt="" width="36" height="36"><span>{{t site.name}}</span></a>
-  <a class="gal-home" href="/">{{t gallery.home}}</a>
+{{x banner}} <div class="gal-dock-row">
+  <div class="lk-dock gal-dock">
+   <a class="logo" href="/"><img src="/media/logo.jpg" alt="" width="32" height="32"><span>{{t site.name}}</span></a>
+   <a class="lk-btn lk-clear lk-40 gal-home" href="/">{{t gallery.home}}</a>
+  </div>
  </div>
 </header>
 
 <main id="main" class="wrap gal">
- <h1>{{t gallery.title}}</h1>
+ <h1 class="lk-display">{{t gallery.title}}</h1>
  <p class="gal-lede">{{t gallery.lede}}</p>
 
  <div data-sc="gallery" aria-live="polite"></div>
 
- <noscript><p class="gal-msg">{{t gallery.noscript}}</p></noscript>
+ <noscript><p class="gal-msg lk-panel">{{t gallery.noscript}}</p></noscript>
 
- <p class="gal-foot"><a href="/">{{t gallery.back}}</a></p>
+ <p class="gal-foot"><a class="lk-btn lk-cut lk-40" href="/">{{t gallery.back}}</a></p>
 </main>
 
 {{x site_data}}<script defer src="/data.js"></script>

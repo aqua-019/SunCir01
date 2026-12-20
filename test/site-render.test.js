@@ -291,6 +291,13 @@ const STEP30_HEADS = [
 ];
 const STEP30_BLOCKS = /\/\* ── part: ([\w-]+) \(step 30\) ── \*\/[\s\S]*?\/\* ── end: \1 ── \*\//g;
 const cut30 = (html) => STEP30_CUT.reduce((h, re) => h.replace(re, ''), html);
+// Step 31 (0.6, the windows, the gallery and the pay page): the home page's signup block (docs/look.md) is cut out
+// with the rule it held at step 30 (STEP31_HEADS); the windows themselves are drawn by ui.js and styled in ui.css.
+const STEP31_HEADS = ['.dlg-h h2,.done h2'];
+// The gallery's and the pay page's header and main are redrawn in the 0.6 look (their own files): cut from both.
+const STEP31_CUT = [/<header class="(?:gal|pay)-bar">[\s\S]*?<\/header>/, /<main id="main"[\s\S]*?<\/main>/];
+const cut31 = (html) => STEP31_CUT.reduce((h, re) => h.replace(re, ''), html);
+const STEP31_BLOCKS = /\/\* ── part: ([\w-]+) \(step 31\) ── \*\/[\s\S]*?\/\* ── end: \1 ── \*\//g;
 
 function apart(html) {
   const m = STYLE.exec(html);
@@ -318,7 +325,8 @@ for (const page of ['home', 'gallery', 'pay']) {
     assert.match(html, /<meta property="og:type" content="website">\n<meta property="og:site_name" content="Sunset Circuit">\n<meta property="og:title" content="[^"]+">\n/);
     assert.ok(html.includes('<meta name="twitter:card" content="summary">\n'));
     let drawn = html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, '');
-    if (page === 'home') drawn = cut30(cut29(drawn.replace(STYLE, (m) => m.replace(STEP29_BLOCKS, '').replace(STEP30_BLOCKS, ''))));
+    if (page !== 'home') drawn = cut31(drawn);
+    if (page === 'home') drawn = cut30(cut29(drawn.replace(STYLE, (m) => m.replace(STEP29_BLOCKS, '').replace(STEP30_BLOCKS, '').replace(STEP31_BLOCKS, ''))));
     const got = apart(drawn);
     const want = apart(expected(page));
     for (const [find, to] of page === 'home' ? STYLE_CHANGES : []) {
@@ -327,9 +335,10 @@ for (const page of ['home', 'gallery', 'pay']) {
       assert.ok(k >= 0, 'a listed rule is in the style: ' + String(find).slice(0, 80));
       want.rules.splice(k, 1, ...[].concat(typeof to === 'function' ? to(from) : to));
     }
+    if (page !== 'home') want.page = cut31(want.page);
     if (page === 'home') {
       want.page = cut30(cut29(want.page));
-      want.rules = want.rules.filter((r) => !STEP29_HEADS.concat(STEP30_HEADS).some((h) => r.startsWith(h + '{')));
+      want.rules = want.rules.filter((r) => !STEP29_HEADS.concat(STEP30_HEADS, STEP31_HEADS).some((h) => r.startsWith(h + '{')));
     }
     assert.equal(norm(got.page), norm(want.page));
     assert.deepEqual(got.rules, want.rules.sort(), 'the style holds the same rules');

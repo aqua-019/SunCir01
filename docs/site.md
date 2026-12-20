@@ -111,6 +111,28 @@ and its quiet layout a panel with the Start-line cut button, sponsors on white t
 its marks in `--hl`, and numbers each in a well, big in `--num`. No word was added, removed or changed. The journeys:
 `e2e/journeys/public-bottom.spec.js`.
 
+**Step 31: the windows and the other pages in the 0.6 look.** Every window (sign-up, the waitlist, the photo question,
+Message the team, privacy, the design notes, the viewer) is a `dialog.sc-dlg` in the kit
+([design/0.6/applied/step-31.md](design/0.6/applied/step-31.md)); what each says, and where its data comes from, is
+unchanged. On a computer a window is a glass dialog 560 to 640 px wide; on a phone (640 px and under) a glass sheet
+the full height of the screen, rising from the bottom with `--spring`. Its header and footer are glass, its body an
+opaque raised panel; the scrim is the set's own well colour at 80% (whole in High contrast). Close is a glass circle;
+the footer puts Back, Cancel or Skip first in Clear glass and the window's main action last as the Sun. Sign-up heads
+each step with a progress row (a numbered circle and bar per step, the steps' words beside them on a computer, and
+"Step n of 4" under it), each person in a panel with their division as glass segmented tabs and "Add a child or family
+member" as a Start-line cut button, the waiver in a scrolling well, the signature on an underline, the review with
+each Change in its row, the total in a well, and an error under the field it is about (the field ringed in `--err` and
+described by it). The done screen has the pass in a panel with its code in a well. The forms' questions use the kit's
+fields, a choice of up to six as wrapping segmented tabs and more as a select, and a number's bounds beside its label.
+A toast is the kit's glass toast at the bottom centre with a ✓, ! or i, one at a time for four seconds, above the dock
+on a phone. The viewer is dark (black at 92%) in every set, with its count and caption in a glass pill and Close, back
+and next as glass circles; its arrow keys keep working after the first press. The gallery has the dock as its header
+(the logo and Home), its title in the display type, its groups with their dates, the photos as media cards 2 across on
+a phone and 4 on a computer with their captions as glass pills, and "Back to Sunset Circuit" as a Start-line cut
+button at its foot. The pay page is one raised card (`docs/paypal.md`). A preview's bar is solid `--well`, and the
+"This preview has ended" page is a raised card in Dusk. No word was added, removed or changed. The journeys:
+`e2e/journeys/windows.spec.js`.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the

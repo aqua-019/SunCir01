@@ -55,7 +55,7 @@ test('pay page: the token only from after #, and PayPal\'s return read from the 
 test('pay page: what each sign-up is told, and when there is a button', () => {
   const v = (s, outcome, o = {}) => P.view(s, o.online ?? true, o.sandbox ?? false, outcome ?? null, o.flag ?? null);
   // PayPal off
-  assert.deepEqual(v(signup(), null, { online: false }), { tone: '', title: '', text: 'Online payment is not available. Pay at check-in.', also: [], button: null });
+  assert.deepEqual(v(signup(), null, { online: false }), { tone: '', mark: 'info', title: '', text: 'Online payment is not available. Pay at check-in.', also: [], button: null });
   // unpaid
   let x = v(signup());
   assert.deepEqual(x.button, { act: 'pay', label: 'Pay $30 with PayPal' });
@@ -89,6 +89,24 @@ test('pay page: what each sign-up is told, and when there is a button', () => {
   assert.match(v(signup({ pending: true })).text, /still clearing/);
   assert.equal(v(signup({ event_over: true })).button, null);
   assert.equal(v(null).text, P.BAD_LINK);
+});
+
+test('pay page: each state\'s status chip (step 31)', () => {
+  const v = (s, outcome, o = {}) => P.view(s, o.online ?? true, o.sandbox ?? false, outcome ?? null, o.flag ?? null);
+  assert.equal(v(signup()).mark, '', 'payable: the button says it all');
+  assert.equal(v(signup({ status: 'paid', paid_online: true }), 'paid').mark, 'ok');
+  assert.equal(v(signup({ pending: true })).mark, 'wait');
+  assert.equal(v(signup(), 'pending').mark, 'wait');
+  for (const outcome of ['declined', 'expired', 'not_approved', 'test']) assert.equal(v(signup(), outcome).mark, 'bad', outcome);
+  assert.equal(v(signup(), 'flagged', { flag: 'amount_mismatch' }).mark, 'bad');
+  assert.equal(v(signup(), 'cancel').mark, 'info', 'left PayPal');
+  for (const status of ['comp', 'free', 'refunded']) assert.equal(v(signup({ status })).mark, 'info', status);
+  assert.equal(v(signup({ event_over: true })).mark, 'info');
+  assert.equal(v(signup(), null, { online: false }).mark, 'info', 'online off');
+  assert.equal(v(null).mark, 'bad', 'not found');
+  const js = read('public/pay/pay.js');
+  assert.match(js, /class: 'lk-btn lk-sun lk-48 pay-go'/, 'the button is the Sun at 48 px');
+  assert.match(js, /'pay-also pay-test lk-tag'/, 'the sandbox note is an outline tag');
 });
 
 test('pay page markup: noindex, no referrer, no PayPal script, absolute paths, calls through SCAPI', async () => {

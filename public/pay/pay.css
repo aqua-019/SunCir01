@@ -43,43 +43,46 @@
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
  --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;
  --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}
-h1,h2{text-transform:uppercase;letter-spacing:.005em}
-h1{font-size:clamp(2.1rem,9vw,3rem);font-weight:800}
-.btn{text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-d);font-size:1.15rem;font-weight:700}
-.btn.wide{width:100%;white-space:normal;text-align:center;line-height:1.2}
-.btn:disabled{cursor:progress;opacity:.7}
-.wrap{width:min(32rem,100% - 2rem)}
+/* Step 31: the pay page in the 0.6 look. One raised card centred on the ground and its pattern: the title, the event
+   and its date, who is coming, the total as a big number in a well; then the state, a status chip (its tone's colour
+   at 22% and its sign) with its line under it, and the one Sun, Pay with PayPal, at 48 px. The sandbox note is an
+   outline tag. Back to Sunset Circuit is a Start-line cut. The CSP has no 'unsafe-inline': classes only. */
+.pay-bar-in{display:flex;align-items:center;justify-content:center;min-height:64px;padding:env(safe-area-inset-top) 16px 0}
+.logo{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;font:800 1.15rem/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
+.logo img{display:block;width:32px;height:32px;border-radius:50%}
 
-.pay-bar{border-bottom:1px solid var(--line)}
-.pay-bar-in{display:flex;align-items:center;min-height:60px;padding-top:env(safe-area-inset-top)}
-.logo{display:inline-flex;align-items:center;gap:.6rem;min-height:48px;font-family:var(--font-d);font-weight:800;font-size:1.3rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:var(--link-deco)}
-.logo img{display:block;width:36px;height:36px}
+.pay{display:grid;justify-items:center;gap:24px;width:min(30rem,100% - 2rem);margin-inline:auto;padding:16px 0 56px}
+.pay-box{width:100%;padding:24px 20px 22px}
+.pay h1{margin-bottom:18px;font:800 clamp(2rem,8.5vw,2.75rem)/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
+.pay-ev{display:grid;gap:4px}
+.pay-ev b{font:800 1.5rem/1.05 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
+.pay-ev span{color:var(--ink-2);font-weight:500}
+.pay-sum{display:grid;gap:12px;margin-top:16px}
+.pay-sum>div:first-child{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pay-sum dt{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.pay-sum>div:first-child dt{align-self:center}
+.pay-sum dd{font-weight:600}
+.pay-tot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px}
+.pay-tot dd{font-size:2.75rem;line-height:1}
 
-.pay{padding:1.8rem 0 4rem}
-.pay h1{margin-bottom:1.1rem}
-.pay-card{border-radius:var(--r);background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--coral);padding:1.1rem 1.2rem}
-.pay-ev{display:grid;gap:.15rem}
-.pay-ev b{font-family:var(--font-d);font-size:1.5rem;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:1.1}
-.pay-ev span{color:var(--ink-2);font-weight:600}
-.pay-sum{display:grid;grid-template-columns:1fr auto;gap:1rem;margin-top:1rem;padding-top:.9rem;border-top:1px solid var(--line)}
-.pay-sum dt{color:var(--ink-2);font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-.pay-sum dd{font-weight:700;font-size:1.05rem}
-.pay-sum div:last-child{text-align:right}
-.pay-sum div:last-child dd{font-family:var(--font-d);font-size:2rem;font-weight:800;line-height:1;color:var(--num)}
-
-.pay-ghost{display:grid;gap:.6rem}
-.pay-ghost span{display:block;height:1.1rem;background:var(--surface-2)}
-.pay-ghost span:first-child{height:5.5rem}
+.pay-ghost{display:grid;gap:10px}
+.pay-ghost span{display:block;height:1.1rem;border-radius:8px;background:var(--well)}
+.pay-ghost span:first-child{height:5.5rem;border-radius:var(--r-well)}
 .pay-ghost span:last-child{width:60%}
 
-.pay-state{margin-top:1.2rem}
+.pay-state{display:grid;gap:12px;margin-top:20px}
 .pay-state:empty{display:none}
-.pay-msg{padding:.85rem 1rem;border-radius:var(--r);border-left:4px solid var(--gold);background:var(--surface);font-weight:600}
-.pay-msg.ok{border-left-color:var(--sea);background:color-mix(in srgb,var(--sea) 30%,var(--surface))}
-.pay-msg.ok b{display:block;font-family:var(--font-d);font-size:1.6rem;font-weight:800;text-transform:uppercase;line-height:1.1;margin-bottom:.25rem}
-.pay-msg.bad{border-left-color:var(--err)}
-.pay-state .btn{margin-top:1rem}
-.pay-state>.btn:first-child{margin-top:0}
-.pay-also{margin-top:.8rem;color:var(--ink-2)}
-.pay-foot{margin-top:2.5rem}
-.pay-foot a{color:var(--ink-2);font-weight:600;text-underline-offset:3px}
+.pay-msg{--tone:var(--neutral);display:grid;gap:8px}
+.pay-msg.m-ok{--tone:var(--ok)}
+.pay-msg.m-bad{--tone:var(--err)}
+.pay-msg.m-wait{--tone:var(--coral)}
+.pay-chip{display:inline-flex;align-items:center;gap:8px;justify-self:start;min-height:32px;padding:0 14px 0 4px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--tone) 22%,transparent);color:var(--ink)}
+.pay-chip:not(:has(b)){padding-right:4px}
+.pay-chip b{font:800 1.125rem/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase}
+.pay-mark{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--tone);color:var(--bg)}
+.pay-mark svg{width:16px;height:16px}
+.pay-line{color:var(--ink-2);font-weight:500}
+.pay-go{width:100%;white-space:normal;text-align:center;line-height:1.2}
+.pay-also{color:var(--ink-2);font-size:var(--fs-small)}
+.pay-test{justify-self:start;height:auto;min-height:28px;padding:4px 12px;font:500 var(--fs-small)/1.35 var(--font-b);letter-spacing:0;text-transform:none;white-space:normal;border-radius:14px}
+.pay-foot{justify-self:center}

@@ -41,20 +41,20 @@
     return (SC.gallery || []).filter(function (k) { return SC.photos && SC.photos[k]; }).map(function (k) { return { key: k, event: where[k] || null }; });
   }
   function groupHtml(g, tiles) {
-    return '<section class="gal-g"' + (g.slug ? ' id="' + esc(g.slug) + '"' : '') + '><h2>' + esc(g.title) + '</h2>' + (g.when ? '<p class="hint">' + esc(g.when) + '</p>' : '') +
+    return '<section class="gal-g"' + (g.slug ? ' id="' + esc(g.slug) + '"' : '') + '><h2>' + esc(g.title) + '</h2>' + (g.when ? '<p class="gal-when">' + esc(g.when) + '</p>' : '') +
       '<div class="media">' + tiles + '</div></section>';
   }
   window.SCGALLERY = { groupsOf: groupsOf, fallbackItems: fallbackItems, dayLabel: dayLabel, isoOf: isoOf, esc: esc };
 
   var SC = window.SC, API = window.SCAPI, UI = window.SCUI && window.SCUI.media, host = document.querySelector('[data-sc="gallery"]');
   if (!host || !UI || !API) return;
-  host.innerHTML = '<p class="sr" role="status">' + esc(T('gallery.loading')) + '</p><div aria-hidden="true">' + [6, 4].map(function (n) { return '<span class="gal-ld"></span><div class="media" style="margin-top:.9rem">' + UI.waiting(n) + '</div>'; }).join('') + '</div>';
+  host.innerHTML = '<p class="sr" role="status">' + esc(T('gallery.loading')) + '</p><div aria-hidden="true">' + [6, 4].map(function (n) { return '<span class="gal-ld"></span><div class="media gal-ldm">' + UI.waiting(n) + '</div>'; }).join('') + '</div>';
   API.getMedia().then(function (res) {
     var d = res.ok ? UI.mediaOf(res.data) : null, html;
     if (d) {
       var groups = groupsOf(d.gallery);
       html = groups.length ? groups.map(function (g) { return groupHtml(g, UI.tiles(g.items.map(UI.fromApi))); }).join('')
-        : '<p class="gal-msg">' + esc(T('gallery.empty')) + '</p>';
+        : '<p class="gal-msg lk-panel">' + esc(T('gallery.empty')) + '</p>';
     } else {
       html = groupsOf(fallbackItems(SC)).map(function (g) { return groupHtml(g, UI.tiles(g.items.map(function (m) { return UI.photoOf(m.key); }))); }).join('');
     }

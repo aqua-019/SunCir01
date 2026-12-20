@@ -1394,9 +1394,149 @@ owns(30, ['sound-off-reel', 'layout-events-left', 'layout-reel-above', 'layout-b
 // ── end: step 30 ──
 
 // ── views: step 31 (the windows, the gallery, the pay page, previews) ──
+// signup-done: sign-up finished, its pass code pinned (the server's own code is random; the sign-up is removed again).
+// privacy-window and notes-window: the footer's two windows; photo-privacy-window: step 3 left without the photo box
+// ticked. pay-pending, pay-declined and pay-not-found: the pay page's other states, through the PayPal fake (and a
+// token no sign-up has). preview-banner: a draft shared with "Copy a preview link", its bar over the page as the screen
+// shows it; preview-ended: a preview address that has ended (always in Dusk, so neither is in the colour sets). The
+// windows and the pay states again in each set, for axe only.
+const PIN_CODE = 'SC-3456-789A-FHKM';
+async function payState(page, request, outcome) {
+  const reg = await registerByApi(request, { event: 'jun15', email: 'pay.page@example.com', people: [{ name: 'Sky Paywell', division: 'adult' }, { name: 'Bay Paywell', division: 'youth' }] });
+  const token = sql.value(`select pay_token from public.registrations where pass_code = ${sql.literal(reg.pass_code)}`);
+  const { routePayPal } = await import('./fixtures.js'); // imported here, in step 31's own block
+  await routePayPal(page, outcome);
+  await page.clock.setFixedTime(NOW);
+  await page.goto(`/pay#${token}`);
+  await page.getByRole('button', { name: 'Pay $30 with PayPal' }).click();
+  return { done: () => sql.run(`delete from public.registrations where pass_code = ${sql.literal(reg.pass_code)}`) };
+}
+const STEP31 = [
+  { name: 'signup-done', kind: 'public', open: async ({ page }) => {
+    let real = null;
+    await page.route('**/api/register', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      if (body?.registration?.pass_code) { real = body.registration.pass_code; body.registration.pass_code = PIN_CODE; }
+      return route.fulfill({ response, json: body });
+    });
+    const { target: d } = await signUpAt(page, 4);
+    await d.getByRole('button', { name: 'Register', exact: true }).click();
+    await expect(d.getByRole('heading', { name: 'You are in.' })).toBeVisible();
+    await expect(d.getByRole('img', { name: `Check-in code ${PIN_CODE}` })).toBeVisible();
+    await settle(page);
+    return { target: d, scope: '#sc-reg', done: () => real && sql.run(`delete from public.registrations where pass_code = ${sql.literal(real)}`) };
+  } },
+  { name: 'privacy-window', kind: 'public', open: async ({ page }) => {
+    await home(page);
+    await page.getByRole('contentinfo').getByRole('button', { name: 'Privacy', exact: true }).click();
+    const d = page.getByRole('dialog', { name: 'Privacy' });
+    await expect(d.getByRole('heading', { name: 'Privacy' })).toBeVisible();
+    await settle(page);
+    return { target: d, scope: '#sc-priv' };
+  } },
+  { name: 'photo-privacy-window', kind: 'public', open: async ({ page }) => {
+    const { target: reg } = await signUpAt(page, 3);
+    await reg.getByRole('checkbox', { name: /I give permission for photos/ }).uncheck();
+    await reg.getByRole('button', { name: 'Continue' }).click();
+    const d = page.getByRole('dialog', { name: 'Privacy concerns' });
+    await expect(d).toBeVisible();
+    await settle(page);
+    return { target: d, scope: '#sc-photo' };
+  } },
+  { name: 'notes-window', kind: 'public', open: async ({ page }) => {
+    await home(page);
+    await page.getByRole('contentinfo').getByRole('button', { name: 'Design notes', exact: true }).click();
+    const d = page.getByRole('dialog', { name: 'Design notes' });
+    await expect(d.getByRole('heading', { name: 'Design notes' })).toBeVisible();
+    await settle(page);
+    return { target: d, scope: '#sc-notes' };
+  } },
+  { name: 'pay-pending', kind: 'public', open: async ({ page, request }) => {
+    const shown = await payState(page, request, 'pending');
+    await expect(page.getByText(/^PayPal is still clearing your payment\./)).toBeVisible();
+    await settle(page);
+    return shown;
+  } },
+  { name: 'pay-declined', kind: 'public', open: async ({ page, request }) => {
+    const shown = await payState(page, request, 'decline');
+    await expect(page.getByText(/^PayPal could not take that payment, so nothing was charged\./)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await settle(page);
+    return shown;
+  } },
+  { name: 'pay-not-found', kind: 'public', open: async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await page.goto(`/pay#${'0'.repeat(64)}`);
+    await expect(page.getByRole('main').locator('.pay-msg')).toBeVisible();
+    await settle(page);
+    return {};
+  } },
+];
+const PREVIEWS_31 = [
+  { name: 'preview-banner', kind: 'public', known: 'home', open: async ({ page }) => {
+    clearSite();
+    await page.clock.setFixedTime(NOW);
+    await signIn(page, 'owner');
+    await siteDoc(page, () => {}, { publish: false });
+    pinSite();
+    const draft = (await adminCall(page, 'site')).data.draft;
+    const link = await adminCall(page, 'site/preview-link', { id: draft.id, kind: 'share', page: 'home' });
+    expect(link.status, 'site/preview-link').toBe(200);
+    await page.context().clearCookies();
+    await page.goto(new URL(link.data.url).pathname + new URL(link.data.url).search);
+    await expect(page.getByRole('note')).toHaveText(/^Preview of version 1 \(draft\), not live\. Made /);
+    await homeReady(page);
+    await settle(page);
+    return { screen: true, done: clearSite };
+  } },
+  { name: 'preview-ended', kind: 'public', open: async ({ page }) => {
+    await page.goto('/?preview=v1.ended');
+    await expect(page.getByRole('heading', { name: 'This preview has ended' })).toBeVisible();
+    await settle(page);
+    return {};
+  } },
+];
 owns(31, ['signup-step-1', 'signup-step-2', 'signup-step-3', 'signup-step-4', 'message-window', 'booking-window', 'volunteer-window',
   'claim-window', 'viewer', 'gallery', 'pay-payable', 'pay-paid', 'pay-online-off', 'waitlist-form', 'waitlist-done',
-  'forms-signup-step-1', 'forms-signup-step-2', 'forms-signup-step-4', 'forms-booking', 'forms-volunteer', 'forms-contact']);
+  'forms-signup-step-1', 'forms-signup-step-2', 'forms-signup-step-4', 'forms-booking', 'forms-volunteer', 'forms-contact',
+  ...STEP31, ...PREVIEWS_31, ...THEMES_14.flatMap((id) => STEP31.map((v) => themed(v, id)))]);
+/** A window, its glass and its rounded corners are drawn over the page behind it. The screenshot hides parts of that
+ *  page as it is taken (still.css and on-its-own.css: the water, the header, the tide pattern), and the window was drawn
+ *  one of two ways, a few levels apart at its rounded edges (corners, fields, the buttons' shadows), depending on
+ *  whether it had been drawn again over the page as hidden before the picture: forms-signup-step-1 at 390 on CI, and
+ *  about five times in ten at 1440 here. With a window open, the view hides the same parts first (on-its-own.css's
+ *  only for a window taken on its own), waits for the window's own animations to end and for two frames, so the
+ *  screenshot changes nothing and the window is always drawn the same way. */
+async function steadyWindow(page, onItsOwn) {
+  // Screenshots only: axe (which opens the same views) is to see the page whole.
+  const { test } = await import('@playwright/test');
+  if (test.info().project.name !== 'visual') return;
+  if (!(await page.locator('dialog.sc-dlg[open]').count())) return;
+  await page.evaluate(async (onItsOwn) => {
+    const sheet = [...document.styleSheets].find((s) => { try { return s.cssRules && s.href && new URL(s.href).origin === location.origin; } catch { return false; } });
+    const rules = ['#sea{visibility:hidden!important}'];
+    if (onItsOwn) rules.push('.top,.dock{visibility:hidden!important}', 'body::before,.lk-alt::before,.lk-ground::before{visibility:hidden!important}');
+    for (const rule of rules) sheet.insertRule(rule, sheet.cssRules.length);
+    const running = [];
+    for (const d of document.querySelectorAll('dialog.sc-dlg[open]')) {
+      for (const a of d.getAnimations({ subtree: true })) {
+        if (a.effect && a.effect.getComputedTiming().endTime !== Infinity) running.push(a.finished.catch(() => {}));
+      }
+    }
+    await Promise.all(running);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }, onItsOwn);
+}
+for (const v of VIEWS) {
+  if (v.kind !== 'public') continue;
+  const open = v.open;
+  v.open = async (args) => {
+    const shown = await open(args);
+    await steadyWindow(args.page, Boolean(shown && shown.target && !shown.screen));
+    return shown;
+  };
+}
 // ── end: step 31 ──
 
 // ── views: step 32 (the portal's frame and quick places) ──
