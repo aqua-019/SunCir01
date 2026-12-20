@@ -182,7 +182,7 @@ test('schema 6: the five word changes, and a schema 5 document\'s own words are 
   assert.ok(codes(stale).some((c) => c.startsWith('/words/hero.board.register ')), 'the removed word is not a word');
 });
 
-test('step 29 draws three of the four new words as controls; Back to the start line waits, hidden, for step 30', () => {
+test('step 29 draws three of the four new words as controls, and step 30 the fourth, Back to the start line', () => {
   const doc = defaultDocument();
   doc.nav.register = 'Sign up';
   const html = draw(doc);
@@ -198,7 +198,9 @@ test('step 29 draws three of the four new words as controls; Back to the start l
   assert.match(top, /<button class="lk-btn lk-sun lk-40 sc-reg" data-sc-open="reg" data-ev="dec19" data-sc-feat data-per="VLAW-154">Sign up<\/button>/);
   assert.equal(html.split('>Sign up</button>').length, 2, 'the header\'s Register once, in the dock');
   const foot = html.slice(html.indexOf('<footer class="foot">'), html.indexOf('</footer>'));
-  assert.match(foot, /<small>[^<]*<\/small>\n  <!--[^>]*-->\n  <span hidden>Back to the start line<\/span>/);
+  // Back to the start line (step 30): a Start-line cut button to the top of the page, after the small print.
+  assert.match(foot, /<small>[^<]*<\/small><a class="lk-btn lk-cut lk-40 foot-top" href="#top">Back to the start line<svg aria-hidden="true"/);
+  for (const text of ['Back to the start line']) assert.doesNotMatch(html, new RegExp(`<span hidden>${text}</span>`), text);
   for (const page of ['gallery', 'pay']) assert.doesNotMatch(draw(doc, page), /<span hidden>/, page);
 });
 
@@ -302,7 +304,7 @@ test('Sound off: the reel\'s sound player is not drawn; the drone line stays, un
     assert.ok(doc.words[key], key + ' stays in the document');
   }
   const reel = html.slice(html.indexOf('id="reel"'), html.indexOf('</section>', html.indexOf('id="reel"')));
-  assert.match(reel, /<div class="watch-g one">\n   <div class="watch-v"><div data-sc="reel" data-rv><\/div>\n    <p class="slot" data-sc="drone"><b>/);
+  assert.match(reel, /<div class="watch-g one">\n   <div class="watch-v"><div data-sc="reel" data-rv><\/div>\n    <p class="slot lk-well" data-sc="drone"><b>/);
   assert.match(html, /<link rel="stylesheet" href="sections.css">/, 'its one column is in sections.css');
   assert.equal(validate(doc).ok, true);
   for (const page of ['gallery', 'pay']) assert.equal(draw(doc, page), draw(defaultDocument(), page), page);

@@ -1,11 +1,9 @@
 <footer class="foot">
  <div class="wrap">
   <div class="foot-g">
-   <div><p class="logo"><img src="media/logo.jpg" alt="" width="42" height="42">{{t site.name}}</p><p style="color:var(--ink-2);margin-top:.5rem">{{r footer.tagline}}</p></div>
+   <div><p class="logo"><img src="media/logo.jpg" alt="" width="42" height="42">{{t site.name}}</p><p class="foot-tag">{{r footer.tagline}}</p></div>
 {{x footer_columns}}
   </div>
-  <small>{{t footer.small}}</small>
-  <!-- Step 28: the link back to the top's words, kept hidden until step 30 draws the link. -->
-  <span hidden>{{t footer.top}}</span>
+  <div class="foot-end"><small>{{t footer.small}}</small><a class="lk-btn lk-cut lk-40 foot-top" href="#top">{{t footer.top}}<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a></div>
  </div>
 </footer>

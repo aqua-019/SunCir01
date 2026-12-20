@@ -32,7 +32,9 @@
     check: svg('<path d="M4 12.5l5 5L20 6.5"/>'), x: svg('<path d="M6 6l12 12M18 6L6 18"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'),
     play: '<svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
     lock: svg('<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 018 0v3"/>', 16),
-    prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>')
+    prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'),
+    alert: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>', 18),
+    search: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/>', 18)
   };
   // Reduced motion: the visitor's setting, or the site's Motion switch off (data-motion="off" on <html>, step 14).
   var reduce = document.documentElement.getAttribute('data-motion') === 'off' || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -187,22 +189,27 @@
     $$('[data-sc-show="unregistered"]').forEach(function (n) { n.hidden = !!S.reg; });
     var un = unknowns().length; $$('[data-sc-show="unknown"]').forEach(function (n) { n.hidden = !un; });
   }
+  /* Step 30: each event a raised card: the date tile (month, the day big, the weekday), the name with New as a glass
+     word, where and when in ink 2, the spots as an 8 px bar with its count beside it, the price as an outline tag and
+     Register as a Ledge button (the dock's Register is the one Sun). Sign-up not open yet: a quiet status chip. */
   function renderEvents() {
     $$('[data-sc="events"]').forEach(function (host) {
       var buckets = [], map = {}, wait = LIVE.state === 'pending';
       S.events.forEach(function (e) { if (!map[e.bucket]) { map[e.bucket] = []; buckets.push(e.bucket); } map[e.bucket].push(e); });
       /* While waiting, the cards keep their full size: the price, time, spots and button are grey blocks of the same
          text, hidden from screen readers, so the list does not jump when the live values arrive. */
-      host.innerHTML = (LIVE.state === 'down' ? '<p class="hint" role="status">' + esc(T('signup.unavailable')) + '</p>' : wait ? '<p class="sr" role="status">' + esc(T('events.loading')) + '</p>' : '') + buckets.map(function (b) {
+      host.innerHTML = (LIVE.state === 'down' ? '<p class="hint ev-down" role="status">' + esc(T('signup.unavailable')) + '</p>' : wait ? '<p class="sr" role="status">' + esc(T('events.loading')) + '</p>' : '') + buckets.map(function (b) {
         return '<div class="evb"' + (wait ? ' aria-hidden="true"' : '') + '><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
-          var p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted';
-          return '<article class="ev" data-per="D3754"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
-            '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas>' +
-            '<div class="ev-m"><h4>' + esc(e.name) + (e.isNew ? ' <span class="tag new">' + esc(T('events.card.new')) + '</span>' : '') + '</h4><p>' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') + '</p>' +
-            (wait ? '<p class="ev-p">' + ld(priceText(e), 'tag') + (e.start ? ld(T('events.card.starts', { time: e.start })) : '') + (spots ? ld(T('events.card.spots_left', { n: '00' }), 'num') : '') + '</p></div>' + ld(T('events.card.register'), 'btn sm')
-              : '<p class="ev-p"><span class="tag">' + esc(priceText(e)) + '</span>' + (e.start ? '<span>' + esc(T('events.card.starts', { time: e.start })) + '</span>' : '') +
-                (showSpots(e) ? '<span class="num">' + esc(T('events.card.spots_left', { n: Math.max(0, e.cap - going(e)) })) + '</span>' : '') + '</p></div>' +
-                (e.status === 'closed' ? '<span class="tag">' + esc(T('events.card.soon')) + '</span>' : '<button class="btn sm" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>')) + '</article>';
+          var p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted', left = Math.max(0, e.cap - going(e));
+          return '<article class="ev lk-raised" data-per="D3754"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
+            '<div class="ev-m"><h4>' + esc(e.name) + (e.isNew ? ' <span class="lk-word">' + esc(T('events.card.new')) + '</span>' : '') + '</h4><p class="ev-w">' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') +
+            (e.start ? (wait ? ' · ' + ld(T('events.card.starts', { time: e.start })) : ' · <span>' + esc(T('events.card.starts', { time: e.start })) + '</span>') : '') + '</p>' +
+            (wait ? (spots ? '<p class="ev-s"><span class="ld ev-bar" aria-hidden="true"></span>' + ld(T('events.card.spots_left', { n: '00' }), 'num') + '</p>' : '') +
+                '<p class="ev-p">' + ld(priceText(e), 'lk-tag') + ld(T('events.card.register'), 'lk-btn lk-ledge lk-40') + '</p>'
+              : (showSpots(e) ? '<p class="ev-s"><meter class="lk-meter" min="0" max="' + e.cap + '" value="' + Math.min(e.cap, going(e)) + '" aria-hidden="true"></meter><span class="num">' + esc(T('events.card.spots_left', { n: left })) + '</span></p>' : '') +
+                '<p class="ev-p"><span class="lk-tag">' + esc(priceText(e)) + '</span>' +
+                (e.status === 'closed' ? '<span class="lk-status lk-quiet">' + esc(T('events.card.soon')) + '</span>' : '<button class="lk-btn lk-ledge lk-40" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>') + '</p>') + '</div>' +
+            '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas></article>';
         }).join('') + '</div>';
       }).join('') + '<p class="hint smp">' + esc(T('events.sample')) + '</p>';
     });
@@ -225,8 +232,8 @@
     $$('[data-sc-sched-h]').forEach(function (n) { n.hidden = !rows.length; });
     $$('[data-sc="schedule"]').forEach(function (host) {
       host.hidden = !rows.length;
-      host.innerHTML = rows.length ? '<ol class="sched">' + rows.map(function (r) {
-        return '<li' + (r[1] === SUNSET_ROW ? ' class="at-sun"' : '') + '><time class="num">' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b><span>' + esc(r[2]) + '</span></li>'; }).join('') +
+      host.innerHTML = rows.length ? '<ol class="sched lk-well">' + rows.map(function (r) {
+        return '<li' + (r[1] === SUNSET_ROW ? ' class="at-sun"' : '') + '><time class="num">' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</li>'; }).join('') +
         '</ol>' + (isSampleSchedule(rows) ? '<p class="hint smp">' + esc(T('events.schedule.sample', { date: dateText(ev) })) + '</p>' : '') : '';
     });
   }
@@ -923,13 +930,14 @@
   }
   /* The grey caption while waiting is the size of the fallback reel's title and the first sentence of its note. */
   function firstSentence(s) { return String(s || '').replace(/(\.)\s.*$/, '$1'); }
-  /* The reel: the video in the reel slot, or with none chosen the promo reel in data.js. */
+  /* The reel: the video in the reel slot, or with none chosen the promo reel in data.js. Step 30: a media card (16:9,
+     18 px) with a glass play pill on it until it plays, and its title in a glass caption pill; its line under it. */
   function renderReel() {
     $$('[data-sc="reel"]').forEach(function (host) {
-      if (MEDIA.state === 'pending') { host.innerHTML = '<figure class="reel" aria-hidden="true"><div class="ld" style="aspect-ratio:928/604"></div><figcaption>' + ld(SC.videos.reel.title) + ld(firstSentence(SC.videos.reel.note)) + '</figcaption></figure>'; return; }
-      var v = MEDIA.state === 'live' && MEDIA.data.reel ? itemFromApi(MEDIA.data.reel) : videoOf(S.video);
-      host.innerHTML = v.src ? '<figure class="reel"><video data-src="' + esc(v.src) + '" poster="' + esc(v.thumb) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video><figcaption><b>' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>'
-        : '<figure class="reel"><canvas data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="' + esc(T('reel.art')) + '"></canvas><figcaption><b>' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>';
+      if (MEDIA.state === 'pending') { host.innerHTML = '<figure class="reel" aria-hidden="true"><div class="ld reel-ld"></div><figcaption>' + ld(SC.videos.reel.title) + ld(firstSentence(SC.videos.reel.note)) + '</figcaption></figure>'; return; }
+      var v = MEDIA.state === 'live' && MEDIA.data.reel ? itemFromApi(MEDIA.data.reel) : videoOf(S.video), go = '<span class="lk-icon reel-go" aria-hidden="true">' + I.play + '</span>';
+      host.innerHTML = v.src ? '<figure class="reel"><video data-src="' + esc(v.src) + '" poster="' + esc(v.thumb) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video>' + go + '<figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>'
+        : '<figure class="reel"><canvas data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="' + esc(T('reel.art')) + '"></canvas><figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>';
       var vid = $('video', host);
       if (!vid) return;
       lazyVideo(vid);
@@ -948,13 +956,18 @@
     io.observe(v);
   }
   function lazyVideos(root) { $$('video[data-src]', root).forEach(lazyVideo); }
+  /* Step 30: a video in a media card (the reel's, a library section's) hides its play pill while it plays. */
+  ['play', 'pause', 'ended'].forEach(function (t) {
+    document.addEventListener(t, function (e) { var f = e.target && e.target.parentNode; if (f && f.classList && f.classList.contains('reel')) f.classList.toggle('on', t === 'play'); }, true);
+  });
   /* The drone slot: with a drone recap chosen, its caption and a Watch button that opens it in the viewer. */
   var DRONE_WAS = null;
   function renderDrone() {
     $$('[data-sc="drone"]').forEach(function (host) {
       if (DRONE_WAS == null) DRONE_WAS = host.innerHTML;
       var d = MEDIA.state === 'live' && MEDIA.data.drone ? itemFromApi(MEDIA.data.drone) : null;
-      host.innerHTML = d ? '<b>' + esc(d.cap) + '</b><button type="button" class="lnk in" data-light="' + esc(d.key) + '">' + esc(T('reel.drone.watch')) + '</button>' : DRONE_WAS;
+      host.innerHTML = d ? '<b>' + esc(d.cap) + '</b><button type="button" class="lk-btn lk-clear lk-40" data-light="' + esc(d.key) + '">' + esc(T('reel.drone.watch')) + '</button>' : DRONE_WAS;
+      host.classList.toggle('has', !!d);
     });
   }
   /* Step 13: the photos the library sections show (the server drew their tiles) open in the same viewer. */
@@ -1015,19 +1028,22 @@
       var p = 'q' + hi + '-', bq = questionsOf('booking');
       var mins = L('circuit').minutes, perHead = L('circuit').extra_person;
       host.innerHTML = '<form class="q" novalidate><fieldset class="fld"><legend class="lbl">' + esc(T('book.form.what')) + '</legend><div class="picks">' + L('offers').map(function (o) {
-          return '<label class="pick"><input type="radio" name="' + p + 't" value="' + esc(o.id) + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">' + esc(T('book.form.offer_price', { price: money(o.base), n: o.incl })) + '</small></label>'; }).join('') + '</div><span class="hint">' + esc(T('book.form.circuit', { minutes: mins })) + '</span></fieldset>' +
+          return '<label class="pick lk-raised"><input type="radio" name="' + p + 't" value="' + esc(o.id) + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">' + esc(T('book.form.offer_price', { price: money(o.base), n: o.incl })) + '</small></label>'; }).join('') + '</div><span class="hint">' + esc(T('book.form.circuit', { minutes: mins })) + '</span></fieldset>' +
         '<div class="two">' + field(p + 'date', esc(T('book.form.date')), 'type="date" min="' + venueToday() + '"', '', '') + field(p + 'city', esc(T('book.form.city')), 'type="text" maxlength="80" autocomplete="address-level2"', '', '') + '</div>' +
-        '<div class="fld"><label for="' + p + 'n">' + esc(T('book.form.people')) + ' <output class="num" for="' + p + 'n">60</output></label><input id="' + p + 'n" type="range" min="10" max="300" step="10" value="60"></div>' +
-        '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.who_pays')) + '</legend><label class="chk"><input type="radio" name="' + p + 'pay" value="host" checked><span><b>' + esc(T('book.form.host')) + '</b></span></label>' +
-        '<label class="chk"><input type="radio" name="' + p + 'pay" value="guest"><span><b>' + esc(T('book.form.guest')) + '</b></span></label></fieldset>' +
+        '<div class="fld q-n"><label for="' + p + 'n">' + esc(T('book.form.people')) + ' <output class="num lk-well" for="' + p + 'n">60</output></label><input id="' + p + 'n" class="lk-slider" type="range" min="10" max="300" step="10" value="60"></div>' +
+        '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.who_pays')) + '</legend><div class="lk-seg q-pay"><label><input type="radio" name="' + p + 'pay" value="host" checked>' + esc(T('book.form.host')) + '</label>' +
+        '<label><input type="radio" name="' + p + 'pay" value="guest">' + esc(T('book.form.guest')) + '</label></div></fieldset>' +
         '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.extras')) + '</legend><div class="chips">' + L('extras').map(function (a) {
-          return '<label class="chip"><input type="checkbox" value="' + esc(a.id) + '">' + esc(a.name) + ' <span class="num">' + esc(a.each ? T('book.form.each', { price: money(a.price) }) : money(a.price)) + '</span></label>'; }).join('') + '</div></fieldset>' +
-        '<div class="est" aria-live="polite"></div>' +
+          return '<label class="chip"><input type="checkbox" class="lk-check" value="' + esc(a.id) + '">' + esc(a.name) + ' <span class="num">' + esc(a.each ? T('book.form.each', { price: money(a.price) }) : money(a.price)) + '</span></label>'; }).join('') + '</div></fieldset>' +
+        '<div class="est lk-well" aria-live="polite"></div>' +
         '<div class="two">' + field(p + 'name', esc(T('book.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') + field(p + 'em', esc(T('book.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + '</div>' +
         qDraw(bq, p + 'a-') +
         '<p class="err" role="alert" hidden></p>' + trap(p + 'hp') +
-        '<div class="row"><button type="button" class="btn alt sm" data-tampa>' + esc(T('book.form.tampa')) + '</button><button class="btn" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
+        '<div class="row"><button type="button" class="lk-btn lk-cut lk-40" data-tampa>' + esc(T('book.form.tampa')) + '</button><button class="lk-btn lk-ink lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
       var f = $('form', host), last = null, att = { rid: newId(), trapOff: false, busy: false };
+      /* Step 30: the kit's filled fields, and its slider's fill. */
+      $$('input[type=text],input[type=email],input[type=date],select,textarea', f).forEach(function (n) { if (!n.closest('.trap, [aria-hidden="true"]')) n.classList.add('lk-field'); });
+      if (window.SCLOOK) SCLOOK.init($('.q-n', f));
       /* Builds the estimate, keeps the request's details in `last` for the post, and returns the one-line summary. */
       function sum() {
         var t = $('input[name="' + p + 't"]:checked', f), o = t ? L('offers').filter(function (x) { return x.id === t.value; })[0] : null, dt = $('#' + p + 'date', f).value, city = $('#' + p + 'city', f).value.trim(),
@@ -1040,7 +1056,7 @@
         ex.forEach(function (a) { var v = a.each ? a.price * n : a.price; lines.push([a.each ? T('book.est.extra_each', { extra: a.name, n: n }) : a.name, v]); tot += v; });
         last = { what: o ? o.id : '', date: dt, city: city, people: n, pay: pay, extras: ex.map(function (a) { return a.id; }), estimate_cents: Math.round(tot * 100) };
         $('.est', f).innerHTML = o ? '<h4>' + esc(T('book.est.title')) + '</h4>' + lines.map(function (l) { return '<p class="ln"><span>' + esc(l[0]) + '</span><b class="num">' + money(l[1]) + '</b></p>'; }).join('') +
-            '<p class="tot"><span>' + esc(pay === 'host' ? T('book.est.host') : T('book.est.guest')) + '</span><b class="num">' + money(tot) + '</b></p>' +
+            '<p class="tot"><span>' + esc(pay === 'host' ? T('book.est.host') : T('book.est.guest')) + '</span><b class="num lk-num">' + money(tot) + '</b></p>' +
             '<p class="hint smp">' + esc((pay === 'guest' ? T('book.est.head', { price: money(Math.ceil(tot / n)), n: n }) + ' ' : '') + T('book.est.sample')) + '</p>'
           : '<p class="hint">' + esc(T('book.est.pick')) + '</p>';
         var what = o ? o.name : T('book.summary.event');
@@ -1052,7 +1068,7 @@
       f.addEventListener('click', function (e) { if (!e.target.closest('[data-tampa]')) return;
         var tp = SC.events.filter(function (x) { return x.id === 'tampa'; })[0];
         $('input[value="conference"]', f).checked = true; $('#' + p + 'date', f).value = tp ? tp.iso : ''; $('#' + p + 'city', f).value = T('book.tampa.city'); $('#' + p + 'n', f).value = 120; $('input[value="host"]', f).checked = true;
-        $$('.chip input', f).forEach(function (x) { x.checked = x.value === 'dj' || x.value === 'drone'; }); sum();
+        $$('.chip input', f).forEach(function (x) { x.checked = x.value === 'dj' || x.value === 'drone'; }); $('#' + p + 'n', f).dispatchEvent(new Event('input', { bubbles: true }));
         toast(T('book.tampa.toast')); });
       /* Where a server error belongs: the control to focus. */
       function at(fld) {
@@ -1063,7 +1079,9 @@
       f.addEventListener('submit', function (e) { e.preventDefault(); if (att.busy) return;
         var er = $('.err', f), btn = $('button[type="submit"]', f), s = sum(), q = last, nm = $('#' + p + 'name', f), em = $('#' + p + 'em', f),
           name = nm.value.trim(), to = em.value.trim();
-        function bad(msg, n) { er.hidden = false; er.textContent = msg; if (n) n.focus(); }
+        /* Step 30: the error under the field it is about (its fieldset or field), with an icon; the same alert. */
+        function bad(msg, n) { var at = n && n.closest('.fld, fieldset'); if (at && at.parentNode && f.contains(at)) at.parentNode.insertBefore(er, at.nextSibling);
+          er.hidden = false; er.innerHTML = I.alert + '<span>' + esc(msg) + '</span>'; if (n) n.focus(); }
         if (!q.what) return bad(T('book.error.what'), at('details.what'));
         if (!q.date) return bad(T('book.error.date'), at('details.date'));
         if (q.date < venueToday()) return bad(T('book.error.past'), at('details.date'));
@@ -1077,7 +1095,7 @@
           att.busy = false; btn.disabled = false; btn.removeAttribute('aria-busy');
           var how = API.outcome(res, 'message'), x = API.errorOf(res);
           if (how === 'done') {
-            host.innerHTML = '<div class="q-done" data-per="LAW-20"><div class="pop">' + I.check + '</div><h3 tabindex="-1">' + esc(T('book.done.title')) + '</h3><p>' + esc(s) + '</p><p class="hint sent">' + esc(T('book.done.reply', { email: to })) + '</p><button type="button" class="btn alt sm" data-again>' + esc(T('book.done.again')) + '</button></div>';
+            host.innerHTML = '<div class="q-done" data-per="LAW-20"><div class="pop">' + I.check + '</div><h3 tabindex="-1">' + esc(T('book.done.title')) + '</h3><p>' + esc(s) + '</p><p class="hint sent">' + esc(T('book.done.reply', { email: to })) + '</p><button type="button" class="lk-btn lk-ledge lk-40" data-again>' + esc(T('book.done.again')) + '</button></div>';
             $('h3', host).focus(); $('[data-again]', host).addEventListener('click', renderQuote); return;
           }
           if (how === 'dropped') trapClear(p + 'hp', att);
@@ -1096,16 +1114,17 @@
     $$('[data-sc="volunteer"]').forEach(function (host, hi) {
       var ev = evById(S.volEv), v = volunteersOf(ev), vc = volCount(ev), wait = LIVE.state === 'pending';
       /* Waiting: grey blocks, no numbers. Counts unavailable: how many each role needs. */
-      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">' + esc(T('crew.board.event')) + '</span>' + seg('vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })) +
+      /* Step 30: the events as glass segmented (radios), the roles in a panel, each row its name, what it is, a bar in
+         --tide with "2 of 4 filled" beside it and Take a spot as a Ledge button; a full role's button is Full, disabled. */
+      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">' + esc(T('crew.board.event')) + '</span>' + seg('vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })).replace('<div class="seg"', '<div class="lk-seg vol-seg"') +
         '<p class="num vol-n">' + (wait ? ld(T('crew.board.filled', { have: '00', need: vc[1], event: ev.name })) : v ? TR('crew.board.filled', { need: vc[1], event: ev.name }, { have: '<b>' + vc[0] + '</b>' })
-          : TR('crew.board.to_fill', { event: ev.name }, { need: '<b>' + vc[1] + '</b>' })) + '</p></div><ul class="roles">' + L('roles').map(function (r, i) {
-          var have = v ? Math.min(v[r.id] || 0, r.need) : 0, full = !!v && have >= r.need, dots = '';
-          for (var j = 0; j < r.need; j++) dots += '<i class="' + (j < have ? 'on' : '') + '"></i>';
+          : TR('crew.board.to_fill', { event: ev.name }, { need: '<b>' + vc[1] + '</b>' })) + '</p></div><ul class="roles lk-panel">' + L('roles').map(function (r, i) {
+          var have = v ? Math.min(v[r.id] || 0, r.need) : 0, full = !!v && have >= r.need, bar = '<meter class="lk-meter lk-tide" min="0" max="' + r.need + '" value="' + have + '" aria-hidden="true"></meter>';
           return '<li class="role' + (full ? ' full' : '') + '" data-role="' + esc(r.id) + '"><div class="role-t"><h3>' + esc(r.name) + '</h3><p>' + esc(r.what) + '</p></div>' +
-            '<div class="role-s">' + (wait ? '<span class="dots ld" aria-hidden="true">' + dots + '</span>' + ld(T('crew.role.filled', { have: 0, need: r.need }), 'num')
-              : v ? '<span class="dots" aria-hidden="true">' + dots + '</span><span class="num">' + TR('crew.role.filled', { need: r.need }, { have: '<b>' + have + '</b>' }) + '</span>'
+            '<div class="role-s">' + (wait ? '<span class="ld role-bar" aria-hidden="true"></span>' + ld(T('crew.role.filled', { have: 0, need: r.need }), 'num')
+              : v ? bar + '<span class="num">' + TR('crew.role.filled', { need: r.need }, { have: '<b>' + have + '</b>' }) + '</span>'
               : '<span class="num">' + TR('crew.role.needed', null, { need: '<b>' + r.need + '</b>' }) + '</span>') + '</div>' +
-            (wait ? ld(T('crew.role.take'), 'btn sm alt') : full ? '<span class="tag">' + esc(T('crew.role.full')) + '</span>' : '<button type="button" class="btn sm alt" data-vol="' + i + '">' + esc(T('crew.role.take')) + '</button>') + '</li>'; }).join('') +
+            (wait ? ld(T('crew.role.take'), 'lk-btn lk-ledge lk-40') : full ? '<button type="button" class="lk-btn lk-ledge lk-40" disabled>' + esc(T('crew.role.full')) + '</button>' : '<button type="button" class="lk-btn lk-ledge lk-40" data-vol="' + i + '">' + esc(T('crew.role.take')) + '</button>') + '</li>'; }).join('') +
         '</ul><p class="hint smp">' + esc(T('crew.sample')) + '</p>';
     });
     refresh();
@@ -1140,7 +1159,8 @@
     var li = b.closest('.role'), i = +b.getAttribute('data-vol');
     VOL[i] = { rid: newId(), trapOff: false, busy: false };
     b.outerHTML = '<form class="volf" data-vol-form="' + i + '" novalidate>' + field('v-' + i, esc(T('crew.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') +
-      field('v-em-' + i, esc(T('crew.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + volQs(i) + trap('v-hp-' + i) + '<button class="btn sm" data-vol-ok>' + esc(T('crew.form.confirm')) + '</button></form>';
+      field('v-em-' + i, esc(T('crew.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + volQs(i) + trap('v-hp-' + i) + '<button class="lk-btn lk-ink lk-48" data-vol-ok>' + esc(T('crew.form.confirm')) + '</button></form>';
+    $$('.volf .fld input', li).forEach(function (n) { n.classList.add('lk-field'); });
     var inp = $('input', li); if (inp) inp.focus();
   });
   document.addEventListener('submit', function (e) { if (e.target.hasAttribute('data-vol-form')) { e.preventDefault(); volSubmit(e.target); } });
@@ -1149,16 +1169,25 @@
   /* ---------- FAQ: the page the live site links to and does not have (D0375, D0377, D0861) ---------- */
   /* The tag on each answer, by where it comes from: the word's key. */
   var SRC = { site: 'faq.src.site', 'new': 'faq.src.new', sample: 'faq.src.sample', ask: 'faq.src.ask', call: 'faq.src.call' };
+  /* Step 30: the text with each match of q marked (<mark>, in --hl with an underline), escaped. */
+  function marked(text, q) {
+    text = String(text); if (!q) return esc(text);
+    var low = text.toLowerCase(), out = '', at = 0, i;
+    while ((i = low.indexOf(q, at)) >= 0) { out += esc(text.slice(at, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>'; at = i + q.length; }
+    return out + esc(text.slice(at));
+  }
+  /* Step 30: the search a glass field with its icon; the groups' names as labels; each question a panel while closed
+     and raised while open, with + and −; what the search finds marked in the question and the answer. */
   function renderFaq() {
     $$('[data-sc="faq"]').forEach(function (host, hi) {
-      host.innerHTML = '<div class="fld faq-s"><label for="fq' + hi + '">' + esc(T('faq.search')) + '</label><input id="fq' + hi + '" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(T('faq.search.placeholder')) + '"></div><div class="faq-g"></div>' +
+      host.innerHTML = '<div class="fld faq-s"><label for="fq' + hi + '">' + esc(T('faq.search')) + '</label><span class="faq-in">' + I.search + '<input id="fq' + hi + '" class="lk-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(T('faq.search.placeholder')) + '"></span></div><div class="faq-g"></div>' +
         '<p class="hint smp">' + esc(T('faq.sample')) + '</p>';
       /* An answer may name the prize and how long a booked Circuit lasts: {prize} and {minutes}. */
       var vars = { prize: money(L('prize').amount), minutes: L('circuit').minutes };
       var groups = L('faq').map(function (g) { return { title: g.title, items: g.items.map(function (x) { return [x.q, window.SCSITE.fill(x.a, vars), x.src]; }) }; });
       function draw(q) { var any = 0, out = groups.map(function (g) { var items = g.items.filter(function (x) { return !q || (x[0] + ' ' + x[1]).toLowerCase().indexOf(q) >= 0; }); any += items.length;
           return items.length ? '<section class="faq-sec"><h3>' + esc(g.title) + '</h3>' + items.map(function (x) {
-            return '<details class="fq"' + (q ? ' open' : '') + '><summary>' + esc(x[0]) + '</summary><div class="fq-a"><p>' + esc(x[1]) + '</p><span class="tag src ' + esc(x[2]) + '">' + esc(T(SRC[x[2]] || 'faq.src.site')) + '</span></div></details>'; }).join('') + '</section>' : ''; }).join('');
+            return '<details class="fq"' + (q ? ' open' : '') + '><summary><span>' + marked(x[0], q) + '</span></summary><div class="fq-a"><p>' + marked(x[1], q) + '</p><span class="tag src ' + esc(x[2]) + '">' + esc(T(SRC[x[2]] || 'faq.src.site')) + '</span></div></details>'; }).join('') + '</section>' : ''; }).join('');
         $('.faq-g', host).innerHTML = any ? out : '<p class="faq-0">' + TR('faq.none', { q: q }) + '</p>'; }
       draw(''); $('input', host).addEventListener('input', function (e) { draw(e.target.value.trim().toLowerCase()); });
     });
@@ -1306,7 +1335,7 @@
   }
   document.addEventListener('visibilitychange', function () { if (!AU || !AU.on) return;
     if (document.hidden) { AU.master.gain.setTargetAtTime(.0001, AU.ac.currentTime, .1); clearInterval(AU.timer); } else { AU.ac.resume(); AU.master.gain.setTargetAtTime(AU.vol, AU.ac.currentTime, .4); AU.timer = setInterval(AU.sched, 80); } });
-  document.addEventListener('input', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-sc-vol')) { var v = +e.target.value / 100 * .6; if (AU) { AU.vol = Math.max(.0001, v); if (AU.on) AU.master.gain.setTargetAtTime(AU.vol, AU.ac.currentTime, .05); } } });
+  document.addEventListener('input', function (e) { if (e.target.hasAttribute && e.target.hasAttribute('data-sc-vol')) { var v = +e.target.value / 100 * .6, out = e.target.parentNode.querySelector('output'); if (out) out.textContent = e.target.value; if (AU) { AU.vol = Math.max(.0001, v); if (AU.on) AU.master.gain.setTargetAtTime(AU.vol, AU.ac.currentTime, .05); } } });
 
   /* ---------- scroll arms, a clock plays (D3450); never constructed under reduced motion (D3453) ---------- */
   function reveals() {
@@ -1347,7 +1376,7 @@
   /* Book the Circuit: what can be booked and its starting price. */
   function renderOffers() {
     var host = document.getElementById('offers'); if (!host) return;
-    host.innerHTML = L('offers').map(function (o) { return '<li><b>' + esc(o.name) + '</b><span>' + esc(o.line) + '</span><em class="num">' + esc(T('book.offers.from', { price: money(o.base) })) + '</em></li>'; }).join('');
+    host.innerHTML = L('offers').map(function (o) { return '<li class="lk-panel"><b>' + esc(o.name) + '</b><span>' + esc(o.line) + '</span><em class="num">' + esc(T('book.offers.from', { price: money(o.base) })) + '</em></li>'; }).join('');
   }
   function init() { libMedia(); lazyVideos(); carousel(); renderOffers(); renderMarks(); renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderDrone(); renderFaq(); art(); refresh(); reveals(); loadEvents(); loadResults(); loadMedia(); }
   /* media: the tiles and the viewer, for the gallery page (gallery.js), which loads this file without init() */

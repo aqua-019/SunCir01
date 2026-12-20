@@ -276,6 +276,21 @@ const STEP29_HEADS = [
 ];
 const STEP29_BLOCKS = /\/\* ── part: ([\w-]+) \(step 29\) ── \*\/[\s\S]*?\/\* ── end: \1 ── \*\//g;
 const cut29 = (html) => STEP29_CUT.reduce((h, re) => h.replace(re, ''), html);
+// Step 30 (0.6, the home page's bottom half): Events, the reel, Book the Circuit, Crew, the FAQ and the footer are
+// redrawn from docs/design/0.6/ in the same way, and cut out of both pages here, with the rules of the blocks
+// docs/look.md gives step 30 (STEP30_HEADS: the rules those blocks held at step 29).
+const STEP30_CUT = [/<section class="sec[^"]*"(?: style="[^"]*")? id="(?:events|reel|book|crew|faq)"[^>]*>[\s\S]*?<\/section>/g, /<footer class="foot">[\s\S]*?<\/footer>/];
+const STEP30_HEADS = [
+  'figure.shot', 'figure.shot img', 'figure.shot figcaption', '.cols', '@media(max-width:900px){.cols',
+  '.side', '.side h3', '.side p', '.side .btn', '.side dl', '.side dt', '.side dd',
+  '.watch-g', '.player', '.player h3', '.player p', '.player-row', '.player .fld', '.slot', '.slot b', '@media(max-width:860px){.watch-g',
+  '.card', '.card>.q>.fld:first-child', '.offers', '.offers li', '.offers b', '.offers span', '.offers em',
+  '@media(max-width:560px){.offers li', '@media(max-width:560px){.offers span', '.case', '.case h3', '.case p',
+  'footer.foot', '.foot-g', '.foot h3', '.foot a,.foot button', '.foot a:hover,.foot button:hover', '.foot small',
+  '@media(max-width:760px){.foot-g', '@media(max-width:359px){.foot-g', '@media(min-width:901px){footer.foot',
+];
+const STEP30_BLOCKS = /\/\* ── part: ([\w-]+) \(step 30\) ── \*\/[\s\S]*?\/\* ── end: \1 ── \*\//g;
+const cut30 = (html) => STEP30_CUT.reduce((h, re) => h.replace(re, ''), html);
 
 function apart(html) {
   const m = STYLE.exec(html);
@@ -303,7 +318,7 @@ for (const page of ['home', 'gallery', 'pay']) {
     assert.match(html, /<meta property="og:type" content="website">\n<meta property="og:site_name" content="Sunset Circuit">\n<meta property="og:title" content="[^"]+">\n/);
     assert.ok(html.includes('<meta name="twitter:card" content="summary">\n'));
     let drawn = html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, '');
-    if (page === 'home') drawn = cut29(drawn.replace(STYLE, (m) => m.replace(STEP29_BLOCKS, '')));
+    if (page === 'home') drawn = cut30(cut29(drawn.replace(STYLE, (m) => m.replace(STEP29_BLOCKS, '').replace(STEP30_BLOCKS, ''))));
     const got = apart(drawn);
     const want = apart(expected(page));
     for (const [find, to] of page === 'home' ? STYLE_CHANGES : []) {
@@ -313,8 +328,8 @@ for (const page of ['home', 'gallery', 'pay']) {
       want.rules.splice(k, 1, ...[].concat(typeof to === 'function' ? to(from) : to));
     }
     if (page === 'home') {
-      want.page = cut29(want.page);
-      want.rules = want.rules.filter((r) => !STEP29_HEADS.some((h) => r.startsWith(h + '{')));
+      want.page = cut30(cut29(want.page));
+      want.rules = want.rules.filter((r) => !STEP29_HEADS.concat(STEP30_HEADS).some((h) => r.startsWith(h + '{')));
     }
     assert.equal(norm(got.page), norm(want.page));
     assert.deepEqual(got.rules, want.rules.sort(), 'the style holds the same rules');

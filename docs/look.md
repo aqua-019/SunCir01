@@ -50,7 +50,8 @@ printed pass (`--paper`, `--on-paper`, `--on-paper-2`), glass (`--glass`, `--gla
 `--glass-hi`, `--glass-fx`, `--glass-edge`, `--shadow`), the pattern (`--pat`), the sky and the water (`--sky-1` to
 `--sky-5`, `--sky-hold`, `--sky-hold-from`, `--sky-hold-to`, `--sun-1` to `--sun-3`, `--sun-glow`, `--water-1`,
 `--water-2` and the particle water's seven `--water-*`, which stay hex: `shore.js` and the event art in `ui.js` read
-them), and type and shape (`--font-d`, `--font-b`, `--text-size`, `--r`, `--r-btn`, `--focus-w`, `--link-deco`,
+them; from step 30 `shore.js` reads them again once the page has loaded and when a stylesheet is added), and type
+and shape (`--font-d`, `--font-b`, `--text-size`, `--r`, `--r-btn`, `--focus-w`, `--link-deco`,
 `--foot-narrow`, `--seg-narrow-flow`, `--seg-narrow-cols`, `--scheme`, the page's `color-scheme`).
 
 `--gold` is a fill (a badge, a border, a bar), never the colour of words: in Sunrise it is too light to read on the
@@ -120,7 +121,8 @@ checks which classes carry it).
 ## Motion
 
 One voice: the two springs, and nothing else. A press scales to .96 at once and springs back; the Ink and Ledge buttons
-sink 3 px instead. The Sun button's sheen crosses it every 5 s. Toasts and alerts arrive, sheets rise, the segmented
+sink 3 px instead. The Sun button's sheen crosses it every 5 s (a button's only: from step 30 it is
+`.lk-sun:where(.lk-btn)::after`, so a Sun status chip has none). Toasts and alerts arrive, sheets rise, the segmented
 chip slides, a switch's knob grows 1.55 times while pressed.
 
 Under `prefers-reduced-motion` or the site's Motion off switch (`data-motion="off"` on `<html>`), `ui.css` stops every

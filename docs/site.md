@@ -87,6 +87,30 @@ Unclaimed, Claim and Claimed the kit's status chips and buttons. No word was add
 unit words are not shown, since the document has none. The pure parts of `public/home.js` are tested in
 `test/home.test.js`; the menu and the one Register in `e2e/journeys/public-top.spec.js`.
 
+**Step 30: the bottom half and the library in the 0.6 look.** Events, the reel, Book the Circuit, the crew sheet, the
+FAQ, the footer and the eight library sections take the kit's classes and the mockup's shapes
+([design/0.6/applied/step-30.md](design/0.6/applied/step-30.md)); their data comes from where it did. Events is two
+columns on a computer (1.35 to 1, the cards on one side, the running order and the race-day note on the other; the
+left layout swaps them) and one on a phone. Each event card is raised: its month label, the date as a big number with
+the weekday, the name with New as a glass word, the place and start, a spots bar, the prices and Register as a Ledge
+button (or "Sign-up opens soon" as a status chip; a full event's Register still opens the waitlist). "{date}, minute by
+minute" is a timeline in a well, the sunset in `--hl`, hidden with no running order. The reel is a media card with a
+glass play pill (gone while it plays) and its caption in a glass pill; the sound player a panel with Play the set in
+Clear glass, the wave bars in `--tide` and the volume as the kit's slider with its value beside it, not drawn with
+Sound off; the drone line a panel. Book the Circuit's form has the offers as selectable raised cards (the chosen one
+ringed in `--coral` with a ✓), the kit's filled fields, Who pays as glass segmented tabs, the extras as the kit's
+checkboxes, an error under its field with an icon, the estimate in a well with its total big, and Request a quote as
+the Ink button. The crew's events are glass segmented tabs and its roles rows in a panel, each with "2 of 4 filled" and
+a bar in `--tide` and Take a spot as a Ledge button (Full, disabled, when no spot is left). The FAQ's search is a glass
+field with an icon; what it finds is marked in `--hl` with an underline, and a question is a panel while closed and
+raised while open. The footer is on the ground with the pattern: links in ink 2, going to ink with an underline on
+hover and focus, and, after the small print, **Back to the start line** (`footer.top`), a Start-line cut button to
+`#top`, in place of step 28's hidden stand-in. In the library a photo is a media card (its caption a glass pill, a tap
+opens the viewer), a video a media card with a glass play pill, the call to action's band raised with the Ink button
+and its quiet layout a panel with the Start-line cut button, sponsors on white tiles, a quote large in Barlow 500 with
+its marks in `--hl`, and numbers each in a well, big in `--num`. No word was added, removed or changed. The journeys:
+`e2e/journeys/public-bottom.spec.js`.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the

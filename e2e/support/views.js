@@ -316,6 +316,10 @@ const STEP13 = [
       more.forEach(([type, layout], i) => {
         count[type] = (count[type] || 0) + 1;
         const s = libSection(type, layout, LIB[type](media));
+        // Step 30: here, with the crew's photo (a20 at full size) and the photo sets' a20 thumbnail at three sizes on one
+        // page, that tile came out one of two ways in about half the runs, every pixel a little off (decoding); with c31
+        // in its place, the same in ten runs out of ten.
+        if (type === 'photos') s.content.photos = s.content.photos.map((id) => (id === media.photo('a20.jpg') ? media.photo('c31.jpg') : id));
         s.id = `${type.replace(/_/g, '-')}-${count[type]}`;
         doc.sections.splice(2 + i, 0, s);
       });
@@ -1358,8 +1362,35 @@ owns(29, ['home', 'home-coming-soon', 'fallback', 'banner-gold', 'banner-coral',
 // ── end: step 29 ──
 
 // ── views: step 30 (the home page, bottom half, and the library) ──
+// home, home-coming-soon and fallback are 29's and remade by 30. faq-open: the FAQ with a search that matches and its
+// answers open, the matches marked. book-estimate: Book the Circuit with an offer chosen, guests paying and an extra
+// ticked, so the estimate well is filled. Both in each set too; and, for axe only, every library view, the bottom
+// half's other layouts and the reel with Sound off in each set (the library views have no screenshots in the sets).
+const STEP30 = [
+  { name: 'faq-open', kind: 'public', known: 'home', open: async ({ page }) => {
+    await home(page);
+    const faq = page.locator('#faq');
+    await faq.getByRole('searchbox', { name: 'Search the questions' }).fill('park');
+    await expect(faq.locator('details[open] mark').first()).toBeVisible();
+    await faq.scrollIntoViewIfNeeded();
+    return { target: faq, scope: '#faq' };
+  } },
+  { name: 'book-estimate', kind: 'public', known: 'home', open: async ({ page }) => {
+    await home(page);
+    const book = page.locator('#book');
+    await book.getByRole('group', { name: 'What are you planning?' }).getByRole('radio', { name: /^Gyms / }).check();
+    await book.getByRole('group', { name: 'Who pays?' }).getByRole('radio', { name: 'Guests pay an entry fee when they register' }).check();
+    await book.getByRole('group', { name: 'Add to the day' }).getByRole('checkbox').first().check();
+    await expect(book.locator('.est .lk-num')).toBeVisible();
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await book.scrollIntoViewIfNeeded();
+    return { target: book, scope: '#book' };
+  } },
+];
+const MINE_30 = /^(sound-off-reel|layout-(events-left|reel-above|book-left|crew-left|faq-one)|library-.*)$/;
 owns(30, ['sound-off-reel', 'layout-events-left', 'layout-reel-above', 'layout-book-left', 'layout-crew-left', 'layout-faq-one',
-  /^library-/, 'home-everything']);
+  /^library-/, 'home-everything', ...STEP30,
+  ...THEMES_14.flatMap((id) => STEP30.concat(VIEWS.filter((v) => !v.theme && MINE_30.test(v.name))).map((v) => themed(v, id)))]);
 // ── end: step 30 ──
 
 // ── views: step 31 (the windows, the gallery, the pay page, previews) ──
