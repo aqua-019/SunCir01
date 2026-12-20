@@ -1501,26 +1501,41 @@ owns(31, ['signup-step-1', 'signup-step-2', 'signup-step-3', 'signup-step-4', 'm
   'claim-window', 'viewer', 'gallery', 'pay-payable', 'pay-paid', 'pay-online-off', 'waitlist-form', 'waitlist-done',
   'forms-signup-step-1', 'forms-signup-step-2', 'forms-signup-step-4', 'forms-booking', 'forms-volunteer', 'forms-contact',
   ...STEP31, ...PREVIEWS_31, ...THEMES_14.flatMap((id) => STEP31.map((v) => themed(v, id)))]);
-/** Sign-up's footer on a computer (its buttons over the glass, with their shadows) and the window's rounded corner under
- *  it came out one of two ways, 3 pixels a few levels apart, about three times in eight for forms-signup-step-1 at 1440,
- *  though nothing had moved (as step 29's hero card did). Laid out afresh once the window is drawn, it comes out the
- *  same way. Only sign-up, and only on a computer: the viewer, and sign-up's sheet on a phone, are steady as they are,
- *  and laying them out again draws them the other way. */
-async function steadyWindow(page) {
-  await page.evaluate(() => {
-    if (innerWidth < 800) return;
-    for (const f of document.querySelectorAll('dialog#sc-reg[open] .dlg-f')) {
-      f.style.setProperty('display', 'none', 'important');
-      void document.body.offsetHeight;
-      f.style.removeProperty('display');
-      void document.body.offsetHeight;
+/** A window, its glass and its rounded corners are drawn over the page behind it. The screenshot hides parts of that
+ *  page as it is taken (still.css and on-its-own.css: the water, the header, the tide pattern), and the window was drawn
+ *  one of two ways, a few levels apart at its rounded edges (corners, fields, the buttons' shadows), depending on
+ *  whether it had been drawn again over the page as hidden before the picture: forms-signup-step-1 at 390 on CI, and
+ *  about five times in ten at 1440 here. With a window open, the view hides the same parts first (on-its-own.css's
+ *  only for a window taken on its own), waits for the window's own animations to end and for two frames, so the
+ *  screenshot changes nothing and the window is always drawn the same way. */
+async function steadyWindow(page, onItsOwn) {
+  // Screenshots only: axe (which opens the same views) is to see the page whole.
+  const { test } = await import('@playwright/test');
+  if (test.info().project.name !== 'visual') return;
+  if (!(await page.locator('dialog.sc-dlg[open]').count())) return;
+  await page.evaluate(async (onItsOwn) => {
+    const sheet = [...document.styleSheets].find((s) => { try { return s.cssRules && s.href && new URL(s.href).origin === location.origin; } catch { return false; } });
+    const rules = ['#sea{visibility:hidden!important}'];
+    if (onItsOwn) rules.push('.top,.dock{visibility:hidden!important}', 'body::before,.lk-alt::before,.lk-ground::before{visibility:hidden!important}');
+    for (const rule of rules) sheet.insertRule(rule, sheet.cssRules.length);
+    const running = [];
+    for (const d of document.querySelectorAll('dialog.sc-dlg[open]')) {
+      for (const a of d.getAnimations({ subtree: true })) {
+        if (a.effect && a.effect.getComputedTiming().endTime !== Infinity) running.push(a.finished.catch(() => {}));
+      }
     }
-  });
+    await Promise.all(running);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  }, onItsOwn);
 }
 for (const v of VIEWS) {
   if (v.kind !== 'public') continue;
   const open = v.open;
-  v.open = async (args) => { const shown = await open(args); await steadyWindow(args.page); return shown; };
+  v.open = async (args) => {
+    const shown = await open(args);
+    await steadyWindow(args.page, Boolean(shown && shown.target && !shown.screen));
+    return shown;
+  };
 }
 // ── end: step 31 ──
 

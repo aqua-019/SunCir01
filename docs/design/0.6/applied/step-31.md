@@ -105,12 +105,16 @@ take in:
 - **Where the old classes still are.** `.fld`, `.chk`, `.seg` and the others the shared rules style stay on the
   elements, with the kit's classes beside them, and the windows' block overrides them inside `dialog.sc-dlg`; the shared
   rules belong to no single step.
-- **Sign-up's footer is laid out afresh before its screenshot, on a computer.** The footer's buttons over the glass,
-  and the window's rounded corner beside them, came out one of two ways (3 pixels, a few levels apart), about three
-  times in eight for `forms-signup-step-1` at 1440, as step 29's hero card did. Step 31's block in
-  `e2e/support/views.js` lays sign-up's footer out again once the view is open, at computer widths only: the viewer and
-  the phone's sheet are steady as they are, and laying them out again drew them the other way. Then it came out the
-  same way every time (12 in 12, and 84 in 84 across the sign-up views, the viewer and the phone's sheet).
+- **A window is steadied before its screenshot.** A window, its glass and its rounded corners are drawn over the page,
+  and the screenshot hides parts of that page as it is taken (`still.css` and `on-its-own.css`: the water, the header,
+  the tide pattern). The window came out one of two ways, a few levels apart at its rounded edges (corners, fields, the
+  buttons' shadows), as the window had been drawn again over the page as hidden or not: `forms-signup-step-1` at 390
+  failed on CI, and at 1440 about five times in ten here. Step 31's block in `e2e/support/views.js` now hides the same
+  parts first (for the screenshots only, not for axe), waits for the window's own animations to end and two frames, so
+  the screenshot changes nothing. Every window view then came out the same way four times in four. Four baselines were
+  taken in the other state and are remade (`high-contrast-forms-signup-step-2` at 390 and 1440,
+  `high-contrast-signup-step-1` at 390, `viewer` at 1440). The window's opening spring no longer holds its last frame
+  once it ends (`animation-fill-mode` `backwards`, not `both`), which looks the same.
 
 ## Speed
 

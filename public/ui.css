@@ -144,7 +144,7 @@ dialog.sc-dlg{border:0;padding:0;color:var(--ink);background-color:var(--glass);
  box-shadow:var(--glass-depth),0 30px 80px -24px var(--shadow);width:min(600px,100% - 2rem);max-height:min(92dvh,880px);border-radius:var(--r-alert);overflow:hidden}
 dialog.sc-dlg::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
 dialog.sc-dlg::backdrop{background:color-mix(in oklab,var(--well) calc(80% + 20% * (1 - var(--glass-fx))),transparent)}
-dialog.sc-dlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;animation:dlgIn var(--spring-t) var(--spring) both}
+dialog.sc-dlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;animation:dlgIn var(--spring-t) var(--spring) backwards}
 dialog.sc-dlg[open]:has(>.dlg-b:first-child){grid-template-rows:minmax(0,1fr) auto}
 @keyframes dlgIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
