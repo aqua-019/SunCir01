@@ -20,29 +20,31 @@
 <!-- The pay page. The pay token comes after # in the link and only ever leaves this page in a POST body. Paying
      happens on PayPal's own page: there is no PayPal script here. -->
 <header class="pay-bar">
- <div class="wrap pay-bar-in">
-  <a class="logo" href="/"><img src="/media/logo.jpg" alt="" width="36" height="36"><span>{{t site.name}}</span></a>
+ <div class="pay-bar-in">
+  <a class="logo" href="/"><img src="/media/logo.jpg" alt="" width="32" height="32"><span>{{t site.name}}</span></a>
  </div>
 </header>
 
-<main id="main" class="wrap pay">
- <h1 tabindex="-1" data-bind="title">{{t pay.title}}</h1>
+<main id="main" class="pay">
+ <div class="pay-box lk-raised">
+  <h1 tabindex="-1" data-bind="title">{{t pay.title}}</h1>
 
- <section class="pay-card" data-bind="signup" aria-label="{{a pay.card.label}}" hidden>
-  <p class="pay-ev"><b data-bind="ev-name"></b><span data-bind="ev-when"></span></p>
-  <dl class="pay-sum">
-   <div><dt>{{t pay.who}}</dt><dd data-bind="who"></dd></div>
-   <div><dt>{{t pay.total}}</dt><dd class="num" data-bind="total"></dd></div>
-  </dl>
- </section>
+  <section class="pay-card" data-bind="signup" aria-label="{{a pay.card.label}}" hidden>
+   <p class="pay-ev"><b data-bind="ev-name"></b><span data-bind="ev-when"></span></p>
+   <dl class="pay-sum">
+    <div><dt>{{t pay.who}}</dt><dd data-bind="who"></dd></div>
+    <div class="pay-tot lk-well"><dt>{{t pay.total}}</dt><dd class="lk-num" data-bind="total"></dd></div>
+   </dl>
+  </section>
 
- <div class="pay-ghost" data-bind="loading" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="pay-ghost" data-bind="loading" aria-hidden="true"><span></span><span></span><span></span></div>
 
- <div class="pay-state" data-bind="state" role="status" aria-live="polite"></div>
+  <div class="pay-state" data-bind="state" role="status" aria-live="polite"></div>
 
- <noscript><p class="pay-msg">{{t pay.noscript}}</p></noscript>
+  <noscript><p class="pay-msg m-info"><span class="pay-line">{{t pay.noscript}}</span></p></noscript>
+ </div>
 
- <p class="pay-foot"><a href="/">{{t pay.back}}</a></p>
+ <p class="pay-foot"><a class="lk-btn lk-cut lk-40" href="/">{{t pay.back}}</a></p>
 </main>
 
 {{x site_data}}<script defer src="/api.js"></script>

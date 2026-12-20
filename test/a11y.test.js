@@ -55,7 +55,7 @@ test('the results board\'s scrollers are in the tab order and named: the standin
 
 test('the sign-up review puts each Change button inside the dd it changes', () => {
   const ui = read('public/ui.js');
-  const review = /b = '<dl class="rev"[\s\S]*?<\/dl>' \+/.exec(ui)[0];
+  const review = /b = '<dl class="rev[^"]*"[\s\S]*?<\/dl>' \+/.exec(ui)[0];
   assert.doesNotMatch(review, /'<\/dd>' \+ change\(/, 'no Change button after a dd');
   assert.equal((review.match(/changeable\(/g) || []).length, 5, 'who is coming, contact, answers, waiver, photos');
   assert.match(ui, /function changeable\(html, step, key\) \{ return '<dd class="ch"><div>' \+ html \+ '<\/div>' \+ change\(step, key\) \+ '<\/dd>'; \}/);
