@@ -227,7 +227,7 @@ test('photos carry their alt text, open the viewer, and videos have a poster and
   const ti = sectionHtml(html, 'text-image-1');
   assert.match(ti, /alt="Alt 0"/);
   assert.match(ti, /src="https:\/\/abc\.public\.blob\.vercel-storage\.com\/media\/site\/0-thumb\.jpg"|src="https:\/\/abc\.public\.blob\.vercel-storage\.com\/media\/site\/0\.jpg"/);
-  assert.match(ti, /<button type="button" class="ph" data-light="m:11111111-1111-4111-8111-111111111111">/);
+  assert.match(ti, /<button type="button" class="ph lk-media" data-light="m:11111111-1111-4111-8111-111111111111">/);
   const v = sectionHtml(html, 'video-1');
   assert.match(v, /preload="metadata"/);
   assert.match(v, /poster="https:\/\/abc\.public\.blob\.vercel-storage\.com\/media\/site\/v-poster\.jpg"/);
@@ -237,7 +237,7 @@ test('photos carry their alt text, open the viewer, and videos have a poster and
 test('the CTA\'s window:signup button opens sign-up and follows the featured event; nowhere else may use it', () => {
   const doc = arrangedDocument(IDS);
   const cta = sectionHtml(draw(doc, 'home', { media: MEDIA }), 'cta-1');
-  assert.match(cta, /<button type="button" class="btn" data-sc-open="reg" data-sc-feat>Register<\/button>/);
+  assert.match(cta, /<button type="button" class="lk-btn lk-ink lk-48" data-sc-open="reg" data-sc-feat>Register<\/button>/);
   const bad = arrangedDocument(IDS);
   bad.nav.links[0].target = 'window:signup';
   assert.ok(validate(bad).errors.some((e) => e.path === '/nav/links/0/target'));
@@ -352,4 +352,15 @@ test('no media named, no media read', async () => {
   const res = await handlePage(req('/api/page?p=home'), { read: async () => ({ number: 3, doc: defaultDocument(), share_image_url: null }), readMedia: async () => { asked++; return []; }, log: logger() });
   assert.equal(res.status, 200);
   assert.equal(asked, 0);
+});
+
+test('step 30: the library in the 0.6 kit: media cards with glass caption pills, a play pill, the two buttons, wells', () => {
+  const html = draw(arrangedDocument(IDS, { layouts: { cta: 'quiet' } }), 'home', { media: MEDIA });
+  const photos = sectionHtml(html, 'photos-1');
+  assert.match(photos, /<p class="lk-kicker">Moments<\/p><h2 class="lk-h2">From the last Circuit<\/h2>/);
+  assert.match(photos, /<button type="button" class="ph lk-media" data-light="m:[^"]+"><img [^>]+><span class="lk-caption lib-cap"><b>Caption 0<\/b><small>Dec 19<\/small><\/span><\/button>/);
+  assert.match(sectionHtml(html, 'video-1'), /<\/video><span class="lk-icon reel-go" aria-hidden="true"><svg aria-hidden="true"[^>]*>[^]*?<\/svg><\/span>/);
+  assert.match(sectionHtml(html, 'cta-1'), /<button type="button" class="lk-btn lk-cut lk-48" data-sc-open="reg" data-sc-feat>/);
+  assert.match(sectionHtml(html, 'numbers-1'), /<div class="lk-well"><dt>Races held<\/dt><dd class="num lk-num">24<\/dd><\/div>/);
+  assert.match(sectionHtml(html, 'quote-1'), /<figcaption><b class="lk-label">/);
 });

@@ -105,7 +105,7 @@ Schema 6 is 0.6's: the four colour sets replace the four themes, and five words 
   `header.menu.close` "Close the menu" (the phone menu's button, step 29), `hero.board.see` "See the board" (the hero
   card's button, step 29) and `footer.top` "Back to the start line" (step 30). Each is drawn from now on, in a span
   with the `hidden` attribute where its step will put it: in the page, with no visible pixel, and not read out as
-  stray words by a screen reader before its button or link exists.
+  stray words by a screen reader before its button or link exists. Steps 29 and 30 have since drawn all four.
 - One word is removed: `hero.board.register`. Until step 29 gives the card See the board, the card's button shows the
   header's Register words (`register`), so the card keeps its shape.
 - `lib/site/upgrade.js`'s step 5 → 6 (`from5`) maps the id, adds the four words with their default text where a

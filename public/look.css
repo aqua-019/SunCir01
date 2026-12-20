@@ -129,11 +129,12 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
 .lk-sun{corner-shape:squircle}
 }
 .lk-sun:hover{background-color:color-mix(in oklab,var(--coral) 88%,white)}
-/* The sheen is clipped to the button, which would clip a small Sun's wider touch too: under 44 px its touch is a
-   clear border instead, and the fill stays inside it. */
+/* The sheen is the button's alone: :where(.lk-btn) keeps it as specific as before, and a status chip in the Sun's
+   tone (lk-status lk-sun), which is not positioned, has none (step 30). It is clipped to the button, which would clip a
+   small Sun's wider touch too: under 44 px its touch is a clear border instead, and the fill stays inside it. */
 .lk-sun.lk-40{min-height:44px;border:2px solid transparent;background-clip:padding-box}
 .lk-sun.lk-32{min-height:44px;border:6px solid transparent;background-clip:padding-box}
-.lk-sun::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;
+.lk-sun:where(.lk-btn)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;
  background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:translateX(-120%);
  animation:lk-sheen 5s linear 1.2s infinite}
 @keyframes lk-sheen{0%{transform:translateX(-120%)}18%,100%{transform:translateX(330%)}}

@@ -134,7 +134,10 @@ Who changes which part of the look: "Parts and their owners" in [look.md](look.m
 - 29, the home page, top half (banner, header, phone bar, hero, intro, records, lanes, the board): done (pull
   request "Step 29: the home page's top half in the 0.6 look"). The header is a glass dock with a phone menu, a phone
   shows one Register at a time, and the hero's one glass card holds the countdown ([site.md](site.md)).
-- 30, the home page, bottom half and the library sections: to come.
+- 30, the home page, bottom half and the library sections: done (pull request "Step 30: the home page's bottom half
+  and the library in the 0.6 look"). Events, the reel, Book the Circuit, the crew sheet, the FAQ and the footer (with
+  Back to the start line), and the eight library sections in every layout, in the kit ([site.md](site.md),
+  [design/0.6/applied/step-30.md](design/0.6/applied/step-30.md)).
 - 31, the windows, the gallery, the pay page and the previews: to come.
 - 32, the portal's frame and quick places, and the portal's colours: to come.
 - 33, an event and event day: to come.

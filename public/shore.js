@@ -218,11 +218,15 @@
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, ids, gl.STATIC_DRAW); ids = null;
     var loc = gl.getAttribLocation(pr, 'aId'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 1, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
-    /* The water's seven colours are the page's tokens (--water-deep and the rest: Start Line's, or a theme's). */
-    var C = o.colors || {}, css = window.getComputedStyle ? getComputedStyle(document.documentElement) : null;
+    /* The water's seven colours are the page's tokens (--water-deep and the rest: the colour set's). */
+    var C = o.colors || {}, css = null;
     function col(k, name) { var v = hex(C[k] || (css && css.getPropertyValue(name).trim()) || '#000000'); gl.uniform3f(U[k], v[0], v[1], v[2]); }
-    col('cDeep', '--water-deep'); col('cSea', '--water-sea'); col('cCoral', '--water-coral'); col('cGold', '--water-gold');
-    col('cFoam', '--water-foam'); col('cSand', '--water-sand'); col('cWet', '--water-wet');
+    function colours() {
+      css = window.getComputedStyle ? getComputedStyle(document.documentElement) : null;
+      col('cDeep', '--water-deep'); col('cSea', '--water-sea'); col('cCoral', '--water-coral'); col('cGold', '--water-gold');
+      col('cFoam', '--water-foam'); col('cSand', '--water-sand'); col('cWet', '--water-wet');
+    }
+    colours();
     var W = 1, H = 1, aspect = 1, tAcc = o.still != null ? o.still : 3.3, dprMax = 2;
     var ptr = [-9, -9], pAmt = 0, pTarget = 0, aud = [0, 0, 0];
     function layout() {
@@ -271,6 +275,17 @@
     api.audio = function (b, m, t) { aud[0] = b; aud[1] = m; aud[2] = t; };
     api.ok = true;
     layout();
+    /* Step 30: the colours are read again once the page has loaded, and when a stylesheet is put in afterwards (a
+       colour set's), so the water never keeps the colours of a set the page no longer shows: Sunrise's light sea was
+       drawn in Dusk's navy where the set's stylesheet came in after the water had read its colours. */
+    function recolour() { colours(); if (!api.playing) requestAnimationFrame(draw); }
+    if (document.readyState !== 'complete') addEventListener('load', recolour, { once: true });
+    if (window.MutationObserver) new MutationObserver(function (ms) {
+      ms.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, function (n) {
+        if (n.nodeName === 'LINK' && /stylesheet/i.test(n.rel || '')) n.addEventListener('load', recolour, { once: true });
+        else if (n.nodeName === 'STYLE') recolour();
+      }); });
+    }).observe(document.head, { childList: true });
     if (window.ResizeObserver) new ResizeObserver(function () { layout(); if (!api.playing) requestAnimationFrame(draw); }).observe(canvas);
     else addEventListener('resize', layout);
     if (window.IntersectionObserver) new IntersectionObserver(function (e) {

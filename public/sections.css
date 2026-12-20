@@ -84,7 +84,8 @@ section.l-across .lanes{grid-template-columns:1fr}
 /* ── part: columns (step 30) ── */
 @media(min-width:901px){
 /* events, book and crew: the box, the quote form or the crew sheet on the left (on computers; phones keep one column) */
-#events.l-left .cols,#book.l-left .cols,#crew.l-left .cols{grid-template-columns:1fr 1.3fr}
+#events.l-left .cols{grid-template-columns:1fr 1.35fr}
+#book.l-left .cols,#crew.l-left .cols{grid-template-columns:1fr 1.3fr}
 #events.l-left .cols>:last-child,#book.l-left .cols>:last-child,#crew.l-left .cols>:last-child{order:-1}
 }
 /* ── end: columns ── */
@@ -103,9 +104,11 @@ section.l-across .lanes{grid-template-columns:1fr}
 /* ── end: faq ── */
 
 /* ── part: library (step 30) ── */
-/* ---------------------------------------------------------------- library sections */
-.lib .eyebrow:empty,.lib h2:empty,.lib .lib-body:empty,.lib-q figcaption span:empty{display:none}
-.lib h2+.lib-body,.lib .eyebrow+h2+.lib-body{margin-top:1rem}
+/* ---------------------------------------------------------------- library sections (step 30: the 0.6 look) */
+/* Every library section: the kit's kicker and h2, a rich body in ink 2. A word left empty is not drawn. */
+.lib .lk-kicker:empty,.lib h2:empty,.lib .lib-body:empty,.lib-q figcaption span:empty{display:none}
+.lib .lk-kicker{margin-bottom:12px}
+.lib h2+.lib-body{margin-top:16px}
 .lib-body{font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.55;color:var(--ink-2);max-width:62ch}
 .lib-body b{color:var(--ink)}
 .lib-body span:not([class]){color:var(--hl)}
@@ -113,79 +116,88 @@ section.l-across .lanes{grid-template-columns:1fr}
 @media(max-width:900px){
 .lib-cols{grid-template-columns:1fr}
 }
+/* Media cards in the library: 18 px, a well behind the photo while it loads; a tap opens the viewer. */
+.lib .ph.lk-media{border-radius:var(--r-media);background:var(--well)}
+.lib .ph.lk-media:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.lib .ph.lk-media img{transition:transform var(--spring-fx-t) var(--spring-fx)}
+.lib .ph.lk-media:hover img{transform:scale(1.03)}
+/* Every photo's caption pill is glass's tint, rim and highlight without a blur of its own: a grid shows up to eight at
+   once, and a screen keeps to three glass layers. */
+.lib .lk-caption{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+.lib-cap{display:grid;gap:2px;max-width:calc(100% - 20px);min-height:28px;padding:6px 12px;line-height:1.15;border-radius:14px}
+.lib-cap b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-cap small{font:600 .7rem/1.1 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink-2)}
+.lib-cap small:empty{display:none}
 /* text: a narrow column, or centred */
 .lib-text .lib-col{max-width:46rem}
 .lib-text.l-centred .lib-col{margin-inline:auto;text-align:center}
+.lib-text.l-centred .lk-kicker{justify-content:center}
 .lib-text.l-centred .lib-body{margin-inline:auto}
-/* text and image: the photo on the right, or the left; text only without its photo */
-.lib-photo{display:grid;gap:.5rem}
-.lib-photo figcaption{font-size:.86rem;color:var(--ink-2)}
+/* text and image: the media card on the right, or the left; text only without its photo */
+.lib-photo{display:grid;gap:10px;min-width:0}
+.lib-photo .ph{aspect-ratio:4/3}
+.lib-photo figcaption{font-size:var(--fs-small);color:var(--ink-2)}
 .lib-ti.lib-solo .lib-cols{grid-template-columns:1fr}
 @media(min-width:901px){
 .lib-ti.l-left .lib-cols{grid-template-columns:1fr 1.1fr}
 .lib-ti.l-left .lib-photo{order:-1}
 }
-/* photos: 3, 2 or 4 across (2 on phones) */
-.lib-grid{margin-top:1.4rem;grid-template-columns:repeat(3,minmax(0,1fr))}
+/* photos: 3, 2 or 4 across (2 on phones), media cards with their captions in glass pills */
+.lib-grid{margin-top:24px;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .lib-photos.l-two .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lib-photos.l-four .lib-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:700px){
+.lib-grid{gap:8px}
 .lib-photos .lib-grid,.lib-photos.l-four .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lib-photos.l-two .lib-grid{grid-template-columns:1fr}
 }
-/* video: wide under the words, or beside them */
+/* video: a media card with a glass play pill, wide under the words or beside them */
 .lib-video .lib-cols{grid-template-columns:1fr;align-items:start}
 @media(min-width:901px){
-.lib-video.l-beside .lib-cols{grid-template-columns:1fr 1.6fr}
+.lib-video.l-beside .lib-cols{grid-template-columns:1fr 1.6fr;align-items:center}
 }
-/* call to action: a gold band, or quiet */
-.lib-cta{padding:clamp(2.6rem,6vw,4.2rem) 0;background:var(--gold);color:var(--on-navy)}
-.lib-cta .wrap{display:grid;justify-items:start;gap:1rem}
-.lib-cta h2{color:var(--on-navy)}
-.lib-cta .lib-body{color:var(--on-navy);margin-top:0}
-.lib-cta .lib-body b,.lib-cta .lib-body span:not([class]){color:inherit}
-.lib-cta .lib-body span:not([class]){font-weight:700}
-.lib-cta a.lnk{color:inherit}
-.lib-cta .btn{background:var(--bg);color:var(--ink)}
-.lib-cta .btn:hover{background:var(--surface)}
-.lib-cta.l-quiet{background:var(--surface);color:var(--ink);border-block:1px solid var(--line)}
-.lib-cta.l-quiet h2{color:var(--ink)}
-.lib-cta.l-quiet .lib-body{color:var(--ink-2)}
-.lib-cta.l-quiet .btn{background:var(--coral);color:var(--on-coral)}
+/* call to action: the band, raised and full width with the Ink button; quiet, a panel with the Start-line cut button */
+.lib-cta{padding:clamp(2.6rem,6vw,4.2rem) 0}
+.lib-cta .wrap{display:grid;justify-items:start;gap:16px;padding-block:clamp(1.8rem,4vw,3rem)}
+.lib-cta:not(.l-quiet){background:var(--surface-2);box-shadow:var(--depth-raised)}
+.lib-cta:not(.l-quiet) .wrap{padding-block:0}
+.lib-cta .lib-body{margin-top:0}
+.lib-cta.l-quiet .wrap{background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--depth-panel);padding-inline:clamp(1.25rem,4vw,2.5rem)}
+.lib-cta .lk-btn{margin-top:8px}
 /* sponsors: logos on white tiles, in a row or a grid. Every tile is one size (step 16): in a row a fixed width, two
-   across on phones; in a grid the column's width. Logos fit one greatest height, names are centred, and the heading
-   has the gap below it that the other sections' headings have (.sec-h). */
-.lib-logos{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:clamp(1.6rem,3vw,2.6rem);list-style:none;padding:0}
+   across on phones; in a grid the column's width. Logos fit one greatest height, names are centred. */
+.lib-logos{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(1.6rem,3vw,2.6rem);list-style:none;padding:0}
 .lib-logos>li{display:flex;flex:0 0 12.5rem;min-width:0}
 @media(max-width:700px){
-.lib-logos>li{flex-basis:calc(50% - .4rem)}
+.lib-logos>li{flex-basis:calc(50% - 6px)}
 }
 .lib-sponsors.l-grid .lib-logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12.5rem),1fr))}
-.lib-logo{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:7rem;padding:.9rem 1rem;overflow:hidden;border-radius:var(--r);background:var(--paper);color:var(--on-paper);font-family:var(--font-d);font-weight:800;font-size:1.25rem;line-height:1.1;text-transform:uppercase;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.lib-logo{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:7rem;padding:14px 16px;overflow:hidden;border-radius:var(--r-raised);background:var(--paper);box-shadow:var(--depth-panel);color:var(--on-paper);font-family:var(--font-d);font-weight:800;font-size:1.25rem;line-height:1.1;text-transform:uppercase;text-align:center;text-decoration:none;overflow-wrap:anywhere}
 .lib-logo span{display:block;width:100%;text-align:center}
 .lib-logo img{display:block;max-width:100%;max-height:4.5rem;width:auto;height:auto;object-fit:contain}
-a.lib-logo:hover{outline:2px solid var(--gold);outline-offset:2px}
-/* quote: large, or with the person's photo */
-.lib-q{display:grid;gap:1.2rem;max-width:58rem}
-.lib-q blockquote p{font-family:var(--font-d);font-weight:800;font-size:clamp(1.9rem,4.4vw,3.2rem);line-height:1.02;text-transform:uppercase}
+a.lib-logo:hover,a.lib-logo:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+/* quote: large in Barlow 500 with its marks in --hl, who as a label; with photo, the photo a media card */
+.lib-q{display:grid;gap:20px;max-width:58rem}
+.lib-q blockquote{margin:0}
+.lib-q blockquote p{font:500 clamp(1.6rem,3.4vw,2.5rem)/1.22 var(--font-b);color:var(--ink);text-wrap:balance}
 .lib-q blockquote p::before{content:"\201C";color:var(--hl)}
 .lib-q blockquote p::after{content:"\201D";color:var(--hl)}
-.lib-q figcaption{display:grid;gap:.15rem;margin-top:1rem}
-.lib-q figcaption b{font-family:var(--font-d);font-size:1.25rem;letter-spacing:.06em;text-transform:uppercase;color:var(--hl)}
-.lib-q figcaption span{color:var(--ink-2)}
+.lib-q figcaption{display:grid;gap:4px;margin-top:16px}
+.lib-q figcaption b{color:var(--ink)}
+.lib-q figcaption span{font-size:var(--fs-small);color:var(--ink-2)}
 .lib-quote.l-photo .lib-q{grid-template-columns:minmax(0,220px) 1fr;align-items:center;gap:clamp(1.2rem,3vw,2.6rem)}
-.lib-q-photo{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:var(--r)}
+.lib-q-photo{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
 @media(max-width:700px){
 .lib-quote.l-photo .lib-q{grid-template-columns:1fr}
 .lib-q-photo{max-width:180px}
 }
-/* numbers: in a row, or two by two */
-.lib-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:1px;margin-top:1.4rem;background:var(--line);border:1px solid var(--line)}
+/* numbers: each in a well, the big number in --num and its label under it; in a row, or two by two */
+.lib-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin-top:24px}
 .lib-numbers.l-two .lib-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
-.lib-nums>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:.2rem;padding:1.3rem 1.25rem;background:var(--surface)}
-.lib-nums dd{font-family:var(--font-d);font-size:clamp(2.8rem,5.6vw,4.4rem);font-weight:800;line-height:.9;color:var(--ink)}
-.lib-nums dt{font-family:var(--font-d);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.lib-nums>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:8px;padding:20px}
+.lib-nums dd{font-size:clamp(2.8rem,5.6vw,4.4rem);line-height:.9}
+.lib-nums dt{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
 @media(max-width:700px){
-.lib-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lib-nums{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 }
 /* ── end: library ── */
