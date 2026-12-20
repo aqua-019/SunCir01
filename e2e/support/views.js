@@ -1556,6 +1556,20 @@ const allPlaces = async (page) => {
   const tab = page.locator('.ad-tabs a[data-tab="editor"]');
   if (await tab.count()) await tab.evaluate((el) => { el.style.removeProperty('display'); });
 };
+/**
+ * Lays the places out afresh once everything is in. On a computer they are centred glass tabs: putting Editor's tab back
+ * and Messages' count arriving move them after a first paint, and Chromium can leave a letter's edge pixels where it was
+ * (as the Publish sheet did, docs/testing.md), so the bar is drawn whole once more before the picture.
+ */
+const relayTabs = (page) => page.evaluate(async () => {
+  const bar = document.querySelector('.ad-tabs');
+  if (!bar) return;
+  bar.style.setProperty('display', 'none', 'important');
+  void document.body.offsetHeight;
+  bar.style.removeProperty('display');
+  void document.body.offsetHeight;
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+});
 for (const v of VIEWS) {
   if (!MINE_32.includes(base32(v))) continue;
   if (v.kind === 'portal') v.kind = 'portal-places';
@@ -1565,6 +1579,7 @@ for (const v of VIEWS) {
     const shown = await open(args);
     await allPlaces(args.page);
     await settle(args.page);
+    await relayTabs(args.page);
     return shown;
   };
 }
@@ -1575,6 +1590,7 @@ const STEP32 = [
     await page.getByRole('button', { name: 'Change password' }).click();
     await expect(page.getByRole('heading', { name: 'Set a new password', level: 1 })).toBeVisible();
     await settle(page);
+    await relayTabs(page);
     return {};
   } },
   { name: 'portal-colours', kind: 'portal', open: async ({ page }) => {
@@ -1587,11 +1603,14 @@ const STEP32 = [
   { name: 'portal-help-topic', kind: 'portal', open: async ({ page }) => {
     await places(page, '#help/checkin');
     await expect(page.getByRole('link', { name: 'Take me there' })).toBeVisible();
+    await relayTabs(page);
     return {};
   } },
   { name: 'portal-computer-today', kind: 'portal-wide', open: async ({ page }) => {
     await places(page, '#today');
     await todayShown(page);
+    await settle(page);
+    await relayTabs(page);
     return { screen: true };
   } },
 ];
