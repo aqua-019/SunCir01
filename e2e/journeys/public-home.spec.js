@@ -67,7 +67,7 @@ test('with /api unreachable the page lists data.js events with no headcounts and
   await expect(page.getByText(/\d+ spots left/)).toHaveCount(0);
   // The fallback results still show, with nothing said.
   await expect(page.getByRole('region', { name: 'Overall standings' })).toBeVisible();
-  // Pressing Register says so too.
-  await page.locator('.board').getByRole('button', { name: 'Register', exact: true }).click();
+  // Pressing Register says so too (the header's: from step 29 the hero's card has none).
+  await page.getByRole('banner').getByRole('button', { name: 'Register', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Sign-up is unavailable right now.' }).last()).toBeVisible();
 });

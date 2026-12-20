@@ -90,110 +90,203 @@ figure.shot figcaption{font-size:.86rem;color:var(--ink-2)}
 /* ── end: columns ── */
 
 /* ── part: header (step 29) ── */
-.top{position:fixed;inset:0 0 auto 0;z-index:40;transition:background-color var(--spring-fx-t) var(--spring-fx)}
-.top.stuck{background:var(--top-bg);backdrop-filter:blur(10px)}
-.top .wrap{display:flex;align-items:center;gap:1.5rem;min-height:68px}
-.logo{display:inline-flex;align-items:center;gap:.6rem;font-family:var(--font-d);font-weight:800;font-size:1.5rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:var(--link-deco);min-height:44px}
-.logo img{width:42px;height:42px;display:block}
-.top nav{display:flex;gap:.2rem;margin-left:auto}
-.top nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 .8rem;font-family:var(--font-d);font-weight:700;font-size:1.08rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:var(--link-deco);border-bottom:2px solid transparent;transition:border-color var(--spring-fx-t) var(--spring-fx)}
-.top nav a:hover{border-color:var(--hl)}
-@media(max-width:940px){
-.top nav{display:none}
-.top .btn{margin-left:auto}
+/* The header (step 29): the banner first (sections.css), then the floating glass dock, a 52 px pill 16 px from the
+   sides and 12 px below the banner, fixed as the page scrolls. Once the page has scrolled (.stuck) the ground fades in
+   behind the dock, so what passes under it fades out under its blur. On a computer: the logo and name, the section
+   links (the current one ink, the others dim while one is hovered) and Register. On a phone (900 px and down): the
+   logo, Register and the menu button; the menu is a curtain over the page (.sc-menu, a modal dialog). */
+.top{position:fixed;inset:0 0 auto 0;z-index:40;pointer-events:none}
+.top>*{pointer-events:auto}
+.top::before{content:"";position:absolute;inset:0 0 -24px 0;z-index:-1;pointer-events:none;opacity:0;
+ background:linear-gradient(180deg,var(--bg) 0,color-mix(in srgb,var(--bg) 72%,transparent) 62%,transparent);transition:opacity var(--spring-fx-t) var(--spring-fx)}
+.top.stuck::before{opacity:1}
+.dock-row{padding:12px 16px 0;pointer-events:none}
+.sc-dock{max-width:1180px;margin-inline:auto;gap:8px;pointer-events:auto}
+.logo{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;flex:none;font:800 1.15rem/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
+.logo img{width:32px;height:32px;border-radius:50%;display:block}
+.sc-nav{display:flex;flex:1;justify-content:center;gap:2px;min-width:0}
+.sc-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 .7rem;font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);text-decoration:var(--link-deco);white-space:nowrap;transition:color var(--spring-fx-t) var(--spring-fx)}
+.sc-nav a[aria-current]{color:var(--ink)}
+.sc-nav:hover a:not(:hover){color:var(--ink-3)}
+.sc-nav a:hover{color:var(--ink)}
+.sc-reg{flex:none}
+.sc-menu-btn{display:none;flex:none;-webkit-backdrop-filter:none;backdrop-filter:none} /* glass in the dock's glass: no second blur */
+.sc-menu-btn svg,.sc-menu-x svg{width:20px;height:20px}
+@media(max-width:1060px){
+.sc-nav a{padding:0 .45rem}
 }
+@media(max-width:900px){
+.dock-row{padding:12px 12px 0}
+.sc-nav{display:none}
+.sc-reg{margin-left:auto}
+.sc-menu-btn{display:inline-grid}
+/* One Register at a time: once the hero has scrolled away the bar's Register (phone-bar) takes over. */
+body[data-sc-past] .sc-reg{display:none}
+body[data-sc-past] .sc-menu-btn{margin-left:auto}
+}
+@media(max-width:359px){
+.logo span{display:none}
+}
+/* The phone menu: a curtain of the set's scrim with an 18 px blur (none in High contrast), the links large, the close
+   button where the menu button was. It rises with the spring; under reduced motion or Motion off it is there at once. */
+.sc-menu{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:transparent;color:var(--ink);overflow:auto}
+.sc-menu::backdrop{background:var(--scrim);-webkit-backdrop-filter:blur(calc(18px * var(--glass-fx)));backdrop-filter:blur(calc(18px * var(--glass-fx)))}
+.sc-menu-in{position:relative;min-height:100%;display:grid;align-content:center;padding:calc(var(--sc-bh) + 84px) 28px 48px}
+.sc-menu[open] .sc-menu-in{animation:sc-menu-rise var(--spring-t) var(--spring) both}
+@keyframes sc-menu-rise{from{transform:translateY(28px)}}
+.sc-menu-x{position:absolute;top:calc(var(--sc-bh) + 18px);right:18px}
+.sc-menu nav{display:grid;gap:4px}
+.sc-menu nav a{display:flex;align-items:center;min-height:56px;font:800 2rem/1 var(--font-d);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
+.sc-menu nav a:hover{color:var(--hl)}
 /* ── end: header ── */
 
 /* ── part: hero (step 29) ── */
-/* hero: sky above a horizon at 56 percent, sea below. The sky holds --sky-hold from --sky-hold-from to --sky-hold-to,
-   behind the heading's last line, and only then turns coral (step 21: the heading at 3:1 or more on the sky). */
-.hero{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(620px,88svh,880px);
- background:linear-gradient(180deg,var(--sky-1) 0%,var(--sky-2) 30%,var(--sky-3) 46%,var(--sky-hold) var(--sky-hold-from),var(--sky-hold) var(--sky-hold-to),var(--sky-4) 53.6%,var(--sky-5) 55.7%,var(--sea-1) 56%,var(--sea-2) 100%)}
-.sun{position:absolute;left:76%;top:56%;width:clamp(74px,8.4vw,128px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-62%);background:radial-gradient(circle,var(--sun-1) 0 30%,var(--sun-2) 62%,var(--sun-3) 100%);box-shadow:0 0 90px 30px var(--sun-glow);z-index:-2}
-.sea-mask{position:absolute;left:0;right:0;top:56%;bottom:0;background:linear-gradient(180deg,var(--sea-1),var(--sea-2));z-index:-2}
+/* The hero (step 29): the set's sky (--sky-1 to --sky-5 at 0, 30, 55, 74 and 82 percent), the sun with its top at 47%
+   on a phone and 44% on a computer, and below the horizon at 56% the sea: a soft gradient, faint 1 px lines, and the
+   sun's reflection as a band that fades. The particle water is drawn over it; with the Particle water switch
+   off the painted sea is what shows. High contrast: a plain dark sky, a gold sun, no blur. The words sit on the sky
+   (test/site-themes.test.js holds the heading at 3:1 on every stop behind it); the next event's card is the one glass
+   card, its tint strong enough that its words (all in --ink) pass on every sky stop, on the sun and on the sea. */
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:690px;display:flex;flex-direction:column;
+ background:linear-gradient(180deg,var(--sky-1) 0%,var(--sky-2) 30%,var(--sky-3) 55%,var(--sky-4) 74%,var(--sky-5) 82%)}
+.sea-mask{position:absolute;left:0;right:0;top:56%;bottom:0;z-index:-3;
+ background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--sun-1) 12%,transparent) 0 1px,transparent 1px 9px),linear-gradient(180deg,color-mix(in srgb,var(--sky-5) 50%,var(--water-1)) 0%,var(--water-1) 20%,var(--water-2) 100%);
+ -webkit-mask:linear-gradient(180deg,#000,#000 60%,transparent);mask:linear-gradient(180deg,#000,#000 60%,transparent)}
+.sun{position:absolute;left:76%;top:47%;width:140px;height:140px;margin-left:-70px;border-radius:50%;z-index:-2;
+ background:radial-gradient(circle,var(--sun-1) 0 38%,var(--sky-5) 62%,transparent 72%);filter:blur(calc(.5px * var(--glass-fx)))}
+.sun-path{position:absolute;left:76%;top:56%;width:60px;height:44%;margin-left:-30px;z-index:-2;
+ background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--sun-1) 50%,transparent) 0 2px,transparent 2px 7px);
+ -webkit-mask:linear-gradient(180deg,#000,transparent 80%);mask:linear-gradient(180deg,#000,transparent 80%);filter:blur(calc(1.2px * var(--glass-fx)))}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.hero-in{position:relative;padding-top:clamp(6.2rem,12vw,8.5rem)}
-.hero h1{font-size:clamp(3.4rem,10.2vw,9.2rem);font-weight:800;line-height:.84;color:var(--ink-hi)}
+body{--sc-bh:0px}
+.hero-in{position:relative;flex:1;padding:calc(118px + var(--sc-bh)) 0 92px}
+.hero-k{color:var(--ink-2)}
+.hero h1{margin-top:14px;font:800 var(--fs-hero)/.9 var(--font-d);letter-spacing:.01em;color:var(--ink-hi)}
 .hero h1 span{display:block;color:var(--hl)}
-.board{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-top:3px solid var(--gold)}
-.board .wrap{display:grid;grid-template-columns:auto auto 1fr auto auto auto;gap:1rem clamp(1.2rem,2.4vw,2.4rem);align-items:center;padding-block:1.1rem}
-/* The facts are a dl of dt and dd pairs; the Register button sits after it (step 21). The dl lays its pairs on the
-   board's own columns (subgrid), so every box is where it was when the button was the dl's last child. */
-.board dl{grid-column:1/6;align-self:stretch;display:grid;grid-template-columns:auto auto 1fr auto auto;grid-template-columns:subgrid;align-items:center;row-gap:1rem}
-.board dt{font-family:var(--font-d);font-size:.92rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
-.board dd{font-family:var(--font-d);font-size:clamp(1.35rem,2vw,1.8rem);font-weight:800;text-transform:uppercase;line-height:1;white-space:nowrap}
-.board .big{color:var(--num)}
-.shore-meta{position:absolute;right:1rem;top:calc(56% + .8rem);display:flex;align-items:center;gap:.6rem;padding:.3rem .35rem .3rem .9rem;border-radius:var(--r);background:var(--meter-bg);color:var(--ink-hi);font-size:.82rem;font-weight:600}
-.shore-meta small{opacity:.75;font-size:.76rem}
-.shore-meta button{min-height:44px;padding:0 .9rem;border-radius:var(--r-btn);border:1.5px solid var(--meter-line);background:transparent;color:var(--ink-hi);font-weight:700;font-size:.8rem}
-@media(max-width:1180px){
-.board .wrap,.board dl{grid-template-columns:1fr 1fr 1fr}
-.board dl{grid-column:1/-1;grid-template-columns:subgrid}
-.board .b-go{display:none}
-.board dd{white-space:normal}
+/* The next event's card: the date tile (a tile, not a button), the facts, the countdown in four wells, See the board
+   and the spots as a count chip. Its glass is the kit's recipe on a stronger tint; the glass inside it does not blur
+   again. */
+.board{position:relative;margin-top:28px;max-width:560px;padding:14px;border-radius:24px;color:var(--ink);
+ background-color:color-mix(in srgb,var(--glass-solid) 80%,transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth)}
+.board::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+.board .lk-clear,.board .lk-well{-webkit-backdrop-filter:none;backdrop-filter:none}
+.b-tile{position:absolute;left:14px;top:14px;display:grid;place-content:center;justify-items:center;width:54px;height:58px;border-radius:14px;background:var(--coral);color:var(--on-coral);text-align:center}
+.b-tile span{font:700 .6875rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
+.b-tile b{font:800 1.75rem/.95 var(--font-d)}
+.board dl{display:grid;grid-template-columns:54px auto 1fr;column-gap:12px;align-items:baseline}
+.board dl>div{grid-column:2/-1;min-width:0}
+.board dt{font:700 .6875rem/1.3 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.board dd{margin:0}
+.b-next{display:flex;flex-wrap:wrap;column-gap:.4em;padding-top:2px}
+.b-next dd{font:700 .6875rem/1.3 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.b-next dd::before{content:"·";margin-right:.4em}
+.board .b-start{grid-column:2}
+.board .b-where{grid-column:3}
+.b-start dd,.b-where dd{font:700 1.1875rem/1.15 var(--font-d);letter-spacing:.04em;text-transform:uppercase}
+.b-where dd::before{content:"·";margin-right:.35em}
+.b-entry dd{font-size:.8125rem;color:var(--ink)}
+.board .b-count{grid-column:1/-1;margin-top:12px}
+.b-wells{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.b-wells .lk-well{display:grid;place-items:center;padding:8px 0;border-radius:12px}
+.b-wells .num{font:800 1.875rem/1 var(--font-d);color:var(--ink);transition:opacity var(--spring-fx-t) var(--spring-fx)}
+.b-wells .num.dip{opacity:.3;transition:none}
+.b-days{display:block;margin-top:6px;font:700 .75rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.b-go{display:flex;align-items:center;gap:8px;margin-top:12px}
+.b-go .lk-clear{flex:1}
+/* The particle meter: a glass pill, bottom right; its Pause is glass in glass, so it does not blur again. */
+.shore-meta{position:absolute;right:16px;bottom:16px;z-index:1;gap:10px;min-height:44px;padding:0 6px 0 16px;font-size:.8125rem;font-weight:600;color:var(--ink);background-color:color-mix(in srgb,var(--glass-solid) 80%,transparent)}
+.shore-meta small{font-size:.75rem;color:var(--ink)}
+.shore-meta .lk-clear{-webkit-backdrop-filter:none;backdrop-filter:none}
+@media(min-width:901px){
+.hero{min-height:clamp(820px,92svh,900px)}
+.sun{left:67%;top:44%}
+.sun-path{left:67%}
 }
 @media(max-width:900px){
-.board .wrap,.board dl{grid-template-columns:1fr 1fr}
-.board dl{grid-template-columns:subgrid}
-.board .b-where{grid-column:1/-1}
-.hero{min-height:800px}
-.shore-meta{top:auto;bottom:15.2rem;right:.6rem}
+.shore-meta{right:12px;bottom:14px}
+}
+@media(max-width:420px){
+.board dl{grid-template-columns:54px 1fr}
+.board .b-where{grid-column:2}
+.b-where dd::before{content:none}
 }
 /* ── end: hero ── */
 
 /* ── part: intro (step 29) ── */
-.intro .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:2rem 4rem;align-items:center}
-.intro p.big{font-size:clamp(1.3rem,2.3vw,1.85rem);line-height:1.3;font-weight:500}
-.intro p.big b{color:var(--hl);font-weight:700}
-@media(max-width:860px){
-.intro .wrap{grid-template-columns:1fr}
+/* The intro (step 29): intro.big as a display line at about a heading's size, its bold words marked with a sun band,
+   and the lede beside it (below it on a phone); the registered line under the lede. */
+.intro .wrap{display:grid;grid-template-columns:1fr;gap:18px 28px;align-items:end}
+.intro p.big{font:800 clamp(1.875rem,1.35rem + 1.5vw,2.75rem)/1.05 var(--font-d);letter-spacing:.005em;text-transform:uppercase;text-wrap:balance;color:var(--ink)}
+.intro p.big b{font-weight:800;color:var(--ink);background:linear-gradient(transparent 58%,color-mix(in srgb,var(--coral) 55%,transparent) 58%)}
+.intro .lede{margin-top:0;max-width:38ch;font-size:var(--fs-body);color:var(--ink-2);text-wrap:pretty}
+.intro .reg-line{margin-top:.8rem;font-weight:700;color:var(--hl)}
+@media(min-width:861px){
+.intro .wrap{grid-template-columns:1fr 1fr}
 }
 /* ── end: intro ── */
 
 /* ── part: records (step 29) ── */
-.marks{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
-.rec{background:var(--surface);padding:1.3rem 1.25rem;display:grid;gap:.1rem}
-.rec span{font-family:var(--font-d);font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
-.rec b{font-family:var(--font-d);font-size:clamp(3rem,6vw,4.6rem);font-weight:800;line-height:.9;color:var(--ink-hi)}
-.rec small{font-size:.92rem;color:var(--ink-2)}
-.rec small b{font:inherit;font-weight:700;color:var(--ink)}
-@media(max-width:820px){
-.marks{grid-template-columns:repeat(2,1fr)}
-}
-.strip{margin-top:1.25rem}
-@media(min-width:701px){
-.strip .ph{aspect-ratio:1/1}
+/* Records to beat (step 29): the kicker, four records in wells (the challenge, the big number, who and when in ink 3),
+   two by two on a phone and four across on a computer; then the home strip's four photos as media cards with glass
+   caption pills, and the plain link to the gallery. */
+.recs{padding:0 0 clamp(3.5rem,8vw,6rem)}
+.marks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.rec{display:grid;align-content:start;gap:8px;padding:14px;min-width:0}
+.rec span{font:700 .6875rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.rec>b{font:800 clamp(2.875rem,2rem + 2.4vw,3.5rem)/.9 var(--font-d);color:var(--num)}
+.rec small{font-size:.78rem;color:var(--ink-3)}
+.rec small b{font-weight:700;color:var(--ink-2)}
+.recs-hint{margin-top:10px}
+.strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.strip .ph{aspect-ratio:4/5;border-radius:var(--r-media)}
+.lk-media .lk-caption{max-width:calc(100% - 20px);gap:6px}
+.lk-media .lk-caption b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk-media .lk-caption small{display:none}
+.recs-more{margin-top:12px}
+.recs-more a{display:inline-flex;align-items:center;min-height:44px;font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-decoration-color:var(--coral-text);text-decoration-thickness:2px;text-underline-offset:6px}
+.recs-more a::after{content:"\2192"/"";margin-left:.4em}
+@media(min-width:821px){
+.marks,.strip{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 /* ── end: records ── */
 
 /* ── part: lanes (step 29) ── */
-/* lanes: numbered like a track */
-.lanes{border-top:2px solid var(--ink)}
-.lane{display:grid;grid-template-columns:110px 1fr 1.4fr auto;gap:1rem 2rem;align-items:center;padding:1.5rem 0;border-bottom:2px solid var(--ink)}
-.lane .n{font-family:var(--font-d);font-size:5rem;font-weight:800;line-height:.8;color:var(--coral-text)}
-.lane h3{font-size:2.2rem;font-weight:800}
-.lane p{color:var(--ink-2)}
-@media(max-width:860px){
-.lane{grid-template-columns:64px 1fr}
-.lane .n{font-size:3.4rem}
-.lane p,.lane .btn{grid-column:2}
+/* Pick your lane (step 29), on the alternate ground: three cards, the first a panel and the second and third raised;
+   each a big number, its title in Condensed 800, its words and its button (Clear glass, Start-line cut, Ledge; no Sun).
+   Stacked on a phone; side by side when the section's layout is "across" (sections.css). */
+.lanes{display:grid;gap:14px}
+.lane{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-content:start;padding:18px}
+.lane .n{grid-row:1/4;font:800 4rem/.9 var(--font-d);color:var(--num)}
+.lane h3{font:800 1.625rem/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
+.lane p{color:var(--ink-2);font-size:var(--fs-body);line-height:1.55}
+.lane .lk-btn{grid-column:2;justify-self:start;margin-top:10px}
+@media(max-width:560px){
+.lane{grid-template-columns:1fr}
+.lane .n{grid-row:auto}
+.lane .lk-btn{grid-column:auto;justify-self:stretch}
 }
 /* ── end: lanes ── */
 
 /* ── part: board (step 29) ── */
-.band{background:var(--bg-alt)}
-.page-h{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:end;justify-content:space-between;margin-bottom:1.4rem}
-.podium{display:flex;gap:.4rem;align-items:end}
-.pd{display:grid;justify-items:center;gap:.1rem;padding:.6rem 1rem;min-width:104px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);font-size:.92rem;text-align:center}
-.pd-r{font-family:var(--font-d);font-size:1.8rem;font-weight:800;line-height:1}
-.pd.p1{order:2;padding-top:1.6rem;background:var(--gold);color:var(--on-navy);border-color:var(--gold)}
-.pd.p2{order:1;padding-top:1.05rem}
-.pd.p3{order:3}
-@media(max-width:520px){
-.pd{min-width:0;flex:1;padding-inline:.4rem}
-.podium{width:100%}
-}
-.band .res-card,.band .ev,.band .role{background:var(--band-card)}
+/* The board (step 29): the kicker "Event page · {event} · {date}" and the title, the podium (raised steps, first in
+   the middle and highest, on the sun), the event tabs and the challenge row (ui.css), and the photos from the night. */
+.page-h{display:flex;flex-wrap:wrap;gap:22px 2rem;align-items:end;justify-content:space-between;margin-bottom:18px}
+.page-h .lk-h2{margin-top:10px}
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;width:min(100%,520px)}
+.pd{display:grid;justify-items:center;gap:2px;min-width:0;text-align:center}
+.pd>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 .8125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.pd.p1>b{color:var(--hl)}
+.pd-p{font-size:.75rem;color:var(--ink-3)}
+.pd-s{display:grid;place-items:center;width:100%;height:58px;margin-top:8px;border-radius:14px 14px 4px 4px}
+.pd.p1{order:2}.pd.p2{order:1}.pd.p3{order:3}
+.pd.p1 .pd-s{height:104px;border-radius:16px 16px 4px 4px;background:var(--coral);color:var(--on-coral)}
+.pd.p2 .pd-s{height:74px}
+.pd-r{font:800 1.875rem/.9 var(--font-d);color:var(--ink-3)}
+.pd.p1 .pd-r{font-size:2.875rem;color:var(--on-coral)}
+.pd.p2 .pd-r{font-size:2.125rem}
+.pd .ld{display:inline-block}
+.band .ph{border-radius:var(--r-media)}
+.board-sub{margin:2rem 0 .8rem;font:800 1.5rem/1 var(--font-d);text-transform:uppercase}
 /* ── end: board ── */
 
 /* ── part: events (step 30) ── */
@@ -256,9 +349,16 @@ footer.foot{padding-bottom:3rem}
 /* ── end: footer ── */
 
 /* ── part: phone-bar (step 29) ── */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:45;display:none;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom,0px));background:var(--dock-bg);border-top:2px solid var(--gold)}
-.dock b{font-family:var(--font-d);font-size:1.25rem;text-transform:uppercase;line-height:1}
-.dock small{display:block;color:var(--ink-2);font-size:.82rem}
+/* The bar with Register, on a phone (step 29): a glass bar above the home indicator, "{date} spots" and the price on
+   the left, Register (Sun) on the right. One Register at a time: it rises once the hero has scrolled away (home.js sets data-sc-past
+   on the body) and the dock's Register hides (header); with the hero on screen it is out of sight and out of
+   the tab order. No event ahead: no bar (data-sc-feat). Under reduced motion or Motion off it is there at once. */
+.dock{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:45;display:none;justify-content:space-between;gap:12px;min-height:58px;padding:0 9px 0 18px;border-radius:26px;
+ visibility:hidden;transform:translateY(calc(100% + 24px + env(safe-area-inset-bottom,0px)));transition:transform var(--spring-t) var(--spring),visibility 0s linear var(--spring-t)}
+.dock>div{display:grid;gap:2px;min-width:0}
+.dock small{font:700 .6875rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.dock b{font:700 .9375rem/1.2 var(--font-b);color:var(--ink)}
+body[data-sc-past] .dock{visibility:visible;transform:none;transition:transform var(--spring-t) var(--spring)}
 @media(max-width:900px){
 .dock{display:flex}
 }
@@ -276,7 +376,7 @@ footer.foot{padding-bottom:3rem}
 {{x sections}}
 </main>
 
-{{x footer}}<div class="dock" data-per="P0043" data-sc-feat><div><b data-sc-bind="featdate">{{t initial.date}}</b><small data-sc-bind="price">{{t initial.price}}</small></div><button class="btn sm" data-sc-open="reg" data-ev="dec19">{{t dock.register}}</button></div>
+{{x footer}}<div class="dock lk-dock" data-per="P0043" data-sc-feat><div><small data-sc-bind="featspots"></small><b data-sc-bind="price">{{t initial.price}}</b></div><button class="lk-btn lk-sun lk-40" data-sc-open="reg" data-ev="dec19">{{t dock.register}}</button></div>
 
 {{x site_data}}<script defer src="data.js"></script>
 <!--sc:water-->

@@ -236,32 +236,47 @@ dialog.sc-dlg.mini{width:min(480px,100% - 1.5rem)}
 /* ── end: events ── */
 
 /* ── part: board (step 29) ── */
-/* results */
+/* The board's results (step 29): the event tabs as underline tabs (a radio group: the chosen one ink with the sun
+   line), the standings and the challenge in panels, the challenge row as the glass segmented row whose chip slides
+   (SCLOOK), the tables the kit's, each bar an 8 px track with its value beside it in words. An unclaimed result shows
+   its name in ink 3 with the Unclaimed chip and Clear glass buttons; a claimed one the "Claimed · staff to confirm"
+   chip. While /api/results has not answered the same boxes are grey, and they do not shimmer. */
 .res-h{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;margin-bottom:1rem}
-.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:1.25rem;align-items:start}
-.res-card{padding:1.1rem;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface);min-width:0}
-.res-card h3{font-size:1.15rem;margin-bottom:.7rem}
-.res-card .hint{margin-top:.8rem}
+.ev-tabs{flex-wrap:wrap;gap:4px 18px}
+.ev-tabs>label{position:relative}
+.ev-tabs>label input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.ev-tabs>label:has(>input:checked){color:var(--ink);box-shadow:inset 0 -2px 0 var(--coral-text)}
+.ev-tabs>label:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.ev-tabs>label:hover{color:var(--ink)}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px;align-items:start}
+.res-card{padding:16px 10px;min-width:0}
+.res-card h3{padding:0 12px;margin-bottom:.4rem;font:800 1.25rem/1 var(--font-d);text-transform:uppercase}
+.res-card .hint{margin-top:.8rem;padding:0 12px}
+.ch-tabs{max-width:100%;overflow-x:auto;margin:0 4px .6rem}
 .res-x{overflow-x:auto}
-table.res{width:100%;border-collapse:collapse;font-size:.95rem}
-.res th,.res td{padding:.55rem .5rem;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
-.res thead th{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);font-weight:800}
+table.res{font-size:.875rem}
+.res th,.res td,.res tbody th{padding:9px 8px}
+.res th,.res td{white-space:nowrap}
+.res thead th{border-bottom:1px solid var(--line)}
 .res .r{text-align:right}
-.res tbody th{font-weight:600}
-.res .rk{width:2rem;color:var(--ink-2);font-weight:700}
-.res tr.pod th{font-weight:800}
+.res tbody th{padding:10px 12px;border-bottom:1px solid var(--line);font:600 .875rem/1.3 var(--font-b);text-transform:none;letter-spacing:0;color:var(--ink)}
+.res .rk{width:2rem;font:800 1.0625rem/1 var(--font-d);color:var(--ink-2)}
+.res tr.pod th{font-weight:700}
 .res tr.pod .rk{color:var(--ink)}
-.barc{position:relative;min-width:120px;text-align:right}
-.barc b{position:relative;font-weight:800}
-.bar{position:absolute;left:0;top:50%;height:60%;width:var(--w);transform:translateY(-50%);border-radius:0;background:var(--bar)}
+.barc{min-width:120px;text-align:right}
+.barc .bar{display:inline-block;vertical-align:middle;width:calc(100% - 3.4em);height:8px;border-radius:9px;overflow:hidden;background:color-mix(in srgb,var(--neutral) 35%,transparent)}
+.barc .bar i{display:block;height:100%;width:0;border-radius:9px;background:var(--coral)}
+.barc b{display:inline-block;vertical-align:middle;min-width:2.8em;text-align:right;font:800 1.0625rem/1 var(--font-d)}
+.res .lk-status{margin-left:.4rem;vertical-align:middle}
+/* On a phone a name may wrap, its status chip goes under it (and wraps too), and the bar is shorter: rank, name, bar
+   and score fit at 320 and 390. */
+@media(max-width:560px){.res tbody th{white-space:normal}.res tbody th .lk-status{display:flex;width:auto;max-width:100%;height:auto;min-height:24px;margin:.35rem 0 0;padding-block:4px;line-height:1.25;white-space:normal}.barc{min-width:92px}}
+@media(max-width:400px){.barc{min-width:64px}.res tbody th{padding:10px 6px}.res th,.res td{padding-inline:6px}}
 /* unclaimed result */
-.res-flag{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .35rem;margin:-.2rem 0 1rem;padding:.55rem .8rem;border:1.5px solid var(--line-strong);background:color-mix(in srgb,var(--gold) 22%,transparent);font-weight:600;font-size:.93rem}
-.res tr.unk>*{background:color-mix(in srgb,var(--gold) 26%,transparent)}
-.res tr.unk th{box-shadow:inset 4px 0 0 var(--gold);padding-left:.8rem}
-.res tr.unk.ok>*{background:color-mix(in srgb,var(--navy) 12%,transparent)}
-.res tr.unk.ok th{box-shadow:inset 4px 0 0 var(--navy)}
-.res tr.unk-x td{white-space:normal;padding:0 .5rem .8rem;background:color-mix(in srgb,var(--gold) 12%,transparent);border-bottom:1.5px solid var(--line-strong)}
-.res tr.unk-x.ok td{background:color-mix(in srgb,var(--navy) 6%,transparent)}
+.res-flag{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .35rem;margin:-.2rem 0 1rem;padding:.6rem .9rem;border-radius:var(--r-field);background:var(--surface-2);box-shadow:inset 3px 0 0 var(--coral);font-weight:600;font-size:.9rem}
+.res tr.unk:not(.ok) th{color:var(--ink-3)}
+.res tr.unk-x td{white-space:normal;padding:0 12px 12px}
+.res tr.unk-x .claim-a{gap:8px}
 /* ── end: board ── */
 
 /* ── part: book (step 30) ── */

@@ -231,15 +231,14 @@ four values, each the least that passes, in the CSS and in tokens.md: the neutra
 and Sunrise, which fell short on the raised surface, and Sunrise's highlight text, which fell short on its sky
 (tokens.md, "Measured contrast").
 
-The hero's words on the sky (step 21's test) pass in every set. The sky's stops stay where Start Line put them until
-step 29 redraws the hero; each set holds a colour behind the heading's last line:
+The hero's words on the sky (step 21's test) pass in every set. Step 29 redrew the hero with tokens.md's stops (0, 30,
+55, 74 and 82%) and no hold: the heading ends above 55%, so it sits on `--sky-1` to `--sky-3` ([themes.md](themes.md),
+which also says where the banner moves it). Each set's `--sky-hold` (step 28) is still in the CSS and drawn nowhere.
 
-| Set | `--sky-hold` | From, to |
-|---|---|---|
-| Dusk | #926273 (gold 3.1:1, ink 4.2:1) | 48%, 52.5% |
-| Graphite | #7E4634, its own `--sky-4` (gold 4.7:1) | 48%, 52.5% |
-| Sunrise | #F1AC8B (the heading is ink on a light sky: ink 8.8:1, highlight 3.3:1) | 48%, 52.5% |
-| High contrast | #050D1A, its own `--sky-3` (a flat, near-black sky) | 46%, 46% |
+Step 29 added the top half's pairs: ink on the hero card's tint (`--glass-solid` at 80%) over each stop of the sky, the
+sun and the water; ink and `--ink-2` on the dock's glass over `--sky-1`; `--hl` on `--well` (the night banner's links);
+and ink on the intro's highlight band (`--coral` at 55% over the ground, large). On the card the labels are ink, not
+`--ink-2`: `--ink-2` over the sun was 3.69:1 in Dusk and 3.44:1 in Graphite.
 
 ## Adding a set
 

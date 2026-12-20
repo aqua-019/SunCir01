@@ -23,7 +23,8 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   [docs/design/0.6/](docs/design/0.6/README.md). Who changes which part of the look: [docs/look.md](docs/look.md).
   - 28: the look's foundation: four colour sets (Dusk, Graphite, Sunrise, High contrast) in place of the themes, the
     tide pattern, the kit (`public/look.css`, `public/look.js`), schema 6 and its five word changes, and portal colours.
-  - 29: the home page, top half: to come.
+  - 29: the home page, top half: the header as a glass dock with the phone menu, one Register at a time on a phone,
+    the hero's glass card with its countdown, and the intro, records, lanes and results board in the kit.
   - 30: the home page, bottom half and the library sections: to come.
   - 31: the windows, the gallery, the pay page and the previews: to come.
   - 32: the portal's frame and quick places, and the portal's colours: to come.
@@ -38,8 +39,6 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   is additive: Aqua applied it to production on December 15, 2026, before step 26 merged. 0017 (`0017_numbers.sql`,
   step 27) only reads, and Aqua applied it before step 27 merged. What each adds, and what the code answers where one
   is not in (503 with a code of its own, the rest working as before): [docs/database.md](docs/database.md).
-- Freeze: nothing merges to `main` from December 18 to December 20, 2026. A pull request not merged by the end of
-  December 17 waits until December 21.
 - The plan, step by step: [docs/roadmap.md](docs/roadmap.md).
 
 ## ARCHITECTURE (holds for every later step)

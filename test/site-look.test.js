@@ -182,18 +182,21 @@ test('schema 6: the five word changes, and a schema 5 document\'s own words are 
   assert.ok(codes(stale).some((c) => c.startsWith('/words/hero.board.register ')), 'the removed word is not a word');
 });
 
-test('the four new words are drawn hidden, until steps 29 and 30 draw their controls; the card says the header\'s Register', () => {
+test('step 29 draws three of the four new words as controls; Back to the start line waits, hidden, for step 30', () => {
   const doc = defaultDocument();
   doc.nav.register = 'Sign up';
   const html = draw(doc);
-  for (const text of ['Menu', 'Close the menu', 'See the board', 'Back to the start line']) {
-    assert.match(html, new RegExp(`<span hidden>${text}</span>`), text);
-    assert.equal(html.split('>' + text + '<').length, 2, `${text} once, and only hidden`);
-  }
-  assert.equal(html.split('>Sign up</button>').length, 3, 'the header and the card say the header\'s Register');
+  // The phone menu: its button in the dock and its close button in the curtain, each named by its word.
   const top = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
-  assert.match(top, /<span hidden>Menu<\/span><span hidden>Close the menu<\/span>\n <\/div>\n$/);
-  assert.match(html, /<div class="b-go" data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">Sign up<\/button><!--[^>]*--><span hidden>See the board<\/span><\/div>/);
+  assert.match(top, /<button type="button" class="lk-icon sc-menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="sc-menu">/);
+  assert.match(top, /<dialog class="sc-menu" id="sc-menu" aria-label="Menu"[^>]*>/);
+  assert.match(top, /<button type="button" class="lk-icon sc-menu-x" aria-label="Close the menu" data-sc-menu-close>/);
+  // See the board: the hero card's Clear glass link to the board.
+  assert.match(html, /<a class="lk-btn lk-clear" href="#board">See the board<\/a>/);
+  for (const text of ['Menu', 'Close the menu', 'See the board']) assert.doesNotMatch(html, new RegExp(`<span hidden>${text}</span>`), text);
+  // One Register in the dock (the header's word) and one in the bar; the card has none.
+  assert.match(top, /<button class="lk-btn lk-sun lk-40 sc-reg" data-sc-open="reg" data-ev="dec19" data-sc-feat data-per="VLAW-154">Sign up<\/button>/);
+  assert.equal(html.split('>Sign up</button>').length, 2, 'the header\'s Register once, in the dock');
   const foot = html.slice(html.indexOf('<footer class="foot">'), html.indexOf('</footer>'));
   assert.match(foot, /<small>[^<]*<\/small>\n  <!--[^>]*-->\n  <span hidden>Back to the start line<\/span>/);
   for (const page of ['gallery', 'pay']) assert.doesNotMatch(draw(doc, page), /<span hidden>/, page);

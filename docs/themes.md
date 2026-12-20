@@ -49,28 +49,28 @@ in the document.
 
 ## The hero's words on the sky
 
-`test/site-themes.test.js` checks the hero's kicker (`--hl`, 4.5:1) and heading (`--ink-hi` and `--hl`, 3:1) on every
+`test/site-themes.test.js` checks the hero's kicker (`--ink-2`, 4.5:1) and heading (`--ink-hi` and `--hl`, 3:1) on every
 stop of each set's sky behind them, with the rest of the pairs ([look.md](look.md), "Contrast").
 
 The sky behind the words is read from the hero's own gradient in `home.html`, not written in the test: the test takes
 the stops between where the letters sit, measured from their ink in Chromium and kept in the test's comment (the kicker
-from 13.4% of the hero's height at 390 wide to 19.7% at 1440, the heading from 17.3% at 390 to 52.4% at 1440, where the
-highlighted line ends), and every stop from the last at or above the top to the first at or below the bottom. A light
-word on a blend of two colours is weakest on one of them, so the stops are enough.
+from 14.1% of the hero's height to 19.1%, the heading from 15.1% to 52.9%, the widest spans of 390 x 844 and
+1440 x 900 in the four sets), and every stop from the last at or above the top to the first at or below the bottom. A
+light word on a blend of two colours is weakest on one of them, so the stops are enough.
 
 Step 21 (the heading at 3:1). Before it, Start Line's heading at 1440 ran down past 46% onto the coral `--sky-4`, 2.88:1
-white and 1.83:1 gold. The sky has held `--sky-hold` from `--sky-hold-from` (48%) to `--sky-hold-to` (52.5%) since,
-behind the heading's last line, and only then turns to `--sky-4`, at 53.6%, so the horizon's glow is still there below
-the words. Step 28 kept the stops where they were (the hero's shape is step 29's) and gave each set its own hold: Dusk
-#926273, Graphite its `--sky-4` (#7E4634), Sunrise #F1AC8B (ink on a light sky), High contrast its `--sky-3` with both
-stops at 46% (a flat, near-black sky). Each is as far toward `--sky-4` as keeps both of the heading's colours at 3:1,
-or `--sky-4` itself where that already does (look.md, "Contrast").
+white and 1.83:1 gold. Step 21 held the sky at `--sky-hold` behind the heading's last line, and step 28 gave each set its
+own hold. Step 29 redrew the hero with the design pack's stops (0, 30, 55, 74 and 82%, tokens.md) and no hold: the
+heading ends above 55%, `--sky-3`'s place, so it sits on `--sky-1` to `--sky-3` only, which every set passes. The hero
+is at least 820 px tall on a computer (92% of the screen's height, up to 900 px) and 690 px on a phone, so a short
+window no longer pushes the words down the sky: measured at 901 x 700, 1024 x 768, 1280 x 720, 1440 x 900 and
+1920 x 1080, the heading's last line ends between 43.7% and 53% in Dusk and High contrast; at 600 x 900, 53.3%. The
+`--sky-hold` tokens are still in the sets but nothing draws them; step 36 can take them out.
 
-Where it still falls short: the heading is placed in px, and the sky's stops are in % of the hero's height. The tests
-measure 390 x 844 and 1440 x 900 with no banner. With the banner on at 1440 x 900, or in a window less than about 790 px
-tall at 1440 wide (1440 x 789 or 1280 x 720, say), the highlighted line sits lower, on `--sky-4` and `--sky-5`: in
-Dusk gold on `--sky-4` is 1.8:1. Fixing that is a larger change to the look than this step's (the sky tied to the
-words, or a darker horizon), and it belongs to step 29, which redraws the hero ([roadmap.md](roadmap.md)).
+Where it still falls short: the test measures with no banner. The banner (36 px on a phone, 40 px on a computer) moves
+the words down by its height, to about 58% at 1440 x 900 and 600 x 900, just onto the blend from `--sky-3` toward
+`--sky-4`. Measured there, at 60%: Dusk's highlight is 3.06:1 and its heading 4.08:1, Sunrise's highlight 3.19:1,
+Graphite and High contrast far more; so 3:1 holds, but the test does not check it.
 
 The particle water, on, first reaches about 56% of the hero's height, below the heading's last letter, so it does not
 change what is behind the words. `SC_CONTRAST=1` prints every ratio. Axe checks the pages themselves (see

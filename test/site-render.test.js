@@ -193,6 +193,90 @@ const STYLE_CHANGES = [
   [(rules) => rules.find((r) => r.startsWith(':root{')), DUSK_RULE],
   ...STEP28_STYLE.map(([head, from, to]) => [(rules) => rules.find((r) => r.startsWith(head + '{') && r.includes(from)), (r) => r.replace(from, to)]),
 ];
+// Step 29 (0.6, the home page's top half): the header, the phone menu, the hero, the intro, Records to beat, the lanes,
+// the board and the bar with Register are redrawn from docs/design/0.6/, so they are no longer 0.2's: their own tests
+// (test/a11y.test.js, test/site-look.test.js, test/home.test.js), the journeys and the screenshots hold them. They are
+// cut out of both pages here, and the rules of their style blocks out of both styles: on the drawn page by the blocks
+// docs/look.md gives step 29, on 0.2's by the rules those blocks held at step 28 (STEP29_HEADS, each a rule's head).
+const STEP29_CUT = [/<header class="top">[\s\S]*?<\/header>\n?/, /<section class="hero"[\s\S]*?<\/section>/, /<section class="sec intro">[\s\S]*?<\/section>/,
+  /<section (?:class="recs" )?aria-label="Records to beat">[\s\S]*?<\/section>/, /<section class="sec[^"]*" id="lanes">[\s\S]*?<\/section>/,
+  /<section class="sec band[^"]*" id="board">[\s\S]*?<\/section>/, /<div class="dock[^"]*" data-per="P0043"[\s\S]*?<\/button><\/div>/];
+const STEP29_HEADS = [
+  '.top',
+  '.top.stuck',
+  '.top .wrap',
+  '.logo',
+  '.logo img',
+  '.top nav',
+  '.top nav a',
+  '.top nav a:hover',
+  '@media(max-width:940px){.top nav',
+  '@media(max-width:940px){.top .btn',
+  '.hero',
+  '.sun',
+  '.sea-mask',
+  '.hero canvas',
+  '.hero-in',
+  '.hero h1',
+  '.hero h1 span',
+  '.board',
+  '.board .wrap',
+  '.board dl',
+  '.board dt',
+  '.board dd',
+  '.board .big',
+  '.shore-meta',
+  '.shore-meta small',
+  '.shore-meta button',
+  '@media(max-width:1180px){.board .wrap,.board dl',
+  '@media(max-width:1180px){.board dl',
+  '@media(max-width:1180px){.board .b-go',
+  '@media(max-width:1180px){.board dd',
+  '@media(max-width:900px){.board .wrap,.board dl',
+  '@media(max-width:900px){.board dl',
+  '@media(max-width:900px){.board .b-where',
+  '@media(max-width:900px){.hero',
+  '@media(max-width:900px){.shore-meta',
+  '.intro .wrap',
+  '.intro p.big',
+  '.intro p.big b',
+  '@media(max-width:860px){.intro .wrap',
+  '.marks',
+  '.rec',
+  '.rec span',
+  '.rec b',
+  '.rec small',
+  '.rec small b',
+  '@media(max-width:820px){.marks',
+  '.strip',
+  '@media(min-width:701px){.strip .ph',
+  '.lanes',
+  '.lane',
+  '.lane .n',
+  '.lane h3',
+  '.lane p',
+  '@media(max-width:860px){.lane',
+  '@media(max-width:860px){.lane .n',
+  '@media(max-width:860px){.lane p,.lane .btn',
+  '.band',
+  '.page-h',
+  '.podium',
+  '.pd',
+  '.pd-r',
+  '.pd.p1',
+  '.pd.p2',
+  '.pd.p3',
+  '@media(max-width:520px){.pd',
+  '@media(max-width:520px){.podium',
+  '.band .res-card,.band .ev,.band .role',
+  '.dock',
+  '.dock b',
+  '.dock small',
+  '@media(max-width:900px){.dock',
+];
+const STEP29_BLOCKS = /\/\* ── part: ([\w-]+) \(step 29\) ── \*\/[\s\S]*?\/\* ── end: \1 ── \*\//g;
+const cut29 = (html) => STEP29_CUT.reduce((h, re) => h.replace(re, ''), html);
+
 function apart(html) {
   const m = STYLE.exec(html);
   if (!m) return { page: html, rules: [] };
@@ -218,13 +302,19 @@ for (const page of ['home', 'gallery', 'pay']) {
     assert.match(html, VERSION_LINE);
     assert.match(html, /<meta property="og:type" content="website">\n<meta property="og:site_name" content="Sunset Circuit">\n<meta property="og:title" content="[^"]+">\n/);
     assert.ok(html.includes('<meta name="twitter:card" content="summary">\n'));
-    const got = apart(html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, ''));
+    let drawn = html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, '');
+    if (page === 'home') drawn = cut29(drawn.replace(STYLE, (m) => m.replace(STEP29_BLOCKS, '')));
+    const got = apart(drawn);
     const want = apart(expected(page));
     for (const [find, to] of page === 'home' ? STYLE_CHANGES : []) {
       const from = find(want.rules);
       const k = want.rules.indexOf(from);
       assert.ok(k >= 0, 'a listed rule is in the style: ' + String(find).slice(0, 80));
       want.rules.splice(k, 1, ...[].concat(typeof to === 'function' ? to(from) : to));
+    }
+    if (page === 'home') {
+      want.page = cut29(want.page);
+      want.rules = want.rules.filter((r) => !STEP29_HEADS.some((h) => r.startsWith(h + '{')));
     }
     assert.equal(norm(got.page), norm(want.page));
     assert.deepEqual(got.rules, want.rules.sort(), 'the style holds the same rules');
@@ -274,11 +364,11 @@ test('each word is escaped for where it lands: text, attributes and rich text', 
   doc.words['intro.big'] = '**Kept** <script>alert(1)</script> [link](#faq)';
   doc.words['site.name'] = '<i>SC</i>';
   const html = render(doc, 'home', { templates: T });
-  assert.ok(html.includes('<p class="eyebrow">&lt;b&gt;Bold&lt;/b&gt; &amp; "quoted"</p>'));
+  assert.ok(html.includes('<p class="lk-kicker hero-k">&lt;b&gt;Bold&lt;/b&gt; &amp; "quoted"</p>'));
   assert.ok(html.includes('alt="&quot;onmouseover=alert(1) x=&quot;"'));
   assert.ok(html.includes('<b>Kept</b> &lt;script&gt;alert(1)&lt;/script&gt; <a class="lnk in" href="#faq">link</a>'));
   assert.ok(!html.includes('<script>alert(1)'));
-  assert.ok(html.includes('&lt;i&gt;SC&lt;/i&gt;</a>'));
+  assert.ok(html.includes('&lt;i&gt;SC&lt;/i&gt;</span></a>'));
 });
 
 test('the head: title, description, robots on the home page only, and the share image when there is one', () => {

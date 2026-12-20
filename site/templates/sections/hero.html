@@ -1,25 +1,24 @@
 <section class="hero" id="top" data-per="D0060 D0114 V1285 D1865">
- <div class="sea-mask" aria-hidden="true"></div><div class="sun" aria-hidden="true"></div>
+ <div class="sea-mask" aria-hidden="true"></div><div class="sun" aria-hidden="true"></div><div class="sun-path" aria-hidden="true"></div>
 <!--sc:water-->
  <canvas id="sea" aria-hidden="true"></canvas>
 <!--/sc:water-->
  <div class="wrap hero-in">
-  <p class="eyebrow">{{t hero.kicker}}</p>
+  <p class="lk-kicker hero-k">{{t hero.kicker}}</p>
   <h1>{{r hero.title}}</h1>
- </div>
-<!--sc:water-->
- <div class="shore-meta" id="meter"><span><span class="num" data-shore-n>3,000,000</span> {{t hero.meter.particles}} <small data-shore-note>{{t hero.meter.note.fixed}}</small></span><button type="button" data-shore-toggle aria-pressed="false">{{t hero.meter.pause}}</button></div>
-<!--/sc:water-->
- <div class="board" data-per="D3815">
-  <div class="wrap">
+  <div class="board" data-per="D3815 D5265 D0354">
+   <div class="b-tile" aria-hidden="true"><span data-sc-bind="featmon"></span><b class="num" data-sc-bind="featday"></b></div>
    <dl>
-    <div><dt>{{t hero.board.next}}</dt><dd data-sc-bind="featdate">{{t initial.date}}</dd></div>
-    <div><dt>{{t hero.board.start}}</dt><dd data-sc-bind="start">{{t initial.start}}</dd></div>
-    <div class="b-where"><dt>{{t hero.board.where}}</dt><dd data-sc-bind="where">{{t initial.where}}</dd></div>
-    <div data-sc-feat><dt>{{t hero.board.countdown}}</dt><dd class="big num" data-sc-bind="days">{{t initial.days}}</dd></div>
-    <div><dt>{{t hero.board.entry}}</dt><dd data-sc-bind="price">{{t initial.price}}</dd></div>
+    <div class="b-next"><dt>{{t hero.board.next}}</dt><dd data-sc-bind="featdate">{{t initial.date}}</dd></div>
+    <div class="b-start"><dt class="sr">{{t hero.board.start}}</dt><dd data-sc-bind="start">{{t initial.start}}</dd></div>
+    <div class="b-where"><dt class="sr">{{t hero.board.where}}</dt><dd data-sc-bind="where">{{t initial.where}}</dd></div>
+    <div class="b-entry"><dt class="sr">{{t hero.board.entry}}</dt><dd data-sc-bind="price">{{t initial.price}}</dd></div>
+    <div class="b-count"><dt class="sr">{{t hero.board.countdown}}</dt><dd><span class="b-wells" data-sc-count aria-hidden="true"><span class="lk-well"><b class="num">–</b></span><span class="lk-well"><b class="num">–</b></span><span class="lk-well"><b class="num">–</b></span><span class="lk-well"><b class="num">–</b></span></span><span class="b-days" data-sc-bind="featdays">{{t initial.days}}</span></dd></div>
    </dl>
-   <div class="b-go" data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">{{v register}}</button><!-- Step 28: the card's See the board words, kept hidden until step 29 draws its glass button. --><span hidden>{{t hero.board.see}}</span></div>
+   <div class="b-go"><a class="lk-btn lk-clear" href="#board">{{t hero.board.see}}</a><span class="lk-count b-spots" data-sc-bind="spotsleft" hidden></span></div>
   </div>
  </div>
+<!--sc:water-->
+ <div class="shore-meta lk-dock" id="meter"><span><span class="num" data-shore-n>3,000,000</span> {{t hero.meter.particles}} <small data-shore-note>{{t hero.meter.note.fixed}}</small></span><button type="button" class="lk-btn lk-clear lk-32" data-shore-toggle aria-pressed="false">{{t hero.meter.pause}}</button></div>
+<!--/sc:water-->
 </section>

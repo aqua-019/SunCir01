@@ -54,6 +54,18 @@ const relayPanes = (page) => page.evaluate(() => {
   for (const [el, top, left] of scrolled) { el.scrollTop = top; el.scrollLeft = left; }
 });
 
+/** Step 29: the preview's hero card is glass (a backdrop blur) in a frame drawn smaller. Its rounded top corners came out
+ *  one of two ways, a few pixels apart, about two times in five on the same machine, though its place was the same to a
+ *  hundredth of a pixel each time. Laid out afresh once everything is in, it is always drawn the same way. */
+const relayCard = (page) => Promise.all(page.frames().filter((f) => f !== page.mainFrame()).map((f) => f.evaluate(() => {
+  const card = document.querySelector('.board');
+  if (!card) return;
+  card.style.setProperty('display', 'none', 'important');
+  void document.body.offsetHeight;
+  card.style.removeProperty('display');
+  void document.body.offsetHeight;
+}).catch(() => {})));
+
 for (const view of VIEWS.filter((v) => v.only !== 'a11y')) {
   for (const width of WIDTHS[view.kind]) {
     test(`${view.name} at ${width}`, async ({ page, request, settings }) => {
@@ -64,6 +76,7 @@ for (const view of VIEWS.filter((v) => v.only !== 'a11y')) {
         const name = `${view.name}-${width}.png`;
         await noVideoControls(page);
         if (view.kind.startsWith('editor')) await relayPanes(page);
+        if (view.kind.startsWith('editor')) await relayCard(page);
         if (view.kind.startsWith('portal') && width < 1000) await adopt(page, PORTAL_PHONE);
         if (shown.target) await expect(shown.target).toHaveScreenshot(name, opts);
         else await expect(page).toHaveScreenshot(name, opts);
