@@ -69,6 +69,24 @@ with the kit ([look.md](look.md)). The site document goes to schema 6 with five 
 in the page, hidden, until their steps draw them ([site-document.md](site-document.md), "Schema 6"). The hero card's
 button shows the header's Register words until step 29.
 
+**Step 29: the top half in the 0.6 look.** The banner, the header, the hero, the intro, Records to beat, Pick your lane
+and the results board take the kit's classes and the mockup's shapes ([design/0.6/applied/step-29.md](design/0.6/applied/step-29.md)).
+The header is a floating glass dock: the logo, the five links (the one for the section on screen marked
+`aria-current="location"`), Register, and on a phone a menu button. The phone menu is a modal `<dialog>` over a blurred
+curtain, holding the same links as the dock (so a hidden section's link is left out of both): focus goes to its close
+button and back to the menu button, Escape or a link closes it, and the page behind is inert. On a phone there is one
+Register at a time: the header's while the hero is on screen, the bottom bar's (price and Register) once it has gone by,
+from an IntersectionObserver on the hero (`<body data-sc-past>`). The hero card has no Register of its own any more: its
+one control is See the board (to `#board`), beside the spots-left chip. Its date tile shows the featured event's month
+and day, and its countdown (four wells: days, hours, minutes, seconds) counts to the featured event's date and start
+time at the venue, in New York time, read from the same events as before (`/api/events`, else `data.js`); with no event
+ahead the wells show "–" and the card says Coming soon, and there is no Register anywhere. The countdown ticks once a
+second and its seconds dip with `--spring-fx`, still under reduced motion or Motion off. The board's events are
+underline tabs, its challenges a sliding glass segmented row, its tables the kit's with a bar beside each score, and
+Unclaimed, Claim and Claimed the kit's status chips and buttons. No word was added, removed or changed; the countdown's
+unit words are not shown, since the document has none. The pure parts of `public/home.js` are tested in
+`test/home.test.js`; the menu and the one Register in `e2e/journeys/public-top.spec.js`.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the

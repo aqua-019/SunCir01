@@ -48,8 +48,11 @@ test('the results board scrolls sideways from the keyboard, each scroller named,
   expect(await ring(overall)).toBe(tabRing);
   expect(tabRing).toBe('solid 3px #92C1FD 2px'); // Dusk's focus colour (step 28; #9EC5FF before)
 
-  // At 390 the standings are wider than the screen: the arrow keys scroll them.
+  // Where the standings are wider than their box, the arrow keys scroll them. From step 29 a name wraps on a phone, so
+  // whether they still are at 390 depends on the results shown (a journey before this one publishes nov08's): the box
+  // is made narrower than any phone here, so there is always room to scroll.
   const scroll = () => overall.evaluate((el) => ({ left: el.scrollLeft, room: el.scrollWidth - el.clientWidth }));
+  await overall.evaluate((el) => { el.style.maxWidth = '160px'; });
   expect((await scroll()).room).toBeGreaterThan(0);
   expect((await scroll()).left).toBe(0);
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
@@ -62,16 +65,17 @@ test('the results board scrolls sideways from the keyboard, each scroller named,
   await expect(page.getByRole('tabpanel', { name })).toHaveAttribute('tabindex', '0');
 });
 
-test('the top\'s facts are a list of dt and dd pairs, with Register after it', async ({ page }) => {
+test('the top\'s facts are a list of dt and dd pairs, with See the board after it', async ({ page }) => {
   await page.goto('/');
   await homeReady(page);
   expect(await badLists(page.locator('dl'))).toEqual([]);
   const board = page.locator('.board');
   await expect(board.locator('dl').getByRole('button')).toHaveCount(0);
-  // Step 28: the header's Register words; See the board is hidden until step 29 draws its button.
-  await expect(board.getByRole('button', { name: 'Register', exact: true })).toBeVisible();
-  await expect(board.getByText('See the board')).toBeHidden();
-  await expect(board.getByRole('term')).toHaveText(['Next Circuit', 'Start', 'Where', 'Countdown', 'Entry']);
+  // Step 29: the card's one control is See the board; Register is the header's (and the bottom bar's on a phone).
+  await expect(board.getByRole('link', { name: 'See the board' })).toBeVisible();
+  await expect(board.getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Register', exact: true })).toBeVisible();
+  await expect(board.getByRole('term')).toHaveText(['Next Circuit', 'Start', 'Where', 'Entry', 'Countdown']);
 });
 
 test('the sign-up review is a list of dt and dd pairs, each Change button inside its dd', async ({ page }) => {

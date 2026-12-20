@@ -131,7 +131,9 @@ Who changes which part of the look: "Parts and their owners" in [look.md](look.m
   in the new look, the tide pattern on every ground, the kit for both layers (`look.css`, `look.js`) with a test-only
   kit page, schema 6 and its five word changes, the portal's own colours under More, and the CSS laid out by part
   ([look.md](look.md), [design/0.6/applied/step-28.md](design/0.6/applied/step-28.md)). No section changed shape.
-- 29, the home page, top half (banner, header, phone bar, hero, intro, records, lanes, the board): to come.
+- 29, the home page, top half (banner, header, phone bar, hero, intro, records, lanes, the board): done (pull
+  request "Step 29: the home page's top half in the 0.6 look"). The header is a glass dock with a phone menu, a phone
+  shows one Register at a time, and the hero's one glass card holds the countdown ([site.md](site.md)).
 - 30, the home page, bottom half and the library sections: to come.
 - 31, the windows, the gallery, the pay page and the previews: to come.
 - 32, the portal's frame and quick places, and the portal's colours: to come.

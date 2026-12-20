@@ -212,18 +212,18 @@ test('High contrast: no pattern, no blur, solid controls with a white edge, larg
 const TEXT = 4.5, LARGE = 3, UI = 3;
 const GROUNDS = ['--bg', '--bg-alt', '--surface', '--surface-2'];
 
-// The top's words on the sky. Measured in the browser from their ink (not their boxes) at the screenshot sizes,
-// 390 x 844 and 1440 x 900, as a share of the top's height (step 21): the kicker's letters lie between 13.4% (390) and
-// 19.7% (1440); the heading's from 17.3% (390) down to 52.4% (1440), where its last line ends. The sky is .hero's
-// linear-gradient in site/templates/home.html, read below with each set's tokens. Letters on a sky blended between two
-// stops are at their weakest at one of the stops (luminance is convex along the blend), so the stops that bound the
-// letters' rows are enough: the last stop at or above the top letter, every stop among the letters, and the first stop
-// at or below the bottom one. Dusk, Graphite and Sunrise hold --sky-hold from 48% to 52.5% and only then turn to
-// --sky-4 (at 53.6%), so their heading ends over the hold; High contrast's sky is flat and dark, its hold at --sky-3's
-// place (46%). With the banner on, or in a window shorter than about 790 px at 1440 wide, the heading sits lower on the
-// sky than this: see "Contrast" in docs/look.md.
-export const KICKER_AT = [13.4, 19.7];
-export const HEADING_AT = [17.3, 52.4];
+// The top's words on the sky. Measured in the browser from their line boxes at the screenshot sizes, 390 x 844 and
+// 1440 x 900, as a share of the top's height, in every set (step 29's layout): the kicker's letters lie between 14.1%
+// (High contrast, 1440) and 19.1% (390); the heading's from 15.1% (High contrast, 1440) down to 52.9% (High contrast,
+// 1440), where its last line ends. The sky is .hero's linear-gradient in site/templates/home.html, read below with each
+// set's tokens. Letters on a sky blended between two stops are at their weakest at one of the stops (luminance is
+// convex along the blend), so the stops that bound the letters' rows are enough: the last stop at or above the top
+// letter, every stop among the letters, and the first stop at or below the bottom one. From step 29 the sky has five
+// stops (0, 30, 55, 74 and 82 percent, docs/design/0.6/) and the heading ends above --sky-3's place, so it is held on
+// --sky-1, --sky-2 and --sky-3; the kicker, in --ink-2, on --sky-1 and --sky-2. With the banner on, at 1440 wide in a
+// window shorter than about 820 px, the heading's last line reaches below 55%: see "Contrast" in docs/look.md.
+export const KICKER_AT = [14.1, 19.1];
+export const HEADING_AT = [15.1, 52.9];
 
 const heroCss = /\.hero\{[^}]*background:linear-gradient\(180deg,([^{}]*)\)\}/.exec(homeStyle);
 // [[colour token, position token or literal], ...], as written.
@@ -270,7 +270,7 @@ export const PAIRS = [
   ['--on-paper', '--paper', TEXT, 'the pass'], ['--on-paper-2', '--paper', TEXT, 'the pass, small print'],
   ['--ink-hi', '--toast-bg', TEXT, 'toasts'], ['--bg', '--ink', TEXT, 'the Ink button, an open question\'s sign'],
   ['--ink', '--band-card|--bg-alt', TEXT, 'a card on the alternate ground'],
-  ...['--tide', '--ok', '--err', '--coral'].flatMap((tone) => ['--bg', '--surface', '--surface-2'].map((bg) => ['--ink', `${tone}@22|${bg}`, TEXT, `a status chip (${tone})`])),
+  ...['--tide', '--ok', '--err', '--coral', '--neutral'].flatMap((tone) => ['--bg', '--surface', '--surface-2'].map((bg) => ['--ink', `${tone}@22|${bg}`, TEXT, `a status chip (${tone})`])),
   ...[...GROUNDS, '--field', '--well'].map((bg) => ['--neutral', bg, UI, 'control borders, a switch\'s track']),
   ...[...GROUNDS, '--field'].map((bg) => ['--line-strong', bg, UI, 'field borders']),
   ...GROUNDS.map((bg) => ['--tide', bg, UI, 'a switch on, a checked box, a fill']),
@@ -278,6 +278,13 @@ export const PAIRS = [
   // A line, mark or icon that is the only sign of a state (the chosen tab's line) is --coral-text, never --coral
   // (docs/look.md): beside it the chosen tab's ink and the others' --ink-3 can be under 3:1 (2.79:1 in Sunrise).
   ...GROUNDS.map((bg) => ['--coral-text', bg, UI, 'a state\'s only mark: the chosen tab\'s line']),
+  // Step 29. The hero's card and the particle meter are glass on a stronger tint (--glass-solid at 80%), so their words
+  // pass on every stop of the sky, on the sun and on the sea; the dock's words on its glass over the top of the sky; the
+  // banner's Night tone has its links in the highlight; the intro's marked words sit on a sun band.
+  ...['--sky-1', '--sky-2', '--sky-3', '--sky-4', '--sky-5', '--sun-1', '--water-1', '--water-2'].flatMap((sky) => [
+    ['--ink', `--glass-solid@80|${sky}`, TEXT, 'the hero card\'s and the meter\'s words']]),
+  ['--ink', '--glass|--sky-1', TEXT, 'the dock\'s words'], ['--ink-2', '--glass|--sky-1', TEXT, 'the dock\'s links'],
+  ['--hl', '--well', TEXT, 'banner Night\'s links'], ['--ink', '--coral@55|--bg', LARGE, 'the intro\'s marked words'],
   // Not held: the sun (--coral) on a ground. It is the same in every set (D3373), and on Sunrise's light grounds it is
   // about 2.1 to 2.5:1; nothing depends on it: --coral is for fills with their own words on them (the Sun button is
   // known by its words, --on-coral on --coral, above), and the kicker's dash is decoration beside its words.
@@ -297,7 +304,7 @@ function colorOfPair(tokens, spec) {
 export function pairsOf(tokens) {
   return [
     ...PAIRS,
-    ...skyBehind(tokens, KICKER_AT).map((sky) => ['--hl', sky, TEXT, 'the top\'s kicker']),
+    ...skyBehind(tokens, KICKER_AT).map((sky) => ['--ink-2', sky, TEXT, 'the top\'s kicker']),
     ...skyBehind(tokens, HEADING_AT).flatMap((sky) => [['--ink-hi', sky, LARGE, 'the top\'s heading'], ['--hl', sky, LARGE, 'the top\'s heading, its last line']]),
   ];
 }
@@ -327,14 +334,10 @@ for (const theme of THEME_LIST) {
 }
 
 test('the top\'s words: the sky behind them, in every set', () => {
-  for (const id of ['dusk', 'graphite', 'sunrise']) {
+  for (const id of ['dusk', 'graphite', 'sunrise', 'high-contrast']) {
     const tokens = tokensOf(id);
     assert.deepEqual(skyBehind(tokens, KICKER_AT), ['--sky-1', '--sky-2'], `${id}: the kicker`);
-    assert.deepEqual(skyBehind(tokens, HEADING_AT), ['--sky-1', '--sky-2', '--sky-3', '--sky-hold'], `${id}: the heading ends over the hold`);
-    const hold = skyStops(tokens).filter((s) => s.token === '--sky-hold');
-    assert.deepEqual(hold.map((s) => s.at), [48, 52.5], `${id}: the hold`);
+    assert.deepEqual(skyBehind(tokens, HEADING_AT), ['--sky-1', '--sky-2', '--sky-3'], `${id}: the heading ends above --sky-3's place`);
+    assert.deepEqual(skyStops(tokens).map((s) => s.at), [0, 30, 55, 74, 82], `${id}: the sky's five stops`);
   }
-  const hc = tokensOf('high-contrast');
-  assert.equal(hc['--sky-hold'], hc['--sky-3'], 'High contrast: the hold is --sky-3');
-  assert.deepEqual(skyBehind(hc, HEADING_AT), ['--sky-1', '--sky-2', '--sky-3', '--sky-hold', '--sky-4']);
 });

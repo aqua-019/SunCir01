@@ -1320,8 +1320,41 @@ VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => PORTAL_KINDS.include
 
 // ── views: step 29 (the home page, top half) ──
 // home, home-coming-soon and fallback are remade by 29 and again by 30, after rebasing on 29.
+// home-menu: the phone menu open, as the screen shows it (390 only: a computer has no menu). board-claimed: the board
+// after this visitor claimed the seed's unclaimed result (Claimed · staff to confirm); the claim is taken out again
+// afterwards, so the portal's views see the messages as the seed left them. Both again in each set, for axe.
+WIDTHS['public-phone'] = [390];
+const CLAIMANT = 'Avery Dunewood';
+const STEP29 = [
+  { name: 'home-menu', kind: 'public-phone', known: 'home', open: async ({ page }) => {
+    await home(page);
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    const menu = page.getByRole('dialog', { name: 'Menu' });
+    await expect(menu.getByRole('button', { name: 'Close the menu' })).toBeFocused();
+    return { screen: true };
+  } },
+  { name: 'board-claimed', kind: 'public', known: 'home', open: async ({ page }) => {
+    const unclaim = () => sql.run(`update public.results set name = null where name like 'Claimant %';
+      delete from public.messages where kind = 'claim' and from_name = ${sql.literal(CLAIMANT)};`);
+    unclaim();
+    await home(page);
+    await page.getByRole('radiogroup', { name: 'Event' }).first().getByRole('radio', { name: 'Oct 14' }).check();
+    await page.getByRole('tablist', { name: 'Challenge' }).getByRole('tab', { name: 'Squat Jumps' }).click();
+    const board = page.getByRole('region', { name: 'Results by challenge' });
+    await board.getByRole('button', { name: 'Someone else' }).click();
+    await board.getByRole('textbox', { name: 'Name to show' }).fill(CLAIMANT);
+    await board.getByRole('button', { name: 'Claim', exact: true }).click();
+    await expect(board.getByRole('row', { name: new RegExp(`${CLAIMANT} Claimed`) })).toBeVisible();
+    // The toast saying it was sent goes after 4.2 s (to opacity 0, which Playwright still counts as shown).
+    await expect(page.locator('.sc-toast')).not.toHaveClass(/\bon\b/, { timeout: 10_000 });
+    const section = page.locator('#board');
+    await section.scrollIntoViewIfNeeded();
+    return { target: section, scope: '#board', done: unclaim };
+  } },
+];
 owns(29, ['home', 'home-coming-soon', 'fallback', 'banner-gold', 'banner-coral', 'banner-night', 'water-off-top',
-  'layout-hero-centred', 'layout-intro-centred', 'layout-records-grid', 'layout-records-carousel', 'layout-lanes-across']);
+  'layout-hero-centred', 'layout-intro-centred', 'layout-records-grid', 'layout-records-carousel', 'layout-lanes-across',
+  ...STEP29, ...THEMES_14.flatMap((id) => STEP29.map((v) => themed(v, id)))]);
 // ── end: step 29 ──
 
 // ── views: step 30 (the home page, bottom half, and the library) ──

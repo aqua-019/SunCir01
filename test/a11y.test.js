@@ -23,17 +23,22 @@ test('known.json lists no problem, and the axe check still reads it', () => {
   assert.match(axe, /KNOWN\.find\(/);
 });
 
-test('the top\'s facts are a dl of dt and dd pairs, with the Register button after it', () => {
+test('the top\'s facts are a dl of dt and dd pairs; the card holds See the board and no Register (step 29)', () => {
   const html = render(defaultDocument(), 'home', { templates: loadTemplates() });
   const board = /<div class="board"[^>]*>([\s\S]*?)<\/section>/.exec(html)[1];
   const dl = /<dl>([\s\S]*?)<\/dl>/.exec(board)[1];
-  const groups = [...dl.matchAll(/<div[^>]*>([\s\S]*?)<\/div>/g)].map((m) => m[1]);
-  assert.equal(groups.length, 5);
-  for (const g of groups) assert.match(g, /^<dt>[^<]*<\/dt><dd[^>]*>[^<]*<\/dd>$/, g);
-  assert.equal(dl.replace(/<div[^>]*>[\s\S]*?<\/div>/g, '').trim(), '', 'nothing in the dl but its groups');
+  const groups = [...dl.matchAll(/<div class="b-[a-z]+">([\s\S]*?)<\/dd><\/div>/g)].map((m) => m[1] + '</dd>');
+  assert.deepEqual(groups.map((g) => /<dt[^>]*>([^<]*)<\/dt>/.exec(g)[1]), ['Next Circuit', 'Start', 'Where', 'Entry', 'Countdown']);
+  for (const g of groups) assert.match(g, /^<dt(?: class="sr")?>[^<]*<\/dt><dd[^>]*>[\s\S]*<\/dd>$/, g);
+  assert.equal(dl.replace(/<div class="b-[a-z]+">[\s\S]*?<\/dd><\/div>/g, '').trim(), '', 'nothing in the dl but its groups');
+  // The countdown's four wells are hidden from assistive technology: its words are the days line beside them.
+  assert.match(groups[4], /<span class="b-wells" data-sc-count aria-hidden="true">/);
+  assert.match(groups[4], /<span class="b-days" data-sc-bind="featdays">/);
   assert.doesNotMatch(dl, /<button/);
-  // Step 28: the button says the header's Register; See the board waits, hidden, for step 29's glass button.
-  assert.match(board, /<\/dl>\s*<div class="b-go" data-sc-feat><button class="btn" data-sc-open="reg" data-ev="dec19">Register<\/button><!--[^>]*--><span hidden>See the board<\/span><\/div>/);
+  // Step 29: the date tile is a tile, not a button; See the board is a Clear glass link; Register is the dock's alone.
+  assert.match(board, /<div class="b-tile" aria-hidden="true">/);
+  assert.match(board, /<\/dl>\s*<div class="b-go"><a class="lk-btn lk-clear" href="#board">See the board<\/a><span class="lk-count b-spots" data-sc-bind="spotsleft" hidden><\/span><\/div>/);
+  assert.doesNotMatch(board, /data-sc-open="reg"/);
 });
 
 test('the results board\'s scrollers are in the tab order and named: the standings by their heading, a challenge by its tab', () => {
