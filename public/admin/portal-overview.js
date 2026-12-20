@@ -44,19 +44,31 @@
   // ---------------------------------------------------------------- Events
   var STATUS = { draft: 'Draft', open: 'Open', closed: 'Closed', past: 'Past' };
 
+  // Step 32: a row is a small date tile, the name with its state as a chip with its word (Draft and Past outlined, Open
+  // with a tide dot, Closed neutral), the date, going and spots, the unpaid as a gold count chip, and a chevron.
+  var MON = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
+  function tile(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''), d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+    return h('span', { class: 'date-tile sm', 'aria-hidden': 'true' }, d ? [h('span', { class: 'date-m', text: MON.format(d) }), h('span', { class: 'date-d', text: String(d.getUTCDate()) })] : []);
+  }
+  var CHIP = { draft: 'lk-tag', open: 'lk-status', closed: 'lk-status lk-quiet', past: 'lk-tag' };
   function eventRow(e) {
     var spots = e.capacity == null ? 'No limit' : plural(Math.max(0, e.capacity - e.going), 'spot left', 'spots left');
     return h('li', null, [h('a', { class: 'ev-row st-' + e.status, href: '#event/' + e.slug }, [
-      h('span', { class: 'ev-row-h' }, [
-        h('b', { class: 'ev-row-n', text: e.name }),
-        h('span', { class: 'tag st-' + e.status, text: STATUS[e.status] || e.status })
+      tile(e.event_date),
+      h('span', { class: 'ev-row-m' }, [
+        h('span', { class: 'ev-row-h' }, [
+          h('b', { class: 'ev-row-n', text: e.name }),
+          h('span', { class: (CHIP[e.status] || 'lk-tag') + ' st-' + e.status, text: STATUS[e.status] || e.status })
+        ]),
+        h('span', { class: 'ev-row-d', text: day(e.event_date) + (e.date_passed ? ' · its day has passed' : '') }),
+        h('span', { class: 'ev-row-nums' }, [
+          h('span', { text: e.going + ' going' }),
+          h('span', { text: spots }),
+          e.unpaid_registrations ? h('span', { class: 'lk-count ev-owe', text: e.unpaid_registrations + ' unpaid' }) : h('span', { text: '0 unpaid' })
+        ])
       ]),
-      h('span', { class: 'ev-row-d', text: day(e.event_date) + (e.date_passed ? ' · its day has passed' : '') }),
-      h('span', { class: 'ev-row-nums' }, [
-        h('span', { text: e.going + ' going' }),
-        h('span', { text: spots }),
-        h('span', { class: e.unpaid_registrations ? 'ev-owe' : null, text: e.unpaid_registrations + ' unpaid' })
-      ])
+      h('span', { class: 'ev-row-go', 'aria-hidden': 'true', text: '\u203a' })
     ])]);
   }
 
@@ -148,12 +160,12 @@
         h('p', { text: flagText(f) }),
         h('p', { class: 'hint', text: [captureLine(f), f.at ? 'flagged ' + when(f.at) : null].filter(Boolean).join(' · ') }),
         h('div', { class: 'row' }, [
-          f.event && f.event.slug && !f.removed ? h('a', { class: 'btn alt sm', href: '#event/' + f.event.slug, text: 'Open the event' }) : null,
-          h('button', { type: 'button', class: 'btn alt sm', text: 'Mark as dealt with', onclick: function (e) { resolveFlag(f, e.currentTarget); } })
+          f.event && f.event.slug && !f.removed ? h('a', { class: 'lk-btn lk-clear lk-40', href: '#event/' + f.event.slug, text: 'Open the event' }) : null,
+          h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Mark as dealt with', onclick: function (e) { resolveFlag(f, e.currentTarget); } })
         ])
       ]);
     });
-    box.appendChild(h('div', { class: 'card flags-card' }, [
+    box.appendChild(h('div', { class: 'flags-card' }, [
       h('h2', { class: 'sub', text: 'PayPal payments to check' }),
       h('p', { class: 'hint', text: 'Refunds happen in PayPal, not here. Once one is dealt with there, mark it here.' }),
       h('ul', { class: 'flag-list' }, items)
@@ -184,8 +196,11 @@
 
   // ---------------------------------------------------------------- How the site is set up (owners and staff)
   function setting(name, on, words, more) {
-    return [h('dt', null, [h('b', { text: name }), h('span', { class: 'tag ' + (on ? 'on' : 'off'), text: words })]),
-      h('dd', { text: more })];
+    // Step 32: one row each, the state as a status chip with its word (On a tide dot, Off neutral).
+    return [h('div', { class: 'su-row' }, [
+      h('dt', null, [h('b', { text: name }), h('span', { class: 'lk-status ' + (on ? 'on' : 'off lk-quiet'), text: words })]),
+      h('dd', { text: more })
+    ])];
   }
   function drawSetup(d) {
     var box = bound('setup')[0];

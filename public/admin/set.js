@@ -111,10 +111,11 @@
     fs.appendChild(note);
     LIST.forEach(function (s) {
       var id = 'set-pick-' + s.id;
-      var label = el('label', 'set-opt');
+      var label = el('label', 'set-opt lk-raised');
       label.htmlFor = id;
       var input = el('input');
       input.type = 'radio';
+      input.className = 'lk-radio';
       input.name = 'portal-set';
       input.value = s.id;
       input.id = id;
@@ -134,6 +135,10 @@
       label.appendChild(name);
       label.appendChild(sws);
       label.appendChild(line);
+      // Step 32: the chosen card says so (the radio's own state is what a screen reader hears).
+      var on = el('span', 'set-on', 'On this browser');
+      on.setAttribute('aria-hidden', 'true');
+      label.appendChild(on);
       fs.appendChild(label);
     });
     root.appendChild(fs);

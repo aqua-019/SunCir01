@@ -24,7 +24,7 @@
   var D = window.SCDOM, P = window.SCPORTAL;
   var $all = D.$all, h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars, plural = D.plural,
     place = D.place;
-  var state = P.state, bound = P.bound, setHidden = P.setHidden, messageFor = P.messageFor, loading = P.loading,
+  var state = P.state, bound = P.bound, setHidden = P.setHidden, setText = P.setText, messageFor = P.messageFor, loading = P.loading,
     loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy, setEmailNotice = P.setEmailNotice,
     setNewCount = P.setNewCount, partHref = P.partHref, REFRESH_MS = P.REFRESH_MS, IDLE_MAX = P.IDLE_MAX,
     resumeText = P.resumeText, limitText = P.limitText, pause = P.pause;
@@ -95,6 +95,26 @@
     }
   };
 
+  // Step 32: the row's count in a pill at its start, as drawn: coral for new messages, gold for result claims, outlined
+  // for the rest. The row's own words say what the number counts, so the pill is hidden from screen readers. A row with
+  // no count (a day that has passed, changes not published) shows its place's icon in the outlined pill instead.
+  var PILL_ICON = { mark_past: 'M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4.5M16 3v4.5', draft: 'M4 20h4.5L19.5 9 15 4.5 4 15.5zM12.5 7l4.5 4.5' };
+  function pill(r) {
+    var tone = r.kind === 'messages' ? ' p-sun' : r.kind === 'claims' ? ' p-gold' : '';
+    if (typeof r.count === 'number') return h('span', { class: 'need-n' + tone, 'aria-hidden': 'true', text: String(r.count) });
+    var el = h('span', { class: 'need-n', 'aria-hidden': 'true' });
+    var path = PILL_ICON[r.kind] || PILL_ICON.draft;
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'ic');
+    svg.setAttribute('focusable', 'false');
+    var pa = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    pa.setAttribute('d', path);
+    svg.appendChild(pa);
+    el.appendChild(svg);
+    return el;
+  }
+
   function needItem(r) {
     var li = h('li', { class: 'need k-' + r.kind, 'data-need': r.id, 'aria-busy': td.busy[r.id] ? 'true' : null });
     if (r.kind === 'passes') {
@@ -104,11 +124,12 @@
     if (r.kind === 'mark_past') {
       var e = r.event;
       li.appendChild(h('div', { class: 'need-in' }, [
+        pill(r),
         h('span', { class: 'need-txt' }, [
           h('b', { class: 'need-t', text: e.name + ': its day has passed' }),
           h('span', { class: 'need-s', text: day(e.event_date) + '. Mark it past to move it to the past events.' })
         ]),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Mark it past', 'aria-label': 'Mark it past: ' + e.name, disabled: !!td.busy[r.id],
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Mark it past', 'aria-label': 'Mark it past: ' + e.name, disabled: !!td.busy[r.id],
           onclick: function (x) { markPast(r, x.currentTarget); } })
       ]));
       return li;
@@ -116,8 +137,9 @@
     var w = (WORDS[r.kind] || function () { return null; })(r);
     if (!w) return li;
     li.appendChild(h('a', { class: 'need-in', href: w.href }, [
+      pill(r),
       h('span', { class: 'need-txt' }, [h('b', { class: 'need-t', text: w.title }), w.sub ? h('span', { class: 'need-s', text: w.sub }) : null]),
-      h('span', { class: 'need-go', 'aria-hidden': 'true', text: '→' })
+      h('span', { class: 'need-go', 'aria-hidden': 'true', text: '›' })
     ]));
     return li;
   }
@@ -139,8 +161,21 @@
     });
   }
 
+  // Step 32: a number in a well, its label under it (the dt follows the dd on screen; a screen reader reads label first).
   function stat(label, value, small) {
-    return h('div', null, [h('dt', { text: label }), h('dd', null, [String(value), small ? h('small', { text: small }) : null])]);
+    return h('div', { class: 'next-stat' }, [h('dt', { text: label }), h('dd', null, [String(value), small ? h('small', { text: small }) : null])]);
+  }
+  var fmtToday = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
+  var fmtMon = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
+  function ymdDate(ymd) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
+    return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+  }
+  // The date tile: the month in the sun as text over the day's number, in a well (hidden from screen readers: the line
+  // under the name has the whole date).
+  function dateTile(ymd) {
+    var d = ymdDate(ymd);
+    return h('span', { class: 'date-tile', 'aria-hidden': 'true' }, d ? [h('span', { class: 'date-m', text: fmtMon.format(d) }), h('span', { class: 'date-d', text: String(d.getUTCDate()) })] : []);
   }
 
   function drawNext(d) {
@@ -152,22 +187,30 @@
     box.textContent = '';
     if (!e) {
       if (unread) return; // could not be read: the line at the bottom says so
-      box.appendChild(h('p', { class: 'hint', text: 'No event coming up.' }));
-      if (owner) box.appendChild(h('p', { class: 'next-new' }, [h('a', { class: 'btn alt sm', href: '#new-event', text: 'New event' })]));
+      box.appendChild(h('div', { class: 'next-none lk-panel' }, [
+        h('p', { text: 'No event coming up.' }),
+        // With no event there is no Check-in: New event is the screen's one Sun (owners).
+        owner ? h('p', { class: 'next-new' }, [h('a', { class: 'lk-btn lk-sun lk-40', href: '#new-event', text: 'New event' })]) : null
+      ]));
       return;
     }
-    box.appendChild(h('article', { class: 'next-ev st-' + e.status }, [
-      h('h3', { text: e.name }),
-      h('p', { class: 'ev-when' }, [[day(e.event_date), clock(e.start_time)].filter(Boolean).join(' · '), ' · ', h('span', { class: 'far', text: far(e.days) })]),
-      h('dl', { class: 'nums' }, [
+    box.appendChild(h('article', { class: 'next-ev lk-raised st-' + e.status }, [
+      h('div', { class: 'next-h' }, [
+        dateTile(e.event_date),
+        h('div', { class: 'next-name' }, [
+          h('h3', { text: e.name }),
+          h('p', { class: 'ev-when' }, [[day(e.event_date), clock(e.start_time)].filter(Boolean).join(' · '), far(e.days) ? ' · ' : '', h('span', { class: 'far', text: far(e.days) })])
+        ])
+      ]),
+      h('dl', { class: 'nums next-nums' }, [
         stat('Going', e.going),
         e.capacity == null ? stat('Spots left', 'No limit') : stat('Spots left', e.spots_left, 'of ' + e.capacity),
         stat('Volunteers', e.volunteers)
       ]),
-      h('div', { class: 'row next-acts' }, [
-        // Check-in opens the event's door screen (step 24), its find box ready.
-        h('a', { class: 'btn sm', href: '#event/' + e.slug + '/door', text: 'Check-in' }),
-        h('a', { class: 'btn alt sm', href: '#event/' + e.slug, text: 'Sign-ups' })
+      h('div', { class: 'next-acts' }, [
+        // Check-in opens the event's door screen (step 24), its find box ready: Today's one Sun.
+        h('a', { class: 'lk-btn lk-sun lk-48', href: '#event/' + e.slug + '/door', text: 'Check-in' }),
+        h('a', { class: 'lk-btn lk-clear lk-48', href: '#event/' + e.slug, text: 'Sign-ups' })
       ])
     ]));
   }
@@ -185,13 +228,15 @@
       if (r.kind === 'passes') passRow = r;
     });
     var unchecked = (d.unchecked || []).length > 0;
-    if (!want.length && !unchecked) want.push(td.empty || (td.empty = h('li', { class: 'need-none', text: 'Nothing needs you right now.' })));
+    if (!want.length && !unchecked) want.push(td.empty || (td.empty = h('li', { class: 'need-none' }, [h('span', { class: 'need-n p-ok', 'aria-hidden': 'true', text: '✓' }), h('span', { text: 'Nothing needs you right now.' })])));
     td.rows = rows;
     place(box, want);
     state.passes = passRow ? { waiting: passRow.count, test_addresses: passRow.test_addresses, undeliverable: passRow.undeliverable } : null;
     drawPasses();
     drawNext(d);
     setHidden('unchecked', !unchecked);
+    // Step 32: the day beside the title, as it is at the venue ("Thu, Jan 10").
+    setText('td-date', fmtToday.format(new Date()));
   }
 
   // manual: Refresh, the first load and after a change, which say "Loading…" and report a failure on the status line.
@@ -396,7 +441,7 @@
     }
     if ((!run || run.state !== 'sending') && p.waiting) {
       var resume = run && (run.state === 'quota' || run.state === 'error');
-      kids.push(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'btn sm', text: resume ? 'Continue' : 'Send the waiting pass emails', onclick: startPasses })]));
+      kids.push(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: resume ? 'Continue' : 'Send the waiting pass emails', onclick: startPasses })]));
       if (!resume) kids.push(h('p', { class: 'hint', text: 'They go out a few at a time while this page is open. Test addresses are never sent to.' }));
     }
     box.appendChild(h('div', { class: 'need-in passes-in', 'aria-live': 'polite' }, kids));

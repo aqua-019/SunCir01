@@ -92,113 +92,257 @@ a.tile:hover{border-color:var(--line-strong)}
 /* ── end: shared ── */
 
 /* ── part: frame (step 32) ── */
-/* header and tabs */
-.ad-bar{background:var(--bg);border-bottom:1px solid var(--line)}
-.ad-bar-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem 1rem;min-height:60px;padding-top:max(.25rem,env(safe-area-inset-top))}
-.logo{display:inline-flex;align-items:center;gap:.6rem;min-height:48px;font-family:var(--font-d);font-weight:800;font-size:1.3rem;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
-.logo img{display:block;width:36px;height:36px}
-.logo b{color:var(--hl);font-weight:800}
-.who{display:flex;flex-wrap:wrap;align-items:center;gap:0 1rem}
-.who-name{color:var(--ink-2);font-size:.92rem;font-weight:600}
-.ad-tabs{border-top:1px solid var(--line)}
-.ad-tabs-in{display:flex}
-.ad-tabs a{flex:1 1 auto;min-width:0;padding:0 .3rem;display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:50px;font-family:var(--font-d);font-weight:700;font-size:clamp(.8rem,3.7vw,1.1rem);letter-spacing:.05em;text-transform:uppercase;text-decoration:none;color:var(--ink-2);border-bottom:3px solid transparent}
-.ad-tabs a:hover{color:var(--ink)}
-.ad-tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--coral)}
-.count{display:inline-grid;place-items:center;min-width:1.6rem;height:1.6rem;padding:0 .35rem;background:var(--gold);color:var(--on-navy);font-family:var(--font-b);font-size:.82rem;font-weight:700;letter-spacing:0}
-/* the status line floats at the bottom of the screen, where a thumb is */
-main{padding-bottom:6rem}
-.status{position:fixed;z-index:30;left:1rem;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));max-width:36rem;margin-inline:auto;padding:.8rem 1rem;background:var(--surface-2);border-left:4px solid var(--gold);font-weight:600;box-shadow:0 8px 30px var(--shadow)}
-.status:empty{display:none}
-.adm-dlg{width:min(40rem,100% - 1.5rem);max-height:min(44rem,100% - 2rem);padding:0;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink)}
-.adm-dlg::backdrop{background:var(--scrim)}
-.adm-dlg-in{display:flex;flex-direction:column;max-height:inherit}
-.adm-dlg-h{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:1rem 1.2rem;border-bottom:1px solid var(--line)}
-.adm-dlg-h h2{font-size:1.3rem;margin:0}
-.adm-dlg-h .kicker{margin:0 0 .2rem;color:var(--ink-2);font-size:.85rem;font-weight:700}
-.adm-dlg-b{padding:1rem 1.2rem 1.4rem;overflow:auto}
-.adm-dlg-b h3{font-size:1.05rem;margin:0 0 .6rem}
-.adm-dlg-b p{margin:0 0 .9rem}
-/* Step 23: the five places. One structure, two positions: at the top on a computer, where the tabs were; a bar at the
-   bottom on a phone (under 1000 px), icon and word, above the home indicator, never over the screen's last line. */
-.ad-tabs .ic{flex:0 0 auto;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ad-tabs a{position:relative}
+/* Step 32: the 0.6 frame (docs/portal.md, "Step 32: the frame and the quick places in the 0.6 look"). The solid top
+   bar (the kit's lk-topbar: --surface, a hairline under it): "Sunset Team" in Condensed 800, TEAM in the sun as text,
+   who is signed in under it in ink 3, and on a computer the search as a glass field (a pill, 40 px). */
+.ad-bar{position:relative;z-index:20;padding:0;box-shadow:inset 0 -1px 0 var(--line)}
+.ad-bar-in{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1.5rem;min-height:64px;padding-top:max(.6rem,env(safe-area-inset-top));padding-bottom:.6rem}
+.ad-id{display:grid;gap:2px;min-width:0}
+.logo{display:inline-flex;align-items:center;gap:.28em;min-height:28px;font:800 1.125rem/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.logo b{color:var(--coral-text);font-weight:800}
+.logo:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+.who-name{color:var(--ink-3);font-size:.8125rem;line-height:1.3;overflow-wrap:anywhere}
+/* The five places. A phone (under 1000 px): the kit's glass bottom bar (lk-tabbar), 64 px tall, 12 px from the sides
+   and 14 px above the phone's home bar, 30 px round; an icon over a word, Condensed 700 10.5 px in capitals, ink 3; the
+   current one in ink with its icon in the sun as text, and aria-current. Messages' count is a count chip on its icon. */
+.ad-tabs[hidden]{display:none}
+.ad-tabs-in{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;width:100%;height:100%}
+.ad-tabs a{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:48px;padding:0 2px;
+ font:700 .65625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink-3);border-radius:24px;
+ transition:color var(--spring-fx-t) var(--spring-fx)}
+.ad-tabs .ic{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ad-tabs .t{white-space:nowrap}
+.ad-tabs a:hover{color:var(--ink-2)}
+.ad-tabs a[aria-current="page"]{color:var(--ink)}
+.ad-tabs a[aria-current="page"] .ic{color:var(--coral-text)}
+.ad-tabs a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
+/* the count chip (the kit's lk-count, small): gold, its number; the link reads "Messages, 3 new" */
+.count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--gold);color:var(--on-gold);
+ font:800 .6875rem/1 var(--font-b);letter-spacing:0;font-variant-numeric:tabular-nums}
 @media (max-width:999px){
-.ad-tabs{position:fixed;z-index:40;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line-strong);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -8px 30px var(--shadow)}
-.ad-tabs-in{width:100%}
-.ad-tabs a{flex:1 1 0;flex-direction:column;gap:.15rem;min-height:58px;padding:.35rem .1rem .3rem;font-size:.86rem;border-bottom:0;border-top:3px solid transparent}
-.ad-tabs a[aria-current="page"]{border-top-color:var(--coral)}
-.ad-tabs .ic{width:22px;height:22px}
-.ad-tabs .count{position:absolute;top:.2rem;left:calc(50% + .5rem);min-width:1.3rem;height:1.3rem;padding:0 .25rem;font-size:.74rem}
-main{padding-bottom:calc(6rem + 62px + env(safe-area-inset-bottom))}
-.status{bottom:calc(62px + 1rem + env(safe-area-inset-bottom))}
+.ad-tabs{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));height:64px;min-height:64px;border-radius:30px;padding:0 4px}
+.ad-tabs .count{position:absolute;top:6px;left:calc(50% + 4px)}
+/* the content leaves room for the bar: its last line is never under it */
+main{padding-bottom:calc(64px + 14px + 2rem + env(safe-area-inset-bottom))}
 /* Editor Mode has its own bar at the bottom (Save, Publish): the portal's is hidden while it is open */
 body[data-now="editor"] .ad-tabs{display:none}
 }
-/* a screen's title: the "?" that opens its help, and Refresh */
-.h-acts{display:flex;align-items:center;gap:.5rem}
-.help-q{display:inline-grid;place-items:center;width:44px;height:44px;border:1.5px solid var(--line-strong);border-radius:50%;color:var(--ink);font-family:var(--font-d);font-size:1.3rem;font-weight:800;text-decoration:none}
-.help-q:hover{border-color:var(--ink)}
-.pt-toast{position:fixed;z-index:31;left:1rem;right:1rem;bottom:calc(5.2rem + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:36rem;margin-inline:auto;padding:.55rem 1rem;background:var(--surface-2);border-left:4px solid var(--sea);font-weight:600;box-shadow:0 8px 30px var(--shadow)}
-.pt-toast:empty{display:none}
+/* A computer (1000 px and wider): the five as the kit's glass segmented tabs (40 px), centred under the top bar; the
+   chosen one ink at 92% with ground words. The content is at most 1152 px wide. */
+@media (min-width:1000px){
+.wrap{width:min(72rem,100% - 4rem)}
+.ad-tabs{display:flex;justify-content:center;width:max-content;max-width:calc(100% - 2rem);height:auto;min-height:48px;margin:20px auto 0;padding:4px;gap:2px;border-radius:var(--r-pill)}
+.ad-tabs[hidden]{display:none}
+.ad-tabs-in{display:flex;align-items:center;gap:2px;height:auto}
+.ad-tabs a{display:inline-flex;align-items:center;gap:8px;height:40px;min-height:40px;padding:0 18px;border-radius:var(--r-pill);font-size:.875rem;letter-spacing:.08em;color:var(--ink-2)}
+.ad-tabs a::before{content:"";position:absolute;inset:-2px 0}
+.ad-tabs .ic{width:18px;height:18px}
+.ad-tabs a:hover{color:var(--ink)}
+.ad-tabs a[aria-current="page"]{color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow)}
+.ad-tabs a[aria-current="page"] .ic{color:currentColor}
+.ad-tabs a:focus-visible{outline-offset:2px}
+main{padding-bottom:5rem}
+}
+/* Screen titles: Condensed 800 at 40 px, the date or a line beside them in ink 3, and the "?" as a 32 px Clear glass
+   circle (a 44 px touch) that opens the screen's help; Refresh in Clear glass beside it. */
+.screen{padding-top:1.5rem}
+.screen h1,.screen-h h1{font:800 var(--fs-title)/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
+.screen>h1{margin:0 0 1.1rem}
+.screen-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 1rem;margin-bottom:1rem}
+.screen-line{margin:0 auto 0 0;color:var(--ink-3);font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
+.h-acts{display:flex;align-items:center;gap:8px}
+.help-q{position:relative;display:inline-grid;place-items:center;width:32px;height:32px;margin:6px;border-radius:50%;color:var(--ink);
+ font:800 1.05rem/1 var(--font-d);text-decoration:none;background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+ box-shadow:var(--glass-depth);transition:transform var(--spring-t) var(--spring)}
+.help-q::before{content:"";position:absolute;inset:-6px;border-radius:50%}
+.help-q::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+.help-q:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
+.help-q:active{transform:scale(.96);transition-duration:0ms}
+.help-q:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+.h-acts>.btn.alt,.h-acts>.btn.alt.sm{position:relative;min-height:40px;padding:0 16px;border:0;border-radius:var(--r-pill);font:700 .875rem/1 var(--font-d);letter-spacing:.08em;
+ color:var(--ink);background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth);
+ transition:transform var(--spring-t) var(--spring),background-color var(--spring-fx-t) var(--spring-fx)}
+.h-acts>.btn.alt::before{content:"";position:absolute;inset:-2px 0}
+.h-acts>.btn.alt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+.h-acts>.btn.alt:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
+.h-acts>.btn.alt:active{transform:scale(.96);transition-duration:0ms}
+.h-acts>.btn.alt:disabled,.h-acts>.btn.alt[aria-busy="true"]{opacity:1;filter:saturate(.2);color:color-mix(in oklab,var(--ink) 55%,var(--bg))}
+/* the way back ("← Events", "← More"), in ink 2 */
+.ev-back{margin:0 0 .4rem}
+.ev-back a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.ev-back a:hover{color:var(--ink)}
+/* No backdrop-filter, or reduced transparency: the glass goes to 92% and the blur goes (the kit's fallback). */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.help-q,.h-acts>.btn.alt,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce){
+.help-q,.h-acts>.btn.alt,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+/* The status line ("Loading…", what was done, what went wrong) and the Undo toast: the kit's toast, glass at 20 px, one
+   at a time, at the foot of the screen above the bar. */
+.status,.pt-toast{position:fixed;z-index:31;left:12px;right:12px;bottom:calc(1rem + env(safe-area-inset-bottom));max-width:34rem;margin-inline:auto;
+ display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;border-radius:var(--r-toast);color:var(--ink);font-weight:600;
+ background-color:var(--glass-solid);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth);
+ animation:lk-arrive var(--spring-t) var(--spring) both}
+.status::after,.pt-toast::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+.status::before{content:"i" / "";flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+ background:color-mix(in oklab,var(--tide) 30%,transparent);font:800 .95rem/1 var(--font-d)}
+.status:empty,.pt-toast:empty{display:none}
+.pt-toast{justify-content:space-between;bottom:calc(1rem + 64px + env(safe-area-inset-bottom))}
+.pt-toast>span{position:relative;z-index:1}
+.pt-toast>button{position:relative;z-index:1}
+@media (max-width:999px){
+.status{bottom:calc(64px + 14px + 12px + env(safe-area-inset-bottom))}
+.pt-toast{bottom:calc(64px + 14px + 12px + 64px + env(safe-area-inset-bottom))}
+}
+/* "Opening…" while a screen's files come: a well with its word. */
+[data-bind="opening"]>p.hint{display:flex;align-items:center;justify-content:center;min-height:88px;margin-top:1.5rem;padding:1rem;border-radius:16px;
+ background:var(--well);box-shadow:var(--depth-well);color:var(--ink-3);font:700 .875rem/1.2 var(--font-d);letter-spacing:.12em;text-transform:uppercase}
+/* The portal's windows (the waiver): a sheet that rises from the bottom on a phone, a centred dialog on a computer, as
+   step 31's public windows: a glass header over an opaque raised body, the scrim keyed to the set's well. */
+.adm-dlg{width:min(40rem,100% - 1.5rem);max-height:min(44rem,100% - 2rem);padding:0;border:0;border-radius:var(--r-alert);overflow:hidden;
+ background:var(--surface-2);color:var(--ink);box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge)}
+.adm-dlg[open]{animation:lk-arrive var(--spring-t) var(--spring) backwards}
+.adm-dlg::backdrop{background:color-mix(in oklab,var(--well) calc(80% + 20% * (1 - var(--glass-fx))),transparent)}
+.adm-dlg-in{display:flex;flex-direction:column;max-height:inherit}
+.adm-dlg-h{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:16px 18px;
+ background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg);box-shadow:var(--glass-depth)}
+.adm-dlg-h h2{font:800 1.5rem/1 var(--font-d);margin:0}
+.adm-dlg-h .kicker{margin:0 0 .3rem;color:var(--ink-3);font:700 .75rem/1.2 var(--font-d);letter-spacing:.14em;text-transform:uppercase}
+.adm-dlg-b{padding:16px 18px 22px;overflow:auto}
+.adm-dlg-b h3{font-size:1.05rem;margin:0 0 .6rem}
+.adm-dlg-b p{margin:0 0 .9rem}
+@media (max-width:640px){
+.adm-dlg{width:100%;max-width:100%;max-height:calc(100% - 8px - env(safe-area-inset-top));margin:auto 0 0;border-radius:var(--r-alert) var(--r-alert) 0 0}
+.adm-dlg[open]{animation:lk-rise var(--spring-t) var(--spring) backwards}
+}
 /* ── end: frame ── */
 
+/* ── part: sign-in (step 32) ── */
+/* Sign-in, and setting a password: a raised card centred on the patterned ground, the logo and the heading at its top.
+   The forms (.pt-form, also Team's add form) label their filled fields in Condensed caps; an error sits at the top of
+   the form in --err with its icon; too many tries is an alert line with a clock. */
+.si{padding-top:2.4rem}
+.si-card{padding:28px 24px 24px}
+.si-logo{display:block;width:56px;height:56px;margin:0 0 14px;border-radius:14px;box-shadow:var(--depth-well)}
+.si h1{font-size:var(--fs-title);line-height:1}
+.si-card>.hint{margin:.5rem 0 0;color:var(--ink-3)}
+.pt-form{margin-top:1.2rem}
+.pt-form .fld:first-of-type{margin-top:0}
+.pt-form .msg-err+.fld{margin-top:0}
+.pt-form .fld>label{font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.pt-form .fld input:not([type=checkbox]):not([type=radio]):not([type=range]),.pt-form .fld select,.pt-form .fld textarea{
+ min-height:48px;padding:0 16px;border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);
+ font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
+.pt-form .fld textarea{padding:12px 16px}
+.pt-form .fld input:focus-visible,.pt-form .fld select:focus-visible,.pt-form .fld textarea:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.pt-form .fld .hint{margin:0;font-size:.8125rem;color:var(--ink-3)}
+.pt-form>.hint{margin:1rem 0 0;font-size:.8125rem;color:var(--ink-3)}
+.pt-go{width:100%;margin-top:1.4rem}
+.pt-acts{display:flex;gap:8px;margin-top:1.4rem}
+.pt-acts>.pt-go{flex:1;margin-top:0}
+.pt-acts>[hidden]{display:none}
+.pt-form .msg-err,.si .msg-err{display:flex;gap:10px;align-items:flex-start;margin:0 0 1rem;padding:12px 14px;border:0;border-radius:var(--r-field);
+ background:color-mix(in oklab,var(--err) 14%,transparent);color:var(--err);font-weight:600;font-size:.875rem}
+.pt-form .msg-err[hidden]{display:none}
+.pt-form .msg-err::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
+ background:var(--err);color:var(--bg);font:800 .75rem/1 var(--font-d)}
+.pt-form .msg-err.is-wait{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--neutral)}
+.pt-form .msg-err.is-wait::before{content:"";background:transparent;box-shadow:inset 0 0 0 2px var(--hl);
+ -webkit-mask:none;mask:none;background-image:linear-gradient(var(--hl),var(--hl)),linear-gradient(var(--hl),var(--hl));
+ background-size:2px 6px,5px 2px;background-position:9px 4px,9px 9px;background-repeat:no-repeat}
+.pw-out{margin:1.2rem 0 0}
+/* ── end: sign-in ── */
+
 /* ── part: passwords (step 32) ── */
-/* password field with its show/hide button */
-.pw{display:flex}
+/* A password field with its show/hide button: a 40 px Clear glass button inside the field's right end. */
+.pw{position:relative;display:flex}
 .pw input{flex:1;min-width:0}
-.pw-show{flex:0 0 auto;min-width:4.6rem;min-height:48px;padding:0 .8rem;border:1.5px solid var(--line-strong);border-left:0;background:var(--surface-2);font-weight:700}
-.pw-show[aria-pressed="true"]{background:var(--gold);color:var(--on-navy)}
+.pt-form .pw input:not([type=checkbox]):not([type=radio]):not([type=range]){padding-right:92px}
+.pw-show.lk-btn{position:absolute;right:4px;top:4px;min-width:76px;min-height:40px}
+.pw-show[aria-pressed="true"]{color:var(--ink);box-shadow:var(--glass-depth),inset 0 0 0 1.5px var(--tide)}
 /* ── end: passwords ── */
 
 /* ── part: messages (step 32) ── */
-/* messages: one tap opens the full text */
-.msgs{display:grid;gap:.6rem}
-.msgs>.hint{padding:1rem 0}
-.msg{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--coral)}
-.msg.st-read{border-left-color:var(--line-strong)}
-.msg.st-done{border-left-color:var(--line)}
-.msg summary{display:grid;gap:.25rem;padding:.9rem 1rem;min-height:48px;cursor:pointer;list-style:none}
+/* Messages: the filters as filter chips with their counts; the list a panel of rows (the kind as an outline tag, the
+   sender, the first line, the time in ink 3, the status as a dot with its word). An open message is a raised panel:
+   its thread a panel per reply, Reply the Sun, Take it and Hand to… Clear glass, a booking's stage as glass segmented
+   tabs. */
+.ms-filters{margin:0 0 1.1rem}
+.ms-filters[hidden]{display:none}
+.ms-filters>a{text-decoration:none}
+.ms-filters>a:hover{box-shadow:inset 0 0 0 1px var(--neutral)}
+.ms-filters>a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.ms-filters>[aria-current]:not([aria-current=false]){color:var(--bg);background:var(--ink);box-shadow:none}
+.ms-filters>[aria-current]:not([aria-current=false]) b{color:var(--bg)}
+.msgs{list-style:none;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel)}
+.msgs:empty{display:none}
+.msgs>li+li{border-top:1px solid var(--line)}
+.msgs>.hint{margin:0;padding:14px 16px;color:var(--ink-3)}
+.msg{position:relative;transition:background-color var(--spring-fx-t) var(--spring-fx)}
+.msgs>.msg:first-child{border-top-left-radius:var(--r-panel);border-top-right-radius:var(--r-panel)}
+.msgs>.msg:last-child{border-bottom-left-radius:var(--r-panel);border-bottom-right-radius:var(--r-panel)}
+.msg:has(>details[open]){z-index:1;margin:6px -4px;border-radius:var(--r-raised);background:var(--surface-2);box-shadow:var(--depth-raised)}
+.msgs>.msg:has(>details[open])+li{border-top-color:transparent}
+.msg summary{position:relative;display:grid;gap:4px;min-height:48px;padding:12px 40px 12px 16px;cursor:pointer;list-style:none;border-radius:inherit}
 .msg summary::-webkit-details-marker{display:none}
-.msg details[open] summary{border-bottom:1px solid var(--line)}
-.msg-top{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
-.msg-top time{margin-left:auto;color:var(--ink-2);font-size:.86rem}
-.msg-status{font-size:.86rem;font-weight:700}
-.msg.st-new .msg-status{color:var(--coral-text)}
-.msg.st-read .msg-status,.msg.st-done .msg-status{color:var(--ink-2)}
-.msg-name{font-size:1.08rem;overflow-wrap:anywhere}
+.msg summary::after{content:"";position:absolute;right:18px;top:22px;width:8px;height:8px;border:solid var(--ink-3);border-width:0 2px 2px 0;
+ transform:rotate(-45deg);transition:transform var(--spring-t) var(--spring)}
+.msg details[open]>summary::after{transform:rotate(45deg)}
+.msg summary:hover{background:color-mix(in oklab,var(--ink) 4%,transparent)}
+.msg summary:hover .msg-name{text-decoration:underline;text-underline-offset:3px}
+.msg summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
+.msg details[open]>summary{border-bottom:1px solid var(--line);border-bottom-left-radius:0;border-bottom-right-radius:0}
+.msg-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.msg-top .lk-tag{height:22px;padding:0 9px;font-size:.6875rem}
+.msg-top time{margin-left:auto;color:var(--ink-3);font-size:.8125rem}
+/* on the open message's raised ground (and under the pointer) the time steps up to ink 2, for 4.5:1 in Sunrise */
+.msg details[open] .msg-top time{color:var(--ink-2)}
+.msg-status.lk-status{height:22px;padding:0;background:none;font-size:.6875rem;color:var(--ink-2)}
+.msg.st-new .msg-status{--tone:var(--coral);color:var(--ink)}
+.msg.st-read .msg-status{--tone:var(--neutral)}
+.msg.st-done .msg-status{--tone:var(--ok)}
+.msg-name{font-size:.96875rem;font-weight:700;overflow-wrap:anywhere}
 .msg.st-done .msg-name{color:var(--ink-2)}
-.msg-line{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-line{color:var(--ink-2);font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg details[open] .msg-line{display:none}
-.msg-body{padding:0 1rem 1rem}
-.msg-text{margin-top:1rem;font-size:1.05rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg-body{padding:4px 16px 16px}
+.msg-text{margin-top:12px;font-size:1rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .kv{display:grid;grid-template-columns:minmax(6rem,max-content) 1fr;gap:.4rem 1rem;margin-top:1rem}
 .kv dt{color:var(--ink-2);font-weight:600}
 .kv dd{overflow-wrap:anywhere}
 .kv a{display:inline-block;padding:.6rem 0;margin:-.6rem 0;color:var(--coral-text);font-weight:700;text-underline-offset:3px}
-.msg-acts{justify-content:flex-start;margin-top:1.1rem}
+.msg-acts{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:14px}
+.msg-acts:empty{display:none}
 .tag.k-volunteer{background:var(--coral);color:var(--on-coral)}
 .tag.k-contact{background:var(--sea);color:var(--ink)}
 .tag.k-privacy{background:transparent;color:var(--ink);border:1.5px solid var(--line-strong)}
-/* Messages: the filters, each with its count */
-.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 1rem}
-.chips .chip{text-decoration:none;color:var(--ink)}
-.chips .chip[aria-current]{background:var(--gold);border-color:var(--gold);color:var(--on-navy)}
-.chips .chip[aria-current] .num{color:var(--on-navy)}
-/* step 26: a message's thread, Reply, Hand to, a booking's stage, Bookings and an event's volunteers */
-.msg-x{display:flex;flex-wrap:wrap;gap:.3rem .7rem;color:var(--ink-2);font-size:.9rem;font-weight:600}
+.ms-older{display:flex;width:100%;margin-top:12px}
+.ms-older[hidden]{display:none}
+/* step 26: who has it, a booking's stage and a volunteer's state as status chips with their words; the thread */
+.msg-x{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--ink-2);font-size:.8125rem;font-weight:600}
 .msg-x:empty{display:none}
-.msg-hand{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4rem}
-.thread{display:grid;gap:.7rem;margin-top:1rem;padding:0;list-style:none}
-.thread>li{padding:.75rem .9rem;border-left:3px solid var(--line-strong);background:var(--bg)}
-.thread>li.th-out{border-left-color:var(--sea);margin-left:1rem}
-.th-h{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;color:var(--ink-2);font-size:.9rem}
+.msg-hand{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
+.msg-hand .lk-status{height:22px;padding:0 9px;font-size:.6875rem}
+.lk-status.sg-new{--tone:var(--gold)}
+.lk-status.sg-talking{--tone:var(--tide)}
+.lk-status.sg-booked{--tone:var(--ok)}
+.lk-status.sg-not_booked,.lk-status.vs-not_needed{--tone:var(--neutral)}
+.lk-status.vs-offered{--tone:var(--gold)}
+.lk-status.vs-confirmed{--tone:var(--ok)}
+.thread{display:grid;gap:8px;margin-top:12px;padding:0;list-style:none}
+.thread>li{padding:12px 14px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel)}
+.thread>li.th-out{margin-left:16px;background:var(--well);box-shadow:var(--depth-well)}
+.th-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--ink-3);font-size:.8125rem}
 .th-h b{color:var(--ink)}
-.thread .msg-text,.thread .mail-hd{margin-top:.5rem}
-.msg-more{margin-top:.6rem}
-.msg-panel>.card{margin-top:.8rem}
+.thread .msg-text,.thread .mail-hd{margin-top:6px}
+.thread .msg-text{font-size:.9375rem}
+.msg-more{margin-top:14px}
+.msg-panel>.pt-form{margin-top:12px;padding:14px;border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well)}
+.msg-panel .fld:first-of-type{margin-top:12px}
 .reply-h{font-size:1.1rem;margin:0 0 .3rem}
-.msg.vol{padding:.9rem 1rem 1rem}
+.msg-panel .hint,.stage-box .hint{color:var(--ink-3);font-size:.8125rem}
+.msg.vol{padding:.9rem 1rem 1rem;border-left:4px solid var(--coral)}
 .msg.vol.st-offered{border-left-color:var(--gold)}
 .msg.vol.st-confirmed{border-left-color:var(--sea)}
 .msg.vol.st-not_needed{border-left-color:var(--line)}
@@ -206,35 +350,45 @@ body[data-now="editor"] .ad-tabs{display:none}
 /* ── end: messages ── */
 
 /* ── part: team (step 32) ── */
-/* team */
-.temp{border:2px solid var(--gold);margin:0 0 1.25rem}
+/* Team: a panel of rows (the name, the email, the role as an outline tag, whether they can sign in as a status chip,
+   last seen in ink 3, and their buttons: Reset a Ledge, the rest Clear glass); the one-time temporary password in a
+   well with Copy (Clear glass); Add a person as a raised card, its button the screen's Sun. */
+.temp{margin:0 0 1.4rem;padding:18px;box-shadow:var(--depth-raised),inset 0 0 0 2px var(--gold)}
 .temp h2{font-size:1.25rem}
-.temp-pw{margin-top:.8rem}
-.temp-pw code{display:block;padding:.8rem .5rem;background:var(--field);border:1.5px dashed var(--line-strong);font-size:clamp(1.05rem,5.2vw,1.75rem);font-weight:700;letter-spacing:.03em;text-align:center;white-space:nowrap;overflow-x:auto;user-select:all;-webkit-user-select:all}
-.temp .row{justify-content:flex-start;margin-top:1rem}
+.temp-pw{margin-top:12px;padding:14px 12px}
+.temp-pw code{display:block;font-size:clamp(1.05rem,5.2vw,1.75rem);font-weight:700;letter-spacing:.03em;text-align:center;white-space:nowrap;overflow-x:auto;
+ user-select:all;-webkit-user-select:all;color:var(--ink)}
+.temp .row{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:14px}
 .temp .hint:empty{display:none}
-.temp .hint{margin-top:.6rem}
-.temp-warn{margin-top:.8rem;color:var(--hl);font-weight:700}
-.people{display:grid;gap:.75rem}
-.person{background:var(--surface);border:1px solid var(--line);padding:1rem}
-.person.off{background:transparent}
+.temp .hint{margin-top:10px;color:var(--ink-3)}
+.temp-warn{margin-top:12px;color:var(--hl);font-weight:700;font-size:.875rem}
+.people{list-style:none;margin:0;padding:0;overflow:hidden}
+.people:empty{display:none}
+.person{padding:14px 16px}
+.person+.person{border-top:1px solid var(--line)}
 .person.off .p-h b{color:var(--ink-2)}
-.p-h{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem}
-.p-h b{font-size:1.15rem;margin-right:.25rem;overflow-wrap:anywhere}
-.p-email{margin-top:.2rem;color:var(--ink-2);overflow-wrap:anywhere}
-.person>.hint{margin-top:.15rem}
-.p-acts{justify-content:flex-start;margin-top:.9rem;gap:.6rem}
+.p-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.p-h b{margin-right:4px;font:800 1.125rem/1.1 var(--font-d);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+.p-h .lk-tag,.p-h .lk-status{height:22px;padding:0 9px;font-size:.6875rem}
+.p-email{margin-top:4px;color:var(--ink-2);font-size:.875rem;overflow-wrap:anywhere}
+.person>.p-seen{margin-top:2px;color:var(--ink-3);font-size:.8125rem}
+.p-acts{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:12px}
+.p-off.lk-btn{color:var(--err)}
 .tag.r-owner{background:var(--coral);color:var(--on-coral)}
 .tag.t-you{background:transparent;color:var(--ink);border:1.5px solid var(--line-strong)}
 .tag.t-off{background:transparent;color:var(--err);border:1.5px solid var(--err)}
 .tag.t-temp{background:var(--surface-2);color:var(--ink)}
-.p-edit{margin-top:.5rem}
-.p-edit summary{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}
+.p-edit{margin-top:6px}
+.p-edit summary{display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:.875rem;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}
 .p-edit summary::-webkit-details-marker{display:none}
-.p-edit form{margin-top:.25rem;flex-wrap:nowrap}
-.p-edit input{flex:1;min-width:0;min-height:44px;padding:.45rem .7rem;border:1.5px solid var(--line-strong);border-radius:0;background:var(--field)}
-.ad-add{margin-top:2rem}
-.ad-add h2{margin-bottom:.25rem}
+.p-edit summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.p-edit .p-name{display:flex;gap:8px;margin-top:4px;flex-wrap:nowrap}
+.p-edit .p-name input.lk-field{flex:1;min-width:0}
+.ad-add{margin-top:1.6rem;padding:20px 18px}
+.ad-add h2{margin-bottom:14px;font-size:1.25rem}
+.ad-add .ad-role{display:flex;width:max-content;max-width:100%}
+.ad-add fieldset.fld{border:0;padding:0;margin-inline:0;min-width:0}
+.ad-add legend.lbl{margin-bottom:6px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
 /* ── end: team ── */
 
 /* ── part: event (step 33) ── */
@@ -477,13 +631,21 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 /* ── end: email ── */
 
 /* ── part: payments (step 32) ── */
+/* Payments (owners): the state line, then the PayPal payments to check as a panel of flagged rows, each with Open the
+   event (Clear glass) and Mark as dealt with (a Ledge). */
+.pp-state{margin:0 0 1.1rem;color:var(--ink-3)}
 .flags:empty{display:none}
-.flags-card{margin:0 0 1.25rem;border-top:4px solid var(--gold)}
-.flags-card .sub{margin:0 0 .3rem}
-.flag-list{list-style:none;margin:.6rem 0 0;padding:0}
-.flag{padding:.9rem 0;border-top:1px solid var(--line)}
-.flag p+p{margin-top:.3rem}
-.flag .row{justify-content:flex-start;margin-top:.7rem;gap:.5rem}
+.flags>.hint{margin:0;padding:14px 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);color:var(--ink-3)}
+.flags-card{margin:0 0 1.25rem}
+.flags-card .sub{margin:0 0 4px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.flags-card>.hint{margin:0 0 8px;color:var(--ink-3);font-size:.8125rem}
+.flag-list{list-style:none;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);overflow:hidden}
+.flag{position:relative;padding:14px 16px 14px 20px}
+.flag::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--gold)}
+.flag+.flag{border-top:1px solid var(--line)}
+.flag p+p{margin-top:4px}
+.flag .hint{color:var(--ink-3);font-size:.8125rem}
+.flag .row{display:flex;flex-wrap:wrap;justify-content:flex-start;margin-top:12px;gap:8px}
 .flag-box p+p{margin-top:.3rem}
 .flag-box .btn{margin-top:.6rem}
 .tile span+span{margin-top:.25rem;font-weight:500}
@@ -677,125 +839,220 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 @media (min-width:1000px){
 .td-find,.ed-portal{display:none}
 }
-/* the search: in the header on a computer, at the top of Today on a phone */
-.find input{width:100%;min-height:48px;padding:.55rem .8rem;border:1.5px solid var(--line-strong);border-radius:0;background:var(--field);font-size:1.05rem}
-.ad-find{flex:1 1 16rem;max-width:30rem}
-.ad-find input{min-height:44px;font-size:1rem}
-.td-find{margin:0 0 1rem}
-.found{margin:0 0 1.5rem;padding:1rem;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--focus)}
-.found>.hint,.found>.msg-err{margin:0}
+/* Step 32: the search as the kit's glass field (lk-search) with its icon at its start: in the header on a computer (a
+   40 px pill), at the top of Today on a phone (48 px). */
+.find{position:relative}
+.find .find-ic{position:absolute;left:16px;top:50%;width:20px;height:20px;transform:translateY(-50%);fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round;pointer-events:none;z-index:1}
+.find input.lk-search{min-height:48px;padding:0 16px 0 46px;font-size:.90625rem}
+.find input.lk-search::-webkit-search-cancel-button{cursor:pointer}
+.ad-find{flex:0 1 26rem;min-width:14rem}
+.ad-find input.lk-search{min-height:40px}
+.td-find{margin:0 0 1.1rem}
+/* The results: one group each (people, the waitlist, messages, events), each a panel of rows; tags as outline tags. */
+.found{margin:0 0 1.5rem}
+.found>.hint,.found>.msg-err{margin:0;padding:14px 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel)}
+.found>.hint{color:var(--ink-3)}
 .hits+.hits{margin-top:1.1rem}
-.hits h3{margin:0 0 .3rem;font-size:1rem;letter-spacing:.1em;color:var(--ink-2)}
-.hits ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.hits .hint{margin-top:.5rem}
-.hit{display:grid;gap:.15rem;min-height:48px;padding:.65rem 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.hits h3{margin:0 0 8px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.hits ul{list-style:none;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);overflow:hidden}
+.hits li+li{border-top:1px solid var(--line)}
+.hits .hint{margin-top:8px;color:var(--ink-3)}
+.hit{position:relative;display:grid;gap:4px;min-height:48px;padding:12px 40px 12px 16px;color:inherit;text-decoration:none;
+ transition:background-color var(--spring-fx-t) var(--spring-fx)}
+.hit::after{content:"›";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--ink-3);font-size:1.2rem}
+.hit:hover{background:color-mix(in oklab,var(--ink) 4%,transparent)}
 .hit:hover .hit-t{text-decoration:underline;text-underline-offset:3px}
-.hit-t{font-size:1.05rem;overflow-wrap:anywhere}
-.hit-s,.hit-line{color:var(--ink-2);font-size:.9rem;overflow-wrap:anywhere}
+.hit:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px;border-radius:var(--r-panel)}
+.hit-t{font-size:.96875rem;font-weight:600;overflow-wrap:anywhere}
+.hit-s,.hit-line{color:var(--ink-2);font-size:.8125rem;overflow-wrap:anywhere}
 .hit-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hit-tags{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .4rem;margin-top:.2rem}
-.hit-tags code{font-size:.9rem;font-weight:700;letter-spacing:.03em}
+.hit-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px}
+.hit-tags code{font-size:.8125rem;font-weight:700;letter-spacing:.03em;color:var(--ink-2)}
+.hit-tags .tag{min-height:24px;height:24px;padding:0 10px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--ink-2);
+ box-shadow:inset 0 0 0 1px var(--neutral);font:700 .6875rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
 /* ── end: search ── */
 
 /* ── part: today (step 32) ── */
-/* Today: what needs you, and the next event */
-.screen>.sub{margin:1.5rem 0 .6rem;color:var(--ink-2);font-size:1.2rem;letter-spacing:.1em}
-.screen>.td-find+.found+.sub,.screen>.td-find+.found[hidden]+.sub{margin-top:.5rem}
-.needs{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
-.need-in{display:flex;align-items:center;gap:.75rem;min-height:56px;padding:.75rem 1rem;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--gold);color:inherit;text-decoration:none}
-a.need-in:hover{border-color:var(--line-strong);border-left-color:var(--gold)}
-.need-txt{display:grid;gap:.15rem;flex:1 1 auto;min-width:0}
-.need-t{font-size:1.08rem;overflow-wrap:anywhere}
-.need-s{color:var(--ink-2);font-size:.92rem;overflow-wrap:anywhere}
-.need-go{flex:0 0 auto;font-size:1.3rem;font-weight:700;color:var(--coral-text)}
-.need.k-claims .need-in,.need.k-messages .need-in{border-left-color:var(--coral)}
+/* Today, as mockup-portal.html draws it: the headings as small labels in ink 3; what needs you as a panel of rows (the
+   count in a pill, the line, a chevron), the next event as a raised card. */
+.screen>.sub{margin:1.4rem 0 8px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.screen>.td-find+.found+.sub,.screen>.td-find+.found[hidden]+.sub{margin-top:.4rem}
+.needs{list-style:none;margin:0;padding:0;overflow:hidden}
+.needs:empty{display:none}
+.needs>li+li{border-top:1px solid var(--line)}
+.need-in{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 14px;color:inherit;text-decoration:none;
+ transition:background-color var(--spring-fx-t) var(--spring-fx)}
+a.need-in:hover{background:color-mix(in oklab,var(--ink) 4%,transparent)}
+a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px;border-radius:var(--r-panel)}
+.need-n{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 9px;border-radius:var(--r-pill);
+ font:700 .71875rem/1 var(--font-d);letter-spacing:.1em;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:inset 0 0 0 1px var(--neutral)}
+.need-n.p-sun{background:var(--coral);color:var(--on-coral);box-shadow:none}
+.need-n.p-gold{background:var(--gold);color:var(--on-gold);box-shadow:none}
+.need-n.p-ok{color:var(--ok)}
+.need-n .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.need-txt{display:grid;gap:2px;flex:1 1 auto;min-width:0}
+.need-t{font-size:.90625rem;font-weight:500;overflow-wrap:anywhere}
+.need-s{color:var(--ink-2);font-size:.8125rem;overflow-wrap:anywhere}
+.need-go{flex:0 0 auto;font-size:1.25rem;line-height:1;color:var(--ink-3)}
 .need.k-mark_past .need-in{flex-wrap:wrap}
-.need.k-mark_past .btn{flex:0 0 auto}
-.passes-in{display:block}
+.need.k-mark_past .need-txt{flex-basis:12rem}
+.need.k-mark_past .lk-btn{flex:0 0 auto;margin-left:46px}
+.passes-in{display:block;padding:14px}
 .passes-in>p+p{margin-top:.3rem}
+.passes-in progress{width:100%;margin-top:.5rem}
 .passes-in .row{justify-content:flex-start;margin-top:.8rem}
-.need-none{padding:1rem;background:var(--surface);border:1px solid var(--line);color:var(--ink-2);font-weight:600}
-.next-ev{padding:1rem 1.1rem 1.1rem;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--line-strong)}
-.next-ev.st-open{border-top-color:var(--coral)}
-.next-ev.st-closed{border-top-color:var(--gold)}
-.next-ev h3{font-size:1.45rem;overflow-wrap:anywhere}
-.next-ev .far{color:var(--hl)}
-.next-acts{justify-content:flex-start;gap:.6rem;margin-top:1.1rem}
-.next-new{margin-top:.6rem}
-.unchecked{margin-top:1.25rem;color:var(--hl);font-weight:700}
+.need-none{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 14px;color:var(--ink-2);font-weight:500}
+@media (min-width:640px){
+.need.k-mark_past .need-in{flex-wrap:nowrap}
+.need.k-mark_past .lk-btn{margin-left:0}
+}
+/* the next event */
+.next-ev{padding:14px}
+.next-h{display:flex;align-items:center;gap:12px}
+.date-tile{flex:none;display:grid;place-content:center;justify-items:center;width:50px;height:54px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
+.date-m{font:700 .625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--coral-text)}
+.date-d{font:800 1.625rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
+.next-name{min-width:0}
+.next-ev h3{font:800 1.3125rem/1 var(--font-d);text-transform:uppercase;overflow-wrap:anywhere}
+.next-ev .ev-when{margin-top:4px;color:var(--ink-2);font-size:.8125rem;font-weight:400}
+.next-ev .far{color:var(--ink-2)}
+.next-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.next-stat{display:flex;flex-direction:column-reverse;justify-content:center;align-items:center;gap:4px;min-height:64px;padding:9px 4px;border-radius:16px;
+ background:var(--well);box-shadow:var(--depth-well);text-align:center}
+.next-stat dt{font:700 .625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.next-stat dd{font:800 1.625rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
+.next-stat dd small{display:inline;margin-left:2px;font:800 1rem/1 var(--font-d);color:var(--ink-3)}
+.next-acts{display:flex;gap:8px;margin-top:12px}
+.next-acts>.lk-btn{flex:1}
+.next-none{padding:14px 16px;color:var(--ink-2);font-weight:500}
+.next-new{margin-top:12px}
+.unchecked{margin-top:1rem;color:var(--ink-3);font-weight:500}
+@media (min-width:1000px){
+.next-ev{padding:18px}
+.next-acts>.lk-btn{flex:0 0 12rem}
+}
 /* ── end: today ── */
 
 /* ── part: portal-events (step 32) ── */
-/* Events: one row each */
-.ev-new{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin:0 0 1rem}
-.ev-rows>.sub{margin:1.25rem 0 .5rem;color:var(--ink-2);font-size:1.2rem;letter-spacing:.1em}
+/* Events: New event (owners, the Sun) and Bookings (Clear glass) at the top; coming up, the drafts and the folded past
+   events, each a panel of rows: a small date tile, the name with its state as a chip with its word, the date, going,
+   spots and the unpaid (a gold count chip), and a chevron. */
+.ev-acts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 1.2rem}
+.ev-new{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0}
+.ev-new[hidden]{display:none}
+.ev-new .hint{font-size:.8125rem;color:var(--ink-3)}
+.ev-rows>.sub{margin:1.4rem 0 8px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .ev-rows>.sub:first-child{margin-top:0}
-.ev-list-rows{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
-.ev-row{display:grid;gap:.25rem;min-height:56px;padding:.75rem 1rem;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line-strong);color:inherit;text-decoration:none}
-.ev-row:hover{border-color:var(--line-strong)}
-.ev-row.st-open{border-left-color:var(--coral)}
-.ev-row.st-closed{border-left-color:var(--gold)}
-.ev-row.st-draft{border-left-style:dashed}
-.ev-row.st-past{border-left-color:var(--line)}
-.ev-row-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem .6rem}
-.ev-row-n{font-size:1.12rem;overflow-wrap:anywhere}
-.ev-row-d{color:var(--ink-2);font-size:.92rem;font-weight:600}
-.ev-row-nums{display:flex;flex-wrap:wrap;gap:.15rem 1.1rem;font-weight:700}
-.ev-owe{color:var(--hl)}
-.ev-past{margin-top:1.25rem;border-top:1px solid var(--line)}
-.ev-past summary{display:flex;align-items:center;min-height:48px;font-family:var(--font-d);font-size:1.2rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;list-style:none}
+.ev-rows>.hint{margin:0;padding:14px 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);color:var(--ink-3)}
+.ev-list-rows{list-style:none;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);overflow:hidden}
+.ev-list-rows>li+li{border-top:1px solid var(--line)}
+.ev-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 14px;color:inherit;text-decoration:none;
+ transition:background-color var(--spring-fx-t) var(--spring-fx)}
+.ev-row:hover{background:color-mix(in oklab,var(--ink) 4%,transparent)}
+.ev-row:hover .ev-row-n{text-decoration:underline;text-underline-offset:3px}
+.ev-row:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px;border-radius:var(--r-panel)}
+.date-tile.sm{width:42px;height:46px;border-radius:10px}
+.date-tile.sm .date-m{font-size:.625rem}
+.date-tile.sm .date-d{font-size:1.15rem}
+.ev-row.st-past .date-m{color:var(--ink-3)}
+.ev-row-m{flex:1;min-width:0;display:grid;gap:4px}
+.ev-row-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.ev-row-n{font:800 1.125rem/1.1 var(--font-d);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
+.ev-row-h .lk-status,.ev-row-h .lk-tag{height:24px;padding:0 10px;font-size:.6875rem}
+.ev-row-d{color:var(--ink-2);font-size:.8125rem}
+.ev-row-nums{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:.8125rem;font-weight:600;color:var(--ink-2)}
+.ev-row-nums .lk-count{height:22px;padding:0 9px;font-size:.6875rem}
+.ev-row-go{flex:none;color:var(--ink-3);font-size:1.2rem}
+/* The past events: an accordion row that folds them away. */
+.ev-past{margin-top:1.4rem}
+.ev-past summary{display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);
+ font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;list-style:none}
 .ev-past summary::-webkit-details-marker{display:none}
-.ev-past summary::after{content:"+";margin-left:auto;padding-left:1rem;font-size:1.3rem}
-.ev-past[open] summary::after{content:"–"}
+.ev-past summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--ink-3);border-width:0 2px 2px 0;transform:rotate(45deg);
+ transition:transform var(--spring-t) var(--spring)}
+.ev-past[open] summary::after{transform:rotate(-135deg)}
+.ev-past summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.ev-past>div{margin-top:8px}
 .ev-also{margin:-.4rem 0 1rem;color:var(--ink-2);font-weight:600}
 .ev-also a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);text-underline-offset:3px}
 /* ── end: portal-events ── */
 
 /* ── part: more (step 32) ── */
-/* More */
-.more-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.more-list a,.more-list button{display:grid;gap:.15rem;width:100%;min-height:56px;padding:.8rem 0;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
-.more-list b{font-size:1.1rem}
-.more-list span{color:var(--ink-2);font-size:.92rem}
-.more-list a:hover b,.more-list button:hover b{text-decoration:underline;text-underline-offset:3px}
-.pw-out{margin-top:1.5rem}
-/* Portal colours (step 28; step 32 styles it): the four sets as one radio group, each with its swatches and line. */
-.set-pick{display:grid;gap:.35rem;min-width:0;margin:0;padding:.8rem 0;border:0;border-bottom:1px solid var(--line)}
-.set-pick-h{padding:0;font-size:1.1rem;font-weight:700}
-.set-pick-note{margin:0 0 .25rem;color:var(--ink-2);font-size:.92rem}
-.more-list .set-opt span{font-size:inherit}
-.set-opt{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:.2rem .6rem;min-height:44px;padding:.35rem 0;cursor:pointer}
-.set-opt input{width:22px;height:22px;margin:0;accent-color:var(--tide)}
-.more-list .set-n{color:var(--ink);font-weight:700}
-.set-sws{display:inline-flex;gap:3px}
-.set-sws i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 25%,transparent)}
-.more-list .set-d{grid-column:2/-1;color:var(--ink-2);font-size:.88rem}
+/* More: the places as rows in a panel (an icon, the name, its line, a chevron); Portal colours as four raised radio
+   cards with their swatches, line and "On this browser" on the chosen one; Change password and Sign out at the end. */
+.more-list{list-style:none;margin:0;padding:0;overflow:hidden}
+.more-list>li:not([hidden])~li:not([hidden]){border-top:1px solid var(--line)}
+.more-list a{display:flex;align-items:center;gap:14px;min-height:56px;padding:12px 16px;color:inherit;text-decoration:none;
+ transition:background-color var(--spring-fx-t) var(--spring-fx)}
+.more-list a:hover{background:color-mix(in oklab,var(--ink) 4%,transparent)}
+.more-list a:hover b{text-decoration:underline;text-underline-offset:3px}
+.more-list a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px;border-radius:var(--r-panel)}
+.mo-ic{flex:none;width:22px;height:22px;fill:none;stroke:var(--ink-2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mo-t{flex:1;min-width:0;display:grid;gap:2px}
+.mo-t b{font-size:.96875rem;font-weight:700}
+.mo-t span{color:var(--ink-3);font-size:.8125rem}
+.mo-go{flex:none;color:var(--ink-3);font-size:1.2rem}
+.more-out{display:grid;gap:10px;margin-top:1.6rem}
+.more-out p{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0}
+.more-out [hidden]{display:none}
+.more-out .hint{font-size:.8125rem;color:var(--ink-3)}
+/* Portal colours (step 28; step 32 styles it): the four sets as one radio group, each a raised card. */
+.more-set{margin-top:1.6rem}
+.set-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:10px;min-width:0;margin:0;padding:0;border:0}
+.set-pick-h{grid-column:1/-1;padding:0;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.set-pick-note{grid-column:1/-1;margin:-4px 0 2px;color:var(--ink-3);font-size:.8125rem}
+.set-opt{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 12px;min-height:44px;padding:14px 16px;cursor:pointer;
+ transition:box-shadow var(--spring-fx-t) var(--spring-fx)}
+.set-opt:has(:checked){box-shadow:var(--depth-raised),inset 0 0 0 2px var(--tide)}
+.set-opt:hover{box-shadow:var(--depth-raised),inset 0 0 0 1px var(--neutral)}
+.set-opt:has(:checked):hover{box-shadow:var(--depth-raised),inset 0 0 0 2px var(--tide)}
+.set-n{font:800 1.0625rem/1.1 var(--font-d);text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}
+.set-sws{display:inline-flex;gap:3px;justify-self:end}
+.set-sws i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 25%,transparent)}
+.set-d{grid-column:2/-1;color:var(--ink-3);font-size:.8125rem}
+.set-on{display:none;grid-column:2/-1;justify-self:start;height:22px;align-items:center;gap:6px;padding:0 9px;border-radius:var(--r-pill);
+ font:700 .6875rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:color-mix(in oklab,var(--tide) 22%,transparent)}
+.set-on::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tide)}
+.set-opt:has(:checked) .set-on{display:inline-flex}
 /* ── end: more ── */
 
 /* ── part: setup (step 32) ── */
-/* How the site is set up */
-.setup{margin:0}
-.setup dt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem .6rem;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)}
-.setup dt:first-child{margin-top:0}
-.setup dt b{font-size:1.08rem}
-.setup dd{margin:.3rem 0 0;color:var(--ink-2)}
-.tag.on{background:var(--sea);color:var(--ink)}
-.tag.off{background:transparent;color:var(--ink-2);border:1.5px solid var(--line-strong)}
+/* How the site is set up: a panel of rows, each the setting, its state as a status chip with its word, and its line. */
+.setup{margin:0;overflow:hidden}
+.su-row{padding:14px 16px}
+.su-row+.su-row{border-top:1px solid var(--line)}
+.setup dt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.setup dt b{font-size:.96875rem}
+.setup dt .lk-status{height:24px;padding:0 10px;font-size:.6875rem}
+.setup dd{margin:6px 0 0;color:var(--ink-3);font-size:.8125rem}
+.setup:empty{display:none}
 /* ── end: setup ── */
 
 /* ── part: help (step 32) ── */
-/* How do I… */
-.hp-find label{display:block;margin-bottom:.35rem;font-weight:700}
-.hp-find+.hint{margin-top:.6rem}
-.hp-found{margin-top:.5rem}
-.hp-group+.hp-group{margin-top:1.25rem}
-.hp-group .sub{margin:.75rem 0 .3rem;color:var(--ink-2);font-size:1.2rem;letter-spacing:.1em}
-.hp-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.hp-item{display:flex;align-items:center;min-height:48px;padding:.6rem 0;border-bottom:1px solid var(--line);color:var(--ink);font-weight:700;text-decoration:none}
-.hp-item:hover{text-decoration:underline;text-underline-offset:3px}
-.hp-title{font-size:1.45rem}
+/* How do I…: the search as the kit's glass field; the topics grouped, each group a panel of rows with a chevron; a topic's
+   steps in numbered wells; Take me there as Clear glass. */
+.hp-find label{display:block;margin-bottom:6px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.hp-in{position:relative;display:block}
+.hp-find+.hint{margin-top:8px;color:var(--ink-3);font-size:.8125rem}
+.hp-find+.hint:empty{display:none}
+.hp-found{margin-top:10px}
+.hp-found>.hp-list{margin-top:0}
+.hp-group+.hp-group{margin-top:1.2rem}
+.hp-group .sub{margin:1rem 0 8px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.hp-list{list-style:none;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);overflow:hidden}
+.hp-list>li+li{border-top:1px solid var(--line)}
+.hp-item{position:relative;display:flex;align-items:center;min-height:48px;padding:12px 40px 12px 16px;color:var(--ink);font-weight:600;font-size:.9375rem;text-decoration:none;
+ transition:background-color var(--spring-fx-t) var(--spring-fx)}
+.hp-item::after{content:"\203A";position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--ink-3);font-size:1.2rem}
+.hp-item:hover{background:color-mix(in oklab,var(--ink) 4%,transparent);text-decoration:underline;text-underline-offset:3px}
+.hp-item:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px;border-radius:var(--r-panel)}
+.hp-title{font-size:1.75rem;line-height:1.05}
 .hp-title:focus{outline:none}
-.hp-steps{display:grid;gap:.55rem;margin:1rem 0 1.25rem;padding-left:1.4rem}
+.hp-steps{display:grid;gap:8px;margin:14px 0 18px;padding:0;list-style:none;counter-reset:hp}
+.hp-steps>li{position:relative;min-height:48px;padding:13px 14px 13px 56px;border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well);counter-increment:hp}
+.hp-steps>li::before{content:counter(hp);position:absolute;left:12px;top:11px;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
+ border-radius:50%;background:var(--surface-2);color:var(--coral-text);font:800 .9375rem/1 var(--font-d)}
+.hp-go{margin:0}
 .hp-topic .ev-back{margin:0 0 .4rem}
 /* ── end: help ── */
 
@@ -913,21 +1170,35 @@ a.need-in:hover{border-color:var(--line-strong);border-left-color:var(--gold)}
 /* ── end: portal-waitlist ── */
 
 /* ── part: bookings (step 32) ── */
+/* A booking request's stage: glass segmented tabs (they wrap on a narrow phone) over the booked form; Bookings (under
+   Events): the rows by stage, each stage a status chip with its word (messages' block), past ones folded. The volunteer
+   states' plain tags stay for an event's Volunteers (step 33). */
 .tag.sg-new{background:var(--gold);color:var(--on-navy)}
 .tag.sg-talking{background:var(--sea);color:var(--ink)}
 .tag.sg-booked{background:var(--coral);color:var(--on-coral)}
 .tag.sg-not_booked,.tag.vs-not_needed{background:var(--surface-2);color:var(--ink-2)}
-.stage-box{margin-top:1rem;border:0;padding:0}
-.stage-box .seg{grid-auto-flow:row;grid-template-columns:1fr 1fr}
-.booked-form{margin-top:.8rem}
+.stage-box{margin-top:14px;border:0;padding:0;min-width:0}
+.stage-box>legend.lbl{margin-bottom:6px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
+.stage-box .stages{display:flex;flex-wrap:wrap;max-width:100%;border-radius:22px}
+.stage-box .stages>label{flex:1 1 auto}
+.booked-form{margin-top:12px}
 .booked-form[hidden]{display:none}
 .bk-grid{display:grid;gap:0 .8rem}
 .bk-past{margin-top:1.4rem}
-.bk-past>summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
-.bk-past>.msgs{margin-top:.4rem}
-.bk>.sub{margin:1.4rem 0 .6rem;font-size:1.2rem}
+.bk-past>summary{display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);
+ font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;list-style:none}
+.bk-past>summary::-webkit-details-marker{display:none}
+.bk-past>summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--ink-3);border-width:0 2px 2px 0;transform:rotate(45deg);
+ transition:transform var(--spring-t) var(--spring)}
+.bk-past[open]>summary::after{transform:rotate(-135deg)}
+.bk-past>summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.bk-past>.msgs{margin-top:8px}
+.bk-past>.hint{margin-top:8px;color:var(--ink-3)}
+.bk>.sub{margin:1.4rem 0 8px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.bk>.sub:first-child{margin-top:0}
+.bk>.hint{margin:0;padding:14px 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);color:var(--ink-3)}
+[data-screen="bookings"]>.hint{margin:0 0 1.1rem;color:var(--ink-3)}
 @media (min-width:720px){
-.stage-box .seg{grid-auto-flow:column;grid-template-columns:none}
 .bk-grid{grid-template-columns:1fr 1fr 1fr}
 }
 /* ── end: bookings ── */

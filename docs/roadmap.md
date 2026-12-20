@@ -143,7 +143,11 @@ Who changes which part of the look: "Parts and their owners" in [look.md](look.m
   a scrim in the set's colour, sign-up with its progress row and errors under their fields, one toast at a time, the
   dark viewer, the gallery and the pay page in the kit ([site.md](site.md),
   [design/0.6/applied/step-31.md](design/0.6/applied/step-31.md)).
-- 32, the portal's frame and quick places, and the portal's colours: to come.
+- 32, the portal's frame and quick places, and the portal's colours: done (pull request "Step 32: the portal's frame and
+  quick places in the 0.6 look"). The top bar, the five places as a floating glass bar on a phone and glass segmented
+  tabs on a computer, the titles and "?", and sign-in, passwords, Today, search, Events, Bookings, Messages, More,
+  Portal colours, help, How the site is set up, Payments and Team in the kit ([portal.md](portal.md),
+  [design/0.6/applied/step-32.md](design/0.6/applied/step-32.md)).
 - 33, an event and event day: to come.
 - 34, More's working screens (photos and video, email, Numbers, Activity): to come.
 - 35, Editor Mode: to come.

@@ -40,15 +40,32 @@
     [group('The portal', portal), group('Editor Mode', editor)].forEach(function (g) { if (g) hp.list.appendChild(g); });
   }
 
+  // The search field's magnifier (as the header's), drawn here: classic scripts build their own SVG.
+  function findIcon() {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'find-ic');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', '10.5'); c.setAttribute('cy', '10.5'); c.setAttribute('r', '6.5');
+    var l = document.createElementNS(NS, 'path');
+    l.setAttribute('d', 'M15.5 15.5l5 5');
+    svg.appendChild(c); svg.appendChild(l);
+    return svg;
+  }
+
   function build(box) {
     hp.box = box;
-    hp.input = h('input', { id: 'hp-q', type: 'search', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search',
+    hp.input = h('input', { id: 'hp-q', class: 'lk-search', type: 'search', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search',
       placeholder: 'A few words, like check in or photo' });
     hp.input.addEventListener('input', function () { hp.q = hp.input.value; drawList(); });
     hp.count = h('p', { class: 'hint', role: 'status' });
     hp.list = h('div', { class: 'hp-found' });
     hp.find = h('form', { class: 'find hp-find', role: 'search', novalidate: true, onsubmit: function (e) { e.preventDefault(); } }, [
-      h('label', { for: 'hp-q', text: 'Search the help' }), hp.input
+      h('label', { for: 'hp-q', text: 'Search the help' }),
+      // Step 32: the kit's glass search field, its icon at its start.
+      h('span', { class: 'hp-in' }, [findIcon(), hp.input])
     ]);
   }
 
@@ -60,7 +77,7 @@
       h('p', { class: 'ev-back' }, [h('a', { href: '#help', text: '← All topics' })]),
       h('h2', { id: 'hp-t', class: 'hp-title', tabindex: '-1', text: t.title }),
       h('ol', { class: 'hp-steps' }, t.steps.map(function (s) { return h('li', { text: s }); })),
-      h('p', null, [h('a', { class: 'btn sm', href: go, text: 'Take me there' })])
+      h('p', { class: 'hp-go' }, [h('a', { class: 'lk-btn lk-clear lk-48', href: go, text: 'Take me there' })])
     ]);
   }
 

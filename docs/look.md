@@ -288,7 +288,7 @@ stylesheets against new.
 | `site/templates/home.html` (the home page's own style) | tokens, shared, columns (30), header (29), hero (29), intro (29), records (29), lanes (29), board (29), events (30), reel (30), book (30), footer (30), phone-bar (29), signup (31) |
 | `public/ui.css` (both pages' controls and windows) | shared, windows (31), signup (31), toasts (31), events (30), board (29), book (30), crew (30), reel (30), viewer (31), claim (31), faq (30), notes (31), preview (31), questions (31) |
 | `public/sections.css` (the home page's sections and layouts) | tokens, shared, banner (29), hero (29), intro (29), records (29), lanes (29), columns (30), reel (30), faq (30), library (30) |
-| `public/admin/admin.css` (the portal) | tokens, shared, frame (32), passwords (32), messages (32), team (32), event (33), sign-ups (33), email (34), payments (32), details (33), results (33), photos (33), media (34), search (32), today (32), portal-events (32), more (32), setup (32), help (32), door (33), portal-waitlist (33), bookings (32), volunteers (33), numbers (34), activity (34) |
+| `public/admin/admin.css` (the portal) | tokens, shared, frame (32), sign-in (32), passwords (32), messages (32), team (32), event (33), sign-ups (33), email (34), payments (32), details (33), results (33), photos (33), media (34), search (32), today (32), portal-events (32), more (32), setup (32), help (32), door (33), portal-waitlist (33), bookings (32), volunteers (33), numbers (34), activity (34) |
 | `public/admin/editor.css` (Editor Mode) | editor (35) |
 
 The parts and their owners, from coverage.md:
@@ -304,7 +304,7 @@ The parts and their owners, from coverage.md:
 | 34 | media (`#media`'s own parts), email, numbers, activity |
 | 35 | editor |
 
-A part with no rules of its own yet (sign-in and new-event lean on shared rules) gets its block when its step first
+A part with no rules of its own yet (new-event leans on shared rules; sign-in got its block in step 32) gets its block when its step first
 needs one, in the file where its rules go.
 
 The screenshot views are grouped the same way: at the end of `e2e/support/views.js` one marked block per step names the

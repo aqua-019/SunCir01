@@ -427,6 +427,7 @@
     var form = e.target, btn = $('button[type="submit"]', form);
     var email = form.email.value.trim(), password = form.password.value;
     showError('signin-error', '');
+    bound('signin-error')[0].classList.remove('is-wait');
     if (!email || !password) return showError('signin-error', 'Enter your email address and your password.');
     busy(btn, true);
     A.login(email, password).then(function (res) {
@@ -438,6 +439,8 @@
         return;
       }
       showError('signin-error', messageFor(res));
+      // Step 32: too many tries is a wait, not a mistake: the line shows as an alert with a clock.
+      bound('signin-error')[0].classList.toggle('is-wait', res.status === 429);
       form.password.focus();
     });
   }
