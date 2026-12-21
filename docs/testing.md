@@ -101,8 +101,8 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   thread; with email off, Reply saying so and nothing saved or sent; a message handed to the staff member, who sees
   "N messages handed to you" on Today, opens Mine from it, sees it handed to them, and marks it done (Mine's count
   going down); a booking request moved to Talking, then Booked with a day, a time and a price, and found in Bookings
-  under Events; a volunteer confirmed, then Email the volunteers (Confirmed) going to the confirmed ones only; and
-  `@phone` (also in WebKit), Reply on a phone.
+  under Events; a volunteer confirmed, then Email the volunteers (Confirmed) going to the confirmed ones only (from
+  step 34 with the slide to send: a tap sends nothing, a drag sends); and `@phone` (also in WebKit), Reply on a phone.
 - **Numbers and activity** (`e2e/journeys/portal-numbers.spec.js`, step 27): two past events made by hand
   (`test/fixtures/numbers.mjs`, every number worked out by hand) put in and taken away again; the owner's Numbers with
   its tiles (walk-ups, volunteers confirmed and the waitlist among them), the chart's bars and lines, the table with the
@@ -110,6 +110,8 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   Numbers under More and not Activity, no money and no names, and the server keeping them back (403 for the CSV and
   Activity); Activity reached from More, the owner's own change in words, filtered to one kind and one event; and
   `@phone` (also in WebKit), Numbers on a phone, the next event first, then a past one chosen, with its chart and table.
+  From step 34 the download is "Download the numbers", and the chart's and the paid bar's colours are the tokens of the
+  set on the page, in each of the four sets and again when the set changes with Numbers open (no reload).
 - **Event day** (`e2e/journeys/portal-door.spec.js`, step 24): on a phone (`@phone`, also in WebKit), the door screen
   with Find focused, finding by name (accents and case ignored), by the last four and by the whole code, checking in,
   "Paid, check in" by cash, Undo, another event's pass and an unknown one, and Open the door screen on Sign-ups; the
@@ -127,6 +129,13 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   Remove last, what was paid, Cancel keeping it and giving focus back, the wrong last four refused in the alert, and
   the right ones and a reason removing it; and the event's parts, the current tab in view (scrolled to on a phone) and
   only one current.
+- **Email and Photos and video in the 0.6 look** (`e2e/journeys/portal-email.spec.js` and `portal-media.spec.js`, step
+  34): Email entrants sent with Enter on the slide's knob, the progress followed to "Done" and no browser dialog; a tap
+  on the knob sending nothing and a drag past 90% sending; a message paused by the daily limit going on with Continue;
+  Stop's alert, Cancel first and focused, Cancel changing nothing and focus going back to Stop, then Stop marking the
+  rest not sent; and the history's counts as chips. The photo store's meter in its three states (room, "Nearly full",
+  "Full: uploads stop") as `{ media_storage_mb }` changes under one upload still under way; and hiding a photo the site
+  uses answering the kit's alert (Keep it shown first and focused, then Hide it anyway).
 - **The camera fake** (`e2e/support/camera.js`, step 24). Chromium plays a Y4M file as the camera
   (`--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-video-capture=<file>`):
   `passCamera(code, file)` draws the pass code's QR code with `lib/qr.js` (the modules the pass email's PNG is made of)
@@ -192,6 +201,8 @@ would.
   after every test it is off again.
   `{ database: false }` makes every request from the server to Supabase fail as with the database stopped (the stack
   keeps running); after every test it is reachable again.
+  From step 34 `{ media_storage_mb: 2 }` sets `MEDIA_STORAGE_MB`, the photo store's size for the meter and the 95% stop;
+  after every test it is the size the server started with again.
 
 ## Screenshots
 
@@ -423,6 +434,13 @@ few pixels different in each attempt (5 to 130). The cause was the kit's inset h
 one) on a sheet 750 pixels tall; the sheet now has the raised shadow and its glass edge without it. Under the same load
 that is 12 runs out of 12, and `portal-door-walkup` and `portal-door-waiver` came out the same 24 out of 24 with one
 worker, as CI runs them.
+
+**Email's views (step 34).** The Email screen's views make their messages through the API, the way the composer does,
+then pin their times. A message's recipients are listed by when each was made, then by a random id, and a batch takes
+them in a random order, so the order and the address the fakes failed changed from run to run. Step 34's block now makes
+each recipient a second after the one before in the order of their addresses (the screen shows the minute) and moves
+the one failure to the second address; `portal-email-detail` came out the same three runs out of three. A message's
+sending view stretches the wait between batches (`page.route` on `email/continue`) so the picture is taken mid-way.
 
 ## Accessibility
 

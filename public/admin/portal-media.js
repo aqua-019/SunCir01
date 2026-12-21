@@ -104,7 +104,6 @@
 
   // Sends one change. key marks what is busy; done(data) returns the note to show.
   // Where the site document uses an item (step 13: GET media's on_site, live and in the draft), in words, or null.
-  var mwarn = {};
   function usedOn(m) {
     var o = m && m.on_site, live = o && Array.isArray(o.published) ? o.published : [], draft = o && Array.isArray(o.draft) ? o.draft : [];
     var onlyDraft = draft.filter(function (x) { return live.indexOf(x) < 0; });
@@ -112,7 +111,33 @@
     var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
     return (live.length ? 'Used on the site: ' + live.join(', ') + '.' : '') + (onlyDraft.length ? (live.length ? ' ' : '') + 'In the draft: ' + cap(onlyDraft.join(', ')) + '.' : '');
   }
-  function focusWarn(id) { var w = document.querySelector('[data-warn="' + id + '"]'); if (w) w.focus(); }
+  function delWarn(m) {
+    return m.storage === 'site' ? ' It comes off the site; its file stays in the site\'s own folder.' : ' Its files are deleted from the photo store for good.';
+  }
+  // Step 34: hiding or deleting an item the site uses asks in the kit's alert (step 33's), Cancel first: where it is used,
+  // what the action does, then Keep it shown or Keep it, and Hide it anyway or Delete it anyway (Ink). On Cancel the
+  // focus goes back to what was pressed.
+  function askUsed(m, what, from, yes) {
+    var dlg = document.getElementById('mu-dlg');
+    if (dlg) dlg.remove();
+    var hide = what === 'hide', name = itemName(m);
+    var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: hide ? 'Keep it shown' : 'Keep it', onclick: function () { dlg.close(); } });
+    dlg = h('dialog', { id: 'mu-dlg', class: 'adm-dlg rm-dlg', role: 'alertdialog', 'aria-labelledby': 'mu-dlg-h', 'aria-describedby': 'mu-dlg-s' }, [
+      h('div', { class: 'adm-dlg-in' }, [
+        h('header', { class: 'adm-dlg-h' }, [h('div', null, [h('p', { class: 'kicker', text: 'On the site' }),
+          h('h2', { id: 'mu-dlg-h', text: (hide ? 'Hide ' : 'Delete ') + '“' + name + '”?' })])]),
+        h('div', { class: 'adm-dlg-b' }, [
+          h('p', { id: 'mu-dlg-s', text: usedOn(m) + (hide ? ' Hiding it takes it off the page.' : ' Deleting it takes it off the page for good.' + delWarn(m)) }),
+          h('div', { class: 'lk-alert-acts rm-acts' }, [cancel,
+            h('button', { type: 'button', class: 'lk-btn lk-ink lk-48', text: hide ? 'Hide it anyway' : 'Delete it anyway', onclick: function () { dlg.close(); yes(); } })])
+        ])
+      ])
+    ]);
+    dlg.addEventListener('close', function () { if (document.body.contains(from) && !from.disabled) from.focus(); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    cancel.focus();
+  }
 
   function mrun(key, call, done) {
     var mine = md;
@@ -232,7 +257,6 @@
 
   function itemCard(m, d, i, order) {
     var key = function (k) { return m.id + ':' + k; };
-    var hideAnyway = null;
     var isBusy = function (k) { return !!md.busy[key(k)]; };
     var kids = [thumbOf(m, 'md-thumb')];
     var body = h('div', { class: 'md-body' });
@@ -268,9 +292,8 @@
         } }));
       var used = usedOn(m);
       // Step 33: Show on the site is the kit's switch. Turning off an item the site document uses first says where (step
-      // 13), with Hide it anyway in the warning; the switch stays on until then.
+      // 13); step 34: in the kit's alert, Keep it shown first and Hide it anyway last. The switch stays on until then.
       var setVis = function () {
-        delete mwarn[m.id];
         var ch = m.visible ? {} : mchanges(m);
         ch.visible = !m.visible;
         mrun(key('vis'), function () { return A.mediaUpdate(m.id, ch); }, function (r) {
@@ -279,10 +302,9 @@
           return r.media.visible ? 'It is on the site now.' : 'Hidden. It keeps its places and comes back to them when shown.';
         });
       };
-      hideAnyway = setVis;
       acts.push(h('label', { class: 'md-vis' }, [h('input', { type: 'checkbox', role: 'switch', class: 'lk-switch', checked: !!m.visible, disabled: isBusy('vis'),
         'data-k': 'md:' + m.id + ':vis', onchange: function () {
-          if (m.visible && used && mwarn[m.id] !== 'hide') { mwarn[m.id] = 'hide'; drawMedia(); focusWarn(m.id); return; }
+          if (m.visible && used) { this.checked = true; askUsed(m, 'hide', this, setVis); return; }
           setVis();
         } }), h('span', { text: 'Show on the site' })]));
       if (md.scope && order.length > 1 && m.event === md.scope) {
@@ -318,30 +340,22 @@
       }
     }
     if (m.can_delete) {
-      acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', disabled: isBusy('del'), text: isBusy('del') ? 'Deleting…' : mwarn[m.id] === 'del' ? 'Delete it anyway' : 'Delete', onclick: function () {
-        if (usedOn(m) && mwarn[m.id] !== 'del') { mwarn[m.id] = 'del'; drawMedia(); focusWarn(m.id); return; }
-        delete mwarn[m.id];
-        var what = m.kind === 'video' ? 'this video' : 'this photo';
-        var warn = m.storage === 'site' ? ' It comes off the site; its file stays in the site\'s own folder.' : ' Its files are deleted from the photo store for good.';
-        if (!window.confirm('Delete ' + what + '?' + warn)) return;
+      var del = function () {
         mrun(key('del'), function () { return A.mediaDelete(m.id); }, function (r) {
           if (md.data) md.data.items = md.data.items.filter(function (x) { return x.id !== m.id; });
           applyPlaces(r.places);
           dropMediaDrafts(m);
           return 'Deleted.';
         });
+      };
+      acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', disabled: isBusy('del'), text: isBusy('del') ? 'Deleting…' : 'Delete', onclick: function () {
+        // Step 34: a photo the site uses asks in the kit's alert, which says where and what Delete does; the rest ask as before.
+        if (usedOn(m)) { askUsed(m, 'del', this, del); return; }
+        if (!window.confirm('Delete ' + (m.kind === 'video' ? 'this video' : 'this photo') + '?' + delWarn(m))) return;
+        del();
       } }));
     }
     if (m.status === 'ready' && m.url) acts.push(h('a', { class: 'lnk', href: m.url, target: '_blank', rel: 'noopener', text: 'Open the file' }));
-    if (mwarn[m.id] && usedOn(m)) {
-      body.appendChild(h('div', { class: 'notice md-warn', role: 'alert', 'data-warn': m.id, tabindex: '-1' }, [
-        h('p', { text: usedOn(m) + (mwarn[m.id] === 'hide' ? ' Hiding it takes it off the page.' : ' Deleting it takes it off the page for good.') }),
-        h('div', { class: 'md-warn-acts' }, [
-          h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: mwarn[m.id] === 'hide' ? 'Keep it shown' : 'Keep it', onclick: function () { delete mwarn[m.id]; drawMedia(); } }),
-          mwarn[m.id] === 'hide' && hideAnyway ? h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', disabled: isBusy('vis'), text: 'Hide it anyway', onclick: hideAnyway }) : null
-        ])
-      ]));
-    }
     body.appendChild(h('div', { class: 'md-acts' }, acts));
     var err = ['save', 'vis', 'up', 'down', 'recap', 'home', 'gal', 'feat', 'del'].map(function (k) { return md.err[key(k)]; }).filter(Boolean)[0];
     if (err) body.appendChild(h('p', { class: 'msg-err', role: 'alert', text: err }));
@@ -353,14 +367,22 @@
   }
 
   // ---- the storage meter, the permission panel, the upload box
+  // Step 34: the kit's bar with its words ("412 MB of 1,000 MB"): --tide, gold with "Nearly full" from 80%, --err with
+  // its sign and "Full: uploads stop" from 95% (the server refuses an upload that would pass it).
   function meterBox(s) {
-    var bar = h('span');
-    if (s.share != null) bar.style.width = Math.min(100, Math.round(s.share * 100)) + '%';
-    return h('div', { class: 'md-meter' + (s.warn ? ' warn' : '') }, [
-      h('p', null, [h('b', { text: 'Photo store ' }), s.text]),
-      s.share == null ? null : h('div', { class: 'md-bar', 'aria-hidden': 'true' }, [bar]),
-      s.full ? h('p', { class: 'notice', text: 'The photo store is nearly full: new uploads are refused. Delete photos or videos nobody needs first.' })
-        : s.warn ? h('p', { class: 'notice', text: 'The photo store is over 80% full. Delete photos or videos nobody needs before it fills up.' }) : null
+    var share = s.share == null ? null : Math.max(0, Math.min(1, Number(s.share) || 0));
+    var level = s.full ? ' md-full' : s.warn ? ' md-near' : '';
+    var word = s.full ? h('span', { class: 'lk-status lk-err md-meter-w' }, [h('span', { class: 'md-sign', 'aria-hidden': 'true', text: '!' }), 'Full: uploads stop'])
+      : s.warn ? h('span', { class: 'lk-status md-meter-w', text: 'Nearly full' }) : null;
+    return h('section', { class: 'md-meter lk-panel' + level, 'aria-labelledby': 'md-meter-h' }, [
+      h('div', { class: 'md-meter-h' }, [h('h2', { id: 'md-meter-h', text: 'Photo store' }), word]),
+      share == null ? null : h('div', { class: 'lk-meter-row' }, [
+        h('meter', { class: 'lk-meter lk-tide md-meter-bar', min: '0', max: '1', value: String(share), 'aria-labelledby': 'md-meter-h', 'aria-describedby': 'md-meter-n' }),
+        h('span', { class: 'md-meter-n', id: 'md-meter-n', text: s.text })
+      ]),
+      share == null ? h('p', { class: 'md-meter-n', text: s.text }) : null,
+      s.full ? h('p', { class: 'md-meter-t', text: 'New uploads are refused until there is room. Delete photos or videos nobody needs first.' })
+        : s.warn ? h('p', { class: 'md-meter-t', text: 'The photo store is over 80% full. Delete photos or videos nobody needs before it fills up.' }) : null
     ]);
   }
   function permissionBox(p) {
@@ -413,69 +435,116 @@
   }
 
   // ---- the Media tab's places: the reel and drone slots, the home strip and the gallery
-  function slotsBox(d) {
-    var row = function (feature, title, empty) {
-      var id = d.places[feature], m = id ? byId(d, id) : null;
-      return h('div', { class: 'md-slot' }, [
-        h('h3', { text: title }),
-        m ? h('div', { class: 'md-mini' }, [thumbOf(m, 'md-mini-img'), h('span', { text: itemName(m) + (m.visible ? '' : ' (hidden: not on the site)') }),
-          h('button', { type: 'button', class: 'btn alt sm', disabled: !!md.busy[feature + ':clear'], text: 'Clear', onclick: function () {
-            mrun(feature + ':clear', function () { return A.mediaFeature(m.id, null); }, function (r) { applyItem(r.media); applyPlaces(r.places); return 'Cleared.'; });
-          } })]) : h('p', { class: 'hint', text: empty })
-      ]);
-    };
-    return h('section', { class: 'md-slots card' }, [
-      h('h2', { text: 'Reel and drone recap' }),
-      row('reel', 'The reel', 'None chosen: the site plays the promo reel that came with it. Pick a video below with "Use as the reel".'),
-      row('drone', 'Drone recap', 'None chosen: the site keeps its "Drone footage slot" line. Pick a video below with "Use as the drone recap".')
+  // Step 34: the reel and the drone recap as media cards with their slot's name, an empty slot a dashed well; the home
+  // strip as four numbered slots; the gallery as rows; Up, Down, Take off and Clear as small Clear glass.
+  function upDown(list, ids, m, i, count, cls) {
+    var k = list + ':' + m.id;
+    return h('span', { class: 'md-mini-acts' }, [
+      h('button', { type: 'button', class: cls, disabled: i === 0 || !!md.busy[k + ':up'], 'aria-label': 'Move ' + itemName(m) + ' up', text: 'Up',
+        onclick: function () { var to = moved(ids, m.id, -1); if (to) place(list, to, k + ':up', 'Moved up.'); } }),
+      h('button', { type: 'button', class: cls, disabled: i === count - 1 || !!md.busy[k + ':down'], 'aria-label': 'Move ' + itemName(m) + ' down', text: 'Down',
+        onclick: function () { var to = moved(ids, m.id, 1); if (to) place(list, to, k + ':down', 'Moved down.'); } }),
+      h('button', { type: 'button', class: cls, disabled: !!md.busy[k + ':out'], 'aria-label': 'Take off: ' + itemName(m), text: 'Take off',
+        onclick: function () { place(list, ids.filter(function (x) { return x !== m.id; }), k + ':out', 'Taken off. It stays in the list below.'); } })
     ]);
   }
-  function orderBox(d, list, title, hint, empty) {
-    var ids = d.places[list];
-    var items = ids.map(function (id) { return byId(d, id); }).filter(Boolean);
-    var kids = [h('h2', { text: title }), h('p', { class: 'hint', text: hint })];
-    if (!items.length) kids.push(h('p', { class: 'hint', text: empty }));
-    else {
-      kids.push(h('ol', { class: 'md-order' }, items.map(function (m, i) {
-        var k = list + ':' + m.id;
-        return h('li', { class: 'md-mini' + (m.visible ? '' : ' hidden-item') }, [
-          thumbOf(m, 'md-mini-img'),
-          h('span', { text: itemName(m) + (m.visible ? '' : ' (hidden)') }),
-          h('span', { class: 'md-mini-acts' }, [
-            h('button', { type: 'button', class: 'btn alt sm', disabled: i === 0 || !!md.busy[k + ':up'], 'aria-label': 'Move ' + itemName(m) + ' up', text: 'Up',
-              onclick: function () { var to = moved(ids, m.id, -1); if (to) place(list, to, k + ':up', 'Moved up.'); } }),
-            h('button', { type: 'button', class: 'btn alt sm', disabled: i === items.length - 1 || !!md.busy[k + ':down'], 'aria-label': 'Move ' + itemName(m) + ' down', text: 'Down',
-              onclick: function () { var to = moved(ids, m.id, 1); if (to) place(list, to, k + ':down', 'Moved down.'); } }),
-            h('button', { type: 'button', class: 'btn alt sm', disabled: !!md.busy[k + ':out'], 'aria-label': 'Take off: ' + itemName(m), text: 'Take off',
-              onclick: function () { place(list, ids.filter(function (x) { return x !== m.id; }), k + ':out', 'Taken off. It stays in the list below.'); } })
-          ])
-        ]);
-      })));
-    }
+  function placeErr(list) {
     var err = Object.keys(md.err).filter(function (x) { return x.indexOf(list + ':') === 0; }).map(function (x) { return md.err[x]; })[0];
-    if (err) kids.push(h('p', { class: 'msg-err', role: 'alert', text: err }));
-    return h('section', { class: 'md-places card' }, kids);
+    return err ? h('p', { class: 'msg-err', role: 'alert', text: err }) : null;
+  }
+  function slotsBox(d) {
+    var slot = function (feature, title, empty) {
+      var id = d.places[feature], m = id ? byId(d, id) : null;
+      return h('div', { class: 'md-feat' + (m ? '' : ' md-empty') }, [
+        h('div', { class: m ? 'lk-media md-feat-m' : 'lk-well md-feat-m' }, [m ? thumbOf(m, 'md-feat-img') : null, h('h3', { class: 'lk-caption md-feat-cap', text: title })]),
+        h('div', { class: 'md-feat-b' }, m ? [
+          h('p', { class: 'md-feat-name', text: itemName(m) + (m.visible ? '' : ' (hidden: not on the site)') }),
+          h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', disabled: !!md.busy[feature + ':clear'], text: 'Clear', onclick: function () {
+            mrun(feature + ':clear', function () { return A.mediaFeature(m.id, null); }, function (r) { applyItem(r.media); applyPlaces(r.places); return 'Cleared.'; });
+          } })
+        ] : [h('p', { class: 'hint', text: empty })])
+      ]);
+    };
+    return h('section', { class: 'md-slots lk-panel' }, [
+      h('h2', { text: 'Reel and drone recap' }),
+      h('div', { class: 'md-feats' }, [
+        slot('reel', 'The reel', 'None chosen: the site plays the promo reel that came with it. Pick a video below with "Use as the reel".'),
+        slot('drone', 'Drone recap', 'None chosen: the site keeps its "Drone footage slot" line. Pick a video below with "Use as the drone recap".')
+      ]),
+      placeErr('reel') || placeErr('drone')
+    ]);
+  }
+  var HOME_SLOTS = 4;
+  function homeBox(d) {
+    var ids = d.places.home;
+    var items = ids.map(function (id) { return byId(d, id); }).filter(Boolean);
+    var slots = [];
+    for (var i = 0; i < HOME_SLOTS; i++) {
+      var m = items[i];
+      slots.push(m ? h('li', { class: 'md-strip-s' + (m.visible ? '' : ' hidden-item') }, [
+        h('div', { class: 'lk-media md-strip-m' }, [thumbOf(m, 'md-strip-img'), h('span', { class: 'lk-tag md-n', 'aria-hidden': 'true', text: String(i + 1) })]),
+        h('div', { class: 'md-strip-b' }, [h('p', { class: 'md-strip-name', text: itemName(m) + (m.visible ? '' : ' (hidden)') }), upDown('home', ids, m, i, items.length, 'lk-btn lk-clear lk-32')])
+      ]) : h('li', { class: 'md-strip-s md-empty' }, [
+        h('div', { class: 'lk-well md-strip-m' }, [h('span', { class: 'lk-tag md-n', 'aria-hidden': 'true', text: String(i + 1) }), h('span', { class: 'md-empty-w', text: 'Empty' })])
+      ]));
+    }
+    return h('section', { class: 'md-places md-home lk-panel' }, [
+      h('h2', { text: 'Home strip' }),
+      h('p', { class: 'hint', text: 'Four photos under "Records to beat" on the home page, left to right.' }),
+      items.length ? null : h('p', { class: 'hint', text: 'No photos on the home strip: it shows nothing. Pick photos below with "Put on the home strip".' }),
+      h('ol', { class: 'md-strip' }, slots),
+      placeErr('home')
+    ]);
+  }
+  function galleryBox(d) {
+    var ids = d.places.gallery;
+    var items = ids.map(function (id) { return byId(d, id); }).filter(Boolean);
+    return h('section', { class: 'md-places md-gal lk-panel' }, [
+      h('h2', { text: 'Gallery' }),
+      h('p', { class: 'hint', text: 'The gallery page, grouped by event and in this order within each.' }),
+      items.length ? h('ol', { class: 'md-order' }, items.map(function (m, i) {
+        return h('li', { class: 'md-row' + (m.visible ? '' : ' hidden-item') }, [
+          thumbOf(m, 'md-mini-img'),
+          h('span', { class: 'md-row-name', text: itemName(m) + (m.visible ? '' : ' (hidden)') }),
+          upDown('gallery', ids, m, i, items.length, 'lk-btn lk-clear lk-32')
+        ]);
+      })) : h('p', { class: 'hint', text: 'The gallery is empty. Add photos and videos below with "Add to the gallery".' }),
+      placeErr('gallery')
+    ]);
   }
   function unfinishedBox(d) {
     if (!d.unfinished) return null;
-    return h('section', { class: 'md-unf notice' }, [
+    return h('section', { class: 'md-unf lk-panel' }, [
+      h('h2', { text: 'Unfinished uploads' }),
       h('p', { text: plural(d.unfinished, 'upload was', 'uploads were') + ' started more than 24 hours ago and never finished. ' + (d.unfinished === 1 ? 'It is' : 'They are') + ' not on the site.' }),
-      isOwner() ? h('button', { type: 'button', class: 'btn alt sm', disabled: !!md.busy.clear, text: 'Clear unfinished uploads', onclick: function () {
+      isOwner() ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', disabled: !!md.busy.clear, text: 'Clear unfinished uploads', onclick: function () {
         if (!window.confirm('Delete every unfinished upload, and its files in the photo store?')) return;
         mrun('clear', function () { return A.mediaClear(); }, function (r) { return r.cleared ? plural(r.cleared, 'unfinished upload', 'unfinished uploads') + ' cleared.' : 'Nothing to clear.'; });
       } }) : h('p', { class: 'hint', text: 'An owner can clear them.' }),
       md.err.clear ? h('p', { class: 'msg-err', role: 'alert', text: md.err.clear }) : null
     ]);
   }
+  // Step 34: the filter as filter chips with their counts: everything, hidden only, not on an event, and each event
+  // that has photos or videos (or is chosen).
   function filterBox(d) {
-    var sel = h('select', { id: 'md-filter', 'data-k': 'md:filter', onchange: function (e) { md.filter = e.target.value; drawMedia(); } },
-      [h('option', { value: '', text: 'Everything' }), h('option', { value: ':hidden', text: 'Hidden' }), h('option', { value: ':none', text: 'Not on an event' })]
-        .concat(d.events.map(function (e) { return h('option', { value: e.slug, text: (e.name || e.slug) + (e.event_date ? ' · ' + day(e.event_date) : '') }); })));
-    sel.value = md.filter;
-    return h('div', { class: 'fld md-filter' }, [h('label', { for: 'md-filter', text: 'Show' }), sel]);
+    var count = function (f) { return filtered(d, f).length; };
+    var chip = function (value, words) {
+      return h('button', { type: 'button', 'aria-pressed': md.filter === value ? 'true' : 'false', 'data-k': 'md:filter:' + value, onclick: function () {
+        if (md.filter === value) return;
+        md.filter = value;
+        drawMedia();
+        var b = $('[data-k="md:filter:' + value + '"]', mediaHost() || document);
+        if (b) b.focus();
+      } }, [h('span', { text: words }), ' ', h('b', { 'aria-hidden': 'true', text: String(count(value)) })]);
+    };
+    var chips = [chip('', 'Everything'), chip(':hidden', 'Hidden'), chip(':none', 'Not on an event')];
+    d.events.forEach(function (e) {
+      if (md.filter === e.slug || d.items.some(function (m) { return m.event === e.slug; })) chips.push(chip(e.slug, (e.name || e.slug) + (e.event_date ? ' · ' + day(e.event_date) : '')));
+    });
+    return h('div', { class: 'lk-filters md-filter', role: 'group', 'aria-label': 'Show' }, chips);
   }
-  function filtered(d) {
-    var f = md.filter;
+  function filtered(d, f) {
+    if (f === undefined) f = md.filter;
     return d.items.filter(function (m) {
       if (!f) return true;
       if (f === ':hidden') return !m.visible;
@@ -506,10 +575,8 @@
     var list;
     if (md.scope === null) {
       host.appendChild(placed(slotsBox(d), 'reel drone'));
-      host.appendChild(placed(orderBox(d, 'home', 'Home strip', 'Four photos under "Records to beat" on the home page, left to right.',
-        'No photos on the home strip: it shows nothing. Pick photos below with "Put on the home strip".'), 'home'));
-      host.appendChild(placed(orderBox(d, 'gallery', 'Gallery', 'The gallery page, grouped by event and in this order within each.',
-        'The gallery is empty. Add photos and videos below with "Add to the gallery".'), 'gallery'));
+      host.appendChild(placed(homeBox(d), 'home'));
+      host.appendChild(placed(galleryBox(d), 'gallery'));
       var unf = unfinishedBox(d);
       if (unf) host.appendChild(placed(unf, 'unfinished')); // #media/unfinished, from Today
       host.appendChild(h('h2', { class: 'md-all-h', text: 'Every photo and video' }));

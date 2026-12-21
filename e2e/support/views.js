@@ -1771,7 +1771,218 @@ owns(33, [...MINE_33, ...STEP33, ...THEMES_14.flatMap((id) => STEP33.map((v) => 
 // ── end: step 33 ──
 
 // ── views: step 34 (More's working screens) ──
-owns(34, ['portal-media', 'portal-email-composer', 'portal-numbers', 'portal-numbers-table', 'portal-numbers-staff', 'portal-activity']);
+// Step 34 draws Photos and video, Email, Numbers and Activity in the 0.6 look. Every view it owns is taken at 390 and
+// 1440 (portal-places) with all five places in the bar, as 32's and 33's are; its views' set views (axe) follow. The
+// composer is now written and previewed, so it shows the preview and the slide to send. New, at 390:
+// portal-email-history (the Email screen: a message not finished at the top, with Continue and Stop, then the history),
+// portal-email-detail (one message open: Try again and who it went to), portal-email-sending (a message slid to send,
+// its batch under way) and portal-media-unfinished (the top of Photos and video with an upload that never finished).
+// portal-numbers is also photographed in Graphite, Sunrise and High contrast, and portal-email-composer in Sunrise
+// (390, <set>-<view>).
+const MINE_34 = ['portal-media', 'portal-email-composer', 'portal-numbers', 'portal-numbers-table', 'portal-numbers-staff', 'portal-activity'];
+const DOMAIN_34 = 'e2e.sunset-circuit.local'; // FAKE_DOMAIN in scripts/fakes.mjs: an address the fakes take, not a test one
+/**
+ * June Circuit's five seed sign-ups made emailable (their example.com addresses are test addresses, never emailed),
+ * and every email the run has logged so far cleared (the seed has none; earlier views' pass emails, skipped, carry the
+ * day's real time). The function returned puts the addresses back and clears the emails the view made.
+ */
+function mailReady34() {
+  const ids = sql.rows(`select r.id from public.registrations r join public.events e on e.id = r.event_id
+    where e.slug = 'jun15' and r.contact_email like '%@example.com'`).map((r) => r[0]);
+  const list = ids.map((id) => sql.literal(id)).join(', ');
+  const swap = (from, to) => (ids.length ? sql.run(`update public.registrations
+    set contact_email = replace(contact_email, ${sql.literal(`@${from}`)}, ${sql.literal(`@${to}`)}) where id in (${list})`) : null);
+  sql.run('delete from public.email_log;');
+  swap('example.com', DOMAIN_34);
+  return () => {
+    sql.run('delete from public.email_log;');
+    swap(DOMAIN_34, 'example.com');
+  };
+}
+/** Opens June Circuit's composer, writes a message and previews it: the slide to send shows. */
+async function composed34(page, subject, body) {
+  const composer = page.getByRole('region', { name: 'Email entrants' });
+  if (!(await composer.isVisible())) await page.getByRole('button', { name: 'Email entrants' }).click();
+  await composer.getByRole('textbox', { name: 'Subject' }).fill(subject);
+  await composer.getByRole('textbox', { name: 'Message' }).fill(body);
+  await composer.getByRole('button', { name: 'Preview' }).click();
+  await expect(composer.getByText('5 emails, one to each address, for 5 sign-ups.')).toBeVisible();
+  await expect(composer.getByRole('button', { name: 'Send 5 emails' })).toBeVisible();
+  return composer;
+}
+/**
+ * On a phone the composer is the whole screen and scrolls on its own, so a full-page picture would show the event under
+ * it: at 390 it is photographed as the screen shows it, scrolled so `part` (the slide, or the batch under way) ends just
+ * above the screen's foot. On a computer it is a panel in the page, photographed whole.
+ */
+async function composerScreen34(page, part) {
+  const phone = page.viewportSize().width < 1000;
+  if (phone) {
+    // The places' glass bar floats over the composer's foot (its padding lets the part scroll clear of it): the part
+    // ends 16 px above the bar.
+    await page.locator(`section.mail [data-part="${part}"]`).evaluate((el) => {
+      const box = el.closest('section.mail');
+      const bar = document.querySelector('nav.ad-tabs');
+      const foot = bar && bar.getBoundingClientRect().height ? bar.getBoundingClientRect().top : box.getBoundingClientRect().bottom;
+      box.scrollTop += el.getBoundingClientRect().bottom - (foot - 16);
+    });
+  }
+  return phone;
+}
+const PARKING_34 = ['Parking at the June Circuit', 'Park in the north lot by the boathouse. The start line opens at 7:30, and the first heat goes at 8:00.'];
+/** A message to June Circuit's entrants, made the way the composer makes it, its batches sent until done (or paused). */
+async function message34(page, request, subject, body, fail = []) {
+  const m = { event: 'jun15', audience: 'all', subject, body, include_pass: false };
+  const preview = await adminCall(page, 'email/preview', m);
+  expect(preview.status, 'email/preview').toBe(200);
+  if (fail.length) expect((await request.post('/__fakes/resend/fail', { data: { names: fail } })).ok()).toBe(true);
+  const sent = await adminCall(page, 'email/send', { ...m, request_id: randomUUID(), expected_count: preview.data.emails });
+  expect(sent.status, 'email/send').toBe(200);
+  for (let i = 0; i < 4; i += 1) {
+    const r = await adminCall(page, 'email/continue', { id: sent.data.id });
+    expect(r.status, 'email/continue').toBe(200);
+    if (!r.data.left || r.data.batch.quota) break;
+  }
+  return sent.data.id;
+}
+/** Pins a message's times (and its recipients') to a moment in the fixed clock's week, New York time. */
+// The recipients are listed by when they were made, then by their random id: each is made a second after the one before
+// it in the order of their addresses (the screen shows the minute), so the list is in the same order on every run.
+const pinMail34 = (id, at) => sql.run(`
+  update public.email_log set created_at = (${sql.literal(at)}::timestamp at time zone 'America/New_York') where id = ${sql.literal(id)};
+  with o as (select id, row_number() over (order by email) - 1 as n from public.email_log_recipients where log_id = ${sql.literal(id)})
+  update public.email_log_recipients as r set created_at = (${sql.literal(at)}::timestamp at time zone 'America/New_York') + o.n * interval '1 second',
+    claimed_at = case when r.claimed_at is null then null else (${sql.literal(at)}::timestamp at time zone 'America/New_York') end,
+    attempted_at = case when r.attempted_at is null then null else (${sql.literal(at)}::timestamp at time zone 'America/New_York') + interval '1 minute' end
+    from o where r.id = o.id;`);
+/** Which recipient the fakes failed follows the order the batch took them in, which is random: the one failure moves to
+ *  the second address in order, its outcome swapped with that recipient's, so the same address fails on every run. */
+const failSecond34 = (id) => sql.run(`
+  with f as (select id from public.email_log_recipients where log_id = ${sql.literal(id)} and status = 'failed'),
+       t as (select id from public.email_log_recipients where log_id = ${sql.literal(id)} order by email offset 1 limit 1),
+       pair as (select f.id as fid, t.id as tid from f, t where f.id <> t.id)
+  update public.email_log_recipients as r set status = s.status, provider_id = s.provider_id, error_code = s.error_code,
+    http_status = s.http_status, attempts = s.attempts, claimed_at = s.claimed_at, attempted_at = s.attempted_at
+    from pair, public.email_log_recipients as s
+    where (r.id = pair.fid and s.id = pair.tid) or (r.id = pair.tid and s.id = pair.fid);`);
+/**
+ * The Email screen's history as these views show it: water (all five sent), results (four sent, one the email service
+ * had a problem with, which trying again can fix), a test, and parking (two sent before the daily limit: not finished).
+ * The fakes answer every failure they are given with 422, which trying again can never fix, so the results' one is
+ * written as a 503.
+ */
+async function history34(page, request) {
+  await page.clock.setFixedTime(NOW);
+  await signIn(page, 'owner');
+  const water = await message34(page, request, 'Bring water: it will be hot', 'There is water at the start line and at the turn, but bring your own bottle too.');
+  pinMail34(water, '2030-01-08 16:20');
+  const results = await message34(page, request, 'Results are up', 'Every time from Saturday is on the results board now.', ['', 'internal_server_error']);
+  sql.run(`update public.email_log_recipients set http_status = 503, error_code = 'http_503' where log_id = ${sql.literal(results)} and status = 'failed'`);
+  failSecond34(results);
+  pinMail34(results, '2030-01-09 10:05');
+  const test = await adminCall(page, 'email/test', { event: 'jun15', audience: 'all', subject: PARKING_34[0], body: PARKING_34[1], include_pass: false, request_id: randomUUID() });
+  expect(test.status, 'email/test').toBe(200);
+  pinMail34(sql.value("select id from public.email_log where kind = 'test' order by created_at desc limit 1"), '2030-01-10 09:10');
+  const parking = await message34(page, request, ...PARKING_34, ['', '', 'daily_quota_exceeded']);
+  pinMail34(parking, '2030-01-10 09:30');
+  return { results, parking };
+}
+async function emailScreen34(page) {
+  await places(page, '#email', null);
+  await expect(page.getByText('Not finished: 2 of 5 emails sent, 3 still queued.')).toBeVisible();
+  await expect(page.locator('.mails .mail-item')).toHaveCount(4);
+}
+const STEP34 = [
+  { name: 'portal-email-history', kind: 'portal', open: async ({ page, request }) => {
+    const done = mailReady34();
+    try {
+      await history34(page, request);
+      await emailScreen34(page);
+      return { done };
+    } catch (err) { done(); throw err; }
+  } },
+  { name: 'portal-email-detail', kind: 'portal', known: 'portal-email-history', open: async ({ page, request }) => {
+    const done = mailReady34();
+    try {
+      await history34(page, request);
+      await emailScreen34(page);
+      const item = page.locator('.mails .mail-item').filter({ hasText: 'Results are up' });
+      await item.locator('summary').click();
+      await expect(item.getByRole('button', { name: 'Try the one that failed again' })).toBeVisible();
+      await expect(item.getByRole('table', { name: 'Who it went to (5)' })).toBeVisible();
+      await settle(page);
+      return { done };
+    } catch (err) { done(); throw err; }
+  } },
+  { name: 'portal-email-sending', kind: 'portal', known: 'portal-email-composer', open: async ({ page, request }) => {
+    const done = mailReady34();
+    try {
+      await places(page, '#event/jun15');
+      const composer = await composed34(page, ...PARKING_34);
+      // The third email meets Resend's rate limit, and so does its one retry: the batch stops there, two sent and three
+      // waiting. The page would take the next batch 1.5 seconds later; the wait the server asks for is stretched while
+      // the picture is taken, so the message is caught under way.
+      await page.route('**/api/admin/email/continue', async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        if (body?.batch && body.left) body.batch.wait_ms = 10 * 60 * 1000;
+        await route.fulfill({ response, json: body });
+      });
+      expect((await request.post('/__fakes/resend/fail', { data: { names: ['', '', 'rate_limit_exceeded', 'rate_limit_exceeded'] } })).ok()).toBe(true);
+      await composer.getByRole('button', { name: 'Send 5 emails' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(composer.getByText('Sending: 2 of 5 emails sent.')).toBeVisible({ timeout: 20_000 });
+      await settle(page);
+      return { done, screen: await composerScreen34(page, 'run') };
+    } catch (err) { done(); throw err; }
+  } },
+  { name: 'portal-media-unfinished', kind: 'portal', known: 'portal-media', open: async ({ page }) => {
+    const path = 'media/e2e-unfinished-view.jpg';
+    const done = () => sql.run("delete from public.media where alt = 'E2E upload unfinished view'");
+    done();
+    sql.run(`insert into public.media (created_at, kind, status, storage, file_pathname, file_type, file_bytes, thumb_pathname, thumb_bytes, width, height, alt)
+      values (now() - interval '2 days', 'photo', 'uploading', 'blob', ${sql.literal(path)}, 'image/jpeg', 2000000, ${sql.literal(path)}, 1, 1600, 1200, 'E2E upload unfinished view')`);
+    try {
+      await places(page, '#media');
+      await expect(page.getByRole('heading', { name: 'Unfinished uploads' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Clear unfinished uploads' })).toBeVisible();
+      return { done, screen: true };
+    } catch (err) { done(); throw err; }
+  } },
+];
+for (const v of VIEWS) {
+  if (!MINE_34.includes(base32(v))) continue;
+  if (v.kind === 'portal') v.kind = 'portal-places';
+  if (v.portalSet) continue; // a set view calls its view's open, wrapped below
+  const open = v.open;
+  v.open = async (args) => {
+    const ready = v.name === 'portal-email-composer' ? mailReady34() : null;
+    try {
+      const shown = await open(args);
+      if (ready) await composed34(args.page, ...PARKING_34);
+      await allPlaces(args.page);
+      await settle(args.page);
+      await relayTabs(args.page);
+      if (!ready) return shown;
+      const screen = await composerScreen34(args.page, 'slide');
+      await relayScreen33(args.page);
+      return { ...shown, screen, done: () => { shown.done?.(); ready(); } };
+    } catch (err) { ready?.(); throw err; }
+  };
+}
+for (const v of STEP34) {
+  const open = v.open;
+  v.open = async (args) => {
+    const shown = await open(args);
+    await settle(args.page);
+    await relayTabs(args.page);
+    await relayScreen33(args.page);
+    return shown;
+  };
+}
+const named34 = (name) => VIEWS.find((v) => v.name === name);
+owns(34, [...MINE_34, ...STEP34, ...THEMES_14.flatMap((id) => STEP34.map((v) => inPortalSet(v, id))),
+  ...THEMES_14.map((id) => shotInSet(named34('portal-numbers'), id, 'portal')), shotInSet(named34('portal-email-composer'), 'sunrise', 'portal')]);
 // ── end: step 34 ──
 
 // ── views: step 35 (Editor Mode) ──

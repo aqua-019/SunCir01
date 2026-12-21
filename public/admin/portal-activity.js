@@ -175,9 +175,10 @@
   function dateOf(iso) { return new Date(String(iso).replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d{2})$/, '$1:00')); }
 
   function select(id, label, first, options, value, onchange) {
-    var sel = h('select', { id: id, onchange: onchange }, [h('option', { value: '', text: first })]);
+    var sel = h('select', { id: id, class: 'lk-field', onchange: onchange }, [h('option', { value: '', text: first })]);
     options.forEach(function (o) { sel.appendChild(h('option', { value: o[0], selected: o[0] === value, text: o[1] })); });
-    return h('div', { class: 'fld' }, [h('label', { for: id, text: label }), sel]);
+    // Step 34: a filled select from the kit.
+    return h('div', { class: 'fld' }, [h('label', { for: id, text: label }), h('span', { class: 'lk-select' }, [sel])]);
   }
 
   function drawFilters(host, data) {
@@ -190,7 +191,7 @@
       select('ac-kind', 'Kind', 'Everything', KINDS, act.f.kind, change('kind'))
     ]);
     act.list = h('div', { class: 'ac-days', 'data-bind': 'activity-list' });
-    act.more = h('button', { type: 'button', class: 'btn alt wide', 'data-act': 'more-activity', hidden: true, text: 'Show older', onclick: function () { loadActivity(true); } });
+    act.more = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48 ac-more', 'data-act': 'more-activity', hidden: true, text: 'Show older', onclick: function () { loadActivity(true); } });
     host.textContent = '';
     host.appendChild(form);
     host.appendChild(act.list);
@@ -205,12 +206,17 @@
       var key = fmtDay.format(at);
       if (key !== act.lastDay || !group) {
         act.lastDay = key;
-        group = h('ul', { class: 'ac-rows' });
+        group = h('ul', { class: 'ac-rows lk-panel' });
         act.list.appendChild(h('section', { class: 'ac-day' }, [h('h2', { text: day(key) }), group]));
       }
+      // Step 34: the sentence, then who did it and the time, quieter, under it.
+      var paypal = !r.who && /^payment_/.test(r.action);
       group.appendChild(h('li', { class: 'ac-row', 'data-action': r.action }, [
-        h('span', { class: 'ac-what', text: sentence(r, act.f.event || null) }), ', ',
-        h('time', { datetime: r.at, text: fmtTime.format(at) })
+        h('span', { class: 'ac-what', text: sentence(r, act.f.event || null) }),
+        h('span', { class: 'ac-meta' }, [
+          h('span', { class: 'ac-who', text: r.who || (paypal ? 'PayPal' : 'Someone') }), ' · ',
+          h('time', { datetime: r.at, text: fmtTime.format(at) })
+        ])
       ]));
     });
   }

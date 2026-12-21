@@ -1,6 +1,8 @@
 // Numbers and Activity (step 27). Two past events made by hand (test/fixtures/numbers.mjs), whose every number is
 // known: the owner sees them as a chart and as a table and downloads them without a name in the file; staff see the
 // same counts with no money and no names; Activity shows an owner's own change in words, filtered to one kind.
+// Step 34: the chart and the payments bar in each portal colour set, their colours the set's tokens, drawn again when
+// the set changes with Numbers open; past events laid over as filter chips.
 import { test, expect, unique, signIn, sql, adminCall } from '../support/fixtures.js';
 import { numbersSql, numbersGoneSql, slugs, FALL, SPRING, EXPECTED } from '../../test/fixtures/numbers.mjs';
 
@@ -35,7 +37,7 @@ test('the owner\'s Numbers: the chart, the same numbers as a table, and a downlo
     await expect(page.locator('.nb-tiles')).toContainText(`${EXPECTED.fall.waitlist_people} people`);
 
     // The chart: a bar for each day anyone signed up, the total's line, the spring run's laid over it, and a key.
-    const chart = page.locator('.nb svg');
+    const chart = page.locator('.nb-plot svg');
     await expect(chart).toBeVisible();
     await expect(chart.locator('.nb-bar')).toHaveCount(EXPECTED.fall.days.length);
     await expect(chart.locator('path.nb-line')).toHaveCount(2);
@@ -67,7 +69,7 @@ test('the owner\'s Numbers: the chart, the same numbers as a table, and a downlo
 
     // The download: written to the audit log first, the numbers on the screen, and nobody's name.
     const audits = Number(sql.value(`select count(*) from public.audit_log where action = 'numbers_export'`));
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as CSV' }).click()]);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the numbers' }).click()]);
     expect(download.suggestedFilename()).toMatch(/^sunset-circuit-numbers-\d{4}-\d{2}-\d{2}\.csv$/);
     const text = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
     expect(text).toContain(FALL.name);
@@ -104,7 +106,7 @@ test('staff see the same counts, but no money, no names and no download', async 
 
     await expect(page.getByRole('heading', { name: 'How people paid' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Returning athletes' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Download as CSV' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Download the numbers' })).toHaveCount(0);
     const words = await page.getByRole('main').innerText();
     expect(words).not.toMatch(/\$\d/);
     for (const name of [...EXPECTED.returning.map((r) => r.name), ...EXPECTED.notReturning]) expect(words).not.toContain(name);
@@ -173,13 +175,80 @@ test('@phone Numbers on a phone: the next event first, then a past one chosen, i
     await picker(page).selectOption(ev.fall);
     await expect(page).toHaveURL(new RegExp(`#numbers/${ev.fall}$`));
     await expect(tile(page, 'people going')).toHaveText(String(EXPECTED.fall.people));
-    const chart = page.locator('.nb svg');
+    const chart = page.locator('.nb-plot svg');
     await expect(chart).toBeVisible();
     const box = await chart.boundingBox();
     expect(box.width).toBeLessThanOrEqual(page.viewportSize().width);
     await page.getByRole('button', { name: 'Show as a table' }).click();
     await expect(page.getByRole('table', { name: `${FALL.name}: sign-ups per day` }).locator('tbody tr')).toHaveCount(EXPECTED.fall.days.length);
   } finally {
+    ev.gone();
+  }
+});
+
+// Step 34: every colour on the chart is a token of the set on the page: the bars --coral, the total --ink, the first past
+// event --ink-3, the bar of how people paid --tide for PayPal. In each of the four sets, and again on a change of set
+// while Numbers is open, with no reload.
+const SETS = ['dusk', 'graphite', 'sunrise', 'high-contrast'];
+async function chartColours(page) {
+  return page.locator('.nb-plot').evaluate((plot) => {
+    const cs = getComputedStyle(plot);
+    const token = (n) => cs.getPropertyValue(n).trim();
+    const svg = plot.querySelector('svg');
+    const pay = document.querySelector('.nb-pay-bar');
+    return {
+      tokens: { coral: token('--coral'), ink: token('--ink'), ink3: token('--ink-3'), tide: token('--tide') },
+      bar: svg.querySelector('.nb-bar').getAttribute('fill'),
+      total: svg.querySelector('path.nb-line.nb-s0').getAttribute('stroke'),
+      past: svg.querySelector('path.nb-line.nb-s1').getAttribute('stroke'),
+      key: document.querySelector('.nb-legend li:last-child line').getAttribute('stroke'),
+      pay: pay ? [...pay.querySelectorAll('g rect')].map((r) => r.getAttribute('fill')) : [],
+    };
+  });
+}
+
+test('Numbers in each portal colour set: the chart and the bars in the set\'s own colours, drawn again on a change', async ({ page }) => {
+  const ev = withEvents();
+  try {
+    await signIn(page, 'owner');
+    await page.goto('/admin/#more');
+    const seen = {};
+    for (const set of SETS) {
+      await page.evaluate((s) => localStorage.setItem('sc-portal-set', s), set);
+      await page.goto(`/admin/#numbers/${ev.fall}?compare=${ev.spring}`);
+      await page.reload(); // a new hash alone keeps the page: the set is read as the page loads
+      await expect(page.locator('html')).toHaveAttribute('data-portal-set', set);
+      await expect(page.locator('.nb svg .nb-bar').first()).toBeVisible();
+      const c = await chartColours(page);
+      expect(c.tokens.coral, set).not.toBe('');
+      expect([c.bar, c.total, c.past, c.key], set).toEqual([c.tokens.coral, c.tokens.ink, c.tokens.ink3, c.tokens.ink3]);
+      expect(c.pay, set).toContain(c.tokens.tide);
+      seen[set] = c;
+    }
+    // Each set its own colours (the coral is the same in all four; the inks, the past lines and the tide are not).
+    expect(new Set(SETS.map((s) => seen[s].total)).size).toBe(4);
+    expect(new Set(SETS.map((s) => seen[s].past)).size).toBe(4);
+
+    // A change of set with Numbers open (it is in High contrast now): once the set's file has loaded, the chart and the
+    // bars are in its colours, with no reload.
+    await page.evaluate(() => window.SCSET.choose('sunrise'));
+    await expect(page.locator('html')).toHaveAttribute('data-portal-set', 'sunrise');
+    await expect.poll(async () => (await chartColours(page)).total).toBe(seen.sunrise.tokens.ink);
+    const now = await chartColours(page);
+    expect([now.bar, now.past]).toEqual([seen.sunrise.tokens.coral, seen.sunrise.tokens.ink3]);
+    expect(now.pay).toContain(seen.sunrise.tokens.tide);
+
+    // Past events as filter chips: pressed for the one laid over, and a press takes it off the chart.
+    const chips = page.getByRole('group', { name: /^Compare with past events/ });
+    const spring = chips.getByRole('button', { name: new RegExp(SPRING.name) });
+    await expect(spring).toHaveAttribute('aria-pressed', 'true');
+    await spring.click();
+    await expect(page).toHaveURL(new RegExp(`#numbers/${ev.fall}$`));
+    await expect(page.locator('.nb svg path.nb-line')).toHaveCount(1);
+    await expect(chips.getByRole('button', { name: new RegExp(SPRING.name) })).toHaveAttribute('aria-pressed', 'false');
+    await expect(chips.getByRole('button', { name: new RegExp(SPRING.name) })).toBeFocused();
+  } finally {
+    await page.evaluate(() => localStorage.removeItem('sc-portal-set')).catch(() => {});
     ev.gone();
   }
 });

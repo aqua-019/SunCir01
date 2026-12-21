@@ -126,3 +126,38 @@ test('with the photo store off, the portal says uploading is off', async ({ page
     await expect(page.getByLabel('Choose photos or videos')).toBeDisabled();
   }
 });
+
+// Step 34: the storage meter's three states, as the store's size (MEDIA_STORAGE_MB, a fakes setting) changes under one
+// upload of 850 MB still under way: the bar in the tide colour with its words; gold "Nearly full" from 80%; the error
+// colour with its sign and "Full: uploads stop" from 95%.
+test('the storage meter: room, nearly full and full, each with its words', async ({ page, settings }) => {
+  const MB = 1000 * 1000; // the meter counts in decimal megabytes (lib/blob.js)
+  const path = `media/e2e-storage-${unique()}.jpg`;
+  sql.run(`insert into public.media (kind, status, storage, file_pathname, file_type, file_bytes, thumb_pathname, thumb_bytes, width, height, alt)
+           values ('photo', 'uploading', 'blob', ${sql.literal(path)}, 'image/jpeg', ${850 * MB}, ${sql.literal(path)}, 1, 1600, 1200, 'E2E upload storage')`);
+  await signIn(page, 'owner');
+  const meter = page.getByRole('region', { name: 'Photo store' });
+  // Every Blob row counts (an earlier test's may still be there): the sizes are chosen from what the store holds now.
+  const used = Number(sql.value('select public.admin_media_used_bytes()')) / MB;
+  const state = (mb, chip) => [mb, `${Math.round(used).toLocaleString('en-US')} MB of ${mb.toLocaleString('en-US')} MB`,
+    String(Math.round((used / mb) * 1000) / 1000), chip];
+  const states = [
+    state(Math.ceil(used * 10), null),
+    state(Math.ceil(used / 0.85), 'Nearly full'),
+    state(Math.floor(used / 0.97), 'Full: uploads stop'),
+  ];
+  for (const [mb, words, share, chip] of states) {
+    await settings({ media_storage_mb: mb });
+    if (page.url().endsWith('#media')) await page.reload();
+    else await page.goto('/admin/#media');
+    await expect(meter.getByRole('meter', { name: 'Photo store' })).toHaveAttribute('value', share);
+    await expect(meter.getByRole('meter', { name: 'Photo store' })).toHaveAccessibleDescription(words);
+    await expect(meter).toContainText(words);
+    if (chip) await expect(meter.locator('.md-meter-w')).toContainText(chip);
+    else await expect(meter.locator('.md-meter-w')).toHaveCount(0);
+  }
+  await expect(meter.getByText('New uploads are refused until there is room. Delete photos or videos nobody needs first.')).toBeVisible();
+  await expect(meter.getByText('Nearly full', { exact: true })).toHaveCount(0);
+  // Not by colour alone: the full state has its sign beside its words.
+  await expect(meter.locator('.md-sign')).toBeVisible();
+});

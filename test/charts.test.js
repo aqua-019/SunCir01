@@ -1,6 +1,7 @@
 // The Numbers chart's model (public/admin/charts.js, step 27), run in a bare window as the portal runs it: a day with no
 // sign-ups, one day, a long run, past events laid over by days before, the line stopping at today, and the tables
-// under the chart holding the same numbers the chart draws.
+// under the chart holding the same numbers the chart draws. Step 34: every colour read from the tokens, none written in
+// the file, each line's dash, and how people paid placed as one bar.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -108,14 +109,14 @@ test('the tables hold the same numbers the chart draws', () => {
   assert.equal(m.bottom.ticks[0].label, '0');
 });
 
-test('past events are laid over by days before: each line ends on the event day, a dashed line in its own place', () => {
+test('past events are laid over by days before: each line ends on the event day, with its own dash', () => {
   const chosen = event('fall', '2025-11-08', { 25: 3, 0: 1 }, { from: 30 });
   const spring = event('spring', '2025-05-17', { 40: 2, 1: 1 });
   const m = C.signupChart({ chosen, compare: [spring], today: '2026-12-15' }, 640);
   // the axis runs from the earliest (40 days before) to the day
   assert.equal(m.points.length, 41);
   assert.equal(m.points[0].day, '2025-09-29');
-  assert.deepEqual(m.series.map((s) => [s.slot, s.slug, s.dashed]), [[0, 'fall', false], [1, 'spring', true]]);
+  assert.deepEqual(m.series.map((s) => [s.slot, s.slug, s.dash]), [[0, 'fall', 'solid'], [1, 'spring', 'solid']]);
   const springLine = m.lines.find((l) => l.slot === 1);
   assert.equal(springLine.end.x, m.eventX);
   assert.equal(springLine.label, '3');
@@ -134,4 +135,54 @@ test('an event still to come: its line stops at today', () => {
   assert.equal(m.points.at(-1).day, '2026-12-19');
   assert.equal(m.points.at(-1).total, null);
   assert.equal(m.lines[0].end.x, own.at(-1).x);
+});
+
+// ---------------------------------------------------------------- step 34: the colours, from the tokens
+// A set's tokens as a page would answer them, with the spaces getPropertyValue leaves.
+const TOKENS = {
+  '--coral': ' #F37149', '--ink': ' #FFF6EC', '--ink-2': ' #E2CFC0', '--ink-3': ' #A99484', '--mauve': ' #C58BA8',
+  '--tide': ' #5FB6C6', '--coral-text': ' #FF8F6B', '--line': ' #3A2A34', '--surface': ' #241820', '--gold': ' #F2B64B',
+};
+
+test('the palette: every colour read from the tokens, the bars coral, the total ink, past events ink 3, mauve and tide', () => {
+  const asked = [];
+  const pal = plain(window.SCCHARTS.palette((name) => { asked.push(name); return TOKENS[name] ?? ''; }));
+  assert.equal(pal.bar, '#F37149');
+  assert.equal(pal.barEdge, '#FF8F6B');
+  assert.equal(pal.grid, '#3A2A34');
+  assert.equal(pal.text, '#E2CFC0');
+  assert.deepEqual(pal.lines.map((l) => [l.slot, l.token, l.color, l.dash]), [
+    [0, '--ink', '#FFF6EC', 'solid'], [1, '--ink-3', '#A99484', 'solid'], [2, '--mauve', '#C58BA8', 'long'], [3, '--tide', '#5FB6C6', 'short'],
+  ]);
+  // solid lines have no dash; the long and short dashes differ
+  assert.equal(pal.lines[0].dasharray, null);
+  assert.notEqual(pal.lines[2].dasharray, pal.lines[3].dasharray);
+  assert.deepEqual([pal.pay.unpaid.color, pal.pay.unpaid.striped, pal.pay.online.color, pal.pay.online.striped], ['#F37149', true, '#5FB6C6', false]);
+  // only custom properties are asked for
+  assert.ok(asked.length > 0 && asked.every((n) => n.startsWith('--')), asked.join(' '));
+});
+
+test('another set\'s tokens give another palette: nothing is kept from the last one', () => {
+  const sunrise = { ...TOKENS, '--coral': '#C2410C', '--ink': '#1F1410' };
+  const a = plain(window.SCCHARTS.palette((n) => TOKENS[n]));
+  const b = plain(window.SCCHARTS.palette((n) => sunrise[n]));
+  assert.equal(a.bar, '#F37149');
+  assert.equal(b.bar, '#C2410C');
+  assert.equal(b.lines[0].color, '#1F1410');
+});
+
+test('charts.js writes no colour of its own: no hex, rgb, hsl, oklch or named colour', () => {
+  const src = readFileSync(new URL('../public/admin/charts.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.doesNotMatch(src, /#[0-9a-f]{3,8}\b/i);
+  assert.doesNotMatch(src, /\b(rgba?|hsla?|oklch|oklab|lab|lch|color-mix)\(/i);
+  assert.doesNotMatch(src, /['"](white|black|red|green|blue|orange|grey|gray|transparent|currentColor)['"]/i);
+});
+
+test('how people paid as one bar: each share placed from the left, rows with none left out', () => {
+  const bar = plain(window.SCCHARTS.payBar([
+    { kind: 'at_checkin', method: 'cash', count: 4, share: 40 }, { kind: 'free', method: null, count: 0, share: 0 },
+    { kind: 'online', method: 'paypal', count: 2, share: 20 }, { kind: 'unpaid', method: null, count: 4, share: 40 },
+  ]));
+  assert.deepEqual(bar.map((s) => [s.kind, s.x, s.w]), [['at_checkin', 0, 40], ['online', 40, 20], ['unpaid', 60, 40]]);
+  assert.deepEqual(plain(window.SCCHARTS.payBar([])), []);
 });

@@ -17,7 +17,7 @@
 // TypeError, as a network failure would be, so no test can reach a real service.
 //
 // /__fakes/* (what the fakes saw, PayPal's approval, Blob's files) and /__test/settings (email, PayPal and Blob on or
-// off, the database reachable or not, and VERCEL_ENV=preview or not) and /__test/kit?set=<id>[&motion=off] (step 28:
+// off, the database reachable or not, VERCEL_ENV=preview or not, and from step 34 MEDIA_STORAGE_MB) and /__test/kit?set=<id>[&motion=off] (step 28:
 // the kit page, scripts/kit-page.mjs) are added to the dev server. Settings are the environment variables the code
 // already reads, set to fake values: nothing about them is secret, and none of them works anywhere real.
 
@@ -407,8 +407,20 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     for (const k of SETTING_VARS[name]) delete env[k];
     if (on) Object.assign(env, settingValues(name, siteOrigin()));
   }
+  // Step 34: the photo store's size (MEDIA_STORAGE_MB, read on every call), so a test can show the storage meter's three
+  // states. null puts back what it was when the fakes started.
+  const storageAtStart = env.MEDIA_STORAGE_MB;
+  function storageLimit(mb) {
+    if (mb == null) {
+      if (storageAtStart === undefined) delete env.MEDIA_STORAGE_MB;
+      else env.MEDIA_STORAGE_MB = storageAtStart;
+      return;
+    }
+    if (Number.isInteger(mb) && mb >= 0) env.MEDIA_STORAGE_MB = String(mb);
+  }
   function settings() {
     return {
+      media_storage_mb: env.MEDIA_STORAGE_MB === undefined ? null : Number(env.MEDIA_STORAGE_MB),
       email: Boolean(env.RESEND_API_KEY && env.EMAIL_FROM),
       paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_ENV),
       blob: Boolean(env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID),
@@ -441,7 +453,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     };
   }
 
-  return { state, fakeFetch, realFetch, approve, putFile, setting, settings, reset, snapshot, blobFile: (p) => state.blob.files.get(p) };
+  return { state, fakeFetch, realFetch, approve, putFile, setting, storageLimit, settings, reset, snapshot, blobFile: (p) => state.blob.files.get(p) };
 }
 
 // ---------------------------------------------------------------- the dev server's side
@@ -480,6 +492,7 @@ export function installFakes({ log = console, siteOrigin } = {}) {
         if (req.method === 'POST') {
           const b = JSON.parse((await bodyOf(req, 10_000)).toString('utf8') || '{}');
           for (const name of ['email', 'paypal', 'blob', 'database', 'preview']) if (typeof b[name] === 'boolean') fakes.setting(name, b[name]);
+          if (Object.hasOwn(b, 'media_storage_mb')) fakes.storageLimit(b.media_storage_mb);
         }
         sendJson(res, 200, fakes.settings());
         return true;

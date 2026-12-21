@@ -106,8 +106,31 @@
     });
   }
 
+  // Step 34: Stop asks in the kit's alert (step 33's), Cancel first and Stop last.
   function stopMessage(id, btn) {
-    if (!window.confirm('Stop this message? Everyone it has not gone to yet is marked not sent. This cannot be undone.')) return;
+    ask({ id: 'stop-dlg', kicker: 'Email', title: 'Stop this message?', text: 'Everyone it has not gone to yet is marked not sent. This cannot be undone.',
+      no: 'Cancel', yes: 'Stop', from: btn }, function () { reallyStop(id, btn); });
+  }
+  function ask(o, yes) {
+    var dlg = document.getElementById(o.id);
+    if (dlg) dlg.remove();
+    var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: o.no, onclick: function () { dlg.close(); } });
+    dlg = h('dialog', { id: o.id, class: 'adm-dlg rm-dlg', role: 'alertdialog', 'aria-labelledby': o.id + '-h', 'aria-describedby': o.id + '-s' }, [
+      h('div', { class: 'adm-dlg-in' }, [
+        h('header', { class: 'adm-dlg-h' }, [h('div', null, [h('p', { class: 'kicker', text: o.kicker }), h('h2', { id: o.id + '-h', text: o.title })])]),
+        h('div', { class: 'adm-dlg-b' }, [
+          h('p', { id: o.id + '-s', text: o.text }),
+          h('div', { class: 'lk-alert-acts rm-acts' }, [cancel,
+            h('button', { type: 'button', class: 'lk-btn lk-ink lk-48', text: o.yes, onclick: function () { dlg.close(); yes(); } })])
+        ])
+      ])
+    ]);
+    dlg.addEventListener('close', function () { if (o.from && document.body.contains(o.from) && !o.from.disabled) o.from.focus(); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    cancel.focus();
+  }
+  function reallyStop(id, btn) {
     busy(btn, true);
     A.emailStop(id).then(function (res) {
       busy(btn, false);
@@ -135,7 +158,8 @@
   }
 
   // How far a message has got, with Continue and Stop when they apply. run is this tab's run, or null; row is the
-  // message as the server last described it.
+  // message as the server last described it. Step 34: the batches' progress is the kit's bar with its words, Continue
+  // the Sun, Stop a Start-line cut, and a limit reached a panel that says when sending can go on.
   function runView(run, row) {
     var e = (run && run.email) || row || {};
     var id = run ? run.id : e.id;
@@ -149,14 +173,18 @@
       : st === 'quota' ? 'Paused, ' + limitText(run.quota) + ': ' + of + '.'
       : st === 'error' ? 'Paused: ' + of + '.'
       : 'Not finished: ' + of + ', ' + c.queued + ' still queued.';
-    var kids = [h('p', null, [h('b', { text: head })]), h('progress', { max: String(c.total || 1), value: String(tried), 'aria-label': 'Emails tried so far' })];
+    var kids = [h('p', { class: 'mail-prog-h' }, [h('b', { text: head })]),
+      h('div', { class: 'lk-meter-row' }, [
+        h('progress', { class: 'lk-meter lk-tide', max: String(c.total || 1), value: String(tried), 'aria-label': 'Emails tried so far' }),
+        h('span', { class: 'mail-prog-n', 'aria-hidden': 'true', text: tried + ' of ' + c.total })
+      ])];
     var more = [];
     if (c.failed) more.push(c.failed + ' failed');
     if (c.not_sent) more.push(c.not_sent + ' not sent');
     if (c.queued && st !== 'sending' && st !== 'waiting') more.push(c.queued + ' still queued');
     if (more.length) kids.push(h('p', { class: 'hint', text: more.join(' · ') + '.' }));
     if (st === 'quota') {
-      kids.push(h('p', { class: 'warn-box', text: run.resumeAt
+      kids.push(h('p', { class: 'mail-quota', text: run.resumeAt
         ? 'The rest wait in the queue. Sending can go on after ' + resumeText(run.resumeAt) + ': press Continue then, here or in the Email history.'
         : 'The rest wait in the queue. Resend’s monthly limit has no set time to start again: check the Resend dashboard, then press Continue.' }));
     }
@@ -165,12 +193,12 @@
     if (st === 'done' && c.failed) kids.push(h('p', { class: 'hint', text: 'To try the ones that failed again, open this message in the Email history.' }));
     var acts = [];
     if (st !== 'sending' && c.queued) {
-      acts.push(h('button', { type: 'button', class: 'btn sm', text: 'Continue', onclick: function () { drive(id, e); } }));
+      acts.push(h('button', { type: 'button', class: 'lk-btn lk-sun lk-48', text: 'Continue', onclick: function () { drive(id, e); } }));
     }
     if (c.queued || st === 'sending') {
-      acts.push(h('button', { type: 'button', class: 'btn alt sm danger', text: 'Stop', onclick: function (x) { stopMessage(id, x.currentTarget); } }));
+      acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-48', text: 'Stop', onclick: function (x) { stopMessage(id, x.currentTarget); } }));
     }
-    if (acts.length) kids.push(h('div', { class: 'row mail-acts' }, acts));
+    if (acts.length) kids.push(h('div', { class: 'mail-acts' }, acts));
     return h('div', { class: 'mail-prog st-' + st }, kids);
   }
 
@@ -191,7 +219,7 @@
   // Step 26: which composer the part on screen has, with its own slot, button, ids and audiences.
   var WHO = {
     entrants: { slot: 'ev-mail', act: 'compose', id: '', title: 'Email entrants', rule: MAIL_RULE, legend: 'Who gets it (sign-ups)',
-      audiences: [['all', 'Everyone'], ['unpaid', 'Unpaid'], ['selected', 'Selected']] },
+      audiences: [['all', 'Everyone'], ['unpaid', 'Unpaid'], ['selected', 'Picked']] },
     volunteers: { slot: 'vol-mail', act: 'vol-compose', id: 'v', title: 'Email the volunteers', rule: VOL_RULE, legend: 'Who gets it (offers to volunteer)',
       audiences: [['volunteers_confirmed', 'Confirmed'], ['volunteers', 'Everyone who offered']] }
   };
@@ -258,43 +286,72 @@
 
   function part(name) { var m = mail(); return m.box ? $('[data-part="' + name + '"]', m.box) : null; }
 
+  // Step 34: the composer in the 0.6 look. On a phone (under 1000 px) it is full screen with its own top bar, and Tab
+  // stays in it; on a computer it is two columns, the form and the email as it will look. Who gets it is glass segmented
+  // tabs, the sign-ups picked by hand rows with the kit's checkboxes, the fields filled, the pass a switch. Sending is the
+  // kit's slide to confirm: "Slide to send N emails", N the preview's count; Enter or Space on its knob does the same.
+  var PHONE = window.matchMedia ? window.matchMedia('(max-width: 999px)') : { matches: false };
+  function trap(e) {
+    var m = mail(), box = m.box;
+    if (!box) return;
+    if (e.key === 'Escape' && PHONE.matches && !e.defaultPrevented) { e.preventDefault(); toggleCompose(); return; }
+    if (e.key !== 'Tab' || !PHONE.matches) return;
+    var all = $all('a[href], button, input, textarea, select, [tabindex="0"]', box).filter(function (x) { return !x.disabled && !x.closest('[hidden]') && x.getClientRects().length; });
+    if (!all.length) return;
+    var first = all[0], last = all[all.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === box.querySelector('h2'))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
   function buildMail() {
     var m = mail(), x = w(), id = function (s) { return x.id + s; };
     function edited() { m.error = ''; updateMail(); }
-    var who = h('div', { class: 'seg mail-who' }, x.audiences.map(function (o) {
+    var who = h('div', { class: 'lk-seg lk-40 mail-who' }, x.audiences.map(function (o) {
       return h('label', null, [
         h('input', { type: 'radio', name: id('mail-who'), value: o[0], checked: m.audience === o[0], onchange: function () { m.audience = o[0]; edited(); if (!vol()) renderList(); } }),
         h('span', null, [o[1], ' ', h('span', { class: 'mail-n', 'data-n': o[0] })])
       ]);
     }));
-    var subject = h('input', { id: id('mail-subject'), type: 'text', maxlength: '120', autocomplete: 'off', oninput: function (e) { m.subject = e.target.value; edited(); } });
+    var subject = h('input', { id: id('mail-subject'), class: 'lk-field', type: 'text', maxlength: '120', autocomplete: 'off', oninput: function (e) { m.subject = e.target.value; edited(); } });
     subject.value = m.subject;
-    var text = h('textarea', { id: id('mail-body'), rows: '8', maxlength: '5000', 'aria-describedby': id('mail-body-n'), oninput: function (e) { m.body = e.target.value; edited(); } });
+    var text = h('textarea', { id: id('mail-body'), class: 'lk-field', rows: '8', maxlength: '5000', 'aria-describedby': id('mail-body-n'), oninput: function (e) { m.body = e.target.value; edited(); } });
     text.value = m.body;
-    var pass = vol() ? null : h('input', { type: 'checkbox', id: 'mail-pass', onchange: function (e) { m.includePass = e.target.checked; edited(); } });
+    var pass = vol() ? null : h('input', { type: 'checkbox', role: 'switch', class: 'lk-switch', id: 'mail-pass', 'aria-describedby': 'mail-pass-h', onchange: function (e) { m.includePass = e.target.checked; edited(); } });
     if (pass) pass.checked = m.includePass;
-    return h('section', { class: 'card mail', 'aria-labelledby': id('mail-h') }, [
-      h('div', { class: 'mail-top' }, [h('h2', { id: id('mail-h'), tabindex: '-1', text: x.title }), h('button', { type: 'button', class: 'btn alt sm', text: 'Close', onclick: toggleCompose })]),
-      h('p', { class: 'hint mail-rule', text: x.rule }),
-      h('p', { class: 'warn-box', 'data-part': 'off', hidden: true, text: 'Email is off on this deployment. You can write and preview a message, but it cannot be sent or tested, and nothing is saved.' }),
-      h('fieldset', { class: 'fld' }, [
-        h('legend', { class: 'lbl', text: x.legend }), who,
-        pass && h('div', { class: 'mail-pick', 'data-part': 'pick', hidden: true }, [
-          h('p', { class: 'hint', 'data-part': 'pick-n', 'aria-live': 'polite' }),
-          h('div', { class: 'row' }, [
-            h('button', { type: 'button', class: 'btn alt sm', text: 'Select all showing', onclick: function () { selectShowing(true); } }),
-            h('button', { type: 'button', class: 'btn alt sm', text: 'Clear', onclick: function () { selectShowing(false, true); } })
-          ])
+    var box = h('section', { class: 'mail lk-ground', 'aria-labelledby': id('mail-h'), onkeydown: trap }, [
+      h('div', { class: 'mail-top' }, [h('h2', { id: id('mail-h'), tabindex: '-1', text: x.title }), h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Close', onclick: toggleCompose })]),
+      h('div', { class: 'mail-cols' }, [
+        h('div', { class: 'mail-form' }, [
+          h('p', { class: 'hint mail-rule', text: x.rule }),
+          h('p', { class: 'mail-warn', 'data-part': 'off', hidden: true, text: 'Email is off on this deployment. You can write and preview a message, but it cannot be sent or tested, and nothing is saved.' }),
+          h('fieldset', { class: 'fld mail-aud' }, [
+            h('legend', { class: 'lbl', text: x.legend }), who,
+            pass && h('div', { class: 'mail-pick', 'data-part': 'pick', hidden: true }, [
+              h('p', { class: 'hint', 'data-part': 'pick-n', 'aria-live': 'polite' }),
+              h('div', { class: 'mail-pick-acts' }, [
+                h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Select all showing', onclick: function () { selectShowing(true); } }),
+                h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Clear', onclick: function () { selectShowing(false, true); } })
+              ]),
+              h('ul', { class: 'mail-picks', 'data-part': 'picks', 'aria-label': 'Sign-ups to email' })
+            ])
+          ]),
+          h('div', { class: 'fld' }, [h('label', { for: id('mail-subject'), text: 'Subject' }), subject]),
+          h('div', { class: 'fld' }, [h('label', { for: id('mail-body'), text: 'Message' }), text, h('p', { class: 'hint', id: id('mail-body-n'), 'data-part': 'body-n' })]),
+          pass && h('div', { class: 'mail-pass' }, [
+            h('label', { for: 'mail-pass' }, [pass, h('span', { text: 'Include each sign-up’s pass' })]),
+            h('p', { class: 'hint', id: 'mail-pass-h', text: 'Each email adds the people on the sign-up, their pass code and what they owe.' })
+          ]),
+          h('p', { class: 'msg-err', role: 'alert', 'data-part': 'err', hidden: true }),
+          h('div', { class: 'mail-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', 'data-part': 'preview-btn', text: 'Preview', onclick: onPreview })])
+        ]),
+        h('div', { class: 'mail-side' }, [
+          h('div', { class: 'mail-preview lk-raised', 'data-part': 'preview' }),
+          h('div', { class: 'mail-run', 'data-part': 'run', 'aria-live': 'polite' })
         ])
-      ]),
-      h('div', { class: 'fld' }, [h('label', { for: id('mail-subject'), text: 'Subject' }), subject]),
-      h('div', { class: 'fld' }, [h('label', { for: id('mail-body'), text: 'Message' }), text, h('p', { class: 'hint', id: id('mail-body-n'), 'data-part': 'body-n' })]),
-      pass && h('label', { class: 'check', for: 'mail-pass' }, [pass, h('span', { text: 'Add each person’s pass code and what they owe' })]),
-      h('p', { class: 'msg-err', role: 'alert', 'data-part': 'err', hidden: true }),
-      h('div', { class: 'row mail-acts' }, [h('button', { type: 'button', class: 'btn sm', 'data-part': 'preview-btn', text: 'Preview', onclick: onPreview })]),
-      h('div', { class: 'mail-preview', 'data-part': 'preview' }),
-      h('div', { class: 'mail-run', 'data-part': 'run', 'aria-live': 'polite' })
+      ])
     ]);
+    if (window.SCLOOK) window.SCLOOK.init(box);
+    return box;
   }
 
   function updateMail() {
@@ -306,7 +363,8 @@
     if (part('pick')) {
       part('pick').hidden = m.audience !== 'selected';
       part('pick-n').textContent = (picked ? plural(picked, 'sign-up', 'sign-ups') + ' picked. ' : 'None picked yet. ') +
-        'Tick the box on each sign-up in the list below. Search, filters and sorting keep what you picked.';
+        'Tick each sign-up to email, here or on the list. Search, filters and sorting keep what you picked.';
+      drawPicks();
     }
     part('body-n').textContent = m.body.length.toLocaleString('en-US') + ' of 5,000 characters. Plain text: line breaks are kept, and a web address starting with https:// becomes a link. ' +
       'Every email ends with why they got it, the team name and the site.';
@@ -314,16 +372,61 @@
     err.textContent = m.error || '';
     err.hidden = !m.error;
     part('preview-btn').disabled = !!m.busy;
+    part('preview-btn').setAttribute('aria-busy', m.busy === 'preview' ? 'true' : 'false');
     drawPreview();
     drawRun();
+  }
+
+  // The sign-ups to pick from, as rows with the kit's checkboxes: drawn again only when the list changes, and ticked
+  // from what is picked, so a tick never redraws the row under the finger.
+  var PAY_WORD = { unpaid: 'Unpaid', paid: 'Paid', comp: 'Comp', free: 'Free', refunded: 'Refunded' };
+  function drawPicks() {
+    var m = mail(), box = part('picks');
+    if (!box) return;
+    var regs = m.audience === 'selected' && ev.data ? ev.data.registrations : [];
+    var sig = regs.map(function (r) { return r.id + ':' + regNames(r) + ':' + r.payment_status; }).join('|');
+    if (box.getAttribute('data-sig') !== sig) {
+      box.setAttribute('data-sig', sig);
+      box.textContent = '';
+      regs.forEach(function (r) {
+        box.appendChild(h('li', null, [h('label', { class: 'mail-pk' }, [
+          h('input', { type: 'checkbox', class: 'lk-check', 'data-k': 'mpick:' + r.id, onchange: function (e) {
+            if (e.target.checked) ev.mail.selected[r.id] = true; else delete ev.mail.selected[r.id];
+            renderList();
+            updateMail();
+          } }),
+          h('span', { class: 'mail-pk-n', text: regNames(r) }),
+          h('span', { class: 'mail-pk-s', text: plural(r.people.length, 'person', 'people') + ' · ' + (PAY_WORD[r.payment_status] || r.payment_status) })
+        ])]));
+      });
+    }
+    $all('input[data-k^="mpick:"]', box).forEach(function (i) { i.checked = !!m.selected[i.getAttribute('data-k').slice(6)]; });
+  }
+
+  // The slide to send: its words and its knob's name carry the preview's count, and it sends only on the kit's
+  // "lk-confirm" (a drag past 90%, or Enter or Space on the knob); a tap on the knob only nudges it.
+  function slideToSend(n, onConfirm) {
+    var words = 'Send ' + plural(n, 'email', 'emails');
+    var track = h('div', { class: 'lk-confirm mail-slide', 'data-lk-done-words': 'Sending', 'data-part': 'slide' }, [
+      h('span', { class: 'lk-confirm-fill' }),
+      h('button', { type: 'button', class: 'lk-confirm-knob', 'aria-label': words, text: '›' }),
+      h('span', { class: 'lk-confirm-label', 'aria-hidden': 'true', text: 'Slide to send ' + plural(n, 'email', 'emails') }),
+      h('span', { class: 'sr', 'data-lk-say': '', 'aria-live': 'polite' })
+    ]);
+    var sent = false;
+    track.addEventListener('lk-confirm', function () { if (sent) return; sent = true; onConfirm(); });
+    return track;
   }
 
   function drawPreview() {
     var m = mail(), box = part('preview'), p = m.preview, one = vol() ? ['offer', 'offers'] : ['sign-up', 'sign-ups'];
     box.textContent = '';
-    if (!p) return;
+    if (!p) {
+      box.appendChild(h('p', { class: 'mail-none', text: 'Press Preview to see the email as it will look, and how many it goes to.' }));
+      return;
+    }
     if (p.sig !== mailSig()) {
-      box.appendChild(h('p', { class: 'warn-box', text: 'You changed the message or who gets it since the preview. Preview it again before you send it.' }));
+      box.appendChild(h('p', { class: 'mail-warn', text: 'You changed the message or who gets it since the preview. Preview it again before you send it.' }));
       return;
     }
     var d = p.data, kids = [];
@@ -333,16 +436,16 @@
     if (d.shared) line += ' ' + plural(d.shared, 'address has', 'addresses have') + ' more than one ' + one[0] + ', and gets one email.';
     kids.push(h('p', { class: 'mail-count' }, [h('b', { text: line })]));
     if (d.left_out && d.left_out.length) {
-      kids.push(h('p', { class: 'hint', text: 'Left out: ' + plural(d.left_out.length, 'test address', 'test addresses') + ', never emailed (' +
+      kids.push(h('p', { class: 'mail-small', text: 'Left out: ' + plural(d.left_out.length, 'test address', 'test addresses') + ', never emailed (' +
         d.left_out.map(function (x) { return x.email; }).join(', ') + ').' }));
     }
     var off = d.email && d.email.configured === false;
     if (!off && d.daily && d.daily.limit && d.daily.sent_today != null) {
       var t = d.daily.sent_today + ' of the ' + d.daily.limit + ' emails a day have gone today.';
       if (!d.daily.fits) t += ' This message will not all go today: the rest wait in the queue, and sending can go on after ' + resumeText(nextMidnightUTC()) + '.';
-      kids.push(h('p', { class: d.daily.fits ? 'hint' : 'warn-box', text: t }));
+      kids.push(h('p', { class: d.daily.fits ? 'mail-small' : 'mail-warn', text: t }));
     }
-    if (off) kids.push(h('p', { class: 'warn-box', text: 'Email is off, so this cannot be sent or tested. Nothing is saved.' }));
+    if (off) kids.push(h('p', { class: 'mail-warn', text: 'Email is off, so this cannot be sent or tested. Nothing is saved.' }));
     if (d.preview) {
       kids.push(h('p', { class: 'lbl mail-as', text: 'What ' + d.preview.to + ' gets:' }));
       kids.push(h('div', { class: 'mail-text' }, [
@@ -350,11 +453,11 @@
         h('div', { class: 'pre', text: d.preview.text })
       ]));
     }
-    var acts = [h('button', { type: 'button', class: 'btn alt sm', text: 'Send a test to me', onclick: onTest })];
-    if (d.emails) acts.push(h('button', { type: 'button', class: 'btn sm', text: 'Send ' + plural(d.emails, 'email', 'emails'), onclick: onSend }));
-    kids.push(h('div', { class: 'row mail-acts' }, acts));
-    kids.push(h('p', { class: 'hint', text: 'The test goes only to you, at ' + d.test_to + ', with “Test:” before the subject. Nobody else gets it.' }));
+    kids.push(h('div', { class: 'mail-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Send a test to me', onclick: onTest })]));
+    kids.push(h('p', { class: 'mail-small', text: 'The test goes only to you, at ' + d.test_to + ', with “Test:” before the subject. Nobody else gets it.' }));
+    if (d.emails) kids.push(slideToSend(d.emails, onSend));
     kids.forEach(function (k) { box.appendChild(k); });
+    if (window.SCLOOK) window.SCLOOK.init(box);
     if (m.busy) $all('button', box).forEach(function (b) { b.disabled = true; });
   }
 
@@ -368,7 +471,7 @@
     var m = mail(), mine = ev, msg = mailMessage();
     if (!msg.subject.trim()) { m.error = 'Write a subject.'; updateMail(); return el('mail-subject').focus(); }
     if (!msg.body.trim()) { m.error = 'Write the message.'; updateMail(); return el('mail-body').focus(); }
-    if (msg.audience === 'selected' && !msg.registration_ids.length) { m.error = 'Pick at least one sign-up: tick the box on each in the list below.'; return updateMail(); }
+    if (msg.audience === 'selected' && !msg.registration_ids.length) { m.error = 'Pick at least one sign-up: tick the box on each.'; return updateMail(); }
     m.busy = 'preview';
     m.error = '';
     updateMail();
@@ -407,12 +510,11 @@
     });
   }
 
+  // The slide has confirmed: the message as previewed goes, with the preview's count as expected_count. Nothing else
+  // asks first: the slide is the confirm. A refusal or a failure draws the preview again, with a fresh slide.
   function onSend() {
     var m = mail(), p = m.preview, mine = ev;
-    if (!p || p.sig !== mailSig() || !p.data.emails || m.busy) return;
-    // With email off the server refuses it and says so; there is nothing to confirm.
-    var off = p.data.email && p.data.email.configured === false;
-    if (!off && !window.confirm('Send ' + plural(p.data.emails, 'email', 'emails') + ' now? Each address gets its own email. This cannot be taken back.')) return;
+    if (!p || p.sig !== mailSig() || !p.data.emails || m.busy) return updateMail();
     m.busy = 'send';
     m.error = '';
     updateMail();
@@ -424,7 +526,7 @@
         if (code === 'audience_changed' || code === 'selection_changed') m.preview = null;
         if (!handled(res)) {
           m.error = res.status === 0
-            ? 'The portal could not be reached, so the message may or may not have been saved. Press Send again: it is never saved twice.'
+            ? 'The portal could not be reached, so the message may or may not have been saved. Slide again: it is never saved twice.'
             : messageFor(res);
         }
         return updateMail();
@@ -438,6 +540,8 @@
       if (m.box) $all('input[type="text"], textarea, input[type="checkbox"]', m.box).forEach(function (i) { if (i.type === 'checkbox') i.checked = false; else i.value = ''; });
       drive(res.data.id, { id: res.data.id, subject: p.msg.subject, counts: res.data.counts });
       updateMail();
+      var r = part('run');
+      if (r) r.scrollIntoView({ block: 'nearest' });
     });
   }
 
@@ -447,6 +551,18 @@
   P.watch('mailList', function (v) { mailList = v; });
   P.share('mailList', freshMailList());
 
+  // Step 34: a row of the history: the subject, the kind as an outline tag, who sent it, the counts as chips with their
+  // words and the time in ink 3. A tap opens the message under it.
+  function countChips(c) {
+    var chips = [h('span', { class: 'lk-status lk-ok', text: c.sent + ' sent' })];
+    if (c.failed) chips.push(h('span', { class: 'lk-status lk-err', text: c.failed + ' failed' }));
+    if (c.not_sent) chips.push(h('span', { class: 'lk-status lk-quiet', text: c.not_sent + ' not sent' }));
+    if (c.queued) chips.push(h('span', { class: 'lk-status', text: c.queued + ' still queued' }));
+    var out = [];
+    chips.forEach(function (x) { out.push(x, ' '); });
+    out.push(h('span', { class: 'mail-total', text: '(' + plural(c.total, 'email', 'emails') + ')' }));
+    return out;
+  }
   function mailItem(e) {
     var body = h('div', { class: 'mail-body' });
     var details = h('details', { open: !!mailList.open[e.id], ontoggle: function () {
@@ -454,10 +570,13 @@
       if (details.open && !body.firstChild) loadMail(e.id, body);
     } }, [
       h('summary', null, [
-        h('span', { class: 'msg-top' }, [h('span', { class: 'tag mk-' + e.kind, text: volunteerAudience(e.audience) ? 'To volunteers' : KIND_WORD[e.kind] || e.kind }), h('time', { datetime: e.created_at, text: when(e.created_at) })]),
-        h('b', { class: 'msg-name', text: e.subject || (e.erased ? '(removed with the sign-up)' : '(no subject)') }),
-        h('span', { class: 'mail-meta', text: [e.event ? e.event.name : null, e.sent_by ? 'Sent by ' + e.sent_by : 'Automatic'].filter(Boolean).join(' · ') }),
-        h('span', { class: 'mail-counts', text: countsLine(e.counts) })
+        h('span', { class: 'mail-sum' }, [
+          h('b', { class: 'msg-name', text: e.subject || (e.erased ? '(removed with the sign-up)' : '(no subject)') }),
+          h('span', { class: 'mail-meta' }, [h('span', { class: 'lk-tag', text: volunteerAudience(e.audience) ? 'To volunteers' : KIND_WORD[e.kind] || e.kind }), ' ',
+            h('span', { text: [e.event ? e.event.name : null, e.sent_by ? 'Sent by ' + e.sent_by : 'Automatic'].filter(Boolean).join(' · ') })]),
+          h('span', { class: 'mail-counts' }, countChips(e.counts))
+        ]),
+        h('time', { class: 'mail-at', datetime: e.created_at, text: when(e.created_at) })
       ]),
       body
     ]);
@@ -477,6 +596,9 @@
     });
   }
 
+  // Step 34: one email: its facts, its words, Try again as Ledge, and who it went to as the kit's table, each state a
+  // status chip with its word and the reason in words.
+  var RCPT_TONE = { sent: 'lk-ok', failed: 'lk-err', skipped: 'lk-quiet', queued: '' };
   function drawMailDetail(box, d) {
     var kv = [];
     if (d.event) kv = kv.concat(row('Event', d.event.name + (d.event.event_date ? ' · ' + day(d.event.event_date) : '')));
@@ -494,19 +616,22 @@
     }
     if (d.kind === 'event_message' && d.counts.retryable) {
       var n = d.counts.retryable;
-      box.appendChild(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'btn sm', text: 'Try the ' + (n === 1 ? 'one' : n) + ' that failed again', onclick: function (x) { retryMessage(d.id, x.currentTarget); } })]));
+      box.appendChild(h('div', { class: 'mail-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: 'Try the ' + (n === 1 ? 'one' : n) + ' that failed again', onclick: function (x) { retryMessage(d.id, x.currentTarget); } })]));
     }
-    box.appendChild(h('h3', { class: 'rcpts-h', text: 'Who it went to (' + d.recipients.length + ')' }));
-    box.appendChild(h('ul', { class: 'rcpts' }, d.recipients.map(function (x) {
-      var why = x.reason && !(x.status === 'sent' && x.reason !== 'already_sent') ? reasonText(x.reason, x.http_status) + (x.final ? '. Trying again cannot help.' : '') : '';
-      return h('li', { class: 'rcpt rs-' + x.status }, [
-        h('span', { class: 'rcpt-to', text: x.erased ? 'Address removed with the sign-up' : x.email }),
-        h('span', { class: 'tag rs-' + x.status, text: RCPT_WORD[x.status] || x.status }),
-        x.at ? h('time', { class: 'rcpt-at', datetime: x.at, text: when(x.at) }) : null,
-        why ? h('span', { class: 'rcpt-why', text: why }) : null,
-        x.pass_codes && x.pass_codes.length ? h('span', { class: 'rcpt-codes', text: 'Pass ' + x.pass_codes.join(', ') }) : null
-      ]);
-    })));
+    box.appendChild(h('h3', { class: 'rcpts-h', id: 'rcpts-' + d.id, text: 'Who it went to (' + d.recipients.length + ')' }));
+    box.appendChild(h('div', { class: 'rcpts', tabindex: '0', role: 'region', 'aria-labelledby': 'rcpts-' + d.id }, [h('table', { class: 'lk-table', 'aria-labelledby': 'rcpts-' + d.id }, [
+      h('thead', null, [h('tr', null, ['To', 'State', 'When', 'Why'].map(function (t) { return h('th', { scope: 'col', text: t }); }))]),
+      h('tbody', null, d.recipients.map(function (x) {
+        var why = x.reason && !(x.status === 'sent' && x.reason !== 'already_sent') ? reasonText(x.reason, x.http_status) + (x.final ? '. Trying again cannot help.' : '') : '';
+        return h('tr', { class: 'rcpt rs-' + x.status }, [
+          h('td', null, [h('span', { class: 'rcpt-to', text: x.erased ? 'Address removed with the sign-up' : x.email }),
+            x.pass_codes && x.pass_codes.length ? h('span', { class: 'rcpt-codes', text: 'Pass ' + x.pass_codes.join(', ') }) : null]),
+          h('td', null, [h('span', { class: 'lk-status ' + (RCPT_TONE[x.status] || ''), text: RCPT_WORD[x.status] || x.status })]),
+          h('td', { class: 'rcpt-at' }, [x.at ? h('time', { datetime: x.at, text: when(x.at) }) : null]),
+          h('td', { class: 'rcpt-why', text: why })
+        ]);
+      }))
+    ])]));
   }
 
   // Unfinished messages to entrants wait at the top with Continue and Stop, and so does any this tab is sending.
@@ -524,8 +649,9 @@
     if (!items.length) return;
     box.appendChild(h('h2', { class: 'sub', text: 'Not finished' }));
     items.forEach(function (e) {
-      box.appendChild(h('div', { class: 'card unf' }, [
-        h('p', { class: 'unf-h' }, [h('b', { text: e.subject || '(no subject)' }), e.event ? ' · ' + e.event.name : '', e.created_at ? ' · ' + when(e.created_at) : '']),
+      box.appendChild(h('div', { class: 'unf lk-panel' }, [
+        h('p', { class: 'unf-h' }, [h('b', { text: e.subject || '(no subject)' }),
+          h('span', { class: 'unf-s', text: [e.event ? e.event.name : null, e.created_at ? when(e.created_at) : null].filter(Boolean).join(' · ') })]),
         runView(runs[e.id] || null, e)
       ]));
     });

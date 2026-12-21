@@ -154,7 +154,12 @@ Who changes which part of the look: "Parts and their owners" in [look.md](look.m
   stats in wells, the methods as Ledge buttons and a toast with Undo, Scan dark and full screen, the walk-up as a sheet,
   and Results, Details, Photos, the waitlist, Volunteers and New event in the kit ([portal.md](portal.md),
   [design/0.6/applied/step-33.md](design/0.6/applied/step-33.md)).
-- 34, More's working screens (photos and video, email, Numbers, Activity): to come.
+- 34, More's working screens: done (pull request "Step 34: Photos and video, Email, Numbers and Activity in the 0.6
+  look"). Photos and video with the storage meter in words (Nearly full, Full: uploads stop), filter chips, numbered
+  slots and the site's warnings as alerts; Email with the composer full screen on a phone, slide to confirm wherever
+  one email goes to many, the batches' bar with Stop and Continue, and the history's chips and table; Numbers with its
+  chart's colours read from the tokens, wells and How people paid in words; Activity's rows in panels
+  ([portal.md](portal.md), [design/0.6/applied/step-34.md](design/0.6/applied/step-34.md)).
 - 35, Editor Mode: to come.
 - 36, the checks that close 0.6: to come.
 

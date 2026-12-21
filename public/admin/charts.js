@@ -7,7 +7,11 @@
 
    Pure: no page, no calls to the server, no clock (today comes from the server's answer). A classic script; the unit
    tests run it in a bare window (test/charts.test.js). Every number it shows is one the server sent: the model only
-   places them. The tables under the chart come from the same model, so the chart and its table always agree. */
+   places them. The tables under the chart come from the same model, so the chart and its table always agree.
+
+   Step 34: no colour is written here. palette() reads every colour from the tokens of the colour set on the page, as
+   the reader it is given answers them, so the chart follows Dusk, Graphite, Sunrise and High contrast, and is drawn
+   again when a person picks another set. Each line has its own dash as well as its colour, named in the legend. */
 (function () {
   'use strict';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -34,6 +38,37 @@
     for (var i = 0; i < steps.length; i++) if (steps[i] * p >= v) return steps[i] * p;
     return 10 * p;
   }
+  // Each line by slot: 0 the chosen event's total, 1 to 3 the past events laid over it. A token and a dash each.
+  var LINES = [['--ink', 'solid'], ['--ink-3', 'solid'], ['--mauve', 'long'], ['--tide', 'short']];
+  var DASHES = { solid: null, long: '10 5', short: '3 4' };
+  // How people paid, by kind: a token each; unpaid is striped as well as coloured.
+  var PAY = { online: '--tide', at_checkin: '--mauve', comp: '--gold', free: '--ink-3', refunded: '--ink-2', unpaid: '--coral' };
+
+  /* The chart's colours. read(name) answers a custom property's value on the page, as
+     getComputedStyle(el).getPropertyValue(name) does. Answers { bar, barEdge, grid, text, strong, mark, ground,
+     lines: [{ slot, token, color, dash, dasharray }], pay: { kind: { token, color, striped } } }. */
+  function palette(read) {
+    function v(name) { return String((read && read(name)) || '').trim(); }
+    var pay = {};
+    Object.keys(PAY).forEach(function (k) { pay[k] = { token: PAY[k], color: v(PAY[k]), striped: k === 'unpaid' }; });
+    return {
+      bar: v('--coral'), barEdge: v('--coral-text'), grid: v('--line'), text: v('--ink-2'), strong: v('--ink'), mark: v('--ink-2'), ground: v('--surface'),
+      lines: LINES.map(function (l, i) { return { slot: i, token: l[0], color: v(l[0]), dash: l[1], dasharray: DASHES[l[1]] }; }),
+      pay: pay
+    };
+  }
+
+  /* How people paid as one bar: each row's share (a whole percent the server sent) placed from the left, in percent of
+     the bar's width. Rows with no share take no room. Answers [{ kind, method, x, w, share }]. */
+  function payBar(rows) {
+    var x = 0;
+    return (rows || []).filter(function (r) { return r && r.share > 0; }).map(function (r) {
+      var seg = { kind: r.kind, method: r.method || null, x: x, w: r.share, share: r.share };
+      x += r.share;
+      return seg;
+    });
+  }
+
   function ticksOf(max) { return max % 2 === 0 && max >= 2 ? [0, max / 2, max] : [0, max]; }
   function round(n) { return Math.round(n * 10) / 10; }
 
@@ -62,7 +97,7 @@
 
   /* The chart for { chosen, compare, today } as the server sent them (GET numbers' signups and today), at width
      pixels. null with no chosen event. Answers:
-       { width, height, empty, series: [{ slot, name, slug, past, dashed, people }],
+       { width, height, empty, series: [{ slot, name, slug, past, dash: 'solid' | 'long' | 'short', people }],
          top: { y0, y1, ticks: [{ y, label }], title }, bottom: { y0, y1, ticks, title },
          xTicks: [{ x, label, anchor }], eventX, plot: { x0, x1 },
          bars: [{ x, y, w, h, path, day, people }], lines: [{ slot, path, end: { x, y }, label }],
@@ -143,7 +178,7 @@
       width: W, height: height,
       empty: !(chosen.days || []).length,
       series: all.map(function (s, i) {
-        return { slot: i, name: s.name, slug: s.slug, past: !!s.past, dashed: i > 0, people: s.people || 0 };
+        return { slot: i, name: s.name, slug: s.slug, past: !!s.past, dash: (LINES[i] || LINES[LINES.length - 1])[1], people: s.people || 0 };
       }),
       plot: { x0: x0, x1: x1 },
       top: { y0: topY0, y1: topY1, title: 'Total signed up', ticks: ticksOf(topMax).map(function (v) { return { y: topY(v), label: String(v) }; }) },
@@ -171,5 +206,5 @@
     return best;
   }
 
-  window.SCCHARTS = { signupChart: signupChart, nearest: nearest, shortDay: shortDay, niceMax: niceMax };
+  window.SCCHARTS = { signupChart: signupChart, nearest: nearest, shortDay: shortDay, niceMax: niceMax, palette: palette, payBar: payBar };
 })();

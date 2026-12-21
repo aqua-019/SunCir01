@@ -67,13 +67,14 @@ export const test = base.extend({
     runSql('truncate table public.rate_limit_hits;');
     await request.post('/__fakes/reset');
     await use();
-    await request.post('/__test/settings', { data: { email: true, paypal: true, blob: true, database: true, preview: false } });
+    await request.post('/__test/settings', { data: { email: true, paypal: true, blob: true, database: true, preview: false, media_storage_mb: null } });
   }, { auto: true }],
 
   /**
    * settings({ email: false }): turns a fake service off (or on) through the variables the code already reads.
    * settings({ database: false }): every request from the server to Supabase fails, as with the database stopped.
    * settings({ preview: true }): VERCEL_ENV=preview, as on a preview deployment.
+   * settings({ media_storage_mb: 2 }): the photo store's size in MB (step 34); null puts back the one it started with.
    */
   settings: async ({ request }, use) => {
     await use(async (s) => {

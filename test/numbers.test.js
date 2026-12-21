@@ -10,7 +10,7 @@ import { handleAdmin } from '../lib/admin/router.js';
 import { ACCESS_COOKIE } from '../lib/admin/cookies.js';
 import { readClaims } from '../lib/admin/session.js';
 import {
-  ACTIVITY_KINDS, readNumbersQuery, readActivityQuery, numbersOf, activityOf, numbersCsvRows, NOT_READY,
+  ACTIVITY_KINDS, readNumbersQuery, readActivityQuery, numbersOf, activityOf, numbersCsvRows, sharesOf, NOT_READY,
 } from '../lib/admin/numbers.js';
 
 const ROOT = new URL('../', import.meta.url);
@@ -192,8 +192,18 @@ test('numbersOf: staff get the events and the sign-ups only, with no key for pay
   const owner = numbersOf({ events: EVENTS, signups: SIGNUPS, payments: PAYMENTS, returning: RETURNING }, true);
   assert.deepEqual(Object.keys(owner).sort(), ['events', 'owner', 'payments', 'returning', 'signups', 'today']);
   assert.equal(owner.payments.events[0].rows[0].cents, 2000);
+  assert.deepEqual(owner.payments.all.map((r) => r.share), [33, 67], 'each way of paying as a share of the sign-ups');
   assert.deepEqual(owner.returning.list[0].events.map((e) => e.slug), ['dec19', 'oct14']);
   assert.deepEqual(owner.signups.chosen.days, SIGNUPS.chosen.days);
+});
+
+test('sharesOf: whole percents that add up to 100, the points left to the largest remainders', () => {
+  assert.deepEqual(sharesOf([1, 1, 1]), [34, 33, 33]);
+  assert.deepEqual(sharesOf([2, 1]), [67, 33]);
+  assert.deepEqual(sharesOf([1, 0, 3]), [25, 0, 75]);
+  assert.deepEqual(sharesOf([0, 0]), [0, 0]);
+  assert.deepEqual(sharesOf([]), []);
+  for (const c of [[7, 5, 3, 1], [1, 1, 1, 1, 1, 1, 1], [97, 2, 1]]) assert.equal(sharesOf(c).reduce((a, b) => a + b, 0), 100);
 });
 
 test('the CSV rows: the numbers shown, never a returning athlete’s name', () => {
