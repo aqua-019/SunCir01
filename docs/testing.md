@@ -418,6 +418,11 @@ everything is in, keeping the focus and the parts' row where they were, and leav
 `portal-email-composer` opens over an event's screen and scrolls itself into view. It now settles and is laid out
 afresh too. What it opens and checks is unchanged. Each of step 33's views came out the same four runs out of four,
 and the composer five separate runs out of five.
+The walk-up sheet was a different case. Under load (CI's runner, or six workers here) its round top corners came out a
+few pixels different in each attempt (5 to 130). The cause was the kit's inset highlight (`--depth-raised` starts with
+one) on a sheet 750 pixels tall; the sheet now has the raised shadow and its glass edge without it. Under the same load
+that is 12 runs out of 12, and `portal-door-walkup` and `portal-door-waiver` came out the same 24 out of 24 with one
+worker, as CI runs them.
 
 ## Accessibility
 

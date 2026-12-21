@@ -1312,7 +1312,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 }
 /* the walk-up: a sheet, opaque and raised, rising from the foot of the door; adult or youth as glass segmented tabs */
 .door-walk{position:relative;margin:4px -16px 0;padding:22px 16px 24px;border-radius:var(--r-alert) var(--r-alert) 0 0;background:var(--surface-2);
- box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge);animation:lk-rise var(--spring-t) var(--spring) both}
+ box-shadow:0 18px 34px -18px var(--shadow),0 2px 6px -2px var(--shadow),0 0 0 1px var(--glass-edge);animation:lk-rise var(--spring-t) var(--spring) both}
 .door-walk::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;border-radius:3px;background:var(--neutral);transform:translateX(-50%)}
 .door-walk[hidden]{display:none}
 .door-walk h2{margin:6px 0 0;font:800 1.5rem/1 var(--font-d);text-transform:uppercase}
