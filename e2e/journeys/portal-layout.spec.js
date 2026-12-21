@@ -241,13 +241,18 @@ test('hiding a photo the site uses asks again, saying where it shows', async ({ 
     const captions = await cards.getByRole('textbox', { name: 'Caption' }).evaluateAll((els) => els.map((e) => e.value));
     const card = cards.nth(captions.indexOf(photo.caption));
     // From step 33, Show on the site is a switch: turning it off first says where the photo is used, and it stays on.
+    // From step 34 the warning is the kit's alert, Keep it shown (Cancel) first and focused.
     const shown = card.getByRole('switch', { name: 'Show on the site' });
     await shown.click();
-    const warning = card.getByRole('alert');
+    const warning = page.getByRole('alertdialog');
     await expect(warning).toContainText(`Used on the site: the Text and image section “${story}”. Hiding it takes it off the page.`);
+    await expect(warning.getByRole('button')).toHaveText(['Keep it shown', 'Hide it anyway']);
+    await expect(warning.getByRole('button', { name: 'Keep it shown' })).toBeFocused();
     await expect(shown).toBeChecked();
     await warning.getByRole('button', { name: 'Keep it shown' }).click();
     await expect(warning).toHaveCount(0);
+    await expect(shown).toBeChecked();
+    await expect(shown).toBeFocused();
     await shown.click();
     await warning.getByRole('button', { name: 'Hide it anyway' }).click();
     await expect(shown).not.toBeChecked();

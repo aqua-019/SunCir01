@@ -269,22 +269,23 @@
   </div>
   <p class="notice" data-bind="email-off" hidden>Email is off. Nothing is emailed yet: every email the site would have sent is listed here as not sent.</p>
   <p class="hint mail-about">Every email the site and the portal send: passes, messages to entrants and volunteers, team notices, tests and replies. Open one to see who it went to and how it went.</p>
-  <form class="ev-filter" data-form="mail-filter" novalidate>
+  <!-- Step 34: the kinds as filter chips; the unfinished first, then the history as a panel of rows. -->
+  <form class="mail-filter" data-form="mail-filter" novalidate>
    <fieldset>
     <legend class="sr">Show</legend>
-    <div class="seg">
-     <label><input type="radio" name="kind" value="" checked>All</label>
-     <label><input type="radio" name="kind" value="event_message">To entrants</label>
-     <label><input type="radio" name="kind" value="pass">Passes</label>
-     <label><input type="radio" name="kind" value="team_notice">Team notices</label>
-     <label><input type="radio" name="kind" value="test">Tests</label>
-     <label><input type="radio" name="kind" value="reply">Replies</label>
+    <div class="lk-filters mail-kinds">
+     <label><input type="radio" name="kind" value="" checked><span>All</span></label>
+     <label><input type="radio" name="kind" value="event_message"><span>To entrants</span></label>
+     <label><input type="radio" name="kind" value="pass"><span>Passes</span></label>
+     <label><input type="radio" name="kind" value="team_notice"><span>Team notices</span></label>
+     <label><input type="radio" name="kind" value="test"><span>Tests</span></label>
+     <label><input type="radio" name="kind" value="reply"><span>Replies</span></label>
     </div>
    </fieldset>
   </form>
   <div class="unfinished" data-bind="unfinished" data-place="unfinished"></div>
-  <ul class="mails" data-bind="mails"></ul>
-  <button type="button" class="btn alt wide" data-act="more-mails" hidden>Show older emails</button>
+  <ul class="mails lk-panel" data-bind="mails"></ul>
+  <button type="button" class="lk-btn lk-clear lk-48 mail-older" data-act="more-mails" hidden>Show older emails</button>
  </section>
 
  <!-- Team (owners) -->

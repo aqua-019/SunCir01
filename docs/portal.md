@@ -207,6 +207,48 @@ states as chips and Volunteers' as glass tabs; New event lists the eight newest 
 else behaves differently. What was applied, left out or done differently:
 [design/0.6/applied/step-33.md](design/0.6/applied/step-33.md).
 
+### Step 34: Photos and video, Email, Numbers and Activity in the 0.6 look
+
+Photos and video (`#media`): the photo store's meter is a panel with the kit's bar in `--tide` and its words ("412 MB of
+1,000 MB"); from 80% a gold "Nearly full" chip, from 95% an `--err` chip with its sign, "Full: uploads stop" (the
+server stops uploads there, as before). Uploads that never finished are a panel with Clear unfinished uploads as a
+Start-line cut (owners; staff read that an owner can clear them). The filter is filter chips with their counts
+(Everything, Hidden, Not on an event, each event); the home page's strip is four numbered slots; the gallery's order is
+rows with Up and Down; the reel's and the drone's slots are media cards. Hiding or deleting a photo or video the site
+uses asks first in the kit's alert, Cancel first: "Keep it shown" (or "Keep it") and then "Hide it anyway" (or "Delete
+it anyway"), with where it is used; this is the same on an event's Photos part, which shares the list.
+
+Email (owners): the composer is the whole screen on a phone (its own top bar, Close, focus kept inside) and a panel of
+two columns on a computer, the form beside the email as it will look. Who gets it is glass segmented tabs (Everyone,
+Unpaid, Picked, with their counts), the picks rows with the kit's checkboxes, the fields filled, "Include each
+sign-up’s pass" the kit's switch, Preview a Ledge button, the preview a raised panel with the counts and the day's
+limit in ink 3, and Send a test to me Clear glass. **Slide to confirm**: wherever the portal sends one email to many,
+the preview ends in the kit's slide, "Slide to send 5 emails", with the preview's own count. A tap only nudges the
+knob; dragging it past 90% sends, and with the keyboard the knob is a button ("Send 5 emails") that Enter or Space
+sends. It sends the preview's count as `expected_count`, as the button did, so a group that has changed since is still
+refused; changing the message or who gets it takes the slide away until the next preview. It is used in the composer
+for an event's entrants and for Email the volunteers (step 26's audiences go through the same composer); it replaces
+the browser's "Send N emails?" confirm. One email (Send a test to me, Email the pass again, a reply) stays a button,
+and so do Today's waiting passes, which are each one sign-up's own email. Sending: the head says how it stands
+("Sending: 2 of 5 emails sent."), the kit's bar in `--tide` with "2 of 5", Stop a Start-line cut that asks in the kit's
+alert (Cancel, Stop), Continue the Sun, and a paused message's limit as a panel with a gold rule. The history: the kinds
+as filter chips, the unfinished first as panels with Continue and Stop, then a panel of rows (the subject, the kind as
+an outline tag, who sent it, the counts as chips with their words, the time in ink 3), and one message open with "Try
+the N that failed again" as Ledge and who it went to as the kit's table, each state a status chip.
+
+Numbers: Event is a filled select; Compare with past events is filter chips ("vs Oct 14"), three at most; the chart is
+in a panel, its bars in `--coral` (with a `--coral-text` edge), the total so far in `--ink`, the past events in `--ink-3`,
+`--mauve` and `--tide`, solid, long dashes and short dashes, and the key draws each line with its dash.
+`public/admin/charts.js` writes no colour of its own: it reads every one from the tokens (`palette()`), and the chart is
+drawn again when the person changes the portal's colours. The tiles are wells; Show as a table is Clear glass; each
+event is a panel of rows. How people paid (owners) is a bar for the chosen event and one for every event, each part in
+its colour with the still unpaid striped in coral, and a table beside it with each way's sign-ups, share in words ("67%",
+worked out on the server and adding up to 100) and dollars. The returning athletes' number is a well, and Download the
+numbers (the CSV, as before) is Clear glass. Staff see neither part, as before. Activity (owners): the filters are
+filled selects, each day's rows a panel, the sentence over who did it (ink 2) and when (ink 3), and Show older Clear glass.
+Nothing else behaves differently. What was applied, left out or done differently:
+[design/0.6/applied/step-34.md](design/0.6/applied/step-34.md).
+
 ## The page and its files (step 20)
 
 - **The page.** `/admin` and `/admin/` are drawn by `api/page.js` (`p=admin`) from `site/templates/admin.html`, the old
@@ -600,8 +642,9 @@ number (migration 0017) at once. `#numbers/<slug>` opens an event, `?compare=` a
   far, from the day sign-up opened (the first time the portal opened the event, or its first sign-up, whichever came
   first) to the event's day. Walk-ups are left out of the chart: they are counted apart. Compare with past events lays
   up to three past events' lines over it, by days before each event, with a key. The chart is plain SVG drawn by
-  `public/admin/charts.js` (`SCCHARTS`): the chosen event in the portal's coral, the past events in three more colours,
-  checked for colour blindness against the card, each past event's line also dashed, and a key naming them. Tap or
+  `public/admin/charts.js` (`SCCHARTS`): from step 34 the bars in coral, the total in ink and the past events in ink 3,
+  mauve and tide, solid, long dashes and short dashes, every colour read from the portal's tokens, and a key naming
+  them. Tap or
   point at a day to see its numbers. **Show as a table** shows the same numbers as a table per event (day, days before,
   people, total so far); the tables are always there for a screen reader, and the chart is hidden from it.
 - **Each event**: one line per event, its people, check-ins, walk-ups, no-shows, volunteers and waitlist; a tap opens
@@ -612,7 +655,7 @@ number (migration 0017) at once. `#numbers/<slug>` opens an event, `?compare=` a
   case, the name with case, accents and spaces ignored; the same name on two emails is two people), how many and, behind
   Show who, their names and events. Their names are owners only: never in the CSV, never in a log, never in staff's
   answer.
-- **Download as CSV** (owners): `GET numbers/export`, the numbers on the screen (each event, the chosen event's
+- **Download the numbers** (owners; "Download as CSV" before step 34): `GET numbers/export`, the numbers on the screen (each event, the chosen event's
   sign-ups per day and the events laid over it, how people paid, and how many came back), with no name in it. A
   `numbers_export` audit row is written first, with the event and counts; if it cannot be written there is no file.
 
@@ -650,7 +693,8 @@ The composer opens with "Email entrants" on an event's screen (owners). Email, u
   people, pass code and what is owed or paid, and, when paying online is on and `SITE_URL` is set, "Pay now online:
   <link>" under each unpaid sign-up (its own link only). Every email ends "You are getting this because you signed up for
   {event} on {date}.", the team name and the site. From and Reply-To are the pass email's.
-- Send: the preview's count goes back as `expected_count`; if the audience has changed since, nothing is saved (409
+- Send: from step 34 the preview's slide to confirm ("Slide to send N emails", or Enter on its knob). The preview's
+  count goes back as `expected_count`; if the audience has changed since, nothing is saved (409
   `audience_changed` with the new number, or `selection_changed`). Otherwise one `email_log` row and one queued
   recipient per address are saved in one transaction. The same `request_id` answers the first message again.
 - Batches: the page calls `email/continue` again and again. Each call takes at most 10 queued recipients (row locks

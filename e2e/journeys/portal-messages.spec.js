@@ -203,7 +203,18 @@ test('a volunteer confirmed, then Email the volunteers goes to the confirmed onl
   await composer.getByRole('textbox', { name: 'Message' }).fill('Meet at the lifeguard tower at 5:30.');
   await composer.getByRole('button', { name: 'Preview' }).click();
   await expect(composer.getByText(new RegExp(`^${expected.length} emails?, one to each address, for \\d+ offers?\\.`))).toBeVisible();
-  await composer.getByRole('button', { name: new RegExp(`^Send ${expected.length} emails?$`) }).click();
+  // Step 34: the same slide to confirm as Email entrants. A tap on its knob sends nothing; dragging it past 90% sends.
+  const knob = composer.getByRole('button', { name: new RegExp(`^Send ${expected.length} emails?$`) });
+  await expect(composer.getByText(new RegExp(`^Slide to send ${expected.length} emails?$`))).toBeVisible();
+  await knob.click();
+  await page.waitForTimeout(500);
+  expect((await fakes.emails()).filter((m) => m.subject === subject)).toEqual([]);
+  const k = await knob.boundingBox();
+  const t = await knob.locator('xpath=..').boundingBox();
+  await page.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(t.x + t.width - 2, k.y + k.height / 2, { steps: 12 });
+  await page.mouse.up();
   await expect.poll(async () => (await fakes.emails()).filter((m) => m.subject === subject).length, { timeout: 30_000 }).toBe(expected.length);
   const mail = (await fakes.emails()).filter((m) => m.subject === subject);
   expect(mail.map((m) => [].concat(m.to).join().toLowerCase()).sort()).toEqual([...expected].sort());

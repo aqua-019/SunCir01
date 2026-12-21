@@ -37,7 +37,7 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
     and an open sign-up as a raised panel, Remove as an alert (Cancel first), the door with its offline chip, wells,
     Ledge methods and a toast with Undo, the walk-up as a sheet, and Results, Details, Photos, the waitlist,
     Volunteers and New event (with earlier events to start from) in the kit.
-  - 34: More's working screens: to come.
+  - 34: More's working screens: the media meter, Email with slide to send, Numbers' chart from the tokens, Activity.
   - 35: Editor Mode: to come.
   - 36: the checks that close 0.6: to come.
 - Migrations 0012 to 0017 are applied to production. 0012 (`0012_drop_old_signup.sql`, step 19): Aqua applied it on

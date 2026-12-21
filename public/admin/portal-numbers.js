@@ -21,7 +21,7 @@
   var COMPARE_MAX = 3;
 
   // This screen's state: the answer on screen, the event and the past events asked for, and whether the tables show.
-  var nb = { data: null, event: null, compare: [], tables: false, model: null, seq: 0 };
+  var nb = { data: null, event: null, compare: [], tables: false, model: null, seq: 0, pay: {}, refocus: null };
 
   var KIND_WORD = {
     at_checkin: 'Paid at check-in', online: 'Paid online with PayPal', comp: 'Comp', free: 'Free', refunded: 'Refunded',
@@ -68,6 +68,8 @@
   }
 
   // ---------------------------------------------------------------- drawing
+  // Step 34: the event as a filled select, the past events to lay over it as filter chips, the chart in a panel, the
+  // event's numbers in wells, each event as a row, and (owners) how people paid as a bar with its shares in words.
   function draw() {
     var d = nb.data, host = bound('numbers')[0];
     var chosen = d.signups && d.signups.chosen;
@@ -78,17 +80,23 @@
     }
     var ev = d.events.filter(function (e) { return e.slug === chosen.slug; })[0];
     host.appendChild(picker(d, chosen));
-    if (ev) host.appendChild(tiles(ev));
+    host.appendChild(compareBox(d, chosen));
     host.appendChild(chartCard(d, chosen));
+    if (ev) host.appendChild(tiles(ev));
     host.appendChild(eventsList(d));
     if (d.owner && d.payments) host.appendChild(paymentsCard(d, chosen));
     if (d.owner && d.returning) host.appendChild(returningCard(d.returning));
     if (d.owner) host.appendChild(csvLine());
     drawChart();
+    if (nb.refocus) {
+      var back = host.querySelector('[data-k="' + nb.refocus + '"]');
+      nb.refocus = null;
+      if (back && !back.disabled) back.focus();
+    }
   }
 
   function picker(d, chosen) {
-    var sel = h('select', { id: 'nb-event', onchange: function (e) {
+    var sel = h('select', { id: 'nb-event', class: 'lk-field', onchange: function (e) {
       var slug = e.target.value;
       go(slug, nb.compare.filter(function (c) { return c !== slug; }));
     } });
@@ -101,11 +109,12 @@
       });
       sel.appendChild(group);
     });
-    return h('div', { class: 'fld nb-pick' }, [h('label', { for: 'nb-event', text: 'Event' }), sel]);
+    return h('div', { class: 'fld nb-pick' }, [h('label', { for: 'nb-event', text: 'Event' }), h('span', { class: 'lk-select' }, [sel])]);
   }
 
+  // The event's numbers, each in a well: the number, its words, and a line under some.
   function tile(value, label, small) {
-    return h('div', { class: 'tile' }, [h('b', { text: String(value) }), h('span', { text: label }), small ? h('span', { text: small }) : null]);
+    return h('div', { class: 'tile lk-well' }, [h('b', { text: String(value) }), h('span', { text: label }), small ? h('span', { class: 'nb-small', text: small }) : null]);
   }
   function tiles(e) {
     var list = [
@@ -117,27 +126,26 @@
       tile(e.volunteers, e.volunteers === 1 ? 'volunteer confirmed' : 'volunteers confirmed'),
       e.upcoming || e.waitlist ? tile(e.waitlist, 'on the waitlist', e.waitlist ? plural(e.waitlist_people, 'person', 'people') : null) : null
     ];
-    return h('div', { class: 'tiles nb-tiles', 'aria-label': 'This event', role: 'group' }, list);
+    return h('div', { class: 'nb-tiles', 'aria-label': 'This event', role: 'group' }, list);
   }
 
   // ---------------------------------------------------------------- the chart
   function chartCard(d, chosen) {
     var opened = chosen.opened_on ? 'Sign-up opened ' + day(chosen.opened_on) + '. ' : '';
-    var showBtn = h('button', { type: 'button', class: 'btn alt sm', 'aria-controls': 'nb-tables', 'data-act': 'nb-tables',
+    var showBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', 'aria-controls': 'nb-tables', 'data-act': 'nb-tables',
       text: nb.tables ? 'Hide the table' : 'Show as a table', onclick: function (e) {
         nb.tables = !nb.tables;
         e.currentTarget.textContent = nb.tables ? 'Hide the table' : 'Show as a table';
         $('#nb-tables').className = nb.tables ? 'nb-tables' : 'sr';
       } });
-    return h('section', { class: 'card nb-chart', 'aria-labelledby': 'nb-chart-h' }, [
+    return h('section', { class: 'lk-panel nb-chart', 'aria-labelledby': 'nb-chart-h' }, [
       h('h2', { id: 'nb-chart-h', text: 'Sign-ups over time' }),
       h('p', { class: 'hint', text: opened + 'People signed up each day, in New York time, and the total so far. Walk-ups are counted apart.' }),
       h('ul', { class: 'nb-legend', 'data-bind': 'nb-legend', hidden: true }),
       h('div', { class: 'nb-plot', 'data-bind': 'nb-plot' }),
       h('p', { class: 'nb-read', 'data-bind': 'nb-read', 'aria-hidden': 'true', text: 'Tap or point at a day to see its numbers.' }),
-      h('div', { class: 'row nb-chart-acts' }, [showBtn]),
-      h('div', { id: 'nb-tables', class: nb.tables ? 'nb-tables' : 'sr', 'data-bind': 'nb-tables' }),
-      compareBox(d, chosen)
+      h('div', { class: 'nb-chart-acts' }, [showBtn]),
+      h('div', { id: 'nb-tables', class: nb.tables ? 'nb-tables' : 'sr', 'data-bind': 'nb-tables' })
     ]);
   }
 
@@ -147,42 +155,59 @@
     (kids || []).forEach(function (c) { if (c) el.appendChild(c); });
     return el;
   }
-  function label(x, y, text, anchor, cls) {
-    var t = svg('text', { x: x, y: y, 'text-anchor': anchor || 'start', class: cls || 'nb-tick' });
+  function label(x, y, text, anchor, cls, fill) {
+    var t = svg('text', { x: x, y: y, 'text-anchor': anchor || 'start', class: cls || 'nb-tick', fill: fill });
     t.textContent = text;
     return t;
   }
 
-  // Draws the chart at the width the card gives it, its legend and its tables. Called again when the window resizes.
+  // The colours of the set on the page, read from its tokens by charts.js (none are written in this file or in the CSS).
+  function paletteOf(el) {
+    var cs = window.getComputedStyle(el || document.documentElement);
+    return C.palette(function (name) { return cs.getPropertyValue(name); });
+  }
+  // A line's key in the legend: a short stroke in the line's own colour and dash.
+  function keyOf(line) {
+    return svg('svg', { class: 'nb-key', width: 28, height: 10, viewBox: '0 0 28 10', 'aria-hidden': 'true', focusable: 'false' }, [
+      svg('line', { x1: 1, x2: 27, y1: 5, y2: 5, stroke: line.color, 'stroke-width': line.slot ? 2.5 : 3.5, 'stroke-dasharray': line.dasharray, 'stroke-linecap': line.dasharray ? 'butt' : 'round' })
+    ]);
+  }
+
+  // Draws the chart at the width the card gives it, its legend and its tables, in the set's colours. Called again when
+  // the window resizes and when a person picks another set of colours.
   function drawChart() {
     var plot = bound('nb-plot')[0];
     if (!plot || !nb.data) return;
     var width = plot.clientWidth || 640;
     var m = C.signupChart({ chosen: nb.data.signups.chosen, compare: nb.data.signups.compare, today: nb.data.today }, width);
+    var pal = paletteOf(plot);
     nb.model = m;
     plot.textContent = '';
+    drawPay(pal);
     if (!m) return;
     var parts = [];
     [m.top, m.bottom].forEach(function (panel) {
-      parts.push(label(0, panel.y0 - 12, panel.title, 'start', 'nb-title'));
+      parts.push(label(0, panel.y0 - 12, panel.title, 'start', 'nb-title', pal.text));
       panel.ticks.forEach(function (t) {
-        parts.push(svg('line', { x1: m.plot.x0, x2: m.plot.x1, y1: t.y, y2: t.y, class: 'nb-grid' }));
-        parts.push(label(m.plot.x0 - 6, t.y + 4, t.label, 'end'));
+        parts.push(svg('line', { x1: m.plot.x0, x2: m.plot.x1, y1: t.y, y2: t.y, class: 'nb-grid', stroke: pal.grid, 'stroke-width': 1 }));
+        parts.push(label(m.plot.x0 - 6, t.y + 4, t.label, 'end', null, pal.text));
       });
     });
     if (m.eventX != null) {
-      parts.push(svg('line', { x1: m.eventX, x2: m.eventX, y1: m.top.y0, y2: m.bottom.y1, class: 'nb-event' }));
-      parts.push(label(m.eventX, m.top.y0 - 12, 'Event day', m.eventX > m.plot.x1 - 40 ? 'end' : 'middle', 'nb-tick'));
+      parts.push(svg('line', { x1: m.eventX, x2: m.eventX, y1: m.top.y0, y2: m.bottom.y1, class: 'nb-event', stroke: pal.mark, 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+      parts.push(label(m.eventX, m.top.y0 - 12, 'Event day', m.eventX > m.plot.x1 - 40 ? 'end' : 'middle', 'nb-tick', pal.text));
     }
-    m.bars.forEach(function (b) { parts.push(svg('path', { d: b.path, class: 'nb-bar nb-s0' })); });
+    m.bars.forEach(function (b) { parts.push(svg('path', { d: b.path, class: 'nb-bar nb-s0', fill: pal.bar, stroke: pal.barEdge, 'stroke-width': 1 })); });
     m.lines.slice().reverse().forEach(function (l) {
-      parts.push(svg('path', { d: l.path, class: 'nb-line nb-s' + l.slot + (l.slot ? ' nb-dash' : '') }));
-      parts.push(svg('circle', { cx: l.end.x, cy: l.end.y, r: 4, class: 'nb-dot nb-s' + l.slot }));
+      var line = pal.lines[l.slot] || pal.lines[pal.lines.length - 1];
+      parts.push(svg('path', { d: l.path, class: 'nb-line nb-s' + l.slot, fill: 'none', stroke: line.color, 'stroke-width': l.slot ? 2 : 3,
+        'stroke-dasharray': line.dasharray, 'stroke-linecap': line.dasharray ? 'butt' : 'round', 'stroke-linejoin': 'round' }));
+      parts.push(svg('circle', { cx: l.end.x, cy: l.end.y, r: l.slot ? 3.5 : 5, class: 'nb-dot nb-s' + l.slot, fill: line.color, stroke: pal.ground, 'stroke-width': 2 }));
     });
     var own = m.lines.filter(function (l) { return l.slot === 0; })[0];
-    if (own) parts.push(label(Math.min(own.end.x + 8, m.plot.x1), own.end.y - 8, own.label, own.end.x + 8 > m.plot.x1 - 20 ? 'end' : 'start', 'nb-end'));
-    m.xTicks.forEach(function (t) { parts.push(label(t.x, m.height - 6, t.label, t.anchor)); });
-    var cross = svg('line', { x1: 0, x2: 0, y1: m.top.y0, y2: m.bottom.y1, class: 'nb-cross', visibility: 'hidden' });
+    if (own) parts.push(label(Math.min(own.end.x + 8, m.plot.x1), own.end.y - 8, own.label, own.end.x + 8 > m.plot.x1 - 20 ? 'end' : 'start', 'nb-end', pal.strong));
+    m.xTicks.forEach(function (t) { parts.push(label(t.x, m.height - 6, t.label, t.anchor, null, pal.text)); });
+    var cross = svg('line', { x1: 0, x2: 0, y1: m.top.y0, y2: m.bottom.y1, class: 'nb-cross', stroke: pal.mark, 'stroke-width': 1, visibility: 'hidden' });
     parts.push(cross);
     var el = svg('svg', { width: m.width, height: m.height, viewBox: '0 0 ' + m.width + ' ' + m.height, class: 'nb-svg',
       'aria-hidden': 'true', focusable: 'false' }, parts);
@@ -211,7 +236,7 @@
     legend.hidden = m.series.length < 2;
     if (m.series.length > 1) {
       m.series.forEach(function (s) {
-        legend.appendChild(h('li', null, [h('span', { class: 'nb-key nb-s' + s.slot + (s.dashed ? ' nb-dash' : ''), 'aria-hidden': 'true' }),
+        legend.appendChild(h('li', null, [keyOf(pal.lines[s.slot] || pal.lines[pal.lines.length - 1]),
           s.name + (s.slot ? '' : ' (this event)')]));
       });
     }
@@ -225,53 +250,52 @@
   function dayTable(t) {
     var body = h('tbody');
     t.rows.forEach(function (r) {
-      body.appendChild(h('tr', null, [h('th', { scope: 'row', text: day(r.day) }), h('td', { text: String(r.days_before) }),
-        h('td', { text: String(r.people) }), h('td', { text: String(r.total) })]));
+      body.appendChild(h('tr', null, [h('th', { scope: 'row', text: day(r.day) }), h('td', { class: 'lk-n', text: String(r.days_before) }),
+        h('td', { class: 'lk-n', text: String(r.people) }), h('td', { class: 'lk-n', text: String(r.total) })]));
     });
     if (!t.rows.length) body.appendChild(h('tr', null, [h('td', { colspan: '4', text: 'No sign-ups yet.' })]));
-    return h('table', { class: 'nb-table' }, [
+    return h('table', { class: 'lk-table nb-table' }, [
       h('caption', { text: t.name + ': sign-ups per day' }),
-      h('thead', null, [h('tr', null, ['Day', 'Days before the event', 'People signed up', 'Total so far'].map(function (c) { return h('th', { scope: 'col', text: c }); }))]),
+      h('thead', null, [h('tr', null, ['Day', 'Days before the event', 'People signed up', 'Total so far'].map(function (c, i) { return h('th', { scope: 'col', class: i ? 'lk-n' : null, text: c }); }))]),
       body
     ]);
   }
 
-  // Past events to lay over the chosen one: up to three.
+  // Past events to lay over the chosen one, as filter chips: up to three. The chosen event's own chip comes first.
   function compareBox(d, chosen) {
     var past = d.events.filter(function (e) { return !e.upcoming && e.slug !== chosen.slug; });
     if (!past.length) return null;
-    var boxes = [];
-    var fs = h('fieldset', { class: 'nb-compare-list' }, [h('legend', { class: 'sr', text: 'Past events to compare' })]);
+    var full = nb.compare.length >= COMPARE_MAX;
+    var year = chosen.event_date ? chosen.event_date.slice(0, 4) : '';
+    var chips = [h('span', { class: 'nb-vs-own', text: C.shortDay(chosen.event_date, false) })];
     past.forEach(function (e) {
       var on = nb.compare.indexOf(e.slug) >= 0;
-      var input = h('input', { type: 'checkbox', value: e.slug, checked: on, onchange: function () {
-        var picked = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
-        go(chosen.slug, picked.slice(0, COMPARE_MAX));
-      } });
-      boxes.push(input);
-      fs.appendChild(h('label', { class: 'nb-check' }, [input, ' ' + e.name + ' · ' + day(e.event_date)]));
+      chips.push(h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', disabled: !on && full ? true : null,
+        'data-k': 'nb:vs:' + e.slug, onclick: function () {
+          var list = on ? nb.compare.filter(function (c) { return c !== e.slug; }) : nb.compare.concat([e.slug]);
+          nb.refocus = 'nb:vs:' + e.slug;
+          go(chosen.slug, list.slice(0, COMPARE_MAX));
+        } }, ['vs ' + C.shortDay(e.event_date, (e.event_date || '').slice(0, 4) !== year), h('span', { class: 'sr', text: ' (' + e.name + ')' })]));
     });
-    function limit() { var n = boxes.filter(function (b) { return b.checked; }).length; boxes.forEach(function (b) { b.disabled = !b.checked && n >= COMPARE_MAX; }); }
-    limit();
-    return h('details', { class: 'nb-compare', open: nb.compare.length ? true : null }, [
-      h('summary', { text: 'Compare with past events' + (nb.compare.length ? ' (' + nb.compare.length + ')' : '') }),
-      h('p', { class: 'hint', text: 'Their totals are laid over this one by days before each event. Up to three.' }),
-      fs
+    return h('div', { class: 'nb-compare' }, [
+      h('p', { id: 'nb-vs-h', class: 'nb-vs-h', text: 'Compare with past events' + (nb.compare.length ? ' (' + nb.compare.length + ')' : '') }),
+      h('div', { class: 'lk-filters nb-vs', role: 'group', 'aria-labelledby': 'nb-vs-h', 'aria-describedby': 'nb-vs-hint' }, chips),
+      h('p', { id: 'nb-vs-hint', class: 'hint', text: 'Their totals are laid over this one by days before each event. Up to three.' })
     ]);
   }
 
   // ---------------------------------------------------------------- each event
-  // One short block per event, read at a glance: the numbers in words, the big ones first.
+  // One short row per event, read at a glance: the numbers in words, the big ones first.
   function bit(n, words, more) { return h('span', null, [h('b', { text: String(n) }), ' ' + words + (more ? ' ' + more : '')]); }
   function eventsList(d) {
-    var list = h('ul', { class: 'nb-events' });
+    var list = h('ul', { class: 'nb-events lk-panel' });
     d.events.forEach(function (e) {
       list.appendChild(h('li', { class: 'nb-ev' + (e.upcoming ? '' : ' past') }, [
         h('div', { class: 'nb-ev-h' }, [
           h('h3', null, [h('a', { href: '#numbers/' + e.slug, text: e.name })]),
-          h('span', { class: 'hint', text: day(e.event_date) + (e.upcoming ? '' : ' · past') })
+          h('span', { class: 'nb-ev-at', text: day(e.event_date) + (e.upcoming ? '' : ' · past') })
         ]),
-        h('p', { class: 'nb-line' }, [
+        h('p', { class: 'nb-ev-n' }, [
           bit(e.people, 'going', '(' + plural(e.adults, 'adult', 'adults') + ', ' + e.youth + ' youth)'),
           bit(e.registrations, e.registrations === 1 ? 'sign-up' : 'sign-ups'),
           e.walk_ups ? bit(e.walk_ups, e.walk_ups === 1 ? 'walk-up' : 'walk-ups') : null,
@@ -286,27 +310,77 @@
   }
 
   // ---------------------------------------------------------------- owners: how people paid, who came back, CSV
-  function payTable(caption, rows) {
+  // A way of paying's swatch: its colour, striped for unpaid, so no way is told by colour alone (its words are beside it).
+  function stripes(id, color) {
+    return svg('pattern', { id: id, width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, [
+      svg('rect', { x: 0, y: 0, width: 3.5, height: 6, fill: color })
+    ]);
+  }
+  function fillOf(c, id) { return c.striped ? 'url(#' + id + ')' : c.color; }
+  function swatch(kind, pal, id) {
+    var c = pal.pay[kind] || { color: pal.text };
+    return svg('svg', { class: 'nb-sw', width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': 'true', focusable: 'false' }, [
+      c.striped ? svg('defs', null, [stripes(id, c.color)]) : null,
+      svg('rect', { x: 0.75, y: 0.75, width: 12.5, height: 12.5, rx: 3, fill: fillOf(c, id), stroke: c.color, 'stroke-width': 1.5 })
+    ]);
+  }
+  // The bar: each way of paying's share of the sign-ups, placed by charts.js, in the set's colours.
+  function payBar(rows, pal, n) {
+    var segs = C.payBar(rows);
+    if (!segs.length) return null;
+    var clip = 'nb-pay-clip-' + n, stripe = 'nb-pay-stripe-' + n;
+    return svg('svg', { class: 'nb-pay-bar', width: '100%', height: 14, 'aria-hidden': 'true', focusable: 'false' }, [
+      svg('defs', null, [svg('clipPath', { id: clip }, [svg('rect', { x: 0, y: 0, width: '100%', height: 14, rx: 7 })]), stripes(stripe, pal.pay.unpaid.color)]),
+      svg('g', { 'clip-path': 'url(#' + clip + ')' }, segs.map(function (s) {
+        var c = pal.pay[s.kind] || { color: pal.text };
+        return svg('rect', { x: s.x + '%', y: 0, width: s.w + '%', height: 14, fill: fillOf(c, stripe), stroke: pal.ground, 'stroke-width': 2 });
+      }))
+    ]);
+  }
+  // Draws each bar and swatch again in the set's colours (with the chart).
+  function drawPay(pal) {
+    bound('nb-pay').forEach(function (spot) {
+      var n = spot.getAttribute('data-n'), rows = nb.pay[n] || [];
+      spot.textContent = '';
+      var bar = payBar(rows, pal, n);
+      if (bar) spot.appendChild(bar);
+    });
+    bound('nb-sw').forEach(function (spot) {
+      spot.textContent = '';
+      spot.appendChild(swatch(spot.getAttribute('data-kind'), pal, 'nb-sw-' + spot.getAttribute('data-id')));
+    });
+  }
+  // The table is named by the heading above its bar (caption), so the bar sits between its name and its rows.
+  function payTable(rows, n) {
     var body = h('tbody');
-    rows.forEach(function (r) {
+    rows.forEach(function (r, i) {
       var how = KIND_WORD[r.kind] || r.kind;
       if (r.method) how += ': ' + (METHOD_WORD[r.method] || r.method);
-      body.appendChild(h('tr', null, [h('th', { scope: 'row', text: how }), h('td', { text: String(r.count) }), h('td', { text: dollars(r.cents) })]));
+      body.appendChild(h('tr', null, [
+        h('th', { scope: 'row' }, [h('span', { class: 'nb-how' }, [h('span', { class: 'nb-sw-at', 'data-bind': 'nb-sw', 'data-kind': r.kind, 'data-id': n + '-' + i }), how])]),
+        h('td', { class: 'lk-n', text: String(r.count) }),
+        h('td', { class: 'lk-n', text: r.share != null ? r.share + '%' : '' }),
+        h('td', { class: 'lk-n', text: dollars(r.cents) })
+      ]));
     });
-    if (!rows.length) body.appendChild(h('tr', null, [h('td', { colspan: '3', text: 'No sign-ups yet.' })]));
-    return h('table', { class: 'nb-table nb-pay' }, [
-      h('caption', { text: caption }),
-      h('thead', null, [h('tr', null, ['How', 'Sign-ups', 'Dollars'].map(function (c) { return h('th', { scope: 'col', text: c }); }))]),
+    if (!rows.length) body.appendChild(h('tr', null, [h('td', { colspan: '4', text: 'No sign-ups yet.' })]));
+    return h('table', { class: 'lk-table nb-table nb-pay', 'aria-labelledby': 'nb-pay-h-' + n }, [
+      h('thead', null, [h('tr', null, ['How', 'Sign-ups', 'Share', 'Dollars'].map(function (c, i) { return h('th', { scope: 'col', class: i ? 'lk-n' : null, text: c }); }))]),
       body
     ]);
   }
   function paymentsCard(d, chosen) {
     var own = d.payments.events.filter(function (e) { return e.slug === chosen.slug; })[0];
-    return h('section', { class: 'card nb-paid', 'aria-labelledby': 'nb-paid-h' }, [
+    nb.pay = { 0: own ? own.rows : [], 1: d.payments.all };
+    function block(n, caption) {
+      return h('div', { class: 'nb-pay-b' }, [h('h3', { id: 'nb-pay-h-' + n, class: 'nb-pay-h', text: caption }),
+        h('div', { class: 'nb-pay-at', 'data-bind': 'nb-pay', 'data-n': String(n) }), payTable(nb.pay[n], n)]);
+    }
+    return h('section', { class: 'lk-panel nb-paid', 'aria-labelledby': 'nb-paid-h' }, [
       h('h2', { id: 'nb-paid-h', text: 'How people paid' }),
-      h('p', { class: 'hint', text: 'Each sign-up once, as it stands now. Owners only.' }),
-      payTable(chosen.name, own ? own.rows : []),
-      payTable('All events', d.payments.all)
+      h('p', { class: 'hint', text: 'Each sign-up once, as it stands now. Owners only. Still unpaid is striped.' }),
+      block(0, chosen.name),
+      block(1, 'All events')
     ]);
   }
   function returningCard(r) {
@@ -315,18 +389,18 @@
       list.appendChild(h('li', null, [h('b', { text: p.name }), ' · ' + plural(p.count, 'event', 'events') + ': ' +
         p.events.map(function (e) { return e.name; }).join(', ')]));
     });
-    return h('section', { class: 'card nb-back', 'aria-labelledby': 'nb-back-h' }, [
+    return h('section', { class: 'lk-panel nb-back', 'aria-labelledby': 'nb-back-h' }, [
       h('h2', { id: 'nb-back-h', text: 'Returning athletes' }),
-      h('p', { class: 'nb-big' }, [h('b', { text: String(r.people) }), ' ' + (r.people === 1 ? 'person' : 'people') +
-        ' checked in at more than one event, matched by email and name.']),
+      h('p', { class: 'nb-big' }, [h('b', { class: 'lk-well', text: String(r.people) }), h('span', { text: (r.people === 1 ? 'person' : 'people') +
+        ' checked in at more than one event, matched by email and name.' })]),
       r.list.length ? h('details', null, [h('summary', { text: 'Show who' }), list]) : null,
       h('p', { class: 'hint', text: 'Owners only. Never in the download.' })
     ]);
   }
   function csvLine() {
     return h('p', { class: 'nb-csv' }, [
-      h('button', { type: 'button', class: 'btn alt sm', 'data-act': 'numbers-csv', text: 'Download as CSV', onclick: onCsv }),
-      h('span', { class: 'hint', text: 'The numbers on this screen, without anyone’s name.' })
+      h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', 'data-act': 'numbers-csv', text: 'Download the numbers', onclick: onCsv }),
+      h('span', { class: 'hint', text: 'The numbers on this screen as a CSV file, without anyone’s name.' })
     ]);
   }
   function onCsv(e) {
@@ -352,6 +426,17 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () { if (state.screen === 'numbers' && nb.data) drawChart(); }, 150);
   });
+
+  // And the colours on the page (step 34): when a person picks another set under More (set.js), the set's file goes in
+  // and the chart and the bars are drawn again in its colours once it has loaded.
+  function again() { if (state.screen === 'numbers' && nb.data) drawChart(); }
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      var link = document.querySelector('link[data-portal-set]');
+      if (link && !link.sheet) link.addEventListener('load', again, { once: true });
+      else again();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-portal-set'] });
+  }
 
   P.add({ loadNumbers: loadNumbers });
 })();

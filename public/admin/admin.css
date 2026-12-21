@@ -641,64 +641,129 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 /* ── end: sign-ups ── */
 
 /* ── part: email (step 34) ── */
-/* email entrants */
-.mail{margin:0 0 1rem;border-top:4px solid var(--gold)}
-.mail-top{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+/* Email in the 0.6 look. The composer: full screen on a phone, over the ground with its own solid top bar (the five
+   places' bar floats over it, as over every screen); on a computer a panel of two columns, the form and the email as it
+   will look. Who gets it is glass segmented tabs, the picks rows with the kit's checkboxes, the fields filled, the pass
+   a switch, the preview a raised panel, the counts and the daily limit in ink 3, Send a test Clear glass and Send the
+   kit's slide to confirm. Sending: the kit's bar with its words, Continue the Sun, Stop a Start-line cut, a limit a
+   panel with a gold rule. The history: the kinds as filter chips, the unfinished first as panels, then a panel of rows
+   (subject, kind as an outline tag, who sent it, counts as chips, time in ink 3), and one email's recipients as the
+   kit's table with their states as status chips. */
+section.mail{margin:0 0 16px;padding:0 16px 20px}
+.mail-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;margin:0 -16px 4px;padding:8px 16px}
+.mail-top h2{margin:0;font:800 1.25rem/1.05 var(--font-d)}
 .mail-top h2:focus{outline:none}
-.mail-rule{margin-top:.5rem}
-.mail .warn-box{margin:.9rem 0 0}
-.mail fieldset.fld,.mail>fieldset.fld:first-of-type{border:0;padding:0;margin-top:1rem}
-.mail-who label{flex-direction:column;line-height:1.15;padding:.3rem .4rem}
-.mail-n{color:inherit;font-weight:600;opacity:.85}
-.mail-pick{margin-top:.6rem}
-.mail-pick .row{justify-content:flex-start;margin-top:.5rem;gap:.5rem}
-.mail .fld input:not([type=checkbox]){min-height:48px;width:100%;padding:.55rem .8rem;border:1.5px solid var(--line-strong);border-radius:0;background:var(--field)}
-.mail textarea{min-height:12rem}
+.mail-top h2:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+.mail-cols{display:grid;gap:20px}
+.mail-form>*+*{margin-top:16px}
+.mail-rule{margin:4px 0 0;color:var(--ink-3);font-size:.8125rem}
+.mail-warn,.mail-quota{margin:12px 0 0;padding:12px 14px;border-radius:var(--r-well);background:var(--surface-2);box-shadow:inset 4px 0 0 var(--gold);font-size:.875rem;font-weight:600}
+.mail fieldset.mail-aud{min-width:0;margin:16px 0 0;padding:0;border:0}
+.mail-aud>legend{margin-bottom:10px}
+.mail-who{display:flex;max-width:100%}
+.mail-who>*{flex:1 1 auto;white-space:nowrap}
+.mail-n{margin-left:4px;font-variant-numeric:tabular-nums}
+.mail-pick{margin-top:12px}
+.mail-pick>.hint{margin:0;color:var(--ink-2);font-size:.8125rem}
+.mail-pick-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mail-picks{list-style:none;max-height:20rem;margin:10px 0 0;padding:0 14px;overflow:auto;border-radius:var(--r-raised);background:var(--surface-2);box-shadow:var(--depth-raised)}
+.mail-picks:empty{display:none}
+.mail-picks>li+li{border-top:1px solid var(--line)}
+.mail-pk{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 14px;align-items:center;min-height:56px;padding:8px 0;cursor:pointer}
+.mail-pk>.lk-check{grid-row:1/3}
+.mail-pk-n{font-weight:600;font-size:.9375rem;overflow-wrap:anywhere}
+.mail-pk-s{color:var(--ink-3);font-size:.8125rem}
+.mail .fld>label,.mail .mail-aud>legend.lbl{font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.mail .fld input:not([type=checkbox]):not([type=radio]):not([type=range]),.mail .fld textarea{min-height:48px;padding:0 16px;border:0;border-radius:var(--r-field);
+ background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
+.mail .fld textarea{min-height:12rem;padding:12px 16px}
+.mail .fld :is(input,textarea):focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.mail .fld>.hint{margin-top:6px;color:var(--ink-3);font-size:.8125rem}
+.mail-pass>label{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:700;cursor:pointer}
+.mail-pass>.hint{margin:4px 0 0;color:var(--ink-3);font-size:.8125rem}
+.mail-form>.msg-err{margin-bottom:0}
+.mail-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.mail-preview{padding:16px;overflow-wrap:anywhere}
+.mail-preview>*+*{margin-top:10px}
+.mail-preview>.mail-warn:first-child{margin-top:0}
+.mail-none{margin:0;color:var(--ink-3);font-size:.875rem}
+.mail-count{margin:0}
+.mail-count b{font-size:1rem}
+.mail-small{color:var(--ink-3);font-size:.8125rem}
+.mail-as{display:block;margin-top:14px;font-weight:700}
+.mail-text{margin-top:8px;padding:14px 16px;border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well);overflow-wrap:anywhere}
+.mail-hd{margin:0;color:var(--ink-2)}
+.mail-hd+.pre,.mail-hd+.hint{margin-top:10px}
+.mail-text .pre{max-height:24rem;overflow:auto;font-size:.875rem}
+.mail-preview>.mail-acts{margin-top:14px}
+.mail-slide{margin-top:16px}
+.mail-run:not(:empty){margin-top:16px}
+.mail-run>.mail-prog{padding:16px;border-radius:var(--r-raised);background:var(--surface-2);box-shadow:var(--depth-raised)}
+.mail-prog-h{margin:0 0 10px}
+.mail-prog-n{font-weight:700;font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+.mail-prog .hint{margin-top:8px;color:var(--ink-3);font-size:.8125rem}
+.mail-prog .msg-err{margin:12px 0 0}
+.mail-prog>.mail-acts{margin-top:14px}
+/* Today's waiting passes (step 32's row) share the progress rules below. */
+.passes-in progress{display:block;width:100%;height:12px;margin-top:.6rem;accent-color:var(--tide)}
+.passes-in .hint{margin-top:.5rem}
+.passes-in .warn-box,.passes-in .msg-err{margin:.7rem 0 0}
+/* Details' challenge boxes (step 33) still take these two from here. */
 .check{display:flex;align-items:center;gap:.7rem;min-height:48px;margin-top:.9rem;font-weight:700;cursor:pointer}
 .check input{flex:0 0 auto;width:22px;height:22px;margin:0;accent-color:var(--tide)}
-.mail>.msg-err{margin:1rem 0 0}
-.mail-acts{justify-content:flex-start;gap:.6rem;margin-top:1rem}
-.mail-preview:not(:empty),.mail-run:not(:empty){margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--line)}
-.mail-preview>.hint,.mail-preview>.warn-box,.mail-preview>.lbl{margin-top:.6rem}
-.mail-count b{font-size:1.05rem}
-.mail-as{display:block;font-weight:700}
-.mail-text{margin-top:.5rem;padding:.9rem 1rem;background:var(--field);border:1px solid var(--line);overflow-wrap:anywhere}
-.mail-hd{color:var(--ink-2)}
-.mail-hd+.pre,.mail-hd+.hint{margin-top:.7rem}
-.mail-text .pre{max-height:24rem;overflow:auto}
-.mail-prog progress,.passes-in progress{display:block;width:100%;height:12px;margin-top:.6rem;accent-color:var(--tide)}
-.mail-prog .hint,.passes-in .hint{margin-top:.5rem}
-.mail-prog .warn-box,.mail-prog .msg-err,.passes-in .warn-box,.passes-in .msg-err{margin:.7rem 0 0}
+@media (max-width:999px){
+section.mail{position:fixed;inset:0;z-index:30;margin:0;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.mail-top{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)}
+}
+@media (min-width:1000px){
+section.mail{background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--depth-panel);clip-path:none}
+section.mail::before{content:none}
+.mail-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.mail-side{position:sticky;top:16px;margin-top:16px}
+}
 /* the email history */
-.mail-about{margin:-.4rem 0 1rem}
+.mail-about{margin:-4px 0 14px;color:var(--ink-2)}
+.mail-filter{margin:0 0 16px}
+.mail-filter fieldset{margin:0;padding:0;border:0}
+.mail-kinds>label{position:relative;cursor:pointer;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--neutral)}
+.mail-kinds>label>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.mail-kinds>label:has(>input:checked){color:var(--bg);background:var(--ink);box-shadow:none}
+.mail-kinds>label:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .unfinished:empty{display:none}
-.unfinished{margin-top:1rem}
-.unfinished>.sub{color:var(--ink-2);font-size:1.2rem;letter-spacing:.1em}
-.unf{margin-top:.6rem;border-left:4px solid var(--gold)}
-.unf-h{overflow-wrap:anywhere}
-.mails{display:grid;gap:.6rem;margin-top:1rem}
-.mails>.hint{padding:1rem 0}
-.mail-item{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--line-strong)}
-.mail-item.k-event_message{border-left-color:var(--gold)}
-.mail-item.k-pass{border-left-color:var(--coral)}
-.mail-item summary{display:grid;gap:.25rem;padding:.9rem 1rem;min-height:48px;cursor:pointer;list-style:none}
+.unfinished{margin:0 0 16px}
+.unfinished>.sub{margin:0 0 8px;color:var(--ink-2);font:800 1.125rem/1.05 var(--font-d);letter-spacing:.06em}
+.unf{margin-top:10px;padding:16px;box-shadow:var(--depth-panel),inset 4px 0 0 var(--gold)}
+.unf-h{display:grid;gap:2px;margin:0 0 12px;overflow-wrap:anywhere}
+.unf-s{color:var(--ink-3);font-size:.8125rem}
+.mails{list-style:none;margin:0;padding:0 16px}
+.mails>.hint{padding:16px 0}
+.mail-item+.mail-item{border-top:1px solid var(--line)}
+.mail-item summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;min-height:56px;padding:14px 0;cursor:pointer;list-style:none}
 .mail-item summary::-webkit-details-marker{display:none}
-.mail-item details[open] summary{border-bottom:1px solid var(--line)}
-.mail-meta,.mail-counts{color:var(--ink-2);font-size:.9rem;overflow-wrap:anywhere}
-.mail-body{padding:0 1rem 1rem}
-.mail-body>.mail-text{margin-top:1rem}
-.mail-body>.row{justify-content:flex-start}
-.tag.mk-event_message{background:var(--gold);color:var(--on-navy)}
-.tag.mk-pass{background:var(--coral);color:var(--on-coral)}
-.tag.mk-team_notice{background:var(--sea);color:var(--ink)}
-.tag.mk-test{background:transparent;color:var(--ink);border:1.5px solid var(--line-strong)}
-.rcpts-h{margin-top:1.2rem;font-size:1.1rem}
-.rcpts{margin-top:.4rem;border-top:1px solid var(--line)}
-.rcpt{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .6rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
-.rcpt-to{font-weight:700;overflow-wrap:anywhere;margin-right:auto}
-.rcpt-at{color:var(--ink-2);font-size:.86rem}
-.rcpt-why,.rcpt-codes{flex-basis:100%;color:var(--ink-2);font-size:.88rem}
-.rcpt.rs-failed .rcpt-why{color:var(--err)}
+.mail-item summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.mail-sum{display:grid;gap:6px;min-width:0}
+.mail-sum .msg-name{font-weight:700;font-size:.9375rem;overflow-wrap:anywhere}
+.mail-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--ink-2);font-size:.8125rem;overflow-wrap:anywhere}
+.mail-meta>.lk-tag,.mail-counts>.lk-status{height:24px;padding:0 10px;font-size:.6875rem}
+.mail-counts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mail-total{color:var(--ink-3);font-size:.8125rem}
+.mail-at{color:var(--ink-3);font-size:.8125rem;white-space:nowrap}
+.mail-body{padding:0 0 16px}
+.mail-body>.mail-text{margin-top:14px}
+.mail-older{width:100%;margin-top:16px}
+.rcpts-h{margin:20px 0 8px;font:800 1rem/1.1 var(--font-d)}
+.rcpts{overflow-x:auto;border-radius:var(--r-well);background:var(--surface-2)}
+.rcpts:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.rcpts .lk-table{min-width:34rem;font-size:.875rem}
+.rcpts td{vertical-align:top}
+.rcpts .lk-status{height:24px;padding:0 10px;font-size:.6875rem}
+.rcpt-to{display:block;font-weight:600;overflow-wrap:anywhere}
+.rcpt-codes,.rcpt-at{color:var(--ink-2);font-size:.8125rem}
+.rcpt-codes{display:block;margin-top:2px}
+.rcpt-at{white-space:nowrap}
+.rcpt-why{color:var(--ink-2)}
+/* A reply's email state in a message's thread (Messages, step 26) is a tag with these classes: they stay as they were
+   before step 34, which drew no part of Messages. */
 .tag.rs-sent{background:var(--sea);color:var(--ink)}
 .tag.rs-failed{background:transparent;color:var(--err);border:1.5px solid var(--err)}
 .tag.rs-skipped{background:var(--surface-2);color:var(--ink-2)}
@@ -937,35 +1002,67 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 /* ── end: photos ── */
 
 /* ── part: media (step 34) ── */
-.md-meter{margin:0 0 1rem;padding:.8rem 1rem;background:var(--surface);border:1px solid var(--line)}
-.md-meter b{text-transform:uppercase;letter-spacing:.04em;font-family:var(--font-d);font-size:1.05rem}
-.md-meter .notice{margin:.7rem 0 0}
-.md-bar{height:8px;margin-top:.5rem;background:var(--surface-2)}
-.md-bar span{display:block;height:100%;width:0;background:var(--coral)}
-.md-meter.warn .md-bar span{background:var(--gold)}
-.md-perm{border-top:4px solid var(--line-strong)}
-.md-perm.warn{border-top-color:var(--gold)}
-.md-perm p+p{margin-top:.5rem}
-.md-names{font-weight:700;overflow-wrap:anywhere}
-.md-slots,.md-places{border-top:4px solid var(--gold)}
-.md-slot+.md-slot{margin-top:.9rem}
-.md-slot h3{font-size:1.05rem;margin:0 0 .3rem}
-.md-mini{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:.6rem;align-items:center}
-.md-mini>span:not(.md-mini-acts){font-weight:600;overflow-wrap:anywhere}
-.md-mini-img{display:block;width:56px;height:56px;object-fit:cover;background:var(--surface-2)}
-.md-mini-acts{display:flex;flex-wrap:wrap;gap:.3rem;justify-content:flex-end}
-.md-order{list-style:none;margin:.6rem 0 0;padding:0;counter-reset:md}
-.md-order>li{padding:.5rem 0;border-top:1px solid var(--line)}
-.md-order>li.hidden-item>span:not(.md-mini-acts){color:var(--ink-2)}
-.md-order>li.md-mini{grid-template-columns:56px minmax(0,1fr)}
-.md-order .md-mini-acts{grid-column:1/-1;justify-content:flex-start}
-.md-unf{margin:1.1rem 0 0}
-.md-unf .btn{margin-top:.6rem}
-.md-all-h{margin-top:1.6rem!important}
-.md-filter{margin:0 0 .8rem;max-width:26rem}
+/* The Media tab (#media) in the 0.6 look, and the storage meter both photo screens show. The meter is the kit's bar
+   with its words: --tide, gold with "Nearly full" from 80%, --err with its sign and "Full: uploads stop" from 95%. The
+   reel and the drone recap are media cards with their slot's name, an empty slot a dashed well; the home strip four
+   numbered slots, the number an outline tag; the gallery rows; Up, Down, Take off and Clear small Clear glass; the
+   unfinished uploads a warning panel with Clear as a Start-line cut; the filter chips with their counts. */
+.md-meter,.md-slots,.md-places,.md-unf{margin:0 0 12px;padding:16px}
+.md-meter-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.md .md-meter-h h2{margin:0}
+.md-meter-w{height:24px;padding:0 10px;font-size:.6875rem}
+.md-near .md-meter-w{--tone:var(--gold)}
+.md-full .md-meter-w::before{content:none}
+.md-sign{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;color:var(--ink);box-shadow:inset 0 0 0 2px var(--err);font:800 .625rem/1 var(--font-d)}
+.md-near .md-meter-bar{color:var(--gold)}
+.md-full .md-meter-bar{color:var(--err)}
+.md-meter-n{margin:0;font-weight:700;font-size:.9375rem;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+/* An upload that never finished shows "Not finished" in the list's placeholder (the photos block's .md-ph, which both
+   photo screens share): ink 3 on the well is under 4.5:1 for words this small, so they are ink 2, and a hidden item's
+   fading is for its picture, not for these words. */
+.md-ph{color:var(--ink-2)}
+.md-item.hidden-item .md-ph.md-thumb{opacity:1}
+.md-meter-t,.md-unf p{margin:10px 0 0;font-size:.8125rem;color:var(--ink-2)}
+.md-places>.hint,.md-slots>.hint{margin:0 0 4px;color:var(--ink-3);font-size:.8125rem}
+.md-feats{display:grid;gap:12px;margin-top:10px}
+.md-feat,.md-strip-s{display:grid;align-content:start;border-radius:var(--r-raised);background:var(--surface-2);box-shadow:var(--depth-raised);overflow:hidden}
+.md-feat-m,.md-strip-m{position:relative;border-radius:0}
+.md-feat-m{aspect-ratio:16/9}
+.md-strip-m{aspect-ratio:4/3}
+.md-feat-m>img,.md-feat-m>.md-ph,.md-strip-m>img,.md-strip-m>.md-ph{width:100%;height:100%;object-fit:cover}
+.md .md-feat-cap{margin:0;font:700 .72rem/1 var(--font-d);letter-spacing:.1em}
+.md-feat-b{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;min-height:64px}
+.md-feat-name,.md-strip-name{margin:0;font-weight:600;font-size:.875rem;overflow-wrap:anywhere}
+.md-feat-b>.hint{margin:0;color:var(--ink-3);font-size:.8125rem}
+.md-feat.md-empty,.md-strip-s.md-empty{background:transparent;box-shadow:none}
+.md-empty>.lk-well{border:1.5px dashed var(--neutral);border-radius:var(--r-well)}
+.md-feat.md-empty>.md-feat-b{padding:10px 2px 0;min-height:0}
+.md-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;list-style:none;margin:10px 0 0;padding:0}
+.md-strip-s.md-empty>.lk-well{display:grid;place-items:center}
+.md-n{position:absolute;left:8px;top:8px;justify-content:center;min-width:28px;height:24px;padding:0 8px;background:var(--surface-2);font-size:.75rem}
+.md-empty-w{color:var(--ink-3);font:700 .75rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
+.md-strip-b{display:grid;gap:8px;padding:10px 12px 12px}
+.md-strip-s.hidden-item .md-strip-img,.md-row.hidden-item .md-mini-img{opacity:.55}
+.md-mini-acts{display:flex;flex-wrap:wrap;gap:8px}
+.md-order{list-style:none;margin:10px 0 0;padding:0}
+.md-row{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.md-row:first-child{border-top:0}
+.md-row .md-mini-img{display:block;width:56px;height:56px;border-radius:12px;object-fit:cover;background:var(--well)}
+.md-row-name{font-weight:600;font-size:.875rem;overflow-wrap:anywhere}
+.md-row.hidden-item .md-row-name{color:var(--ink-2)}
+.md-row .md-mini-acts{grid-column:1/-1}
+.md-places>.msg-err,.md-slots>.msg-err,.md-unf>.msg-err{margin:12px 0 0}
+.md-unf{box-shadow:var(--depth-panel),inset 4px 0 0 var(--gold)}
+.md-unf>.lk-btn{margin-top:12px}
+.md-unf>.hint{margin-top:10px;color:var(--ink-3)}
+.md .md-all-h{margin:24px 0 10px}
+.md-filter{margin:0 0 12px}
+.md-filter b:empty{display:none}
 @media (min-width:720px){
-.md-order>li.md-mini{grid-template-columns:56px minmax(0,1fr) auto}
-.md-order .md-mini-acts{grid-column:auto;justify-content:flex-end}
+.md-feats{grid-template-columns:1fr 1fr}
+.md-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+.md-row{grid-template-columns:56px minmax(0,1fr) auto}
+.md-row .md-mini-acts{grid-column:auto;justify-content:flex-end}
 }
 /* ── end: media ── */
 
@@ -1432,86 +1529,108 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 /* ── end: volunteers ── */
 
 /* ── part: numbers (step 34) ── */
-/* ---------------------------------------------------------------- Numbers and Activity (step 27)
-   The chart's colours: the portal's coral for the chosen event, then three for the past events laid over it, checked
-   for colour blindness against the card (see docs/portal.md). Text stays in the portal's inks; a line's colour and
-   dash name it in the legend. */
-.nb{--chart-1:#F37149;--chart-2:#338CED;--chart-3:#00A888;--chart-4:#D28E05}
-.nb-pick{margin:0 0 1rem}
-.nb-chart{margin-top:0}
-.nb-chart .hint{margin-top:.35rem}
-.nb-plot{margin-top:.75rem}
+/* Step 34: Numbers in the 0.6 look (docs/portal.md, "Step 34"). The event as a filled select, the past events to lay
+   over it as filter chips, the chart in a panel, the event's numbers in wells, each event as a row in a panel, how people
+   paid as a bar over its table, and Download the numbers as Clear glass. The chart's and the bar's colours are not here:
+   charts.js reads them from the tokens of the set on the page (SCCHARTS.palette), and portal-numbers.js puts them on
+   the SVG as it draws, again when the set changes. This block sets only sizes, type and the panels. */
+.nb>*+*{margin-top:12px}
+.nb h2{font:800 1.375rem/1.05 var(--font-d);text-transform:uppercase;letter-spacing:.01em}
+.nb .hint{color:var(--ink-3)}
+.nb-pick{margin-top:0;max-width:32rem}
+.nb .nb-pick>label,.nb-vs-h{margin:0;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.nb .nb-pick select.lk-field{min-height:48px;padding:0 44px 0 16px;border:0;border-radius:var(--r-field);background:var(--field);
+ box-shadow:inset 0 0 0 1px var(--neutral);font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
+.nb .nb-pick select.lk-field:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.nb-compare{display:grid;gap:8px}
+.nb-compare .hint{margin:0;font-size:.8125rem}
+.nb-vs>.nb-vs-own{color:var(--bg);background:var(--ink);box-shadow:none;font-weight:800}
+.nb-vs>button{cursor:pointer}
+/* the chart */
+.nb-chart{padding:16px}
+.nb-chart .hint{margin:.35rem 0 0;font-size:.875rem}
+.nb-plot{margin-top:12px}
 .nb-svg{display:block;max-width:100%;height:auto;touch-action:pan-y}
-.nb-svg text{font-family:var(--font-b);font-size:12px;fill:var(--ink-2)}
-.nb-svg .nb-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.nb-svg .nb-end{font-size:13px;font-weight:700;fill:var(--ink)}
-.nb-grid{stroke:var(--line);stroke-width:1}
-.nb-event{stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:6 4}
-.nb-cross{stroke:var(--ink-2);stroke-width:1}
-.nb-line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.nb-line.nb-dash{stroke-dasharray:4 3;stroke-linecap:butt}
-.nb-dot{stroke:var(--surface);stroke-width:2}
-.nb-bar.nb-s0,.nb-dot.nb-s0{fill:var(--chart-1)}
-.nb-dot.nb-s1{fill:var(--chart-2)}
-.nb-dot.nb-s2{fill:var(--chart-3)}
-.nb-dot.nb-s3{fill:var(--chart-4)}
-.nb-line.nb-s0{stroke:var(--chart-1)}
-.nb-line.nb-s1{stroke:var(--chart-2)}
-.nb-line.nb-s2{stroke:var(--chart-3)}
-.nb-line.nb-s3{stroke:var(--chart-4)}
-.nb-legend{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;margin:.75rem 0 0;padding:0;list-style:none;font-size:.95rem}
+.nb-svg text{font-family:var(--font-b);font-size:12px;font-variant-numeric:tabular-nums}
+.nb-svg .nb-title{font-family:var(--font-d);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.nb-svg .nb-end{font-size:13px;font-weight:700}
+.nb-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:.875rem;color:var(--ink-2)}
 .nb-legend[hidden]{display:none}
-.nb-key{display:inline-block;width:24px;height:0;border-top:3px solid;vertical-align:middle;margin-right:.45rem}
-.nb-key.nb-dash{border-top-style:dashed}
-.nb-key.nb-s0{border-color:var(--chart-1)}
-.nb-key.nb-s1{border-color:var(--chart-2)}
-.nb-key.nb-s2{border-color:var(--chart-3)}
-.nb-key.nb-s3{border-color:var(--chart-4)}
-.nb-read{min-height:1.5em;margin-top:.4rem;color:var(--ink-2);font-size:.92rem}
-.nb-chart-acts{margin-top:.75rem}
-.nb-tables{display:grid;gap:1.25rem;margin-top:1rem}
-.nb-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.nb-table caption{padding-bottom:.4rem;text-align:left;font-weight:700}
-.nb-table th,.nb-table td{padding:.5rem .4rem;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
-.nb-table th[scope=row],.nb-table thead th:first-child,.nb-table td[colspan]{text-align:left}
-.nb-table tbody th[scope=row]{white-space:nowrap}
-.nb-table thead th{color:var(--ink-2);font-size:.85rem;font-weight:700}
-.nb-table th[scope=row]{font-weight:600}
-.nb-compare{margin-top:1rem;border-top:1px solid var(--line)}
-.nb-compare summary{display:flex;align-items:center;min-height:48px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.nb-compare-list{display:grid;gap:0;margin:.5rem 0 0;padding:0;border:0}
-.nb-check{display:flex;align-items:center;gap:.6rem;min-height:44px}
-.nb-check input{width:22px;height:22px;margin:0;accent-color:var(--tide)}
-.nb-each{margin-top:1.75rem}
-.nb-events{display:grid;gap:0;margin:.5rem 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
-.nb-ev{padding:.55rem 0 .7rem;border-bottom:1px solid var(--line);border-left:4px solid var(--coral);padding-left:.75rem}
-.nb-ev.past{border-left-color:var(--line-strong)}
-.nb-ev-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 .75rem}
-.nb-ev h3{font-size:1.2rem}
-.nb-ev h3 a{display:inline-block;padding:.3rem 0;text-decoration:underline;text-underline-offset:3px}
-.nb-line{display:flex;flex-wrap:wrap;gap:.15rem 1rem;margin-top:.15rem;color:var(--ink-2)}
-.nb-line b{font-size:1.1rem;color:var(--ink);font-variant-numeric:tabular-nums}
-.nb-paid table+table{margin-top:1.25rem}
-.nb-big{margin-top:.5rem}
-.nb-big b{margin-right:.25rem;font-family:var(--font-d);font-size:2.4rem;font-weight:800;line-height:1;color:var(--num)}
-.nb-back details{margin-top:.5rem}
+.nb-legend li{display:inline-flex;align-items:center;gap:8px}
+.nb-key{flex:none;display:block}
+.nb-read{min-height:1.5em;margin-top:6px;color:var(--ink-3);font-size:.875rem;font-variant-numeric:tabular-nums}
+.nb-chart-acts{margin-top:10px}
+.nb-tables{display:grid;gap:16px;margin-top:14px}
+.nb-table caption{padding:0 0 8px;text-align:left;font-weight:700;color:var(--ink)}
+.nb-table th[scope=row]{font:600 .875rem/1.3 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink);white-space:nowrap}
+.nb-table th.lk-n{text-align:right}
+.nb-table td[colspan]{text-align:left;color:var(--ink-3)}
+/* the event's numbers, in wells */
+.nb-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nb-tiles .tile{display:grid;align-content:start;gap:4px;margin:0;padding:12px 14px;border:0;background:var(--well)}
+.nb-tiles .tile b{font:800 1.875rem/.95 var(--font-d);color:var(--num);font-variant-numeric:tabular-nums}
+.nb-tiles .tile span{font:700 .6875rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.nb-tiles .tile .nb-small{font:500 .8125rem/1.3 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink-3)}
+/* each event */
+.nb-each{margin-top:20px}
+.nb-events{display:grid;margin:10px 0 0;padding:4px 16px;list-style:none}
+.nb-ev{padding:12px 0;border-bottom:1px solid var(--line)}
+.nb-ev:last-child{border-bottom:0}
+.nb-ev-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
+.nb-ev h3{font:800 1.125rem/1.1 var(--font-d);text-transform:uppercase}
+.nb-ev h3 a{display:inline-block;padding:4px 0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.nb-ev-at{font-size:.8125rem;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.nb-ev-n{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:2px;font-size:.875rem;color:var(--ink-2)}
+.nb-ev-n b{font-size:1.0625rem;color:var(--ink);font-variant-numeric:tabular-nums}
+/* owners: how people paid, who came back, the download */
+.nb-paid,.nb-back{padding:16px}
+.nb-paid>.hint,.nb-back>.hint{margin:.35rem 0 0;font-size:.875rem}
+.nb-pay-b{margin-top:16px}
+.nb-pay-at{margin:0 0 10px}
+.nb-pay-bar{display:block}
+.nb-pay th,.nb-pay td{padding:10px 6px}
+.nb-pay thead th{letter-spacing:.08em}
+.nb-pay th[scope=row]{white-space:normal}
+.nb-how{display:flex;align-items:center;gap:8px}
+.nb-pay-h{margin:0 0 10px;font:700 1rem/1.25 var(--font-b);color:var(--ink)}
+.nb-sw-at{display:inline-flex;flex:none}
+.nb-sw{display:block}
+.nb-big{display:flex;align-items:center;gap:12px;margin-top:10px}
+.nb-big b{flex:none;min-width:64px;padding:10px 12px;text-align:center;font:800 2.125rem/.95 var(--font-d);color:var(--num);font-variant-numeric:tabular-nums}
+.nb-back details{margin-top:10px}
 .nb-back summary{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.nb-who{margin:.25rem 0 0;padding-left:1.1rem}
-.nb-who li{margin:.4rem 0}
-.nb-csv{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin-top:1.5rem}
+.nb-who{margin:4px 0 0;padding-left:1.1rem}
+.nb-who li{margin:6px 0}
+.nb-csv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:20px}
+.nb-csv .hint{font-size:.875rem}
 @media (min-width:700px){
+.nb-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
 .nb-tables{grid-template-columns:1fr 1fr;align-items:start}
-.nb-pick select{max-width:32rem}
+.nb-paid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.nb-paid>h2,.nb-paid>.hint{grid-column:1/-1}
 }
 /* ── end: numbers ── */
 
 /* ── part: activity (step 34) ── */
-.ac-filter{display:grid;gap:.75rem;margin-bottom:.5rem}
+/* Step 34: Activity in the 0.6 look. The three filters as filled selects, each day's rows in a panel (the sentence,
+   then who and the time in ink 3), and Show older as Clear glass. */
+.ac-filter{display:grid;gap:12px;margin-bottom:8px}
 .ac-filter .fld{margin-top:0}
-.ac-day h2{margin:1.25rem 0 .4rem;font-size:1.05rem;letter-spacing:.08em;color:var(--ink-2)}
-.ac-rows{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
-.ac-row{padding:.7rem 0;border-bottom:1px solid var(--line);line-height:1.4}
-.ac-row time{color:var(--ink-2);font-variant-numeric:tabular-nums}
+.ac .ac-filter .fld>label{font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.ac .ac-filter select.lk-field{min-height:48px;padding:0 44px 0 16px;border:0;border-radius:var(--r-field);background:var(--field);
+ box-shadow:inset 0 0 0 1px var(--neutral);font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
+.ac .ac-filter select.lk-field:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.ac-day h2{margin:20px 0 8px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.ac-rows{margin:0;padding:2px 16px;list-style:none}
+.ac-row{display:grid;gap:2px;padding:12px 0;border-bottom:1px solid var(--line);line-height:1.4}
+.ac-row:last-child{border-bottom:0}
+.ac-what{color:var(--ink)}
+.ac-meta{font-size:.8125rem;color:var(--ink-3)}
+.ac-who{color:var(--ink-2);font-weight:600}
+.ac-row time{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ac-more{width:100%;margin-top:16px}
+.ac-more[hidden]{display:none}
+.ac .hint{color:var(--ink-3)}
 @media (min-width:700px){
 .ac-filter{grid-template-columns:repeat(3,1fr)}
 }
