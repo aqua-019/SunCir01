@@ -72,10 +72,12 @@ test('the door: find by name and by the last four, check in, Paid check in by ca
   await expect(said(page)).toHaveText(`Paid by Cash. Sage Quay ${u} checked in.`);
   expect(payment(solo.pass_code)).toEqual(['paid', 'cash']);
   expect(checkedIn(solo.pass_code)).toEqual([[`Sage Quay ${u}`, 'true']]);
-  // Undo the check-in; the payment stays.
-  await soloCard.getByRole('button', { name: `Undo check-in for Sage Quay ${u}` }).click();
+  // Undo the check-in from the toast (the card has its own Undo too); the payment stays.
+  await expect(soloCard.getByRole('button', { name: `Undo check-in for Sage Quay ${u}` })).toBeVisible();
+  await door(page).getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(said(page)).toHaveText(`Check-in undone for Sage Quay ${u}.`);
   expect(checkedIn(solo.pass_code)).toEqual([[`Sage Quay ${u}`, 'false']]);
+  await expect(door(page).getByRole('button', { name: 'Undo', exact: true })).toBeHidden();
   expect(payment(solo.pass_code)).toEqual(['paid', 'cash']);
 
   // The whole pass code, with or without its dashes.
@@ -143,6 +145,30 @@ test('no signal: a check-in waits on the phone, through a reload, and goes when 
   expect(checkedIn(other.pass_code)).toEqual([[`Vic Pell ${u}`, 'true']]);
   // Nothing is left on the phone.
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('sc-door-queue')) || '[]')).toEqual([]);
+});
+
+test('no signal on a phone: the chip says Offline and how many wait, and goes once they are sent', { tag: '@phone' }, async ({ page, request, context }) => {
+  const u = mine(unique());
+  const one = await registerByApi(request, { event: 'jun15', email: `tor.${u}@example.com`, people: [{ name: `Ida Tor ${u}`, division: 'adult' }] });
+  await signIn(page, 'staff');
+  await page.goto('/admin/#event/jun15/door');
+  const chip = door(page).locator('.door-net');
+  await expect(chip).toBeHidden();
+  await findBox(page).fill(`Ida Tor ${u}`);
+  const card = page.getByRole('article', { name: `Ida Tor ${u}` });
+  await expect(card).toBeVisible();
+
+  await context.setOffline(true);
+  await expect(chip).toHaveText('Offline');
+  await card.getByRole('button', { name: `Check in Ida Tor ${u}, still owes` }).click();
+  await expect(said(page)).toHaveText(`No signal: Ida Tor ${u} will be checked in when it is back.`);
+  await expect(chip).toHaveText('Offline · 1 to send');
+  expect(checkedIn(one.pass_code)).toEqual([[`Ida Tor ${u}`, 'false']]);
+
+  await context.setOffline(false);
+  await expect(said(page)).toHaveText(`Sent: Ida Tor ${u} checked in.`);
+  await expect(chip).toBeHidden();
+  expect(checkedIn(one.pass_code)).toEqual([[`Ida Tor ${u}`, 'true']]);
 });
 
 test('a walk-up on a paid event: signed on the phone, paid by cash, checked in, the pass emailed with its QR code', { tag: '@phone' }, async ({ page, fakes }) => {
@@ -242,7 +268,8 @@ test('scanning a pass with the camera opens its sign-up, and the camera stops', 
     const card = page.getByRole('article', { name: `Wyn Scan ${u}` });
     await expect(card).toBeVisible();
     // The camera is off once the pass is found.
-    await expect(page.getByRole('button', { name: 'Stop' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Close the camera' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Scan a pass' })).toHaveCount(0);
     expect(await page.evaluate(() => [...document.querySelectorAll('video')].some((v) => v.srcObject))).toBe(false);
     if (!native) expect(decoder).toEqual(['/admin/vendor/qr/decode.js', '/admin/vendor/qr/index.js']);
     await card.getByRole('button', { name: 'Paid, check in, paid by Cash' }).click();

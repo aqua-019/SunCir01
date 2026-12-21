@@ -116,10 +116,10 @@
   function publishBox(d) {
     var e = d.event, owner = isOwner(), n = d.count;
     if (e.published) {
-      return h('div', { class: 'card res-pub live' }, [
-        h('p', { class: 'res-pub-h' }, [h('span', { class: 'tag st-open', text: 'Live on the site' }), ' ' + plural(n, 'result', 'results')]),
+      return h('div', { class: 'lk-panel res-pub live' }, [
+        h('p', { class: 'res-pub-h' }, [h('span', { class: 'lk-status lk-ok', text: 'Live on the site' }), ' ' + plural(n, 'result', 'results')]),
         h('p', { class: 'hint', text: 'Published ' + when(e.published_at) + (e.published_by ? ' by ' + e.published_by : '') + '. Every change you save here shows on the site at its next load.' }),
-        owner ? h('button', { type: 'button', class: 'btn alt sm', text: 'Take results down', disabled: !!ev.rbusy.pub, onclick: function () {
+        owner ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Take results down', disabled: !!ev.rbusy.pub, onclick: function () {
           if (!window.confirm('Take the results of ' + e.name + ' off the site? They stay saved here.')) return;
           rrun('pub', function () { return A.publishResults(ev.slug, false); }, function () { return 'Taken off the site.'; });
         } }) : null,
@@ -127,10 +127,10 @@
       ]);
     }
     var why = e.status === 'draft' ? 'A draft is not on the site: open or close the event first.' : !canEnter() ? 'Results go on the site from ' + day(e.event_date) + '.' : !n ? 'Add results first.' : null;
-    return h('div', { class: 'card res-pub' }, [
+    return h('div', { class: 'lk-panel res-pub' }, [
       h('p', { class: 'res-pub-h' }, [h('b', { text: 'Not on the site yet.' }), ' ' + plural(n, 'result', 'results') + ' saved.']),
       why ? h('p', { class: 'hint', text: why }) : h('p', { class: 'hint', text: 'Results show on the site only once published.' }),
-      h('button', { type: 'button', class: 'btn sm', text: 'Publish results (' + n + ')', disabled: !!why || !!ev.rbusy.pub, onclick: function () {
+      h('button', { type: 'button', class: 'lk-btn lk-sun lk-48', text: 'Publish results (' + n + ')', disabled: !!why || !!ev.rbusy.pub, onclick: function () {
         if (!window.confirm('Put ' + plural(n, 'result', 'results') + ' of ' + e.name + ' on the site?')) return;
         rrun('pub', function () { return A.publishResults(ev.slug, true); }, function () { return 'Published: live on the site.'; });
       } }),
@@ -141,7 +141,7 @@
   function claimsBox(d) {
     var open = d.claims.filter(function (m) { return m.status !== 'done'; });
     if (!open.length) return null;
-    return h('div', { class: 'card res-claims' }, [
+    return h('div', { class: 'lk-panel res-claims' }, [
       h('h2', { class: 'sub', text: open.length === 1 ? 'A claim to check' : open.length + ' claims to check' }),
       h('ul', null, open.map(function (m) {
         var c = resChallenge(m.challenge), r = null;
@@ -151,12 +151,12 @@
           h('p', null, [h('b', { text: m.name }), ' says this result is theirs: ' + (c ? c.name : 'a challenge') + ', ' + (m.shown || '') + (r ? ' (' + placeWord(r.place) + ' place).' : '.')]),
           h('p', { class: 'hint', text: 'Received ' + when(m.received_at) + (r && r.name != null ? '. That result is already named ' + r.name + '.' : '') }),
           h('div', { class: 'row' }, [
-            h('button', { type: 'button', class: 'btn sm', text: 'Assign to ' + m.name, disabled: !!ev.rbusy[key], onclick: function () {
+            h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Assign to ' + m.name, disabled: !!ev.rbusy[key], onclick: function () {
               rrun(key, function () { return A.assignClaim(m.id); }, function (mine, data) {
                 return stop('Assigned to ' + m.name) + (data.other_claims_closed ? ' ' + plural(data.other_claims_closed, 'other claim', 'other claims') + ' on it closed.' : '');
               });
             } }),
-            h('button', { type: 'button', class: 'btn alt sm', text: 'Dismiss', disabled: !!ev.rbusy[key], onclick: function () {
+            h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Dismiss', disabled: !!ev.rbusy[key], onclick: function () {
               rrun(key, function () { return A.dismissClaim(m.id); }, function (mine) {
                 mine.res.claims = mine.res.claims.filter(function (x) { return x.id !== m.id; });
                 mine.ragain = true;
@@ -173,7 +173,7 @@
   function resTabs(d) {
     return h('fieldset', { class: 'res-tabs-f' }, [
       h('legend', { class: 'sr', text: 'Challenge' }),
-      h('div', { class: 'seg res-tabs' }, d.challenges.map(function (c) {
+      h('div', { class: 'lk-seg lk-40 res-tabs' }, d.challenges.map(function (c) {
         return h('label', null, [h('input', { type: 'radio', name: 'res-tab', value: c.id, checked: ev.tab === c.id, onchange: function () {
           ev.tab = c.id;
           ev.ropen = null;
@@ -204,7 +204,7 @@
     valueIn.addEventListener('keydown', function () { err.hidden = true; });
     shown.id = 'res-value-hint';
     showValue();
-    var form = h('form', { class: 'card res-add', novalidate: true, 'data-for': c.id }, [
+    var form = h('form', { class: 'lk-panel res-add', novalidate: true, 'data-for': c.id }, [
       h('h2', { class: 'sub', text: 'Add a result · ' + c.name }),
       err,
       h('div', { class: 'res-add-row' }, [
@@ -213,7 +213,7 @@
       ]),
       shown,
       h('p', { class: 'hint', text: 'No name: it shows as Unknown Athlete until someone claims it.' }),
-      h('button', { type: 'submit', class: 'btn wide', text: 'Save result' }),
+      h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-48 res-save', text: 'Save result' }),
       h('div', { 'data-bind': 'res-pending' })
     ]);
     form.addEventListener('submit', function (e) {
@@ -290,8 +290,8 @@
       kids.push(h('div', { class: 'msg-err res-failed' }, [
         h('p', { text: f.why }),
         h('div', { class: 'row' }, [
-          h('button', { type: 'button', class: 'btn sm', text: 'Try again', onclick: function () { delete ev.rfailed[k]; sendNew(f.entry); } }),
-          h('button', { type: 'button', class: 'btn alt sm', text: 'Discard', onclick: function () { delete ev.rfailed[k]; drawResults(); } })
+          h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Try again', onclick: function () { delete ev.rfailed[k]; sendNew(f.entry); } }),
+          h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Discard', onclick: function () { delete ev.rfailed[k]; drawResults(); } })
         ])
       ]));
     });
@@ -313,7 +313,7 @@
         drawResults();
       } }, [
         h('span', { class: 'res-place', text: String(r.place) }),
-        h('span', { class: 'res-name' }, [nameOf(r), r.name == null ? h('span', { class: 'tag unclaimed', text: 'Unclaimed' }) : null]),
+        h('span', { class: 'res-name' }, [nameOf(r), r.name == null ? h('span', { class: 'lk-tag unclaimed', text: 'Unclaimed' }) : null]),
         h('span', { class: 'res-val', text: r.shown })
       ])
     ];
@@ -323,7 +323,7 @@
       var rk = 'rec:' + r.id;
       kids.push(h('div', { class: 'res-offer' }, [
         h('p', { text: c.record ? 'Beats the record of ' + c.record.shown + ' (' + c.record.name + ').' : 'There is no record for ' + c.name + ' yet.' }),
-        h('button', { type: 'button', class: 'btn sm', text: 'Make it the record', disabled: !!ev.rbusy[rk], onclick: function () {
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Make it the record', disabled: !!ev.rbusy[rk], onclick: function () {
           rrun(rk, function () { return A.setRecord({ result_id: r.id }); }, function (mine, data) {
             if (data.records && mine.res) mine.res.records = data.records;
             mine.ragain = true;
@@ -357,9 +357,9 @@
         ]),
         h('p', { class: 'hint', text: 'Entered ' + when(r.entered_at) + (r.entered_by ? ' by ' + r.entered_by : '') + (r.changed_at ? '. Changed ' + when(r.changed_at) + (r.changed_by ? ' by ' + r.changed_by : '') : '') + '.' }),
         h('div', { class: 'row' }, [
-          h('button', { type: 'submit', class: 'btn sm', text: 'Save', disabled: busyNow }),
-          h('button', { type: 'button', class: 'btn alt sm', text: 'Cancel', disabled: busyNow, onclick: function () { delete ev.rdrafts[dk]; ev.ropen = null; delete ev.rerr[key]; drawResults(); } }),
-          h('button', { type: 'button', class: 'btn danger sm', text: 'Remove', disabled: busyNow, onclick: function () {
+          h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', text: 'Save', disabled: busyNow }),
+          h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', disabled: busyNow, onclick: function () { delete ev.rdrafts[dk]; ev.ropen = null; delete ev.rerr[key]; drawResults(); } }),
+          h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Remove', disabled: busyNow, onclick: function () {
             if (!window.confirm('Remove ' + nameOf(r) + ' · ' + r.shown + ' from ' + c.name + '?')) return;
             rrun(key, function () { return A.removeResult(r.id); }, function (mine, data) {
               delete mine.rdrafts[dk];
@@ -408,7 +408,7 @@
           h('div', { class: 'fld' }, [h('label', { for: 'hr-value', text: unitWord(c) }), input('value', { type: 'text', inputmode: 'numeric' })]),
           h('div', { class: 'fld' }, [h('label', { for: 'hr-date', text: 'Date' }), input('date', { type: 'date', max: R.venueToday(), min: '2000-01-01' })])
         ]),
-        h('button', { type: 'submit', class: 'btn sm', text: 'Set the record', disabled: !!ev.rbusy[k] })
+        h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', text: 'Set the record', disabled: !!ev.rbusy[k] })
       ])
     ]);
   }
@@ -446,7 +446,7 @@
       h('label', { for: 'heat-paste-' + c.id, text: 'Paste a list' }),
       h('span', { class: 'hint', id: 'heat-paste-h-' + c.id, text: 'One per line: the name, a comma (or a tab), then the ' + unit + '. Nothing is saved until you press Save the rows.' }),
       area, pasteErr,
-      h('button', { type: 'button', class: 'btn sm', text: 'Put them in the rows', onclick: function () {
+      h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Put them in the rows', onclick: function () {
         if (!window.SCDOORCORE) { pasteErr.textContent = 'The list could not be read. Reload the page and try again.'; pasteErr.hidden = false; return; }
         var read = window.SCDOORCORE.readPaste(area.value, c.unit, R);
         if (!read.length) { pasteErr.textContent = 'Paste at least one line.'; pasteErr.hidden = false; return area.focus(); }
@@ -469,20 +469,20 @@
         if (first) first.focus();
       } })
     ]);
-    var card = h('form', { class: 'card res-heat', novalidate: true, 'data-heat': c.id, onsubmit: function (e) { e.preventDefault(); } }, [
+    var card = h('form', { class: 'lk-panel res-heat', novalidate: true, 'data-heat': c.id, onsubmit: function (e) { e.preventDefault(); } }, [
       h('h2', { class: 'sub', text: 'Enter a heat · ' + c.name }),
       h('p', { class: 'hint', text: 'Type a name, press Enter (Next on a phone), type the ' + unit + ', press Enter again. Each row is saved by itself.' }),
       h('div', { class: 'heat-row heat-head', 'aria-hidden': 'true' }, [h('span', { text: 'Name' }), h('span', { text: c.unit === 'time' ? 'Time' : 'Reps' })]),
       list,
       h('div', { class: 'heat-acts' }, [
-        h('button', { type: 'button', class: 'btn sm', 'data-heat-save': '', text: 'Save the rows', onclick: function () { saveAll(); } }),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Paste a list', 'aria-expanded': hs.paste ? 'true' : 'false', onclick: function (e) {
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-heat-save': '', text: 'Save the rows', onclick: function () { saveAll(); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Paste a list', 'aria-expanded': hs.paste ? 'true' : 'false', onclick: function (e) {
           hs.paste = pasteBox.hidden;
           pasteBox.hidden = !hs.paste;
           e.currentTarget.setAttribute('aria-expanded', hs.paste ? 'true' : 'false');
           if (hs.paste) area.focus();
         } }),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Clear saved rows', onclick: function () {
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Clear saved rows', onclick: function () {
           hs.rows = hs.rows.filter(function (row) { return row.state !== 'saved'; });
           heatOf(c);
           drawRows();
@@ -551,7 +551,7 @@
       var said = $('.heat-said', li);
       said.textContent = row.why || (row.state === 'saving' ? 'Saving…' : '');
       if (row.state === 'failed') {
-        said.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Try again', onclick: function () { send(row, li, true); } }));
+        said.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Try again', onclick: function () { send(row, li, true); } }));
       }
     }
 
@@ -621,9 +621,10 @@
     var keep = keepPlace(b.list, 'data-res');
 
     b.top.textContent = '';
-    b.top.appendChild(publishBox(d));
+    // Step 33: open claims come first, at the top, then whether the results are on the site.
     var claims = claimsBox(d);
     if (claims) b.top.appendChild(claims);
+    b.top.appendChild(publishBox(d));
 
     b.names.textContent = '';
     d.suggestions.forEach(function (s) { b.names.appendChild(h('option', { value: s })); });

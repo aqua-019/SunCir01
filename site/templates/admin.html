@@ -149,18 +149,24 @@
  </section>
 
  <!-- One event: entrants, payments and check-in. The address is #event/<slug>, so a reload stays here. -->
- <section class="screen" data-screen="event" hidden aria-labelledby="ev-h">
-  <p class="ev-back"><a href="#events">&larr; Events</a></p>
+<section class="screen" data-screen="event" hidden aria-labelledby="ev-h">
+  <p class="ev-back"><a class="lk-btn lk-clear lk-32" href="#events">&lsaquo; Events</a></p>
   <div class="screen-h">
    <h1 id="ev-h" data-bind="ev-name">Event</h1>
    <span class="h-acts"><a class="help-q" data-bind="ev-help" href="#help/checkin" aria-label="Help: check someone in">?</a><button type="button" class="btn alt sm" data-act="refresh">Refresh</button></span>
   </div>
-  <p class="ev-sub"><span class="tag" data-bind="ev-status" hidden></span> <span data-bind="ev-when"></span></p>
-  <!-- Step 23: what the overview's card showed of this event and the parts below do not: from GET overview. -->
+  <!-- Step 33: the event's line (the day, its sign-ups and what is still to collect), its state as a chip, and when and
+       where under it in ink 3. -->
+  <p class="ev-sub"><span data-bind="ev-when"></span> <span class="lk-tag" data-bind="ev-status" hidden></span></p>
+  <p class="ev-at" data-bind="ev-at"></p>
+  <!-- Step 23: what the overview's card showed of this event and the parts below do not: from GET overview. From step
+       33 each is an outline tag. -->
   <p class="ev-also" data-bind="ev-also" hidden></p>
   <!-- Four parts: #event/<slug>, #event/<slug>/results, #event/<slug>/details and #event/<slug>/photos; from step 25 a
-       fifth, #event/<slug>/waitlist, shown when the event has a waitlist; from step 26 #event/<slug>/volunteers. -->
-  <nav class="ev-parts" aria-label="This event">
+       fifth, #event/<slug>/waitlist, shown when the event has a waitlist; from step 26 #event/<slug>/volunteers. From
+       step 33 they are glass segmented tabs, scrolling sideways on a phone with their edges fading. -->
+  <div class="ev-parts-box">
+  <nav class="ev-parts lk-seg lk-40" aria-label="This event">
    <a data-ev-part="signups" href="#events">Sign-ups</a>
    <a data-ev-part="results" href="#events">Results</a>
    <a data-ev-part="details" href="#events">Details</a>
@@ -168,21 +174,29 @@
    <a data-ev-part="waitlist" href="#events" hidden>Waitlist</a>
    <a data-ev-part="volunteers" href="#events">Volunteers</a>
   </nav>
+  </div>
   <div data-ev-view="signups">
   <div class="tiles ev-tiles" data-bind="ev-totals"></div>
+  <!-- Email entrants (owners): a panel row that opens the composer (step 34 styles the composer). -->
+  <div class="ev-mailrow lk-panel" data-owner hidden>
+   <button type="button" class="ev-mailrow-b" data-act="compose" aria-expanded="false" aria-describedby="ev-mailrow-l">Email entrants</button>
+   <span class="ev-mailrow-l" id="ev-mailrow-l">Write to the people signed up for this event.</span>
+  </div>
   <div data-bind="ev-mail"></div>
-  <form class="ev-tools" data-form="ev-tools" role="search" novalidate>
+  <form class="ev-tools find lk-ground" data-form="ev-tools" role="search" novalidate>
    <label for="ev-q" class="sr">Find a sign-up</label>
-   <input id="ev-q" name="q" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Find: name, email, phone or pass code">
+   <svg class="find-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
+   <input id="ev-q" class="lk-search" name="q" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Find: name, email, phone or pass code">
   </form>
+  <!-- Step 33: the filters (show=) as filter chips, each with its count beside its word. -->
   <form class="ev-filter" data-form="ev-filter" novalidate>
    <fieldset>
     <legend class="sr">Show</legend>
-    <div class="seg">
-     <label><input type="radio" name="show" value="all" checked>All</label>
-     <label><input type="radio" name="show" value="not_in">Not checked in</label>
-     <label><input type="radio" name="show" value="unpaid">Unpaid</label>
-     <label><input type="radio" name="show" value="no_photos">No photos</label>
+    <div class="lk-filters ev-chips">
+     <label><input type="radio" name="show" value="all" checked><span>All</span> <b data-n="all" aria-hidden="true"></b></label>
+     <label><input type="radio" name="show" value="not_in"><span>Not checked in</span> <b data-n="not_in" aria-hidden="true"></b></label>
+     <label><input type="radio" name="show" value="unpaid"><span>Unpaid</span> <b data-n="unpaid" aria-hidden="true"></b></label>
+     <label><input type="radio" name="show" value="no_photos"><span>No photos</span> <b data-n="no_photos" aria-hidden="true"></b></label>
     </div>
    </fieldset>
   </form>
@@ -190,8 +204,7 @@
    <p class="hint" data-bind="ev-count" aria-live="polite"></p>
    <p class="hint" data-bind="ev-updated"></p>
    <span class="ev-acts">
-    <button type="button" class="btn alt sm" data-act="compose" data-owner hidden aria-expanded="false">Email entrants</button>
-    <button type="button" class="btn alt sm" data-act="export" data-owner hidden>Download CSV</button>
+    <button type="button" class="lk-btn lk-clear lk-40" data-act="export" data-owner hidden>Download CSV</button>
    </span>
   </div>
   <div class="ev-list" data-bind="ev-list"></div>
@@ -216,7 +229,7 @@
        staff); owners can email them. -->
   <div data-ev-view="volunteers" hidden>
    <div class="tiles ev-tiles" data-bind="vol-counts"></div>
-   <p class="vol-acts" data-owner hidden><button type="button" class="btn alt sm" data-act="vol-compose" aria-expanded="false">Email the volunteers</button></p>
+   <p class="vol-acts" data-owner hidden><button type="button" class="lk-btn lk-clear lk-40" data-act="vol-compose" aria-expanded="false">Email the volunteers</button></p>
    <div data-bind="vol-mail"></div>
    <div data-bind="vol"></div>
   </div>

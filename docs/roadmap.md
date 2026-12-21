@@ -148,7 +148,12 @@ Who changes which part of the look: "Parts and their owners" in [look.md](look.m
   tabs on a computer, the titles and "?", and sign-in, passwords, Today, search, Events, Bookings, Messages, More,
   Portal colours, help, How the site is set up, Payments and Team in the kit ([portal.md](portal.md),
   [design/0.6/applied/step-32.md](design/0.6/applied/step-32.md)).
-- 33, an event and event day: to come.
+- 33, an event and event day: done (pull request "Step 33: an event and event day in the 0.6 look"). An event's header
+  and its parts as glass segmented tabs (scrolling on a phone, the current one in view), Sign-ups with status chips and
+  an open sign-up as a raised panel, Remove as an alert with Cancel first, the door screen with its offline chip, its
+  stats in wells, the methods as Ledge buttons and a toast with Undo, Scan dark and full screen, the walk-up as a sheet,
+  and Results, Details, Photos, the waitlist, Volunteers and New event in the kit ([portal.md](portal.md),
+  [design/0.6/applied/step-33.md](design/0.6/applied/step-33.md)).
 - 34, More's working screens (photos and video, email, Numbers, Activity): to come.
 - 35, Editor Mode: to come.
 - 36, the checks that close 0.6: to come.

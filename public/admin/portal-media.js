@@ -195,7 +195,9 @@
     if (m.focus) img.style.objectPosition = m.focus;
     return img;
   }
-  function mtag(text, cls) { return h('span', { class: 'tag' + (cls ? ' ' + cls : ''), text: text }); }
+  // Step 33: a photo's marks as the kit's chips: on the site a green status chip, an upload not finished an error chip,
+  // the rest outline tags.
+  function mtag(text, cls) { return h('span', { class: (cls === 'ok' ? 'lk-status lk-ok' : cls === 'warn' ? 'lk-status lk-err' : 'lk-tag') + (cls ? ' ' + cls : ''), text: text }); }
 
   function itemTags(m, d, first) {
     var t = [];
@@ -213,14 +215,14 @@
 
   function mfield(m, k, label, max, hint) {
     var id = 'md-' + m.id + '-' + k;
-    var input = h('input', { id: id, type: 'text', maxlength: max, autocomplete: 'off', 'data-k': 'md:' + m.id + ':' + k,
+    var input = h('input', { id: id, class: 'lk-field', type: 'text', maxlength: max, autocomplete: 'off', 'data-k': 'md:' + m.id + ':' + k,
       oninput: function (e) { mdrafts[m.id + ':' + k] = e.target.value; markDirty(m); } });
     input.value = mval(m, k);
     return h('div', { class: 'fld' }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
   }
   function eventPicker(m, d) {
     var id = 'md-' + m.id + '-event', cur = mval(m, 'event');
-    var sel = h('select', { id: id, 'data-k': 'md:' + m.id + ':event', onchange: function (e) { mdrafts[m.id + ':event'] = e.target.value; markDirty(m); } },
+    var sel = h('select', { id: id, class: 'lk-field', 'data-k': 'md:' + m.id + ':event', onchange: function (e) { mdrafts[m.id + ':event'] = e.target.value; markDirty(m); } },
       [h('option', { value: '', text: 'Not on an event' })].concat(d.events.map(function (e) {
         return h('option', { value: e.slug, text: (e.name || e.slug) + (e.event_date ? ' · ' + day(e.event_date) : '') });
       })));
@@ -230,6 +232,7 @@
 
   function itemCard(m, d, i, order) {
     var key = function (k) { return m.id + ':' + k; };
+    var hideAnyway = null;
     var isBusy = function (k) { return !!md.busy[key(k)]; };
     var kids = [thumbOf(m, 'md-thumb')];
     var body = h('div', { class: 'md-body' });
@@ -257,34 +260,39 @@
     var acts = [];
     if (m.status === 'ready') {
       var changes = mchanges(m);
-      acts.push(h('button', { type: 'button', class: 'btn sm', 'data-save': m.id, disabled: !Object.keys(changes).length || isBusy('save'),
+      acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-save': m.id, disabled: !Object.keys(changes).length || isBusy('save'),
         text: isBusy('save') ? 'Saving…' : 'Save changes', onclick: function () {
           var ch = mchanges(m);
           if (!Object.keys(ch).length) return;
           mrun(key('save'), function () { return A.mediaUpdate(m.id, ch); }, function (r) { dropMediaDrafts(m, Object.keys(ch)); applyItem(r.media); return 'Saved.'; });
         } }));
       var used = usedOn(m);
-      acts.push(h('button', { type: 'button', class: 'btn alt sm', disabled: isBusy('vis'),
-        text: m.visible ? (mwarn[m.id] === 'hide' ? 'Hide it anyway' : 'Hide') : 'Show on the site', onclick: function () {
-          // step 13: an item the site document uses needs a second tap, after the warning says where
+      // Step 33: Show on the site is the kit's switch. Turning off an item the site document uses first says where (step
+      // 13), with Hide it anyway in the warning; the switch stays on until then.
+      var setVis = function () {
+        delete mwarn[m.id];
+        var ch = m.visible ? {} : mchanges(m);
+        ch.visible = !m.visible;
+        mrun(key('vis'), function () { return A.mediaUpdate(m.id, ch); }, function (r) {
+          dropMediaDrafts(m, Object.keys(ch));
+          applyItem(r.media);
+          return r.media.visible ? 'It is on the site now.' : 'Hidden. It keeps its places and comes back to them when shown.';
+        });
+      };
+      hideAnyway = setVis;
+      acts.push(h('label', { class: 'md-vis' }, [h('input', { type: 'checkbox', role: 'switch', class: 'lk-switch', checked: !!m.visible, disabled: isBusy('vis'),
+        'data-k': 'md:' + m.id + ':vis', onchange: function () {
           if (m.visible && used && mwarn[m.id] !== 'hide') { mwarn[m.id] = 'hide'; drawMedia(); focusWarn(m.id); return; }
-          delete mwarn[m.id];
-          var ch = m.visible ? {} : mchanges(m);
-          ch.visible = !m.visible;
-          mrun(key('vis'), function () { return A.mediaUpdate(m.id, ch); }, function (r) {
-            dropMediaDrafts(m, Object.keys(ch));
-            applyItem(r.media);
-            return r.media.visible ? 'It is on the site now.' : 'Hidden. It keeps its places and comes back to them when shown.';
-          });
-        } }));
+          setVis();
+        } }), h('span', { text: 'Show on the site' })]));
       if (md.scope && order.length > 1 && m.event === md.scope) {
         var ids = order.map(function (x) { return x.id; });
-        acts.push(h('button', { type: 'button', class: 'btn alt sm', disabled: i === 0 || isBusy('up'), 'aria-label': 'Move ' + itemName(m) + ' up', text: 'Up',
+        acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', disabled: i === 0 || isBusy('up'), 'aria-label': 'Move ' + itemName(m) + ' up', text: 'Up',
           onclick: function () { var to = moved(ids, m.id, -1); if (to) place('event', to, key('up'), 'Moved up.'); } }));
-        acts.push(h('button', { type: 'button', class: 'btn alt sm', disabled: i === ids.length - 1 || isBusy('down'), 'aria-label': 'Move ' + itemName(m) + ' down', text: 'Down',
+        acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', disabled: i === ids.length - 1 || isBusy('down'), 'aria-label': 'Move ' + itemName(m) + ' down', text: 'Down',
           onclick: function () { var to = moved(ids, m.id, 1); if (to) place('event', to, key('down'), 'Moved down.'); } }));
         if (m.kind === 'video' && i > 0) {
-          acts.push(h('button', { type: 'button', class: 'btn alt sm', disabled: isBusy('recap'), text: 'Use as the recap video', onclick: function () {
+          acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: isBusy('recap'), text: 'Use as the recap video', onclick: function () {
             place('event', [m.id].concat(ids.filter(function (x) { return x !== m.id; })), key('recap'), 'It is the recap video now: first on the event\'s page.');
           } }));
         }
@@ -292,17 +300,17 @@
       if (md.scope === null) {
         var home = d.places.home, gal = d.places.gallery;
         if (m.kind === 'photo' && home.indexOf(m.id) < 0) {
-          acts.push(h('button', { type: 'button', class: 'btn alt sm', disabled: home.length >= 4 || isBusy('home'),
+          acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: home.length >= 4 || isBusy('home'),
             text: home.length >= 4 ? 'Home strip is full' : 'Put on the home strip', onclick: function () { place('home', home.concat(m.id), key('home'), 'On the home strip.'); } }));
         }
         if (gal.indexOf(m.id) < 0) {
-          acts.push(h('button', { type: 'button', class: 'btn alt sm', disabled: isBusy('gal'), text: 'Add to the gallery',
+          acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: isBusy('gal'), text: 'Add to the gallery',
             onclick: function () { place('gallery', gal.concat(m.id), key('gal'), 'Added to the end of the gallery.'); } }));
         }
         if (m.kind === 'video') {
           [['reel', 'Use as the reel'], ['drone', 'Use as the drone recap']].forEach(function (f) {
             if (m.feature === f[0]) return;
-            acts.push(h('button', { type: 'button', class: 'btn alt sm', disabled: isBusy('feat'), text: f[1], onclick: function () {
+            acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: isBusy('feat'), text: f[1], onclick: function () {
               mrun(key('feat'), function () { return A.mediaFeature(m.id, f[0]); }, function (r) { applyItem(r.media); applyPlaces(r.places); return f[0] === 'reel' ? 'It is the reel now.' : 'It is the drone recap now.'; });
             } }));
           });
@@ -310,7 +318,7 @@
       }
     }
     if (m.can_delete) {
-      acts.push(h('button', { type: 'button', class: 'btn alt sm danger', disabled: isBusy('del'), text: isBusy('del') ? 'Deleting…' : mwarn[m.id] === 'del' ? 'Delete it anyway' : 'Delete', onclick: function () {
+      acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', disabled: isBusy('del'), text: isBusy('del') ? 'Deleting…' : mwarn[m.id] === 'del' ? 'Delete it anyway' : 'Delete', onclick: function () {
         if (usedOn(m) && mwarn[m.id] !== 'del') { mwarn[m.id] = 'del'; drawMedia(); focusWarn(m.id); return; }
         delete mwarn[m.id];
         var what = m.kind === 'video' ? 'this video' : 'this photo';
@@ -328,7 +336,10 @@
     if (mwarn[m.id] && usedOn(m)) {
       body.appendChild(h('div', { class: 'notice md-warn', role: 'alert', 'data-warn': m.id, tabindex: '-1' }, [
         h('p', { text: usedOn(m) + (mwarn[m.id] === 'hide' ? ' Hiding it takes it off the page.' : ' Deleting it takes it off the page for good.') }),
-        h('button', { type: 'button', class: 'btn alt sm', text: mwarn[m.id] === 'hide' ? 'Keep it shown' : 'Keep it', onclick: function () { delete mwarn[m.id]; drawMedia(); } })
+        h('div', { class: 'md-warn-acts' }, [
+          h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: mwarn[m.id] === 'hide' ? 'Keep it shown' : 'Keep it', onclick: function () { delete mwarn[m.id]; drawMedia(); } }),
+          mwarn[m.id] === 'hide' && hideAnyway ? h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', disabled: isBusy('vis'), text: 'Hide it anyway', onclick: hideAnyway }) : null
+        ])
       ]));
     }
     body.appendChild(h('div', { class: 'md-acts' }, acts));
@@ -368,7 +379,7 @@
         if (r) { r.checked = true; ev.filter = 'no_photos'; }
       } }), ' (the No photos filter).']));
     }
-    return h('section', { class: 'md-perm card' + (p.no_permission ? ' warn' : '') }, kids);
+    return h('section', { class: 'md-perm lk-panel' + (p.no_permission ? ' warn' : '') }, kids);
   }
 
   function uploadBox(d) {
@@ -393,12 +404,12 @@
         } });
     }
     md.input.disabled = off;
-    kids.push(h('label', { class: 'btn' + (off ? ' disabled' : '') }, ['Choose photos or videos', md.input]));
+    kids.push(h('label', { class: 'lk-btn lk-sun lk-48 md-choose' + (off ? ' disabled' : '') }, ['Choose photos or videos', md.input]));
     kids.push(h('p', { class: 'hint', text: 'Photos are made smaller on this phone and lose their location and camera details before they go up. ' +
       'Videos go up as they are, so export a web version first: MP4, 1080p, under ' + d.limits.video_max_text + '. A video\'s location data is not removed. ' +
       'New uploads are hidden until you show them.' }));
     kids.push(h('ul', { class: 'md-queue', 'data-bind': 'media-queue', 'aria-live': 'polite' }));
-    return h('section', { class: 'md-up card' }, kids);
+    return h('section', { class: 'md-up lk-panel' }, kids);
   }
 
   // ---- the Media tab's places: the reel and drone slots, the home strip and the gallery
@@ -630,9 +641,9 @@
       var bar = h('span');
       bar.style.width = pct + '%';
       var acts = [];
-      if (u.state === 'failed' && u.retry) acts.push(h('button', { type: 'button', class: 'btn sm', text: 'Try again', onclick: function () { u.state = 'waiting'; drawUploads(); pump(); } }));
+      if (u.state === 'failed' && u.retry) acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Try again', onclick: function () { u.state = 'waiting'; drawUploads(); pump(); } }));
       if (u.state === 'failed' || u.state === 'waiting') {
-        acts.push(h('button', { type: 'button', class: 'btn alt sm', text: 'Remove', onclick: function () {
+        acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Remove', onclick: function () {
           uploads = uploads.filter(function (x) { return x !== u; });
           if (u.preview && window.URL) URL.revokeObjectURL(u.preview);
           drawUploads();
@@ -646,7 +657,7 @@
             : h('p', { class: 'hint', text: STEP_WORD[u.state] + (u.state === 'sending' ? ' · ' + pct + '%' : '') + (u.scope ? '' : ' · not on an event') }),
           // a video that goes up with a plain dark poster says why
           u.prepared && u.prepared.note ? h('p', { class: 'hint', text: u.prepared.note }) : null,
-          u.state === 'sending' || u.state === 'checking' ? h('div', { class: 'md-bar', 'aria-hidden': 'true' }, [bar]) : null,
+          u.state === 'sending' || u.state === 'checking' ? h('div', { class: 'md-bar md-q-bar', 'aria-hidden': 'true' }, [bar]) : null,
           acts.length ? h('div', { class: 'md-acts' }, acts) : null
         ])
       ]));

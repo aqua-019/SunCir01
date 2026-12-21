@@ -1622,9 +1622,152 @@ owns(32, [...MINE_32, ...STEP32, ...THEMES_14.flatMap((id) => STEP32.map((v) => 
 // ── end: step 32 ──
 
 // ── views: step 33 (an event, and event day) ──
-owns(33, ['portal-event-signups', 'portal-event-results', 'portal-event-details', 'portal-event-photos', 'portal-signup-answers',
+// Step 33 draws an event's screen and event day in the 0.6 look. Every view it owns is taken at 390 and 1440
+// (portal-places) with all five places in the bar, as step 32's are, but for the two in PHONE_33 (390 only); its
+// views' set views (axe) follow. New, at 390: portal-signup-open (a sign-up open: people, payment, answers, note),
+// portal-remove (Remove's alert), portal-door-offline (no signal: the chip and a check-in waiting to send),
+// portal-results-claims (a claim to check at the top of Results) and portal-new-event (the form, with the earlier
+// events to start from). portal-door and portal-door-found are also photographed in Sunrise and High contrast, and
+// portal-event-signups in Graphite (390, <set>-<view>).
+const MINE_33 = ['portal-event-signups', 'portal-event-results', 'portal-event-details', 'portal-event-photos', 'portal-signup-answers',
   'portal-waiver-window', 'portal-signup-note', 'portal-door', 'portal-door-found', 'portal-door-walkup', 'portal-door-waiver',
-  'portal-results-heat', 'portal-waitlist', 'portal-volunteers', 'portal-new-event-from']);
+  'portal-results-heat', 'portal-waitlist', 'portal-volunteers', 'portal-new-event-from'];
+// A sign-up's answers and the waiver it accepted are photographed on a phone only: they open a sign-up in the phone's
+// list, which a computer shows as a table.
+const PHONE_33 = ['portal-signup-answers', 'portal-waiver-window'];
+/**
+ * Lays the screen on show out afresh once everything is in. Its glass buttons and tabs were drawn one of two ways, a
+ * pixel apart in their letters, in some runs and not others (the Refresh button and the parts' tabs, Scan a pass, the
+ * walk-up sheet's corner): the race docs/testing.md tells of for Editor Mode's panes and the Publish sheet. Everything
+ * on the screen but what holds the focus is taken out and put back in one go, so the focus stays where it was, and
+ * every scroll place inside it (the parts' row) is put back. The page itself is left at its top, as settle() leaves it:
+ * a full-page picture taken with the glass scrolled out of the screen (the composer scrolls itself into view) came
+ * out one of two ways, and from the top the same way ten times in ten.
+ */
+const relayScreen33 = (page) => page.evaluate(async () => {
+  await document.fonts.ready;
+  const on = document.activeElement;
+  const out = [];
+  const walk = (el) => {
+    for (const c of el.children) {
+      if (on && c.contains(on)) walk(c);
+      else out.push(c);
+    }
+  };
+  for (const s of document.querySelectorAll('.screen:not([hidden])')) walk(s);
+  const scrolled = [...document.querySelectorAll('.screen:not([hidden]) *')].filter((el) => el.scrollLeft || el.scrollTop)
+    .map((el) => [el, el.scrollLeft, el.scrollTop]);
+  const was = out.map((el) => [el.style.getPropertyValue('display'), el.style.getPropertyPriority('display')]);
+  for (const el of out) el.style.setProperty('display', 'none', 'important');
+  void document.body.offsetHeight;
+  out.forEach((el, i) => (was[i][0] ? el.style.setProperty('display', ...was[i]) : el.style.removeProperty('display')));
+  void document.body.offsetHeight;
+  for (const [el, l, t] of scrolled) { el.scrollLeft = l; el.scrollTop = t; }
+  scrollTo({ left: 0, top: 0, behavior: 'instant' });
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+});
+for (const v of VIEWS) {
+  if (!MINE_33.includes(base32(v))) continue;
+  if (v.kind === 'portal' && !PHONE_33.includes(base32(v))) v.kind = 'portal-places';
+  if (v.portalSet) continue; // a set view calls its view's open, wrapped below
+  const open = v.open;
+  v.open = async (args) => {
+    const shown = await open(args);
+    await allPlaces(args.page);
+    await settle(args.page);
+    await relayTabs(args.page);
+    await relayScreen33(args.page);
+    return shown;
+  };
+}
+// Step 34's composer opens over an event's screen, whose header and tabs are step 33's glass: once every request is
+// answered (settle()), that screen is laid out afresh too. The view itself (what it opens and checks) is step 34's, as
+// it was.
+for (const v of VIEWS) {
+  if (v.name !== 'portal-email-composer') continue;
+  const open = v.open;
+  v.open = async (args) => {
+    const shown = await open(args);
+    await settle(args.page);
+    await relayScreen33(args.page);
+    return shown;
+  };
+}
+/** The seed's Delgado sign-up (three people, $40.00 owed), opened on June Circuit's Sign-ups (at 390). */
+async function delgadoOpen(page) {
+  await places(page, '#event/jun15');
+  await page.getByRole('searchbox', { name: 'Find a sign-up' }).fill('delgado');
+  // The one match opens by itself.
+  const toggle = page.getByRole('button', { name: /^Rosa Delgado/ }).first();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  return toggle;
+}
+const CLAIM_33 = 'Robin Saltash';
+const forgetClaim33 = () => sql.run(`delete from public.messages where kind = 'claim' and from_name = ${sql.literal(CLAIM_33)}`);
+const STEP33 = [
+  { name: 'portal-signup-open', kind: 'portal', known: 'portal-event-signups', open: async ({ page }) => {
+    await delgadoOpen(page);
+    await expect(page.getByRole('group', { name: 'Owes $40.00' })).toBeVisible();
+    await settle(page);
+    await relayTabs(page);
+    return {};
+  } },
+  { name: 'portal-remove', kind: 'portal', known: 'portal-event-signups', open: async ({ page }) => {
+    await delgadoOpen(page);
+    await page.getByRole('button', { name: 'Remove this sign-up' }).click();
+    const d = page.getByRole('alertdialog', { name: 'Remove this sign-up?' });
+    await expect(d.getByRole('button', { name: 'Cancel' })).toBeVisible();
+    await settle(page);
+    return { target: d, scope: '#rm-dlg' };
+  } },
+  { name: 'portal-door-offline', kind: 'portal', known: 'portal-door', open: async ({ page }) => {
+    await doorScreen(page);
+    await page.getByRole('searchbox', { name: 'Find someone' }).fill('delgado');
+    await expect(page.getByRole('group', { name: 'Owes $40.00' })).toBeVisible();
+    // No signal: the check-in waits on the phone (nothing reaches the server, so the seed stays as it is).
+    await page.context().setOffline(true);
+    await page.getByRole('button', { name: 'Check in Rosa Delgado, still owes' }).click();
+    await expect(page.locator('.door-net')).toHaveText('Offline · 1 to send');
+    await settle(page);
+    await relayTabs(page);
+    return {};
+  } },
+  { name: 'portal-results-claims', kind: 'portal', known: 'portal-event-results', open: async ({ page }) => {
+    forgetClaim33();
+    sql.run(`update public.results set name = null where name like 'Claimant %'`); // the seed's unclaimed result
+    const rid = sql.value(`select r.id from public.results r join public.events e on e.id = r.event_id
+      where e.slug = 'oct14' and r.name is null order by r.challenge, r.id limit 1`);
+    const r = await page.request.post('/api/message', { headers: { origin: BASE },
+      data: { request_id: randomUUID(), kind: 'claim', name: CLAIM_33, details: { result_id: rid }, website: '' } });
+    expect(r.status(), 'api/message').toBe(201);
+    sql.run(`update public.messages set created_at = ${sql.literal(NOW.toISOString())} where kind = 'claim' and from_name = ${sql.literal(CLAIM_33)}`);
+    await places(page, '#event/oct14/results');
+    await expect(page.getByRole('heading', { name: 'A claim to check' })).toBeVisible();
+    await settle(page);
+    await relayTabs(page);
+    return { done: forgetClaim33 };
+  } },
+  { name: 'portal-new-event', kind: 'portal', open: async ({ page }) => {
+    await places(page, '#new-event');
+    await expect(page.getByRole('heading', { name: 'Or start from an earlier event' })).toBeVisible();
+    await expect(page.locator('.ne-earlier-b').first()).toBeVisible();
+    await settle(page);
+    await relayTabs(page);
+    return {};
+  } },
+];
+for (const v of STEP33) {
+  const open = v.open;
+  v.open = async (args) => {
+    const shown = await open(args);
+    await relayScreen33(args.page);
+    return shown;
+  };
+}
+const named33 = (name) => VIEWS.find((v) => v.name === name);
+owns(33, [...MINE_33, ...STEP33, ...THEMES_14.flatMap((id) => STEP33.map((v) => inPortalSet(v, id))),
+  ...['sunrise', 'high-contrast'].flatMap((id) => ['portal-door', 'portal-door-found'].map((n) => shotInSet(named33(n), id, 'portal'))),
+  shotInSet(named33('portal-event-signups'), 'graphite', 'portal')]);
 // ── end: step 33 ──
 
 // ── views: step 34 (More's working screens) ──

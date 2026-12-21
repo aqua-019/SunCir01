@@ -155,7 +155,7 @@
     var picked = dget(name);
     return h('fieldset', { class: 'fld' + (ev.dfield === name ? ' bad' : '') }, [
       h('legend', { class: 'lbl', text: label }),
-      h('div', { class: 'seg' }, options.map(function (o) {
+      h('div', { class: 'lk-seg lk-40 ev-seg' }, options.map(function (o) {
         return h('label', null, [h('input', { type: 'radio', name: 'd-' + name, value: o[0], checked: picked === o[0], disabled: disabled, 'data-k': 'd:' + name + ':' + o[0], onchange: function () {
           ev.dd[name] = o[0];
           drawDetails();
@@ -176,7 +176,7 @@
     return h('fieldset', { class: 'fld' + (ev.dfield === 'challenges' ? ' bad' : '') }, [
       h('legend', { class: 'lbl', text: 'Challenges' }),
       h('div', { class: 'checks' }, CHALLENGE_LIST.map(function (c) {
-        return h('label', { class: 'check' }, [h('input', { type: 'checkbox', value: c[0], checked: picked.indexOf(c[0]) >= 0, disabled: readonly, 'data-k': 'd:ch:' + c[0], onchange: function (e) {
+        return h('label', { class: 'check' }, [h('input', { type: 'checkbox', class: 'lk-check', value: c[0], checked: picked.indexOf(c[0]) >= 0, disabled: readonly, 'data-k': 'd:ch:' + c[0], onchange: function (e) {
           var now = dget('challenges').filter(function (x) { return x !== c[0]; });
           if (e.target.checked) now.push(c[0]);
           ev.dd.challenges = now;
@@ -204,7 +204,7 @@
           h('input', { id: 'd-sn-' + i, type: 'text', maxlength: '40', autocomplete: 'off', value: l.title, 'data-k': 'd:sn:' + i, oninput: function (e) { set(i, 'title', e.target.value); } })]),
         h('div', { class: 'fld sched-note' }, [h('label', { for: 'd-so-' + i }, ['Note ', h('span', { class: 'opt', text: '(optional)' })]),
           h('input', { id: 'd-so-' + i, type: 'text', maxlength: '80', autocomplete: 'off', value: l.note, 'data-k': 'd:so:' + i, oninput: function (e) { set(i, 'note', e.target.value); } })]),
-        h('button', { type: 'button', class: 'lnk sched-rm', text: 'Remove line', 'aria-label': 'Remove line ' + (i + 1), onclick: function () {
+        h('button', { type: 'button', class: 'lk-btn lk-cut lk-32 sched-rm', text: 'Remove line', 'aria-label': 'Remove line ' + (i + 1), onclick: function () {
           var copy = dget('schedule').slice();
           copy.splice(i, 1);
           ev.dd.schedule = copy;
@@ -216,7 +216,7 @@
       h('legend', { class: 'lbl', text: 'Schedule' }),
       h('p', { class: 'hint', text: 'Shown on the site, minute by minute, while this is the next event. Saved in time order. None: the block is hidden.' }),
       lines.length ? list : null,
-      lines.length < SCHEDULE_MAX ? h('button', { type: 'button', class: 'btn alt sm', text: 'Add a line', onclick: function () {
+      lines.length < SCHEDULE_MAX ? h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Add a line', onclick: function () {
         ev.dd.schedule = dget('schedule').concat([{ time: '', title: '', note: '' }]);
         drawDetails();
         var last = $('[data-k="d:st:' + (ev.dd.schedule.length - 1) + '"]');
@@ -288,9 +288,9 @@
     if (ev.dmsg) kids.push(h('p', { class: 'msg-err', role: 'alert', text: ev.dmsg }));
     if (ev.dwarnings && ev.dwarnings.length) {
       ev.dwarnings.forEach(function (w) {
-        kids.push(h('div', { class: 'warn-box' }, [
-          h('p', { text: w.message }),
-          w.code === 'date_moved' ? h('button', { type: 'button', class: 'btn alt sm', text: 'Email entrants', onclick: function () {
+        kids.push(h('div', { class: 'warn-box d-warn', role: 'note' }, [
+          h('p', null, [h('span', { class: 'd-warn-i', 'aria-hidden': 'true', text: '!' }), w.message]),
+          w.code === 'date_moved' ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Email entrants', onclick: function () {
             ev.mail.open = true;
             location.hash = partHref(ev.slug, 'signups');
           } }) : null
@@ -298,7 +298,7 @@
       });
     }
     if (dirty() && ev.data.event.updated_at !== e.updated_at) {
-      kids.push(h('p', { class: 'warn-box', text: 'Someone else saved this event since you began. Saving will not change anything: discard your changes to see it as it is now.' }));
+      kids.push(h('p', { class: 'lk-alert d-elsewhere', role: 'alert', text: 'Someone else saved this event since you began. Saving will not change anything: discard your changes to see it as it is now.' }));
     }
     kids.push(dfield('name', 'Name', { type: 'text', maxlength: '60', autocapitalize: 'words' }));
     kids.push(dfield('event_date', 'Date', { type: 'date', min: '2020-01-01', max: '2100-12-31' },
@@ -332,26 +332,26 @@
     kids.push(scheduleEditor());
     kids.push(h('div', { 'data-bind': 'd-notes' }));
     kids.push(h('div', { class: 'row d-acts' }, [
-      h('button', { type: 'button', class: 'btn alt', 'data-act': 'd-discard', hidden: !dirty(), text: 'Discard changes', disabled: ev.dbusy, onclick: function () {
+      h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', 'data-act': 'd-discard', hidden: !dirty(), text: 'Discard changes', disabled: ev.dbusy, onclick: function () {
         ev.dd = {};
         ev.dmsg = null;
         ev.dfield = null;
         drawDetails();
       } }),
-      h('button', { type: 'submit', class: 'btn wide', 'data-act': 'd-save', 'aria-busy': ev.dbusy ? 'true' : null, text: ev.dbusy ? 'Saving…' : 'Save changes' })
+      h('button', { type: 'submit', class: 'lk-btn lk-sun lk-48 d-save', 'data-act': 'd-save', 'aria-busy': ev.dbusy ? 'true' : null, text: ev.dbusy ? 'Saving…' : 'Save changes' })
     ]));
-    box.appendChild(h('form', { class: 'card details', novalidate: true, onsubmit: function (x) { x.preventDefault(); saveDetails(); } }, kids));
-    box.appendChild(h('div', { class: 'card ne-from' }, [
+    box.appendChild(h('form', { class: 'lk-panel details', novalidate: true, onsubmit: function (x) { x.preventDefault(); saveDetails(); } }, kids));
+    box.appendChild(h('div', { class: 'lk-panel ne-from' }, [
       h('h2', { class: 'sub', text: 'A new event like this one' }),
       h('p', { class: 'hint', text: 'A new draft with this event’s name, times, place, fees, capacity, challenges and running order. ' +
         'You pick its date. Its sign-ups, results, photos and messages stay here.' }),
-      h('button', { type: 'button', class: 'btn alt sm', 'data-act': 'd-copy', text: 'Make a new event from this one', onclick: fromThis })
+      h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', 'data-act': 'd-copy', text: 'Make a new event from this one', onclick: fromThis })
     ]));
     if (e.can_delete) {
-      box.appendChild(h('details', { class: 'reg-panel danger-panel card' }, [
+      box.appendChild(h('details', { class: 'reg-panel danger-panel lk-panel' }, [
         h('summary', { text: 'Delete this draft' }),
         h('p', { class: 'hint', text: 'A draft nobody has signed up to, with no messages, emails or results, can be deleted. This cannot be undone.' }),
-        h('button', { type: 'button', class: 'btn danger', text: 'Delete ' + e.name, onclick: function (x) { deleteDraft(x.currentTarget); } })
+        h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Delete ' + e.name, onclick: function (x) { deleteDraft(x.currentTarget); } })
       ]));
     }
     detailNotes();
@@ -424,9 +424,28 @@
     });
   }
 
+  // Step 33: Delete asks in the kit's alert, Cancel first and Delete last, and the focus goes back to Delete on Cancel.
   function deleteDraft(btn) {
+    var e = ev.base, dlg = document.getElementById('del-dlg');
+    if (dlg) dlg.remove();
+    var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Cancel', onclick: function () { dlg.close(); } });
+    dlg = h('dialog', { id: 'del-dlg', class: 'adm-dlg rm-dlg', role: 'alertdialog', 'aria-labelledby': 'del-dlg-h', 'aria-describedby': 'del-dlg-s' }, [
+      h('div', { class: 'adm-dlg-in' }, [
+        h('div', { class: 'adm-dlg-h' }, [h('div', null, [h('p', { class: 'kicker', text: 'Draft' }), h('h2', { id: 'del-dlg-h', text: 'Delete the draft "' + e.name + '"?' })])]),
+        h('div', { class: 'adm-dlg-b' }, [
+          h('p', { id: 'del-dlg-s', text: 'This cannot be undone.' }),
+          h('div', { class: 'lk-alert-acts rm-acts' }, [cancel,
+            h('button', { type: 'button', class: 'lk-btn lk-ink lk-48', text: 'Delete', onclick: function () { dlg.close(); reallyDelete(btn); } })])
+        ])
+      ])
+    ]);
+    dlg.addEventListener('close', function () { if (document.body.contains(btn) && !btn.disabled) btn.focus(); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    cancel.focus();
+  }
+  function reallyDelete(btn) {
     var mine = ev, e = mine.base;
-    if (!window.confirm('Delete the draft "' + e.name + '"? This cannot be undone.')) return;
     busy(btn, true);
     A.deleteEvent(mine.slug).then(function (res) {
       busy(btn, false);
@@ -448,11 +467,66 @@
   P.watch('nev', function (v) { nev = v; });
   // Step 25: New event, filled from the event on screen as it was last saved (not what is being typed on its Details).
   function fromThis() {
-    var e = ev.data.event, copied = window.SCSIGNUPS.copyEvent(e);
+    startFrom(ev.data.event);
+    location.hash = '#new-event';
+  }
+  function startFrom(e) {
+    var copied = window.SCSIGNUPS.copyEvent(e);
     P.share('nev', { dd: { name: copied.name || '', kind: copied.kind || 'free', fee_adult_cents: centsText(copied.fee_adult_cents),
       fee_youth_cents: centsText(copied.fee_youth_cents), capacity: copied.capacity == null ? '' : String(copied.capacity), city: copied.city || '' },
     slugTyped: false, busy: false, msg: null, field: null, from: { name: e.name, fields: copied }, focus: 'n-event-date' });
-    location.hash = '#new-event';
+  }
+
+  // Step 33: on New event, the earlier events as a list to choose from, newest first; choosing one fills the form from
+  // it, as "Make a new event from this one" on its Details does. The list is GET overview's, read once a visit.
+  var earlier = { list: null, failed: false, asking: false, picking: null };
+  function loadEarlier() {
+    if (earlier.asking || earlier.list) return;
+    earlier.asking = true;
+    earlier.failed = false;
+    A.overview().then(function (res) {
+      earlier.asking = false;
+      if (res.ok && res.data && Array.isArray(res.data.events)) {
+        earlier.list = res.data.events.slice().sort(function (a, b) { return a.event_date < b.event_date ? 1 : a.event_date > b.event_date ? -1 : 0; }).slice(0, 8);
+      } else if (!handled(res)) earlier.failed = true;
+      if (state.screen === 'new-event') drawNewEvent();
+    });
+  }
+  function pickEarlier(slug) {
+    if (earlier.picking) return;
+    earlier.picking = slug;
+    drawNewEvent();
+    A.eventDetail(slug).then(function (res) {
+      earlier.picking = null;
+      if (res.ok && res.data && res.data.event) {
+        startFrom(res.data.event);
+        drawNewEvent();
+        return;
+      }
+      if (!handled(res)) failed(res);
+      drawNewEvent();
+    });
+  }
+  function earlierBox() {
+    var kids = [h('h2', { class: 'sub', id: 'ne-earlier-h', text: 'Or start from an earlier event' }),
+      h('p', { class: 'hint', text: 'Its times, place, fees, capacity, challenges and running order come with it. You pick its date.' })];
+    if (earlier.failed) {
+      kids.push(h('p', { class: 'msg-err', text: 'The events could not be loaded.' }),
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Try again', onclick: function () { loadEarlier(); drawNewEvent(); } }));
+    } else if (!earlier.list) {
+      kids.push(h('p', { class: 'hint ne-earlier-wait', text: 'Loading the events…' }));
+    } else if (!earlier.list.length) {
+      kids.push(h('p', { class: 'hint', text: 'No events yet.' }));
+    } else {
+      kids.push(h('ul', { class: 'ne-earlier-list' }, earlier.list.map(function (e) {
+        var mine = earlier.picking === e.slug;
+        return h('li', null, [h('button', { type: 'button', class: 'ne-earlier-b', 'data-k': 'ne-from:' + e.slug, disabled: !!earlier.picking,
+          'aria-busy': mine ? 'true' : null, onclick: function () { pickEarlier(e.slug); } }, [
+          h('b', { text: e.name }), h('span', { text: mine ? 'Filling the form…' : day(e.event_date) + ' · ' + (STATUS_LABEL[e.status] || e.status) })
+        ])]);
+      })));
+    }
+    return h('section', { class: 'lk-panel ne-earlier', 'aria-labelledby': 'ne-earlier-h' }, kids);
   }
   // What the new event takes from the earlier one beyond the form's fields, said in a few lines.
   function fromBox() {
@@ -464,10 +538,10 @@
       nget('kind', 'free') === 'hosted' && c.host_fee_cents != null ? ['Host fee', dollars(c.host_fee_cents) + (c.host_up_to ? ' for up to ' + c.host_up_to + ' guests' : '')] : null,
       ['Challenges', names.join(', ') || 'All four'], ['Running order', plural((c.schedule || []).length, 'line', 'lines')]
     ].filter(Boolean).forEach(function (r) { kv = kv.concat(row(r[0], r[1])); });
-    return h('div', { class: 'warn-box ne-from-box' }, [
+    return h('div', { class: 'lk-panel ne-from-box' }, [
       h('p', { text: 'From ' + nev.from.name + '. Pick its date; change the rest here or on its Details once it is saved.' }),
       h('dl', { class: 'kv' }, kv),
-      h('button', { type: 'button', class: 'lnk', text: 'Start from empty instead', onclick: function () {
+      h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Start from empty instead', onclick: function () {
         P.share('nev', { dd: {}, slugTyped: false, busy: false, msg: null, field: null });
         drawNewEvent();
       } })
@@ -507,7 +581,7 @@
         'Lower-case letters, digits and dashes, such as jan16. It names the event in the portal\'s links and never changes.'),
       h('fieldset', { class: 'fld' + (nev.field === 'kind' ? ' bad' : '') }, [
         h('legend', { class: 'lbl', text: 'Free, paid or hosted' }),
-        h('div', { class: 'seg' }, [['free', 'Free'], ['paid', 'Paid'], ['hosted', 'Hosted']].map(function (o) {
+        h('div', { class: 'lk-seg lk-40 ev-seg' }, [['free', 'Free'], ['paid', 'Paid'], ['hosted', 'Hosted']].map(function (o) {
           return h('label', null, [h('input', { type: 'radio', name: 'n-kind', value: o[0], checked: kind === o[0], 'data-k': 'n:kind:' + o[0], onchange: function () { nev.dd.kind = o[0]; drawNewEvent(); } }), o[1]]);
         }))
       ]),
@@ -517,9 +591,10 @@
       ]) : null,
       field('capacity', 'Capacity', { type: 'text', inputmode: 'numeric' }, 'People. Empty for no limit.'),
       field('city', 'City', { type: 'text', maxlength: '80', placeholder: 'Jacksonville Beach, FL' }),
-      h('button', { type: 'submit', class: 'btn wide', 'aria-busy': nev.busy ? 'true' : null, disabled: nev.busy, text: nev.busy ? 'Saving…' : 'Save the draft' })
+      h('button', { type: 'submit', class: 'lk-btn lk-sun lk-48 ne-save', 'aria-busy': nev.busy ? 'true' : null, disabled: nev.busy, text: nev.busy ? 'Saving…' : 'Save the draft' })
     ];
-    box.appendChild(h('form', { class: 'card', novalidate: true, onsubmit: function (e) { e.preventDefault(); createDraft(); } }, kids));
+    box.appendChild(h('form', { class: 'lk-panel ne-form', novalidate: true, onsubmit: function (e) { e.preventDefault(); createDraft(); } }, kids));
+    if (!nev.from) { box.appendChild(earlierBox()); loadEarlier(); }
     putBack(box, 'data-none', keep);
     if (nev.focus) { var go = $('#' + nev.focus); nev.focus = null; if (go) go.focus(); }
   }

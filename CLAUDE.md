@@ -33,7 +33,10 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   - 32: the portal's frame and quick places: the solid top bar, the five places as a floating glass bar on a phone and
     glass segmented tabs on a computer, and sign-in, Today, search, Events, Bookings, Messages, More, help, Setup,
     Payments and Team in the kit.
-  - 33: an event and event day: to come.
+  - 33: an event and event day: the event's header and its parts as glass tabs that scroll on a phone, Sign-ups' chips
+    and an open sign-up as a raised panel, Remove as an alert (Cancel first), the door with its offline chip, wells,
+    Ledge methods and a toast with Undo, the walk-up as a sheet, and Results, Details, Photos, the waitlist,
+    Volunteers and New event (with earlier events to start from) in the kit.
   - 34: More's working screens: to come.
   - 35: Editor Mode: to come.
   - 36: the checks that close 0.6: to come.

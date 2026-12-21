@@ -1,9 +1,10 @@
 /* Step 25 on the event screen: the Waitlist part (#event/<slug>/waitlist: who is waiting, offering a spot, removing
    with Undo, and for owners the waitlist's own CSV) and a sign-up's team note (the open sign-up's "Team note" box, and
    the mark on its row). Also the open sign-up's pass email line and its button to send the pass again, moved here from
-   portal-event.js in step 25 to keep that file under 1,000 lines.
+   portal-event.js in step 25 to keep that file under 1,000 lines, and from step 33 Remove's alert (removeAlert), for the
+   same reason.
 
-   Adds to SCPORTAL: loadWaitlist, drawWaitlist, noteBox, noteTag, passBox. Takes from SCPORTAL: what portal.js adds, as
+   Adds to SCPORTAL: loadWaitlist, drawWaitlist, noteBox, noteTag, passBox, removeAlert. Takes from SCPORTAL: what portal.js adds, as
    listed below; from portal-event.js, runReg and renderList. Shares: ev (portal-event.js; the Waitlist part keeps its own
    state in ev.wl, made here, and a note being typed in ev.drafts, as every box on the open sign-up does).
 
@@ -85,7 +86,7 @@
     } else {
       var n = ids.length;
       kids.push(h('div', { class: 'row wl-acts' }, [
-        h('button', { type: 'button', class: 'btn sm', 'data-k': 'wl:offer', disabled: w.saving || !n, 'aria-busy': w.saving ? 'true' : null,
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-k': 'wl:offer', disabled: w.saving || !n, 'aria-busy': w.saving ? 'true' : null,
           text: w.saving ? 'Saving…' : n ? 'Offer a spot to ' + plural(n, 'person', 'people') : 'Offer a spot', onclick: function () { offer(); } }),
         h('span', { class: 'hint', text: n ? '' : 'Tick the people to offer a spot to.' })
       ]));
@@ -93,7 +94,7 @@
     }
     if (isOwner() && entries.length) {
       kids.push(h('div', { class: 'row wl-export' }, [
-        h('button', { type: 'button', class: 'btn alt sm', 'data-k': 'wl:export', text: 'Export the waitlist', onclick: onExport }),
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', 'data-k': 'wl:export', text: 'Export the waitlist', onclick: onExport }),
         h('span', { class: 'hint', text: 'A CSV of the waitlist only, apart from the sign-ups.' })
       ]));
     }
@@ -118,25 +119,28 @@
     return h('p', { class: 'wl-mail', text: 'Offer email not sent: ' + lower(reasonText(m.reason)) + '. Call or text them instead.' });
   }
 
+  // A waitlist entry's state as a chip (step 33): waiting is a quiet chip, offered gold, signed up green.
+  var WL_CHIP = { 'wl-waiting': 'lk-status lk-quiet', 'wl-offered': 'lk-status', 'wl-signed': 'lk-status lk-ok' };
+
   function entryRow(e, w) {
     var st = S.stateOf(e), can = S.canOffer(e), href = mailto(e.email, 'Sunset Circuit: ' + w.data.event.name);
     return h('li', { class: 'wl ' + st.cls, 'data-wl': e.id }, [
       can ? h('label', { class: 'wl-pick' }, [
-        h('input', { type: 'checkbox', 'data-k': 'wl:pick:' + e.id, checked: !!w.picked[e.id], disabled: w.saving, onchange: function (x) {
+        h('input', { type: 'checkbox', class: 'lk-check', 'data-k': 'wl:pick:' + e.id, checked: !!w.picked[e.id], disabled: w.saving, onchange: function (x) {
           if (x.target.checked) w.picked[e.id] = true; else delete w.picked[e.id];
           drawWaitlist();
         } }),
         h('span', { class: 'sr', text: 'Pick ' + e.name + ' to offer a spot' })
       ]) : h('span', { class: 'wl-pick', 'aria-hidden': 'true' }),
       h('div', { class: 'wl-main' }, [
-        h('p', { class: 'wl-who' }, [h('b', { text: e.name }), ' ', h('span', { class: 'tag ' + st.cls, text: st.word }), ' ',
+        h('p', { class: 'wl-who' }, [h('b', { text: e.name }), ' ', h('span', { class: WL_CHIP[st.cls] + ' wl-st ' + st.cls, text: st.word }), ' ',
           h('small', { text: S.peopleText(e.adults, e.youth) })]),
         h('p', { class: 'wl-contact' }, [href ? h('a', { href: href, text: e.email }) : e.email,
           e.phone ? ' · ' : null, e.phone ? h('a', { href: 'tel:' + e.phone.replace(/[^\d+]/g, ''), text: e.phone }) : null]),
         h('p', { class: 'hint', text: stateLine(e) }),
         offerMailLine(e),
         h('div', { class: 'row wl-row-acts' }, [
-          h('button', { type: 'button', class: 'btn alt sm', 'data-k': 'wl:rm:' + e.id, disabled: w.saving, text: 'Remove',
+          h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', 'data-k': 'wl:rm:' + e.id, disabled: w.saving, text: 'Remove',
             'aria-label': 'Remove ' + e.name + ' from the waitlist', onclick: function () { removeEntry(e); } })
         ])
       ])
@@ -248,7 +252,7 @@
     }
     clearTimeout(toastTimer);
     toastEl.textContent = '';
-    var undoBtn = h('button', { type: 'button', class: 'btn alt sm', text: 'Undo', onclick: function () { hideToast(); undo(); } });
+    var undoBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Undo', onclick: function () { hideToast(); undo(); } });
     toastEl.appendChild(h('span', { text: text }));
     toastEl.appendChild(undoBtn);
     if (focusIt) undoBtn.focus();
@@ -271,7 +275,7 @@
     var typed = Object.prototype.hasOwnProperty.call(ev.drafts, k);
     var left = h('span', { class: 'hint note-left' });
     function count(v) { var n = S.NOTE_MAX - S.noteLength(v); left.textContent = n < 0 ? (-n) + ' over the limit' : n + ' left'; }
-    var area = h('textarea', { id: id, 'data-k': k, rows: '3', maxlength: String(S.NOTE_MAX), autocomplete: 'off', oninput: function (x) {
+    var area = h('textarea', { id: id, class: 'lk-field', 'data-k': k, rows: '3', maxlength: String(S.NOTE_MAX), autocomplete: 'off', oninput: function (x) {
       ev.drafts[k] = x.target.value;
       count(x.target.value);
     } });
@@ -297,7 +301,7 @@
       h('p', { class: 'hint', text: 'Only the team sees it: never emailed, never on the site. Leave it empty to remove it.' }),
       area,
       h('div', { class: 'row note-acts' }, [
-        h('button', { type: 'submit', class: 'btn alt sm', 'data-k': r.id + ':note-save', text: 'Save note' }),
+        h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', 'data-k': r.id + ':note-save', text: 'Save note' }),
         left
       ]),
       h('p', { class: 'hint', text: by })
@@ -312,7 +316,7 @@
   }
 
   // The mark on a sign-up's row in the list.
-  function noteTag(r) { return r.team_note ? h('span', { class: 'tag has-note', text: 'Note' }) : null; }
+  function noteTag(r) { return r.team_note ? h('span', { class: 'lk-tag has-note', text: 'Note' }) : null; }
 
   // ---------------------------------------------------------------- the pass email of one sign-up, and sending it again
   // (owners and staff): beside the team's note on the open sign-up (moved here from portal-event.js in step 25).
@@ -336,7 +340,7 @@
     return h('section', { class: 'reg-passmail' }, [
       h('p', null, [h('b', { text: 'Pass email: ' }), text]),
       h('div', { class: 'row' }, [
-        h('button', { type: 'button', class: 'btn alt sm', 'data-k': k, text: label, onclick: function () { resendPass(r, k); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', 'data-k': k, text: label, onclick: function () { resendPass(r, k); } }),
         h('span', { class: 'hint', text: 'To ' + (r.contact_email || 'no address') })
       ])
     ]);
@@ -364,5 +368,65 @@
     });
   }
 
-  P.add({ loadWaitlist: loadWaitlist, drawWaitlist: drawWaitlist, noteBox: noteBox, noteTag: noteTag, passBox: passBox });
+  // Step 33: Remove (owners), moved here from portal-event.js to keep that file under 1,000 lines. An alert, Cancel
+  // first and Remove last (Ink): what is lost, what was paid (paidWords, from portal-event.js), and the last four of the
+  // pass code and why, as before.
+  function removeAlert(r, k, paidWords) {
+    var d = $('#rm-dlg');
+    if (!d) {
+      d = h('dialog', { id: 'rm-dlg', class: 'adm-dlg rm-dlg', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' });
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+      document.body.appendChild(d);
+    }
+    d.onclose = function () { var b = $('[data-k="' + k + '"]'); if (b) b.focus(); };
+    var n = r.people.length, last4 = window.SCENTRANTS.normCode(r.pass_code).slice(-4);
+    var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
+    var code = h('input', { id: 'rm-code', class: 'lk-field', type: 'text', maxlength: '20', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
+    var reason = h('input', { id: 'rm-reason', class: 'lk-field', type: 'text', maxlength: '200', autocomplete: 'off', 'aria-describedby': 'rm-reason-h' });
+    function fail(text) { err.textContent = text; err.hidden = false; }
+    var form = h('form', { class: 'rm-form', novalidate: true, onsubmit: function (e) {
+      e.preventDefault();
+      if (window.SCENTRANTS.normCode(code.value) !== last4) { fail('Those are not the last four characters of this pass code. Check the pass code on the sign-up.'); return code.focus(); }
+      var why = String(reason.value).trim();
+      if (!why) { fail('Say why it is being removed.'); return reason.focus(); }
+      if (why.length > 200) { fail('The reason is over 200 characters. Shorten it.'); return reason.focus(); }
+      var seen = r.payment_status;
+      d.close();
+      runReg(r, k, function () { return A.removeRegistration(r.id, why, seen); }, function (mine) {
+        mine.data.registrations = mine.data.registrations.filter(function (x) { return x.id !== r.id; });
+        if (mine.openId === r.id) mine.openId = null;
+        Object.keys(mine.drafts).forEach(function (x) { if (x.indexOf(r.id + ':') === 0) delete mine.drafts[x]; });
+        return 'Removed the sign-up ending ' + last4 + '. ' + plural(n, 'place is', 'places are') + ' free again.';
+      });
+    } }, [
+      paidWords ? h('p', { class: 'warn-box rm-paid', text: paidWords }) : null,
+      h('p', { class: 'hint', text: 'Their privacy note, if they left one, is deleted with it. In the email history their address is ' +
+        'blanked, and so is the text of their pass email and of any team notice about them: the history keeps only whether each email went, and when.' }),
+      err,
+      h('div', { class: 'fld' }, [h('label', { for: 'rm-code', text: 'Last four characters of the pass code' }), code]),
+      h('div', { class: 'fld' }, [h('label', { for: 'rm-reason', text: 'Why it is being removed' }), reason,
+        h('p', { class: 'hint', id: 'rm-reason-h', text: 'Kept in the team log with the pass code and the numbers, without names or contact details.' })]),
+      h('div', { class: 'lk-alert-acts rm-acts' }, [
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Cancel', onclick: function () { d.close(); } }),
+        h('button', { type: 'submit', class: 'lk-btn lk-ink lk-48', text: 'Remove' })
+      ])
+    ]);
+    d.textContent = '';
+    d.appendChild(h('div', { class: 'adm-dlg-in' }, [
+      h('header', { class: 'adm-dlg-h' }, [h('div', null, [
+        h('p', { class: 'kicker', text: 'Pass …' + last4 + ' · ' + plural(n, 'person', 'people') }),
+        h('h2', { id: 'rm-dlg-h', text: 'Remove this sign-up?' })
+      ])]),
+      h('div', { class: 'adm-dlg-b' }, [
+        h('p', { id: 'rm-dlg-s', text: 'This deletes the sign-up and its ' + plural(n, 'person', 'people') + ' and frees ' + plural(n, 'place', 'places') +
+          ' at once. It cannot be undone: to put them back, they sign up again on the public page.' }),
+        form
+      ])
+    ]));
+    if (!d.open) d.showModal();
+    code.focus();
+  }
+
+  P.add({ loadWaitlist: loadWaitlist, drawWaitlist: drawWaitlist, noteBox: noteBox, noteTag: noteTag, passBox: passBox,
+    removeAlert: removeAlert });
 })();

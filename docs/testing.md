@@ -119,7 +119,14 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   in, marked a walk-up, and its pass email in the Resend fake with `pass-qr.png` inline (`cid:pass-qr`); a full event
   refusing a walk-up, with an owner shown where to raise the capacity; scanning (Chromium only, below), where the
   decoder's files load only once Scan is pressed; and a heat entered row by row and pasted, with a bad row kept and
-  marked.
+  marked. From step 33, Undo in the toast after "Paid, check in", the camera's "Close the camera" gone once a pass is
+  found, and on a phone (`@phone`) the offline chip: "Offline" when the signal goes, "Offline · 1 to send" once a
+  check-in waits, and gone when it is sent.
+- **A sign-up and the parts** (`e2e/journeys/portal-signup.spec.js`, step 33): on a phone (`@phone`, also in WebKit), a
+  sign-up opened, its payment changed to paid by Venmo, its team note saved, and Remove's alert: Cancel first and
+  Remove last, what was paid, Cancel keeping it and giving focus back, the wrong last four refused in the alert, and
+  the right ones and a reason removing it; and the event's parts, the current tab in view (scrolled to on a phone) and
+  only one current.
 - **The camera fake** (`e2e/support/camera.js`, step 24). Chromium plays a Y4M file as the camera
   (`--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-video-capture=<file>`):
   `passCamera(code, file)` draws the pass code's QR code with `lib/qr.js` (the modules the pass email's PNG is made of)
@@ -403,6 +410,19 @@ that, the edge pixel of the "W"'s colour fringe, one pixel outside the letter, s
 y 304), and the new one was not drawn (y 313). The old baseline was one of those frames. `relayPanes` in
 `screens.spec.js` now lays an open sheet out afresh too, as it does the panes, so it is drawn whole once everything is
 in: eight runs out of eight came out the same, and the allowance (`runnerPixels`) is gone.
+
+**An event's glass (step 33).** An event's header buttons and its parts' tabs, Scan a pass and the walk-up sheet's corner
+became glass in step 33, and some runs drew their letters a pixel apart (5 to 865 pixels; the layout itself was the
+same every time). `relayScreen33` in step 33's block of `e2e/support/views.js` now lays the screen out afresh once
+everything is in, keeping the focus and the parts' row where they were, and leaves the page at its top. Step 34's
+`portal-email-composer` opens over an event's screen and scrolls itself into view. It now settles and is laid out
+afresh too. What it opens and checks is unchanged. Each of step 33's views came out the same four runs out of four,
+and the composer five separate runs out of five.
+The walk-up sheet was a different case. Under load (CI's runner, or six workers here) its round top corners came out a
+few pixels different in each attempt (5 to 130). The cause was the kit's inset highlight (`--depth-raised` starts with
+one) on a sheet 750 pixels tall; the sheet now has the raised shadow and its glass edge without it. Under the same load
+that is 12 runs out of 12, and `portal-door-walkup` and `portal-door-waiver` came out the same 24 out of 24 with one
+worker, as CI runs them.
 
 ## Accessibility
 
