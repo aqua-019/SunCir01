@@ -4,7 +4,7 @@
    original", and the validator's errors on their fields.
 
    Adds to the Editor's room (SCPORTAL.room('editor')): valueOf, fieldBlock, pairBlock, control, writeMsgs, loadMedia.
-   Takes from it: nextId, handled, drawMain, cssEsc, change, toast, onFocusField, rememberBack (editor.js). Shares: ed
+   Takes from it: nextId, handled, drawMain, cssEsc, change, toast, onFocusField, rememberBack, icon (editor.js). Shares: ed
    (editor.js), ui (editor.js).
 
    A classic script, one of Editor Mode's files: admin.js loads them, in the order of its EDITOR_FILES, the first time
@@ -18,7 +18,7 @@
   // From the other files, found in the room when called (a file may load after this one).
   var nextId = S.late('nextId'), handled = S.late('handled'), drawMain = S.late('drawMain'),
     cssEsc = S.late('cssEsc'), change = S.late('change'), toast = S.late('toast'),
-    onFocusField = S.late('onFocusField'), rememberBack = S.late('rememberBack');
+    onFocusField = S.late('onFocusField'), rememberBack = S.late('rememberBack'), icon = S.late('icon');
   // Shared (see portal.js): this file's copy follows every S.share.
   var ed;
   S.watch('ed', function (v) { ed = v; });
@@ -33,7 +33,8 @@
     if (f.kind === 'list') return h('div', { class: 'ed-f ed-f-list', 'data-field': f.id }, [listControl(f, f.path)]);
     var id = nextId('ed-f');
     var where = h('p', { class: 'ed-where', id: id + '-w', text: f.place || '' });
-    var head = [f.kind === 'media' ? h('p', { class: 'ed-label', text: f.label }) : h('label', { for: id, text: f.label }), where];
+    // a picker or a set of radio cards is a group: its name is a line, not a label (step 35: the banner's tones)
+    var head = [f.kind === 'media' || tones(f) ? h('p', { class: 'ed-label', id: id + '-l', text: f.label }) : h('label', { for: id, text: f.label }), where];
     var body = control(f, f.path, id, f.label);
     return h('div', { class: 'ed-f', 'data-field': f.id }, head.concat(body));
   }
@@ -69,7 +70,7 @@
     if (k === 'text' || k === 'label' || k === 'rich') {
       var v = valueOf(f, path);
       var long = (f.max || 0) > 90 || k === 'rich';
-      input = h(long ? 'textarea' : 'input', { id: id, 'data-k': key, class: 'ed-box' + (long ? ' long' : ''), maxlength: f.max || null,
+      input = h(long ? 'textarea' : 'input', { id: id, 'data-k': key, class: 'lk-field ed-box' + (long ? ' long' : ''), maxlength: f.max || null,
         spellcheck: 'true', autocapitalize: 'sentences', rows: long ? Math.min(5, Math.max(2, Math.ceil((f.max || 80) / 70))) : null });
       if (!long) input.type = 'text';
       input.value = v == null ? '' : String(v);
@@ -79,7 +80,7 @@
       var tools = k === 'rich' ? richTools(f, input, path) : null;
       var help = [];
       if (f.help) help.push(h('p', { class: 'hint', text: f.help }));
-      (f.vars || []).forEach(function (p) { help.push(h('p', { class: 'hint ed-var' }, [h('code', { text: '{' + p + '}' }), ' becomes ' + C.varText(p) + '.'])); });
+      (f.vars || []).forEach(function (p) { help.push(h('p', { class: 'hint ed-var' }, [h('code', { class: 'lk-tag', text: '{' + p + '}' }), ' becomes ' + C.varText(p) + '.'])); });
       if (help.length) { var hid = id + '-h'; describe.push(hid); help = [h('div', { id: hid, class: 'ed-help' }, help)]; }
       input.addEventListener('input', function () {
         var val = input.value;
@@ -101,12 +102,12 @@
       out.push(input);
       if (count) out.push(count);
       out = out.concat(help);
-      if (rendered) out.push(h('div', { class: 'ed-look' }, [h('p', { class: 'ed-look-h', text: 'As it will look' }), rendered]));
+      if (rendered) out.push(h('div', { class: 'ed-look lk-well' }, [h('p', { class: 'ed-look-h', text: 'As it will look' }), rendered]));
       input.setAttribute('aria-describedby', [id + '-w'].concat(describe).join(' '));
       refresh();
     } else if (k === 'number') {
       var dollars = /dollars/.test(f.label);
-      input = h('input', { id: id, 'data-k': key, class: 'ed-box num', type: 'number', inputmode: 'numeric', min: f.min, max: f.max, step: 1 });
+      input = h('input', { id: id, 'data-k': key, class: 'lk-field ed-box num', type: 'number', inputmode: 'numeric', min: f.min, max: f.max, step: 1 });
       var nv = valueOf(f, path);
       input.value = nv == null ? '' : String(nv);
       input.addEventListener('input', function () {
@@ -121,18 +122,20 @@
       input.setAttribute('aria-describedby', id + '-m');
       writeMsgs(msgs, chk(f, nv), key);
     } else if (k === 'flag') {
-      input = h('input', { id: id, 'data-k': key, type: 'checkbox', role: 'switch', class: 'ed-switch' });
+      input = h('input', { id: id, 'data-k': key, type: 'checkbox', role: 'switch', class: 'lk-switch ed-switch' });
       input.checked = valueOf(f, path) === true;
       input.addEventListener('change', function () { change(key, path, input.checked, f); ed.hist.close(); });
       out.push(h('p', { class: 'hint', text: 'On: ' + (f.label || '').toLowerCase() + '.' }));
       out.unshift(input);
+    } else if (k === 'choice' && tones(f)) {
+      out.push(toneCards(f, path, id, key));
     } else if (k === 'choice') {
-      input = h('select', { id: id, 'data-k': key, class: 'ed-box' }, (f.choices || []).map(function (c) {
+      input = h('select', { id: id, 'data-k': key, class: 'lk-field ed-box' }, (f.choices || []).map(function (c) {
         return h('option', { value: c, text: choiceLabel(f, c) });
       }));
       input.value = valueOf(f, path);
       input.addEventListener('change', function () { change(key, path, input.value, f); ed.hist.close(); });
-      out.push(input);
+      out.push(h('span', { class: 'lk-select ed-sel' }, [input]));
     } else if (L.handles(f)) {
       out = out.concat(L.control(f, path, id, key, msgs));
     } else if (k === 'target') {
@@ -145,6 +148,22 @@
     out.push(msgs);
     if (k !== 'media' && !f.lib && !L.handles(f)) out.push(originalBox(f, path, key));
     return out;
+  }
+
+  // Step 35: the announcement banner's three tones as radio cards, each drawing its tone (the select it was before
+  // had the same choices).
+  function tones(f) { return f.kind === 'choice' && f.choiceSet === 'tone'; }
+  function toneCards(f, path, id, key) {
+    var cur = valueOf(f, path), name = nextId('ed-tone');
+    return h('div', { class: 'ed-tones', role: 'radiogroup', 'aria-labelledby': id + '-l', 'aria-describedby': id + '-w' }, (f.choices || []).map(function (c) {
+      var r = h('input', { type: 'radio', class: 'lk-radio', name: name, value: c, 'data-k': key + '#' + c });
+      r.checked = c === cur;
+      r.addEventListener('change', function () { if (r.checked) { change(key, path, c, f); ed.hist.close(); } });
+      return h('label', { class: 'ed-tone lk-raised' }, [
+        h('span', { class: 'ed-tone-n' }, [r, h('span', { text: choiceLabel(f, c) })]),
+        h('span', { class: 'ed-tone-s t-' + c, 'aria-hidden': 'true' }, [h('b', { text: 'Aa' }), h('i')])
+      ]);
+    }));
   }
 
   function choiceLabel(f, c) {
@@ -173,15 +192,15 @@
     function draw() {
       wrapEl.textContent = '';
       if (orig === undefined || C.same(orig, valueOf(f, path))) return;
-      var shown = h('div', { class: 'ed-orig-box', hidden: true }, [
+      var shown = h('div', { class: 'ed-orig-box lk-well', hidden: true }, [
         h('p', null, [h('b', { text: 'The original: ' }), C.shown(f, orig)]),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Put the original back', onclick: function () {
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Put the original back', onclick: function () {
           change(key, path, C.clone(orig), f);
           ed.hist.close();
           drawMain();
         } })
       ]);
-      var btn = h('button', { type: 'button', class: 'lnk ed-orig-btn', 'aria-expanded': 'false', text: 'Back to the original', onclick: function () {
+      var btn = h('button', { type: 'button', class: 'lk-btn lk-cut lk-32 ed-orig-btn', 'aria-expanded': 'false', text: 'Back to the original', onclick: function () {
         shown.hidden = !shown.hidden;
         btn.setAttribute('aria-expanded', shown.hidden ? 'false' : 'true');
       } });
@@ -205,20 +224,22 @@
       ed.hist.close();
       input.dispatchEvent(new Event('input'));
     }
-    var picker = h('div', { class: 'ed-link-pick', hidden: true });
-    var bar = h('div', { class: 'ed-tools', role: 'toolbar', 'aria-label': 'Marks for ' + f.label }, [
-      h('button', { type: 'button', class: 'btn alt sm', text: 'Bold', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '**', 'bold words')); } }),
-      f.marks && f.marks.indexOf('g') < 0 ? null : h('button', { type: 'button', class: 'btn alt sm', text: 'Gold highlight', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '==', 'gold words')); } }),
-      h('button', { type: 'button', class: 'btn alt sm', text: 'Link', 'aria-expanded': 'false', onclick: function (e) {
+    // Step 35: the link picker is the kit's sheet, under the bar: a glass frame round an opaque body.
+    var pickBody = h('div', { class: 'lk-sheet-body' });
+    var picker = h('div', { class: 'ed-link-pick lk-sheet', hidden: true }, [pickBody]);
+    var bar = h('div', { class: 'ed-tools lk-seg', role: 'toolbar', 'aria-label': 'Marks for ' + f.label }, [
+      h('button', { type: 'button', text: 'Bold', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '**', 'bold words')); } }),
+      f.marks && f.marks.indexOf('g') < 0 ? null : h('button', { type: 'button', text: 'Gold highlight', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '==', 'gold words')); } }),
+      h('button', { type: 'button', text: 'Link', 'aria-expanded': 'false', onclick: function (e) {
         var b = e.currentTarget;
         if (!picker.hidden) { picker.hidden = true; b.setAttribute('aria-expanded', 'false'); return; }
-        drawPicker(picker, input, function (target, text) {
+        drawPicker(pickBody, input, function (target, text) {
           picker.hidden = true; b.setAttribute('aria-expanded', 'false');
           apply(C.insertLink(input.value, input.selectionStart, input.selectionEnd, text, target));
         });
         picker.hidden = false; b.setAttribute('aria-expanded', 'true');
       } }),
-      f.lines ? h('button', { type: 'button', class: 'btn alt sm', text: 'Line break', onclick: function () { apply(C.insertBreak(input.value, input.selectionStart, input.selectionEnd)); } }) : null
+      f.lines ? h('button', { type: 'button', text: 'Line break', onclick: function () { apply(C.insertBreak(input.value, input.selectionStart, input.selectionEnd)); } }) : null
     ]);
     return h('div', { class: 'ed-rich' }, [bar, picker]);
   }
@@ -228,15 +249,15 @@
     var sel = { start: input.selectionStart, end: input.selectionEnd };
     var id = nextId('ed-lp');
     var targets = C.targets(ed.spec, false, ed.doc);
-    var choose = h('select', { id: id + '-t' }, [h('option', { value: '', text: 'Choose…' })]
+    var choose = h('select', { id: id + '-t', class: 'lk-field' }, [h('option', { value: '', text: 'Choose…' })]
       .concat([h('optgroup', { label: 'A section of the home page' }, targets.filter(function (t) { return t.kind === 'section'; }).map(function (t) { return h('option', { value: t.value, text: t.label }); })),
         h('optgroup', { label: 'One of the site\'s pages' }, targets.filter(function (t) { return t.kind === 'page'; }).map(function (t) { return h('option', { value: t.value, text: t.label }); })),
         h('option', { value: 'https', text: 'An address on the web (https://)' })]));
-    var url = h('input', { id: id + '-u', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://', hidden: true });
+    var url = h('input', { id: id + '-u', class: 'lk-field', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://', hidden: true });
     var urlLabel = h('label', { for: id + '-u', text: 'The address', hidden: true });
     var why = h('p', { class: 'ed-err', role: 'alert', hidden: true });
     var hidden = h('p', { class: 'ed-note', hidden: true });
-    var go = h('button', { type: 'button', class: 'btn sm', text: 'Add the link', disabled: true });
+    var go = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Add the link', disabled: true });
     function target() { return choose.value === 'https' ? url.value.trim() : choose.value; }
     function check() {
       var isUrl = choose.value === 'https';
@@ -258,7 +279,7 @@
       targets.forEach(function (x) { if (x.value === t) label = x.label; });
       done(t, label || t);
     });
-    box.appendChild(h('div', { class: 'fld' }, [h('label', { for: id + '-t', text: 'The link goes to' }), choose]));
+    box.appendChild(h('div', { class: 'fld' }, [h('label', { for: id + '-t', text: 'The link goes to' }), h('span', { class: 'lk-select' }, [choose])]));
     box.appendChild(h('div', { class: 'fld' }, [urlLabel, url]));
     box.appendChild(why);
     box.appendChild(hidden);
@@ -274,14 +295,14 @@
     var note = h('p', { class: 'ed-note', hidden: true });
     function noteFor(t) { var hn = C.hiddenNote(ed.spec, ed.doc, t); note.hidden = !hn; note.textContent = hn || ''; }
     var known = targets.some(function (t) { return t.value === v; });
-    var sel = h('select', { id: id, 'data-k': key, class: 'ed-box' }, [
+    var sel = h('select', { id: id, 'data-k': key, class: 'lk-field ed-box' }, [
       h('optgroup', { label: 'A section of the home page' }, targets.filter(function (t) { return t.kind === 'section'; }).map(function (t) { return h('option', { value: t.value, text: t.label }); })),
       h('optgroup', { label: 'One of the site\'s pages' }, targets.filter(function (t) { return t.kind === 'page'; }).map(function (t) { return h('option', { value: t.value, text: t.label }); })),
       h('optgroup', { label: 'A window' }, targets.filter(function (t) { return t.kind === 'window'; }).map(function (t) { return h('option', { value: t.value, text: t.label }); })),
       h('option', { value: 'https', text: 'An address on the web (https://)' })
     ]);
     sel.value = known ? v : 'https';
-    var url = h('input', { id: id + '-u', 'data-k': key + '#url', class: 'ed-box', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://', hidden: known });
+    var url = h('input', { id: id + '-u', 'data-k': key + '#url', class: 'lk-field ed-box', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://', hidden: known });
     var urlLabel = h('label', { for: id + '-u', text: 'The address', hidden: known });
     url.value = known ? '' : v;
     function put() {
@@ -296,7 +317,7 @@
     url.addEventListener('blur', function () { ed.hist.close(); });
     writeMsgs(msgs, chk(f, v), key);
     noteFor(v);
-    return [sel, urlLabel, url, note];
+    return [h('span', { class: 'lk-select ed-sel' }, [sel]), urlLabel, url, note];
   }
 
   // ---- the share picture: a picker of ready photos, None, and Upload a new one
@@ -309,20 +330,20 @@
       var r = h('input', { type: 'radio', name: name, value: value || '', 'data-k': C.ptr(path) + '#' + (value || 'none') });
       r.checked = (value || null) === cur;
       r.addEventListener('change', function () { change(C.ptr(path), path, value || null, f); ed.hist.close(); drawMain(); });
-      return h('label', { class: 'ed-pick-o' + (r.checked ? ' on' : '') }, [r].concat(kids));
+      return h('label', { class: 'ed-pick-o' + (r.checked ? ' on' : '') }, [r, h('span', { class: 'ed-pick-ck', 'aria-hidden': 'true' }, [icon('tick')])].concat(kids));
     }
-    box.appendChild(option(null, [h('span', { class: 'ed-pick-none', text: 'None' })]));
+    box.appendChild(option(null, [h('span', { class: 'ed-pick-none lk-well', text: 'None' })]));
     if (!ed.media) box.appendChild(h('p', { class: 'hint', text: ed.mediaLoading ? 'Loading the photos…' : 'The photos could not be loaded.' }));
     else {
       var photos = ed.media.photos || [];
       if (cur && !photos.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note', text: 'The chosen photo is no longer on the site, so no picture shows. Choose another, or None.' }));
       photos.forEach(function (p) {
-        box.appendChild(option(p.id, [p.thumb_url ? h('img', { src: p.thumb_url, alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null,
+        box.appendChild(option(p.id, [h('span', { class: 'ed-pick-m lk-media' }, [p.thumb_url ? h('img', { src: p.thumb_url, alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]),
           h('span', { text: p.caption || p.alt || 'A photo' + (p.event_name ? ' from ' + p.event_name : '') })]));
       });
       if (!photos.length) box.appendChild(h('p', { class: 'hint', text: 'No photos are on the site yet.' }));
     }
-    return [box, h('p', null, [h('a', { href: '#media/upload', class: 'btn alt sm', text: 'Upload a new one', onclick: function () { rememberBack(); } })]),
+    return [box, h('p', { class: 'ed-up' }, [h('a', { href: '#media/upload', class: 'lk-btn lk-clear lk-32', text: 'Upload a new one', onclick: function () { rememberBack(); } })]),
       h('p', { class: 'hint', text: 'Only a photo that is on the site can be the share picture. The share picture is part of the draft.' })];
   }
 
@@ -355,15 +376,17 @@
       var toggle = h('button', { type: 'button', class: 'ed-item-t', 'aria-expanded': openNow ? 'true' : 'false', 'aria-controls': bodyId, 'data-k': ikey + '#open',
         onclick: function () { ed.open[key + ':' + it.id] = !openNow; drawMain(); } }, [h('span', { text: nameText })]);
       var acts = h('span', { class: 'ed-item-acts' }, [
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Up', 'data-k': ikey + '#up', 'data-say': 'Move {name} up', disabled: i === 0, 'aria-label': 'Move ' + nameText + ' up', onclick: function () { moveItem(f, path, i, i - 1); } }),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Down', 'data-k': ikey + '#down', 'data-say': 'Move {name} down', disabled: i === list.length - 1, 'aria-label': 'Move ' + nameText + ' down', onclick: function () { moveItem(f, path, i, i + 1); } }),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Remove', 'data-say': 'Remove {name}', 'aria-label': 'Remove ' + nameText, onclick: function () {
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Up', 'data-k': ikey + '#up', 'data-say': 'Move {name} up', disabled: i === 0, 'aria-label': 'Move ' + nameText + ' up', onclick: function () { moveItem(f, path, i, i - 1); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Down', 'data-k': ikey + '#down', 'data-say': 'Move {name} down', disabled: i === list.length - 1, 'aria-label': 'Move ' + nameText + ' down', onclick: function () { moveItem(f, path, i, i + 1); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Remove', 'data-say': 'Remove {name}', 'aria-label': 'Remove ' + nameText, onclick: function () {
           var now = (valueOf(f, path) || [])[i];
           removeItem(f, path, i, (now && nk && now[nk]) || nameText, noun[0]);
         } })
       ]);
-      var li = h('li', { class: 'ed-item' + (openNow ? ' open' : ''), 'data-item': it && it.id }, [h('div', { class: 'ed-item-h' }, [toggle, acts])]);
-      if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) dragItem(li, f, path, i);
+      var fine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+      var li = h('li', { class: 'ed-item' + (openNow ? ' open' : ''), 'data-item': it && it.id }, [h('div', { class: 'ed-item-h' }, [
+        fine ? h('span', { class: 'ed-grip', 'aria-hidden': 'true' }, [icon('grip')]) : null, toggle, acts])]);
+      if (fine) dragItem(li, f, path, i);
       if (openNow) {
         var body = h('div', { class: 'ed-item-b', id: bodyId });
         Object.keys(f.item).forEach(function (k) {
@@ -387,7 +410,7 @@
     box.appendChild(items);
     if (!list.length) box.appendChild(h('p', { class: 'hint', text: 'Nothing in this list yet.' }));
     var full = f.max && list.length >= f.max;
-    box.appendChild(h('button', { type: 'button', class: 'btn alt sm', 'data-k': key + '#add', disabled: full, text: 'Add ' + (/^[aeiou]/.test(noun[0]) ? 'an ' : 'a ') + noun[0],
+    box.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40 ed-add', 'data-k': key + '#add', disabled: full, text: 'Add ' + (/^[aeiou]/.test(noun[0]) ? 'an ' : 'a ') + noun[0],
       onclick: function () { addItem(f, path); } }));
     if (full) box.appendChild(h('p', { class: 'hint', text: 'This list holds at most ' + f.max + '.' }));
     return box;

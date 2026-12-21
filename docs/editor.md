@@ -1,4 +1,4 @@
-Editor Mode (steps 12, 13 and 16): the tab, fields, the live preview, saving, arranging the home page, help, the publish checklist and two editors.
+Editor Mode (steps 12, 13, 16 and 35): the tab, fields, the live preview, saving, arranging the home page, help, the publish checklist, two editors and the 0.6 look.
 
 # Editor Mode (step 12)
 
@@ -335,3 +335,54 @@ of [site.md](site.md)). The help's words are portal words, in portal code: none 
   follows `--seg-narrow-flow` and `--seg-narrow-cols`, which wrap it only in High contrast. Nothing moves at 390 or
   1440, in any theme, or in any other theme at any width (Start Line's own 2 px at 320 px with six events is as it
   was).
+
+## Step 35: Editor Mode in the 0.6 look
+
+Editor Mode is drawn in the kit (`public/look.css`), in the person's own portal colours (More › Portal colours, step
+28), while its preview draws the site in the site's set: the frame loads `/themes/<set>.css` only for the set chosen in
+Look, so with the portal in Sunrise and Graphite chosen, the frame is Graphite and the rest of Editor Mode stays Sunrise
+(`portal-look.spec.js`). Everything is in the `editor (step 35)` block of `editor.css` and the markup of the
+`editor*.js` files; the kit did not change. The design notes, the rows of the ledger and the comparison with the mockup:
+[design/0.6/applied/step-35.md](design/0.6/applied/step-35.md).
+
+- **The top bar** is solid (`lk-topbar`): on a phone (under 1000 px) "← Portal" as a Clear glass button, then "Editor
+  Mode" and the save state as a status chip at its right end. The chip only mirrors the bottom bar's, which is the one
+  screen readers hear (the top one is `aria-hidden`). Its tones: Saved in `--ok`, Saving… in the tide, "Changes not
+  saved yet" in gold, "Not saved: …" in `--err`, nothing yet quiet.
+- **The panes**: the outline and the fields are panels; from 1024 px the preview is a raised frame with Page as a filled
+  select and the widths (Phone, Tablet, Computer) as glass segmented tabs, 32 px. The preview's own page is the site's,
+  with its own ground.
+- **The bottom bar** is glass, floating 8 px from the sides: the save state, the changes count as a chip (a button that
+  opens the changes list; an outline tag at nothing), Undo and Redo as small Clear buttons, Save (Ledge), Publish (the
+  Sun, the screen's one) and More (Clear). On a phone it is two rows: the state, the count, Undo and Redo, then Preview,
+  Save, Publish and More, each a quarter. Below 1024 px Undo and Redo show their icons only and keep their names. More
+  opens a raised menu above the bar: History and Copy a preview link (Ledge), Discard the draft (a cut).
+- **The outline**: rows with chevrons; the current one carries `aria-current="page"` and a coral rule 3 px wide at its
+  left; a group's changes and problems are chips. Find any text is the kit's search field with its icon.
+- **Fields**: the kit's fields (filled, 48 px, round), their counts and variable tags under them, an error with its dot
+  and the gold note for a word that changes the site at once. Rich text's marks are a segmented toolbar; "As it will
+  look" is a well; the link picker is the kit's sheet under the toolbar, inline, so the words stay in view.
+- **Pickers** (the share picture, a photo): media cards; the chosen one ringed in coral with a tick. **Lists**: their
+  items as rows on the panel, Up and Down small Clear buttons and Remove a small cut. **Arrange**: each section a panel
+  row, "Add a section here" a dashed row, the library picker a sheet of raised cards with each section's drawing in a
+  well; Delete asks with Keep it first.
+- **The announcement banner**: its colour is three radio cards (Gold, Coral, Night), each drawing its tone (it was a
+  select); its status line is a chip: showing in `--ok`, waiting in gold, off or ended quiet.
+- **Look**: the four sets as raised radio cards with their five swatches, the chosen one ringed in tide, the published
+  one marked "Live" as a glass word (it said "Now on the site"); the three switches are the kit's.
+- **Forms**: each question a row, the privacy line a panel with its lock; the question picker a sheet of raised cards.
+  **Sharing and search**: the search result and the shared card drawn in panels. **Photos and video**: the four slots as
+  media cards with Change, the note a panel with its sign.
+- **The sheets** (publish, the changes, discard, restore, conflict, start a new draft): the kit's sheet, rising from the
+  bottom on a phone and a centred dialog from 700 px, over the set's well; actions at the end, Cancel first and the
+  action last (Publish now the Sun, Discard and Restore Ink). The publish checklist's kinds are headings with their
+  chips (Tick in the Sun's tone, Check in gold, Good to know quiet) and counts; Fix it is a small cut; "All clear" an ok
+  chip. The conflict sheet keeps its two answers, Load theirs and Keep mine.
+- **History**: each version a panel row with its state: Live a tide chip, Draft a gold one, Earlier an outline tag.
+  **Help**: a raised panel over the preview on a computer, a sheet on a phone, its top glass and sticky. **Someone
+  else** (step 16's line) is a panel with a tide rule.
+- The toast is the kit's, with its sign: 4 seconds, 9 with Undo, as before.
+
+With Motion off or reduced motion nothing rises or slides; without backdrop-filter, or with reduced transparency, the
+glass is `--glass-solid`; High contrast has no pattern and no blur. A glass control inside a glass surface (the bar's
+buttons, a sheet's) keeps the tint and rim with no second blur.

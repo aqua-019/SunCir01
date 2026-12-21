@@ -196,7 +196,8 @@ test('@phone the announcement banner, set on a phone, shows above the header unt
   await page.getByRole('switch', { name: 'Show the banner' }).check();
   const words = `January sign-up is open ${unique().slice(0, 4)}.`;
   await page.getByRole('textbox', { name: 'The words' }).fill(`**${words}** [See the dates](#events)`);
-  await page.getByRole('combobox', { name: 'Its colour' }).selectOption({ label: 'Coral' });
+  // From step 35 the three tones are radio cards (they were a list): Coral is chosen the same way a person would.
+  await page.getByRole('radiogroup', { name: 'Its colour' }).getByRole('radio', { name: 'Coral' }).check();
   const today = nyDay(0);
   await page.getByLabel('Ends after (optional)', { exact: true }).fill(today);
   await expect(page.getByRole('status').filter({ hasText: `Showing now, until the end of ${longDay(today, true)}` })).toBeVisible();

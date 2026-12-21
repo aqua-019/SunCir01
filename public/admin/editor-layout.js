@@ -9,7 +9,7 @@
    - The library sections' own fields: a photo or video picker, a list of photos, an https address.
    - The announcement banner's status line, and the search and shared-link previews in Sharing and search.
    - The Look group (#editor/look, step 14; from step 28 the colour sets): the four colour sets as cards in one radio
-     group, Colours (name, line, five swatches, "Now on the site" on the published one), and the three switches. Each change is saved a second after the last one,
+     group, Colours (name, line, five swatches, "Live" on the published one), and the three switches. Each change is saved a second after the last one,
      like an arrangement change, and the preview reloads in it. */
 (function () {
   'use strict';
@@ -38,7 +38,7 @@
     var kids = [api.backToOutline(), api.groupTitle ? api.groupTitle('Arrange the home page', 'arrange') : h('h2', { class: 'ed-group-h', text: 'Arrange the home page' })];
     kids.push(h('p', { class: 'hint', text: full ? 'Choose where each section shows, its layout and its place. Changes save a second after the last one, and the preview follows.'
       : 'Choose where each section shows. Changes save a second after the last one.' }));
-    if (!full) kids.push(h('p', { class: 'notice ed-arr-phone', text: 'Reorder, layouts and new sections are on a tablet or computer.' }));
+    if (!full) kids.push(h('p', { class: 'notice ed-arr-phone ed-panel-note' }, [api.icon('info'), h('span', { text: 'Reorder, layouts and new sections are on a tablet or computer.' })]));
     var ol = h('ol', { class: 'ed-arr', 'aria-label': 'The home page\'s sections, top to bottom' });
     // Each section is one item of the list; "Add a section here" sits under its box, adding below it.
     list.forEach(function (s, i) { ol.appendChild(row(s, i, full)); });
@@ -56,7 +56,7 @@
     var lib = (doc.sections || []).filter(function (s) { return C.isLibrary(S, s); }).length;
     var full = lib >= (S.library_max || 20) || (doc.sections || []).length >= (S.sections_max || 30);
     return h('div', { class: 'ed-arr-add' }, [
-      h('button', { type: 'button', class: 'lnk', disabled: full || null, text: 'Add a section here',
+      h('button', { type: 'button', class: 'ed-arr-add-b', disabled: full || null, text: 'Add a section here',
         'aria-label': 'Add a section here, below ' + C.sectionName(S, doc.sections[i - 1]),
         onclick: function () { openPicker(i); } }),
       full ? h('span', { class: 'hint', text: ' The page holds as many sections as it can.' }) : null
@@ -74,40 +74,40 @@
     if (hero) bits.push(h('p', { class: 'hint', text: 'The top always comes first: it carries the next date and Register.' }));
     var ctrls = h('div', { class: 'ed-arr-c' });
     if (!hero) {
-      var show = h('select', { id: id + '-s', class: 'ed-box', 'aria-describedby': id + '-n' }, (S.show || []).map(function (v) {
+      var show = h('select', { id: id + '-s', class: 'lk-field ed-box', 'aria-describedby': id + '-n' }, (S.show || []).map(function (v) {
         return h('option', { value: v, text: (S.show_labels || {})[v] || v });
       }));
       show.value = s.show || 'all';
       show.addEventListener('change', function () { setShow(i, show.value); });
-      ctrls.appendChild(h('div', { class: 'fld' }, [h('label', { for: id + '-s', text: 'Show' }), show]));
+      ctrls.appendChild(h('div', { class: 'fld' }, [h('label', { for: id + '-s', text: 'Show' }), h('span', { class: 'lk-select' }, [show])]));
     }
     var layouts = C.layoutsOf(S, s.type);
     if (full && layouts.length > 1) {
-      var lay = h('select', { id: id + '-l', class: 'ed-box', 'aria-describedby': id + '-n' }, layouts.map(function (l) { return h('option', { value: l.id, text: l.label }); }));
+      var lay = h('select', { id: id + '-l', class: 'lk-field ed-box', 'aria-describedby': id + '-n' }, layouts.map(function (l) { return h('option', { value: l.id, text: l.label }); }));
       lay.value = s.layout || layouts[0].id;
       lay.addEventListener('change', function () { setLayout(i, lay.value); });
-      ctrls.appendChild(h('div', { class: 'fld' }, [h('label', { for: id + '-l', text: 'Layout' }), lay]));
+      ctrls.appendChild(h('div', { class: 'fld' }, [h('label', { for: id + '-l', text: 'Layout' }), h('span', { class: 'lk-select' }, [lay])]));
     }
     if (ctrls.firstChild) bits.push(ctrls);
     var acts = h('div', { class: 'ed-arr-a' });
     if (full && !hero) {
-      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Move up', 'aria-label': 'Move up: ' + name, disabled: i <= 1 || null, onclick: function () { move(i, i - 1); } }));
-      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Move down', 'aria-label': 'Move down: ' + name, disabled: i >= n - 1 || null, onclick: function () { move(i, i + 1); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Move up', 'aria-label': 'Move up: ' + name, disabled: i <= 1 || null, onclick: function () { move(i, i - 1); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Move down', 'aria-label': 'Move down: ' + name, disabled: i >= n - 1 || null, onclick: function () { move(i, i + 1); } }));
     }
     if (lib) {
-      acts.appendChild(h('a', { href: '#editor/lib-' + s.id, class: 'btn alt sm', text: 'Edit', 'aria-label': 'Edit: ' + name }));
-      if (full) acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Duplicate', 'aria-label': 'Duplicate: ' + name, onclick: function () { duplicate(i); } }));
-      if (full) acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Delete', 'aria-label': 'Delete: ' + name, onclick: function () { remove(i); } }));
+      acts.appendChild(h('a', { href: '#editor/lib-' + s.id, class: 'lk-btn lk-clear lk-32', text: 'Edit', 'aria-label': 'Edit: ' + name }));
+      if (full) acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Duplicate', 'aria-label': 'Duplicate: ' + name, onclick: function () { duplicate(i); } }));
+      if (full) acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Delete', 'aria-label': 'Delete: ' + name, onclick: function () { remove(i); } }));
     } else {
       var g = ed().model.byGroup['section-' + s.type];
-      if (g) acts.appendChild(h('a', { href: '#editor/' + g.id, class: 'lnk', text: 'Its words', 'aria-label': 'Its words: ' + name }));
+      if (g) acts.appendChild(h('a', { href: '#editor/' + g.id, class: 'lk-btn lk-cut lk-32', text: 'Its words', 'aria-label': 'Its words: ' + name }));
     }
     if (acts.firstChild) bits.push(acts);
     if (lib && confirmDelete === s.id) bits.push(deleteConfirm(i, s));
     var why = C.emptyReason(S, s, ed().media);
     if (why) bits.push(h('p', { class: 'ed-note', text: why }));
     if (lib && !ed().media && !ed().mediaLoading) api.loadMedia();
-    var box = h('div', { class: 'ed-arr-row' + (s.show === 'none' ? ' off' : ''), 'data-sec': s.id }, bits);
+    var box = h('div', { class: 'ed-arr-row lk-panel' + (s.show === 'none' ? ' off' : ''), 'data-sec': s.id }, bits);
     if (full && !hero) drag(box, i);
     return h('li', { class: 'ed-arr-item', 'aria-labelledby': id + '-n' }, [box, full ? addHere(i + 1) : null]);
   }
@@ -178,11 +178,12 @@
   }
   function deleteConfirm(i, s) {
     var links = C.linksTo(spec(), ed().doc, s.id);
-    return h('div', { class: 'ed-arr-del notice', role: 'group', 'aria-label': 'Delete ' + C.sectionName(spec(), s) }, [
+    return h('div', { class: 'ed-arr-del', role: 'group', 'aria-label': 'Delete ' + C.sectionName(spec(), s) }, [
       h('p', { text: (links.length === 1 ? '1 link points' : links.length + ' links point') + ' to this section: ' + links.map(function (l) { return l.where; }).join(', ') + '. Deleting the section deletes them too (links in words keep their words).' }),
-      h('button', { type: 'button', class: 'btn sm', text: links.length === 1 ? 'Delete it and its link' : 'Delete it and its links', onclick: function () { remove(i); } }),
-      ' ',
-      h('button', { type: 'button', class: 'btn alt sm', text: 'Keep it', onclick: function () { confirmDelete = null; api.redraw(); } })
+      h('div', { class: 'ed-acts' }, [
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Keep it', onclick: function () { confirmDelete = null; api.redraw(); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-ink lk-32', text: links.length === 1 ? 'Delete it and its link' : 'Delete it and its links', onclick: function () { remove(i); } })
+      ])
     ]);
   }
   function focusIn(id, sel) {
@@ -222,20 +223,23 @@
   }
   function openPicker(at) {
     var S = spec(), doc = ed().doc;
-    var dlg = h('dialog', { class: 'ed-lib-pick', 'aria-labelledby': 'ed-lib-h' });
+    // Step 35: the kit's sheet: the title on its glass chrome, the cards on an opaque body
+    var dlg = h('dialog', { class: 'ed-lib-pick lk-sheet', 'aria-labelledby': 'ed-lib-h' });
     var types = S.library_types || Object.keys(S.library || {});
-    dlg.appendChild(h('h2', { id: 'ed-lib-h', text: 'Add a section' }));
-    dlg.appendChild(h('p', { class: 'hint', text: 'It goes below ' + C.sectionName(S, doc.sections[at - 1]) + '. You can move it afterwards.' }));
+    var body = h('div', { class: 'ed-sheet-b lk-sheet-body' });
+    dlg.appendChild(h('div', { class: 'ed-sheet-h' }, [h('h2', { id: 'ed-lib-h', text: 'Add a section' })]));
+    dlg.appendChild(body);
+    body.appendChild(h('p', { class: 'hint', text: 'It goes below ' + C.sectionName(S, doc.sections[at - 1]) + '. You can move it afterwards.' }));
     var grid = h('ul', { class: 'ed-lib-grid' });
     types.forEach(function (t) {
       var L = S.library[t];
-      var b = h('button', { type: 'button', class: 'ed-lib-o', onclick: function () { dlg.close(); add(t, at); } }, [
-        drawing(t), h('b', { text: L.label }), h('span', { class: 'hint', text: L.description })
+      var b = h('button', { type: 'button', class: 'ed-lib-o lk-raised', onclick: function () { dlg.close(); add(t, at); } }, [
+        h('span', { class: 'ed-lib-w lk-well' }, [drawing(t)]), h('b', { text: L.label }), h('span', { class: 'hint', text: L.description })
       ]);
       grid.appendChild(h('li', null, [b]));
     });
-    dlg.appendChild(grid);
-    dlg.appendChild(h('p', null, [h('button', { type: 'button', class: 'btn alt sm', text: 'Cancel', onclick: function () { dlg.close(); } })]));
+    body.appendChild(grid);
+    body.appendChild(h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: function () { dlg.close(); } })]));
     dlg.addEventListener('close', function () { if (dlg.parentNode) dlg.parentNode.removeChild(dlg); });
     document.body.appendChild(dlg);
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
@@ -269,18 +273,18 @@
   function control(f, path, id, key, msgs) {
     var v = api.valueOf(f, path);
     if (f.kind === 'date') {
-      var input = h('input', { id: id, 'data-k': key, class: 'ed-box', type: 'date' });
+      var input = h('input', { id: id, 'data-k': key, class: 'lk-field ed-box ed-date', type: 'date' });
       input.value = v || '';
-      var clear = h('button', { type: 'button', class: 'lnk', text: 'No day', 'aria-label': f.label + ': no day' });
+      var clear = h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'No day', 'aria-label': f.label + ': no day' });
       var check = function () { api.writeMsgs(msgs, C.check(spec(), withDoc(f), api.valueOf(f, path)), key); };
       input.addEventListener('change', function () { api.change(key, path, input.value || null, f); api.closeHist(); check(); refreshLive(); });
       clear.addEventListener('click', function () { input.value = ''; api.change(key, path, null, f); check(); refreshLive(); });
       input.setAttribute('aria-describedby', id + '-m');
       check();
-      return [input, ' ', clear, h('p', { class: 'hint', text: 'A New York day. Leave it empty for no limit.' })];
+      return [h('div', { class: 'ed-date-r' }, [input, clear]), h('p', { class: 'hint', text: 'A New York day. Leave it empty for no limit.' })];
     }
     if (f.kind === 'url') {
-      var u = h('input', { id: id, 'data-k': key, class: 'ed-box', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://' });
+      var u = h('input', { id: id, 'data-k': key, class: 'lk-field ed-box', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://' });
       u.value = v || '';
       u.addEventListener('input', function () { api.change(key, path, u.value.trim(), f); api.writeMsgs(msgs, C.check(spec(), f, u.value.trim()), key); });
       u.addEventListener('blur', function () { api.closeHist(); });
@@ -315,18 +319,18 @@
       var r = h('input', { type: 'radio', name: name, value: value || '', 'data-k': key + '#' + (value || 'none') });
       r.checked = (value || null) === cur;
       r.addEventListener('change', function () { api.change(key, path, value || null, f); api.closeHist(); api.redraw(); });
-      return h('label', { class: 'ed-pick-o' + (r.checked ? ' on' : '') }, [r].concat(kids));
+      return h('label', { class: 'ed-pick-o' + (r.checked ? ' on' : '') }, [r, h('span', { class: 'ed-pick-ck', 'aria-hidden': 'true' }, [api.icon('tick')])].concat(kids));
     }
-    box.appendChild(option(null, [h('span', { class: 'ed-pick-none', text: 'None' })]));
+    box.appendChild(option(null, [h('span', { class: 'ed-pick-none lk-well', text: 'None' })]));
     if (!items) box.appendChild(h('p', { class: 'hint', text: ed().mediaLoading ? 'Loading…' : 'The photos and videos could not be loaded.' }));
     else {
       if (cur && !items.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note', text: 'The chosen ' + (f.need === 'video' ? 'video' : 'photo') + ' is not on the site now, so it does not show. Choose another, or None.' }));
       items.forEach(function (p) {
-        box.appendChild(option(p.id, [p.thumb_url ? h('img', { src: p.thumb_url, alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null, h('span', { text: itemName(p) })]));
+        box.appendChild(option(p.id, [h('span', { class: 'ed-pick-m lk-media' }, [p.thumb_url ? h('img', { src: p.thumb_url, alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]), h('span', { text: itemName(p) })]));
       });
       if (!items.length) box.appendChild(h('p', { class: 'hint', text: f.need === 'video' ? 'No videos are on the site yet.' : 'No photos are on the site yet.' }));
     }
-    return [box, h('p', null, [h('a', { href: '#media/upload', class: 'btn alt sm', text: 'Upload a new one', onclick: function () { api.rememberBack(); } })]),
+    return [box, h('p', { class: 'ed-up' }, [h('a', { href: '#media/upload', class: 'lk-btn lk-clear lk-32', text: 'Upload a new one', onclick: function () { api.rememberBack(); } })]),
       h('p', { class: 'hint', text: 'Only a ' + (f.need === 'video' ? 'video' : 'photo') + ' that is ready and shown on the site can be chosen. Its words (alt text, caption) are changed in Photos and video, under More.' })];
   }
   // The photos of a Photos section, in order: up, down, take out, and add from those on the site.
@@ -341,11 +345,11 @@
     ids.forEach(function (pid, i) {
       var p = byId[pid];
       var label = p ? itemName(p) : 'A photo that is not on the site now (it does not show)';
-      ol.appendChild(h('li', null, [p && p.thumb_url ? h('img', { src: p.thumb_url, alt: '', width: 64, height: 48, loading: 'lazy' }) : null,
+      ol.appendChild(h('li', { class: 'lk-panel' }, [p && p.thumb_url ? h('span', { class: 'ed-plist-m lk-media' }, [h('img', { src: p.thumb_url, alt: '', width: 64, height: 48, loading: 'lazy' })]) : h('span', { class: 'ed-plist-m lk-well' }),
         h('span', { text: label }),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Up', 'aria-label': 'Up: ' + label, disabled: i === 0 || null, onclick: function () { put(C.move(ids, i, i - 1), 'Moved up'); } }),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Down', 'aria-label': 'Down: ' + label, disabled: i === ids.length - 1 || null, onclick: function () { put(C.move(ids, i, i + 1), 'Moved down'); } }),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Take out', 'aria-label': 'Take out: ' + label, onclick: function () { put(ids.filter(function (x, j) { return j !== i; }), 'Taken out'); } })
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Up', 'aria-label': 'Up: ' + label, disabled: i === 0 || null, onclick: function () { put(C.move(ids, i, i - 1), 'Moved up'); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Down', 'aria-label': 'Down: ' + label, disabled: i === ids.length - 1 || null, onclick: function () { put(C.move(ids, i, i + 1), 'Moved down'); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Take out', 'aria-label': 'Take out: ' + label, onclick: function () { put(ids.filter(function (x, j) { return j !== i; }), 'Taken out'); } })
       ]));
     });
     var out = [ol];
@@ -354,9 +358,9 @@
       var rest = items.filter(function (p) { return ids.indexOf(p.id) < 0; });
       if (rest.length && (!f.max || ids.length < f.max)) {
         var sid = api.nextId('ed-padd');
-        var sel = h('select', { id: sid, class: 'ed-box' }, [h('option', { value: '', text: 'Choose a photo…' })].concat(rest.map(function (p) { return h('option', { value: p.id, text: itemName(p) }); })));
+        var sel = h('select', { id: sid, class: 'lk-field ed-box' }, [h('option', { value: '', text: 'Choose a photo…' })].concat(rest.map(function (p) { return h('option', { value: p.id, text: itemName(p) }); })));
         sel.addEventListener('change', function () { if (sel.value) put(ids.concat([sel.value]), 'Photo added'); });
-        out.push(h('div', { class: 'fld' }, [h('label', { for: sid, text: 'Add a photo' }), sel]));
+        out.push(h('div', { class: 'fld' }, [h('label', { for: sid, text: 'Add a photo' }), h('span', { class: 'lk-select' }, [sel])]));
       }
     } else out.push(h('p', { class: 'hint', text: ed().mediaLoading ? 'Loading the photos…' : 'The photos could not be loaded.' }));
     out.push(h('p', { class: 'hint', text: 'From ' + (f.min || 1) + ' to ' + (f.max || 12) + ' photos that are ready and shown on the site. A tap on one opens it large.' }));
@@ -366,8 +370,13 @@
   // ---------------------------------------------------------------- the banner's group
   function bannerExtras() {
     var st = C.bannerStatus((ed().doc.nav || {}).banner, today());
-    return [h('p', { class: 'ed-banner-st st-' + st.state, 'data-ed-live': 'banner', role: 'status', text: st.text }),
+    return [h('p', { class: bannerClass(st.state), 'data-ed-live': 'banner', role: 'status', text: st.text }),
       h('p', { class: 'hint', text: 'A thin line above the header on the home page and the gallery (not the pay page), moving with the header. Its days are New York days and include both ends.' })];
+  }
+
+  // Step 35: the banner's state as a status chip: showing in --ok, waiting in gold, off or ended quiet
+  function bannerClass(state) {
+    return 'ed-banner-st lk-status st-' + state + ' ' + (state === 'showing' ? 'lk-ok' : state === 'waiting' ? 'ed-st-gold' : 'lk-quiet');
   }
 
   // ---------------------------------------------------------------- the look (step 14; colour sets from step 28)
@@ -378,18 +387,17 @@
     var list = h('div', { class: 'ed-themes' });
     (S.themes || []).forEach(function (t) {
       var id = 'ed-th-' + t.id;
-      var input = h('input', { type: 'radio', name: 'ed-theme', id: id, value: t.id, 'data-k': 'look:theme:' + t.id,
+      var input = h('input', { type: 'radio', class: 'lk-radio', name: 'ed-theme', id: id, value: t.id, 'data-k': 'look:theme:' + t.id,
         'aria-labelledby': id + '-n' + (t.id === live ? ' ' + id + '-live' : ''), 'aria-describedby': id + '-d' });
       input.checked = look.id === t.id;
       input.addEventListener('change', function () { if (input.checked) setTheme(t.id); });
       var sw = h('span', { class: 'ed-sws', 'aria-hidden': 'true' }, t.swatches.map(function (s) {
         var i = h('i'); i.style.backgroundColor = s.color; return i;
       }));
-      list.appendChild(h('label', { class: 'ed-theme', for: id }, [
-        input,
-        h('span', { class: 'ed-theme-h' }, [h('span', { class: 'ed-theme-ck', 'aria-hidden': 'true', text: '\u2713' }),
+      list.appendChild(h('label', { class: 'ed-theme lk-raised', for: id }, [
+        h('span', { class: 'ed-theme-h' }, [input,
           h('span', { class: 'ed-theme-n', id: id + '-n', text: t.name }),
-          t.id === live ? h('span', { class: 'ed-tag', id: id + '-live', text: 'Now on the site' }) : null]),
+          t.id === live ? h('span', { class: 'lk-word', id: id + '-live', text: 'Live' }) : null]),
         sw,
         h('span', { class: 'ed-theme-d', id: id + '-d', text: t.line })
       ]));
@@ -398,7 +406,7 @@
     var sw = h('div', { class: 'ed-look-sw' });
     (S.switches || []).forEach(function (w) {
       var id = 'ed-sw-' + w.id;
-      var input = h('input', { type: 'checkbox', role: 'switch', class: 'ed-switch', id: id, 'data-k': 'look:' + w.id, 'aria-describedby': id + '-d' });
+      var input = h('input', { type: 'checkbox', role: 'switch', class: 'lk-switch ed-switch', id: id, 'data-k': 'look:' + w.id, 'aria-describedby': id + '-d' });
       input.checked = look[w.id];
       input.addEventListener('change', function () { setSwitch(w, input.checked); });
       var lines = [h('p', { class: 'hint', id: id + '-d', text: w.line + (w.id === 'sound' ? ' The drone video\'s line stays, under the reel.' : '') })];
@@ -434,7 +442,7 @@
     box.textContent = '';
     var host = location.host.replace(/^suncirc-git-[^.]+\.vercel\.app$/, 'sunset-circuit.com');
     box.appendChild(h('h3', { class: 'ed-share-h', text: 'In search results (the home page)' }));
-    box.appendChild(h('div', { class: 'ed-serp', role: 'img', 'aria-label': 'How the home page may look in search results: ' + title + '. ' + desc }, [
+    box.appendChild(h('div', { class: 'ed-serp lk-panel', role: 'img', 'aria-label': 'How the home page may look in search results: ' + title + '. ' + desc }, [
       h('p', { class: 'ed-serp-u', text: host }),
       h('p', { class: 'ed-serp-t', text: title.length > 60 ? title.slice(0, 59) + '…' : title }),
       h('p', { class: 'ed-serp-d', text: desc.length > 155 ? desc.slice(0, 154) + '…' : desc })
@@ -442,8 +450,8 @@
     if (title.length > 60) box.appendChild(h('p', { class: 'ed-note', text: 'The title is ' + title.length + ' characters: search results usually show about 60, so the end may be cut.' }));
     if (desc.length > 155) box.appendChild(h('p', { class: 'ed-note', text: 'The description is ' + desc.length + ' characters: search results usually show about 155.' }));
     box.appendChild(h('h3', { class: 'ed-share-h', text: 'When a link is shared' }));
-    box.appendChild(h('div', { class: 'ed-card' + (photo ? '' : ' small'), role: 'img', 'aria-label': 'How a shared link to the home page may look: ' + title + (photo ? ', with the share picture' : ', with no picture') }, [
-      photo ? h('img', { src: photo.url || photo.thumb_url, alt: '', loading: 'lazy' }) : null,
+    box.appendChild(h('div', { class: 'ed-card lk-raised' + (photo ? '' : ' small'), role: 'img', 'aria-label': 'How a shared link to the home page may look: ' + title + (photo ? ', with the share picture' : ', with no picture') }, [
+      photo ? h('span', { class: 'ed-card-m lk-media' }, [h('img', { src: photo.url || photo.thumb_url, alt: '', loading: 'lazy' })]) : h('span', { class: 'ed-card-m lk-well', 'aria-hidden': 'true' }),
       h('div', { class: 'ed-card-b' }, [h('p', { class: 'ed-card-u', text: host.toUpperCase() }), h('p', { class: 'ed-card-t', text: title }), desc ? h('p', { class: 'ed-card-d', text: desc }) : null])
     ]));
     box.appendChild(h('p', { class: 'hint', text: 'Each app draws its own card; this is the usual shape. With no share picture, the link shows as a small card.' }));
@@ -452,7 +460,7 @@
   // After any change: the status lines and previews follow.
   function refreshLive() {
     var b = document.querySelector('[data-ed-live="banner"]');
-    if (b) { var st = C.bannerStatus((ed().doc.nav || {}).banner, today()); b.textContent = st.text; b.className = 'ed-banner-st st-' + st.state; }
+    if (b) { var st = C.bannerStatus((ed().doc.nav || {}).banner, today()); b.textContent = st.text; b.className = bannerClass(st.state); }
     var sh = document.querySelector('[data-ed-live="share"]');
     if (sh) drawShare(sh);
   }

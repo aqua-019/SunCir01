@@ -21,7 +21,7 @@
    the state (ed, ui, width, linkCache) and call each other through one object, SCPORTAL.room('editor') (see
    portal.js). Adds to the Editor's room (SCPORTAL.room('editor')): nextId, wide, errorOf, messageFor, handled,
    onEditor, dirty, open, adopt, clock, drawAll, drawStart, drawMain, cssEsc, backToOutline, groupTitle, change, save,
-   showErrors, errorLinks, setState, closeMore, toast, goField, onFocusField, rememberBack. Takes from it: valueOf,
+   showErrors, errorLinks, setState, closeMore, toast, goField, onFocusField, rememberBack, icon (step 35). Takes from it: valueOf,
    fieldBlock, pairBlock, control, writeMsgs, loadMedia (editor-fields.js); openSheet, closeSheet, openPublish,
    conflict, startPolling, stopPolling, poll, drawElsewhere, drawHistory, shareLink, PREVIEW_DEPLOY
    (editor-sheets.js); loadFrame, reloadFrame, placeFrame, switchPage, sizeFrame, post, sendWord, showInFrame,
@@ -171,6 +171,25 @@
     ed.loaded = true;
     setState('idle', ed.draft ? 'Saved ' + clock(ed.draft.updated_at) : 'No changes yet');
   }
+  // Step 35: the Editor's few icons, as strokes in the words' colour (aria-hidden; the words say it).
+  var ICONS = {
+    find: 'M11 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14zM16 16l5 5',
+    undo: 'M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3',
+    redo: 'M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10h3',
+    tick: 'M5 12.5l4.5 4.5L19 7.5',
+    info: 'M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18zM12 11v6M12 7.5v.5',
+    lock: 'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+    people: 'M9 11a3.5 3.5 0 1 1 0-7a3.5 3.5 0 1 1 0 7zM3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c1.6.8 2.7 2.6 3 5.2',
+    grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01'
+  };
+  function icon(name) {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'ed-ic'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+    p.setAttribute('d', ICONS[name] || '');
+    svg.appendChild(p);
+    return svg;
+  }
+
   function clock(iso) {
     var d = iso ? new Date(window.SCRULES.momentOf(iso)) : new Date(); // the shared rule (public/shared/rules.js)
     return isNaN(d.getTime()) ? '' : fmtClock.format(d);
@@ -185,49 +204,51 @@
     S.share('ui', { host: host });
     ui.start = h('p', { class: 'ed-start hint' });
     ui.deploy = h('p', { class: 'notice ed-deploy', hidden: true, text: PREVIEW_DEPLOY });
-    ui.search = h('input', { id: 'ed-q', type: 'search', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'search',
+    ui.search = h('input', { id: 'ed-q', class: 'lk-search', type: 'search', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'search',
       placeholder: 'A word, a label or a place', oninput: onSearchInput });
     ui.outlineList = h('div', { class: 'ed-tree' });
     ui.outline = h('nav', { class: 'ed-outline', 'aria-label': 'Editor outline' }, [
       h('div', { class: 'ed-hp-row' }, [HP.button()]),
       HP.card(),
       h('form', { class: 'ed-find', role: 'search', onsubmit: function (e) { e.preventDefault(); onSearchInput(); } }, [
-        h('label', { for: 'ed-q', text: 'Find any text' }), ui.search
+        h('label', { for: 'ed-q', text: 'Find any text' }), h('div', { class: 'ed-find-f' }, [icon('find'), ui.search])
       ]),
       ui.outlineList
     ]);
     ui.main = h('div', { class: 'ed-main' });
     ui.frameBox = h('div', { class: 'ed-frame-box' });
-    ui.pageSel = h('select', { id: 'ed-page', onchange: function (e) { ed.frame.mode = 'work'; switchPage(e.target.value); } },
+    ui.pageSel = h('select', { id: 'ed-page', class: 'lk-field', onchange: function (e) { ed.frame.mode = 'work'; switchPage(e.target.value); } },
       ['home', 'gallery', 'pay'].map(function (p) { return h('option', { value: p, text: PAGE_NAMES[p] }); }));
-    ui.widths = h('div', { class: 'seg ed-widths', role: 'radiogroup', 'aria-label': 'Preview width' }, Object.keys(WIDTHS).map(function (w) {
+    ui.widths = h('div', { class: 'lk-seg ed-widths', role: 'radiogroup', 'aria-label': 'Preview width' }, Object.keys(WIDTHS).map(function (w) {
       return h('label', null, [h('input', { type: 'radio', name: 'ed-width', value: w, onchange: function () { S.share('width', w); sizeFrame(); } }),
         w === 'phone' ? 'Phone' : w === 'tablet' ? 'Tablet' : 'Computer']);
     }));
     ui.viewNote = h('p', { class: 'ed-view-note', hidden: true });
-    ui.back = h('button', { type: 'button', class: 'btn alt sm ed-back-edit', text: 'Back to editing', onclick: closePreview });
+    ui.back = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 ed-back-edit', text: 'Back to editing', onclick: closePreview });
     ui.view = h('section', { class: 'ed-view lk-ground', 'aria-label': 'Live preview' }, [
       h('div', { class: 'ed-view-bar' }, [
         ui.back,
-        h('div', { class: 'fld ed-page-fld' }, [h('label', { for: 'ed-page', text: 'Page' }), ui.pageSel]),
+        h('div', { class: 'fld ed-page-fld' }, [h('label', { for: 'ed-page', text: 'Page' }), h('span', { class: 'lk-select' }, [ui.pageSel])]),
         ui.widths
       ]),
       ui.viewNote,
       ui.frameBox
     ]);
     ui.panes = h('div', { class: 'ed-panes' }, [ui.outline, ui.main, ui.view]);
-    ui.state = h('p', { class: 'ed-state', role: 'status', 'aria-live': 'polite' });
-    ui.count = h('button', { type: 'button', class: 'lnk ed-count-btn', onclick: function () { openSheet('changes'); } });
-    ui.undo = h('button', { type: 'button', class: 'btn alt sm', text: 'Undo', 'aria-keyshortcuts': 'Control+Z Meta+Z', onclick: undo });
-    ui.redo = h('button', { type: 'button', class: 'btn alt sm', text: 'Redo', 'aria-keyshortcuts': 'Control+Shift+Z Meta+Shift+Z', onclick: redo });
-    ui.previewBtn = h('button', { type: 'button', class: 'btn alt sm ed-preview-btn', text: 'Preview', onclick: openPreview });
-    ui.saveBtn = h('button', { type: 'button', class: 'btn alt sm', text: 'Save', onclick: function () { save('button'); } });
-    ui.publishBtn = h('button', { type: 'button', class: 'btn sm', text: 'Publish', onclick: openPublish });
-    ui.moreBtn = h('button', { type: 'button', class: 'btn alt sm', text: 'More', 'aria-expanded': 'false', 'aria-controls': 'ed-more', onclick: toggleMore });
+    ui.state = h('p', { class: 'ed-state lk-status lk-quiet', role: 'status', 'aria-live': 'polite' });
+    // Step 35: the same state as a chip in the top bar, for the eye only (the bar's is the one read out)
+    ui.headState = h('p', { class: 'ed-head-st lk-status lk-quiet', 'aria-hidden': 'true' });
+    ui.count = h('button', { type: 'button', class: 'ed-count-btn lk-tag', onclick: function () { openSheet('changes'); } });
+    ui.undo = h('button', { type: 'button', class: 'lk-btn lk-clear lk-32 ed-ur', 'aria-keyshortcuts': 'Control+Z Meta+Z', onclick: undo }, [icon('undo'), h('span', { class: 'ed-ur-t', text: 'Undo' })]);
+    ui.redo = h('button', { type: 'button', class: 'lk-btn lk-clear lk-32 ed-ur', 'aria-keyshortcuts': 'Control+Shift+Z Meta+Shift+Z', onclick: redo }, [icon('redo'), h('span', { class: 'ed-ur-t', text: 'Redo' })]);
+    ui.previewBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 ed-preview-btn', text: 'Preview', onclick: openPreview });
+    ui.saveBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40 ed-save', text: 'Save', onclick: function () { save('button'); } });
+    ui.publishBtn = h('button', { type: 'button', class: 'lk-btn lk-sun lk-40 ed-publish', text: 'Publish', onclick: openPublish });
+    ui.moreBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 ed-more-btn', text: 'More', 'aria-expanded': 'false', 'aria-controls': 'ed-more', onclick: toggleMore });
     ui.more = h('div', { id: 'ed-more', class: 'ed-more', hidden: true }, [
-      h('a', { href: '#editor/history', class: 'btn alt sm', text: 'History', onclick: closeMore }),
-      h('button', { type: 'button', class: 'btn alt sm', text: 'Copy a preview link (24 hours)', onclick: function () { closeMore(); shareLink(ed.draft ? ed.draft.id : (ed.pubVersion && ed.pubVersion.id)); } }),
-      h('button', { type: 'button', class: 'btn alt sm danger', 'data-act': 'discard', text: 'Discard the draft', onclick: function () { closeMore(); openSheet('discard'); } })
+      h('a', { href: '#editor/history', class: 'lk-btn lk-ledge lk-40', text: 'History', onclick: closeMore }),
+      h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Copy a preview link (24 hours)', onclick: function () { closeMore(); shareLink(ed.draft ? ed.draft.id : (ed.pubVersion && ed.pubVersion.id)); } }),
+      h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', 'data-act': 'discard', text: 'Discard the draft', onclick: function () { closeMore(); openSheet('discard'); } })
     ]);
     ui.bar = h('div', { class: 'ed-bar', role: 'region', 'aria-label': 'Save and publish' }, [
       h('div', { class: 'ed-bar-in' }, [
@@ -237,14 +258,20 @@
       ])
     ]);
     ui.toast = h('div', { class: 'ed-toast', role: 'status', 'aria-live': 'polite' });
+    // the toast's glass card, drawn only while it says something (an empty live region stays, for screen readers)
     ui.sheet = h('div', { class: 'ed-sheet', hidden: true });
     // Step 16: what someone else saved, published or discarded. A status screen readers hear; it stays until it is
     // closed or the next such line replaces it.
     ui.elsewhere = h('div', { class: 'ed-else', role: 'status', 'aria-live': 'polite' });
     ui.root = h('div', { class: 'ed' }, [
-      // Step 23: on a phone the portal's bar is hidden while Editor Mode is open: this is the way back, to Today.
-      h('p', { class: 'ev-back ed-portal' }, [h('a', { href: '#today', text: '← Portal' })]),
-      h('div', { class: 'ed-head' }, [h('h1', { id: 'ed-h', text: 'Editor Mode' }), ui.start]),
+      // Step 35: the top bar, solid: on a phone "← Portal" (step 23: the portal's bar is hidden while Editor Mode is
+      // open; this is the way back, to Today), the title, and the save state as a chip.
+      h('div', { class: 'ed-head lk-topbar' }, [
+        h('a', { href: '#today', class: 'lk-btn lk-clear lk-40 ed-portal', text: '← Portal' }),
+        h('h1', { id: 'ed-h', text: 'Editor Mode' }),
+        ui.headState
+      ]),
+      ui.start,
       ui.elsewhere,
       ui.deploy,
       ui.panes,
@@ -273,13 +300,15 @@
   function drawLoading() {
     if (!ui) return;
     ui.main.textContent = '';
-    ui.main.appendChild(h('p', { class: 'hint', text: 'Loading the site\'s words…' }));
+    // loading: the outline's and the fields' places drawn as quiet wells until the words come
+    ui.main.appendChild(h('p', { class: 'hint ed-loading', text: 'Loading the site\'s words…' }));
+    ui.main.appendChild(h('div', { class: 'ed-ph', 'aria-hidden': 'true' }, [h('span'), h('span'), h('span')]));
   }
   function drawFailed(text) {
     if (!ui) return;
     ui.main.textContent = '';
     ui.main.appendChild(h('p', { class: 'msg-err', role: 'alert', text: text }));
-    ui.main.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Try again', onclick: load }));
+    ui.main.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Try again', onclick: load }));
   }
 
   function drawAll() {
@@ -307,7 +336,7 @@
     var n = counts[g.id] || 0, bad = errorCount(g.id);
     return h('li', null, [h('a', { href: '#editor/' + g.id, 'aria-current': current === g.id ? 'page' : null }, [
       h('span', { text: g.linkLabel || g.label }),
-      bad ? h('span', { class: 'ed-badge bad', text: plural(bad, 'problem', 'problems') }) : n ? h('span', { class: 'ed-badge', text: plural(n, 'change', 'changes') }) : null
+      bad ? h('span', { class: 'ed-badge lk-status lk-err', text: plural(bad, 'problem', 'problems') }) : n ? h('span', { class: 'ed-badge lk-count', text: plural(n, 'change', 'changes') }) : null
     ])]);
   }
   function errorCount(groupId) {
@@ -324,7 +353,7 @@
     var homeLi = groupLink(home, cur, counts);
     var arrange = h('li', null, [h('a', { href: '#editor/arrange', 'aria-current': cur === 'arrange' ? 'page' : null }, [
       h('span', { text: 'Arrange the home page' }),
-      counts.arrange ? h('span', { class: 'ed-badge', text: plural(counts.arrange, 'change', 'changes') }) : null
+      counts.arrange ? h('span', { class: 'ed-badge lk-count', text: plural(counts.arrange, 'change', 'changes') }) : null
     ])]);
     homeLi.appendChild(h('ul', { class: 'ed-sub' }, [arrange].concat(by('sections').map(function (g) { return groupLink(g, cur, counts); }))));
     homeLi.appendChild(h('p', { class: 'ed-sub-h', text: 'Windows' }));
@@ -400,7 +429,7 @@
     if (!g) return drawWelcome();
     var kids = [backToOutline(), groupTitle(g.label, g.id)];
     if (g.part === 'windows') kids.push(h('p', { class: 'hint', text: 'These words show in a window over the home page. Open it in the preview to see them.' }));
-    if (g.section) kids.push(h('p', null, [h('button', { type: 'button', class: 'lnk', text: 'Show it in the preview', onclick: function () { showInFrame(g.section); } })]));
+    if (g.section) kids.push(h('p', { class: 'ed-show' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Show it in the preview', onclick: function () { showInFrame(g.section); } })]));
     var lk = C.lookOf(ed.doc);
     if (g.section === 'reel' && !lk.sound) kids.push(lookNote('Sound is off: the sound player is not shown. Its words are kept for when it is back on.'));
     if (g.section === 'hero' && !lk.water) kids.push(lookNote('Particle water is off: the particle meter is not shown. Its words are kept for when it is back on.'));
@@ -625,16 +654,25 @@
   function setState(kind, text) {
     ed.stateKind = kind;
     ed.stateText = text;
-    if (ui) { ui.state.textContent = text; ui.state.className = 'ed-state ' + kind; }
+    if (ui) {
+      var tone = TONES[kind === 'idle' && !ed.draft ? 'none' : kind] || 'lk-quiet';
+      ui.state.textContent = text; ui.state.className = 'ed-state lk-status ' + tone + ' ' + kind;
+      ui.headState.textContent = text; ui.headState.className = 'ed-head-st lk-status ' + tone;
+    }
   }
+  // Step 35: each save state's chip: Saved in --ok, Saving… in the tide, changes not saved in gold, Not saved in --err,
+  // nothing yet quiet.
+  var TONES = { none: 'lk-quiet', idle: 'lk-ok', saved: 'lk-ok', saving: 'ed-st-tide', dirty: 'ed-st-gold', error: 'lk-err' };
   function drawBar() {
     if (!ui || !ed.loaded) return;
     var n = C.changeCount(C.changes(ed.model, ed.pub, ed.doc));
     ui.count.textContent = n ? plural(n, 'change', 'changes') : 'No changes';
+    ui.count.className = 'ed-count-btn ' + (n ? 'lk-count' : 'lk-tag');
     ui.count.disabled = !n;
     ui.undo.disabled = !ed.hist.canUndo();
     ui.redo.disabled = !ed.hist.canRedo();
     ui.state.textContent = ed.stateText;
+    ui.headState.textContent = ed.stateText;
     var discard = $('[data-act="discard"]', ui.more);
     if (discard) discard.disabled = !ed.draft;
   }
@@ -649,11 +687,14 @@
   function toast(text, withUndo, ms) {
     clearTimeout(toastTimer);
     ui.toast.textContent = '';
+    ui.toast.classList.remove('lk-toast');
     ed.toastUndo = !!withUndo;
     if (!text) return;
-    ui.toast.appendChild(h('span', { text: text }));
-    if (withUndo) ui.toast.appendChild(h('button', { type: 'button', class: 'lnk', text: 'Undo', onclick: function () { toast('', false); undo(); } }));
-    toastTimer = setTimeout(function () { ui.toast.textContent = ''; ed.toastUndo = false; }, ms || (withUndo ? 9000 : 4000));
+    ui.toast.classList.add('lk-toast');
+    ui.toast.appendChild(h('span', { class: 'lk-toast-i', 'aria-hidden': 'true' }, [icon(withUndo ? 'undo' : 'tick')]));
+    ui.toast.appendChild(h('span', { class: 'lk-toast-l ed-toast-l', text: text }));
+    if (withUndo) ui.toast.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Undo', onclick: function () { toast('', false); undo(); } }));
+    toastTimer = setTimeout(function () { ui.toast.textContent = ''; ui.toast.classList.remove('lk-toast'); ed.toastUndo = false; }, ms || (withUndo ? 9000 : 4000));
   }
 
   // ---------------------------------------------------------------- find any text
@@ -739,15 +780,15 @@
   function drawMedia() {
     if (!ed.media && !ed.mediaLoading) loadMedia();
     var box = h('div', { class: 'ed-media' });
-    box.appendChild(h('p', { class: 'notice', text: 'Photos change the site as soon as you place them; they are not part of the draft.' }));
+    box.appendChild(h('p', { class: 'notice ed-panel-note' }, [icon('info'), h('span', { text: 'Photos change the site as soon as you place them; they are not part of the draft.' })]));
     if (!ed.media) { box.appendChild(h('p', { class: 'hint', text: ed.mediaLoading ? 'Loading the photos…' : 'The photos could not be loaded.' })); ui.main.appendChild(box); return; }
     var s = ed.media.showing || {};
     function tile(m, empty) {
-      if (!m) return h('div', { class: 'ed-tile empty' }, [h('span', { text: empty })]);
-      return h('div', { class: 'ed-tile' }, [m.thumb_url ? h('img', { src: m.thumb_url, alt: m.alt || '', width: 160, height: 120, loading: 'lazy' }) : null,
+      if (!m) return h('div', { class: 'ed-tile empty' }, [h('span', { class: 'ed-tile-m lk-well' }), h('span', { text: empty })]);
+      return h('div', { class: 'ed-tile' }, [h('span', { class: 'ed-tile-m lk-media' }, [m.thumb_url ? h('img', { src: m.thumb_url, alt: m.alt || '', width: 160, height: 120, loading: 'lazy' }) : null]),
         h('span', { text: (m.caption || m.alt || (m.kind === 'video' ? 'A video' : 'A photo')) + (m.visible ? '' : ' (hidden)') })]);
     }
-    function change(place, label) { return h('a', { href: '#media/' + place, class: 'btn alt sm', text: 'Change', 'aria-label': 'Change ' + label + ' in Photos and video', onclick: rememberBack }); }
+    function change(place, label) { return h('a', { href: '#media/' + place, class: 'lk-btn lk-clear lk-32', text: 'Change', 'aria-label': 'Change ' + label + ' in Photos and video', onclick: rememberBack }); }
     box.appendChild(h('section', { class: 'ed-media-p' }, [h('h3', { text: 'The home strip' }), h('p', { class: 'hint', text: 'Four photos under "Records to beat", left to right.' }),
       h('div', { class: 'ed-tiles' }, (s.home || [null, null, null, null]).map(function (m, i) { return tile(m, 'Place ' + (i + 1) + ': empty'); })), change('home', 'the home strip')]));
     box.appendChild(h('section', { class: 'ed-media-p' }, [h('h3', { text: 'The reel' }), tile(s.reel, 'None chosen: the promo reel that came with the site plays.'), change('reel', 'the reel')]));
@@ -784,7 +825,7 @@
   L.init({
     ed: function () { return ed; }, nextId: nextId, toast: toast, valueOf: valueOf, writeMsgs: writeMsgs,
     change: change, closeHist: function () { ed.hist.close(); }, structural: structural, redraw: drawMain, loadMedia: loadMedia,
-    rememberBack: rememberBack, backToOutline: backToOutline, groupTitle: groupTitle
+    rememberBack: rememberBack, backToOutline: backToOutline, groupTitle: groupTitle, icon: icon
   });
 
   HP.init({ wide: wide, viewPane: function () { return ui && ui.view; }, root: function () { return ui && ui.root; }, rememberBack: rememberBack });
@@ -800,7 +841,7 @@
 
   F.init({
     ed: function () { return ed; }, nextId: nextId, toast: toast, change: change, structural: structural, redraw: drawMain,
-    control: control, closeHist: function () { ed.hist.close(); }, openForm: openForm
+    control: control, closeHist: function () { ed.hist.close(); }, openForm: openForm, icon: icon
   });
 
   window.SCEDITOR = {
@@ -818,5 +859,5 @@
     dirty: dirty, open: open, adopt: adopt, clock: clock, drawAll: drawAll, drawStart: drawStart, drawMain: drawMain,
     cssEsc: cssEsc, backToOutline: backToOutline, groupTitle: groupTitle, change: change, save: save,
     showErrors: showErrors, errorLinks: errorLinks, setState: setState, closeMore: closeMore, toast: toast,
-    goField: goField, onFocusField: onFocusField, rememberBack: rememberBack });
+    goField: goField, onFocusField: onFocusField, rememberBack: rememberBack, icon: icon });
 })();

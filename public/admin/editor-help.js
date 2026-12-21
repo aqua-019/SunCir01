@@ -20,13 +20,13 @@
 
   // ---------------------------------------------------------------- what the outline and the groups show
   function button() {
-    return h('button', { type: 'button', class: 'btn alt sm ed-hp-open', 'aria-haspopup': 'dialog', text: 'Help: how do I…',
+    return h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 ed-hp-open', 'aria-haspopup': 'dialog', text: 'Help: how do I…',
       onclick: function (e) { open(null, e.currentTarget); } });
   }
   // The "?" beside a group's title: its topic.
   function mark(groupId) {
     var t = H.topicFor(groupId);
-    return h('button', { type: 'button', class: 'ed-hp-q', 'aria-haspopup': 'dialog', 'aria-label': 'Help: ' + t.title, title: 'Help: ' + t.title, text: '?',
+    return h('button', { type: 'button', class: 'lk-icon ed-hp-q', 'aria-haspopup': 'dialog', 'aria-label': 'Help: ' + t.title, title: 'Help: ' + t.title, text: '?',
       onclick: function (e) { open(t.id, e.currentTarget); } });
   }
   function seen() { try { return window.localStorage.getItem(SEEN_KEY) === '1'; } catch (e) { return false; } }
@@ -36,14 +36,14 @@
   function card() {
     if (dismissed || seen()) return null;
     var id = nextId('ed-hp-new');
-    var box = h('section', { class: 'ed-hp-new', 'aria-labelledby': id }, [
+    var box = h('section', { class: 'ed-hp-new lk-raised', 'aria-labelledby': id }, [
       h('h2', { id: id, text: 'New to Editor Mode?' }),
       h('p', { text: 'Three things most people ask first:' }),
       h('ul', null, H.FIRST.map(function (tid) {
         var t = H.byId(tid);
         return h('li', null, [h('button', { type: 'button', class: 'lnk', text: t.title, 'aria-haspopup': 'dialog', onclick: function (e) { open(t.id, e.currentTarget); } })]);
       })),
-      h('button', { type: 'button', class: 'btn alt sm', text: 'Got it', onclick: function () {
+      h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Got it', onclick: function () {
         dismissed = true;
         remember();
         var next = box.parentNode && box.parentNode.querySelector('.ed-hp-open');
@@ -87,10 +87,10 @@
     }
     document.body.classList.toggle('ed-hp-on', !wide);
     panel.textContent = '';
-    var backBtn = h('button', { type: 'button', class: 'btn alt sm ed-hp-back', text: wide ? 'Back to the preview' : 'Back to editing', onclick: function () { close(); } });
+    var backBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 ed-hp-back', text: wide ? 'Back to the preview' : 'Back to editing', onclick: function () { close(); } });
     panel.appendChild(h('div', { class: 'ed-hp-top' }, [h('h2', { id: hid, text: 'Help: how do I…' }), backBtn]));
     var sid = nextId('ed-hp-s');
-    var input = h('input', { id: sid, type: 'search', class: 'ed-hp-search', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search',
+    var input = h('input', { id: sid, type: 'search', class: 'lk-search ed-hp-search', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'search',
       placeholder: 'A few words, like banner or photo' });
     input.value = state.q;
     input.addEventListener('input', function () { state.q = input.value; state.topic = null; drawBody(body, null); });
@@ -109,7 +109,7 @@
       var t = H.byId(state.topic);
       var tid = nextId('ed-hp-t');
       var heading = h('h3', { id: tid, class: 'ed-hp-title', tabindex: '-1', text: t.title });
-      body.appendChild(h('button', { type: 'button', class: 'lnk ed-hp-all', text: '← All topics', onclick: function () {
+      body.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32 ed-hp-all', text: '← All topics', onclick: function () {
         var from = state.topic;
         state.topic = null;
         drawBody(body, 'list', from);
@@ -117,7 +117,7 @@
       body.appendChild(h('article', { class: 'ed-hp-topic', 'aria-labelledby': tid }, [
         heading,
         h('ol', { class: 'ed-hp-steps' }, t.steps.map(function (s) { return h('li', { text: s }); })),
-        h('p', null, [h('a', { href: t.go, class: 'btn sm', text: 'Take me there', onclick: function () { takeMeThere(t); } })])
+        h('p', null, [h('a', { href: t.go, class: 'lk-btn lk-ink lk-40', text: 'Take me there', onclick: function () { takeMeThere(t); } })])
       ]));
       if (focus === 'topic') heading.focus();
       return;
