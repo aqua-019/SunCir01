@@ -82,11 +82,14 @@
     });
   }
 
+  // Step 33: an offer's state as a chip: offered gold, confirmed green, not needed quiet.
+  var VOL_CHIP = { offered: 'lk-status vs-gold', confirmed: 'lk-status lk-ok', not_needed: 'lk-status lk-quiet' };
+
   function offerItem(o) {
     var st = o.volunteer_state || 'offered';
     var panel = h('div', { class: 'msg-panel' });
     var name = 'vs-' + o.id;
-    var seg = h('div', { class: 'seg vol-state' }, STATES.map(function (s) {
+    var seg = h('div', { class: 'lk-seg lk-40 ev-seg vol-state' }, STATES.map(function (s) {
       return h('label', null, [h('input', { type: 'radio', name: name, value: s[0], checked: st === s[0], onchange: function (e) { setState(o, s[0], e.currentTarget); } }), s[1]]);
     }));
     var kv = [];
@@ -99,7 +102,7 @@
     var thread = threadOf(o, null);
     var acts = h('div', { class: 'row msg-acts' });
     if (o.reply && o.reply.can) {
-      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Reply', 'aria-expanded': ev.vopen === o.id ? 'true' : 'false', onclick: function (e) {
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Reply', 'aria-expanded': ev.vopen === o.id ? 'true' : 'false', onclick: function (e) {
         var b = e.currentTarget;
         if (ev.vopen === o.id) { close(); return; }
         if (ev.vopen) return;
@@ -119,7 +122,7 @@
     return h('li', { class: 'msg vol st-' + st, 'data-vol': o.id }, [
       h('div', { class: 'vol-h' }, [
         h('b', { class: 'msg-name', text: o.name || '(no name)' }),
-        h('span', { class: 'tag vs-' + st, text: P.VOL_WORD[st] })
+        h('span', { class: (VOL_CHIP[st] || 'lk-status') + ' vs-' + st, text: P.VOL_WORD[st] })
       ]),
       thread || (o.text ? h('p', { class: 'msg-text', text: o.text }) : null),
       h('dl', { class: 'kv' }, kv),

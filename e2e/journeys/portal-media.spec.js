@@ -83,8 +83,9 @@ test('a phone uploads a photo, it goes on the site and the home strip without EX
   // Alt text is needed before it can show.
   await card.getByRole('textbox', { name: 'Caption' }).fill(caption);
   await card.getByRole('textbox', { name: 'Alt text' }).fill(alt);
-  await card.getByRole('button', { name: 'Show on the site' }).click();
+  await card.getByRole('switch', { name: 'Show on the site' }).click();
   await expect(card.getByText('On the site', { exact: true })).toBeVisible();
+  await expect(card.getByRole('switch', { name: 'Show on the site' })).toBeChecked();
   expect(sql.rows(`select visible, alt, caption from public.media where id = ${sql.literal(id)}`)).toEqual([['t', alt, caption]]);
 
   // The home strip holds four: take the last off, then put the upload on.

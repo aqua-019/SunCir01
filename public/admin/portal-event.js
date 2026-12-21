@@ -11,7 +11,7 @@
    bindEvent, refreshPart, runReg. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files, show
    (admin.js); drawDetails (portal-details.js); loadResults, drawResults (portal-results.js); freshMail, picking,
    composeButton, toggleCompose, drawMail, updateMail, pickBox, pickAllBox, allShowingPicked (portal-email.js);
-   openMedia, loadMedia (portal-media.js); drawAlso (portal-overview.js).
+   openMedia, loadMedia (portal-media.js); drawAlso (portal-overview.js); removeAlert (portal-signups.js).
    Shares: ev (replaced here), md (portal-media.js).
 
    A classic script, after portal.js and before admin.js (index.html loads them in order). Every call to the server
@@ -78,7 +78,7 @@
   function clearEvent() {
     stopEventTimer();
     P.share('ev', freshEvent(null));
-    ['ev-totals', 'ev-list', 'ev-when', 'ev-count', 'ev-updated', 'ev-mail', 'res', 'details'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
+    ['ev-totals', 'ev-list', 'ev-when', 'ev-at', 'ev-count', 'ev-updated', 'ev-mail', 'res', 'details'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });
     setText('ev-name', 'Event');
     setHidden('ev-status', true);
     $all('[data-form="ev-tools"], [data-form="ev-filter"]').forEach(function (f) { f.reset(); });
@@ -184,6 +184,7 @@
   }
 
   // ---- drawing
+  var STATE_CHIP = { draft: 'lk-tag', open: 'lk-status', closed: 'lk-status lk-quiet', past: 'lk-tag' };
   function tile(big, small, cls) {
     return h('div', { class: 'tile' + (cls ? ' ' + cls : '') }, [h('b', { text: big }), h('span', { text: small })]);
   }
@@ -193,11 +194,15 @@
     if (!d) return;
     var e = d.event, t = d.totals;
     setText('ev-name', e.name);
+    // Step 33: the state as a chip with its word (as on Events), the line in ink 2 (the day, the sign-ups and what is
+    // still to collect), and when and where under it in ink 3.
     var tag = bound('ev-status')[0];
-    tag.className = 'tag st-' + e.status;
+    tag.className = (STATE_CHIP[e.status] || 'lk-tag') + ' ev-st st-' + e.status;
     tag.textContent = STATUS_LABEL[e.status] || e.status;
     tag.hidden = false;
-    setText('ev-when', [day(e.event_date), e.checkin_time ? 'check-in ' + clock(e.checkin_time) : '', e.start_time ? 'start ' + clock(e.start_time) : '',
+    setText('ev-when', [day(e.event_date), plural(t.registrations, 'sign-up', 'sign-ups'),
+      t.owed_cents ? dollars(t.owed_cents) + ' to collect' : ''].filter(Boolean).join(' · '));
+    setText('ev-at', [e.checkin_time ? 'Check-in ' + clock(e.checkin_time) : '', e.start_time ? 'start ' + clock(e.start_time) : '',
       [e.venue, e.city].filter(Boolean).join(', ')].filter(Boolean).join(' · '));
     document.title = e.name + (ev.part !== 'signups' ? ' · ' + PART_NAMES[ev.part] : '') + ' · Sunset Circuit Team';
     showPart();
@@ -214,7 +219,7 @@
     } else box.appendChild(tile('Free', (e.kind === 'hosted' ? 'hosted event' : 'event') + ': nothing to pay'));
     box.appendChild(t.capacity == null ? tile('No limit', 'on places') : tile(String(t.spots_left), (t.spots_left === 1 ? 'place left' : 'places left') + ' of ' + t.capacity));
     box.appendChild(tile(String(t.registrations), t.registrations === 1 ? 'sign-up' : 'sign-ups'));
-    box.appendChild(h('p', { class: 'door-link' }, [h('a', { class: 'btn', href: '#event/' + ev.slug + '/door', text: 'Open the door screen' })]));
+    box.appendChild(h('p', { class: 'door-link' }, [h('a', { class: 'lk-btn lk-ledge lk-48', href: '#event/' + ev.slug + '/door', text: 'Open the door screen' })]));
     drawMail();
     renderList();
   }
@@ -227,6 +232,8 @@
     var keep = remember(box);
     var all = ev.data.registrations.length, regs = visibleRegs();
     setText('ev-count', regs.length === all ? plural(all, 'sign-up', 'sign-ups') : 'Showing ' + regs.length + ' of ' + plural(all, 'sign-up', 'sign-ups'));
+    // Step 33: each filter chip's count, of the whole list (what is typed in Find aside)
+    $all('[data-form="ev-filter"] [data-n]').forEach(function (b) { b.textContent = String(E.filter(ev.data.registrations, '', b.getAttribute('data-n')).length); });
     if (all && regs.length) drawRows(box, regs);
     else {
       ev.list = null;
@@ -319,22 +326,35 @@
     }
   }
 
+  // Step 33: a sign-up's state as status chips, each a sign and a word, so no state is told by colour alone: ✓ in
+  // (success), ◑ some in, ◐ owes (gold), ○ paid (quiet); free and comp as outline tags, refunded and no photos in red.
+  function chip(cls, sign, words) {
+    return h('span', { class: cls + ' ev-chip' }, [h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: sign }), words]);
+  }
   function payTag(r) {
     var s = r.payment_status;
-    if (s === 'unpaid') return h('span', { class: 'tag pay-unpaid', text: 'Owes ' + dollars(r.total_cents) });
-    if (s === 'paid' && paidOnline(r)) return h('span', { class: 'tag pay-paid', text: 'Paid · PayPal online' });
-    if (s === 'paid') return h('span', { class: 'tag pay-paid', text: 'Paid' + (r.payment_method ? ' · ' + METHOD_WORD[r.payment_method] : '') });
-    return h('span', { class: 'tag pay-' + s, text: PAY_WORD[s] || s });
+    if (s === 'unpaid') return chip('lk-status ch-owes pay-unpaid', '◐', 'Owes ' + dollars(r.total_cents));
+    if (s === 'paid' && paidOnline(r)) return chip('lk-tag pay-paid', '○', 'Paid · PayPal online');
+    if (s === 'paid') return chip('lk-tag pay-paid', '○', 'Paid' + (r.payment_method ? ' · ' + METHOD_WORD[r.payment_method] : ''));
+    if (s === 'refunded') return chip('lk-status lk-err pay-refunded', '↺', 'Refunded');
+    return h('span', { class: 'lk-tag pay-' + s, text: PAY_WORD[s] || s });
   }
 
   function inTag(r) {
     var n = E.inCount(r), all = r.people.length;
-    if (!n) return h('span', { class: 'tag in-none', text: 'Not checked in' });
-    if (n < all) return h('span', { class: 'tag in-some', text: n + ' of ' + all + ' checked in' });
-    return h('span', { class: 'tag in-all', text: all === 1 ? '✓ Checked in' : '✓ All ' + all + ' checked in' });
+    if (!n) return h('span', { class: 'lk-tag in-none', text: 'Not checked in' });
+    if (n < all) return chip('lk-status in-some', '◑', n + ' of ' + all + ' in');
+    return chip('lk-status lk-ok in-all', '✓', all === 1 ? 'In' : 'All ' + all + ' in');
   }
 
-  function photoTag(r) { return r.photo_permission ? null : h('span', { class: 'tag nophoto', text: 'No photos' }); }
+  function photoTag(r) { return r.photo_permission ? null : chip('lk-status lk-err nophoto', '!', 'No photos'); }
+
+  // The line under the names: how many people, and how they paid.
+  function regLine(r) {
+    var bits = [plural(r.people.length, 'person', 'people')];
+    if (r.payment_status === 'paid') bits.push(paidOnline(r) ? 'PayPal online' : r.payment_method ? METHOD_WORD[r.payment_method] : 'paid');
+    return h('span', { class: 'reg-line', text: bits.join(' · ') });
+  }
 
   function regClass(r) {
     return 'reg pay-' + r.payment_status + (E.allIn(r) ? ' all-in' : '') + (ev.openId === r.id ? ' open' : '') + (ev.busy[r.id] ? ' saving' : '');
@@ -355,7 +375,8 @@
         h('span', { class: 'reg-names' }, r.people.map(function (p) {
           return h('span', { class: 'reg-p' + (p.checked_in_at ? ' in' : '') }, [p.name, ' ', h('small', { text: DIV_WORD[p.division] || p.division })]);
         })),
-        h('span', { class: 'reg-tags' }, [payTag(r), inTag(r), photoTag(r), noteTag(r)])
+        regLine(r),
+        h('span', { class: 'reg-tags' }, [inTag(r), payTag(r), photoTag(r), noteTag(r)])
       ]),
       open ? body(r) : null
     ]);
@@ -401,8 +422,8 @@
       h('td', { class: 'g-phone', text: r.contact_phone || '' }),
       h('td', null, [payTag(r)]),
       h('td', { class: 'num', text: dollars(r.total_cents) }),
-      h('td', null, [n === r.people.length ? h('span', { class: 'tag in-all', text: '✓ ' + n }) : n ? h('span', { class: 'tag in-some', text: n + ' of ' + r.people.length }) : h('span', { class: 'g-dim', text: 'No' })]),
-      h('td', null, [r.photo_permission ? h('span', { class: 'g-dim', text: 'Yes' }) : h('span', { class: 'tag nophoto', text: 'No photos' })]),
+      h('td', null, [n === r.people.length ? chip('lk-status lk-ok in-all', '✓', String(n)) : n ? chip('lk-status in-some', '◑', n + ' of ' + r.people.length) : h('span', { class: 'g-dim', text: 'No' })]),
+      h('td', null, [r.photo_permission ? h('span', { class: 'g-dim', text: 'Yes' }) : chip('lk-status lk-err nophoto', '!', 'No photos')]),
       h('td', { class: 'g-pass' }, [codeBreaks(r.pass_code)]),
       h('td', { class: 'g-when', text: when(r.signed_up_at) })
     ]);
@@ -414,7 +435,8 @@
   function dropDrafts(prefix) { Object.keys(ev.drafts).forEach(function (k) { if (k.indexOf(prefix) === 0) delete ev.drafts[k]; }); }
 
   function button(text, cls, k, fn, label) {
-    return h('button', { type: 'button', class: 'btn ' + cls, 'data-k': k, 'aria-label': label || null, text: text, onclick: fn });
+    // Step 33: cls is the kit's rank (lk-btn lk-ledge lk-40 and the like).
+    return h('button', { type: 'button', class: cls, 'data-k': k, 'aria-label': label || null, text: text, onclick: fn });
   }
 
   // A text box whose typing survives a redraw.
@@ -422,6 +444,7 @@
     var k = r.id + ':' + name, id = 'f-' + r.id + '-' + name.replace(/[^a-z0-9-]/gi, '-');
     var a = { id: id, 'data-k': k, autocomplete: 'off', oninput: function (e) { ev.drafts[k] = e.target.value; } };
     Object.keys(attrs).forEach(function (x) { if (x !== 'value') a[x] = attrs[x]; });
+    a.class = 'lk-field' + (a.class ? ' ' + a.class : '');
     var input = h('input', a);
     input.value = draft(k, attrs.value == null ? '' : attrs.value);
     return h('div', { class: 'fld' }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
@@ -432,7 +455,7 @@
     var k = r.id + ':' + name, picked = draft(k, current);
     return h('fieldset', { class: 'fld' }, [
       h('legend', { class: 'lbl', text: label }),
-      h('div', { class: 'seg ' + name }, options.map(function (o) {
+      h('div', { class: 'lk-seg lk-40 ev-seg ' + name }, options.map(function (o) {
         return h('label', null, [h('input', { type: 'radio', name: k, value: o[0], checked: picked === o[0], 'data-k': k + ':' + o[0], onchange: function () {
           ev.drafts[k] = o[0];
           if (onpick) onpick(o[0]);
@@ -473,10 +496,10 @@
     var lead = notIn ? 'Paid, check in' + (notIn < r.people.length ? ' the rest' : '') : 'Mark paid';
     var noteK = r.id + ':owes-note';
     return h('div', { class: 'owes', role: 'group', 'aria-label': 'Owes ' + dollars(r.total_cents) }, [
-      h('p', { class: 'owes-h' }, [h('b', { text: 'Owes ' + dollars(r.total_cents) }), h('span', { text: 'Not paid yet · ' + plural(r.people.length, 'person', 'people') })]),
+      h('p', { class: 'owes-h' }, [h('b', { class: 'lk-count owes-n', text: 'Owes ' + dollars(r.total_cents) }), h('span', { text: 'Not paid yet · ' + plural(r.people.length, 'person', 'people') })]),
       h('p', { class: 'owes-lbl', text: lead + ': how did they pay?' }),
       h('div', { class: 'methods' }, METHODS.map(function (m) {
-        return button(m[1], 'sm', r.id + ':owes:' + m[0], function () {
+        return button(m[1], 'lk-btn lk-ledge lk-48', r.id + ':owes:' + m[0], function () {
           var note = String(draft(noteK, '')).trim();
           if (note.length > 200) return rowError(r, 'The note is over 200 characters. Shorten it.');
           if (notIn) payAndCheckIn(r, m[0], note, r.id + ':owes:' + m[0]);
@@ -484,7 +507,7 @@
         }, lead + ', paid by ' + m[1]);
       })),
       textBox(r, 'owes-note', { type: 'text', maxlength: '200' }, 'Note, optional', null),
-      notIn ? button(notIn < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes', 'alt sm still-owes', r.id + ':still-owes', function () {
+      notIn ? button(notIn < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes', 'lk-btn lk-cut lk-48 still-owes', r.id + ':still-owes', function () {
         checkin(r, null, true, r.id + ':still-owes');
       }) : null
     ]);
@@ -494,10 +517,10 @@
     var unpaid = r.payment_status === 'unpaid', n = E.inCount(r), notIn = r.people.length - n;
     var top = [];
     if (r.people.length > 1 && notIn && !unpaid) {
-      top.push(button(n ? 'Check in the other ' + notIn : 'Check in all ' + r.people.length, 'sm', r.id + ':all-in', function () { checkin(r, null, true, r.id + ':all-in'); }));
+      top.push(button(n ? 'Check in the other ' + notIn : 'Check in all ' + r.people.length, 'lk-btn lk-ledge lk-40', r.id + ':all-in', function () { checkin(r, null, true, r.id + ':all-in'); }));
     }
     if (r.people.length > 1 && n) {
-      top.push(button('Undo all', 'alt sm', r.id + ':all-out', function () {
+      top.push(button('Undo all', 'lk-btn lk-clear lk-40', r.id + ':all-out', function () {
         if (window.confirm('Undo check-in for everyone on this sign-up? Their check-in times are cleared.')) checkin(r, null, false, r.id + ':all-out');
       }));
     }
@@ -507,10 +530,12 @@
         var k = r.id + ':p:' + p.id;
         return h('li', { class: 'pp' + (p.checked_in_at ? ' in' : '') }, [
           h('span', { class: 'pp-who' }, [h('b', { text: p.name }), h('small', { text: DIV_WORD[p.division] || p.division })]),
-          h('span', { class: 'pp-state', text: p.checked_in_at ? '✓ In ' + when(p.checked_in_at) + (p.checked_in_by ? ' · ' + p.checked_in_by : '') : 'Not checked in' }),
+          h('span', { class: 'pp-state' }, p.checked_in_at
+            ? [h('span', { class: 'pp-sign', 'aria-hidden': 'true', text: '✓' }), 'In ' + when(p.checked_in_at) + (p.checked_in_by ? ' · ' + p.checked_in_by : '')]
+            : [h('span', { class: 'pp-sign', 'aria-hidden': 'true', text: '○' }), 'Not checked in']),
           p.checked_in_at
-            ? button('Undo', 'alt sm', k, function () { checkin(r, [p.id], false, k); }, 'Undo check-in for ' + p.name)
-            : button('Check in', (unpaid ? 'alt ' : '') + 'sm', k, function () { checkin(r, [p.id], true, k); }, 'Check in ' + p.name + (unpaid ? ', still owes' : ''))
+            ? button('Undo', 'lk-btn lk-clear lk-40', k, function () { checkin(r, [p.id], false, k); }, 'Undo check-in for ' + p.name)
+            : button('Check in', 'lk-btn lk-40 ' + (unpaid ? 'lk-cut' : 'lk-ledge'), k, function () { checkin(r, [p.id], true, k); }, 'Check in ' + p.name + (unpaid ? ', still owes' : ''))
         ]);
       }))
     ]);
@@ -544,9 +569,9 @@
     r.paypal.flags.forEach(function (f) {
       var k = r.id + ':flag:' + f.payment_id;
       out.push(h('div', { class: 'warn-box flag-box', role: 'note' }, [
-        h('p', null, [h('b', { text: 'PayPal: ' }), flagText(f)]),
-        captureLine(f) ? h('p', { class: 'hint', text: captureLine(f) }) : null,
-        owner ? button('Mark as dealt with', 'alt sm', k, function () {
+        h('p', { class: 'flag-h' }, [chip('lk-status lk-err', '!', 'PayPal flag'), h('span', { text: flagText(f) })]),
+        captureLine(f) ? h('p', { class: 'hint flag-cap', text: captureLine(f) }) : null,
+        owner ? button('Mark as dealt with', 'lk-btn lk-ledge lk-40', k, function () {
           if (!window.confirm('Mark this PayPal payment as dealt with? Nothing changes in PayPal or on the sign-up.')) return;
           run(r, k, function () { return A.resolvePayment(f.payment_id); }, function (mine, d) {
             mine.again = true;
@@ -573,8 +598,9 @@
       : s === 'comp' ? 'Comp · no charge (the fee would be ' + dollars(r.total_cents) + ')'
       : refundedOnline(r) ? 'Refunded ' + dollars(r.total_cents) + ' in PayPal · was paid online'
       : 'Refunded ' + dollars(r.total_cents) + (r.payment_method ? ' · was paid by ' + METHOD_WORD[r.payment_method] : '');
-    var head = [h('p', { class: 'reg-pay' }, [h('b', { text: 'Payment: ' }), line]), r.payment_note ? h('p', { class: 'reg-note', text: 'Note: ' + r.payment_note }) : null];
-    if (online && r.paypal.paid_online.capture_id) head.push(h('p', { class: 'reg-note', text: 'PayPal capture ' + r.paypal.paid_online.capture_id }));
+    var head = [h('p', { class: 'reg-pay-h' }, [payTag(r)]), h('p', { class: 'reg-pay' }, [h('b', { text: 'Payment: ' }), line]),
+      r.payment_note ? h('p', { class: 'reg-note', text: 'Note: ' + r.payment_note }) : null];
+    if (online && r.paypal.paid_online.capture_id) head.push(h('p', { class: 'reg-note reg-cap', text: 'PayPal capture ' + r.paypal.paid_online.capture_id }));
     if (!owner && (s === 'comp' || s === 'refunded')) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Only an owner can change a comp or refunded sign-up.' })));
     if (!owner && s === 'unpaid') return h('section', { class: 'reg-paybox' }, head);
     if (!owner && online) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Paid online. Only an owner can change it.' })));
@@ -602,7 +628,7 @@
       if (to === 'comp' && s !== 'comp' && !window.confirm('Mark this sign-up comp? They owe nothing.')) return;
       setPayment(r, to, method, note, r.id + ':pay-save');
     } }, [online ? h('p', { class: 'warn-box', text: 'Paid online with PayPal. The money is in PayPal: changing this here does not refund it. Refund in PayPal first; a full refund there marks this sign-up refunded by itself.' }) : null,
-      statusBox, methodBox, noteBox, h('button', { type: 'submit', class: 'btn sm', 'data-k': r.id + ':pay-save', text: 'Save payment' })]);
+      statusBox, methodBox, noteBox, h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', 'data-k': r.id + ':pay-save', text: 'Save payment' })]);
     return h('section', { class: 'reg-paybox' }, head.concat(panel(r, 'pay', s === 'unpaid' ? 'Other payment changes' : 'Change payment', [form])));
   }
 
@@ -632,7 +658,7 @@
     var k = r.id + ':waiver';
     return h('span', { class: 'waiver-line' }, [
       h('span', { text: 'Accepted the waiver of version ' + r.waiver.version + (r.waiver.version === 0 ? ' (the original words)' : '') + ' ' }),
-      button('Read it', 'alt sm', k, function () { waiverOpen(r.waiver.id, r.waiver.version, k); }, 'Read it: the waiver this sign-up accepted')
+      button('Read it', 'lk-btn lk-cut lk-32', k, function () { waiverOpen(r.waiver.id, r.waiver.version, k); }, 'Read it: the waiver this sign-up accepted')
     ]);
   }
 
@@ -651,7 +677,7 @@
       d.appendChild(h('div', { class: 'adm-dlg-in' }, [
         h('header', { class: 'adm-dlg-h' }, [
           h('div', null, [h('p', { class: 'kicker', text: 'Waiver, version ' + version }), h('h2', { id: 'waiver-dlg-h', tabindex: '-1', text: 'The waiver they accepted' })]),
-          h('button', { type: 'button', class: 'btn alt sm', text: 'Close', onclick: function () { d.close(); } })
+          h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Close', onclick: function () { d.close(); } })
         ]),
         h('div', { class: 'adm-dlg-b' }, kids)
       ]));
@@ -713,56 +739,29 @@
       return textBox(r, 'c-name:' + p.id, { type: 'text', maxlength: '80', value: p.name }, 'Person ' + (i + 1) + ' (' + (DIV_WORD[p.division] || p.division).toLowerCase() + ')');
     })).concat([
       h('p', { class: 'hint fixed', text: PEOPLE_FIXED }),
-      h('button', { type: 'submit', class: 'btn sm', 'data-k': r.id + ':c-save', text: 'Save corrections' })
+      h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', 'data-k': r.id + ':c-save', text: 'Save corrections' })
     ]));
     return panel(r, 'correct', 'Correct email, phone or names', [form]);
   }
 
-  // Owners: remove the sign-up. Asks for the last four characters of the pass code, and first says so if it is paid.
+  // Owners: remove the sign-up. Step 33: a Start-line cut opens an alert (Cancel first, Remove last as the Ink button: a
+  // removal the owner chose is not shown in red). It says what was paid, if anything, and asks for the last four
+  // characters of the pass code and why, as before; the paid sign-up's warning is in the alert, so it has no step of its own.
   function remove(r) {
-    var ackK = r.id + ':remove-ok', paidKey = 'paid:' + r.paid_at + ':' + r.payment_method;
-    var kids = [];
-    if (r.payment_status === 'paid' && ev.panels[ackK] !== paidKey) {
-      kids.push(h('p', { class: 'warn-box', text: paidOnline(r)
-        ? onlineLine(r) + (r.paypal.paid_online.capture_id ? ' (capture ' + r.paypal.paid_online.capture_id + ')' : '') +
-          '. Refund it in PayPal first: removing the sign-up does not give the money back, and a refund cannot be made from here.'
-        : 'This sign-up is marked paid: ' + dollars(r.total_cents) + (paidLine(r) ? ' ' + paidLine(r) : '') +
-          '. Removing it does not give any money back. Settle that with them first.' }));
-      kids.push(button('I understand, go on', 'alt sm', r.id + ':remove-go', function () {
-        ev.panels[ackK] = paidKey;
-        renderList();
-        var code = $('[data-k="' + r.id + ':rm-code"]');
-        if (code) code.focus();
-      }));
-    } else {
-      var n = r.people.length;
-      kids.push(h('p', { class: 'hint', text: 'This deletes the sign-up and its ' + plural(n, 'person', 'people') + ' and frees ' + plural(n, 'place', 'places') +
-        ' at once. It cannot be undone: to put them back, they sign up again on the public page.' }));
-      kids.push(h('p', { class: 'hint', text: 'Their privacy note, if they left one, is deleted with it. In the email history their address is ' +
-        'blanked, and so is the text of their pass email and of any team notice about them: the history keeps only whether each email went, and when.' }));
-      kids.push(h('form', { class: 'rm-form', novalidate: true, onsubmit: function (e) {
-        e.preventDefault();
-        var code = E.normCode(draft(r.id + ':rm-code', ''));
-        var reason = String(draft(r.id + ':rm-reason', '')).trim();
-        if (code !== E.normCode(r.pass_code).slice(-4)) return rowError(r, 'Those are not the last four characters of this pass code. Check the pass code above.');
-        if (!reason) return rowError(r, 'Say why it is being removed.');
-        if (reason.length > 200) return rowError(r, 'The reason is over 200 characters. Shorten it.');
-        var seen = r.payment_status;
-        run(r, r.id + ':rm-save', function () { return A.removeRegistration(r.id, reason, seen); }, function (mine, d) {
-          mine.data.registrations = mine.data.registrations.filter(function (x) { return x.id !== r.id; });
-          if (mine.openId === r.id) mine.openId = null;
-          dropDrafts(r.id + ':');
-          return 'Removed the sign-up ending ' + E.normCode(r.pass_code).slice(-4) + '. ' + plural(n, 'place is', 'places are') + ' free again.';
-        }, function (mine, res) {
-          if (A.errorOf(res).code === 'payment_changed') delete mine.panels[ackK];
-        });
-      } }, [
-        textBox(r, 'rm-code', { type: 'text', maxlength: '20', autocapitalize: 'characters', spellcheck: 'false' }, 'Last four characters of the pass code'),
-        textBox(r, 'rm-reason', { type: 'text', maxlength: '200' }, 'Why it is being removed', 'Kept in the team log with the pass code and the numbers, without names or contact details.'),
-        h('button', { type: 'submit', class: 'btn sm danger', 'data-k': r.id + ':rm-save', text: 'Remove this sign-up' })
-      ]));
-    }
-    return panel(r, 'remove', 'Remove this sign-up', kids, 'danger-panel');
+    var k = r.id + ':remove';
+    return h('div', { class: 'rm-row' }, [
+      button('Remove this sign-up', 'lk-btn lk-cut lk-40', k, function () { P.removeAlert(r, k, removePaid(r)); })
+    ]);
+  }
+
+  // What Remove's alert (portal-signups.js) says about the money, if the sign-up is paid.
+  function removePaid(r) {
+    if (r.payment_status !== 'paid') return null;
+    return paidOnline(r)
+      ? onlineLine(r) + (r.paypal.paid_online.capture_id ? ' (capture ' + r.paypal.paid_online.capture_id + ')' : '') +
+        '. Refund it in PayPal first: removing the sign-up does not give the money back, and a refund cannot be made from here.'
+      : 'This sign-up is marked paid: ' + dollars(r.total_cents) + (paidLine(r) ? ' ' + paidLine(r) : '') +
+        '. Removing it does not give any money back. Settle that with them first.';
   }
 
   // ---- changes
@@ -906,6 +905,10 @@
     });
     $('[data-act="export"]').addEventListener('click', onExport);
     $('[data-act="compose"]').addEventListener('click', toggleCompose);
+    $all('.ev-parts-box').forEach(function (nav) {
+      nav.addEventListener('scroll', function () { edges(nav); }, { passive: true });
+      window.addEventListener('resize', function () { if (state.screen === 'event') inView(nav); });
+    });
     var onWide = function () { if (state.screen === 'event') renderList(); };
     if (WIDE.addEventListener) WIDE.addEventListener('change', onWide); else if (WIDE.addListener) WIDE.addListener(onWide);
     document.addEventListener('visibilitychange', function () {
@@ -943,6 +946,25 @@
       a.hidden = p !== 'waitlist' && !(ev.data && ev.data.waitlist && ev.data.waitlist.entries);
       a.parentNode.classList.toggle('six', !a.hidden);
     });
+    $all('.ev-parts-box').forEach(inView);
+  }
+
+  // Step 33: on a phone the parts scroll sideways: the current one is always in view (centred where it can be), and
+  // an edge with more beyond it fades (ev-more-start, ev-more-end), so the row says there is more. The box around the
+  // tabs scrolls, not the tabs' own row, so the kit's sliding chip measures them where they are.
+  function inView(nav) {
+    var cur = $('[aria-current="page"]', nav);
+    if (cur && nav.scrollWidth > nav.clientWidth + 1) {
+      var cr = cur.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+      var want = nav.scrollLeft + (cr.left - nr.left) - (nav.clientWidth - cr.width) / 2;
+      nav.scrollLeft = Math.max(0, Math.min(want, nav.scrollWidth - nav.clientWidth));
+    }
+    edges(nav);
+  }
+  function edges(nav) {
+    var more = nav.scrollWidth - nav.clientWidth;
+    nav.classList.toggle('ev-more-start', more > 1 && nav.scrollLeft > 1);
+    nav.classList.toggle('ev-more-end', more > 1 && nav.scrollLeft < more - 1);
   }
   // Step 23: the topic the "?" beside the title opens, for each part.
   var PART_HELP = { signups: ['checkin', 'check someone in'], results: ['results', 'enter results and publish them'],

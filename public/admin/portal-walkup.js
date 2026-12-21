@@ -103,15 +103,15 @@
   function failedKids() {
     return [h('h2', { text: 'Add a walk-up' }), h('p', { class: 'msg-err', role: 'alert', text: wu.loadFailed }),
       h('div', { class: 'wu-acts' }, [
-        h('button', { type: 'button', class: 'btn alt', text: 'Back', onclick: cancel }),
-        h('button', { type: 'button', class: 'btn', text: 'Try again', onclick: function () { wu.loadFailed = false; draw(); loadForm(wu); } })
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Back', onclick: cancel }),
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: 'Try again', onclick: function () { wu.loadFailed = false; draw(); loadForm(wu); } })
       ])];
   }
 
   function closedKids(text) {
     return [h('h2', { text: 'Add a walk-up' }), h('p', { class: 'notice', role: 'alert', text: text }),
       isOwner() && text !== NOT_READY ? h('p', null, [h('a', { href: '#event/' + wu.slug + '/details', text: 'Open the event\'s Details' })]) : null,
-      h('div', { class: 'wu-acts' }, [h('button', { type: 'button', class: 'btn alt', text: 'Back to the door', onclick: cancel })])];
+      h('div', { class: 'wu-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Back to the door', onclick: cancel })])];
   }
 
   function errorBox() {
@@ -134,27 +134,27 @@
     } }, [
       errorBox(),
       h('div', { class: 'wu-people' }, wu.people.map(function (p, i) { return personBox(p, i); })),
-      wu.people.length < MAX_PEOPLE ? h('button', { type: 'button', class: 'btn alt wu-add', text: 'Add a person', onclick: function () {
+      wu.people.length < MAX_PEOPLE ? h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 wu-add', text: 'Add a person', onclick: function () {
         readWho(form);
         wu.people.push({ name: '', division: 'adult', answers: {} });
         draw();
         var n = document.getElementById('wu-n-' + (wu.people.length - 1));
         if (n) n.focus();
       } }) : h('p', { class: 'hint', text: 'Up to ' + MAX_PEOPLE + ' people on one sign-up.' }),
-      fld('wu-email', 'Email, for the pass', h('input', { id: 'wu-email', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', value: wu.email })),
-      fld('wu-phone', 'Phone (optional)', h('input', { id: 'wu-phone', type: 'tel', maxlength: '30', autocomplete: 'off', inputmode: 'tel', value: wu.phone })),
+      fld('wu-email', 'Email, for the pass', h('input', { id: 'wu-email', class: 'lk-field', type: 'email', maxlength: '254', autocomplete: 'off', inputmode: 'email', autocapitalize: 'none', spellcheck: 'false', value: wu.email })),
+      fld('wu-phone', 'Phone (optional)', h('input', { id: 'wu-phone', class: 'lk-field', type: 'tel', maxlength: '30', autocomplete: 'off', inputmode: 'tel', value: wu.phone })),
       tickBox('wu-news', wu.news, wu.form.consent.news, wu.form.consent.news_hint),
       h('div', { class: 'wu-qs' }, onceQs().map(function (q) { return qField(q, 'wu-q-', wu.answers[q.id]); })),
       h('div', { class: 'wu-acts' }, [
-        h('button', { type: 'button', class: 'btn alt', text: 'Cancel', onclick: cancel }),
-        h('button', { type: 'submit', class: 'btn', text: 'Next: hand them the phone' })
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Cancel', onclick: cancel }),
+        h('button', { type: 'submit', class: 'lk-btn lk-sun lk-48', text: 'Next: hand them the phone' })
       ])
     ]);
     return [h('h2', { text: 'Add a walk-up' }), rail(1), h('p', { class: 'hint', text: 'Fill this in with them. Then hand them the phone to read and sign the waiver.' }), form];
   }
 
   function personBox(p, i) {
-    var div = h('div', { class: 'seg' }, [['adult', 'Adult'], ['youth', 'Youth']].map(function (d) {
+    var div = h('div', { class: 'lk-seg lk-40 wu-seg' }, [['adult', 'Adult'], ['youth', 'Youth']].map(function (d) {
       return h('label', null, [h('input', { type: 'radio', name: 'wu-d-' + i, id: 'wu-d-' + i + '-' + d[0], value: d[0], checked: p.division === d[0], onchange: function () {
         var form = wu.host.querySelector('form');
         readWho(form);
@@ -164,10 +164,10 @@
     }));
     return h('fieldset', { class: 'wu-person' }, [
       h('legend', { text: wu.people.length > 1 ? 'Person ' + (i + 1) : 'Who is signing up' }),
-      fld('wu-n-' + i, 'Name', h('input', { id: 'wu-n-' + i, type: 'text', maxlength: '80', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', value: p.name })),
+      fld('wu-n-' + i, 'Name', h('input', { id: 'wu-n-' + i, class: 'lk-field', type: 'text', maxlength: '80', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', value: p.name })),
       h('fieldset', { class: 'fld wu-div' }, [h('legend', { class: 'lbl', text: 'Adult or youth' }), div]),
       h('div', { class: 'wu-qs' }, personQs(p).map(function (q) { return qField(q, 'wu-p' + i + '-', p.answers[q.id]); })),
-      i > 0 ? h('button', { type: 'button', class: 'btn alt sm', text: 'Remove ' + (p.name.trim() || 'this person'), onclick: function () {
+      i > 0 ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Remove ' + (p.name.trim() || 'this person'), onclick: function () {
         readWho(wu.host.querySelector('form'));
         wu.people.splice(i, 1);
         draw();
@@ -179,7 +179,7 @@
     return h('div', { class: 'fld' }, [h('label', { for: id, text: label }), input, hint ? h('span', { class: 'hint', text: hint }) : null]);
   }
   function tickBox(id, on, bold, small) {
-    return h('label', { class: 'chk' }, [h('input', { type: 'checkbox', id: id, checked: !!on }), h('span', null, [h('b', { text: bold }), small ? h('small', { text: small }) : null])]);
+    return h('label', { class: 'chk' }, [h('input', { type: 'checkbox', class: 'lk-check', id: id, checked: !!on }), h('span', null, [h('b', { text: bold }), small ? h('small', { text: small }) : null])]);
   }
 
   // One question, as the public form asks it (public/ui.js qOne): the same kinds of box, in the portal's look.
@@ -192,11 +192,11 @@
       var many = q.type === 'choices', got = many ? (Array.isArray(v) ? v : []) : v;
       return h('fieldset', { class: 'fld qn', 'data-qf': id, 'aria-describedby': described }, [h('legend', { class: 'lbl', text: label }), help].concat(opts.map(function (o) {
         var on = many ? got.indexOf(o.id) >= 0 : got === o.id;
-        return h('label', { class: 'chk' }, [h('input', { type: many ? 'checkbox' : 'radio', name: id, id: id + '-' + o.id, value: o.id, checked: on }), h('span', null, [h('b', { text: o.label })])]);
+        return h('label', { class: 'chk' }, [h('input', { type: many ? 'checkbox' : 'radio', class: many ? 'lk-check' : 'lk-radio', name: id, id: id + '-' + o.id, value: o.id, checked: on }), h('span', null, [h('b', { text: o.label })])]);
       })));
     }
     if (q.type === 'tick') {
-      return h('div', { class: 'fld qn', 'data-qf': id }, [h('label', { class: 'chk' }, [h('input', { type: 'checkbox', id: id, checked: v === true, 'aria-describedby': described }),
+      return h('div', { class: 'fld qn', 'data-qf': id }, [h('label', { class: 'chk' }, [h('input', { type: 'checkbox', class: 'lk-check', id: id, checked: v === true, 'aria-describedby': described }),
         h('span', null, [h('b', { text: q.label })])]), help]);
     }
     var input;
@@ -292,10 +292,10 @@
       oa.length ? h('p', { class: 'note', text: fill(c.others, { names: names(oa) }) }) : null,
       h('div', { class: 'waiver photo' }, [h('h3', { text: c.photo_title }), h('p', { text: c.photo_text }), ys.length ? h('p', { text: c.photo_kids }) : null]),
       tickBox('wu-photo', wu.photo, fill(c.photo_agree, { who: ys.length ? fill(c.photo_me_and, { names: names(ys) }) : c.photo_me }), c.photo_hint),
-      fld('wu-sig', c.sig, h('input', { id: 'wu-sig', type: 'text', maxlength: '80', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', value: wu.sig })),
+      fld('wu-sig', c.sig, h('input', { id: 'wu-sig', class: 'lk-field', type: 'text', maxlength: '80', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', value: wu.sig })),
       h('div', { class: 'wu-acts' }, [
-        h('button', { type: 'button', class: 'btn alt', text: 'Back', onclick: function () { readSign(); go('who'); } }),
-        h('button', { type: 'submit', class: 'btn', text: 'Signed: hand the phone back' })
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Back', onclick: function () { readSign(); go('who'); } }),
+        h('button', { type: 'submit', class: 'lk-btn lk-sun lk-48', text: 'Signed: hand the phone back' })
       ])
     ]);
     return [
@@ -323,13 +323,13 @@
     var kids = [
       h('h2', { text: 'Paying' }), rail(3),
       errorBox(),
-      h('div', { class: 'card wu-sum' }, [
+      h('div', { class: 'lk-panel wu-sum' }, [
         h('p', null, [h('b', { text: names(wu.people) })]),
         h('p', { class: 'hint', text: counts + ' · ' + e.name + ' · ' + day(e.event_date) }),
         total > 0 ? h('p', { class: 'wu-total' }, ['Total ', h('b', { text: dollars(total) })])
           : h('p', { class: 'wu-total' }, [h('b', { text: e.kind === 'hosted' ? 'Hosted event: nothing to pay.' : 'Free: nothing to pay.' })])
       ]),
-      h('label', { class: 'chk' }, [h('input', { type: 'checkbox', id: 'wu-in', checked: wu.checkIn, onchange: function (ev) { wu.checkIn = ev.target.checked; } }),
+      h('label', { class: 'chk' }, [h('input', { type: 'checkbox', class: 'lk-check', id: 'wu-in', checked: wu.checkIn, onchange: function (ev) { wu.checkIn = ev.target.checked; } }),
         h('span', null, [h('b', { text: 'Check them in now' }), h('small', { text: 'Everyone on this sign-up.' })])])
     ];
     if (wu.busy) kids.push(h('p', { class: 'reg-saving', role: 'status', text: 'Saving the walk-up…' }));
@@ -337,15 +337,15 @@
       kids.push(h('div', { class: 'owes wu-pay', role: 'group', 'aria-label': 'Paid now' }, [
         h('p', { class: 'owes-lbl', text: 'Paid now? One tap saves the walk-up:' }),
         h('div', { class: 'methods door-methods' }, METHODS.map(function (m) {
-          return h('button', { type: 'button', class: 'btn sm', id: 'wu-pay-' + m[0], disabled: wu.busy, text: m[1], 'aria-label': 'Paid by ' + m[1] + ': add the walk-up',
+          return h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', id: 'wu-pay-' + m[0], disabled: wu.busy, text: m[1], 'aria-label': 'Paid by ' + m[1] + ': add the walk-up',
             onclick: function () { send(m[0]); } });
         })),
-        h('button', { type: 'button', class: 'btn alt still-owes', id: 'wu-later', disabled: wu.busy, text: 'Pays later: add the walk-up', onclick: function () { send(null); } })
+        h('button', { type: 'button', class: 'lk-btn lk-cut lk-48 still-owes', id: 'wu-later', disabled: wu.busy, text: 'Pays later: add the walk-up', onclick: function () { send(null); } })
       ]));
     } else {
-      kids.push(h('button', { type: 'button', class: 'btn wide', id: 'wu-add', disabled: wu.busy, text: 'Add the walk-up', onclick: function () { send(null); } }));
+      kids.push(h('button', { type: 'button', class: 'lk-btn lk-sun lk-48 wu-add-now', id: 'wu-add', disabled: wu.busy, text: 'Add the walk-up', onclick: function () { send(null); } }));
     }
-    kids.push(h('div', { class: 'wu-acts' }, [h('button', { type: 'button', class: 'btn alt', disabled: wu.busy, text: 'Back', onclick: function () { go('sign'); } })]));
+    kids.push(h('div', { class: 'wu-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', disabled: wu.busy, text: 'Back', onclick: function () { go('sign'); } })]));
     return kids;
   }
 

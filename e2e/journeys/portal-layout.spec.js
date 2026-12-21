@@ -240,14 +240,17 @@ test('hiding a photo the site uses asks again, saying where it shows', async ({ 
     await expect(cards.first()).toBeVisible();
     const captions = await cards.getByRole('textbox', { name: 'Caption' }).evaluateAll((els) => els.map((e) => e.value));
     const card = cards.nth(captions.indexOf(photo.caption));
-    await card.getByRole('button', { name: 'Hide', exact: true }).click();
+    // From step 33, Show on the site is a switch: turning it off first says where the photo is used, and it stays on.
+    const shown = card.getByRole('switch', { name: 'Show on the site' });
+    await shown.click();
     const warning = card.getByRole('alert');
     await expect(warning).toContainText(`Used on the site: the Text and image section “${story}”. Hiding it takes it off the page.`);
+    await expect(shown).toBeChecked();
     await warning.getByRole('button', { name: 'Keep it shown' }).click();
     await expect(warning).toHaveCount(0);
-    await card.getByRole('button', { name: 'Hide', exact: true }).click();
-    await card.getByRole('button', { name: 'Hide it anyway' }).click();
-    await expect(card.getByRole('button', { name: 'Show on the site' })).toBeVisible();
+    await shown.click();
+    await warning.getByRole('button', { name: 'Hide it anyway' }).click();
+    await expect(shown).not.toBeChecked();
 
     // The section stays, without its photo.
     await page.goto('/');

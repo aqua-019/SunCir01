@@ -180,6 +180,33 @@ panels of rows, the temporary password in a well with Copy, a topic's steps in n
 differently: the same words, roles and names, the same addresses and the same calls. What was applied, left out or done
 differently: [design/0.6/applied/step-32.md](design/0.6/applied/step-32.md).
 
+### Step 33: an event and event day in the 0.6 look
+
+An event's screen opens with "‹ Events" as small Clear glass, the event's name in Condensed 800 at 34 px, a line in ink
+2 ("Sat, Jun 15, 2030 · 5 sign-ups · $90.00 to collect") and its status and links as outline tags; its totals are wells, Owes
+ringed in gold, and Open the door screen a full-width Ledge button. Its parts (Sign-ups, Results, Details, Photos, the
+waitlist, Volunteers) are glass segmented tabs; on a phone the row scrolls sideways, its edges fading where there is
+more, and the current part is always scrolled into view. Sign-ups: Email entrants as a panel row, Find as a sticky glass
+field, the filters as chips with their counts, and each row with its people and how they pay in ink 2, a status chip
+with its sign and word (✓ In, ◐ Owes in gold, ○ Paid) and a Note tag. A sign-up opens as a raised panel: its people
+with Check in, Owes as a gold chip over the methods as Ledge buttons and "Check in, still owes" as a Start-line cut, the
+payment and its changes (glass segmented tabs, a filled note), PayPal's block with its flags as chips with words, the
+answers and the waiver (Read it opens it as a sheet), the team note, corrections (owners) and Email the pass again.
+Remove (owners) is a Start-line cut that opens an alert: what is lost and what was paid, the pass code's last four and
+the reason, Cancel first and Remove last; Delete on a draft's Details is the same kind of alert. The door screen:
+"‹ Sign-ups" and a chip that shows while the phone has no signal or check-ins wait ("Offline · 2 to send"), its three
+numbers in wells, Find as a glass field with a clear button, Scan a pass (Clear glass) and Add a walk-up (Ledge) side
+by side, the found sign-up as a raised card with Owes as a gold chip, "Paid, check in" over the methods as a grid of
+Ledge buttons, "Check in, still owes" as a cut, and a toast that says what was done with Undo for it. Scan is full
+screen and dark in every set, with a glass frame and "Close the camera"; the walk-up rises as a sheet. Results has a
+claim to check at the top, the challenges as glass tabs, Save as Ledge, the heat's rows in wells and Publish as the
+Sun; Details its groups in panels, warnings with a gold rule, "Someone else saved this event" as an alert and Save
+changes as the Sun; Photos Choose photos or videos as the Sun, the queue with its bars, and Show on the site as a
+switch (turning it off on a photo the site uses asks first, with Hide it anyway); the waitlist and Volunteers their
+states as chips and Volunteers' as glass tabs; New event lists the eight newest earlier events to start from. Nothing
+else behaves differently. What was applied, left out or done differently:
+[design/0.6/applied/step-33.md](design/0.6/applied/step-33.md).
+
 ## The page and its files (step 20)
 
 - **The page.** `/admin` and `/admin/` are drawn by `api/page.js` (`p=admin`) from `site/templates/admin.html`, the old

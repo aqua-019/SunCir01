@@ -43,23 +43,37 @@
   // ---------------------------------------------------------------- the screen, built once
   var ui = {};
   function build() {
-    ui.back = h('a', { href: '#events', text: '← Sign-ups' }); // openDoor points it at the event
+    ui.back = h('a', { class: 'lk-btn lk-clear lk-32', href: '#events', text: '‹ Sign-ups' }); // openDoor points it at the event
+    // Step 33: no signal, or check-ins waiting to send, as a chip beside the way back ("Offline · 2 to send"). The line
+    // under the tiles still says it in full, with Send now; the chip is not a live region, the status line is.
+    ui.netWords = h('span');
+    ui.net = h('span', { class: 'lk-status door-net', hidden: true }, [ui.netWords]);
     ui.name = h('h1', { id: 'door-h', text: 'Door' });
     ui.day = h('p', { class: 'door-day' });
     ui.tiles = h('div', { class: 'door-tiles' });
     ui.wait = h('div', { class: 'door-wait', hidden: true });
-    ui.q = h('input', { id: 'door-q', type: 'search', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false',
+    ui.q = h('input', { id: 'door-q', class: 'lk-search', type: 'search', placeholder: 'Name or last four', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false',
       enterkeyhint: 'search', 'aria-describedby': 'door-q-h' });
-    ui.scanBtn = h('button', { type: 'button', class: 'btn alt', text: 'Scan a pass', onclick: startScan });
-    ui.walkBtn = h('button', { type: 'button', class: 'btn alt', text: 'Add a walk-up', onclick: openWalkUp });
+    ui.clear = h('button', { type: 'button', class: 'door-clear', 'aria-label': 'Clear the box', hidden: true, onclick: function () {
+      clearBox();
+      drawFound();
+      ui.q.focus();
+    } }, [h('span', { 'aria-hidden': 'true', text: '✕' })]);
+    ui.scanBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', onclick: startScan }, [h('span', { class: 'door-ic', 'aria-hidden': 'true', text: '▣' }), 'Scan a pass']);
+    ui.walkBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', onclick: openWalkUp }, [h('span', { class: 'door-ic', 'aria-hidden': 'true', text: '＋' }), 'Add a walk-up']);
+    // What was just done, as the kit's toast; after a check-in it carries Undo for the people just checked in.
     ui.said = h('p', { class: 'door-said', role: 'status' });
+    ui.undo = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', hidden: true, text: 'Undo' });
+    ui.toast = h('div', { class: 'door-toast' }, [h('span', { class: 'door-toast-i', 'aria-hidden': 'true', text: '✓' }), ui.said, ui.undo]);
     ui.scan = h('div', { class: 'door-scan-box' });
     ui.found = h('div', { class: 'door-found' });
     ui.updated = h('p', { class: 'hint door-updated' });
     ui.findPart = h('div', { class: 'door-find-part' }, [
       h('form', { class: 'door-find', role: 'search', novalidate: true, onsubmit: function (e) { e.preventDefault(); } }, [
-        h('label', { for: 'door-q', text: 'Find someone' }),
+        h('label', { for: 'door-q', class: 'sr', text: 'Find someone' }),
+        h('span', { class: 'door-find-ic', 'aria-hidden': 'true', text: '⌕' }),
         ui.q,
+        ui.clear,
         h('p', { class: 'hint', id: 'door-q-h', text: 'A name, the pass code, or its last four.' })
       ]),
       h('div', { class: 'door-acts' }, [ui.scanBtn, ui.walkBtn]),
@@ -68,7 +82,7 @@
     ]);
     ui.walk = h('div', { class: 'door-walk', hidden: true });
     ui.section = h('section', { class: 'screen door', 'data-screen': 'door', hidden: true, 'aria-labelledby': 'door-h' }, [
-      h('p', { class: 'ev-back' }, [ui.back]),
+      h('div', { class: 'ev-back door-top' }, [ui.back, ui.net]),
       // The "?" opens the door's help topic, as every screen's does (step 23).
       h('div', { class: 'screen-h' }, [ui.name, h('span', { class: 'h-acts' }, [
         h('a', { class: 'help-q', href: '#help/door', 'aria-label': 'Help: check people in at the door', text: '?' })
@@ -76,8 +90,8 @@
       ui.day,
       ui.tiles,
       ui.wait,
-      ui.said,
       ui.findPart,
+      ui.toast,
       ui.walk,
       ui.updated
     ]);
@@ -86,6 +100,7 @@
     else (($('main') || document.body)).appendChild(ui.section);
     ui.q.addEventListener('input', function () {
       dr.query = ui.q.value;
+      ui.clear.hidden = !ui.q.value;
       dr.openId = null;
       dr.other = null;
       drawFound();
@@ -218,11 +233,11 @@
     if (!d) return;
     ui.name.textContent = d.event.name;
     document.title = d.event.name + ' · Door · Sunset Circuit Team';
-    ui.day.textContent = day(d.event.event_date) + (d.event.status === 'past' ? ' · this event has taken place' : '');
+    ui.day.textContent = day(d.event.event_date) + ' · door' + (d.event.status === 'past' ? ' · this event has taken place' : '');
     var c = C.counts(d.registrations);
     ui.tiles.textContent = '';
     [[c.in, 'checked in'], [c.to_come, 'still to come'], [c.walk_ups, c.walk_ups === 1 ? 'walk-up' : 'walk-ups']].forEach(function (t) {
-      ui.tiles.appendChild(h('p', { class: 'door-tile' }, [h('b', { text: String(t[0]) }), h('span', { text: t[1] })]));
+      ui.tiles.appendChild(h('p', { class: 'door-tile lk-well' }, [h('b', { text: String(t[0]) }), h('span', { text: t[1] })]));
     });
   }
 
@@ -230,6 +245,10 @@
 
   function drawWait() {
     var n = dr.slug ? Q.count(dr.slug) : 0;
+    var chip = [online() ? '' : 'Offline', n ? (dr.flushing && online() ? 'Sending ' + n : n + ' to send') : ''].filter(Boolean).join(' · ');
+    ui.netWords.textContent = chip;
+    ui.net.hidden = !chip;
+    ui.net.classList.toggle('off', !online());
     ui.wait.textContent = '';
     if (!n && online()) { ui.wait.hidden = true; return; }
     ui.wait.hidden = false;
@@ -237,7 +256,7 @@
       ui.wait.appendChild(h('p', null, [h('b', { text: 'Waiting to send (' + n + ')' }), ' ' + (online()
         ? (dr.flushing ? 'Sending…' : 'Check-ins made without a signal. They go as soon as it is back.')
         : 'No signal. These check-ins go as soon as it is back.')]));
-      if (online() && !dr.flushing) ui.wait.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Send now', onclick: flush }));
+      if (online() && !dr.flushing) ui.wait.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Send now', onclick: flush }));
     } else {
       ui.wait.appendChild(h('p', null, [h('b', { text: 'No signal.' }), ' A check-in waits here and goes as soon as the signal is back.']));
     }
@@ -250,13 +269,18 @@
     ui.updated.classList.toggle('stale', dr.stale);
   }
 
-  function say(text) {
+  function say(text, onUndo) {
     ui.said.classList.remove('bad');
+    ui.toast.classList.remove('bad');
     ui.said.textContent = text || '';
+    ui.toast.classList.toggle('on', !!text);
+    ui.undo.hidden = !onUndo;
+    ui.undo.onclick = onUndo ? function () { ui.undo.hidden = true; onUndo(); } : null;
   }
   function sayBad(text) {
+    say(text);
     ui.said.classList.add('bad');
-    ui.said.textContent = text || '';
+    ui.toast.classList.add('bad');
   }
 
   // Names as people say them: "Ana", "Ana and Ben", "Ana, Ben and Cy"; past three, "4 people".
@@ -295,7 +319,7 @@
   function foundKids() {
     if (!dr.data) {
       if (dr.failedLoad) return [h('p', { class: 'msg-err', text: 'The list could not be loaded.' }),
-        h('button', { type: 'button', class: 'btn alt', text: 'Try again', 'data-k': 'reload', onclick: function () { load(true); } })];
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Try again', 'data-k': 'reload', onclick: function () { load(true); } })];
       return [h('p', { class: 'hint', text: 'Loading the list…' })];
     }
     if (dr.openId) {
@@ -338,13 +362,14 @@
   function openReg(id) {
     dr.openId = id;
     drawFound();
-    var first = ui.found.querySelector('.door-card .btn:not([disabled])');
+    var first = ui.found.querySelector('.door-card .lk-btn:not([disabled])');
     if (first) first.focus();
   }
 
   // The box clears and takes the focus for the next person; the sign-up just changed stays open under it.
   function clearBox() {
     ui.q.value = '';
+    ui.clear.hidden = true;
     dr.query = '';
     dr.other = null;
   }
@@ -371,14 +396,14 @@
       kids.push(h('p', { class: 'door-paid', text: r.payment_status === 'paid' ? 'Paid' + (r.payment_method ? ' · ' + METHOD_WORD[r.payment_method] : '') : r.payment_status === 'comp' ? 'Comp: nothing to pay' : 'Free: nothing to pay' }));
     }
     if (!owes && waitingOut.length > 1) {
-      kids.push(h('button', { type: 'button', class: 'btn wide door-all', 'data-k': 'all:' + r.id, disabled: busy,
+      kids.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48 door-all', 'data-k': 'all:' + r.id, disabled: busy,
         text: waitingOut.length === r.people.length ? 'Check in everyone (' + waitingOut.length + ')' : 'Check in the other ' + waitingOut.length,
         onclick: function () { checkIn(r, waitingOut.length === r.people.length ? null : ids(waitingOut)); } }));
     }
     kids.push(h('ul', { class: 'door-people' }, r.people.map(function (p) { return personRow(r, p, busy, waiting[p.id], owes); })));
     if (busy) kids.push(h('p', { class: 'reg-saving', text: 'Saving…' }));
     if (dr.errors[r.id]) kids.push(h('p', { class: 'msg-err', role: 'alert', text: dr.errors[r.id] }));
-    return h('article', { class: 'door-card' + (owes ? ' owes-card' : ''), 'aria-labelledby': 'door-card-h' }, kids);
+    return h('article', { class: 'door-card lk-raised' + (owes ? ' owes-card' : ''), 'aria-labelledby': 'door-card-h' }, kids);
   }
 
   function ids(people) { return people.map(function (p) { return p.id; }); }
@@ -387,13 +412,13 @@
     var stateLine, btn = null;
     if (p.checked_in_at) {
       stateLine = h('span', { class: 'door-in', text: '✓ In ' + when(p.checked_in_at) + (p.checked_in_by ? ' · ' + p.checked_in_by : '') });
-      btn = h('button', { type: 'button', class: 'btn alt sm', 'data-k': 'undo:' + p.id, disabled: busy, text: 'Undo', 'aria-label': 'Undo check-in for ' + p.name,
-        onclick: function () { undo(r, p); } });
+      btn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', 'data-k': 'undo:' + p.id, disabled: busy, text: 'Undo', 'aria-label': 'Undo check-in for ' + p.name,
+        onclick: function () { undo(r, [p]); } });
     } else if (waiting) {
       stateLine = h('span', { class: 'door-waiting', text: 'Waiting to send' });
     } else {
       stateLine = h('span', { class: 'door-out', text: owes ? 'Not in · still owes' : 'Not checked in' });
-      btn = h('button', { type: 'button', class: 'btn door-in-btn' + (owes ? ' alt' : ''), 'data-k': 'in:' + p.id, disabled: busy, text: 'Check in',
+      btn = h('button', { type: 'button', class: 'lk-btn lk-40 door-in-btn ' + (owes ? 'lk-cut' : 'lk-ledge'), 'data-k': 'in:' + p.id, disabled: busy, text: 'Check in',
         'aria-label': 'Check in ' + p.name + (owes ? ', still owes' : ''), onclick: function () { checkIn(r, [p.id]); } });
     }
     return h('li', { class: 'door-person' + (p.checked_in_at ? ' in' : '') + (waiting ? ' waiting' : '') }, [
@@ -407,13 +432,13 @@
   function owesBox(r, busy, out) {
     var lead = out.length ? 'Paid, check in' : 'Mark paid';
     return h('div', { class: 'owes door-owes', role: 'group', 'aria-label': 'Owes ' + dollars(r.total_cents) }, [
-      h('p', { class: 'owes-h' }, [h('b', { text: 'Owes ' + dollars(r.total_cents) }), h('span', { text: 'Not paid yet' })]),
+      h('p', { class: 'owes-h' }, [h('b', { class: 'lk-count owes-n', text: 'Owes ' + dollars(r.total_cents) }), h('span', { text: 'not paid yet' })]),
       h('p', { class: 'owes-lbl', text: lead + ': how did they pay?' }),
       h('div', { class: 'methods door-methods' }, METHODS.map(function (m) {
-        return h('button', { type: 'button', class: 'btn sm', 'data-k': 'pay:' + m[0], disabled: busy, text: m[1], 'aria-label': lead + ', paid by ' + m[1],
+        return h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', 'data-k': 'pay:' + m[0], disabled: busy, text: m[1], 'aria-label': lead + ', paid by ' + m[1],
           onclick: function () { payIn(r, m[0]); } });
       })),
-      out.length ? h('button', { type: 'button', class: 'btn alt still-owes', 'data-k': 'owes-in:' + r.id, disabled: busy,
+      out.length ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-48 still-owes', 'data-k': 'owes-in:' + r.id, disabled: busy,
         text: out.length < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes',
         onclick: function () { checkIn(r, out.length === r.people.length ? null : ids(out)); } }) : null
     ]);
@@ -457,7 +482,7 @@
     A.checkin(r.id, which, true).then(function (res) {
       if (res.ok && res.data) {
         apply(mine, res.data);
-        if (dr === mine) say(res.data.changed ? who + ' checked in.' : 'Already checked in: ' + who + '.');
+        if (dr === mine) say(res.data.changed ? who + ' checked in.' : 'Already checked in: ' + who + '.', res.data.changed ? undoer(mine, r.id, people) : null);
       } else if (handled(res)) {
         // the sign-in screen takes over
       } else if (transient(res)) {
@@ -471,15 +496,26 @@
     });
   }
 
-  function undo(r, p) {
+  // The toast's Undo: the check-in just made, for those people, on the sign-up as it is now.
+  function undoer(mine, id, people) {
+    return function () {
+      if (dr !== mine) return;
+      var r = regs().filter(function (x) { return x.id === id; })[0];
+      if (r) undo(r, people);
+    };
+  }
+
+  // Undo the check-in of these people (one, from their row; or those the toast's Undo is for).
+  function undo(r, people) {
     var mine = dr;
     if (mine.busy[r.id]) return;
     if (!online()) { sayBad('No signal: Undo needs one. Try again when it is back.'); return; }
+    var who = listNames(people.map(function (p) { return p.name; }));
     begin(mine, r);
-    A.checkin(r.id, [p.id], false).then(function (res) {
+    A.checkin(r.id, ids(people), false).then(function (res) {
       if (res.ok && res.data) {
         apply(mine, res.data);
-        if (dr === mine) say(res.data.changed ? 'Check-in undone for ' + p.name + '.' : p.name + ' was not checked in. Nothing changed.');
+        if (dr === mine) say(res.data.changed ? 'Check-in undone for ' + who + '.' : who + (people.length > 1 ? ' were' : ' was') + ' not checked in. Nothing changed.');
       } else if (!handled(res) && dr === mine) {
         mine.errors[r.id] = res.status === 0
           ? 'Not confirmed: no answer came, so the Undo may not have been saved. Try again when there is a signal.'
@@ -522,7 +558,7 @@
       A.checkin(r.id, null, true).then(function (res2) {
         if (res2.ok && res2.data) {
           apply(mine, res2.data);
-          if (dr === mine) say('Paid by ' + word + '. ' + who + ' checked in.');
+          if (dr === mine) say('Paid by ' + word + '. ' + who + ' checked in.', undoer(mine, r.id, out));
         } else if (handled(res2)) {
           // the sign-in screen takes over
         } else if (transient(res2)) {
@@ -608,7 +644,7 @@
     if (got === 'none') return [h('p', { class: 'door-none', role: 'alert', text: 'No sign-up has this pass code.' })];
     if (dr.lookFailed === code && !got) {
       return [h('p', { class: 'door-none', text: 'This pass code is not on this event\'s list, and it could not be looked up: no answer came.' }),
-        h('button', { type: 'button', class: 'btn alt', 'data-k': 'look', text: 'Try again', onclick: function () { dr.lookFailed = null; lookUp(code); drawFound(); } })];
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-k': 'look', text: 'Try again', onclick: function () { dr.lookFailed = null; lookUp(code); drawFound(); } })];
     }
     return [h('p', { class: 'hint', text: 'Looking up this pass code…' })];
   }
@@ -681,15 +717,22 @@
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return noCamera('This browser cannot use the camera here.');
     var video = h('video', { class: 'door-video', autoplay: true, muted: true, playsinline: true, 'aria-label': 'What the camera sees' });
     video.muted = true;
-    var line = h('p', { class: 'hint', role: 'status', text: 'Starting the camera…' });
+    var line = h('p', { class: 'door-scan-l', role: 'status', text: 'Starting the camera…' });
     var sc = dr.scan = { video: video, stream: null, timer: 0, line: line, stopped: false };
     ui.scanBtn.hidden = true;
     ui.scan.textContent = '';
-    ui.scan.appendChild(h('div', { class: 'door-scan' }, [
-      video,
-      line,
-      h('button', { type: 'button', class: 'btn alt', text: 'Stop', 'data-k': 'stop', onclick: function () { stopScan(); ui.q.focus(); } })
+    // Step 33: the camera fills the screen, dark in every set, the pass held in a glass frame; Close is a glass circle.
+    // It holds the focus while it is open, and Escape closes it as Close does.
+    var close = h('button', { type: 'button', class: 'lk-icon door-scan-x', 'aria-label': 'Close the camera', 'data-k': 'stop', onclick: function () { stopScan(); ui.q.focus(); } },
+      [h('span', { 'aria-hidden': 'true', text: '✕' })]);
+    ui.scan.appendChild(h('div', { class: 'door-scan', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Scan a pass', onkeydown: function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); stopScan(); ui.q.focus(); } else if (e.key === 'Tab') { e.preventDefault(); close.focus(); }
+    } }, [
+      close,
+      h('div', { class: 'door-frame' }, [video]),
+      line
     ]));
+    close.focus();
     say('');
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (stream) {
       if (sc.stopped || dr.scan !== sc) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
