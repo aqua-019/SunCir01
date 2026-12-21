@@ -1540,9 +1540,85 @@ for (const v of VIEWS) {
 // ── end: step 31 ──
 
 // ── views: step 32 (the portal's frame and quick places) ──
-owns(32, ['portal-sign-in', 'portal-overview', 'portal-today', 'portal-today-staff', 'portal-today-empty', 'portal-events',
+// Step 32 draws the frame (the top bar, the five places, the titles, "?") and the quick places in the 0.6 look. Every
+// view it owns is taken at 390 and 1440 (portal-places) with all five places in the bar, so the frame is seen as both a
+// phone and a computer show it; its views' set views (axe) follow. New: portal-password (Change password, from More),
+// portal-colours (the four sets as cards, on their own), portal-help-topic (one topic's steps), all at 390, and
+// portal-computer-today (Today as a computer's screen shows it, the bar at the top, 1440 only). portal-today is also
+// photographed in Graphite, Sunrise and High contrast at 390, and portal-computer-today in Sunrise at 1440 (named
+// <set>-<view>, like the set views axe sees).
+const MINE_32 = ['portal-sign-in', 'portal-overview', 'portal-today', 'portal-today-staff', 'portal-today-empty', 'portal-events',
   'portal-bookings', 'portal-booking-booked', 'portal-messages', 'portal-messages-volunteers', 'portal-messages-answers',
-  'portal-message-thread', 'portal-reply', 'portal-more', 'portal-setup', 'portal-payments', 'portal-search', 'portal-help', 'portal-team']);
+  'portal-message-thread', 'portal-reply', 'portal-more', 'portal-setup', 'portal-payments', 'portal-search', 'portal-help', 'portal-team'];
+const base32 = (v) => (v.portalSet ? v.name.slice(v.portalSet.length + 1) : v.name);
+/** Puts Editor Mode's tab back after a view from before step 12 opened (portal() hides it). */
+const allPlaces = async (page) => {
+  const tab = page.locator('.ad-tabs a[data-tab="editor"]');
+  if (await tab.count()) await tab.evaluate((el) => { el.style.removeProperty('display'); });
+};
+/**
+ * Lays the places out afresh once everything is in. On a computer they are centred glass tabs: putting Editor's tab back
+ * and Messages' count arriving move them after a first paint, and Chromium can leave a letter's edge pixels where it was
+ * (as the Publish sheet did, docs/testing.md), so the bar is drawn whole once more before the picture.
+ */
+const relayTabs = (page) => page.evaluate(async () => {
+  const bar = document.querySelector('.ad-tabs');
+  if (!bar) return;
+  bar.style.setProperty('display', 'none', 'important');
+  void document.body.offsetHeight;
+  bar.style.removeProperty('display');
+  void document.body.offsetHeight;
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+});
+for (const v of VIEWS) {
+  if (!MINE_32.includes(base32(v))) continue;
+  if (v.kind === 'portal') v.kind = 'portal-places';
+  if (v.portalSet) continue; // a set view calls its view's open, wrapped below
+  const open = v.open;
+  v.open = async (args) => {
+    const shown = await open(args);
+    await allPlaces(args.page);
+    await settle(args.page);
+    await relayTabs(args.page);
+    return shown;
+  };
+}
+WIDTHS['portal-wide'] = [1440];
+const STEP32 = [
+  { name: 'portal-password', kind: 'portal', open: async ({ page }) => {
+    await places(page, '#more');
+    await page.getByRole('button', { name: 'Change password' }).click();
+    await expect(page.getByRole('heading', { name: 'Set a new password', level: 1 })).toBeVisible();
+    await settle(page);
+    await relayTabs(page);
+    return {};
+  } },
+  { name: 'portal-colours', kind: 'portal', open: async ({ page }) => {
+    await places(page, '#more');
+    const group = page.getByRole('group', { name: 'Portal colours' });
+    // The set this browser uses is the checked one (Dusk here; the set's own in each set's copy).
+    await expect(group.getByRole('radio', { checked: true })).toHaveCount(1);
+    return { target: group, scope: '.set-pick' };
+  } },
+  { name: 'portal-help-topic', kind: 'portal', open: async ({ page }) => {
+    await places(page, '#help/checkin');
+    await expect(page.getByRole('link', { name: 'Take me there' })).toBeVisible();
+    await relayTabs(page);
+    return {};
+  } },
+  { name: 'portal-computer-today', kind: 'portal-wide', open: async ({ page }) => {
+    await places(page, '#today');
+    await todayShown(page);
+    await settle(page);
+    await relayTabs(page);
+    return { screen: true };
+  } },
+];
+/** A screenshot of a view in a portal colour set: the set view axe already sees, photographed (screens only). */
+const shotInSet = (view, id, kind) => ({ ...inPortalSet(view, id), kind, only: 'screens' });
+const today32 = VIEWS.find((v) => v.name === 'portal-today');
+owns(32, [...MINE_32, ...STEP32, ...THEMES_14.flatMap((id) => STEP32.map((v) => inPortalSet(v, id))),
+  ...THEMES_14.map((id) => shotInSet(today32, id, 'portal')), shotInSet(STEP32[3], 'sunrise', 'portal-wide')]);
 // ── end: step 32 ──
 
 // ── views: step 33 (an event, and event day) ──

@@ -50,8 +50,8 @@
     FILTERS.forEach(function (f) {
       var on = f.id === ms.filter;
       if (f.id === 'mine' && !ms.counts.mine && !on) return;
-      nav.appendChild(h('a', { class: 'chip' + (on ? ' on' : ''), href: '#messages/' + f.id, 'aria-current': on ? 'true' : null }, [
-        f.label, ' ', h('span', { class: 'num', text: String(f.count(ms.counts) || 0) })
+      nav.appendChild(h('a', { class: on ? 'on' : null, href: '#messages/' + f.id, 'aria-current': on ? 'true' : null }, [
+        f.label, ' ', h('b', { class: 'num', text: String(f.count(ms.counts) || 0) })
       ]));
     });
   }
@@ -76,7 +76,7 @@
     if (!preview && m.event) preview = m.event.name;
     if (preview.length > 90) preview = preview.slice(0, 88) + '…';
 
-    var statusEl = h('span', { class: 'msg-status', text: MSG_STATUS[m.status] || m.status });
+    var statusEl = h('span', { class: 'msg-status lk-status', text: MSG_STATUS[m.status] || m.status });
     var acts = h('div', { class: 'row msg-acts' });
     var li = h('li', { class: 'msg st-' + m.status, 'data-msg': m.id });
 
@@ -109,14 +109,14 @@
     function drawActions() {
       acts.textContent = '';
       if (m.claim && m.status !== 'done') {
-        acts.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Assign to ' + (m.name || 'them'), onclick: function (e) { claimAct(e.currentTarget, true); } }));
-        acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Dismiss', onclick: function (e) { claimAct(e.currentTarget, false); } }));
+        acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Assign to ' + (m.name || 'them'), onclick: function (e) { claimAct(e.currentTarget, true); } }));
+        acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Dismiss', onclick: function (e) { claimAct(e.currentTarget, false); } }));
         return;
       }
       if (m.claim) return;
       [['read', 'Mark read'], ['done', 'Mark done'], ['new', 'Mark new']].forEach(function (pair) {
         if (pair[0] === m.status) return;
-        acts.appendChild(h('button', { type: 'button', class: 'btn ' + (pair[0] === 'new' ? 'alt ' : '') + 'sm', text: pair[1], onclick: function (e) { setStatus(e.currentTarget, pair[0]); } }));
+        acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-40 ' + (pair[0] === 'new' ? 'lk-clear' : 'lk-ledge'), text: pair[1], onclick: function (e) { setStatus(e.currentTarget, pair[0]); } }));
       });
     }
     function setStatus(btn, to) {
@@ -155,7 +155,7 @@
 
     li.appendChild(h('details', null, [
       h('summary', null, [
-        h('span', { class: 'msg-top' }, [h('span', { class: 'tag k-' + m.kind, text: KIND_LABEL[m.kind] || m.kind }), statusEl, h('time', { datetime: m.received_at, text: when(m.received_at) })]),
+        h('span', { class: 'msg-top' }, [h('span', { class: 'lk-tag k-' + m.kind, text: KIND_LABEL[m.kind] || m.kind }), statusEl, h('time', { datetime: m.received_at, text: when(m.received_at) })]),
         h('b', { class: 'msg-name', text: m.name || '(no name)' }),
         preview ? h('span', { class: 'msg-line', text: preview }) : null
       ]),
@@ -297,35 +297,36 @@
 
   function personItem(p) {
     var tags = [
-      h('span', { class: 'tag ' + (p.role === 'owner' ? 'r-owner' : 'r-staff'), text: p.role === 'owner' ? 'Owner' : 'Staff' }),
-      p.you ? h('span', { class: 'tag t-you', text: 'You' }) : null,
-      !p.active ? h('span', { class: 'tag t-off', text: 'Deactivated' }) : null,
-      p.active && p.must_change_password ? h('span', { class: 'tag t-temp', text: 'Temporary password' }) : null
+      // Step 32: the role as an outline tag, whether they can sign in as a status chip with its word.
+      h('span', { class: 'lk-tag ' + (p.role === 'owner' ? 'r-owner' : 'r-staff'), text: p.role === 'owner' ? 'Owner' : 'Staff' }),
+      p.you ? h('span', { class: 'lk-tag t-you', text: 'You' }) : null,
+      h('span', { class: 'lk-status ' + (p.active ? 'lk-ok t-on' : 'lk-err t-off'), text: p.active ? 'Active' : 'Deactivated' }),
+      p.active && p.must_change_password ? h('span', { class: 'lk-status lk-sun t-temp', text: 'Temporary password' }) : null
     ];
     var acts = h('div', { class: 'row p-acts' });
     var item = { id: p.id, name: p.name, role: p.role, active: p.active };
 
     if (!p.you && p.active) {
-      acts.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Reset password', onclick: function (e) {
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Reset password', onclick: function (e) {
         teamAction(e.currentTarget,
           'Give ' + p.name + ' a new temporary password? Their current password stops working and every device they are signed in on is signed out.',
           function () { return A.resetStaff(p.id); },
           function () { return 'Temporary password for ' + p.name; });
       } }));
       var toRole = p.role === 'owner' ? 'staff' : 'owner';
-      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: p.role === 'owner' ? 'Make staff' : 'Make owner', onclick: function (e) {
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: p.role === 'owner' ? 'Make staff' : 'Make owner', onclick: function (e) {
         teamAction(e.currentTarget,
           toRole === 'owner' ? 'Make ' + p.name + ' an owner? Owners can change the team.' : 'Make ' + p.name + ' staff? They will no longer be able to change the team.',
           function () { return A.updateStaff({ id: p.id, name: p.name, role: toRole, active: true }); });
       } }));
-      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm danger', text: 'Deactivate', onclick: function (e) {
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 p-off', text: 'Deactivate', onclick: function (e) {
         teamAction(e.currentTarget,
           'Deactivate ' + p.name + '? They are signed out everywhere at once and cannot sign in until an owner re-activates them.',
           function () { return A.updateStaff({ id: p.id, name: p.name, role: p.role, active: false }); });
       } }));
     }
     if (!p.active) {
-      acts.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Re-activate', onclick: function (e) {
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Re-activate', onclick: function (e) {
         teamAction(e.currentTarget,
           'Re-activate ' + p.name + '? They get a new temporary password.',
           function () { return A.updateStaff({ id: p.id, name: p.name, role: p.role, active: true }); },
@@ -333,22 +334,22 @@
       } }));
     }
 
-    var nameInput = h('input', { type: 'text', name: 'name', maxlength: '80', autocomplete: 'off', 'aria-label': 'Name for ' + p.name, value: p.name });
+    var nameInput = h('input', { class: 'lk-field', type: 'text', name: 'name', maxlength: '80', autocomplete: 'off', 'aria-label': 'Name for ' + p.name, value: p.name });
     var rename = h('details', { class: 'p-edit' }, [
       h('summary', { text: 'Change name' }),
-      h('form', { class: 'row', novalidate: true, onsubmit: function (e) {
+      h('form', { class: 'row p-name', novalidate: true, onsubmit: function (e) {
         e.preventDefault();
         var name = nameInput.value.trim();
         if (!name) return status('Enter a name.');
         if (name === item.name) return;
         teamAction($('button', e.target), null, function () { return A.updateStaff({ id: item.id, name: name, role: item.role, active: item.active }); });
-      } }, [nameInput, h('button', { type: 'submit', class: 'btn alt sm', text: 'Save' })])
+      } }, [nameInput, h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-48', text: 'Save' })])
     ]);
 
     return h('li', { class: 'person' + (p.active ? '' : ' off') }, [
       h('div', { class: 'p-h' }, [h('b', { text: p.name })].concat(tags)),
       h('p', { class: 'p-email', text: p.email }),
-      h('p', { class: 'hint', text: p.last_seen_at ? 'Last seen ' + when(p.last_seen_at) : 'Has not signed in yet' }),
+      h('p', { class: 'hint p-seen', text: p.last_seen_at ? 'Last seen ' + when(p.last_seen_at) : 'Has not signed in yet' }),
       acts.children.length ? acts : null,
       rename
     ]);

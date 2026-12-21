@@ -102,14 +102,14 @@
     var count = h('p', { class: 'hint', id: nid });
     var text = h('textarea', { id: bid, rows: '6', maxlength: '5000', 'aria-describedby': nid, oninput: counted });
     var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
-    var send = h('button', { type: 'submit', class: 'btn sm', text: 'Send reply' });
+    var send = h('button', { type: 'submit', class: 'lk-btn lk-ink lk-40', text: 'Send reply' });
     function counted() {
       count.textContent = text.value.length.toLocaleString('en-US') + ' of 5,000 characters. Plain text: line breaks are kept, and a web address ' +
         'starting with https:// becomes a link. It is signed with your name.';
     }
     function fail(t) { err.textContent = t; err.hidden = !t; }
     counted();
-    var form = h('form', { class: 'card reply', novalidate: true, 'aria-label': 'Reply to ' + (m.name || 'this message'), onsubmit: function (e) {
+    var form = h('form', { class: 'pt-form reply', novalidate: true, 'aria-label': 'Reply to ' + (m.name || 'this message'), onsubmit: function (e) {
       e.preventDefault();
       var s = subject.value.trim(), b = text.value.trim();
       if (!s) { fail('Write a subject.'); return subject.focus(); }
@@ -139,7 +139,7 @@
       h('div', { class: 'fld' }, [h('label', { for: sid, text: 'Subject' }), subject]),
       h('div', { class: 'fld' }, [h('label', { for: bid, text: 'Reply' }), text, count]),
       err,
-      h('div', { class: 'row msg-acts' }, [send, h('button', { type: 'button', class: 'btn alt sm', text: 'Cancel', onclick: function () { cancel(); } })])
+      h('div', { class: 'row msg-acts' }, [send, h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: function () { cancel(); } })])
     ]);
     form.focusFirst = function () { text.focus(); };
     return form;
@@ -149,14 +149,14 @@
   function handPanel(m, done, cancel) {
     var id = 'ho-' + m.id;
     var pick = h('select', { id: id }, [h('option', { value: '', text: 'Nobody' })]);
-    var go = h('button', { type: 'submit', class: 'btn sm', text: 'Hand over' });
-    var form = h('form', { class: 'card hand', novalidate: true, 'aria-label': 'Hand ' + (m.name ? m.name + '’s message' : 'this message') + ' to a teammate', onsubmit: function (e) {
+    var go = h('button', { type: 'submit', class: 'lk-btn lk-ink lk-40', text: 'Hand over' });
+    var form = h('form', { class: 'pt-form hand', novalidate: true, 'aria-label': 'Hand ' + (m.name ? m.name + '’s message' : 'this message') + ' to a teammate', onsubmit: function (e) {
       e.preventDefault();
       assign(m, pick.value || null, go, done);
     } }, [
       h('div', { class: 'fld' }, [h('label', { for: id, text: 'Hand to' }), pick]),
       h('p', { class: 'hint', text: 'The message says who has it. Nobody is emailed.' }),
-      h('div', { class: 'row msg-acts' }, [go, h('button', { type: 'button', class: 'btn alt sm', text: 'Cancel', onclick: function () { cancel(); } })])
+      h('div', { class: 'row msg-acts' }, [go, h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: function () { cancel(); } })])
     ]);
     busy(go, true);
     teammates().then(function (list) {
@@ -190,9 +190,9 @@
     var dayIn = h('input', { id: dayId, type: 'date', value: b.day || (m.details && typeof m.details.date === 'string' ? m.details.date : '') });
     var startIn = h('input', { id: startId, type: 'time', step: '60', value: b.start || '' });
     var priceIn = h('input', { id: priceId, type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Optional', value: b.price_cents != null ? (b.price_cents / 100).toFixed(2) : '' });
-    var save = h('button', { type: 'submit', class: 'btn sm', text: m.stage === 'booked' ? 'Save the booking' : 'Book it' });
+    var save = h('button', { type: 'submit', class: 'lk-btn lk-ink lk-40', text: m.stage === 'booked' ? 'Save the booking' : 'Book it' });
     var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
-    var form = h('form', { class: 'booked-form', novalidate: true, hidden: cur !== 'booked', onsubmit: function (e) {
+    var form = h('form', { class: 'pt-form booked-form', novalidate: true, hidden: cur !== 'booked', onsubmit: function (e) {
       e.preventDefault();
       if (!dayIn.value) { err.textContent = 'Choose the day it is booked for.'; err.hidden = false; return dayIn.focus(); }
       if (!startIn.value) { err.textContent = 'Choose the start time. It lasts an hour.'; err.hidden = false; return startIn.focus(); }
@@ -223,7 +223,7 @@
         done(res.data.message);
       });
     }
-    var seg = h('div', { class: 'seg stages' }, STAGES.map(function (s) {
+    var seg = h('div', { class: 'lk-seg lk-40 stages' }, STAGES.map(function (s) {
       return h('label', null, [h('input', { type: 'radio', name: name, value: s[0], checked: cur === s[0], onchange: function (e) {
         form.hidden = s[0] !== 'booked';
         if (s[0] === 'booked') { if (!dayIn.value) dayIn.focus(); else startIn.focus(); return; }
@@ -255,8 +255,8 @@
 
     function draw() {
       lines.textContent = '';
-      if (m.kind === 'booking') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'tag sg-' + (m.stage || 'new'), text: STAGE_WORD[m.stage || 'new'] }), m.booked ? ' ' + bookedLine(m.booked) : '']));
-      if (m.kind === 'volunteer') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'tag vs-' + (m.volunteer_state || 'offered'), text: VOL_WORD[m.volunteer_state || 'offered'] }), m.role && m.role.name ? ' ' + m.role.name : '']));
+      if (m.kind === 'booking') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'lk-status sg-' + (m.stage || 'new'), text: STAGE_WORD[m.stage || 'new'] }), m.booked ? ' ' + bookedLine(m.booked) : '']));
+      if (m.kind === 'volunteer') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'lk-status vs-' + (m.volunteer_state || 'offered'), text: VOL_WORD[m.volunteer_state || 'offered'] }), m.role && m.role.name ? ' ' + m.role.name : '']));
       if (m.assigned) lines.appendChild(h('span', { class: 'msg-hand', text: handedLine(m.assigned) }));
       if (m.replies.length) lines.appendChild(h('span', { class: 'msg-hand', text: plural(m.replies.length, 'reply', 'replies') }));
       thread.textContent = '';
@@ -266,10 +266,10 @@
       stage.textContent = '';
       if (m.kind === 'booking') stage.appendChild(stageBox(m, apply));
       more.textContent = '';
-      if (m.reply && m.reply.can) more.appendChild(h('button', { type: 'button', class: 'btn sm', text: 'Reply', 'aria-expanded': open === 'reply' ? 'true' : 'false', onclick: function () { toggle('reply'); } }));
+      if (m.reply && m.reply.can) more.appendChild(h('button', { type: 'button', class: 'lk-btn lk-sun lk-40', text: 'Reply', 'aria-expanded': open === 'reply' ? 'true' : 'false', onclick: function () { toggle('reply'); } }));
       var mine = m.assigned && state.me && m.assigned.to.id === state.me.id;
-      if (!mine) more.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Take it', onclick: function (e) { assign(m, state.me.id, e.currentTarget, apply); } }));
-      more.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Hand to…', 'aria-expanded': open === 'hand' ? 'true' : 'false', onclick: function () { toggle('hand'); } }));
+      if (!mine) more.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Take it', onclick: function (e) { assign(m, state.me.id, e.currentTarget, apply); } }));
+      more.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Hand to…', 'aria-expanded': open === 'hand' ? 'true' : 'false', onclick: function () { toggle('hand'); } }));
     }
 
     function toggle(what) {

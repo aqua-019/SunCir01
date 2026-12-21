@@ -30,7 +30,9 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   - 31: the windows, the gallery, the pay page and the previews: every window a glass sheet or dialog over a scrim in
     the set's colour, sign-up's progress row and errors under their fields, one toast at a time, the dark viewer, and
     the gallery, the pay page and the preview pages in the kit.
-  - 32: the portal's frame and quick places, and the portal's colours: to come.
+  - 32: the portal's frame and quick places: the solid top bar, the five places as a floating glass bar on a phone and
+    glass segmented tabs on a computer, and sign-in, Today, search, Events, Bookings, Messages, More, help, Setup,
+    Payments and Team in the kit.
   - 33: an event and event day: to come.
   - 34: More's working screens: to come.
   - 35: Editor Mode: to come.

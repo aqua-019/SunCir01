@@ -28,7 +28,7 @@ Every commit message and every pull request description ends with the attributio
 | `db` | The local stack (started, or found running), the seed, then the database tests, as `npm run test:db` | Database tests and journeys |
 | `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, inside Playwright's image, as `npm run test:e2e`. The image has both, so WebKit runs on every machine with Docker (before step 24 it ran on the host, and only where WebKit was installed) | Database tests and journeys |
 | `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 2, 2 of 2) |
-| `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 3, 2 of 3, 3 of 3; two shards before step 28) |
+| `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 4 to 4 of 4; two shards before step 28, three before step 32) |
 
 ```bash
 npm ci
@@ -519,20 +519,22 @@ runners' speed (the same 93 journeys took 4.6 minutes in one and 6.8 in the othe
 
 From step 28 axe runs as three shards (Accessibility (1 of 3) to (3 of 3), `check -- a11y --shard=N/3`): it checks
 every view in each of the four colour sets, 538 checks where there were 286, which in two shards would come close to
-the job's 20 minutes. The screenshots stay in two.
+the job's 20 minutes. The screenshots stay in two. From step 32 it runs as four (`--shard=N/4`): 816 checks, since step
+32's portal views are checked at 1440 as well as 390 in each set, and the first of three shards, which had taken 19
+minutes of its 20 on main, ran out of time at 260 of its 272 checks, none failing.
 
 - Every job keeps one worker (`workers: 1`): one database and one server. The screenshots and axe projects are
   `fullyParallel`, so `--shard` can split their one file each by test; with one worker they still run one at a time.
 - npm and Playwright's image are cached; from step 24 no browser is installed or cached on a runner. The image is kept
   with `docker save` under its tag, restored with `docker load` by every job that runs browsers (the journeys, both
-  screenshot shards and the three axe shards: about 10 seconds to restore and 30 to 45 to load), and saved as soon as it is
+  screenshot shards and the four axe shards: about 10 seconds to restore and 30 to 45 to load), and saved as soon as it is
   built, whatever the tests then do, by the first screenshot shard only (on a miss each of those jobs builds it, and a
   second save would find the key taken). Building it on a miss installs only psql and DejaVu (`e2e/image/Dockerfile`). A pull request's runs read only what its own earlier runs and main's saved, not what a run
   started by hand on its branch saved: a new key (a new Playwright, a changed `e2e/image/Dockerfile`) is built in a
   pull request's first run, and in every pull request's first run until main has run with it.
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
   WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
-  it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of3-…`.
+  it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of4-…`.
 - A job whose part fails stops there; the database tests and the journeys share a job, and the journeys still run when
   the database tests fail, as before.
 

@@ -143,8 +143,10 @@ test('on a phone: the five places at the bottom, Messages with its count, and Ed
   const bar = places(page);
   await expect(bar.getByRole('link')).toHaveText(['Today', 'Events', /^Messages/, 'Editor', 'More']);
   await expect(bar.getByRole('link', { name: `Messages, ${fresh} new` })).toBeVisible();
+  // Step 32: the bar floats 14 px above the screen's end (portal-frame.spec.js measures the rest).
   const box = await bar.boundingBox();
-  expect(box.y + box.height).toBeGreaterThan(844 - 2);
+  expect(box.y + box.height).toBeGreaterThan(844 - 14 - 2);
+  expect(box.y + box.height).toBeLessThan(844 - 14 + 2);
   expect(box.y).toBeGreaterThan(844 / 2);
   for (const link of await bar.getByRole('link').all()) expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
   // On a phone the search is at the top of Today, not in the header.

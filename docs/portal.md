@@ -154,6 +154,32 @@ the number on Messages and Messages' "Email is off" when the portal opens on ano
   claims and photos in the line under its name; "Date passed: mark it past" on Today (owners); its card's link is the
   row, or Today's Check-in and Sign-ups for the next event.
 
+### Step 32: the frame and the quick places in the 0.6 look
+
+The frame is a solid top bar (`--surface`, a hairline under it): "SUNSET TEAM" in Condensed 800 (TEAM in coral) with
+"Name · Owner" under it in ink 3, and on a computer the search as a glass field. On a phone (under 1000 px) the five
+places are a glass bar floating at the bottom, 64 px tall, 12 px from the sides and 14 px above the screen's end, each
+place an icon over its word; the current one is in ink with its icon in coral and `aria-current="page"`, and Messages
+carries its count on its icon, read as "Messages, 3 new". The page keeps room under its last line, so the bar never
+covers it. On a computer the five are glass segmented tabs (40 px) under the top bar, centred, and the content is at
+most 1152 px wide. Each screen's title is Condensed 800 at 40 px with its date or line beside it in ink 3, and its "?"
+a 32 px Clear glass circle with a 44 px hit area. "Opening…" is a well with its word, the status line a glass toast
+above the bar, the portal's windows a centred dialog on a computer and a sheet rising from the bottom on a phone.
+
+The quick places, in the kit ([look.md](look.md)): sign-in and setting a password as a raised card on the patterned
+ground, with filled fields and the error at the top of the form in `--err` with its icon (too many tries is an alert
+line with a clock); Today's What needs you as a panel of rows (the count in a pill, coral for new messages, gold for
+claims, outlined for the rest), the next event as a raised card with its date tile, three stats in wells, Check-in (the
+Sun) and Sign-ups (Clear glass); the search's groups as panels of rows with outline tags; Events and Bookings as panels
+of rows (a small date tile, the state as a status chip with its word, the unpaid as a gold count chip) with the past
+folded; Messages' filters as filter chips with their counts, a row's kind as an outline tag and its status as a dot with
+its word, an open message as a raised panel with its thread, Reply the Sun and a booking's stage as glass segmented
+tabs; More as a panel of rows with icons, Portal colours as four raised radio cards with their swatches and "On this
+browser", Change password and Sign out as Start-line cuts; How the site is set up, Payments, Team and How do I… as
+panels of rows, the temporary password in a well with Copy, a topic's steps in numbered wells. Nothing behaves
+differently: the same words, roles and names, the same addresses and the same calls. What was applied, left out or done
+differently: [design/0.6/applied/step-32.md](design/0.6/applied/step-32.md).
+
 ## The page and its files (step 20)
 
 - **The page.** `/admin` and `/admin/` are drawn by `api/page.js` (`p=admin`) from `site/templates/admin.html`, the old

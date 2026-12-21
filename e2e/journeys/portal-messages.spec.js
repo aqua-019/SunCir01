@@ -119,7 +119,8 @@ test('a message handed to the staff member, who sees it on Today and under Mine'
   const before = Number((await row.locator('.need-t').innerText()).match(/\d+/)[0]);
   await row.getByRole('link').click();
   await expect(page).toHaveURL(/#messages\/mine$/);
-  const chip = page.locator('[data-bind="ms-filters"] a.chip', { hasText: 'Mine' });
+  // Step 32: the filters are the kit's filter chips (no .chip class any more): found by their role and name.
+  const chip = page.getByRole('navigation', { name: 'Show messages' }).getByRole('link', { name: /^Mine/ });
   await expect(chip).toHaveAttribute('aria-current', 'true');
   await expect(chip.locator('.num')).toHaveText(String(before));
   item = page.locator('li.msg').filter({ hasText: name });
