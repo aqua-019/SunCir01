@@ -79,10 +79,10 @@ change what is behind the words. `SC_CONTRAST=1` prints every ratio. Axe checks 
 ## In Editor Mode (the Look group)
 
 - After "Header and footer" in the outline, on phones too. Four set cards in one radio group ("Colours"): name, line,
-  five swatches and "Now on the site" on the published one; choosing one is announced in the toast. Three switches
-  (`role="switch"`), each with its line: Motion "Off: nothing moves or fades in, for everyone.", Particle water "Off:
-  the top shows a still painted sunset. Lighter on phones.", Sound "Off: the sound player is not shown, and no sound
-  can start."
+  five swatches and the glass word "Live" on the published one (from step 35; it said "Now on the site"); choosing one
+  is announced in the toast. Three switches (`role="switch"`), each with its line: Motion "Off: nothing moves or fades
+  in, for everyone.", Particle water "Off: the top shows a still painted sunset. Lighter on phones.", Sound "Off: the
+  sound player is not shown, and no sound can start."
 - A change is structural, as in step 13: it saves one second after the last change, and the preview reloads in the
   chosen set. Undo and redo cover it.
 - The changes list reads "Colours: Dusk → Graphite" and "Particle water: on → off" (`lookChanges` in

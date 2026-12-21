@@ -160,7 +160,12 @@ Who changes which part of the look: "Parts and their owners" in [look.md](look.m
   one email goes to many, the batches' bar with Stop and Continue, and the history's chips and table; Numbers with its
   chart's colours read from the tokens, wells and How people paid in words; Activity's rows in panels
   ([portal.md](portal.md), [design/0.6/applied/step-34.md](design/0.6/applied/step-34.md)).
-- 35, Editor Mode: to come.
+- 35, Editor Mode: done (pull request "Step 35: Editor Mode in the 0.6 look"). Editor Mode in the person's portal
+  colours with the preview in the site's set; a solid top bar with "← Portal" on a phone and the save state as a chip;
+  the panes as panels and the preview a raised frame with glass width tabs; a glass bottom bar (Save Ledge, Publish the
+  Sun); outline rows with the current one in coral; the kit's fields, pickers as media cards, the banner's tones and the
+  colour sets as radio cards ("Live" on the published set); and every sheet the kit's, Cancel first
+  ([editor.md](editor.md), [design/0.6/applied/step-35.md](design/0.6/applied/step-35.md)).
 - 36, the checks that close 0.6: to come.
 
 # After 0.5

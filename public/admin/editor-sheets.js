@@ -5,7 +5,7 @@
    Adds to the Editor's room (SCPORTAL.room('editor')): PREVIEW_DEPLOY, openSheet, closeSheet, openPublish, conflict,
    startPolling, stopPolling, poll, drawElsewhere, drawHistory, shareLink. Takes from it: nextId, wide, errorOf,
    messageFor, handled, onEditor, dirty, open, adopt, clock, drawAll, drawStart, drawMain, cssEsc, backToOutline,
-   groupTitle, save, showErrors, errorLinks, setState, closeMore, toast, goField (editor.js); workVersionId,
+   groupTitle, save, showErrors, errorLinks, setState, closeMore, toast, goField, icon (editor.js); workVersionId,
    loadFrame, reloadFrame, openPreview (editor-preview.js). Shares: ed (editor.js), ui (editor.js), linkCache (its
    own).
 
@@ -26,7 +26,7 @@
     save = S.late('save'), showErrors = S.late('showErrors'), errorLinks = S.late('errorLinks'),
     setState = S.late('setState'), closeMore = S.late('closeMore'), toast = S.late('toast'),
     goField = S.late('goField'), workVersionId = S.late('workVersionId'), loadFrame = S.late('loadFrame'),
-    reloadFrame = S.late('reloadFrame'), openPreview = S.late('openPreview');
+    reloadFrame = S.late('reloadFrame'), openPreview = S.late('openPreview'), icon = S.late('icon');
   // Shared (see portal.js): this file's copy follows every S.share.
   var ed;
   S.watch('ed', function (v) { ed = v; });
@@ -65,7 +65,11 @@
   }
   function sheetFrame(title, kids, labelId) {
     var id = labelId || nextId('ed-sh');
-    var panel = h('div', { class: 'ed-sheet-in card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id }, [h('h2', { id: id, text: title })].concat(kids));
+    // Step 35: the kit's sheet: its title on the glass chrome, the rest on an opaque body
+    var panel = h('div', { class: 'ed-sheet-in lk-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id }, [
+      h('div', { class: 'ed-sheet-h' }, [h('h2', { id: id, text: title })]),
+      h('div', { class: 'ed-sheet-b lk-sheet-body' }, kids)
+    ]);
     ui.sheet.textContent = '';
     ui.sheet.appendChild(panel);
     ui.sheet.hidden = false;
@@ -77,10 +81,10 @@
   function drawSheet() {
     var s = ed.sheet;
     if (!s) return closeSheet();
-    var cancel = h('button', { type: 'button', class: 'btn alt', text: 'Cancel', onclick: closeSheet });
+    var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: closeSheet });
     if (s.kind === 'changes') {
       var since = ed.pubVersion ? 'Changes since version ' + ed.pubVersion.number + ' went live' : 'Changes from the original words';
-      sheetFrame(since, [changesList(ed.pub, ed.doc, false), h('div', { class: 'row' }, [h('button', { type: 'button', class: 'btn alt', text: 'Close', onclick: closeSheet })])]);
+      sheetFrame(since, [changesList(ed.pub, ed.doc, false), h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Close', onclick: closeSheet })])]);
     } else if (s.kind === 'publish') {
       drawPublish(s, cancel);
     } else if (s.kind === 'restart') {
@@ -88,7 +92,7 @@
     } else if (s.kind === 'theirs') {
       drawTheirs(s);
     } else if (s.kind === 'discard') {
-      var btn = h('button', { type: 'button', class: 'btn danger', text: s.armed ? 'Tap again to discard' : 'Discard the draft', onclick: function () {
+      var btn = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: s.armed ? 'Tap again to discard' : 'Discard the draft', onclick: function () {
         if (!s.armed) { s.armed = true; drawSheet(); return; }
         discard(btn);
       } });
@@ -96,7 +100,7 @@
         h('p', { text: 'These changes will be lost. The site keeps showing ' + (ed.pubVersion ? 'version ' + ed.pubVersion.number : 'the original words') + '.' }),
         changesList(ed.pub, ed.doc, true),
         s.error ? h('p', { class: 'msg-err', role: 'alert', text: s.error }) : null,
-        h('div', { class: 'row' }, [cancel, btn])
+        h('div', { class: 'ed-acts' }, [cancel, btn])
       ].filter(Boolean));
     } else if (s.kind === 'conflict') {
       drawConflict(s);
@@ -104,12 +108,12 @@
       drawRestore(s);
     } else if (s.kind === 'share') {
       var linkId = nextId('ed-link');
-      var linkIn = h('input', { id: linkId, type: 'text', readonly: true, class: 'ed-box', value: s.data.url });
+      var linkIn = h('input', { id: linkId, type: 'text', readonly: true, class: 'lk-field ed-box', value: s.data.url });
       sheetFrame('Preview link', [
         h('p', { text: 'Anyone with this link can see version ' + s.data.number + ' until ' + when(s.data.expires_at) + '. It is not listed by search engines and is never cached.' }),
         h('div', { class: 'fld' }, [h('label', { for: linkId, text: 'The link' }), linkIn]),
         h('p', { class: 'hint', role: 'status', text: s.data.copied ? 'Copied.' : 'Select it to copy it, if copying did not work.' }),
-        h('div', { class: 'row' }, [h('button', { type: 'button', class: 'btn alt', text: 'Close', onclick: closeSheet })])
+        h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Close', onclick: closeSheet })])
       ]);
       linkIn.addEventListener('focus', function () { linkIn.select(); });
     }
@@ -168,18 +172,18 @@
 
   function drawPublish(s, cancel) {
     var noteId = nextId('ed-note');
-    var noteIn = h('input', { id: noteId, type: 'text', maxlength: 120, autocomplete: 'off', class: 'ed-box', 'aria-describedby': noteId + '-c' });
+    var noteIn = h('input', { id: noteId, type: 'text', maxlength: 120, autocomplete: 'off', class: 'lk-field ed-box', 'aria-describedby': noteId + '-c' });
     noteIn.value = s.note || '';
     var noteCount = h('span', { class: 'ed-count', id: noteId + '-c', text: (s.note || '').length + ' of 120' });
     noteIn.addEventListener('input', function () { s.note = noteIn.value; noteCount.textContent = C.chars(noteIn.value) + ' of 120'; });
-    s.go = h('button', { type: 'button', class: 'btn', text: 'Publish now', onclick: function () {
+    s.go = h('button', { type: 'button', class: 'lk-btn lk-sun lk-40', text: 'Publish now', onclick: function () {
       var cl = s.cl;
       if (!cl || cl.nothing || (cl.counts.tick && !s.waiverRead)) return;
       publish(s.go, noteIn.value.trim());
     } });
     s.box = h('section', { class: 'ed-cl' });
     var kids = [];
-    if (!ed.publishHere) kids.push(h('p', { class: 'notice', text: PREVIEW_DEPLOY }));
+    if (!ed.publishHere) kids.push(h('p', { class: 'notice ed-panel-note' }, [icon('info'), h('span', { text: PREVIEW_DEPLOY })]));
     kids.push(s.box);
     kids.push(h('h3', { text: 'What goes live' }));
     kids.push(h('p', { class: 'hint', text: 'Everything below goes live on the site. Anyone on the team can restore an earlier version from the history.' }));
@@ -188,12 +192,14 @@
     if (s.error) kids.push(h('p', { class: 'msg-err', role: 'alert', text: s.error }));
     var links = errorLinks();
     if (links && s.error) kids.push(links);
-    kids.push(h('div', { class: 'row' }, [cancel, s.go]));
+    kids.push(h('div', { class: 'ed-acts' }, [cancel, s.go]));
     drawChecklist(s, true);
     sheetFrame('Publish', kids);
   }
 
   var KINDS = [['tick', 'Needs your tick'], ['check', 'Check'], ['info', 'Good to know']];
+  // Step 35: each kind's chip: a tick in the Sun's tone, a check in gold, good to know quiet
+  var KIND_TONE = { tick: 'lk-sun', check: 'ed-st-gold', info: 'lk-quiet' };
   // "Before you publish", drawn again as the photos, the events and the link check come in. Only this part is drawn
   // again, so the note and the buttons keep their focus; a box in it keeps its own.
   function drawChecklist(s, first) {
@@ -209,13 +215,15 @@
     box.setAttribute('aria-labelledby', hid);
     box.appendChild(h('h3', { id: hid, text: 'Before you publish' }));
     if (cl.nothing) {
-      box.appendChild(h('p', { class: 'ed-cl-none', text: 'Nothing has changed since the live version.' }));
+      box.appendChild(h('p', { class: 'ed-cl-none lk-status lk-quiet', text: 'Nothing has changed since the live version.' }));
     } else {
-      if (cl.clear && !cl.checking) box.appendChild(h('p', { class: 'ed-cl-clear' }, [h('b', { text: 'All clear' }), ' Nothing needs a tick or a check.']));
+      if (cl.clear && !cl.checking) box.appendChild(h('p', { class: 'ed-cl-clear' }, [h('b', { class: 'lk-status lk-ok', text: 'All clear' }), ' Nothing needs a tick or a check.']));
       KINDS.forEach(function (k) {
         var items = cl.items.filter(function (x) { return x.kind === k[0]; });
         if (!items.length) return;
-        box.appendChild(h('h4', { class: 'ed-cl-k k-' + k[0], text: k[1] + ' (' + items.length + ')' }));
+        // its name as before ("Check (1)"); drawn as the kind's chip and the count's
+        box.appendChild(h('h4', { class: 'ed-cl-k k-' + k[0], 'aria-label': k[1] + ' (' + items.length + ')' }, [
+          h('span', { class: 'lk-status ' + KIND_TONE[k[0]], text: k[1] }), h('span', { class: 'lk-count', text: String(items.length) })]));
         box.appendChild(h('ul', { class: 'ed-cl-list' }, items.map(function (x) { return checkItem(s, x); })));
       });
       if (cl.checking) box.appendChild(h('p', { class: 'hint ed-cl-wait', role: 'status', text: 'Checking links…' }));
@@ -238,12 +246,12 @@
     var acts = [];
     if (x.kind === 'tick' && x.key === 'waiver') {
       var wid = nextId('ed-wv');
-      var tick = h('input', { id: wid, type: 'checkbox', 'data-k': 'publish#waiver' });
+      var tick = h('input', { id: wid, type: 'checkbox', class: 'lk-check', 'data-k': 'publish#waiver' });
       tick.checked = !!s.waiverRead;
       tick.addEventListener('change', function () { s.waiverRead = tick.checked; drawChecklist(s); });
       acts.push(h('label', { class: 'ed-check', for: wid }, [tick, ' I have read the new waiver']));
     }
-    if (x.fix) acts.push(h('button', { type: 'button', class: 'btn alt sm', text: 'Fix it', 'data-k': 'fix#' + x.key, 'aria-describedby': tid, onclick: function () { fixIt(x.fix); } }));
+    if (x.fix) acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Fix it', 'data-k': 'fix#' + x.key, 'aria-describedby': tid, onclick: function () { fixIt(x.fix); } }));
     if (acts.length) kids.push(h('div', { class: 'ed-cl-acts' }, acts));
     return h('li', { class: 'ed-cl-item k-' + x.kind }, kids);
   }
@@ -377,8 +385,8 @@
       ? who + ' saved the draft at ' + when(theirs.updated_at) + ', on another phone or tab, after you opened it.'
       : 'The draft you were editing was published or discarded on another phone or tab.';
     var mineList = changesList(theirs && theirs.doc ? theirs.doc : ed.pub, ed.doc, true);
-    var loadBtn = h('button', { type: 'button', class: 'btn alt', text: 'Load theirs', onclick: function () { loadTheirs(theirs); } });
-    var keepBtn = h('button', { type: 'button', class: 'btn', text: s.armed ? 'Tap again to save over ' + (theirs ? who + '\'s changes' : 'it') : 'Keep mine', onclick: function () {
+    var loadBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Load theirs', onclick: function () { loadTheirs(theirs); } });
+    var keepBtn = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: s.armed ? 'Tap again to save over ' + (theirs ? who + '\'s changes' : 'it') : 'Keep mine', onclick: function () {
       if (!s.armed) { s.armed = true; drawSheet(); return; }
       keepMine(theirs);
     } });
@@ -387,7 +395,7 @@
       h('h3', { text: 'Your changes that are not saved' }),
       mineList,
       h('p', { class: 'hint', text: 'Load theirs: their draft opens and your changes above are dropped. Keep mine: your words are saved over theirs.' }),
-      h('div', { class: 'row' }, [loadBtn, keepBtn])
+      h('div', { class: 'ed-acts' }, [loadBtn, keepBtn])
     ]);
   }
   function loadTheirs(theirs) {
@@ -478,12 +486,13 @@
     if (!told) return;
     var acts = [];
     if (told.kind === 'saved' && !told.load) {
-      acts.push(h('button', { type: 'button', class: 'btn alt sm', text: told.you ? 'See what changed' : 'See what they changed', onclick: seeTheirs }));
-      acts.push(h('button', { type: 'button', class: 'btn alt sm', text: 'Load theirs', onclick: function () { drawElsewhere(null); loadTheirs({}); } }));
-      acts.push(h('button', { type: 'button', class: 'btn alt sm', text: 'Keep mine for now', onclick: function () { drawElsewhere(null); toast('Your changes stay here. Saving asks whether to keep yours or load theirs.', false, 6000); } }));
+      acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: told.you ? 'See what changed' : 'See what they changed', onclick: seeTheirs }));
+      acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Load theirs', onclick: function () { drawElsewhere(null); loadTheirs({}); } }));
+      acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Keep mine for now', onclick: function () { drawElsewhere(null); toast('Your changes stay here. Saving asks whether to keep yours or load theirs.', false, 6000); } }));
     }
-    acts.push(h('button', { type: 'button', class: 'lnk ed-else-x', 'aria-label': 'Close this note', text: 'Close', onclick: function () { drawElsewhere(null); } }));
-    box.appendChild(h('div', { class: 'ed-else-in notice' }, [
+    acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32 ed-else-x', 'aria-label': 'Close this note', text: 'Close', onclick: function () { drawElsewhere(null); } }));
+    box.appendChild(h('div', { class: 'ed-else-in lk-panel' }, [
+      h('span', { class: 'ed-else-i', 'aria-hidden': 'true' }, [icon('people')]),
       h('p', { class: 'ed-else-t' }, [h('b', { text: told.text }), told.more ? ' ' + told.more : '']),
       h('div', { class: 'ed-else-a' }, acts)
     ]));
@@ -500,16 +509,16 @@
     sheetFrame(t.you ? 'What changed in your other tab' : 'What ' + who + ' changed', [
       h('p', { text: (t.text || '') + ' These are their changes to the draft you had; your own unsaved changes are not in this list.' }),
       changesList(s.data.base, s.data.theirs.doc, false),
-      h('div', { class: 'row' }, [
-        h('button', { type: 'button', class: 'btn alt', text: 'Keep mine for now', onclick: function () { closeSheet(); drawElsewhere(null); } }),
-        h('button', { type: 'button', class: 'btn', text: 'Load theirs', onclick: function () { closeSheet(); drawElsewhere(null); loadTheirs({}); } })
+      h('div', { class: 'ed-acts' }, [
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Keep mine for now', onclick: function () { closeSheet(); drawElsewhere(null); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Load theirs', onclick: function () { closeSheet(); drawElsewhere(null); loadTheirs({}); } })
       ])
     ]);
   }
   // Before the first save after someone published or discarded the draft: the changes that will start a new draft.
   function drawRestart(s, cancel) {
     var base = ed.pubVersion ? 'version ' + ed.pubVersion.number : 'the original words';
-    var go = h('button', { type: 'button', class: 'btn', text: 'Save as a new draft', onclick: function () {
+    var go = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Save as a new draft', onclick: function () {
       closeSheet();
       ed.restart = null;
       drawStart();
@@ -519,28 +528,28 @@
       h('p', { text: (ed.told && ed.told.text ? ed.told.text + ' ' : '') + 'Saving starts a new draft with your changes, compared with ' + base + '.' }),
       h('h3', { text: 'Your changes' }),
       changesList(ed.pub, ed.doc, false),
-      h('div', { class: 'row' }, [cancel, go])
+      h('div', { class: 'ed-acts' }, [cancel, go])
     ]);
   }
 
   // ---------------------------------------------------------------- history
   function drawHistory() {
     var kids = [backToOutline(), groupTitle('History', 'history'),
-      h('p', { class: 'notice', text: 'To undo a bad publish, restore the version before it, then publish.' })];
-    if (ed.frame.mode === 'version') kids.push(h('p', null, [h('button', { type: 'button', class: 'btn alt sm', text: 'Back to the draft in the preview', onclick: function () { ed.frame.mode = 'work'; loadFrame(); drawMain(); } })]));
+      h('p', { class: 'notice ed-panel-note' }, [icon('info'), h('span', { text: 'To undo a bad publish, restore the version before it, then publish.' })])];
+    if (ed.frame.mode === 'version') kids.push(h('p', null, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Back to the draft in the preview', onclick: function () { ed.frame.mode = 'work'; loadFrame(); drawMain(); } })]));
     var list = h('ul', { class: 'ed-hist' });
     ed.versions.forEach(function (v) {
-      var tag = v.status === 'published' ? h('span', { class: 'tag st-open', text: 'Live' })
-        : v.status === 'draft' ? h('span', { class: 'tag st-draft', text: 'Draft' }) : h('span', { class: 'tag st-past', text: 'Earlier' });
+      var tag = v.status === 'published' ? h('span', { class: 'lk-status', text: 'Live' })
+        : v.status === 'draft' ? h('span', { class: 'lk-status ed-st-gold', text: 'Draft' }) : h('span', { class: 'lk-tag', text: 'Earlier' });
       var who = v.status === 'draft' ? 'Saved by ' + (v.updated_by || 'someone') + ', ' + when(v.updated_at)
         : v.published_at ? 'Published by ' + (v.published_by || 'someone') + ', ' + when(v.published_at) : 'Saved by ' + (v.updated_by || 'someone') + ', ' + when(v.updated_at) + ', never published';
       var count = v.status === 'draft' ? C.changeCount(C.changes(ed.model, ed.pub, ed.doc)) : v.changed_keys;
       var acts = [
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Preview', 'aria-label': 'Preview version ' + v.number, onclick: function () { previewVersion(v); } }),
-        v.status !== 'draft' ? h('button', { type: 'button', class: 'btn alt sm', text: 'Restore', 'aria-label': 'Restore version ' + v.number, onclick: function () { restore(v); } }) : null,
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Copy a preview link (24 hours)', 'aria-label': 'Copy a preview link to version ' + v.number + ' (24 hours)', onclick: function () { shareLink(v.id); } })
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Preview', 'aria-label': 'Preview version ' + v.number, onclick: function () { previewVersion(v); } }),
+        v.status !== 'draft' ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Restore', 'aria-label': 'Restore version ' + v.number, onclick: function () { restore(v); } }) : null,
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Copy a preview link (24 hours)', 'aria-label': 'Copy a preview link to version ' + v.number + ' (24 hours)', onclick: function () { shareLink(v.id); } })
       ];
-      list.appendChild(h('li', { class: 'ed-hist-v' + (ed.frame.mode === 'version' && ed.frame.versionId === v.id ? ' on' : '') }, [
+      list.appendChild(h('li', { class: 'ed-hist-v lk-panel' + (ed.frame.mode === 'version' && ed.frame.versionId === v.id ? ' on' : '') }, [
         h('p', { class: 'ed-hist-h' }, [h('b', { text: 'Version ' + v.number }), ' ', tag]),
         h('p', { class: 'hint', text: who }),
         v.note ? h('p', { class: 'ed-hist-note', text: v.note }) : null,
@@ -569,7 +578,7 @@
   }
   function drawRestore(s) {
     var v = s.data.version;
-    var btn = h('button', { type: 'button', class: 'btn danger', text: s.armed ? 'Tap again: discard it and restore version ' + v.number : 'Discard the draft and restore version ' + v.number, onclick: function () {
+    var btn = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: s.armed ? 'Tap again: discard it and restore version ' + v.number : 'Discard the draft and restore version ' + v.number, onclick: function () {
       if (!s.armed) { s.armed = true; drawSheet(); return; }
       btn.disabled = true;
       var gone = ed.draft ? A.siteDiscard(ed.draft.id, ed.draft.updated_at) : Promise.resolve({ ok: true });
@@ -584,7 +593,7 @@
       h('p', { text: 'Restoring makes a new draft from version ' + v.number + '. There is a draft open, so it has to go first. These changes in it would be lost:' }),
       changesList(ed.pub, ed.doc, true),
       s.error ? h('p', { class: 'msg-err', role: 'alert', text: s.error }) : null,
-      h('div', { class: 'row' }, [h('button', { type: 'button', class: 'btn alt', text: 'Cancel', onclick: closeSheet }), btn])
+      h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: closeSheet }), btn])
     ].filter(Boolean));
   }
   function doRestore(v) {

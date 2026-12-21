@@ -2,7 +2,8 @@
 // <head> on all three pages; then Dusk restored from the history, with no link and the page exactly as it was; and
 // Dusk chosen again in Colours, which puts the link away. The particle water turned off on a phone (no WebGL context is ever asked for, and sign-up still
 // works); the sound turned off (no sound button, and no AudioContext is ever made); and motion turned off (the reveals do
-// not run, even for a visitor whose system allows motion). Every site version is removed before and after each test.
+// not run, even for a visitor whose system allows motion). From step 35: Editor Mode stays in the person's portal colours
+// while its preview reloads in the set chosen in Look. Every site version is removed before and after each test.
 import { test, expect, sql, signIn, adminCall, unique, homeReady } from '../support/fixtures.js';
 import { eventCard, fillSignUp, submitSignUp } from '../support/site.js';
 
@@ -80,7 +81,7 @@ test('the owner chooses Graphite and publishes it: the three pages load it; rest
   await openEditor(page, 'look');
   const sets = page.getByRole('radiogroup', { name: 'Colours' });
   await expect(sets.getByRole('radio')).toHaveCount(4);
-  await expect(sets.getByRole('radio', { name: 'Dusk Now on the site' })).toBeChecked();
+  await expect(sets.getByRole('radio', { name: 'Dusk Live' })).toBeChecked();
   for (const name of ['Graphite', 'Sunrise', 'High contrast']) await expect(sets.getByRole('radio', { name, exact: true })).not.toBeChecked();
   await sets.getByRole('radio', { name: 'Graphite', exact: true }).check();
   await expect(said(page, 'Colours: Graphite')).toBeAttached();
@@ -100,7 +101,7 @@ test('the owner chooses Graphite and publishes it: the three pages load it; rest
     expect(await pageBg(page), path).toBe(GROUND.graphite.rgb);
   }
   await openEditor(page, 'look');
-  await expect(page.getByRole('radio', { name: 'Graphite Now on the site' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Graphite Live' })).toBeChecked();
 
   await openEditor(page, 'history');
   await page.getByRole('button', { name: 'Restore version 1' }).click();
@@ -120,13 +121,46 @@ test('the owner chooses Graphite, publishes, then chooses Dusk in Colours and pu
 
   await openEditor(page, 'look');
   const sets = page.getByRole('radiogroup', { name: 'Colours' });
-  await expect(sets.getByRole('radio', { name: 'Graphite Now on the site' })).toBeChecked();
+  await expect(sets.getByRole('radio', { name: 'Graphite Live' })).toBeChecked();
   await sets.getByRole('radio', { name: 'Dusk', exact: true }).check();
   await expect(said(page, 'Colours: Dusk')).toBeAttached();
   await saved(page);
   await expect(preview(page).locator('link[href^="/themes/"]')).toHaveCount(0);
   await publishNow(page);
   await inDusk(page);
+});
+
+// Step 35: Editor Mode is drawn in the person's own portal colours (Sunrise here, kept on this browser) and its preview
+// in the site's. Choosing Graphite in Look reloads the frame in Graphite; Editor Mode stays in Sunrise.
+test('Editor Mode keeps the portal\'s colours while its preview shows the site\'s: Graphite chosen, Editor Mode still Sunrise', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('sc-portal-set', 'sunrise'); } catch { /* Dusk */ } });
+  await signIn(page, 'owner');
+  await publishDoc(page);
+  await openEditor(page, 'look');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-portal-set', 'sunrise');
+  const frame = preview(page);
+  await expect(frame.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(frame.locator('link[href^="/themes/"]')).toHaveCount(0);
+  const portalGround = await pageBg(page);
+  expect(portalGround).not.toBe(GROUND.dusk.rgb);
+
+  await page.getByRole('radiogroup', { name: 'Colours' }).getByRole('radio', { name: 'Graphite', exact: true }).check();
+  await saved(page);
+  await expect(frame.locator('link[href="/themes/graphite.css"]')).toBeAttached();
+  await expect(frame.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(await frame.locator('body').evaluate((body) => {
+    const c = document.createElement('canvas').getContext('2d');
+    c.fillStyle = getComputedStyle(body).backgroundColor;
+    c.fillRect(0, 0, 1, 1);
+    const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+    return `rgb(${r}, ${g}, ${b})`;
+  })).toBe(GROUND.graphite.rgb);
+  // Editor Mode itself: still Sunrise, with no Graphite stylesheet of its own.
+  await expect(html).toHaveAttribute('data-portal-set', 'sunrise');
+  await expect(page.locator('head link[href*="/themes/graphite.css"]')).toHaveCount(0);
+  await expect(page.locator('head link[href*="/themes/sunrise.css"]')).toHaveCount(1);
+  expect(await pageBg(page)).toBe(portalGround);
 });
 
 test('@phone the particle water turned off on a phone: no WebGL context is ever asked for, and sign-up still works', async ({ page }) => {

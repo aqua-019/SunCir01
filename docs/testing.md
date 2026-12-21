@@ -136,6 +136,14 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   rest not sent; and the history's counts as chips. The photo store's meter in its three states (room, "Nearly full",
   "Full: uploads stop") as `{ media_storage_mb }` changes under one upload still under way; and hiding a photo the site
   uses answering the kit's alert (Keep it shown first and focused, then Hide it anyway).
+- **Editor Mode in the 0.6 look** (`e2e/journeys/portal-editor.spec.js` and `portal-look.spec.js`, step 35): `@phone`
+  (also in WebKit), "← Portal" on a phone and the portal's places on a computer, every control of the bottom bar on
+  the screen without overlapping, the save state in both bars ("Changes not saved yet", then "Saved …"), and "← Portal"
+  back to Today; the Publish and Discard sheets, Cancel first and the action last (Publish now the Sun, Discard Ink),
+  Cancel changing nothing; and Graphite chosen in Look with the portal in Sunrise: the frame loads Graphite's file and
+  draws its ground, while Editor Mode keeps Sunrise and loads no other set. Look's published set is "Dusk Live" (it was
+  "Dusk Now on the site") and the banner's colour a radio in "Its colour" (it was a select): `portal-look.spec.js` and
+  `portal-layout.spec.js` find them so.
 - **The camera fake** (`e2e/support/camera.js`, step 24). Chromium plays a Y4M file as the camera
   (`--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-video-capture=<file>`):
   `passCamera(code, file)` draws the pass code's QR code with `lib/qr.js` (the modules the pass email's PNG is made of)
@@ -508,6 +516,13 @@ No `color-contrast` problem is allowed in any view or set, Dusk's included, what
 checked in each set. Nothing was added to `known.json`. That is 538 checks (286 before), about 30 minutes on one
 worker in the image, and three shards on CI. The first run found one problem: the pay page's total, in `--gold` on
 Sunrise's card (Sunrise's gold is for fills only), which now takes `--num`, as tokens.md gives big numbers.
+
+From step 35 the screenshots also take Editor Mode's `editor-sharing` (the share picture chosen, the search result and
+the shared card), `editor-media` (Photos and video), `editor-conflict` (the staff member's save, pinned to 12:04, met by
+the owner's: the sheet on its own) and `editor-find` ("sunset" found), each at 390 and 1440, and `editor-outline` and
+`editor-publish` in Graphite, Sunrise and High contrast at 390 and 1440 (`shotInSet`: the portal's own set; the frame
+is blank in them). `editor-panes` checks that the frame loads no set's file, so it shows the site in Dusk whatever the
+portal's colours. Every editor view is remade (the 0.6 look), and axe checks the four new views in each portal set.
 
 ## Flaky tests (step 22)
 

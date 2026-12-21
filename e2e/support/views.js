@@ -457,7 +457,7 @@ const EDITOR = [
     const themes = page.getByRole('radiogroup', { name: 'Colours' });
     await expect(themes.getByRole('radio')).toHaveCount(4);
     await expect(themes.getByRole('radio', { name: 'Graphite', exact: true })).toBeChecked();
-    await expect(themes.getByRole('radio', { name: 'Dusk Now on the site' })).not.toBeChecked();
+    await expect(themes.getByRole('radio', { name: 'Dusk Live' })).not.toBeChecked();
     for (const name of ['Motion', 'Particle water', 'Sound']) await expect(page.getByRole('switch', { name, exact: true })).toBeAttached();
     await expect(page.getByRole('switch', { name: 'Particle water' })).not.toBeChecked();
     await blankFrame(page);
@@ -476,6 +476,8 @@ const EDITOR = [
     await editor(page, '#editor/section-hero');
     const frame = frameOf(page).contentFrame();
     await expect(frame.getByRole('heading', { level: 1 })).toBeVisible();
+    // Step 35: the site's own colours (Dusk) in the frame, whichever set the portal is in.
+    await expect(frame.locator('link[href^="/themes/"]')).toHaveCount(0);
     await frame.locator('body').evaluate(async () => {
       const style = document.createElement('style');
       style.textContent = '#sea { visibility: hidden !important; }';
@@ -1986,7 +1988,65 @@ owns(34, [...MINE_34, ...STEP34, ...THEMES_14.flatMap((id) => STEP34.map((v) => 
 // ── end: step 34 ──
 
 // ── views: step 35 (Editor Mode) ──
-owns(35, [/^editor-/]);
+// Step 35 draws Editor Mode in the 0.6 look. Every editor- view above is its own, at the widths its kind gives, and so
+// are their set views (axe, made in step 28's block). New, at 390 and 1440: editor-sharing (the search result and the
+// shared link drawn as they will look, with a share picture chosen), editor-media (Photos and video: each place a panel
+// of media cards), editor-conflict (the sheet when someone else saved the draft first) and editor-find (Find any text
+// and its results); their set views follow (axe). editor-outline and editor-publish are also photographed in Graphite,
+// Sunrise and High contrast (<set>-<view>, 390 and 1440). editor-panes checks that the preview's page is the site's
+// (Dusk, with no set of its own) in every portal set.
+const STEP35 = [
+  { name: 'editor-sharing', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/sharing', async () => {
+      await siteDoc(page, () => {});
+      await siteDoc(page, (doc, media) => { doc.meta.share_image = media.photo('c31.jpg'); }, { publish: false });
+    });
+    const shared = page.getByRole('img', { name: /^How a shared link to the home page may look: .*, with the share picture$/ });
+    await expect(shared).toBeVisible();
+    await shared.scrollIntoViewIfNeeded();
+    await expect.poll(() => shared.locator('img').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-media', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/media');
+    // the group's own heading (on a computer the outline has one of the same name)
+    await expect(page.locator('h2.ed-group-h', { hasText: 'Photos and video' })).toBeVisible();
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+  // The staff member saves first, from another phone; the owner's Save then finds the draft changed: the sheet, with
+  // the owner's change that is not saved, Load theirs and Keep mine.
+  { name: 'editor-conflict', kind: 'editor', open: async ({ page, request }) => {
+    await editor(page, '#editor/section-hero', async () => {
+      await siteDoc(page, () => {});
+      await siteDoc(page, (doc) => { doc.words['hero.kicker'] = 'Jacksonville Beach · first Saturday'; }, { publish: false });
+    });
+    await staffSaves(request, (doc) => { doc.words['hero.kicker'] = 'Jacksonville Beach · every month'; });
+    await page.getByRole('textbox', { name: 'The small line above the big line' }).fill('Jacksonville Beach · the last Saturday');
+    await page.getByRole('region', { name: 'Save and publish' }).getByRole('button', { name: 'Save', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Someone else saved the draft' });
+    await expect(sheet).toContainText(/Jordan Saltmarsh saved the draft at Jan 10, 12:04\sPM/);
+    await expect(sheet.getByRole('button', { name: 'Keep mine' })).toBeVisible();
+    await page.evaluate(() => document.activeElement?.blur());
+    await blankFrame(page);
+    return { target: sheet, exclude: 'iframe', done: clearSite };
+  } },
+  { name: 'editor-find', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor');
+    await page.getByRole('searchbox', { name: 'Find any text' }).fill('sunset');
+    const heading = page.getByRole('heading', { name: 'Find any text', level: 2 });
+    await expect(heading).toBeVisible();
+    await expect(page.getByRole('button', { name: /^The site's name, beside the logo on every page/ })).toBeVisible();
+    await page.evaluate(() => document.activeElement?.blur());
+    await heading.scrollIntoViewIfNeeded();
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+];
+const named35 = (name) => VIEWS.find((v) => v.name === name);
+owns(35, [/^editor-/, ...STEP35, ...THEMES_14.flatMap((id) => STEP35.map((v) => inPortalSet(v, id))),
+  ...THEMES_14.flatMap((id) => ['editor-outline', 'editor-publish'].map((name) => shotInSet(named35(name), id, 'editor')))]);
 // ── end: step 35 ──
 
 {

@@ -54,13 +54,14 @@
     var out = [];
     var top = [];
     if (g.words && ed().model.byGroup[g.words]) top.push(h('a', { href: '#editor/' + g.words, text: 'Its words' }));
-    top.push(h('button', { type: 'button', class: 'lnk', text: 'Show in the preview', onclick: function () { api.openForm(form); } }));
+    top.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Show in the preview', onclick: function () { api.openForm(form); } }));
     out.push(h('p', { class: 'ed-links ed-form-top' }, top.reduce(function (acc, el, i) { if (i) acc.push(' \u00b7 '); acc.push(el); return acc; }, [])));
-    out.push(h('p', { class: 'notice ed-form-privacy', text: PRIVACY }));
+    // Step 35: the privacy line, a panel with its icon
+    out.push(h('p', { class: 'notice ed-form-privacy ed-panel-note' }, [api.icon('lock'), h('span', { text: PRIVACY })]));
     if (form === 'signup') {
       out.push(h('p', { class: 'ed-note ed-form-waiver' }, [WAIVER + ' ', h('a', { href: '#editor/window-signup', text: 'The waiver\'s words' })]));
     }
-    if (!tablet()) out.push(h('p', { class: 'notice ed-form-phone', text: 'Adding and arranging questions is on a tablet or computer.' }));
+    if (!tablet()) out.push(h('p', { class: 'notice ed-form-phone ed-panel-note' }, [api.icon('info'), h('span', { text: 'Adding and arranging questions is on a tablet or computer.' })]));
     out.push(questionsBlock(fieldOf(form), S));
     return out;
   }
@@ -81,7 +82,7 @@
     if (!list.length) box.appendChild(h('p', { class: 'hint', text: 'No questions yet: the form asks only its own fields.' }));
     if (full) {
       var atMax = list.length >= max;
-      box.appendChild(h('button', { type: 'button', class: 'btn alt sm', 'data-k': key + '#add', disabled: atMax || null, text: 'Add a question',
+      box.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40 ed-add', 'data-k': key + '#add', disabled: atMax || null, text: 'Add a question',
         onclick: function () { openPicker(form); } }));
       if (atMax) box.appendChild(h('p', { class: 'hint', text: 'A form asks at most ' + max + ' questions.' }));
     }
@@ -109,18 +110,20 @@
       onclick: function () { ed().open[key + ':' + q.id] = !openNow; api.redraw(); } }, [
       h('span', { class: 'ed-q-name', text: name }),
       h('span', { class: 'ed-q-meta', text: meta.join(' \u00b7 ') }),
-      bad ? h('span', { class: 'ed-badge bad', text: bad === 1 ? '1 problem' : bad + ' problems' }) : null
+      bad ? h('span', { class: 'ed-badge lk-status lk-err', text: bad === 1 ? '1 problem' : bad + ' problems' }) : null
     ]);
     var acts = h('span', { class: 'ed-item-acts' });
     if (full) {
-      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Up', 'data-k': qkey + '#up', 'data-say': 'Move up: {name}', 'aria-label': 'Move up: ' + name, disabled: i === 0 || null, onclick: function () { move(form, i, i - 1); } }));
-      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Down', 'data-k': qkey + '#down', 'data-say': 'Move down: {name}', 'aria-label': 'Move down: ' + name, disabled: i === n - 1 || null, onclick: function () { move(form, i, i + 1); } }));
-      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Duplicate', 'data-say': 'Duplicate: {name}', 'aria-label': 'Duplicate: ' + name,
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Up', 'data-k': qkey + '#up', 'data-say': 'Move up: {name}', 'aria-label': 'Move up: ' + name, disabled: i === 0 || null, onclick: function () { move(form, i, i - 1); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Down', 'data-k': qkey + '#down', 'data-say': 'Move down: {name}', 'aria-label': 'Move down: ' + name, disabled: i === n - 1 || null, onclick: function () { move(form, i, i + 1); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Duplicate', 'data-say': 'Duplicate: {name}', 'aria-label': 'Duplicate: ' + name,
         disabled: n >= (S.questions_max || 10) || null, onclick: function () { duplicate(form, i); } }));
-      acts.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Delete', 'data-say': 'Delete: {name}', 'aria-label': 'Delete: ' + name, onclick: function () { remove(form, i); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Delete', 'data-say': 'Delete: {name}', 'aria-label': 'Delete: ' + name, onclick: function () { remove(form, i); } }));
     }
-    var li = h('li', { class: 'ed-item ed-q' + (openNow ? ' open' : ''), 'data-item': q && q.id, 'data-k': qkey }, [h('div', { class: 'ed-item-h' }, [toggle, acts])]);
-    if (full && window.matchMedia && window.matchMedia('(pointer: fine)').matches) drag(li, form, i);
+    var fine = full && window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+    var li = h('li', { class: 'ed-item ed-q' + (openNow ? ' open' : ''), 'data-item': q && q.id, 'data-k': qkey }, [h('div', { class: 'ed-item-h' }, [
+      fine ? h('span', { class: 'ed-grip', 'aria-hidden': 'true' }, [api.icon('grip')]) : null, toggle, acts])]);
+    if (fine) drag(li, form, i);
     if (openNow) li.appendChild(questionBody(f, q, i, full, bodyId, li));
     return li;
   }
@@ -181,7 +184,7 @@
 
   function typeField(form, q, i, qkey) {
     var S = spec(), id = api.nextId('ed-f');
-    var sel = h('select', { id: id, class: 'ed-box', 'data-k': qkey + '/type' }, (S.question_types || []).map(function (t) {
+    var sel = h('select', { id: id, class: 'lk-field ed-box', 'data-k': qkey + '/type' }, (S.question_types || []).map(function (t) {
       return h('option', { value: t, text: C.typeName(S, t) });
     }));
     sel.value = q.type;
@@ -191,14 +194,14 @@
       put(form, list, 'Type: ' + C.typeName(S, sel.value));
     });
     var info = (S.question_type_info || {})[q.type];
-    return h('div', { class: 'ed-f ed-sub-f' }, [h('label', { for: id, text: 'Type' }), sel,
+    return h('div', { class: 'ed-f ed-sub-f' }, [h('label', { for: id, text: 'Type' }), h('span', { class: 'lk-select ed-sel' }, [sel]),
       info ? h('p', { class: 'hint', text: info.line }) : null,
       live(form, q.id) ? h('p', { class: 'ed-note', text: KEPT }) : null]);
   }
 
   function requiredField(form, q, i, qkey) {
     var id = api.nextId('ed-f');
-    var box = h('input', { id: id, type: 'checkbox', 'data-k': qkey + '/required' });
+    var box = h('input', { id: id, type: 'checkbox', class: 'lk-check', 'data-k': qkey + '/required' });
     box.checked = q.required === true;
     box.addEventListener('change', function () {
       var list = qs(form).slice();
@@ -222,7 +225,7 @@
     opts.forEach(function (o, j) {
       var opath = f.path.concat([i, 'options', j, 'label']), okey = C.ptr(opath);
       var oid = api.nextId('ed-o');
-      var input = h('input', { id: oid, type: 'text', class: 'ed-box', 'data-k': okey, maxlength: L.option || 60, autocapitalize: 'sentences', spellcheck: 'true' });
+      var input = h('input', { id: oid, type: 'text', class: 'lk-field ed-box', 'data-k': okey, maxlength: L.option || 60, autocapitalize: 'sentences', spellcheck: 'true' });
       input.value = o && o.label != null ? String(o.label) : '';
       var oErr = errorsAt(form, C.ptr(f.path.concat([i, 'options', j])), false);
       var msg = h('div', { class: 'ed-msgs', id: oid + '-m', 'aria-live': 'polite' }, oErr.map(function (e) { return h('p', { class: 'ed-err', text: e.message }); }));
@@ -238,15 +241,15 @@
       input.addEventListener('blur', function () { api.closeHist(); });
       var name = String(o && o.label || '').trim() || 'option ' + (j + 1);
       var acts = full ? h('span', { class: 'ed-item-acts' }, [
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Up', 'aria-label': 'Move up: ' + name, 'data-k': okey + '#up', disabled: j === 0 || null, onclick: function () { moveOption(form, i, j, j - 1); } }),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Down', 'aria-label': 'Move down: ' + name, 'data-k': okey + '#down', disabled: j === opts.length - 1 || null, onclick: function () { moveOption(form, i, j, j + 1); } }),
-        h('button', { type: 'button', class: 'btn alt sm', text: 'Remove', 'aria-label': 'Remove: ' + name, disabled: opts.length <= min || null, onclick: function () { removeOption(form, i, j); } })
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Up', 'aria-label': 'Move up: ' + name, 'data-k': okey + '#up', disabled: j === 0 || null, onclick: function () { moveOption(form, i, j, j - 1); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Down', 'aria-label': 'Move down: ' + name, 'data-k': okey + '#down', disabled: j === opts.length - 1 || null, onclick: function () { moveOption(form, i, j, j + 1); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Remove', 'aria-label': 'Remove: ' + name, disabled: opts.length <= min || null, onclick: function () { removeOption(form, i, j); } })
       ]) : null;
       ol.appendChild(h('li', { class: 'ed-q-opt' }, [h('label', { class: 'sr', for: oid, text: 'Option ' + (j + 1) }), input, acts, msg]));
     });
     box.appendChild(ol);
     if (full) {
-      box.appendChild(h('button', { type: 'button', class: 'btn alt sm', text: 'Add an option', 'data-k': qkey + '/options#add', disabled: opts.length >= max || null,
+      box.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32 ed-add', text: 'Add an option', 'data-k': qkey + '/options#add', disabled: opts.length >= max || null,
         onclick: function () { addOption(form, i); } }));
       box.appendChild(h('p', { class: 'hint', text: q.type === 'choice' ? 'From ' + min + ' to ' + max + ' options. Up to 6 show as buttons; more show as a list.' : 'From ' + min + ' to ' + max + ' options.' }));
       if (live(form, q.id)) box.appendChild(h('p', { class: 'ed-note', text: KEPT }));
@@ -306,8 +309,8 @@
     keys.forEach(function (k, n) {
       var path = f.path.concat([i, k]), key = C.ptr(path), id = api.nextId('ed-f');
       var input = kind === 'number'
-        ? h('input', { id: id, type: 'number', inputmode: 'numeric', step: 1, min: L.number_min, max: L.number_max, class: 'ed-box num', 'data-k': key })
-        : h('input', { id: id, type: 'date', class: 'ed-box', 'data-k': key });
+        ? h('input', { id: id, type: 'number', inputmode: 'numeric', step: 1, min: L.number_min, max: L.number_max, class: 'lk-field ed-box num', 'data-k': key })
+        : h('input', { id: id, type: 'date', class: 'lk-field ed-box', 'data-k': key });
       input.value = q[k] == null ? '' : String(q[k]);
       var errs = errorsAt(form, key, true);
       var msg = h('div', { class: 'ed-msgs', id: id + '-m', 'aria-live': 'polite' }, errs.map(function (e) { return h('p', { class: 'ed-err', text: e.message }); }));
@@ -333,7 +336,7 @@
   // Sign-up only: asked once per sign-up or for each person (everyone, adults or youth), and on which events.
   function askField(form, q, i, qkey) {
     var S = spec(), id = api.nextId('ed-f'), wid = api.nextId('ed-f');
-    var ask = h('select', { id: id, class: 'ed-box', 'data-k': qkey + '/ask' }, (S.ask || ['signup', 'person']).map(function (a) {
+    var ask = h('select', { id: id, class: 'lk-field ed-box', 'data-k': qkey + '/ask' }, (S.ask || ['signup', 'person']).map(function (a) {
       return h('option', { value: a, text: (S.ask_labels || {})[a] || a });
     }));
     ask.value = q.ask || 'signup';
@@ -344,9 +347,9 @@
       list[i] = n;
       put(form, list, 'Asked: ' + ((S.ask_labels || {})[n.ask] || n.ask).toLowerCase() + '.');
     });
-    var kids = [h('div', { class: 'fld' }, [h('label', { for: id, text: 'Asked' }), ask])];
+    var kids = [h('div', { class: 'fld' }, [h('label', { for: id, text: 'Asked' }), h('span', { class: 'lk-select' }, [ask])])];
     if (q.ask === 'person') {
-      var who = h('select', { id: wid, class: 'ed-box', 'data-k': qkey + '/people' }, (S.people || []).map(function (p) {
+      var who = h('select', { id: wid, class: 'lk-field ed-box', 'data-k': qkey + '/people' }, (S.people || []).map(function (p) {
         return h('option', { value: p, text: (S.people_labels || {})[p] || p });
       }));
       who.value = q.people || 'everyone';
@@ -356,7 +359,7 @@
         list[i] = n;
         put(form, list, 'Who: ' + ((S.people_labels || {})[n.people] || n.people).toLowerCase() + '.');
       });
-      kids.push(h('div', { class: 'fld' }, [h('label', { for: wid, text: 'Who' }), who]));
+      kids.push(h('div', { class: 'fld' }, [h('label', { for: wid, text: 'Who' }), h('span', { class: 'lk-select' }, [who])]));
     }
     var hint = q.ask === 'person' ? 'Asked under each person\'s name, on the first step.' : 'Asked once, on the second step, after the news box.';
     return h('div', { class: 'ed-f ed-sub-f ed-q-ask' }, [h('div', { class: 'ed-q-range-r' }, kids), h('p', { class: 'hint', text: hint })]);
@@ -398,7 +401,7 @@
     var ul = h('ul', { class: 'ed-q-evlist' });
     function item(slug, text, missing) {
       var id = api.nextId('ed-ev');
-      var cb = h('input', { id: id, type: 'checkbox', 'data-k': qkey + '/events#' + slug, value: slug });
+      var cb = h('input', { id: id, type: 'checkbox', class: 'lk-check', 'data-k': qkey + '/events#' + slug, value: slug });
       cb.checked = chosen.indexOf(slug) >= 0;
       if (!cb.checked && chosen.length >= max) cb.disabled = true;
       cb.addEventListener('change', function () { set(slug, cb.checked); });
@@ -420,18 +423,21 @@
   function openPicker(form) {
     var S = spec();
     picking = form;
-    var dlg = h('dialog', { class: 'ed-lib-pick ed-q-pick', 'aria-labelledby': 'ed-q-pick-h' });
-    dlg.appendChild(h('h2', { id: 'ed-q-pick-h', text: 'Add a question' }));
-    dlg.appendChild(h('p', { class: 'hint', text: 'It goes last in ' + C.formName(S, form) + '. You can move it afterwards.' }));
+    // Step 35: the kit's sheet, as the library picker: the title on its glass chrome, the kinds as raised cards
+    var dlg = h('dialog', { class: 'ed-lib-pick ed-q-pick lk-sheet', 'aria-labelledby': 'ed-q-pick-h' });
+    var body = h('div', { class: 'ed-sheet-b lk-sheet-body' });
+    dlg.appendChild(h('div', { class: 'ed-sheet-h' }, [h('h2', { id: 'ed-q-pick-h', text: 'Add a question' })]));
+    dlg.appendChild(body);
+    body.appendChild(h('p', { class: 'hint', text: 'It goes last in ' + C.formName(S, form) + '. You can move it afterwards.' }));
     var grid = h('ul', { class: 'ed-lib-grid ed-q-grid' });
     (S.question_types || []).forEach(function (t) {
       var info = (S.question_type_info || {})[t] || { label: t, line: '' };
-      grid.appendChild(h('li', null, [h('button', { type: 'button', class: 'ed-lib-o', onclick: function () { dlg.close(); add(form, t); } }, [
+      grid.appendChild(h('li', null, [h('button', { type: 'button', class: 'ed-lib-o lk-raised', onclick: function () { dlg.close(); add(form, t); } }, [
         h('b', { text: info.label }), h('span', { class: 'hint', text: info.line })
       ])]));
     });
-    dlg.appendChild(grid);
-    dlg.appendChild(h('p', null, [h('button', { type: 'button', class: 'btn alt sm', text: 'Cancel', onclick: function () { dlg.close(); } })]));
+    body.appendChild(grid);
+    body.appendChild(h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: function () { dlg.close(); } })]));
     dlg.addEventListener('close', function () {
       picking = null;
       if (dlg.parentNode) dlg.parentNode.removeChild(dlg);

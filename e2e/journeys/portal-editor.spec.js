@@ -1,7 +1,8 @@
 // Editor Mode (step 12): words changed in the portal's Editor tab, seen in the live preview while typing, saved,
 // published and shown on the public page; the FAQ list; finding any text; the rich-text buttons and the link picker;
-// two people on one draft; restoring a version from the history; a shared preview link; a phone; and a preview
-// deployment, where publishing is refused. Each journey ends by checking the public page or the history. Every site
+// two people on one draft; restoring a version from the history; a shared preview link; a phone; a preview
+// deployment, where publishing is refused; and from step 35 the two bars on a phone and the sheets' order (Cancel
+// first). Each journey ends by checking the public page, the history or the draft. Every site
 // version is removed before and after each test (and the numbers start again at 1), so the journeys and screenshots
 // that follow see the default document.
 import { test, expect, sql, signIn, adminCall, unique, homeReady, BASE } from '../support/fixtures.js';
@@ -319,4 +320,87 @@ test('on a preview deployment, Publish says so plainly and the draft stays', asy
   expect(site.draft.doc.words['hero.title']).toBe(line);
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Four challenges. One sunset.');
+});
+
+// Step 35: Editor Mode's two bars. The top bar (solid): on a phone "← Portal" (a computer has the portal's own places
+// above it), the title and the save state as a chip; the portal's bar stays hidden on a phone while Editor Mode is open,
+// as before. The glass bar at the bottom: the state and the changes count, Undo and Redo, Preview (a phone; a computer
+// has the preview beside the fields), Save, Publish and More, every one on the screen and none over another.
+test('@phone the top bar and the bar at the bottom: "← Portal", the save state, and every control on the screen', async ({ page }) => {
+  await signIn(page, 'owner');
+  await publishDefault(page);
+  await openEditor(page, 'section-hero');
+  const view = page.viewportSize();
+  const phone = view.width < 1000;
+  const portalLink = page.getByRole('link', { name: '← Portal' });
+  if (phone) {
+    await expect(portalLink).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Portal' })).toBeHidden();
+  } else {
+    await expect(portalLink).toBeHidden();
+    await expect(page.getByRole('navigation', { name: 'Portal' })).toBeVisible();
+  }
+
+  const names = ['Undo', 'Redo', ...(view.width < 1024 ? ['Preview'] : []), 'Save', 'Publish', 'More'];
+  const controls = [bar(page).getByRole('status'), bar(page).getByRole('button', { name: 'No changes' }),
+    ...names.map((name) => bar(page).getByRole('button', { name, exact: true }))];
+  const boxes = [];
+  for (const c of controls) {
+    await expect(c).toBeVisible();
+    const b = await c.boundingBox();
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(view.width);
+    expect(b.y + b.height).toBeLessThanOrEqual(view.height);
+    for (const o of boxes) expect(b.x >= o.x + o.width || o.x >= b.x + b.width || b.y >= o.y + o.height || o.y >= b.y + b.height).toBe(true);
+    boxes.push(b);
+  }
+  const box = await bar(page).boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+  expect(box.y).toBeGreaterThan(view.height / 2);
+
+  // A change: the bar says so, and so does the top bar's chip (for the eye; the bar's status is the one read out).
+  await page.getByRole('textbox', { name: 'The small line above the big line' }).fill(`Jacksonville Beach · ${unique().slice(0, 4)}`);
+  await expect(bar(page).getByRole('status')).toHaveText('Changes not saved yet');
+  await expect(page.locator('.ed-head').getByText('Changes not saved yet')).toBeVisible();
+  await expect(bar(page).getByRole('button', { name: '1 change' })).toBeVisible();
+  await bar(page).getByRole('button', { name: 'Save', exact: true }).click();
+  await saved(page);
+  await expect(page.locator('.ed-head').getByText(/^Saved \d/)).toBeVisible();
+
+  if (phone) await portalLink.click();
+  else await page.getByRole('navigation', { name: 'Portal' }).getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Portal' })).toBeVisible();
+});
+
+// Step 35: the sheets put Cancel first and the action last: Publish (Publish now, the Sun) and Discard the draft (the
+// Ink button), each closed again with Cancel and nothing changed.
+test('the publish and discard sheets: Cancel first, the action last', async ({ page }) => {
+  await signIn(page, 'owner');
+  await publishDefault(page);
+  await openEditor(page, 'section-hero');
+  const line = `Jacksonville Beach · ${unique().slice(0, 4)}`;
+  await page.getByRole('textbox', { name: 'The small line above the big line' }).fill(line);
+  await bar(page).getByRole('button', { name: 'Save', exact: true }).click();
+  await saved(page);
+  const names = (sheet) => sheet.getByRole('button').evaluateAll((els) => els.map((el) => el.textContent.trim()));
+
+  await bar(page).getByRole('button', { name: 'Publish', exact: true }).click();
+  const publish = page.getByRole('dialog', { name: 'Publish' });
+  await expect(publish.getByRole('region', { name: 'Before you publish' })).toBeVisible();
+  await expect(publish.getByRole('button', { name: 'Publish now' })).toBeEnabled();
+  expect((await names(publish)).slice(-2)).toEqual(['Cancel', 'Publish now']);
+  await expect(publish.getByRole('button', { name: 'Publish now' })).toHaveClass(/\blk-sun\b/);
+  await publish.getByRole('button', { name: 'Cancel' }).click();
+  await expect(publish).toBeHidden();
+
+  await bar(page).getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: 'Discard the draft' }).click();
+  const discard = page.getByRole('dialog', { name: 'Discard the draft?' });
+  expect((await names(discard)).slice(-2)).toEqual(['Cancel', 'Discard the draft']);
+  await expect(discard.getByRole('button', { name: 'Discard the draft' })).toHaveClass(/\blk-ink\b/);
+  await discard.getByRole('button', { name: 'Cancel' }).click();
+  await expect(discard).toBeHidden();
+  expect((await adminCall(page, 'site')).data.draft.doc.words['hero.kicker']).toBe(line);
+  expect(await liveVersion(page)).toBe(1);
 });
