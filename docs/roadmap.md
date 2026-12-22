@@ -311,6 +311,8 @@ the version it belongs to or under "Not in a version yet".
       the flyer's box has it);
     - the largest paint and the bytes with the photos' WebP and AVIF copies, measured on the live site from a computer of
       the team's (step 38: Vercel's firewall turns the container away; "The largest paint and the total bytes" in
+      [perf.md](perf.md));
+    - the stylesheets' weight: they doubled with 0.6, and a third of what is sent is comments ("Step 42" in
       [perf.md](perf.md)).
   - Payments:
     - PayPal's live credentials;

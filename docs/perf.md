@@ -1,8 +1,8 @@
-# Page speed (steps 17, 20, 23, 27, 28 and 38)
+# Page speed (steps 17, 20, 23, 27, 28, 38 and 42)
 
 Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, then the image formats
-report, Today in place of the overview (step 23), Numbers (step 27), 0.6's foundation (step 28) and the photos in WebP
-and AVIF (step 38).
+report, Today in place of the overview (step 23), Numbers (step 27), 0.6's foundation (step 28), the photos in WebP
+and AVIF (step 38), and 0.6 and 0.7 together against the site before them (step 42).
 
 ## How it is measured
 
@@ -571,3 +571,60 @@ npm run perf -- https://suncirc.vercel.app/ --runs 3
 ```
 
 and the same for `/gallery`, then both on the preview, from its share link.
+
+## Step 42: 0.6 and 0.7 together
+
+The site before 0.6 (`f2a8021`, the same commit as "Before 0.6" above) and step 42's branch, on December 22, 2026, side by
+side: two servers on one machine and one database, started as "Before 0.6" says, taking turns, as an iPhone 13, medians of
+five. This machine is not the one of December 16, so the left numbers differ from that table's; what counts is the pair.
+Before → after; "compressed" is what the same files weigh as Vercel sends them.
+
+| Page | Load | Requests | Bytes (compressed) | First paint | Largest paint |
+|---|---|---|---|---|---|
+| `/` | first | 27 → 33 | 733 → 892 KB (519 → 575) | 236 → 204 ms | 236 → 204 ms |
+| `/` | slow | | | 572 → **688 ms (+20%)** | 572 → **688 ms (+20%)** |
+| `/` | returning | 4 → 4 over the network | 89 → 113 KB (29 → 35) | 128 → **176 ms** | 128 → **176 ms** |
+| `/gallery` | first | 28 → 33 | 897 → 1,035 KB (744 → 801) | 116 → 116 ms | 168 → **200 ms (+19%)** |
+| `/gallery` | slow | | | 460 → 500 ms (+9%) | 1,076 → **1,252 ms (+16%)** |
+| `/gallery` | returning | 2 → 2 over the network | 11.2 → 11.5 KB (3.3 → 3.4) | 64 → **112 ms** | 136 → **164 ms (+21%)** |
+| `/pay` | first | 13 → 17 | 200 → 304 KB (141 → 187) | 84 → **124 ms** | 84 → **140 ms** |
+| `/pay` | slow | | | 464 → 496 ms (+7%) | 576 → 620 ms (+8%) |
+| `/pay` | returning | 1 → 1 over the network | 6.5 → 6.7 KB (2.8 → 2.9) | 68 → **80 ms (+18%)** | 72 → **88 ms (+22%)** |
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes (compressed) | Usable | Main thread busy |
+|---|---|---|---|---|
+| Sign-in, first | 21 → 29 | 407 → 626 KB (218 → 296) | 160 → **207 ms (+29%)** | 155 → **202 ms** |
+| Sign-in, returning | 2 → 2 over the network | 0.7 → 0.7 KB | 127 → **156 ms (+23%)** | 134 → **161 ms** |
+| Signed in, first | 43 → 50 | 868 → 1,116 KB (403 → 475) | 213 → **244 ms (+15%)** | 257 → **291 ms** |
+| Signed in, returning | 3 → 3 over the network | 1.6 → 1.7 KB | 211 → **276 ms (+31%)** | 192 → 203 ms |
+| Refresh | 1 → 1 | 0.9 → 1.0 KB | 58 → 62 ms (+7%) | 20 → 23 ms |
+| An event's Sign-ups, opened | 3 → 3 | 11.6 → 11.6 KB | 63 → **79 ms (+25%)** | 60 → **93 ms** |
+| Editor Mode, opened | 35 → 39 | 739 → 840 KB (232 → 263) | 110 → **125 ms (+13%)** | 217 → **285 ms** |
+
+In bold, what is more than 10% slower. Single loads differ from each other by up to about 80 ms here, so a difference of 10 to
+20 ms on one line says little; that nearly every line leans one way says the look has a price. Where it goes:
+
+- **The stylesheets, which hold up the first paint.** `look.css` (35 KB, 9.6 compressed) is new on every page, `ui.css` went
+  from 26 to 57 KB and the portal's `admin.css` from 59 to 125 KB: 34 → 99 KB on `/`, 116 → 259 KB in the portal. They
+  are few files asked for at once, so the network adds little (they are in at 371 → 381 ms of the slow `/`); the
+  browser's own work is what grew. Up to the first paint of `/`, with the processor four times slower: matching styles to
+  elements 29 → 71 ms, reading the page 11 → 23 ms, preparing and painting 17 → 28 ms, laying out 117 → 115 ms.
+- **More fonts**: `/gallery` and `/pay` ask for Barlow 500 and Barlow Condensed 700 (22 KB each) and no longer for Barlow
+  600 (23 KB), and the portal's sign-in page for one more than before: 22 KB a page.
+- **Glass and the pattern**, not measured apart from the rest: a headless browser has no GPU and blurs in software, which a
+  phone does not, so some of this is not a phone's.
+- **The home page's own HTML**: 74 → 99 KB (24 → 31 compressed), nearly all of what a returning visit downloads.
+
+Nothing here waits on something it need not, so nothing was taken out of the look for it. What this table cannot show is
+0.7's gain: the local server answers a photo's copy with the original JPEG, whole. On Vercel the home page's first load
+asks for 146 KB of photos as AVIF in place of 372 KB, and the gallery's 201 KB in place of 535 KB ("What the preview
+answers", above): 226 KB and 334 KB less, against the 56 and 57 KB more in the table. By that sum the first load of both
+pages is lighter on the live site than before 0.6; the paint times there are still to be measured (above).
+
+**Fixed on the way**: `scripts/dev-server.mjs` answered every photo's copy with `max-age=0`, so a returning visit here asked
+for each photo again (12 requests on `/gallery` in place of 2, in the first runs). The live site answers
+the photo's own rule, a day (read on `/_vercel/image` on December 22, 2026); the local server now does too, and
+`test/dev-server.test.js` holds it. The table is from after that.
+
+What would win some of it back, for 0.8's clean-up: the rules no view uses, and the comments in the stylesheets, which are 9 of
+the 24 KB of `look.css` and `ui.css` compressed, and 20 of the portal's 61 (Vercel sends the files as they are written).
