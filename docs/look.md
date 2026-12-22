@@ -202,7 +202,7 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Slide to confirm | `<div class="lk-confirm" data-lk-done-words="Sent"><span class="lk-confirm-fill"></span><button class="lk-confirm-knob" aria-label="Send to 214 people">›</button><span class="lk-confirm-label">Slide to send</span><span data-lk-say class="sr-only" aria-live="polite"></span></div>` |
 | Floating dock, bottom tab bar, top bar | `<nav class="lk-dock">`, `<nav class="lk-tabbar">`, `<header class="lk-topbar">`. From step 37 the link with `aria-current` in a dock or a tab bar has a short sun line (22 × 2 px, `--coral-text`) under its word, so it is told without colour; a page that fills its chosen link instead takes the line off (the portal's places on a computer) |
 | Toast | `<div class="lk-toast" role="status"><span class="lk-toast-i">✓</span><div><p class="lk-toast-t">Saved</p><p class="lk-toast-l">…</p></div></div>` |
-| Alert | `<div class="lk-alert" role="alertdialog">…<div class="lk-alert-acts"><button class="lk-btn lk-clear">Cancel</button><button class="lk-btn lk-sun">Delete</button></div></div>` |
+| Alert | `<div class="lk-alert" role="alertdialog">…<div class="lk-alert-acts"><button class="lk-btn lk-clear">Cancel</button><button class="lk-btn lk-sun">Delete</button></div></div>`. In the portal every question is drawn by `SCDOM.ask` (`dom.js`, step 37), its action in Ink: a screen may have its own Sun behind it |
 | Sheet | `<div class="lk-sheet"><div class="lk-sheet-body">…</div></div>` |
 | Table | `<table class="lk-table">…<td class="lk-n">$25.00</td>…</table>` |
 | Bars and meters | `<meter class="lk-meter" value=".6">`, `<progress class="lk-meter lk-tide">` in a `lk-meter-row` with the number in words |

@@ -2,7 +2,7 @@
 // loads exists, and so does every file Editor Mode and the other screens load on demand (EDITOR_FILES and, from step
 // 20, SCREEN_FILES in public/admin/admin.js); no portal or Editor Mode file is over
 // 1,000 lines and no file in lib/admin/handlers/ over 600; and the element maker h is defined once, in dom.js
-// (window.SCDOM), for the whole portal.
+// (window.SCDOM), for the whole portal. Step 37: nothing in public/ opens the browser's own box.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,4 +68,20 @@ test('no file in lib/admin/handlers/ is over 600 lines', () => {
 test('function h( is defined only in dom.js', () => {
   const defining = ADMIN.filter((f) => /\bfunction h\(/.test(read(`public/admin/${f}`)));
   assert.deepEqual(defining, ['dom.js']);
+});
+
+// Step 37: every question is the kit's alert (SCDOM.ask, or a window of the page's own). The browser's own boxes hold
+// the page still, look like nothing else in it, and a phone may offer to turn them off for good.
+test('nothing in public/ calls confirm(, alert( or prompt(', () => {
+  const files = readdirSync(path.join(ROOT, 'public'), { recursive: true }).map((f) => f.split(path.sep).join('/'))
+    .filter((f) => /\.(js|html)$/.test(f) && !f.split('/').includes('vendor'));
+  assert.ok(files.includes('admin/dom.js') && files.includes('ui.js') && files.includes('shared/rules.js'));
+  const uncommented = (text) => text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
+  const BOX = /(?<![\w$.-])(?:(?:window|self|globalThis|top|parent)\s*\.\s*)?(?:confirm|alert|prompt)\s*\(/;
+  const found = files.flatMap((f) => uncommented(read(`public/${f}`)).split('\n')
+    .map((line, i) => (BOX.test(line) ? `public/${f}:${i + 1} ${line.trim().slice(0, 80)}` : null)).filter(Boolean));
+  assert.deepEqual(found, []);
+  // and the pattern finds what it is for
+  for (const s of ["if (!window.confirm('Delete?')) return;", 'alert(x)', "ok = prompt ('Why?')", 'self.confirm(t)']) assert.ok(BOX.test(uncommented(s)), s);
+  for (const s of ['A.mediaConfirm(id)', 'function slideConfirm(track) {', "// confirm('x')", "addEventListener('lk-confirm', go)", 'removeAlert(r, k)']) assert.ok(!BOX.test(uncommented(s)), s);
 });

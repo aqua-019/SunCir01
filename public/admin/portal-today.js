@@ -23,7 +23,7 @@
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $all = D.$all, h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars, plural = D.plural,
-    place = D.place;
+    place = D.place, ask = D.ask;
   var state = P.state, bound = P.bound, setHidden = P.setHidden, setText = P.setText, messageFor = P.messageFor, loading = P.loading,
     loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy, setEmailNotice = P.setEmailNotice,
     setNewCount = P.setNewCount, partHref = P.partHref, REFRESH_MS = P.REFRESH_MS, IDLE_MAX = P.IDLE_MAX,
@@ -451,17 +451,20 @@
 
   function startPasses() {
     var p = state.passes;
-    if (!p || (passRun && passRun.state === 'sending')) return;
+    if (!p || sending()) return;
     if (passRun && (passRun.state === 'quota' || passRun.state === 'error')) {
       passRun.state = 'sending';
       passRun.error = null;
       passRun.idle = 0;
-    } else {
-      if (!window.confirm('Email ' + plural(p.waiting, 'waiting pass', 'waiting passes') + ' now?')) return;
-      P.share('passRun', { state: 'sending', total: p.waiting, left: p.waiting, sent: 0, failed: 0, notSent: 0, after: null, error: null, quota: null, resumeAt: null, idle: 0 });
+      drawPasses();
+      return passStep(passRun);
     }
-    drawPasses();
-    passStep(passRun);
+    ask({ title: 'Email ' + plural(p.waiting, 'waiting pass', 'waiting passes') + ' now?', text: 'They go out a few at a time while this page is open.',
+      yes: 'Email now', from: this }, function () {
+      P.share('passRun', { state: 'sending', total: p.waiting, left: p.waiting, sent: 0, failed: 0, notSent: 0, after: null, error: null, quota: null, resumeAt: null, idle: 0 });
+      drawPasses();
+      passStep(passRun);
+    });
   }
 
   function redrawPasses() { if (state.screen === 'today') drawPasses(); }

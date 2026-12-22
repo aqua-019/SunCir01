@@ -9,7 +9,8 @@
   'use strict';
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
-  var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, stop = D.stop, mailto = D.mailto, row = D.row;
+  var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, stop = D.stop, mailto = D.mailto, row = D.row,
+    ask = D.ask;
   var state = P.state, bound = P.bound, setText = P.setText, setHidden = P.setHidden, messageFor = P.messageFor,
     status = P.status, note = P.note, loading = P.loading, loaded = P.loaded, handled = P.handled, failed = P.failed,
     busy = P.busy, showError = P.showError, setNewCount = P.setNewCount, refreshCounts = P.refreshCounts,
@@ -282,9 +283,9 @@
     } else selectIt();
   }
 
-  // Runs one team change and shows its result. confirmText is asked first when given.
-  function teamAction(btn, confirmText, call, title) {
-    if (confirmText && !window.confirm(confirmText)) return;
+  // Runs one team change and shows its result. question ({ title, text, yes }) is asked first when given.
+  function teamAction(btn, question, call, title) {
+    if (question) return ask(Object.assign({ from: btn }, question), function () { teamAction(btn, null, call, title); });
     busy(btn, true);
     call().then(function (res) {
       busy(btn, false);
@@ -309,26 +310,27 @@
     if (!p.you && p.active) {
       acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Reset password', onclick: function (e) {
         teamAction(e.currentTarget,
-          'Give ' + p.name + ' a new temporary password? Their current password stops working and every device they are signed in on is signed out.',
+          { title: 'Give ' + p.name + ' a new temporary password?', text: 'Their current password stops working and every device they are signed in on is signed out.', yes: 'Reset password' },
           function () { return A.resetStaff(p.id); },
           function () { return 'Temporary password for ' + p.name; });
       } }));
       var toRole = p.role === 'owner' ? 'staff' : 'owner';
       acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: p.role === 'owner' ? 'Make staff' : 'Make owner', onclick: function (e) {
         teamAction(e.currentTarget,
-          toRole === 'owner' ? 'Make ' + p.name + ' an owner? Owners can change the team.' : 'Make ' + p.name + ' staff? They will no longer be able to change the team.',
+          toRole === 'owner' ? { title: 'Make ' + p.name + ' an owner?', text: 'Owners can change the team.', yes: 'Make owner' }
+            : { title: 'Make ' + p.name + ' staff?', text: 'They will no longer be able to change the team.', yes: 'Make staff' },
           function () { return A.updateStaff({ id: p.id, name: p.name, role: toRole, active: true }); });
       } }));
       acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 p-off', text: 'Deactivate', onclick: function (e) {
         teamAction(e.currentTarget,
-          'Deactivate ' + p.name + '? They are signed out everywhere at once and cannot sign in until an owner re-activates them.',
+          { title: 'Deactivate ' + p.name + '?', text: 'They are signed out everywhere at once and cannot sign in until an owner re-activates them.', yes: 'Deactivate' },
           function () { return A.updateStaff({ id: p.id, name: p.name, role: p.role, active: false }); });
       } }));
     }
     if (!p.active) {
       acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Re-activate', onclick: function (e) {
         teamAction(e.currentTarget,
-          'Re-activate ' + p.name + '? They get a new temporary password.',
+          { title: 'Re-activate ' + p.name + '?', text: 'They get a new temporary password.', yes: 'Re-activate' },
           function () { return A.updateStaff({ id: p.id, name: p.name, role: p.role, active: true }); },
           function () { return 'Temporary password for ' + p.name; });
       } }));

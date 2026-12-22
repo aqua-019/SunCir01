@@ -13,7 +13,7 @@
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, h = D.h, day = D.day, clock = D.clock, dollars = D.dollars, plural = D.plural, keepPlace = D.keepPlace,
-    putBack = D.putBack, oneLine = D.oneLine, row = D.row;
+    putBack = D.putBack, oneLine = D.oneLine, row = D.row, ask = D.ask;
   var state = P.state, bound = P.bound, status = P.status, note = P.note, handled = P.handled, failed = P.failed,
     busy = P.busy, STATUS_LABEL = P.STATUS_LABEL, partHref = P.partHref, isOwner = P.isOwner;
   // From the other files, found in SCPORTAL when called (a file may load after this one).
@@ -426,23 +426,8 @@
 
   // Step 33: Delete asks in the kit's alert, Cancel first and Delete last, and the focus goes back to Delete on Cancel.
   function deleteDraft(btn) {
-    var e = ev.base, dlg = document.getElementById('del-dlg');
-    if (dlg) dlg.remove();
-    var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Cancel', onclick: function () { dlg.close(); } });
-    dlg = h('dialog', { id: 'del-dlg', class: 'adm-dlg rm-dlg', role: 'alertdialog', 'aria-labelledby': 'del-dlg-h', 'aria-describedby': 'del-dlg-s' }, [
-      h('div', { class: 'adm-dlg-in' }, [
-        h('div', { class: 'adm-dlg-h' }, [h('div', null, [h('p', { class: 'kicker', text: 'Draft' }), h('h2', { id: 'del-dlg-h', text: 'Delete the draft "' + e.name + '"?' })])]),
-        h('div', { class: 'adm-dlg-b' }, [
-          h('p', { id: 'del-dlg-s', text: 'This cannot be undone.' }),
-          h('div', { class: 'lk-alert-acts rm-acts' }, [cancel,
-            h('button', { type: 'button', class: 'lk-btn lk-ink lk-48', text: 'Delete', onclick: function () { dlg.close(); reallyDelete(btn); } })])
-        ])
-      ])
-    ]);
-    dlg.addEventListener('close', function () { if (document.body.contains(btn) && !btn.disabled) btn.focus(); });
-    document.body.appendChild(dlg);
-    dlg.showModal();
-    cancel.focus();
+    ask({ id: 'del-dlg', kicker: 'Draft', title: 'Delete the draft "' + ev.base.name + '"?', text: 'This cannot be undone.', yes: 'Delete', from: btn },
+      function () { reallyDelete(btn); });
   }
   function reallyDelete(btn) {
     var mine = ev, e = mine.base;

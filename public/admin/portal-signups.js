@@ -16,7 +16,7 @@
   var A = window.SCADMIN, S = window.SCSIGNUPS;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, h = D.h, when = D.when, plural = D.plural, mailto = D.mailto, lower = D.lower, keepPlace = D.keepPlace,
-    putBack = D.putBack;
+    putBack = D.putBack, ask = D.ask;
   var state = P.state, bound = P.bound, status = P.status, note = P.note, loading = P.loading, loaded = P.loaded,
     handled = P.handled, failed = P.failed, busy = P.busy, isOwner = P.isOwner, reasonText = P.reasonText,
     resumeText = P.resumeText;
@@ -87,7 +87,7 @@
       var n = ids.length;
       kids.push(h('div', { class: 'row wl-acts' }, [
         h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-k': 'wl:offer', disabled: w.saving || !n, 'aria-busy': w.saving ? 'true' : null,
-          text: w.saving ? 'Saving…' : n ? 'Offer a spot to ' + plural(n, 'person', 'people') : 'Offer a spot', onclick: function () { offer(); } }),
+          text: w.saving ? 'Saving…' : n ? 'Offer a spot to ' + plural(n, 'person', 'people') : 'Offer a spot', onclick: function () { offer(this); } }),
         h('span', { class: 'hint', text: n ? '' : 'Tick the people to offer a spot to.' })
       ]));
       kids.push(h('ul', { class: 'wl-list' }, entries.map(function (e) { return entryRow(e, w); })));
@@ -169,17 +169,18 @@
     });
   }
 
-  function offer() {
+  function offer(btn) {
     var w = wl(), d = w.data;
     if (!d) return;
     var ids = S.picked(d.entries, w.picked);
     if (!ids.length) return status('Tick the people to offer a spot to.');
     if (ids.length > S.OFFER_MAX) return status('Offer a spot to at most ' + S.OFFER_MAX + ' people at a time.');
     var c = d.counts;
-    var ask = 'Email ' + plural(ids.length, 'person', 'people') + ' a link to sign up for ' + d.event.name +
-      '? Spots go first come, first served: the email does not hold a place.';
-    if (c.spots_free === 0) ask = 'No spot is free right now. ' + ask;
-    if (!window.confirm(ask)) return;
+    ask({ title: 'Email ' + plural(ids.length, 'person', 'people') + ' a link to sign up for ' + d.event.name + '?',
+      text: (c.spots_free === 0 ? 'No spot is free right now. ' : '') + 'Spots go first come, first served: the email does not hold a place.',
+      yes: 'Offer a spot', from: btn }, function () { reallyOffer(ids); });
+  }
+  function reallyOffer(ids) {
     status('Offering a spot…');
     change(function () { return A.waitlistOffer(ev.slug, ids); }, function (mine, w2, r) {
       w2.picked = {};

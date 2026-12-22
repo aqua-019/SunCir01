@@ -5,7 +5,7 @@
 import { test, expect, unique, signIn, sql, homeReady, registerByApi, BASE } from '../support/fixtures.js';
 import { FAKE_DOMAIN } from '../../scripts/fakes.mjs';
 import { eventCard, regDialog, fillSignUp, submitSignUp } from '../support/site.js';
-import { openSignUp } from '../support/portal.js';
+import { openSignUp, cancelThenDo } from '../support/portal.js';
 
 const waitDialog = (page) => page.getByRole('dialog', { name: 'Waitlist' });
 /** Today's search box that shows (in the header on a computer), and what it found. */
@@ -167,8 +167,8 @@ test('the team offers a spot; the email\'s link opens sign-up, and signing up ma
   await expect(adaRow).toContainText('Waiting');
 
   await page.getByRole('checkbox', { name: `Pick ${ada.name} to offer a spot` }).check();
-  page.once('dialog', (dlg) => dlg.accept());
-  await page.getByRole('button', { name: 'Offer a spot to 1 person' }).click();
+  await cancelThenDo(page, page.getByRole('button', { name: 'Offer a spot to 1 person' }), { title: `Email 1 person a link to sign up for ${e.name}?`,
+    line: 'Spots go first come, first served: the email does not hold a place.', yes: 'Offer a spot' });
   await expect(adaRow).toContainText('Spot offered');
   await expect(adaRow).toContainText(/spot offered .+ by Jordan Saltmarsh/);
   await expect(page.getByRole('listitem').filter({ hasText: bo.name })).toContainText('Waiting');

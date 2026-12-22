@@ -11,7 +11,7 @@
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, plural = D.plural, fmtClock = D.fmtClock,
-    keepPlace = D.keepPlace, putBack = D.putBack, oneLine = D.oneLine;
+    keepPlace = D.keepPlace, putBack = D.putBack, oneLine = D.oneLine, ask = D.ask;
   var state = P.state, bound = P.bound, status = P.status, note = P.note, loading = P.loading, loaded = P.loaded,
     handled = P.handled, failed = P.failed, REFRESH_MS = P.REFRESH_MS, typing = P.typing, partHref = P.partHref,
     isOwner = P.isOwner;
@@ -112,31 +112,16 @@
     return (live.length ? 'Used on the site: ' + live.join(', ') + '.' : '') + (onlyDraft.length ? (live.length ? ' ' : '') + 'In the draft: ' + cap(onlyDraft.join(', ')) + '.' : '');
   }
   function delWarn(m) {
-    return m.storage === 'site' ? ' It comes off the site; its file stays in the site\'s own folder.' : ' Its files are deleted from the photo store for good.';
+    return m.storage === 'site' ? 'It comes off the site; its file stays in the site\'s own folder.' : 'Its files are deleted from the photo store for good.';
   }
   // Step 34: hiding or deleting an item the site uses asks in the kit's alert (step 33's), Cancel first: where it is used,
   // what the action does, then Keep it shown or Keep it, and Hide it anyway or Delete it anyway (Ink). On Cancel the
   // focus goes back to what was pressed.
   function askUsed(m, what, from, yes) {
-    var dlg = document.getElementById('mu-dlg');
-    if (dlg) dlg.remove();
-    var hide = what === 'hide', name = itemName(m);
-    var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: hide ? 'Keep it shown' : 'Keep it', onclick: function () { dlg.close(); } });
-    dlg = h('dialog', { id: 'mu-dlg', class: 'adm-dlg rm-dlg', role: 'alertdialog', 'aria-labelledby': 'mu-dlg-h', 'aria-describedby': 'mu-dlg-s' }, [
-      h('div', { class: 'adm-dlg-in' }, [
-        h('header', { class: 'adm-dlg-h' }, [h('div', null, [h('p', { class: 'kicker', text: 'On the site' }),
-          h('h2', { id: 'mu-dlg-h', text: (hide ? 'Hide ' : 'Delete ') + '“' + name + '”?' })])]),
-        h('div', { class: 'adm-dlg-b' }, [
-          h('p', { id: 'mu-dlg-s', text: usedOn(m) + (hide ? ' Hiding it takes it off the page.' : ' Deleting it takes it off the page for good.' + delWarn(m)) }),
-          h('div', { class: 'lk-alert-acts rm-acts' }, [cancel,
-            h('button', { type: 'button', class: 'lk-btn lk-ink lk-48', text: hide ? 'Hide it anyway' : 'Delete it anyway', onclick: function () { dlg.close(); yes(); } })])
-        ])
-      ])
-    ]);
-    dlg.addEventListener('close', function () { if (document.body.contains(from) && !from.disabled) from.focus(); });
-    document.body.appendChild(dlg);
-    dlg.showModal();
-    cancel.focus();
+    var hide = what === 'hide';
+    ask({ id: 'mu-dlg', kicker: 'On the site', title: (hide ? 'Hide ' : 'Delete ') + '“' + itemName(m) + '”?',
+      text: usedOn(m) + (hide ? ' Hiding it takes it off the page.' : ' Deleting it takes it off the page for good. ' + delWarn(m)),
+      no: hide ? 'Keep it shown' : 'Keep it', yes: hide ? 'Hide it anyway' : 'Delete it anyway', from: from }, yes);
   }
 
   function mrun(key, call, done) {
@@ -349,10 +334,9 @@
         });
       };
       acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', disabled: isBusy('del'), text: isBusy('del') ? 'Deleting…' : 'Delete', onclick: function () {
-        // Step 34: a photo the site uses asks in the kit's alert, which says where and what Delete does; the rest ask as before.
+        // Step 34: for a photo the site uses the alert says where too, and what Delete does there.
         if (usedOn(m)) { askUsed(m, 'del', this, del); return; }
-        if (!window.confirm('Delete ' + (m.kind === 'video' ? 'this video' : 'this photo') + '?' + delWarn(m))) return;
-        del();
+        ask({ title: 'Delete ' + (m.kind === 'video' ? 'this video' : 'this photo') + '?', text: delWarn(m), yes: 'Delete', from: this }, del);
       } }));
     }
     if (m.status === 'ready' && m.url) acts.push(h('a', { class: 'lnk', href: m.url, target: '_blank', rel: 'noopener', text: 'Open the file' }));
@@ -518,8 +502,9 @@
       h('h2', { text: 'Unfinished uploads' }),
       h('p', { text: plural(d.unfinished, 'upload was', 'uploads were') + ' started more than 24 hours ago and never finished. ' + (d.unfinished === 1 ? 'It is' : 'They are') + ' not on the site.' }),
       isOwner() ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', disabled: !!md.busy.clear, text: 'Clear unfinished uploads', onclick: function () {
-        if (!window.confirm('Delete every unfinished upload, and its files in the photo store?')) return;
-        mrun('clear', function () { return A.mediaClear(); }, function (r) { return r.cleared ? plural(r.cleared, 'unfinished upload', 'unfinished uploads') + ' cleared.' : 'Nothing to clear.'; });
+        ask({ title: 'Delete every unfinished upload?', text: 'Its files in the photo store are deleted too.', yes: 'Delete', from: this }, function () {
+          mrun('clear', function () { return A.mediaClear(); }, function (r) { return r.cleared ? plural(r.cleared, 'unfinished upload', 'unfinished uploads') + ' cleared.' : 'Nothing to clear.'; });
+        });
       } }) : h('p', { class: 'hint', text: 'An owner can clear them.' }),
       md.err.clear ? h('p', { class: 'msg-err', role: 'alert', text: md.err.clear }) : null
     ]);

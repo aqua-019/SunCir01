@@ -140,6 +140,13 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   rest not sent; and the history's counts as chips. The photo store's meter in its three states (room, "Nearly full",
   "Full: uploads stop") as `{ media_storage_mb }` changes under one upload still under way; and hiding a photo the site
   uses answering the kit's alert (Keep it shown first and focused, then Hide it anyway).
+- **The portal's alerts, and Numbers on a phone** (`e2e/journeys/portal-alerts.spec.js` and `portal-numbers.spec.js`,
+  step 37): each question cancelled first, by Cancel or Escape (nothing is sent to the server, nothing changes, and focus
+  goes back to its button), then answered, which does what the browser's box did. `cancelThenDo` in
+  `e2e/support/portal.js` is that check; the journeys that meet an alert on their way (event night, a photo deleted,
+  results published, a spot offered, a password reset, someone deactivated) use it there. Numbers at 390 (`@phone`, also
+  in WebKit): nothing wider than the screen, the chart as wide as its panel, the tiles in level pairs, and a table's row
+  as a line of words that is still a row by role.
 - **Editor Mode in the 0.6 look** (`e2e/journeys/portal-editor.spec.js` and `portal-look.spec.js`, step 35): `@phone`
   (also in WebKit), "← Portal" on a phone and the portal's places on a computer, every control of the bottom bar on
   the screen without overlapping, the save state in both bars ("Changes not saved yet", then "Saved …"), and "← Portal"
