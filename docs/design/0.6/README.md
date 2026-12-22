@@ -1,8 +1,10 @@
 # Sunset Circuit 0.6: the design pack
 
 **0.6 is built**, in steps 28 to 36. Step 36's first pull request closed it on December 21, 2026: the last change to
-the site in it is commit `cd2c8e6`. The ASSERT lines as browser checks, and `SP-06.md`'s MEASURE block, come with step
-36's second pull request.
+the site in it is commit `cd2c8e6`. Its second made the ASSERT lines into checks (`e2e/look/`, with unit tests for the
+ones no page shows). Their verdicts are in `SP-06.md`'s MEASURE block, and what still fails is in
+`e2e/look/known.json`, each finding with its measured value, for step 37 (`docs/testing.md`, "The ASSERT checks").
+The kit's folds and the rules no view uses wait for 0.8 (`docs/roadmap.md`).
 
 0.6 is the full redesign of both layers, the public site (Layer 1) and the team portal (Layer 2). Aqua drew it as
 in-chat mockups on December 16, 2026 and chose to build them as drawn. This folder is what every 0.6 step builds from.

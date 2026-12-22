@@ -1,5 +1,5 @@
 The tests (step 10): the three kinds, `npm run check`, the local stack, the fakes, the screenshots and Playwright's
-image, accessibility, flaky tests and CI.
+image, accessibility, the look's ASSERT checks, flaky tests and CI.
 
 # Testing (step 10)
 
@@ -15,7 +15,7 @@ Every commit message and every pull request description ends with the attributio
 |---|---|---|---|
 | Unit | `test/*.test.js` | `npm test` | Nothing: no Docker, no network, a few seconds. The database tests in `test/db/` skip |
 | Database | `test/db/*.test.js` | `npm run test:db` | The local stack and the seed |
-| Browser | `e2e/journeys/` (journeys), `e2e/visual/` (screenshots), `e2e/a11y/` (axe) | `npm run test:e2e`, `npm run test:visual`, `npm run test:a11y` | The local stack, and Docker for Playwright's image: every browser test runs inside it (the screenshots from step 22, the journeys and axe from step 24, below). Each run seeds afresh and starts the dev server with the fakes (or uses the one `npm run dev:local` started) |
+| Browser | `e2e/journeys/` (journeys), `e2e/visual/` (screenshots), `e2e/a11y/` (axe), `e2e/look/` (the look's ASSERT checks, from step 36) | `npm run test:e2e`, `npm run test:visual`, `npm run test:a11y`, `npm run test:look` | The local stack, and Docker for Playwright's image: every browser test runs inside it (the screenshots from step 22, the journeys and axe from step 24, the ASSERT checks from the start, below). Each run seeds afresh and starts the dev server with the fakes (or uses the one `npm run dev:local` started) |
 
 ## npm run check (step 22)
 
@@ -29,12 +29,13 @@ Every commit message and every pull request description ends with the attributio
 | `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, inside Playwright's image, as `npm run test:e2e`. The image has both, so WebKit runs on every machine with Docker (before step 24 it ran on the host, and only where WebKit was installed) | Database tests and journeys |
 | `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 2, 2 of 2) |
 | `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 6 to 6 of 6; two shards before step 28, three before step 32, four before step 36) |
+| `look` | The look's ASSERT checks on every view axe opens, inside Playwright's image, as `npm run test:look` (from step 36: "The ASSERT checks", below) | ASSERT checks (1 of 10 to 10 of 10) |
 
 ```bash
 npm ci
 npm run check                            # every part, in CI's order
 npm run check -- db                      # one part
-npm run check -- visual --shard=1/2      # one part, with arguments for Playwright (journeys, visual, a11y)
+npm run check -- visual --shard=1/2      # one part, with arguments for Playwright (journeys, visual, a11y, look)
 ```
 
 Each part starts the stack itself (`scripts/local-stack.mjs`, which also writes `.env.test`), so nothing needs to run
@@ -45,8 +46,8 @@ the machine itself, and no CI job installs a browser or system libraries. A suit
 fails the unit tests. Playwright can still be run on the host by hand (`npx playwright test --headed`, to watch a
 journey), with browsers installed there; what counts is the run in the image.
 
-The ASSERT lines of the design pack ([design/0.6/SP-06.md](design/0.6/SP-06.md)) are not among the parts yet: their
-browser checks, and how to read one of their failures, come with step 36's second pull request.
+From step 36 the ASSERT lines of the design pack ([design/0.6/SP-06.md](design/0.6/SP-06.md)) are a part too, `look`,
+the last: what it reads, and how to read one of its failures, is under "The ASSERT checks", below.
 
 `npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
 around by hand; the two accounts' addresses and passwords are in `.env.test`.
@@ -415,6 +416,7 @@ so that an upgrade moves the image with it. `scripts/in-image.mjs` runs them, th
 already has Chromium, WebKit and their system libraries, so no CI job installs them. Before, the journeys' job installed
 WebKit's and Chromium's libraries from Ubuntu's mirror on every run, and on step 23's first run that took 17 of the
 job's 24 minutes. A side effect: WebKit's `@phone` journeys run on any laptop with Docker, with nothing installed.
+From step 36 the look's ASSERT checks (`npm run test:look`) run there as well.
 
 - `npm run test:visual` compares; `npm run test:visual:update` makes or updates baselines (`--update-snapshots=changed`).
   Both pass any further arguments to Playwright (`npm run test:visual -- --grep editor`).
@@ -574,6 +576,138 @@ under the first, no blur in either spelling. It fails on an answer that comes be
 selector, which is how six rules still blurred until step 36 ([look.md](look.md), "Glass"). One journey shows it in
 Chromium ("Reduced transparency" in the list of journeys, above).
 
+## The ASSERT checks (step 36)
+
+The design pack's contract for the look is sixteen ASSERT lines ([design/0.6/SP-06.md](design/0.6/SP-06.md)). From
+step 36 each is a check. Most are read in a browser on every view, by the part `look`. The rest are held by unit
+tests: ASSERT 3, 15 and 16 from the stylesheets' own text, which no page shows, and ASSERT 5, contrast, by holding
+axe's gate in place. The verdicts are in SP-06's MEASURE block.
+
+```bash
+npm run test:look                            # every check, inside Playwright's image
+npm run check -- look --shard=3/10           # the third of CI's ten shards
+npm run check -- look --grep "gallery at"    # the tests whose name holds these words
+```
+
+`look` is a Playwright project (`e2e/look/`), the last part of `npm run check` and the last of CI's jobs ("ASSERT
+checks", ten shards today). `e2e/look/asserts.spec.js` holds one test a view and width, named `<view> at <width>`,
+over the views axe opens (every view of `e2e/support/views.js` but the ones that are screenshots only), so each page,
+window and state is read in each of the four colour sets.
+
+**What one test does.** It opens the view as every browser test opens it, under reduced motion, and reads the page
+once for the ASSERTs about size, glass, colour and what is built (1, 2, 4, 6, 8, 10, 11, 12 and 13). Then it puts
+motion back for the stylesheets and reads again, for the curves (7) and for what never ends (14). A view that is a
+whole page is walked from top to bottom; a window, a part of the page or a place it was scrolled to is read where it
+stands. No screenshot is compared and nothing stills the page: the checks read it as a visitor's browser draws it.
+`in-page.js` is what runs in the page, and it only reads and measures. `verdicts.js` turns a reading into findings,
+one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict with made-up readings and no browser.
+
+**Which ASSERT is read where.** "The loop" is the test of each view and width.
+
+| ASSERT | What it holds | Read by |
+|---|---|---|
+| 1 | Glass on controls only: panels, cards, tables and lists stay opaque | The loop: everything that blurs what is behind it is on the list `GLASS` in `verdicts.js` ([look.md](look.md), "Glass") |
+| 2 | One accent-filled control | The loop: among the controls a pointer can reach on the screen at each place, and in each open window on its own |
+| 3 | Every colour token as `oklch()` with a role name | A unit test, `test/look-tokens.test.js`: the role and the twin in a comment beside each colour token ([look.md](look.md), "The tokens") |
+| 4 | No state by colour alone | The loop: a chip has a word or a sign, a bar has words, a chart's lines differ by more than colour, a chosen item by more than the colour of its words. For a person's eye, the greyscale pictures (`SC_LOOK_GREY`, below) |
+| 5 | Body, label and caption text at 4.5:1 or more | axe measures it, on these same views ("Accessibility", above); a unit test in `test/look-asserts.test.js` holds axe's gate on `color-contrast` in place |
+| 6 | Three glass layers at once, at most | The loop, by layer (below) |
+| 7 | The two springs are the only curves | The loop, as each view computes its transitions and animations, the sheen the one exception; and `test/look-motion.test.js`, in the stylesheets' own text |
+| 8 | Nothing moves under reduced motion | The loop: no animation runs and no sheen is built. Beside it: under reduced motion the water draws its still frame and no frame after it, at 390 and 1440; and with Motion off, the site's own switch, nothing runs and no sheen is built on the home page, the gallery, the pay page and the kit, and the water stands still |
+| 9 | A press shows within 150 ms | Beside the loop: a press on each kind of control the kit has, on the kit page, with motion on; and `test/look-motion.test.js`: each kind that presses has its `:active` rule |
+| 10 | No saturated fill on a navigation link | The loop |
+| 11 | Every target takes a touch of 44 by 44 px | The loop, by a true hit test (below) |
+| 12 | Shape by rank | The loop ([look.md](look.md), "The kit") |
+| 13 | Two separate glass controls 8 px apart or more | The loop |
+| 14 | One set-piece, the particle water | The loop: nothing runs for ever but the sheen. Beside it, the canvases, with motion on: the water draws on and no other canvas does on the home page, and none does on the gallery, the pay page, Today and the kit |
+| 15 | No two sets share both ground and accent | A unit test in `test/look-asserts.test.js`, from the sets' own stylesheets |
+| 16 | Hover and pressed tints mixed from the base with `color-mix()` | A unit test, `test/look-motion.test.js` |
+
+**Reading a failure.** A test holds one soft expectation an ASSERT, so one failure names every ASSERT that found
+something on that view, and each finding is one line of the test's error:
+
+```
+ASSERT <n> · <view> · <set> · <width> · <element> · <measured>
+```
+
+The view is its name in `e2e/support/views.js`, the set its colour set, the width 390 or 1440. The element is given by
+its tag, its id and its classes, and `<measured>` is what the check read there, in words, with its numbers.
+
+A test of the loop also prints two kinds of line to standard output, so that a job's log can be read with grep alone,
+without its artifacts:
+
+```
+look-reading <view> at <width> {…}
+look-known ASSERT <n> · <view> · <set> · <width> · <element> · <measured>
+```
+
+`look-reading` comes once as each test ends, passed or failed: what each ASSERT measured on that visit, as compact
+JSON, counts and extremes only (ASSERT 6's layers and its glass elements, the most accent-filled controls at once, the
+targets and the smallest of them). `look-known` comes once for each finding the known list covers, and reads as its
+failure would. Every test also attaches `look.json` to its report: the whole reading, the findings, what the known
+list covered and what each ASSERT measured at most.
+
+A reading is not taken twice. CI runs a failed test once more, to tell a slip from a fault; where the first attempt
+read the page whole and found something, the retry gives the same findings back without opening the page, and says so
+in an annotation ("read once"). So such a finding fails both attempts, and is not reported as flaky.
+
+**The known list.** `e2e/look/known.json` holds the findings the checks still make, each with its measured value and
+its reason. It is the look's own list: axe's (`e2e/a11y/known.json`, "Accessibility", above) stays empty. An entry is
+`{ assert, view | file, sets?, widths?, element?, most?, measured, reason }`:
+
+- `assert`: the ASSERT's number;
+- `view`: a view by its name, or a pattern with `*`. A view of another colour set answers to its name without the set
+  too (`graphite-home` is `home`). In its place, `file`: a path from the repository's root, for a finding of a unit
+  test that reads the stylesheets (ASSERT 3, 7, 9 and 16). The browser checks pass over an entry with a file;
+- `sets` and `widths`: the colour sets and the widths the entry holds for, all of them when left out;
+- `element`: a part of the element as the failure prints it, or a pattern with `*`;
+- `most`: for an ASSERT that counts, the most the entry may cover on one view at one width;
+- `measured`: the value the check read when the entry was written, in words (`"40 px high (44 needed)"`);
+- `reason`: a sentence or more.
+
+A finding the list covers is not skipped. It is still read, recorded in `look.json`, said in an annotation on the test
+and printed as its `look-known` line; only a finding the list does not cover fails. `test/look-asserts.test.js` holds
+the list's shape, so an entry that names no view, or has no measured value or no reason, fails the unit tests. Step 36
+fixed what the checks found in contrast, target size and reduced motion, and listed the rest. Step 37 works the list
+down: an entry goes when its finding is fixed. No check is changed to make a view pass.
+
+**How three of them measure**, where the number may surprise:
+
+- **ASSERT 6 counts layers, not elements** (Aqua's rulings of December 21 and 22, 2026:
+  [design/0.6/folds.md](design/0.6/folds.md)). A bar or dock is one layer, with what it holds. A window or sheet is
+  one, with its header, its scrim and the glass inside it. A toast is one, with its button. And the page's own glass
+  controls, all together, are one. Three at most may be drawn at once, at each place the page is scrolled to. The
+  water's meter on the home page (`#meter`) carries the dock's class for its shape and is no bar: it belongs to the
+  page's own glass. The count of glass elements is recorded with each reading, and never fails.
+- **ASSERT 11 is a true hit test.** The check does not read a control's box. From a point the control answers at, it
+  asks the browser how far left, right, up and down a pointer still lands on the control, up to 44 px each way; what
+  the control's `::before` and `::after` add, and its label, count as the control. So a small icon with a 44 px touch
+  around it passes, and a 44 px box that something else covers in part does not. A `clip-path` cuts the touch with the
+  paint. Half a pixel is allowed where the touch ends anywhere but the control's own edge or its label's, since the
+  browser snaps a clip, and a rounded shape, to whole pixels.
+- **ASSERT 14's home page** is opened by its address, at 390, with the page's own clock, and not as its view. The view
+  fixes the clock, and under a fixed clock a page is given a frame every 16 ms whether or not its last one was drawn:
+  the image's software WebGL cannot keep up with the water at that pace. The check counts what each canvas draws: the
+  water's count goes on rising, and no other canvas's does.
+
+**Three switches**, each an environment variable set to `1` (`scripts/in-image.mjs` passes them into the image):
+
+| Switch | What it adds | Written to |
+|---|---|---|
+| `SC_LOOK_RECORD` | Each test's `look.json`, as a file too | `test-results/look-found/<view>-<width>.json` |
+| `SC_LOOK_COVERAGE` | Which CSS rules of every stylesheet the visit used (Chromium's CSS coverage). `node scripts/look-coverage.mjs [folder] [--json]` merges a folder of these with the stylesheets on disk and lists each rule no view used, by file and line. The list says where to look, not what to delete: a rule for a hover, a focus, a press or a state no view shows is listed though it is alive | `test-results/look-coverage/<view>-<width>.json` |
+| `SC_LOOK_GREY` | The greyscale pictures, for a person to judge ASSERT 4 by eye: an event's sign-ups, the door, Numbers and the results board, each in the four sets, drawn without colour. ASSERT 4's verdict stays the loop's: these fail only when a picture cannot be taken or is not grey | `test-results/look-grey/` |
+
+CI's job sets `SC_LOOK_RECORD` and `SC_LOOK_COVERAGE`, so the artifact of a shard that failed holds each view's
+reading and recording by the view's name.
+
+**The canaries.** A check that cannot fail shows nothing, so each ASSERT a browser reads has a canary
+(`e2e/look/canaries.js`), run with the rest. On the kit page it marks the elements it will change, reads them, makes
+the fault on purpose through the DOM (glass on a panel, a second accent-filled control, a fourth glass layer, a curve
+that is no spring, a touch cut back to its 40 px box, and so on) and reads again: the finding has to be new, and has
+to name the marked element. A new check needs a canary of its own, and a new verdict its made-up readings in
+`test/look-asserts.test.js`.
+
 ## Flaky tests (step 22)
 
 A test that fails and then passes on its retry (CI retries once, `retries: 1`) leaves the run green, so it is named:
@@ -595,7 +729,7 @@ became of each:
 | `editor-elsewhere` at 1440 (visual) | Failed both attempts in step 19's runs | Not flaky: step 19's `relayPanes` changed it by 4,856 pixels, and its new baseline came with the bot's commit | Its new baseline; none since |
 | `portal-layout.spec.js:190` (WebKit) | Once, passed on its retry (step 20) | Not found. `page.goto('/')` fails with "WebKit encountered an internal error". In Playwright's image it failed in 2 of the first 10 runs, then in none of 103 more: with traces on, under CPU load, and with a preview-frame navigation, a frame reload and a fetch forced to overlap the `goto` | Not fixed. The flaky table names it, and the reports go up with the failed attempt's WebKit trace, to start from next time |
 | `graphite-`, `sunrise-` and `high-contrast-home-everything` at 390 (visual) | Passed only on its retry on `main` at 8a9caec (high contrast); in step 30's runs, about half the time (graphite and sunrise) | One tile, the photo sets' a20 thumbnail, came out one of two ways, every pixel a little off (decoding, a mean of 0.4 in 255); no other tile did. Laying the page out again, `decode()` on every image, a second pass through the page and synchronous decoding did not change it | Step 30: home-everything's photo sets show c31 where they showed a20; the same in ten runs out of ten, then 24 out of 24 |
-| Whole-page pictures with rounded corners (visual): `high-contrast-home-everything` at 390, `high-contrast-home` and `portal-event-photos` at 1440 (each failed both attempts), `portal-numbers`, `portal-signup-note` and `volunteer-window` at 1440 (each passed on its retry), `portal-team` at 390 | The Screenshots job failed on `main` at f17a967 and c3480b9, on code that had passed on its pull request. In the image on unchanged `main` at 6528adb, 1 of 336 (`portal-team` at 390, 7 pixels on two boxes' left corners); with four busy processes beside it, that view failed 4 times in 30 | Chromium's partial raster. While it takes a full-page picture Chromium lays the page out at another size and back, then paints the words again; with partial raster it redraws only the box around them in each tile, unless a frame was painted in between (a busy machine), when it redraws the tile whole. A rounded corner cut by that box's edge comes out a few levels apart from one drawn whole, so a picture depended on timing, and a baseline could hold either | Step 36: the `visual` project starts Chromium with `--disable-partial-raster` (`playwright.config.js`), so a tile is always drawn whole, and the 32 baselines that then differed were remade in the image. With it off, the same view under the same load passed 30 times in 30. One picture, `portal-events` at 1440, differed once (558 pixels) in the one whole pass made with it off; that was not looked into |
+| Whole-page pictures with rounded corners (visual): `high-contrast-home-everything` at 390, `high-contrast-home` and `portal-event-photos` at 1440 (each failed both attempts), `portal-numbers`, `portal-signup-note` and `volunteer-window` at 1440 (each passed on its retry), `portal-team` at 390 | The Screenshots job failed on `main` at f17a967 and c3480b9, on code that had passed on its pull request. In the image on unchanged `main` at 6528adb, 1 of 336 (`portal-team` at 390, 7 pixels on two boxes' left corners); with four busy processes beside it, that view failed 4 times in 30 | Chromium's partial raster. While it takes a full-page picture Chromium lays the page out at another size and back, then paints the words again; with partial raster it redraws only the box around them in each tile, unless a frame was painted in between (a busy machine), when it redraws the tile whole. A rounded corner cut by that box's edge comes out a few levels apart from one drawn whole, so a picture depended on timing, and a baseline could hold either | Step 36: the `visual` project starts Chromium with `--disable-partial-raster` (`playwright.config.js`), so a tile is always drawn whole, and the 32 baselines that then differed were remade in the image. With it off, the same view under the same load passed 30 times in 30. One picture, `portal-events` at 1440, differed once (558 pixels) in the one whole pass made with it off; that was not looked into. And `volunteer-window` at 1440 needed its retry again at `5bd0994` (128 pixels on its first attempt, as at `f17a967`), with partial raster already off: partial raster was not the whole of its cause. It is noted and not chased, by Aqua's word |
 
 **Keep-alive (step 25).** Step 24's local run saw a request from a journey reset: `scripts/dev-server.mjs` closed an idle
 connection after Node's default 5 seconds, the same time Node's own client (`https.globalAgent`, which Playwright's
@@ -634,18 +768,25 @@ the part ended; at `6528adb` (run 50881697758) it held 235 checks, the first beg
 cut off after 204 of them, about 5.3 s each. Step 36's walk of the coverage map brings axe to 1,046 checks, so a shard
 of six holds 174 or 175: the first, at 5.3 s a check, is 15 to 16 minutes of checks, and 17 to 18 with its start-up.
 
-- Every job keeps one worker (`workers: 1`): one database and one server. The screenshots and axe projects are
-  `fullyParallel`, so `--shard` can split their one file each by test; with one worker they still run one at a time.
+From step 36 the ASSERT checks are a job of their own, the last in the file: ASSERT checks (1 of 10) to (10 of 10),
+`check -- look --shard=N/10`, with a limit of 20 minutes. Ten shards are there to keep each under 15 minutes. A shard
+is an equal count of tests in the file's order, and the first holds the home page's views, the slowest to open. The
+tests beside the loop (the water, Motion off, the presses, the canvases and the canaries) are declared half-way down
+the list, among the views that are quickest to open ("The ASSERT checks", above).
+
+- Every job keeps one worker (`workers: 1`): one database and one server. The screenshots, axe and ASSERT projects
+  are `fullyParallel`, so `--shard` can split each one's file by test; with one worker they still run one at a time.
 - npm and Playwright's image are cached; from step 24 no browser is installed or cached on a runner. The image is kept
   with `docker save` under its tag, restored with `docker load` by every job that runs browsers (the journeys, both
-  screenshot shards and the six axe shards: about 10 seconds to restore and 30 to 45 to load), and saved as soon as it is
+  screenshot shards, the six axe shards and the ten of the ASSERT checks: about 10 seconds to restore and 30 to 45 to
+  load), and saved as soon as it is
   built, whatever the tests then do, by the first screenshot shard only (on a miss each of those jobs builds it, and a
   second save would find the key taken). Building it on a miss installs only psql and DejaVu (`e2e/image/Dockerfile`). A pull request's runs read only what its own earlier runs and main's saved, not what a run
   started by hand on its branch saved: a new key (a new Playwright, a changed `e2e/image/Dockerfile`) is built in a
   pull request's first run, and in every pull request's first run until main has run with it.
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
   WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
-  it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of6-…`.
+  it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of6-…`, `look-shard3of10-…`.
 - A job whose part fails stops there; the database tests and the journeys share a job, and the journeys still run when
   the database tests fail, as before.
 

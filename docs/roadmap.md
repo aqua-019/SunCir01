@@ -167,7 +167,7 @@ mock-ups first and built over 0.5's portal structure, from the design pack in [d
   ("Live" on the published set); and every sheet the kit's, Cancel first ([editor.md](editor.md),
   [design/0.6/applied/step-35.md](design/0.6/applied/step-35.md)).
 - 36, the checks that close 0.6, in two pull requests.
-  - The first: done (this pull request). The coverage map walked row by row
+  - The first: done (`842186f`, pull request 39). The coverage map walked row by row
     ([design/0.6/coverage.md](design/0.6/coverage.md)): every row of its three tables ticked and 12 views added, each
     scanned by axe in all four sets, with 27 set views that earlier steps had left out of axe (637 views, 349
     screenshot tests and 1,046 axe checks, where there were 562, 336 and 940). The screenshots are taken with
@@ -177,19 +177,23 @@ mock-ups first and built over 0.5's portal structure, from the design pack in [d
     the sign-in card in Sunrise, is at 4.99:1 ("Contrast" in [look.md](look.md)). And six rules that blurred with no
     answer that won are answered for reduced transparency and for a browser with no `backdrop-filter`, and a unit test
     holds every rule that blurs to an answer that comes after it ("Glass" in [look.md](look.md)).
-  - The second: to come, from `main` once the first is merged. What it brings is under "Still to do from 0.6", below.
+  - The second: done (this pull request, 40). The ASSERT lines of [design/0.6/SP-06.md](design/0.6/SP-06.md) as
+    checks: `e2e/look/` reads every view axe opens, in each colour set and at each width, as the part `look`, the last
+    of `npm run check`, with a CI job of its own in ten shards; unit tests hold ASSERT 3, 5, 15 and 16 and the
+    stylesheets' half of 7 and 9; and each ASSERT a browser reads has a canary, which makes the fault on purpose and
+    expects the check to find it ("The ASSERT checks" in [testing.md](testing.md)). Their verdicts are in SP-06's
+    MEASURE block. ASSERT 3 is met in comments: each colour token has its role and its `oklch()` twin beside it, and
+    no value changed. The 22 names step 28 kept from Start Line as aliases are gone, and nine set tokens with them:
+    seven nothing read, and `--r` and `--r-btn`, 0 in every set, whose uses are now a literal 0. No pixel moved ("The
+    tokens" in [look.md](look.md)). The pull request fixes what the checks found in contrast, target size and reduced
+    motion, and nothing else. The speed table, 0.6 against "Before 0.6", is in [perf.md](perf.md).
 
-Still to do from 0.6, all of it in step 36's second pull request:
+Still to do from 0.6: the findings on the known list. Whatever the ASSERT checks find that is not contrast, target
+size or reduced motion is left as it is and listed in `e2e/look/known.json` with its measured value, and step 37 fixes
+it ("The ASSERT checks" in [testing.md](testing.md)).
 
-- the ASSERT lines of [design/0.6/SP-06.md](design/0.6/SP-06.md) as browser checks, a part of `npm run check` with a
-  CI job of its own, and SP-06's MEASURE block, filled from what they measure;
-- every colour token as `oklch()` with its role (ASSERT 3);
-- the kit's folds: what each step wrote under "For the kit" in its applied file, folded into `look.css` and `look.js`;
-- the clean-up of what is left of Start Line: the names step 28 kept as aliases, and the rules no view uses;
-- the speed table: `npm run perf` against "Before 0.6" in [perf.md](perf.md).
-
-That pull request fixes only contrast, target size and reduced motion. Anything else that fails its checks is marked
-as known, with its measured value, and listed for Aqua.
+Two things planned for step 36 were not begun in it, and are in 0.8 (below): the kit's folds, and the removal of the
+rules no view uses.
 
 Not made in 0.6: what each step's notes list under "Left out" (the applied files, from
 [step-29.md](design/0.6/applied/step-29.md) to [step-35.md](design/0.6/applied/step-35.md)). Most were left out on
@@ -238,11 +242,35 @@ with its own layouts and pages beyond the three. The portal's redesign, the thir
 
 # After 0.6
 
-- **0.8**: further clean-up and tightening, and the team's comments. Then payments:
-  - PayPal's live credentials;
-  - Bitcoin invoicing;
-  - one record of payments by Bitcoin, PayPal and card;
-  - a merch shop through Printful.
+- **0.8**: further clean-up and tightening, and the team's comments. Then payments.
+  - The clean-up holds two things moved from step 36, neither begun there:
+    - the kit's folds: what steps 29 to 35 each built in their own blocks and wrote under "For the kit" in their
+      applied files, 77 items in seven files ([step-29.md](design/0.6/applied/step-29.md) 7,
+      [step-30.md](design/0.6/applied/step-30.md) 8, [step-31.md](design/0.6/applied/step-31.md) 9,
+      [step-32.md](design/0.6/applied/step-32.md) 13, [step-33.md](design/0.6/applied/step-33.md) 15,
+      [step-34.md](design/0.6/applied/step-34.md) 11, [step-35.md](design/0.6/applied/step-35.md) 14). Each is folded
+      into `public/look.css`, and into `SCLOOK` where it needs script, as a kit class; the parts' own copies are
+      replaced by it; and no pixel moves. The needs are fewer than the lines: 13 say an earlier step listed the same
+      one (a search field with its icon, a gold status chip, a status chip with a sign, a stat in a well, a radio
+      card, an error under its field, glass in glass, segmented tabs that wrap or are links). One is made: step 30
+      scoped the Sun button's sheen to buttons. And step 34's last is a check, not a class: slide to confirm with
+      VoiceOver and TalkBack;
+    - the rules no view uses, and the two tokens kept for them. What is known today: `.seg`, `.sw` and `.tabs`
+      (`public/ui.css`) had no element in any of the 404 views and widths read when the aliases went, and nothing in
+      the scripts or templates makes one (`ui.js`'s `seg()` output is rewritten to `lk-seg vol-seg` before it is
+      drawn); `--seg-narrow-flow` and `--seg-narrow-cols`, which only `.seg` reads, stay in every set until it goes.
+      The same holds for `.tag.warn` and `.tag.ok` (`ui.css`) and for `.tag.st-closed`, `.tag.k-contact`,
+      `.tag.sg-new` and `.tag.sg-talking` (`public/admin/admin.css`: the portal writes `lk-tag` and `lk-status` in
+      those places). `scripts/look-coverage.mjs` lists the rules no view used, from a full run's recordings (the
+      ASSERT checks with `SC_LOOK_COVERAGE=1`, [testing.md](testing.md)): it says where to look, not what to delete,
+      since a rule for a hover, a focus, a press or a state no view shows is listed though it is alive. When the two
+      tokens go, `test/site-themes.test.js`'s count of a set's tokens goes from 59 to 57, and the two names join its
+      list of names that may not come back.
+  - Payments:
+    - PayPal's live credentials;
+    - Bitcoin invoicing;
+    - one record of payments by Bitcoin, PayPal and card;
+    - a merch shop through Printful.
 - **1.0**: the handover to Sasha's own accounts.
 - **Not in a version yet**: the team's session in Editor Mode, on the newest live version, with the metrics kept for it.
   Image formats too: WebP through Vercel Image Optimization (step 20's report in [perf.md](perf.md)), which was to come

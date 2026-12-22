@@ -8,9 +8,11 @@ the look is made of, where its code is and which step changed what. The values t
 Step 28 laid the foundation: the four colour sets, the tide pattern on every ground, and the kit (`public/look.css` and
 `public/look.js`), one set of components for both layers. It applied the new colours, ground, pattern, type and motion
 tokens everywhere, and changed no section's shape: steps 29 to 35 restyled the parts with the kit, and step 36 walked
-the coverage map and closed what the walk found ("Parts and their owners", below). The kit's folds (what each step
-wrote under "For the kit" in its applied file), `oklch()` with its role for every colour token, and the removal of the
-names step 28 kept as aliases come with step 36's second pull request ([roadmap.md](roadmap.md)).
+the coverage map, closed what the walk found ("Parts and their owners", below) and made the design pack's ASSERT lines
+into checks that measure the look on every view ([testing.md](testing.md), "The ASSERT checks"). The names step 28
+kept from Start Line as aliases are gone, and each colour token carries its role and its twin in a comment ("The
+tokens", below). The kit's folds (what each step wrote under "For the kit" in its applied file) wait for 0.8
+([roadmap.md](roadmap.md)).
 
 ## The colour sets
 
@@ -24,13 +26,13 @@ document (`theme.id`, Editor Mode's Look group); the portal's is each person's o
 | Sunrise | `sunrise` | Light sand and clay, with the sunset accent: for daytime and bright screens. | `public/themes/sunrise.css` |
 | High contrast | `high-contrast` | Black, white and gold, larger type and solid controls: the most readable. | `public/themes/high-contrast.css` |
 
-- **Dusk is the base.** The same `:root` block, in `oklch()` with each colour's hex in a comment, opens
+- **Dusk is the base.** The same `:root` block, in `oklch()` with each colour's role and twin in a comment, opens
   `site/templates/home.html`'s style, `public/gallery/gallery.css`, `public/pay/pay.css` and `public/admin/admin.css`
   (there as `:where(:root)`, so a set linked before it still wins). `test/site-themes.test.js` keeps the four equal.
 - **A set's file** is one `:root` rule that sets every token Dusk sets, and nothing else: no other selector, no `var()`,
-  `url()` or `!important`; colours as `oklch()` with the hex in a comment; the fonts as Dusk's. The renderer links it last
-  in `<head>` on the three public pages (a same-origin stylesheet: the pay page's CSP has no `'unsafe-inline'`) and
-  writes the set's `theme-color` (its ground). Dusk has no file and no link.
+  `url()` or `!important`; colours as `oklch()` with the role and the twin in a comment; the fonts as Dusk's. The
+  renderer links it last in `<head>` on the three public pages (a same-origin stylesheet: the pay page's CSP has no
+  `'unsafe-inline'`) and writes the set's `theme-color` (its ground). Dusk has no file and no link.
 - `lib/site/themes.js` holds each set's id, name, line, five swatches (ground, raised, ink, sun, and gold or, in Sunrise,
   sun as text), theme-color and stylesheet; `public/admin/set.js` holds the same list for the portal, and a test keeps
   the two equal.
@@ -81,7 +83,23 @@ it, the chosen tab's ink against the others' `--ink-3` is 2.79:1 in Sunrise, so 
   High contrast's larger type grows them.
 - **Glass**: `--glass-blur`, `--glass-blur-lg`, `--glass-depth`, `--glass-shine`, built from the set's glass tokens.
 
-What every Start Line token became is in [design/0.6/applied/step-28.md](design/0.6/applied/step-28.md).
+**A role and a twin beside each colour.** After each colour token's value comes a comment, `/* <role> · <twin> */`.
+The role is the token's role name, the same in every set: the Role column of [tokens.md](design/0.6/tokens.md), or,
+for a token that table does not list, the plain name of what it colours. The twin is the same colour written the
+other way: the hex of a colour written as `oklch()`, and the `oklch()` of one that is not. A comment after a custom
+property's value is no part of the value, so no value changed and the scripts that read a token still get the colour
+alone. This is how ASSERT 3 of the design pack (every colour token as `oklch()` with a role name) is met, by Aqua's
+ruling of December 22, 2026 ([design/0.6/folds.md](design/0.6/folds.md)). `test/look-tokens.test.js` holds the
+comments.
+
+What every Start Line token became is in [design/0.6/applied/step-28.md](design/0.6/applied/step-28.md). The 22 names
+it kept as aliases in `look.css`'s `:root` went in step 36. Ten were read (`--navy`, `--on-navy`, `--tag-bg`,
+`--tag-ink`, `--ink-hi`, `--deep`, `--sea`, `--cream`, `--scrim` and `--photo-fade`), and each use is now the alias's
+own definition, written out (`--navy` is `var(--gold)`; `--sea` is the tide mixed into the surface, 34%). Twelve had
+no reader. Nine set tokens went with them: seven nothing read (`--on-paper-2`, `--sky-hold`, `--sky-hold-from`,
+`--sky-hold-to`, `--sun-2`, `--sun-3`, `--sun-glow`), and `--r` and `--r-btn`, 0 in every set, whose uses are now a
+literal 0. No rule was added, removed or reordered, and no pixel changed. `test/site-themes.test.js` keeps the 31
+names out of every stylesheet, browser script and template.
 
 ## The pattern (tide)
 
@@ -127,6 +145,15 @@ nor in the portal.
 No class puts glass on a panel, a card, a table, a list or a block of text, and none is to be added (`test/look.test.js`
 checks which classes carry it).
 
+**What may be glass** is the list `GLASS` in `e2e/look/verdicts.js`: the kit's glass classes, and the same things under
+a part's own class (the hero's card and a public window among them), each row with what it is and why. On every view
+ASSERT 1 reports any other element that blurs what is behind it, and a panel, a card, a table or a list that does,
+whatever the list says. A new glass control needs a row there with its reason, or ASSERT 1 reports it. The row also
+says which layer the control belongs to for ASSERT 6, which counts layers and not elements: a bar or dock is one, a
+window or sheet is one with all it holds, a toast is one, and the page's own glass controls, all together, are one.
+Three at most are drawn at once. The water's meter on the home page belongs to the page's own glass, though it carries
+the dock's class ([testing.md](testing.md), "The ASSERT checks").
+
 ## Motion
 
 One voice: the two springs, and nothing else. A press scales to .96 at once and springs back; the Ink and Ledge buttons
@@ -137,6 +164,10 @@ chip slides, a switch's knob grows 1.55 times while pressed.
 Under `prefers-reduced-motion` or the site's Motion off switch (`data-motion="off"` on `<html>`), `ui.css` stops every
 animation and transition, and `look.css` does not draw the sheen at all, so the Sun button has no animation
 (`getAnimations()` is empty: a journey checks it). The first frame is what ships.
+
+ASSERT 7 reads every transition and animation a view computes, and allows the two springs and one exception: the
+sheen, as it is written (`SHEEN` in `e2e/look/verdicts.js`). ASSERT 8 finds no animation and no sheen under reduced
+motion or Motion off, and the water drawing its still frame and no frame after it.
 
 ## The kit
 
@@ -174,6 +205,11 @@ Anything under 44 px still takes a 44 px touch.
 | Bars and meters | `<meter class="lk-meter" value=".6">`, `<progress class="lk-meter lk-tide">` in a `lk-meter-row` with the number in words |
 | Kicker with the sun dash, display headings | `<p class="lk-kicker">Round 4</p>`, `<h1 class="lk-display">Run <span class="lk-hl">the shore</span></h1>`, `lk-h2`, `lk-title`, `lk-label`, `lk-body`, `lk-small` |
 | Tabular numbers | `<b class="lk-num">1:04.2</b>` |
+
+**Shape by rank.** Each rank of button has its shape, and ASSERT 12 holds it on every view (`shapeByRank` in
+`e2e/look/verdicts.js`): a Sun button 20 to 22 px at the corners, a squircle where the browser can draw one; Ink and
+Ledge 10 px; Clear glass a pill; the Start-line cut with its chevron; an icon button round. A button of no rank, the
+old look's `.btn` included, or of two ranks, is a finding.
 
 **States.** Hover (each rank has its own); pressed (scale .96 within 150 ms, Ink and Ledge sink 3 px); focus (a 3 px
 `--focus` ring 3 px out; 4 px in High contrast); disabled (the `disabled` attribute or `aria-disabled="true"`:
@@ -219,6 +255,10 @@ The comment at the top of `look.css` lists them, and every step keeps them by ha
 - Slide to confirm only before one email goes to many people at once.
 - Honest scarcity: a count or a countdown is a live value, never made up.
 
+From step 36 the ASSERT checks measure five of them on every view: glass on controls only (ASSERT 1), three glass
+layers at once (ASSERT 6, counted by layer: "Glass", above), 8 px between two glass controls (13), one accent-filled
+control (2) and no state by colour alone (4). The rest are still kept by hand.
+
 ## Portal colours
 
 Each person chooses the portal's colours for themselves, under More ("Portal colours", owners and staff): the four sets
@@ -252,18 +292,21 @@ sun and the water; ink and `--ink-2` on the dock's glass over `--sky-1`; `--hl` 
 and ink on the intro's highlight band (`--coral` at 55% over the ground, large). On the card the labels are ink, not
 `--ink-2`: `--ink-2` over the sun was 3.69:1 in Dusk and 3.44:1 in Graphite.
 
-Step 36 changed one recipe and no token. The portal's form error line (`.pt-form .msg-err` and sign-in's
+Step 36 changed one recipe and no token's value. The portal's form error line (`.pt-form .msg-err` and sign-in's
 `.si .msg-err`, in `admin.css`) sets its words on a 14% tint of `--err`. With the words in `--err` itself, axe found
 the line short in Sunrise on the view step 36 added for it, `portal-sign-in-error` (390): 4.26:1 on a raised card
 (`--surface-2`), which is what sign-in's card is. The words now lean toward the ink,
 `color-mix(in oklab,var(--err) 85%,var(--ink))`, on the same tint: 4.99:1 there, 5.4:1 on Sunrise's ground, 5.9:1 on
 a panel and 4.7:1 in a well. In Dusk, Graphite and High contrast the line was above 5.6:1 on every ground, and rises a
 little. The ratios are arithmetic from the tokens: axe's own figure was not kept. The rule for the next line like it:
-words in a state's colour, on that colour's own tint, lean toward the ink, and the token stays as it is.
+words in a state's colour, on that colour's own tint, lean toward the ink, and the token stays as it is. Step 36's
+second pull request applied that rule to the portal's other error lines (`.msg-err` in `admin.css`), which fell short
+in Sunrise too: the comment above the rule gives its ratios.
 
 ## Adding a set
 
-1. Copy a set's file in `public/themes/` and change the values: every token, `oklch()` with the hex in a comment.
+1. Copy a set's file in `public/themes/` and change the values: every token, each colour as `oklch()` with its role and
+   its twin in a comment ("The tokens", above).
 2. Add a row to `THEME_LIST` in `lib/site/themes.js` (id, name, line, five swatches, theme-color, stylesheet) and the
    same to `LIST` in `public/admin/set.js` (a test keeps the two equal). `THEMES` in `lib/site/spec.js`, which the
    validator reads, follows `THEME_LIST`.
@@ -276,7 +319,7 @@ words in a state's colour, on that colour's own tint, lean toward the ink, and t
 With the fakes on (`SC_FAKES=1`, as in `npm run dev:local` and the tests), the local server answers
 `/__test/kit?set=<id>`: every component, variant, size and state on one page, in the chosen set
 (`scripts/kit-page.mjs`). It is never deployed. The screenshots `kit-dusk`, `kit-graphite`, `kit-sunrise` and
-`kit-high-contrast` (390 and 1440) and axe run on it.
+`kit-high-contrast` (390 and 1440) and axe run on it, and so do the ASSERT checks' presses and canaries.
 
 ## Parts and their owners
 
@@ -324,7 +367,7 @@ The parts and their owners, from coverage.md:
 | 33 | event (an event's screen and its parts' tabs), sign-ups, door, results, details, photos (an event's Photos part, and the photo list the media screen shares), portal-waitlist, volunteers, new-event |
 | 34 | media (`#media`'s own parts), email, numbers, activity |
 | 35 | editor |
-| 36 | No part of its own: it changed a few rules inside other steps' blocks. In `public/admin/admin.css`: the form error line's words (sign-in, "Contrast" above); and the frame's answer for reduced transparency and for no `backdrop-filter`, which now comes after the rules it answers and names the small header buttons too. Before, it lost to the status line and the Undo toast (`.status`, `.pt-toast`) and to a window's header (`.adm-dlg-h`), which came after it, and to a screen's small header buttons (`.h-acts>.btn.alt.sm`), whose rule is more exact. In `public/admin/editor.css`: an answer for Editor Mode's help bar (`.ed-hp-top`), which had none. In `site/templates/home.html`: answers for the hero's card (`.board`) and the phone menu's curtain (`.sc-menu::backdrop`), which had none, both in the hero's block, after the two rules. In `public/gallery/gallery.css`: the `@supports` answer the caption (`.gal .ph-c`) lacked |
+| 36 | No part of its own: it changed a few rules inside other steps' blocks. In `public/admin/admin.css`: the form error line's words (sign-in, "Contrast" above); and the frame's answer for reduced transparency and for no `backdrop-filter`, which now comes after the rules it answers and names the small header buttons too. Before, it lost to the status line and the Undo toast (`.status`, `.pt-toast`) and to a window's header (`.adm-dlg-h`), which came after it, and to a screen's small header buttons (`.h-acts>.btn.alt.sm`), whose rule is more exact. In `public/admin/editor.css`: an answer for Editor Mode's help bar (`.ed-hp-top`), which had none. In `site/templates/home.html`: answers for the hero's card (`.board`) and the phone menu's curtain (`.sc-menu::backdrop`), which had none, both in the hero's block, after the two rules. In `public/gallery/gallery.css`: the `@supports` answer the caption (`.gal .ph-c`) lacked. And where the aliases went ("The tokens", above), each use of one was written out where it stood, in `public/ui.css`, `public/admin/admin.css`, the home page's style and the event art in `public/ui.js`, and nine tokens left Dusk's four blocks and the three set files |
 
 A part with no rules of its own yet (new-event leans on shared rules; sign-in got its block in step 32) gets its block when its step first
 needs one, in the file where its rules go.
