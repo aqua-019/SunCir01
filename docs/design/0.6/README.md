@@ -1,5 +1,9 @@
 # Sunset Circuit 0.6: the design pack
 
+**0.6 is built**, in steps 28 to 36. Step 36's first pull request closed it on December 21, 2026: the last change to
+the site in it is commit `cd2c8e6`. The ASSERT lines as browser checks, and `SP-06.md`'s MEASURE block, come with step
+36's second pull request.
+
 0.6 is the full redesign of both layers, the public site (Layer 1) and the team portal (Layer 2). Aqua drew it as
 in-chat mockups on December 16, 2026 and chose to build them as drawn. This folder is what every 0.6 step builds from.
 
@@ -15,6 +19,7 @@ in-chat mockups on December 16, 2026 and chose to build them as drawn. This fold
 | `ledger.md` | 1,300 catalogue entries, 100 per home section and 100 for the portal | The "drawn" rows, yes; the rest is a menu |
 | `catalogue-excerpt.md` | The catalogue records the plan cites, as the catalogues word them | Guidance |
 | `applied/step-NN.md` | Written by each step: what it applied from the ledger, and what it did not, and why | |
+| `folds.md` | The FOLD lines in one place: SP-06's own, and the ones the build taught, written by step 36 | |
 
 **Opening the mockups.** From the repo root, `python3 -m http.server 5055`, then
 `http://localhost:5055/docs/design/0.6/mockup-home.html` (the fonts load from `public/fonts/v1/`). Each has a colour

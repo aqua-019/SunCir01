@@ -7,47 +7,26 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 - 0.3 is complete (step 16 closed it): the site document, Editor Mode, arranging the home page, themes, forms and help.
 - 0.4 is complete (step 21 closed it): speed (17 and 20), clean-up (18), one set of rules and one way to call the
   server (19), and accessibility and the hero heading's contrast (21).
-- 0.5 is complete (step 27 closed it): more team tools and Layer 2 functions, the portal simpler and quicker for the
-  team, and further clean-up ([docs/portal.md](docs/portal.md), "The portal in 0.5").
-  - 22: a CI that passes the first time (`npm run check`, the screenshots in Playwright's image), and clean-up.
-  - 23: the portal in five places (Today, Events, Messages, Editor, More), Today in place of the overview, search,
-    Messages filters and help for the whole portal.
-  - 24: event day: the door screen (`#event/<slug>/door`) with scanning and a queue for a weak signal, walk-ups, a QR
-    code on the pass, and faster results; the journeys and axe run inside Playwright's image.
-  - 25: sign-ups: a waitlist for a full event (the site's form, the event's Waitlist part, Offer a spot), the team's
-    note on a sign-up, and a new event made from an earlier one; the site document is schema 5.
-  - 26: messages and volunteers: replies by email with the thread on the message, handing a message to a teammate
-    (Mine), a booking request's stages with Bookings under Events, and an event's Volunteers.
-  - 27: numbers and history: Numbers (`#numbers`, owners and staff) and Activity (`#activity`, owners), under More.
-- 0.6 is under way (steps 28 to 36): the redesign of both layers, from the design pack in
-  [docs/design/0.6/](docs/design/0.6/README.md). Who changes which part of the look: [docs/look.md](docs/look.md).
-  - 28: the look's foundation: four colour sets (Dusk, Graphite, Sunrise, High contrast) in place of the themes, the
-    tide pattern, the kit (`public/look.css`, `public/look.js`), schema 6 and its five word changes, and portal colours.
-  - 29: the home page, top half: the header as a glass dock with the phone menu, one Register at a time on a phone,
-    the hero's glass card with its countdown, and the intro, records, lanes and results board in the kit.
-  - 30: the home page, bottom half and the library sections: Events, the reel, Book the Circuit, the crew, the FAQ,
-    the footer with Back to the start line, and the eight library sections in the kit.
-  - 31: the windows, the gallery, the pay page and the previews: every window a glass sheet or dialog over a scrim in
-    the set's colour, sign-up's progress row and errors under their fields, one toast at a time, the dark viewer, and
-    the gallery, the pay page and the preview pages in the kit.
-  - 32: the portal's frame and quick places: the solid top bar, the five places as a floating glass bar on a phone and
-    glass segmented tabs on a computer, and sign-in, Today, search, Events, Bookings, Messages, More, help, Setup,
-    Payments and Team in the kit.
-  - 33: an event and event day: the event's header and its parts as glass tabs that scroll on a phone, Sign-ups' chips
-    and an open sign-up as a raised panel, Remove as an alert (Cancel first), the door with its offline chip, wells,
-    Ledge methods and a toast with Undo, the walk-up as a sheet, and Results, Details, Photos, the waitlist,
-    Volunteers and New event (with earlier events to start from) in the kit.
+- 0.5 is complete (step 27 closed it): a CI that passes the first time (22), the portal in five places (23), event
+  day at the door (24), the waitlist and the team's notes (25), replies, bookings and volunteers (26), and Numbers
+  and Activity (27): [docs/portal.md](docs/portal.md), "The portal in 0.5".
+- 0.6 is complete (steps 28 to 36; step 36 closed it): the redesign of both layers, from the design pack in
+  [docs/design/0.6/](docs/design/0.6/README.md). What the look is made of: [docs/look.md](docs/look.md).
+  - 28: the foundation: four colour sets in place of the themes, the tide pattern, the kit, schema 6, portal colours.
+  - 29: the home page's top half: the glass dock and phone menu, the hero's glass card, intro, records, lanes, board.
+  - 30: the home page's bottom half (events, reel, book, crew, FAQ, footer) and the eight library sections.
+  - 31: every window a glass sheet or dialog, one toast at a time, the viewer, the gallery, the pay page, the previews.
+  - 32: the portal's frame (the top bar, the five places in glass) and its quick places, from sign-in to Team.
+  - 33: an event and event day: the event's parts, Sign-ups, the door, walk-ups, Results, Details, Photos, Volunteers.
   - 34: More's working screens: the media meter, Email with slide to send, Numbers' chart from the tokens, Activity.
   - 35: Editor Mode, all in the kit.
-  - 36: the checks that close 0.6: to come.
-- Migrations 0012 to 0017 are applied to production. 0012 (`0012_drop_old_signup.sql`, step 19): Aqua applied it on
-  December 15, 2026, before the freeze; only `register_signup_v2` and `submit_message_v2` remain, and service_role can
-  execute both. 0013 (`0013_portal.sql`, step 23), 0014 (`0014_walk_ups.sql`, step 24) and 0015 (`0015_signups.sql`,
-  step 25) are additive, each applied by Aqua before its step merged. 0016 (`0016_messages_volunteers.sql`, step 26)
-  is additive: Aqua applied it to production on December 15, 2026, before step 26 merged. 0017 (`0017_numbers.sql`,
-  step 27) only reads, and Aqua applied it before step 27 merged. What each adds, and what the code answers where one
-  is not in (503 with a code of its own, the rest working as before): [docs/database.md](docs/database.md).
-- The plan, step by step: [docs/roadmap.md](docs/roadmap.md).
+  - 36: closing it, in two pull requests. The first: the coverage map walked (12 views added), the screenshots taken
+    with partial raster off, axe in six CI shards, the portal's form error line at 4.5:1 or more in Sunrise, and every
+    rule that blurs answered for reduced transparency. The second brings the ASSERT checks, the kit's folds, the
+    clean-up of what is left of Start Line, and the speed table.
+- Migrations 0012 to 0017 are applied to production (0012 and 0016 on December 15, 2026). What each adds, when Aqua
+  applied it, and what the code answers where one is not in: [docs/database.md](docs/database.md).
+- The plan, step by step, and what comes next: [docs/roadmap.md](docs/roadmap.md).
 
 ## ARCHITECTURE (holds for every later step)
 
@@ -66,9 +45,9 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 ## The 0.6 look
 
 The approved look is 0.6's, in [docs/design/0.6/](docs/design/0.6/README.md) (decided December 16, 2026); "Start Line"
-is no longer the approved look, and its colours carry on as Dusk. Steps 28 to 36 build it: what is built so far, and who
-changes which part, is in [docs/look.md](docs/look.md). A step changes the look only as its prompt and the design pack
-say, and only inside its own parts' blocks.
+is no longer the approved look, and its colours carry on as Dusk. Steps 28 to 36 built it: what it is made of, and
+which part of the CSS each rule belongs to, is in [docs/look.md](docs/look.md). A change to the look keeps the design
+pack's rules and stays inside its own part's block.
 
 - **Four colour sets**: Dusk (the default, the pages' own `:root`), Graphite, Sunrise and High contrast (a file each in
   `public/themes/`), chosen for the site in Editor Mode's Look group, and for the portal by each person under More, on

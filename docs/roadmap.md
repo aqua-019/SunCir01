@@ -1,4 +1,4 @@
-The plan: 0.4 and 0.5 step by step, as each closed, and the versions after 0.5 to 1.0.
+The plan: 0.4, 0.5 and 0.6 step by step, as each closed, and the versions after 0.6 to 1.0.
 
 # 0.4, done
 
@@ -20,7 +20,7 @@ Step 21 closes 0.4 (steps 17 to 21).
   overview's cards drawn again only where they changed. Not made, with the numbers in [perf.md](perf.md): splitting
   `ui.js` and three changes inside it; Google's unhinted fonts, tried in `fonts/v2/`, changed every screenshot on CI
   and came out. Image formats: a report and a recommendation (WebP through Vercel Image Optimization), in
-  [perf.md](perf.md); they now come with the redesign (below).
+  [perf.md](perf.md); they were then to come with the redesign, and are in no version yet (below).
 - 21, accessibility and the hero heading's contrast: done (`7929424`). Start Line's sky holds a darker colour
   (`--sky-hold`) behind the heading's last line and only then turns coral, so the heading is at 3:1 or more on the sky
   at the sizes the tests measure ("Contrast" in [themes.md](themes.md), with where it still falls short); the nine
@@ -121,59 +121,123 @@ What step 27 changed: two screens under More ("Numbers and activity" in [portal.
   before the merge.
 - Help topics for both, in the portal's help.
 
-# 0.6, under way
+# 0.6, done
 
-0.6 is the redesign of both layers, built from the design pack in [design/0.6/](design/0.6/README.md) in nine steps.
-Who changes which part of the look: "Parts and their owners" in [look.md](look.md).
+Step 36 closes 0.6 (steps 28 to 36): a full redesign of the public site and the portal (Layers 1 and 2), designed as
+mock-ups first and built over 0.5's portal structure, from the design pack in [design/0.6/](design/0.6/README.md)
+(`f2a8021`, pull request 30). What the look is made of, and which step changed which part of it: [look.md](look.md).
 
-- 28, the look's foundation: the four colour sets (Dusk, Graphite, Sunrise, High contrast) in place of the four themes
-  (Blue Hour and Low Tide retired, Start Line carried on as Dusk), every colour, ground, type, focus and motion token
-  in the new look, the tide pattern on every ground, the kit for both layers (`look.css`, `look.js`) with a test-only
-  kit page, schema 6 and its five word changes, the portal's own colours under More, and the CSS laid out by part
-  ([look.md](look.md), [design/0.6/applied/step-28.md](design/0.6/applied/step-28.md)). No section changed shape.
-- 29, the home page, top half (banner, header, phone bar, hero, intro, records, lanes, the board): done (pull
-  request "Step 29: the home page's top half in the 0.6 look"). The header is a glass dock with a phone menu, a phone
-  shows one Register at a time, and the hero's one glass card holds the countdown ([site.md](site.md)).
-- 30, the home page, bottom half and the library sections: done (pull request "Step 30: the home page's bottom half
-  and the library in the 0.6 look"). Events, the reel, Book the Circuit, the crew sheet, the FAQ and the footer (with
-  Back to the start line), and the eight library sections in every layout, in the kit ([site.md](site.md),
-  [design/0.6/applied/step-30.md](design/0.6/applied/step-30.md)).
-- 31, the windows, the gallery, the pay page and the previews: done (pull request "Step 31: windows, the gallery and
-  the pay page in the 0.6 look"). Every window a glass sheet on a phone and a 560 to 640 px dialog on a computer over
-  a scrim in the set's colour, sign-up with its progress row and errors under their fields, one toast at a time, the
-  dark viewer, the gallery and the pay page in the kit ([site.md](site.md),
-  [design/0.6/applied/step-31.md](design/0.6/applied/step-31.md)).
-- 32, the portal's frame and quick places, and the portal's colours: done (pull request "Step 32: the portal's frame and
-  quick places in the 0.6 look"). The top bar, the five places as a floating glass bar on a phone and glass segmented
-  tabs on a computer, the titles and "?", and sign-in, passwords, Today, search, Events, Bookings, Messages, More,
-  Portal colours, help, How the site is set up, Payments and Team in the kit ([portal.md](portal.md),
+- 28, the look's foundation: done (`42264fd`, pull request 31). The four colour sets (Dusk, Graphite, Sunrise, High
+  contrast) in place of the four themes (Blue Hour and Low Tide retired, Start Line carried on as Dusk), every colour,
+  ground, type, focus and motion token in the new look, the tide pattern on every ground, the kit for both layers
+  (`look.css`, `look.js`) with a test-only kit page, schema 6 and its five word changes, the portal's own colours under
+  More, and the CSS laid out by part ([look.md](look.md),
+  [design/0.6/applied/step-28.md](design/0.6/applied/step-28.md)). No section changed shape.
+- 29, the home page, top half (banner, header, phone bar, hero, intro, records, lanes, the board): done (`8a9caec`,
+  pull request 32). The header is a glass dock with a phone menu, a phone shows one Register at a time, and the hero's
+  one glass card holds the countdown ([site.md](site.md)).
+- 30, the home page, bottom half and the library sections: done (`e9a9a18`, pull request 33). Events, the reel, Book
+  the Circuit, the crew sheet, the FAQ and the footer (with Back to the start line), and the eight library sections in
+  every layout, in the kit ([site.md](site.md), [design/0.6/applied/step-30.md](design/0.6/applied/step-30.md)).
+- 31, the windows, the gallery, the pay page and the previews: done (`5dc476d`, pull request 34). Every window a glass
+  sheet on a phone and a 560 to 640 px dialog on a computer over a scrim in the set's colour, sign-up with its progress
+  row and errors under their fields, one toast at a time, the dark viewer, the gallery and the pay page in the kit
+  ([site.md](site.md), [design/0.6/applied/step-31.md](design/0.6/applied/step-31.md)).
+- 32, the portal's frame and quick places, and the portal's colours: done (`5b76f35`, pull request 35). The top bar, the
+  five places as a floating glass bar on a phone and glass segmented tabs on a computer, the titles and "?", and
+  sign-in, passwords, Today, search, Events, Bookings, Messages, More, Portal colours, help, How the site is set up,
+  Payments and Team in the kit ([portal.md](portal.md),
   [design/0.6/applied/step-32.md](design/0.6/applied/step-32.md)).
-- 33, an event and event day: done (pull request "Step 33: an event and event day in the 0.6 look"). An event's header
-  and its parts as glass segmented tabs (scrolling on a phone, the current one in view), Sign-ups with status chips and
-  an open sign-up as a raised panel, Remove as an alert with Cancel first, the door screen with its offline chip, its
-  stats in wells, the methods as Ledge buttons and a toast with Undo, Scan dark and full screen, the walk-up as a sheet,
-  and Results, Details, Photos, the waitlist, Volunteers and New event in the kit ([portal.md](portal.md),
+- 33, an event and event day: done (`f17a967`, pull request 36). An event's header and its parts as glass segmented
+  tabs (scrolling on a phone, the current one in view), Sign-ups with status chips and an open sign-up as a raised
+  panel, Remove as an alert with Cancel first, the door screen with its offline chip, its stats in wells, the methods
+  as Ledge buttons and a toast with Undo, Scan dark and full screen, the walk-up as a sheet, and Results, Details,
+  Photos, the waitlist, Volunteers and New event in the kit ([portal.md](portal.md),
   [design/0.6/applied/step-33.md](design/0.6/applied/step-33.md)).
-- 34, More's working screens: done (pull request "Step 34: Photos and video, Email, Numbers and Activity in the 0.6
-  look"). Photos and video with the storage meter in words (Nearly full, Full: uploads stop), filter chips, numbered
-  slots and the site's warnings as alerts; Email with the composer full screen on a phone, slide to confirm wherever
-  one email goes to many, the batches' bar with Stop and Continue, and the history's chips and table; Numbers with its
-  chart's colours read from the tokens, wells and How people paid in words; Activity's rows in panels
-  ([portal.md](portal.md), [design/0.6/applied/step-34.md](design/0.6/applied/step-34.md)).
-- 35, Editor Mode: done (pull request "Step 35: Editor Mode in the 0.6 look"). Editor Mode in the person's portal
-  colours with the preview in the site's set; a solid top bar with "← Portal" on a phone and the save state as a chip;
-  the panes as panels and the preview a raised frame with glass width tabs; a glass bottom bar (Save Ledge, Publish the
-  Sun); outline rows with the current one in coral; the kit's fields, pickers as media cards, the banner's tones and the
-  colour sets as radio cards ("Live" on the published set); and every sheet the kit's, Cancel first
-  ([editor.md](editor.md), [design/0.6/applied/step-35.md](design/0.6/applied/step-35.md)).
-- 36, the checks that close 0.6: to come.
+- 34, More's working screens: done (`c3480b9`, pull request 37). Photos and video with the storage meter in words
+  (Nearly full, Full: uploads stop), filter chips, numbered slots and the site's warnings as alerts; Email with the
+  composer full screen on a phone, slide to confirm wherever one email goes to many, the batches' bar with Stop and
+  Continue, and the history's chips and table; Numbers with its chart's colours read from the tokens, wells and How
+  people paid in words; Activity's rows in panels ([portal.md](portal.md),
+  [design/0.6/applied/step-34.md](design/0.6/applied/step-34.md)).
+- 35, Editor Mode: done (`6528adb`, pull request 38). Editor Mode in the person's portal colours with the preview in
+  the site's set; a solid top bar with "← Portal" on a phone and the save state as a chip; the panes as panels and the
+  preview a raised frame with glass width tabs; a glass bottom bar (Save Ledge, Publish the Sun); outline rows with the
+  current one in coral; the kit's fields, pickers as media cards, the banner's tones and the colour sets as radio cards
+  ("Live" on the published set); and every sheet the kit's, Cancel first ([editor.md](editor.md),
+  [design/0.6/applied/step-35.md](design/0.6/applied/step-35.md)).
+- 36, the checks that close 0.6, in two pull requests.
+  - The first: done (this pull request). The coverage map walked row by row
+    ([design/0.6/coverage.md](design/0.6/coverage.md)): every row of its three tables ticked and 12 views added, each
+    scanned by axe in all four sets, with 27 set views that earlier steps had left out of axe (637 views, 349
+    screenshot tests and 1,046 axe checks, where there were 562, 336 and 940). The screenshots are taken with
+    Chromium's partial raster off, so a picture no longer depends on timing, and axe runs as six CI shards, since the
+    first of four was cut off twice at its job's 20 minutes with nothing failing ("Flaky tests" and "CI" in
+    [testing.md](testing.md)). Two fixes came out of the walk. The portal's form error line, which came to 4.26:1 on
+    the sign-in card in Sunrise, is at 4.99:1 ("Contrast" in [look.md](look.md)). And six rules that blurred with no
+    answer that won are answered for reduced transparency and for a browser with no `backdrop-filter`, and a unit test
+    holds every rule that blurs to an answer that comes after it ("Glass" in [look.md](look.md)).
+  - The second: to come, from `main` once the first is merged. What it brings is under "Still to do from 0.6", below.
 
-# After 0.5
+Still to do from 0.6, all of it in step 36's second pull request:
 
-- **0.6 or 0.7**: a full redesign of the public site and the portal (Layers 1 and 2), designed as mock-ups first and
-  built over 0.5's portal structure (the five places, Today, Events, Messages, Editor and More, and the screens under
-  them). The four themes are replaced by four colour sets (step 28). Image formats come with it: WebP through Vercel Image Optimization (step
-  20's report in [perf.md](perf.md)), or earlier if the photos grow.
+- the ASSERT lines of [design/0.6/SP-06.md](design/0.6/SP-06.md) as browser checks, a part of `npm run check` with a
+  CI job of its own, and SP-06's MEASURE block, filled from what they measure;
+- every colour token as `oklch()` with its role (ASSERT 3);
+- the kit's folds: what each step wrote under "For the kit" in its applied file, folded into `look.css` and `look.js`;
+- the clean-up of what is left of Start Line: the names step 28 kept as aliases, and the rules no view uses;
+- the speed table: `npm run perf` against "Before 0.6" in [perf.md](perf.md).
+
+That pull request fixes only contrast, target size and reduced motion. Anything else that fails its checks is marked
+as known, with its measured value, and listed for Aqua.
+
+Not made in 0.6: what each step's notes list under "Left out" (the applied files, from
+[step-29.md](design/0.6/applied/step-29.md) to [step-35.md](design/0.6/applied/step-35.md)). Most were left out on
+purpose, because the site document has no word for them or because the prompt asked for something else; three were
+left to another step of 0.6, and their lines say what that step made. None is in a version yet. One line each, with
+its step:
+
+- 29, the countdown's units (days, hrs, min, sec under the wells): the site document has no such words.
+- 29, the board's kicker as the mockup words it ("Event page · October Circuit · Oct 14"): no such words.
+- 29, the challenge results as a list with bars: they stay tables, with a bar beside each score.
+- 29, the event chooser as a glass segmented row: the prompt asked for underline tabs.
+- 30, "77 of 80 left" on an event card: no such word; the card says "{n} spots left".
+- 30, "Soon" as a glass word badge on the drone line: no such word, so no badge.
+- 30, the FAQ's count of answers ("2 answers"): no such word.
+- 30, the offers' prices as "from $950" in the static list: the list keeps its own words (`book.offers.*`).
+- 30, the crew's window and its toast: step 31's, which made the toast; Take a spot still opens the form in its row.
+- 31, "Required" on a question: no such word; the optional ones say "optional".
+- 31, one-word names for the pay page's states: there are none in the site document.
+- 31, a toast's action and a queue of toasts (D0386): one toast at a time, and none has an action.
+- 31, swipe in the viewer: it never had it; back, next and the arrow keys are kept.
+- 31, a stepper for the waitlist's counts (D0330): they stay selects from 0 to 8.
+- 32, the place and the crew in Today's next event ("Oceanfront Park", "3/17 crew"): `GET today` has neither.
+- 32, Today's rows worded as the mockup draws them: they keep their own words.
+- 32, a status chip in the portal's top bar ("Synced"): the door screen's, which step 33 made as its offline chip.
+- 32, the mockup's words in the search box: the box keeps its name.
+- 33, "Slide to send 3 emails" on the event: the composer's, which step 34 made.
+- 33, a note's words on a sign-up's row: the row shows the Note tag, and the note is on the open sign-up.
+- 33, a family's name shortened ("Rosa, Lucia and Mateo Delgado"): each person is named in full.
+- 33, "Owes $40" without cents: the portal's amounts keep their cents.
+- 33, "Synced" in Today's top bar: the chip is the door's only.
+- 33, Up and Down on the running order: the schedule is saved in time order.
+- 34, the mockup's card around the slide to send: the preview above the slide already says it.
+- 34, the mockup's four wells on Numbers: the tiles stay the chosen event's, as step 27 made them.
+- 34, "3 today" at the line's end and the axis words "−21 days" and "event": the chart keeps step 27's labels.
+- 34, one line for the chosen event, without bars: the bars and the total line stay.
+- 34, Card, Cash and PayPal as the ways people paid, with a legend of dots: the ways are the database's.
+- 34, hold to confirm with a radial (D0268): slide to confirm is the kit's way.
+- 34, the kit's alert on Delete (an unused photo) and on Clear unfinished uploads: the browser's confirms stay.
+- 35, an Editor Mode screen from the mockup: `mockup-portal.html` draws none.
+- 35, saving while offline (D0871): nothing is queued in the browser.
+- 35, a sync glyph on each field (D0872 in part): one state for the whole draft.
+
+Also not made in 0.6, from the earlier plans: image formats (WebP through Vercel Image Optimization), which were to
+come with the redesign and are below, under "Not in a version yet"; and, of 0.4's list above, StartLine2 as a theme
+with its own layouts and pages beyond the three. The portal's redesign, the third on that list, is steps 32 to 35.
+
+# After 0.6
+
 - **0.8**: further clean-up and tightening, and the team's comments. Then payments:
   - PayPal's live credentials;
   - Bitcoin invoicing;
@@ -181,3 +245,5 @@ Who changes which part of the look: "Parts and their owners" in [look.md](look.m
   - a merch shop through Printful.
 - **1.0**: the handover to Sasha's own accounts.
 - **Not in a version yet**: the team's session in Editor Mode, on the newest live version, with the metrics kept for it.
+  Image formats too: WebP through Vercel Image Optimization (step 20's report in [perf.md](perf.md)), which was to come
+  with the redesign and did not; sooner than any version if the photos grow.

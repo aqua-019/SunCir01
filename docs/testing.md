@@ -28,7 +28,7 @@ Every commit message and every pull request description ends with the attributio
 | `db` | The local stack (started, or found running), the seed, then the database tests, as `npm run test:db` | Database tests and journeys |
 | `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, inside Playwright's image, as `npm run test:e2e`. The image has both, so WebKit runs on every machine with Docker (before step 24 it ran on the host, and only where WebKit was installed) | Database tests and journeys |
 | `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 2, 2 of 2) |
-| `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 4 to 4 of 4; two shards before step 28, three before step 32) |
+| `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 6 to 6 of 6; two shards before step 28, three before step 32, four before step 36) |
 
 ```bash
 npm ci
@@ -45,10 +45,13 @@ the machine itself, and no CI job installs a browser or system libraries. A suit
 fails the unit tests. Playwright can still be run on the host by hand (`npx playwright test --headed`, to watch a
 journey), with browsers installed there; what counts is the run in the image.
 
+The ASSERT lines of the design pack ([design/0.6/SP-06.md](design/0.6/SP-06.md)) are not among the parts yet: their
+browser checks, and how to read one of their failures, come with step 36's second pull request.
+
 `npm run dev:local` starts the stack, seeds and serves the site at https://localhost:3443 with the fakes on, to look
 around by hand; the two accounts' addresses and passwords are in `.env.test`.
 
-- **The database tests** cover: all sixteen migrations applied from scratch, in order, on an empty database; the lockdown
+- **The database tests** cover: all 17 migrations applied from scratch, in order, on an empty database; the lockdown
   (with the publishable key every table answers nothing and every function is refused, and `anon` and `authenticated`
   hold no privilege on any table, sequence or function); the races (two sign-ups for the last spot, two check-ins of
   one person, two saves of one event with the same `updated_at`, three tabs taking one message's recipients); and a
@@ -144,6 +147,15 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   draws its ground, while Editor Mode keeps Sunrise and loads no other set. Look's published set is "Dusk Live" (it was
   "Dusk Now on the site") and the banner's colour a radio in "Its colour" (it was a select): `portal-look.spec.js` and
   `portal-layout.spec.js` find them so.
+- **Reduced transparency** (`e2e/journeys/look.spec.js`, step 36): Playwright's `emulateMedia` has no setting for
+  `prefers-reduced-transparency`, so the journey asks Chromium through its DevTools protocol
+  (`Emulation.setEmulatedMedia`, with reduced motion sent again beside it). On the home page as a phone shows it, with
+  the menu open, the hero's card and the menu's curtain blur while nothing is asked, and nothing blurs once reduced
+  transparency is: the card is at Dusk's 92% tint and the curtain at 92% of the well. In the portal, on Today, the same
+  holds for the status line and a screen's small header button, and for a window's header, the Undo toast, the door's
+  toast and Editor Mode's two bars, each stood in for by an element of its class, since they are only there now and
+  then. The stylesheets themselves are held by a unit test, `test/reduced-transparency.test.js` ("Accessibility",
+  below).
 - **The camera fake** (`e2e/support/camera.js`, step 24). Chromium plays a Y4M file as the camera
   (`--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-video-capture=<file>`):
   `passCamera(code, file)` draws the pass code's QR code with `lib/qr.js` (the modules the pass email's PNG is made of)
@@ -351,11 +363,12 @@ the public pages' included, is unchanged.
 From step 27 the screenshots also take Numbers and Activity, with the five places as step 23's views have them (More
 marked): `portal-numbers` (the owner's Numbers for the fall run of `test/fixtures/numbers.mjs` with the spring run laid
 over it, how people paid and the returning athletes) and `portal-numbers-table` (the same, with Show as a table) at 390
-and 1440, `portal-numbers-staff` (staff's, with no money and no names) at 390, and `portal-activity` (ten audit rows
-pinned to January 9 and 10, 2030, in the seed's two team members' names, with every other row taken out first) at 390
-and 1440. The two events are put in and taken away again; their numbers never move and the chart does not depend on
-today. What changed from before: `portal-more` at 390 and 1440 (Numbers, and for owners Activity, under Payments) and
-`portal-help` at 390 and 1440 (the two new topics). Every other baseline, the public pages' included, is unchanged.
+and 1440, `portal-numbers-staff` (staff's, with no money and no names) at 390 (from step 34 at 1440 too), and
+`portal-activity` (ten audit rows pinned to January 9 and 10, 2030, in the seed's two team members' names, with every
+other row taken out first) at 390 and 1440. The two events are put in and taken away again; their numbers never move
+and the chart does not depend on today. What changed from before: `portal-more` at 390 and 1440 (Numbers, and for
+owners Activity, under Payments) and `portal-help` at 390 and 1440 (the two new topics). Every other baseline, the
+public pages' included, is unchanged.
 
 From step 28 (0.6's first step) every view belongs to the step of 0.6 that brings it into the new look: the blocks at
 the end of `views.js` (`owns(<step>, …)`, from `docs/design/0.6/coverage.md`), in whose order the views run. A step of
@@ -374,6 +387,24 @@ the fixed header and bottom bar: taller than the screen, it moved with each scro
 a row could differ (`volunteer-window` at 390 did, in the first whole run). Counts: 208 baselines changed (every one but
 Blue Hour's and Low Tide's), 28 added (the five views of `graphite-…` and the five of `sunrise-…` at both widths, 20,
 and the kit's 8) and 20 removed (`blue-hour-…`, `low-tide-…`): 236 in all, 228 before.
+
+From step 36 the screenshots also take the twelve views its walk of the coverage map added
+([design/0.6/coverage.md](design/0.6/coverage.md)), each a state no view showed before, in a block of step 36's
+own at the end of `views.js`: `home-scrolled` at 390 and 1440 (Book the Circuit with the page scrolled: the header
+stuck with its current link, a toast held on the screen, and on a phone the Register bar with the toast above it), and
+at 390 `signup-error` (sign-up's first step with the name left out, the error under its field), `crew-full` (a role
+that needs no one else, its button Full and off), `board-photos` (the board on an event with a recap video and a
+photo), `gallery-banner` (the gallery with the banner on), `portal-sign-in-error` (sign-in sent with both fields
+empty), `portal-sign-in-wait` (too many tries), `portal-today-rows` (Today with a row of every kind but the
+waitlist's, and "Some things couldn't be checked."), `portal-today-no-event` (nothing needs you and no event is coming
+up), `portal-payments-flag` (Payments with a PayPal payment to check), `portal-signup-flag` (that payment's flag on its
+sign-up) and `portal-message-claim` (a claim open in Messages, with its link to the results). Two views of earlier
+steps changed: `portal-media-unfinished` (390) now photographs the Unfinished uploads box alone, and
+`portal-volunteers` (390 and 1440) holds an offer in each state. Counts: 13 baselines added and 3 remade for the walk,
+32 remade when Chromium's partial raster went off ("Flaky tests", below), and `portal-sign-in-error` remade for the
+error line's words ([look.md](look.md), "Contrast"): 343 baselines in all, 330 before. With the six tests of
+`marks.spec.js` the `visual` project runs 349 tests, where it ran 336. No screenshot shows reduced transparency: the
+answers for it (step 36, [look.md](look.md), "Glass") changed no baseline.
 
 ### Playwright's image (step 22, and from step 24 every browser test)
 
@@ -473,8 +504,8 @@ and 1440), held to that view's own entries, with one rule more: no `color-contra
 impact, known or not. Nothing was added to `known.json` for them.
 
 From step 15 axe checks the same step 15 views, each held to its form's own entries (`known`: `signup-step-1`,
-`booking-window` and the rest), and High contrast's sign-up step 2 with the theme rule. They are not repeated in every
-theme. Nothing was added to `known.json` for them.
+`booking-window` and the rest), and High contrast's sign-up step 2 with the theme rule. They were not repeated in
+every theme until step 36 (below). Nothing was added to `known.json` for them.
 
 From step 16 axe checks the help panel (`editor-help`, `editor-help-topic`), the checklist (`editor-checklist`) and the
 line (`editor-elsewhere`). The help's search has a label, each topic is a heading, and the checklist's kinds are headings
@@ -503,10 +534,10 @@ and each volunteer state is a radio in a named group, and Hand to… is a labell
 `known.json` for them.
 
 From step 27 axe checks Numbers for the owner (`portal-numbers`, and `portal-numbers-table` with the table shown, at 390
-and 1440), Numbers for staff (`portal-numbers-staff` at 390) and Activity (`portal-activity` at 390 and 1440). The
-chart is hidden from screen readers, which read the same numbers in the tables under it, named "<event>: sign-ups
-per day" (always there, shown by Show as a table); the tiles are a named group, and Activity's filters labelled
-selects. Nothing was added to `known.json` for them.
+and 1440), Numbers for staff (`portal-numbers-staff` at 390, and from step 34 at 1440) and Activity
+(`portal-activity` at 390 and 1440). The chart is hidden from screen readers, which read the same numbers in the
+tables under it, named "<event>: sign-ups per day" (always there, shown by Show as a table); the tiles are a named
+group, and Activity's filters labelled selects. Nothing was added to `known.json` for them.
 
 From step 28 axe checks every view in each of the four colour sets: the public views in the site's set, as step 14's
 themes were (`graphite-…`, `sunrise-…`, `high-contrast-…`, a published version in that set), and every view of the
@@ -523,6 +554,25 @@ the owner's: the sheet on its own) and `editor-find` ("sunset" found), each at 3
 `editor-publish` in Graphite, Sunrise and High contrast at 390 and 1440 (`shotInSet`: the portal's own set; the frame
 is blank in them). `editor-panes` checks that the frame loads no set's file, so it shows the site in Dusk whatever the
 portal's colours. Every editor view is remade (the 0.6 look), and axe checks the four new views in each portal set.
+
+From step 36 axe checks the twelve views its walk of the coverage map added ("Screenshots", above), each in all four
+sets, and 27 set views the earlier steps had left out, for axe only: the hero with the water off (`water-off-top`),
+the forms' questions (`forms-signup-step-1`, `-2` and `-4`, `forms-booking`, `forms-volunteer` and `forms-contact`)
+and the shared preview's bar (`preview-banner`) in Graphite, Sunrise and High contrast (High contrast's sign-up step 2
+was there already), and Records to beat as a carousel (`layout-records-carousel`) in all four. That is 1,046 checks
+(940 before), 52 more for the new views and 54 for the set views; `views.js` holds 637 views (562 before). The first
+run of the new checks found one problem: `color-contrast` on sign-in's error line in Sunrise
+(`sunrise-portal-sign-in-error` at 390), whose words now lean toward the ink ([look.md](look.md), "Contrast"). Nothing
+was added to `known.json`.
+
+**Reduced transparency (step 36).** axe does not see it, and no screenshot shows it: Playwright's `emulateMedia` has no
+setting for `prefers-reduced-transparency`. A unit test holds it in the stylesheets themselves,
+`test/reduced-transparency.test.js`: in every stylesheet under `public/` (the packages in `vendor/` apart) and every
+template, each rule that blurs what is behind it must be answered after it, selector for selector, under
+`@media (prefers-reduced-transparency:reduce)` and under `@supports not` for `backdrop-filter`, with the 92% tint and,
+under the first, no blur in either spelling. It fails on an answer that comes before its rule or names a less exact
+selector, which is how six rules still blurred until step 36 ([look.md](look.md), "Glass"). One journey shows it in
+Chromium ("Reduced transparency" in the list of journeys, above).
 
 ## Flaky tests (step 22)
 
@@ -576,20 +626,26 @@ From step 28 axe runs as three shards (Accessibility (1 of 3) to (3 of 3), `chec
 every view in each of the four colour sets, 538 checks where there were 286, which in two shards would come close to
 the job's 20 minutes. The screenshots stay in two. From step 32 it runs as four (`--shard=N/4`): 816 checks, since step
 32's portal views are checked at 1440 as well as 390 in each set, and the first of three shards, which had taken 19
-minutes of its 20 on main, ran out of time at 260 of its 272 checks, none failing.
+minutes of its 20 on main, ran out of time at 260 of its 272 checks, none failing. From step 36 it runs as six
+(Accessibility (1 of 6) to (6 of 6), `--shard=N/6`), and the job's limit is 25 minutes where it was 20, for a slow
+runner. On main the first of four shards, the home page's views, was cut off at its 20 minutes twice, with nothing
+failing: at `c3480b9` (run 50848085766) its 227 checks had all passed, in 18.8 minutes, and the job was cancelled as
+the part ended; at `6528adb` (run 50881697758) it held 235 checks, the first began 2 min 13 s into the job, and it was
+cut off after 204 of them, about 5.3 s each. Step 36's walk of the coverage map brings axe to 1,046 checks, so a shard
+of six holds 174 or 175: the first, at 5.3 s a check, is 15 to 16 minutes of checks, and 17 to 18 with its start-up.
 
 - Every job keeps one worker (`workers: 1`): one database and one server. The screenshots and axe projects are
   `fullyParallel`, so `--shard` can split their one file each by test; with one worker they still run one at a time.
 - npm and Playwright's image are cached; from step 24 no browser is installed or cached on a runner. The image is kept
   with `docker save` under its tag, restored with `docker load` by every job that runs browsers (the journeys, both
-  screenshot shards and the four axe shards: about 10 seconds to restore and 30 to 45 to load), and saved as soon as it is
+  screenshot shards and the six axe shards: about 10 seconds to restore and 30 to 45 to load), and saved as soon as it is
   built, whatever the tests then do, by the first screenshot shard only (on a miss each of those jobs builds it, and a
   second save would find the key taken). Building it on a miss installs only psql and DejaVu (`e2e/image/Dockerfile`). A pull request's runs read only what its own earlier runs and main's saved, not what a run
   started by hand on its branch saved: a new key (a new Playwright, a changed `e2e/image/Dockerfile`) is built in a
   pull request's first run, and in every pull request's first run until main has run with it.
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
   WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
-  it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of4-…`.
+  it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of6-…`.
 - A job whose part fails stops there; the database tests and the journeys share a job, and the journeys still run when
   the database tests fail, as before.
 
