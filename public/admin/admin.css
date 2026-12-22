@@ -98,8 +98,10 @@ a.tile:hover{border-color:var(--line-strong)}
 .ad-bar{position:relative;z-index:20;padding:0;box-shadow:inset 0 -1px 0 var(--line)}
 .ad-bar-in{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1.5rem;min-height:64px;padding-top:max(.6rem,env(safe-area-inset-top));padding-bottom:.6rem}
 .ad-id{display:grid;gap:2px;min-width:0}
-.logo{display:inline-flex;align-items:center;gap:.28em;min-height:28px;font:800 1.125rem/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.logo{position:relative;display:inline-flex;align-items:center;gap:.28em;min-height:28px;font:800 1.125rem/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
 .logo b{color:var(--coral-text);font-weight:800}
+/* 28 px of words with a 44 px touch: 8 px over and under them, inside the bar */
+.logo::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
 .logo:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 .who-name{color:var(--ink-3);font-size:.8125rem;line-height:1.3;overflow-wrap:anywhere}
 /* The five places. A phone (under 1000 px): the kit's glass bottom bar (lk-tabbar), 64 px tall, 12 px from the sides
@@ -122,6 +124,8 @@ a.tile:hover{border-color:var(--line-strong)}
 @media (max-width:999px){
 .ad-tabs{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));height:64px;min-height:64px;border-radius:30px;padding:0 4px}
 .ad-tabs .count{position:absolute;top:6px;left:calc(50% + 4px)}
+/* a place's link is as wide as its word, some 30 px: its touch is 44 px wide, inside its fifth of the bar */
+.ad-tabs a::before{content:"";position:absolute;inset:0 min(0px,calc((100% - 44px) / 2))}
 /* the content leaves room for the bar: its last line is never under it */
 main{padding-bottom:calc(64px + 14px + 2rem + env(safe-area-inset-bottom))}
 /* Editor Mode has its own bar at the bottom (Save, Publish): the portal's is hidden while it is open */
@@ -167,9 +171,10 @@ main{padding-bottom:5rem}
 .h-acts>.btn.alt:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
 .h-acts>.btn.alt:active{transform:scale(.96);transition-duration:0ms}
 .h-acts>.btn.alt:disabled,.h-acts>.btn.alt[aria-busy="true"]{opacity:1;filter:saturate(.2);color:color-mix(in oklab,var(--ink) 55%,var(--bg))}
-/* the way back ("← Events", "← More"), in ink 2 */
+/* the way back ("← Events", "← More"), in ink 2; positioned, so the heading under it, whose line reaches 2 px over the
+   link, does not take that much of its 44 px touch */
 .ev-back{margin:0 0 .4rem}
-.ev-back a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.ev-back a{position:relative;display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
 .ev-back a:hover{color:var(--ink)}
 /* The status line ("Loading…", what was done, what went wrong) and the Undo toast: the kit's toast, glass at 20 px, one
    at a time, at the foot of the screen above the bar. */
@@ -316,7 +321,14 @@ main{padding-bottom:5rem}
 .kv{display:grid;grid-template-columns:minmax(6rem,max-content) 1fr;gap:.4rem 1rem;margin-top:1rem}
 .kv dt{color:var(--ink-2);font-weight:600}
 .kv dd{overflow-wrap:anywhere}
-.kv a{display:inline-block;padding:.6rem 0;margin:-.6rem 0;color:var(--coral-text);font-weight:700;text-underline-offset:3px}
+/* A link in a row has a 44 px touch: padding that its margin takes back, so no row moves; positioned, so the next
+   row's words do not take the part of it that lies over them. */
+.kv a{position:relative;display:inline-block;padding:.6rem 0;margin:-.6rem 0;color:var(--coral-text);font-weight:700;text-underline-offset:3px}
+/* An email address stands right over a phone number, their rows closer than 44 px, where the lower link would take
+   the upper one's lower part. Their touches meet halfway between the two rows (.2rem from each line) instead: the
+   address's reaches up from there and the number's down, 44 px each. */
+.kv a[href^="mailto:"]::before{content:"";position:absolute;z-index:1;inset:calc(1lh + .8rem - 44px) 0 .4rem}
+.kv a[href^="tel:"]::before{content:"";position:absolute;inset:0 0 calc(1lh + .8rem - 44px)}
 .msg-acts{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:14px}
 .msg-acts:empty{display:none}
 .tag.k-volunteer{background:var(--coral);color:var(--on-coral)}
@@ -413,7 +425,9 @@ main{padding-bottom:5rem}
 .ev-at{margin:2px 0 0;color:var(--ink-3);font-size:.8125rem}
 .ev-at:empty{display:none}
 [data-screen="event"] .ev-also{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
-[data-screen="event"] .ev-also a.lk-tag{min-height:0;height:28px;color:var(--ink-2);font-weight:700;text-decoration:none}
+[data-screen="event"] .ev-also a.lk-tag{position:relative;min-height:0;height:28px;color:var(--ink-2);font-weight:700;text-decoration:none}
+/* a tag is 28 px tall with a 44 px touch: 8 px over and under it, of the 12 px above the row and the 16 px under it */
+[data-screen="event"] .ev-also a.lk-tag::before{content:"";position:absolute;inset:-8px 0}
 [data-screen="event"] .ev-also a.lk-tag:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink-2)}
 [data-screen="event"] .ev-also a.lk-tag:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .ev-tiles{margin:16px 0}
@@ -1475,6 +1489,9 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .wl-st{height:24px;padding:0 10px;font-size:.6875rem}
 .wl-st.wl-offered{--tone:var(--gold)}
 .wl-contact{font-size:.875rem}
+/* an email address or a phone number is one line of words, 17 px tall, with a 44 px touch */
+.wl-contact a{position:relative}
+.wl-contact a::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
 .wl-mail{color:var(--coral-text);font-weight:600;font-size:.875rem}
 .wl-row-acts{justify-content:flex-start;margin-top:8px}
 .wl-export{justify-content:flex-start;align-items:center;gap:8px 14px;margin-top:16px}
@@ -1583,7 +1600,9 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb-ev:last-child{border-bottom:0}
 .nb-ev-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
 .nb-ev h3{font:800 1.125rem/1.1 var(--font-d);text-transform:uppercase}
-.nb-ev h3 a{display:inline-block;padding:4px 0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.nb-ev h3 a{position:relative;display:inline-block;padding:4px 0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+/* the name is 28 px tall with a 44 px touch: 8 px over and under it, of the row's own 12 px and its numbers' line */
+.nb-ev h3 a::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
 .nb-ev-at{font-size:.8125rem;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .nb-ev-n{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:2px;font-size:.875rem;color:var(--ink-2)}
 .nb-ev-n b{font-size:1.0625rem;color:var(--ink);font-variant-numeric:tabular-nums}

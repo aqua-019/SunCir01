@@ -55,6 +55,8 @@ body[data-now="editor"] .status{bottom:calc(8.5rem + env(safe-area-inset-bottom)
 .ed-group-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .ed-group-h{flex:0 1 auto;margin:0;font:800 var(--fs-title)/.95 var(--font-d);text-transform:uppercase;color:var(--ink)}
 .ed-hp-q{flex:none;font:800 1.0625rem/1 var(--font-d)}
+/* its 44 px touch reaches 4 px up and none down: the button 6 px under it takes those 6 px for its own */
+.ed-hp-q::before{inset:-4px -2px 0}
 .ed-links{font-size:.9375rem;color:var(--ink-2)}
 .ed-show{margin:6px 0 10px}
 .ed-welcome{padding:6px 0}
@@ -207,7 +209,9 @@ textarea.ed-box.lk-field{min-height:5.5rem}
 /* the changes list */
 .ed-changes{list-style:none;margin:8px 0 14px;padding:0;display:grid;gap:8px;max-height:50vh;overflow:auto}
 .ed-changes li{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--well);box-shadow:var(--depth-well);overflow-wrap:anywhere}
-.ed-changes a{font-weight:700;color:var(--ink)}
+.ed-changes a{position:relative;font-weight:700;color:var(--ink)}
+/* a change's link is one line with a 44 px touch, inside its row's own 10 px */
+.ed-changes a::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
 .ed-ch-where{color:var(--ink-3)}
 .ed-ch-pair{display:grid;gap:4px}
 .ed-ch-old{color:var(--ink-2);text-decoration:line-through}
@@ -270,6 +274,9 @@ textarea.ed-box.lk-field{min-height:5.5rem}
 .ed-cl-item.k-check{box-shadow:var(--depth-panel),inset 3px 0 0 var(--gold)}
 .ed-cl-item p{margin:0}
 .ed-cl-title{font-size:1rem}
+/* a page's address is one line of words, 19 px tall, with a 44 px touch */
+.ed-cl-url a{position:relative}
+.ed-cl-url a::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
 .ed-cl-item .ed-where{margin:0}
 .ed-cl-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:6px}
 .ed-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:.9375rem;cursor:pointer}
@@ -432,6 +439,9 @@ body[data-now="editor"] .status{bottom:calc(5.5rem + env(safe-area-inset-bottom)
 .ed-look-wr label{font:700 1rem/1.2 var(--font-b);text-transform:none;letter-spacing:0;color:var(--ink)}
 /* the forms' questions (step 15): each a row; the picker of seven kinds the library picker's sheet */
 .ed-form-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+/* "Its words" is 23 px tall with a 44 px touch, as tall as the touch of the button beside it */
+.ed-form-top>a{position:relative}
+.ed-form-top>a::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
 .ed-form-waiver{margin:12px 0}
 .ed-qs .ed-item-t{flex-wrap:wrap;row-gap:4px}
 .ed-q-name{flex:1 1 60%}
