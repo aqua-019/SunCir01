@@ -1,8 +1,11 @@
 // GET /api/media
-// 200 { home, gallery, events, reel, drone }   cached by Vercel's CDN (step 19): see below
+// 200 { home, gallery, events, flyers, reel, drone }   cached by Vercel's CDN (step 19): see below
 //     home:    up to four photos, in the home strip's order
 //     gallery: the gallery's items in order; each also names its event ({ slug, name, date }) or null
 //     events:  { <event slug>: [items in the event's order] }, for listed events
+//     flyers:  { <event slug>: [up to three flyers, in order] }, for listed events (step 40). Each also has
+//              download_url, the address that makes the browser save the file (Vercel Blob's ?download=1). A flyer is
+//              in neither the gallery nor its event's items. {} until 0018 is applied.
 //     reel, drone: the recap video and the drone video, or null
 //     Each item: { id, kind, url, thumb_url, width, height, alt, caption, note, date_label, credit, focus } (and
 //     duration for a video). thumb_url is a photo's thumbnail or a video's poster frame.

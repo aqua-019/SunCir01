@@ -347,10 +347,20 @@ a.spn-i:hover,a.spn-i:focus-visible{outline:2px solid var(--focus);outline-offse
 .spn-m{margin-top:8px;font-size:var(--fs-small);color:var(--ink-2)}
 .spn-m .lnk{display:inline-flex;align-items:center;margin-top:-6px}
 [data-sc="results"]>.spn{margin-top:18px}
+/* Step 40: an event's first flyer in a small portrait box, cut from the bottom when it is taller, with See the flyer
+   under it on a computer and beside it on a phone. The sponsors keep the words' column. */
+.ev.has-fly{grid-template-columns:64px minmax(0,1fr) max-content}
+.ev-f{display:grid;justify-items:center;gap:10px;cursor:pointer}
+.ev-f img{display:block;width:112px;height:140px;border-radius:12px;background:var(--well);box-shadow:var(--depth-panel);object-fit:cover;object-position:50% 0}
+.has-fly>.ev-f{grid-row:span 2}
+.has-fly>.spn{grid-column:2;margin-top:0}
 .ev .ld{background:color-mix(in oklab,var(--neutral) 35%,transparent);box-shadow:none}
 @media(max-width:720px){
 .ev{grid-template-columns:58px minmax(0,1fr);padding:12px;gap:12px}
 .ev-art{display:none}
+.ev.has-fly{grid-template-columns:58px minmax(0,1fr)}
+.has-fly>.ev-f{grid-row:auto;grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.ev-f img{width:72px;height:90px}
 }
 /* The running order (step 30): in a well, a line down the left with a dot at each time; the time a Condensed number,
    the title, its note in ink 2. The sunset line's dot and time are --hl. Hidden with no running order (ui.js). */
@@ -561,6 +571,12 @@ dialog.sc-dlg.wide .lk-icon{width:48px;height:48px;background-color:var(--glass-
 .lb-l{padding:6px 14px;border-radius:var(--r-pill);background:var(--glass-solid);box-shadow:var(--glass-depth);font-size:var(--fs-small);color:var(--ink-2)}
 .wide .dlg-f{justify-content:center;gap:16px}
 .wide .dlg-f>:last-child{flex:none;max-width:none;margin-left:0}
+/* Step 40: a flyer's Download and Share, between back and next: Clear glass, solid here as the circles are. */
+.wide .dlg-f>.lk-btn{flex:none;background-color:var(--glass-solid)}
+@media(max-width:380px){
+.wide .dlg-f:has(>.lk-btn){flex-wrap:wrap;gap:8px}
+.wide .dlg-f>.lk-btn{padding-inline:14px}
+}
 /* ── end: viewer ── */
 
 /* ── part: claim (step 31) ── */

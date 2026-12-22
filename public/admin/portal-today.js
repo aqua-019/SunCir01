@@ -80,6 +80,10 @@
         sub: day(r.event.event_date) + '. Offer a spot from the Waitlist.', href: partHref(r.event.slug, 'waitlist')
       };
     },
+    // Step 40: an open event soon with no flyer on the site.
+    flyer: function (r) {
+      return { title: 'No flyer yet', sub: eventLine(r.event), href: partHref(r.event.slug, 'photos') };
+    },
     payments: function (r) {
       return { title: plural(r.count, 'PayPal payment', 'PayPal payments') + ' to check', sub: 'Refunds happen in PayPal. Then mark each one dealt with.', href: '#payments' };
     },
@@ -97,8 +101,8 @@
 
   // Step 32: the row's count in a pill at its start, as drawn: coral for new messages, gold for result claims, outlined
   // for the rest. The row's own words say what the number counts, so the pill is hidden from screen readers. A row with
-  // no count (a day that has passed, changes not published) shows its place's icon in the outlined pill instead.
-  var PILL_ICON = { mark_past: 'M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4.5M16 3v4.5', draft: 'M4 20h4.5L19.5 9 15 4.5 4 15.5zM12.5 7l4.5 4.5' };
+  // no count (a day that has passed, no flyer yet, changes not published) shows its place's icon in the outlined pill instead.
+  var PILL_ICON = { mark_past: 'M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4.5M16 3v4.5', draft: 'M4 20h4.5L19.5 9 15 4.5 4 15.5zM12.5 7l4.5 4.5', flyer: 'M5.5 3.5h13v17h-13zM8.5 7.5h7v5h-7zM8.5 16h7' };
   function pill(r) {
     var tone = r.kind === 'messages' ? ' p-sun' : r.kind === 'claims' ? ' p-gold' : '';
     if (typeof r.count === 'number') return h('span', { class: 'need-n' + tone, 'aria-hidden': 'true', text: String(r.count) });

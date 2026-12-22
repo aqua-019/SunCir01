@@ -29,8 +29,9 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 - 0.7 under way (steps 37 to 42): [docs/design/0.7/README.md](docs/design/0.7/README.md).
   - 38: every photo asks for its AVIF or WebP copy through `SCPHOTO` (`public/shared/photos.js`): [docs/media.md](docs/media.md).
   - 39: the social links, and sponsors by tier and month, two lists kept in Editor Mode (schema 8): [docs/site.md](docs/site.md).
-- Migrations 0012 to 0017 are applied to production (0012 and 0016 on December 15, 2026). What each adds, when Aqua
-  applied it, and what the code answers where one is not in: [docs/database.md](docs/database.md).
+  - 40: up to three flyers on each event, with See, Download and Share (schema 9): [docs/media.md](docs/media.md).
+- Migrations 0012 to 0018 are applied to production (0012 and 0016 on December 15, 2026, 0018 before step 40 merged).
+  What each adds, when Aqua applied it, and what the code answers where one is not in: [docs/database.md](docs/database.md).
 - The plan, step by step, and what comes next: [docs/roadmap.md](docs/roadmap.md).
 
 ## ARCHITECTURE (holds for every later step)

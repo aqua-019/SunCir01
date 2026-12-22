@@ -35,7 +35,7 @@
   var VOLUNTEER = { offered: 'moved a volunteer back to Offered', confirmed: 'confirmed a volunteer', not_needed: 'marked a volunteer Not needed' };
   var EVENT_STATUS = { open: 'opened sign-up for', closed: 'closed sign-up for', draft: 'made a draft of', past: 'marked as past' };
   var MEDIA = { photo: 'a photo', video: 'a video' };
-  var LIST = { home: 'the home page photos', gallery: 'the gallery', event: 'the photos' };
+  var LIST = { home: 'the home page photos', gallery: 'the gallery', event: 'the photos', flyers: 'the flyers' };
   function money(cents) { return '$' + (Number(cents || 0) / 100).toFixed(2); }
 
   var SENTENCES = {
@@ -126,7 +126,7 @@
     media_upload_started: function (s) { return s.who + ' started uploading ' + (MEDIA[s.d.kind] || 'a file'); },
     media_uploaded: function (s) { return s.who + ' uploaded ' + (MEDIA[s.d.kind] || 'a file') + s.for; },
     media_updated: function (s) { return s.who + ' changed ' + (MEDIA[s.d.kind] || 'a file') + s.for; },
-    media_placed: function (s) { return s.who + ' put ' + (LIST[s.d.list] || 'the photos') + (s.d.list === 'event' ? s.for : '') + ' in order'; },
+    media_placed: function (s) { return s.who + ' put ' + (LIST[s.d.list] || 'the photos') + (s.d.list === 'event' || s.d.list === 'flyers' ? s.for : '') + ' in order'; },
     media_featured: function (s) { return s.who + (s.d.set === false ? ' took a video off the ' : ' chose the video for the ') + (s.d.feature === 'drone' ? 'drone spot' : 'reel'); },
     media_deleted: function (s) { return s.who + ' deleted ' + (MEDIA[s.d.kind] || 'a file') + s.for; },
     media_cleared: function (s) { return s.who + ' cleared ' + s.n(s.d.count, 'unfinished upload', 'unfinished uploads'); },

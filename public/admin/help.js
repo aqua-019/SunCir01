@@ -323,6 +323,17 @@
         'Check its Details, then set its status to Open.'
       ],
       keywords: ['copy', 'duplicate', 'new event', 'again', 'repeat', 'earlier', 'same', 'template', 'next month', 'clone'] },
+    // step 40: flyers
+    { id: 'flyer', title: 'How do I put a flyer on an event?', go: '#events',
+      steps: [
+        'Open the event in Events, then Photos. In Flyers, press Upload a flyer and pick the picture. An event has up to three.',
+        'A PDF is not taken: save it as a picture (JPEG or PNG), or take a screenshot of it.',
+        'Write what the flyer says: the event, the date, the time and the price. Then turn on Show on the site.',
+        'The event\'s card shows the first one, and See the flyer opens them all, to download or share. Up and Down change the order.',
+        'Use as a flyer, under a photo already on the event, makes that photo one. Not a flyer puts it back with the photos.',
+        'A preview of the site shares its photos with the live site: a flyer you show there is on the live site too, if the event is.'
+      ],
+      keywords: ['flyer', 'flier', 'poster', 'pdf', 'picture', 'download', 'share', 'event', 'no flyer yet', 'photo'] },
     // step 26: messages and volunteers
     { id: 'reply', title: 'How do I answer a message by email?', go: '#messages',
       steps: [

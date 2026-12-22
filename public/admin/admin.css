@@ -1013,6 +1013,35 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-thumb{height:100%;min-height:12rem}
 .md-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 }
+/* Step 40: an event's flyers, in its Photos part: each one's picture whole at the start, its marks, its switch and its
+   order beside it, and what it says and the rest under them (beside the picture on a computer). Upload a flyer is a
+   Ledge: Choose photos or videos is the screen's Sun. */
+.md-flyers{margin:0 0 12px;padding:16px}
+.md-flyers>.hint{margin:0 0 12px;color:var(--ink-3);font-size:.8125rem}
+.md-flyers>label.md-choose{width:100%;cursor:pointer}
+.md-flyers>label.md-choose:focus-within{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+.md-flyers>label.md-choose.disabled{cursor:not-allowed;opacity:.6}
+.md-flyers>label.md-choose+.hint{margin:12px 0 0}
+.md-fly-none{margin:0 0 12px;padding:20px 16px;border:1.5px dashed var(--neutral);border-radius:var(--r-well);color:var(--ink-2);font-size:.875rem;text-align:center}
+.md-fly-list{list-style:none;margin:0;padding:0}
+.md-fly{display:grid;grid-template-columns:31% minmax(0,1fr);gap:0 14px;padding:14px 0 18px;border-top:1px solid var(--line)}
+.md-fly-m{align-self:start;aspect-ratio:4/5;background:var(--well)}
+.md-fly-m>img,.md-fly-m>.md-ph{display:block;width:100%;height:100%;object-fit:contain}
+.md-fly.hidden-item .md-fly-img{opacity:.55}
+.md-fly-h{display:grid;gap:8px;align-content:start;justify-items:start}
+.md-fly-b{grid-column:1/-1}
+.md-fly-b .fld{margin-top:12px}
+/* As specific as step 33's rule for every field on these screens, which takes a text box's own padding away. */
+[data-screen="event"] .md-flyers .md-fly-list .md-fly-b .fld textarea.lk-field:not([type]){padding:12px 16px}
+.md-fly-b .fld .hint{margin-top:2px;color:var(--ink-3);font-size:.8125rem}
+.md-fly-b>.msg-err{margin:12px 0 0}
+@media (min-width:720px){
+.md-flyers>label.md-choose{width:auto}
+.md-fly{grid-template-columns:160px minmax(0,1fr)}
+.md-fly-m{grid-row:1/3}
+.md-fly-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.md-fly-b{grid-column:2}
+}
 /* ── end: photos ── */
 
 /* ── part: media (step 34) ── */

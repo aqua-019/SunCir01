@@ -16,11 +16,11 @@ step 11's rich marks.
   (a library section's fields), from step 14 `#editor/look`, and from step 15 `#editor/form-<form>` (a form's
   questions). The screen's title is "Editor Mode".
 - It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 46
-  groups and 567 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
+  groups and 573 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
   fields, step 15 the four Forms groups, with the forms' 15 words and their four question lists, step 25 the waitlist
   window's 26 words, and step 28 three more: the phone menu's two in "Header and footer" and See the board in the hero's
-  group, less the hero card's own Register, step 37 five more and one less, and step 39 Social links with its heading, and
-  Sponsors with its seven words), plus one group
+  group, less the hero card's own Register, step 37 five more and one less, step 39 Social links with its heading, and
+  Sponsors with its seven words, and step 40 the flyers' six, in Events and the viewer), plus one group
   per library section; a change to the arrangement builds them again. The outline: the pages (the home page with
   "Arrange the home page", its sections in their order with "Windows" under them, the gallery, the pay page, "Every
   page"), Header and footer (with "Announcement banner"), Look, Lists, Forms, Sharing and search, Photos and video, and

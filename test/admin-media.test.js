@@ -9,6 +9,7 @@ import { ROUTES } from '../lib/admin/routes.js';
 import { ACCESS_COOKIE } from '../lib/admin/cookies.js';
 import { readClaims } from '../lib/admin/session.js';
 import { vercelBlob, PUT_TTL_MS } from '../lib/blob.js';
+import { mediaItemOf } from '../lib/media.js';
 
 const SITE = 'https://suncirc-git-step-9-media.vercel.app';
 const START = Date.parse('2026-12-10T17:00:00Z');
@@ -62,6 +63,7 @@ function makeStore(clock) {
     width: m.width, height: m.height, duration: m.duration_seconds,
     alt: m.alt, caption: m.caption, note: m.note, date_label: m.date_label, credit: m.credit, focus: m.focus,
     event_position: m.event_position, gallery_position: m.gallery_position, home_position: m.home_position, feature: m.feature,
+    flyer_position: m.flyer_position ?? null,
     uploaded_by: nameOf(m.uploaded_by), uploaded_by_id: m.uploaded_by, created_at: m.created_at,
     changed_by: nameOf(m.changed_by), changed_at: m.changed_at, shown_at: m.first_shown_at, unfinished: unfinished(m),
   });
@@ -188,6 +190,21 @@ function makeStore(clock) {
       }
       audit(actorId, 'media_placed', list === 'event' ? 'event' : null, null, { list, event, count: order.length, was: current.length });
       return { changed: true, list, places: places(), ids: order };
+    },
+    // 0018 (step 40)
+    async mediaFlyers(actorId, { event, ids: order }) {
+      actor(actorId, false);
+      const e = events.find((x) => x.slug === event) || raise('event_not_found');
+      const picked = order.map(find);
+      if (picked.some((m) => m.kind !== 'photo')) raise('photos_only');
+      if (picked.some((m) => m.event_id !== e.id)) raise('event_only');
+      if (picked.some((m) => m.status !== 'ready')) raise('not_ready');
+      const current = rows.filter((m) => m.event_id === e.id && m.flyer_position != null).sort((a, b) => a.flyer_position - b.flyer_position).map((m) => m.id);
+      if (current.join() === order.join()) return { changed: false, list: 'flyers', places: places(), ids: order };
+      for (const id of current) find(id).flyer_position = null;
+      order.forEach((id, i) => { find(id).flyer_position = i + 1; });
+      audit(actorId, 'media_placed', 'event', e.id, { list: 'flyers', event, count: order.length, was: current.length });
+      return { changed: true, list: 'flyers', places: places(), ids: order };
     },
     async mediaFeature(actorId, id, feature) {
       actor(actorId, false);
@@ -595,6 +612,48 @@ test('place: an event takes its exact set in a new order; home takes up to four 
   const s = (await w.call('GET', 'media')).data;
   assert.deepEqual(s.places.home, [b.id, a.id]);
   assert.deepEqual(s.places.gallery, [v.id, a.id]);
+});
+
+test('place (step 40): an event\'s flyers, for owners and staff; what is refused says why; the site hears of it at once', async () => {
+  const w = world();
+  const a = await w.upload(w.photoBody());
+  const b = await w.upload(w.photoBody());
+  const v = await w.upload(w.videoBody());
+  const loose = await w.upload(w.photoBody({ event: null }));
+  const set = (list, as = 'staff') => w.call('POST', 'media/place', { as, body: { list: 'flyers', event: 'sep12', ids: list } });
+  let r = await set([b.id, a.id]);
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.data.changed, r.data.list, r.data.event, r.data.ids], [true, 'flyers', 'sep12', [b.id, a.id]]);
+  assert.deepEqual(w.cleared, ['media']);
+  const flyers = async () => (await w.call('GET', 'media')).data.items.filter((i) => i.flyer_position).sort((x, y) => x.flyer_position - y.flyer_position).map((i) => i.id);
+  assert.deepEqual(await flyers(), [b.id, a.id]);
+  assert.equal((await set([b.id, a.id])).data.changed, false);
+  assert.equal(w.cleared.length, 1, 'nothing changed: nothing cleared');
+  r = await set([v.id]);
+  assert.deepEqual([r.status, r.code, r.message], [409, 'photos_only', 'Only a photo can be a flyer.']);
+  r = await set([loose.id]);
+  assert.deepEqual([r.status, r.code], [409, 'event_only']);
+  assert.match(r.message, /A flyer is a photo on this event/);
+  assert.equal((await set([uuid()])).status, 404);
+  assert.equal((await set([a.id, b.id, uuid(), uuid()])).status, 400);
+  assert.deepEqual(await flyers(), [b.id, a.id]);
+  assert.equal((await set([], 'owner')).data.changed, true);
+  assert.deepEqual(await flyers(), []);
+});
+
+test('until 0018 is applied, the flyer actions answer 503 flyers_not_ready and the rest works as before', async () => {
+  const w = world();
+  const a = await w.upload(w.photoBody());
+  for (const code of ['PGRST202', '42883']) {
+    w.store.mediaFlyers = async () => { throw Object.assign(new Error('Could not find the function'), { code }); };
+    const r = await w.call('POST', 'media/place', { body: { list: 'flyers', event: 'sep12', ids: [a.id] } });
+    assert.deepEqual([r.status, r.code, r.message], [503, 'flyers_not_ready', "Flyers aren't ready yet."]);
+  }
+  assert.deepEqual(w.cleared, []);
+  assert.equal((await w.call('POST', 'media/place', { body: { list: 'event', event: 'sep12', ids: [a.id] } })).status, 200);
+  // the old answer has no place in it: null, which is no flyer
+  const old = mediaItemOf({ id: a.id, kind: 'photo', status: 'ready' }, null);
+  assert.equal(old.flyer_position, null);
 });
 
 test('feature: only a ready video; one reel and one drone video, the next one takes the slot', async () => {

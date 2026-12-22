@@ -12,6 +12,7 @@ import {
   publicMediaOf, megabytesText, PHOTO_MAX_SIDE, THUMB_MAX_SIDE,
 } from '../lib/media.js';
 import { blobConfig, publicUrls, mediaHealth, blobErrorCode, vercelBlob, PUT_TTL_MS, MB } from '../lib/blob.js';
+import { getDownloadUrl } from '@vercel/blob';
 import { handleMedia } from '../api/media.js';
 import { loadSiteData, planMedia, mediaItemsOf, mediaFilesOf, mediaSql, thumbsPlan, thumbsSql, HOME_ORDER, MEDIA_CREDIT } from '../lib/seed.js';
 import { siteWindow, renderedPage } from './site-window.js';
@@ -111,7 +112,10 @@ test('the browser: what a picked file is, and the refusals in plain words', () =
   assert.match(c('a.webm', 'video/webm', 5e6).error, /MP4 or MOV/);
   assert.match(c('a.mp4', 'video/mp4', 100 * MB + 1).error, /bigger than 100 MB\. Export a web version/);
   assert.match(c('a.mp4', 'video/mp4', 150 * MB, 200 * MB).kind, /video/, 'the deployment\'s limit');
-  assert.match(c('notes.pdf', 'application/pdf', 5e6).error, /not a photo or a video/);
+  assert.match(c('notes.txt', 'text/plain', 5e6).error, /not a photo or a video/);
+  for (const [name, type] of [['flyer.pdf', 'application/pdf'], ['flyer.PDF', '']]) {
+    assert.match(c(name, type, 5e6).error, /^This is a PDF, not a photo or a video\. Save it as a picture/, 'a flyer often comes as a PDF (step 40)');
+  }
   assert.equal(M.UNREADABLE, "This photo can't be read here. Share it as a JPEG and try again.");
 });
 
@@ -619,6 +623,11 @@ test('readUpdate, readPlace, readFeature, readMediaQuery', () => {
   assert.match(readPlace({ list: 'home', ids: [1, 2, 3, 4, 5].map((n) => `${n}${ID.slice(1)}`) }).error.message, /four photos at most/);
   assert.equal(readPlace({ list: 'gallery', ids: [ID, ID] }).ok, false, 'each once');
   assert.equal(readPlace({ list: 'hero', ids: [] }).ok, false);
+  // step 40: an event's flyers, three at most
+  assert.deepEqual(readPlace({ list: 'flyers', event: 'dec19', ids: [ID2, ID] }).value, { list: 'flyers', event: 'dec19', ids: [ID2, ID] });
+  assert.deepEqual(readPlace({ list: 'flyers', event: 'dec19', ids: [] }).value.ids, []);
+  assert.equal(readPlace({ list: 'flyers', ids: [ID] }).error.field, 'event');
+  assert.match(readPlace({ list: 'flyers', event: 'dec19', ids: [1, 2, 3, 4].map((n) => `${n}${ID.slice(1)}`) }).error.message, /three flyers at most/);
 
   assert.deepEqual(readFeature({ id: ID, feature: 'drone' }).value, { id: ID, feature: 'drone' });
   assert.deepEqual(readFeature({ id: ID, feature: null }).value, { id: ID, feature: null });
@@ -774,7 +783,33 @@ test('/api/media: only the public keys, nothing about who uploaded, no status, n
   assert.equal(down.headers.get('cache-control'), 'no-store', 'an error is never stored');
   assert.equal(down.headers.get('vercel-cache-tag'), null);
   assert.equal((await handleMedia(new Request('https://site.test/api/media', { method: 'POST' }), async () => data)).status, 405);
-  assert.deepEqual(publicMediaOf(null), { home: [], gallery: [], events: {}, reel: null, drone: null });
+  assert.deepEqual(publicMediaOf(null), { home: [], gallery: [], events: {}, flyers: {}, reel: null, drone: null });
+});
+
+test('/api/media (step 40): an event\'s flyers in order, each with the address that makes the browser save it', () => {
+  const flyer = (over = {}) => { const m = publicRow(over); return { ...m, download_url: m.url + '?download=1', ...over }; };
+  const site = { url: '/media/reel-poster.jpg', thumb_url: '/media/reel-poster.jpg' };
+  const out = publicMediaOf({
+    flyers: {
+      dec19: [flyer({ event_id: RID, flyer_position: 1 }), flyer({ id: ID2, ...site, download_url: site.url })],
+      jan09: [
+        flyer({ kind: 'video' }), flyer({ url: 'https://evil.example.com/a.jpg' }), publicRow(),
+        flyer({ download_url: 'https://evil.example.com/a.jpg?download=1' }), flyer({ download_url: BLOB + 'b.jpg?download=1' }), flyer({ ...site }),
+      ],
+      feb06: [flyer(), flyer(), flyer(), flyer()],
+      'Bad Slug': [flyer()],
+      mar06: 'no list',
+    },
+  }).flyers;
+  assert.deepEqual(Object.keys(out), ['dec19', 'jan09', 'feb06', 'mar06']);
+  assert.deepEqual(out.dec19.map((m) => [m.id, m.download_url]), [[ID, BLOB + 'a.jpg?download=1'], [ID2, site.url]], 'a file in Blob, and one the site serves');
+  assert.equal(out.dec19[0].download_url, getDownloadUrl(BLOB + 'a.jpg'), 'as Vercel Blob makes it');
+  assert.deepEqual(Object.keys(out.dec19[0]), ['id', 'kind', 'url', 'thumb_url', 'width', 'height', 'alt', 'caption', 'note', 'date_label', 'credit', 'focus', 'download_url']);
+  assert.deepEqual(out.jan09, [], 'a video, another site, no download address, or one that is not its own file\'s: left out');
+  assert.equal(out.feb06.length, 3);
+  assert.deepEqual(out.mar06, []);
+  // before 0018 public_media() has no flyers: none, and the rest as it was
+  assert.deepEqual(publicMediaOf({ home: [publicRow()] }).flyers, {});
 });
 
 test('public_media() reads only ready, visible items and none of the uploader columns (0009)', () => {

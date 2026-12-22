@@ -43,6 +43,7 @@
 
   var UNREADABLE = "This photo can't be read here. Share it as a JPEG and try again.";
   var TOO_BIG_PHOTO = 'This photo is bigger than 30 MB. Share a smaller copy (a JPEG) and try again.';
+  var IS_PDF = 'This is a PDF, not a photo or a video. Save it as a picture (JPEG or PNG), or take a screenshot of it, and pick that.';
   var NOT_MEDIA = 'This file is not a photo or a video. Pick a photo, or a video in MP4 or MOV.';
   var VIDEO_TYPE = 'Videos go up as MP4 or MOV. Export the video as an MP4 and try again.';
   var UNPLAYABLE = "This video can't be played here";
@@ -93,7 +94,7 @@
       if (size > PICK_MAX_BYTES) return { error: TOO_BIG_PHOTO };
       return { kind: 'photo' };
     }
-    return { error: NOT_MEDIA };
+    return { error: type === 'application/pdf' || ext === 'pdf' ? IS_PDF : NOT_MEDIA };
   }
 
   // ---------------------------------------------------------------- JPEG bytes

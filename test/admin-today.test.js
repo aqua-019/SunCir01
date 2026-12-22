@@ -2,7 +2,7 @@
 // reader and GET search (lengths, pass codes, accents, the answer's shape, never logged), and GET messages' filters.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { todayOf, nextEventOf, crewNeeded, daysBetween, addDays, ROW_KINDS, UNPAID_DAYS } from '../lib/admin/today.js';
+import { todayOf, nextEventOf, crewNeeded, daysBetween, addDays, ROW_KINDS, UNPAID_DAYS, FLYER_DAYS } from '../lib/admin/today.js';
 import { today, search, readSearch, searchAnswerOf, SEARCH_HEADER, SEARCH_NOT_READY } from '../lib/admin/handlers/today.js';
 import { listMessages, readMessageFilters, messageCountsOf, FILTERS_NOT_READY, MESSAGES_PAGE } from '../lib/admin/handlers/team.js';
 import { missingFunction } from '../lib/admin/handlers/shared.js';
@@ -36,6 +36,7 @@ function busy() {
     site: { draft: { updated_at: '2026-12-08T20:00:00Z', updated_by: 'Jo', updated_by_you: false } },
     waitlists: [{ slug: 'dec19', name: 'Event dec19', event_date: '2026-12-19', waiting: 3, spots_free: 1 }],
     inbox: { mine: 2, bookings: 1, volunteers: [{ slug: 'dec19', event_date: '2026-12-19', to_confirm: 3 }, { slug: 'jan30', event_date: '2027-01-30', to_confirm: 5 }] },
+    flyers: [{ slug: 'dec19', name: 'Event dec19', event_date: '2026-12-19' }],
   };
 }
 
@@ -55,6 +56,7 @@ test('todayOf: an owner gets every row, one of each kind, in the set order', () 
   assert.deepEqual(by.mine, { id: 'mine', kind: 'mine', count: 2 });
   assert.deepEqual(by.bookings, { id: 'bookings', kind: 'bookings', count: 1 });
   assert.deepEqual(by.volunteers, { id: 'volunteers:dec19', kind: 'volunteers', count: 3, event: { slug: 'dec19', name: 'Event dec19', event_date: '2026-12-19' } });
+  assert.deepEqual(by.flyer, { id: 'flyer:dec19', kind: 'flyer', event: { slug: 'dec19', name: 'Event dec19', event_date: '2026-12-19' } });
   assert.deepEqual(by.passes, { id: 'passes', kind: 'passes', count: 3, test_addresses: 1, undeliverable: 0 });
   assert.deepEqual(by.payments, { id: 'payments', kind: 'payments', count: 2 });
   assert.deepEqual(by.emails, { id: 'emails', kind: 'emails', count: 1, first: 'e1' });
@@ -66,7 +68,7 @@ test('todayOf: an owner gets every row, one of each kind, in the set order', () 
 
 test('todayOf: staff never get an owner\'s row, even when its source answered', () => {
   const out = todayOf({ role: 'staff', today: TODAY, sources: busy() });
-  assert.deepEqual(out.rows.map((r) => r.kind), ['claims', 'messages', 'mine', 'bookings', 'results', 'unpaid', 'waitlist', 'volunteers', 'draft']);
+  assert.deepEqual(out.rows.map((r) => r.kind), ['claims', 'messages', 'mine', 'bookings', 'results', 'unpaid', 'waitlist', 'volunteers', 'flyer', 'draft']);
   assert.deepEqual(out.unchecked, []);
   for (const r of out.rows) assert.ok(!['mark_past', 'passes', 'payments', 'emails', 'uploads'].includes(r.kind));
 });
@@ -81,14 +83,14 @@ test('todayOf: nothing to do is no rows at all, and a count of 0 is never a row'
 });
 
 test('todayOf: a source that failed leaves its rows out and is named once in unchecked', () => {
-  const s = { ...busy(), events: null, newMessages: null, passes: null, paymentFlags: null, emails: null, uploads: null, site: null, waitlists: null, inbox: null };
+  const s = { ...busy(), events: null, newMessages: null, passes: null, paymentFlags: null, emails: null, uploads: null, site: null, waitlists: null, inbox: null, flyers: null };
   const owner = todayOf({ role: 'owner', today: TODAY, sources: s });
   assert.deepEqual(owner.rows, []);
-  assert.deepEqual(owner.unchecked, ['events', 'inbox', 'waitlist', 'passes', 'payments', 'emails', 'uploads', 'site']);
+  assert.deepEqual(owner.unchecked, ['events', 'inbox', 'waitlist', 'flyers', 'passes', 'payments', 'emails', 'uploads', 'site']);
   assert.equal(owner.next, null);
   // staff are never asked for an owner's sources: undefined is "not read", not "failed"
   const staff = todayOf({ role: 'staff', today: TODAY, sources: { events: null, newMessages: null, site: null } });
-  assert.deepEqual(staff.unchecked, ['events', 'site'], 'waitlists and inbox undefined (before 0015 and 0016): not unchecked');
+  assert.deepEqual(staff.unchecked, ['events', 'site'], 'waitlists, inbox and flyers undefined (before 0015, 0016 and 0018): not unchecked');
   // one source failing leaves the rest
   const one = todayOf({ role: 'owner', today: TODAY, sources: { ...busy(), uploads: null } });
   assert.deepEqual(one.rows.map((r) => r.kind), ROW_KINDS.filter((k) => k !== 'uploads'));
@@ -192,6 +194,7 @@ function todayStore(over = {}) {
     listEmails: track('listEmails', { emails: [], unfinished: [{ id: 'e1' }] }),
     mediaUnfinished: track('mediaUnfinished', [{ id: 'u1' }]),
     waitlistToday: track('waitlistToday', busy().waitlists),
+    eventsWithoutFlyer: track('eventsWithoutFlyer', busy().flyers),
     messagesToday: track('messagesToday', (id) => (id === 'me' ? busy().inbox : null)),
     ...over,
   };
@@ -209,13 +212,13 @@ test('GET today: owners read every source in one go; staff never read an owner\'
   assert.deepEqual(d.rows.map((r) => r.kind), ROW_KINDS);
   assert.equal(d.next.slug, 'dec19');
   assert.deepEqual(d.unchecked, []);
-  assert.deepEqual(store.calls.sort(), ['listEmails', 'listMessagesFiltered', 'mediaUnfinished', 'messagesToday', 'overview', 'passCounts', 'paymentFlags', 'siteState', 'waitlistToday']);
+  assert.deepEqual(store.calls.sort(), ['eventsWithoutFlyer', 'listEmails', 'listMessagesFiltered', 'mediaUnfinished', 'messagesToday', 'overview', 'passCounts', 'paymentFlags', 'siteState', 'waitlistToday']);
 
   const s2 = todayStore();
   const st = ctxFor('staff', s2, { env: EMAIL_ON });
   const sd = await (await today(st.ctx)).json();
-  assert.deepEqual(s2.calls.sort(), ['listMessagesFiltered', 'messagesToday', 'overview', 'siteState', 'waitlistToday']);
-  assert.deepEqual(sd.rows.map((r) => r.kind), ['claims', 'messages', 'mine', 'bookings', 'results', 'unpaid', 'waitlist', 'volunteers', 'draft']);
+  assert.deepEqual(s2.calls.sort(), ['eventsWithoutFlyer', 'listMessagesFiltered', 'messagesToday', 'overview', 'siteState', 'waitlistToday']);
+  assert.deepEqual(sd.rows.map((r) => r.kind), ['claims', 'messages', 'mine', 'bookings', 'results', 'unpaid', 'waitlist', 'volunteers', 'flyer', 'draft']);
   assert.equal('email_on' in sd, false);
 });
 
@@ -485,4 +488,38 @@ test('GET messages (step 26): the list with Mine from 0016, for the one asking; 
   assert.equal(filtered, 1, 'Mine never falls back to another list');
   const bad = await listMessages(ctxFor('staff', v2, { url: 'https://x.test/api/admin?route=messages&mine=2' }).ctx);
   assert.equal(bad.status, 400);
+});
+
+// ---------------------------------------------------------------- step 40: No flyer yet
+
+test('todayOf (step 40): one row per open event of the next 30 days with no flyer, soonest first, for both roles', () => {
+  const e = (slug, event_date) => ({ slug, name: slug, event_date });
+  const until = addDays(TODAY, FLYER_DAYS);
+  assert.equal(until, '2027-01-08');
+  const flyers = [e('last', until), e('after', '2027-01-09'), e('today', TODAY), e('gone', '2026-12-08'), e('dec19', '2026-12-19'), null, {}];
+  for (const role of ['owner', 'staff']) {
+    const out = todayOf({ role, today: TODAY, sources: { events: [], flyers } });
+    assert.deepEqual(out.rows.map((r) => r.id), ['flyer:today', 'flyer:dec19', 'flyer:last'], role);
+  }
+  assert.deepEqual(todayOf({ role: 'staff', today: TODAY, sources: { events: [], flyers: [] } }).rows, []);
+});
+
+test('GET today (step 40): asks for 30 days from today; before 0018 quiet; a failure named unchecked', async () => {
+  let asked = null;
+  const d = await (await today(ctxFor('staff', todayStore({ eventsWithoutFlyer: async (...a) => { asked = a; return busy().flyers; } }), {}).ctx)).json();
+  assert.deepEqual(asked, [TODAY, '2027-01-08']);
+  assert.deepEqual(d.rows.filter((r) => r.kind === 'flyer').map((r) => r.id), ['flyer:dec19']);
+
+  const missing = async () => { throw Object.assign(new Error('Could not find the function'), { code: 'PGRST202' }); };
+  const before = ctxFor('staff', todayStore({ eventsWithoutFlyer: missing }), {});
+  const b = await (await today(before.ctx)).json();
+  assert.ok(!b.rows.some((r) => r.kind === 'flyer'));
+  assert.deepEqual(b.unchecked, []);
+  assert.deepEqual(before.lines, []);
+
+  const boom = async () => { throw Object.assign(new Error('Jo jo@example.com'), { code: 'ECONNRESET' }); };
+  const failed = ctxFor('staff', todayStore({ eventsWithoutFlyer: boom }), {});
+  const x = await (await today(failed.ctx)).json();
+  assert.deepEqual(x.unchecked, ['flyers']);
+  assert.ok(failed.lines.some((l) => l.includes('ECONNRESET')) && !failed.lines.join('').includes('@'));
 });

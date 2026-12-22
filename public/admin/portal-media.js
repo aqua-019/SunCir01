@@ -1,5 +1,5 @@
 /* Photos and videos (step 9, owners and staff): an event's Photos part (#event/<slug>/photos) and the Media tab
-   (#media and its places), the uploads and the upload queue.
+   (#media and its places), the uploads and the upload queue. Step 40: an event's flyers, in its Photos part.
 
    Adds to SCPORTAL: openMedia, stopMediaTimer, loadMedia, clearMedia. Takes from SCPORTAL: what portal.js adds, as
    listed below. Shares: ev (portal-event.js), md (replaced here).
@@ -30,7 +30,7 @@
     'already on the site stay as they are, and their words, order and places can still be changed.';
   var MEDIA_FIELDS = ['caption', 'alt', 'note', 'date_label', 'credit', 'focus', 'event'];
   function freshMedia(scope) {
-    return { scope: scope, data: null, sig: null, gen: 0, busy: {}, err: {}, saving: 0, again: false, loadedAt: 0, stale: false, filter: '', target: '', input: null, timer: 0 };
+    return { scope: scope, data: null, sig: null, gen: 0, busy: {}, err: {}, saving: 0, again: false, loadedAt: 0, stale: false, filter: '', target: '', input: null, flyerInput: null, timer: 0 };
   }
   var md;
   P.watch('md', function (v) { md = v; });
@@ -182,6 +182,25 @@
     return d.items.filter(function (m) { return m.status === 'ready' && m.event === md.scope && m.event_position != null; })
       .sort(function (a, b) { return a.event_position - b.event_position; });
   }
+  // Step 40: a flyer is a photo with a place among its event's flyers (flyer_position, 1 to 3). It has its own list and
+  // is in neither the event's photos nor the gallery on the site. It keeps its place in the event's order, which holds
+  // every ready item: a move among the photos leaves each flyer where it is.
+  var FLYERS_MAX = 3;
+  function isFlyer(m) { return m.flyer_position != null; }
+  function flyersOf(d) {
+    return d.items.filter(function (m) { return isFlyer(m) && m.event === md.scope; }).sort(function (a, b) { return a.flyer_position - b.flyer_position; });
+  }
+  function idsOf(list) { return list.map(function (m) { return m.id; }); }
+  function placePhotos(ids, key, text) {
+    var i = 0;
+    place('event', eventOrder(md.data).map(function (m) { return isFlyer(m) ? m.id : ids[i++]; }), key, text);
+  }
+  // The event's recap video: the first of its photos and videos.
+  function isRecap(m, d) {
+    return m.kind === 'video' && !!m.event && m.event_position != null && !d.items.some(function (x) {
+      return x.event === m.event && x.event_position != null && x.event_position < m.event_position && !isFlyer(x);
+    });
+  }
   function byId(d, id) { return d.items.filter(function (m) { return m.id === id; })[0] || null; }
   function moved(ids, id, by) {
     var i = ids.indexOf(id), j = i + by;
@@ -195,12 +214,13 @@
     mrun(key, function () { return A.mediaPlace(list, md.scope, ids); }, function (d) {
       applyPlaces(d.places);
       if (list === 'event' && md.data) d.ids.forEach(function (id, i) { var m = byId(md.data, id); if (m) m.event_position = i + 1; });
+      if (list === 'flyers' && md.data) md.data.items.forEach(function (m) { if (m.event === md.scope) m.flyer_position = d.ids.indexOf(m.id) + 1 || null; });
       return text;
     });
   }
 
   // The class says where it is drawn, for its optimized copies (step 38).
-  var PLACE = { 'md-thumb': 'portal_card', 'md-feat-img': 'portal_feature', 'md-strip-img': 'portal_strip', 'md-mini-img': 'portal_mini' };
+  var PLACE = { 'md-thumb': 'portal_card', 'md-feat-img': 'portal_feature', 'md-strip-img': 'portal_strip', 'md-mini-img': 'portal_mini', 'md-fly-img': 'portal_flyer' };
   function thumbOf(m, cls) {
     if (m.status !== 'ready' || !m.thumb_url) return h('div', { class: 'md-ph ' + (cls || ''), 'aria-hidden': 'true' }, [m.status === 'ready' ? '' : 'Not finished']);
     var img = D.photo(m, PLACE[cls], { alt: '', loading: 'lazy', decoding: 'async', class: cls });
@@ -213,22 +233,23 @@
 
   function itemTags(m, d, first) {
     var t = [];
+    if (isFlyer(m)) t.push(mtag('Flyer ' + m.flyer_position));
     if (m.status !== 'ready') t.push(mtag(m.unfinished ? 'Unfinished upload' : 'Uploading', 'warn'));
     else t.push(m.visible ? mtag('On the site', 'ok') : mtag('Hidden'));
     if (m.kind === 'video') t.push(mtag('Video' + (m.duration ? ' ' + seconds(m.duration) : '')));
     if (m.kind === 'video' && first) t.push(mtag('Recap video'));
     if (m.home_position) t.push(mtag('Home ' + m.home_position));
-    if (m.gallery_position) t.push(mtag('Gallery ' + m.gallery_position));
+    if (m.gallery_position && !isFlyer(m)) t.push(mtag('Gallery ' + m.gallery_position));
     if (m.feature === 'reel') t.push(mtag('The reel'));
     if (m.feature === 'drone') t.push(mtag('Drone recap'));
     if (md.scope === null) t.push(h('span', { class: 'md-ev', text: m.event ? (m.event_name || m.event) + (m.event_date ? ' · ' + day(m.event_date) : '') : 'Not on an event' }));
     return h('p', { class: 'md-tags' }, t);
   }
 
-  function mfield(m, k, label, max, hint) {
+  function mfield(m, k, label, max, hint, rows) {
     var id = 'md-' + m.id + '-' + k;
-    var input = h('input', { id: id, class: 'lk-field', type: 'text', maxlength: max, autocomplete: 'off', 'data-k': 'md:' + m.id + ':' + k,
-      oninput: function (e) { mdrafts[m.id + ':' + k] = e.target.value; markDirty(m); } });
+    var input = h(rows ? 'textarea' : 'input', { id: id, class: 'lk-field', type: rows ? null : 'text', rows: rows || null, maxlength: max, autocomplete: 'off', 'data-k': 'md:' + m.id + ':' + k,
+      oninput: function (e) { mdrafts[m.id + ':' + k] = e.target.value.replace(/[\r\n]+/g, ' '); markDirty(m); } });
     input.value = mval(m, k);
     return h('div', { class: 'fld' }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
   }
@@ -242,13 +263,78 @@
     return h('div', { class: 'fld' }, [h('label', { for: id, text: 'Event' }), sel]);
   }
 
+  // What the photo shows; for a flyer (step 40) what it says, in a box with room for it.
+  function altField(m) {
+    return isFlyer(m)
+      ? mfield(m, 'alt', 'What the flyer says', 160, 'The event, the date, the time and the price, in words, for people who cannot see it. Needed before it shows on the site.', 3)
+      : mfield(m, 'alt', 'Alt text', 160, 'What the photo shows, for people who cannot see it. Needed before it shows on the site.');
+  }
+  // The parts an item's card and a flyer's card (step 40) share: Save changes, Show on the site, Delete, Open the file,
+  // what went wrong, and who.
+  function saveButton(m) {
+    var busy = !!md.busy[m.id + ':save'];
+    return h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-save': m.id, disabled: !Object.keys(mchanges(m)).length || busy,
+      text: busy ? 'Saving…' : 'Save changes', onclick: function () {
+        var ch = mchanges(m);
+        if (!Object.keys(ch).length) return;
+        mrun(m.id + ':save', function () { return A.mediaUpdate(m.id, ch); }, function (r) {
+          dropMediaDrafts(m, Object.keys(ch));
+          applyItem(r.media);
+          return isFlyer(m) && !isFlyer(r.media) ? 'Saved. It moved, so it is not a flyer any more.' : 'Saved.';
+        });
+      } });
+  }
+  // Step 33: Show on the site is the kit's switch. Turning off an item the site document uses first says where (step
+  // 13); step 34: in the kit's alert, Keep it shown first and Hide it anyway last. The switch stays on until then.
+  function visSwitch(m) {
+    var setVis = function () {
+      var ch = m.visible ? {} : mchanges(m);
+      ch.visible = !m.visible;
+      mrun(m.id + ':vis', function () { return A.mediaUpdate(m.id, ch); }, function (r) {
+        dropMediaDrafts(m, Object.keys(ch));
+        applyItem(r.media);
+        return r.media.visible ? 'It is on the site now.' : 'Hidden. It keeps its places and comes back to them when shown.';
+      });
+    };
+    return h('label', { class: 'md-vis' }, [h('input', { type: 'checkbox', role: 'switch', class: 'lk-switch', checked: !!m.visible, disabled: !!md.busy[m.id + ':vis'],
+      'data-k': 'md:' + m.id + ':vis', onchange: function () {
+        if (m.visible && usedOn(m)) { this.checked = true; askUsed(m, 'hide', this, setVis); return; }
+        setVis();
+      } }), h('span', { text: 'Show on the site' })]);
+  }
+  function deleteButton(m) {
+    var busy = !!md.busy[m.id + ':del'];
+    var del = function () {
+      mrun(m.id + ':del', function () { return A.mediaDelete(m.id); }, function (r) {
+        if (md.data) md.data.items = md.data.items.filter(function (x) { return x.id !== m.id; });
+        applyPlaces(r.places);
+        dropMediaDrafts(m);
+        return 'Deleted.';
+      });
+    };
+    return h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', disabled: busy, text: busy ? 'Deleting…' : 'Delete', onclick: function () {
+      // Step 34: for a photo the site uses the alert says where too, and what Delete does there.
+      if (usedOn(m)) { askUsed(m, 'del', this, del); return; }
+      ask({ title: 'Delete ' + (isFlyer(m) ? 'this flyer' : m.kind === 'video' ? 'this video' : 'this photo') + '?', text: delWarn(m), yes: 'Delete', from: this }, del);
+    } });
+  }
+  function fileLink(m) { return h('a', { class: 'lnk', href: m.url, target: '_blank', rel: 'noopener', text: 'Open the file' }); }
+  function itemErr(m, keys) {
+    var err = keys.map(function (k) { return md.err[m.id + ':' + k]; }).filter(Boolean)[0];
+    return err ? h('p', { class: 'msg-err', role: 'alert', text: err }) : null;
+  }
+  function whoLine(m) {
+    var who = [m.uploaded_by ? 'Uploaded by ' + m.uploaded_by + (m.uploaded_at ? ', ' + when(m.uploaded_at) : '') : m.storage === 'site' ? 'From the current site' : null,
+      m.changed_by ? 'Changed by ' + m.changed_by + (m.changed_at ? ', ' + when(m.changed_at) : '') : null].filter(Boolean).join(' · ');
+    return who ? h('p', { class: 'hint md-who', text: who }) : null;
+  }
+
   function itemCard(m, d, i, order) {
     var key = function (k) { return m.id + ':' + k; };
     var isBusy = function (k) { return !!md.busy[key(k)]; };
     var kids = [thumbOf(m, 'md-thumb')];
     var body = h('div', { class: 'md-body' });
-    var first = md.scope ? order[0] && order[0].id === m.id : false;
-    body.appendChild(itemTags(m, d, first || (md.scope === null && m.kind === 'video' && m.event && m.event_position === 1)));
+    body.appendChild(itemTags(m, d, isRecap(m, d)));
 
     if (m.status !== 'ready') {
       body.appendChild(h('p', { class: 'hint', text: m.unfinished
@@ -258,7 +344,7 @@
       var vid = m.kind === 'video';
       var form = h('div', { class: 'md-fields' }, [
         mfield(m, 'caption', vid ? 'Title' : 'Caption', 80, vid ? 'Needed before it shows on the site.' : null),
-        vid ? null : mfield(m, 'alt', 'Alt text', 160, 'What the photo shows, for people who cannot see it. Needed before it shows on the site.'),
+        vid ? null : altField(m),
         mfield(m, 'date_label', 'Date', 30, 'Shown under the caption, such as Sep 12, 2026.'),
         mfield(m, 'credit', 'Credit', 60, null),
         mfield(m, 'note', 'Note', 120, null),
@@ -270,41 +356,24 @@
 
     var acts = [];
     if (m.status === 'ready') {
-      var changes = mchanges(m);
-      acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-save': m.id, disabled: !Object.keys(changes).length || isBusy('save'),
-        text: isBusy('save') ? 'Saving…' : 'Save changes', onclick: function () {
-          var ch = mchanges(m);
-          if (!Object.keys(ch).length) return;
-          mrun(key('save'), function () { return A.mediaUpdate(m.id, ch); }, function (r) { dropMediaDrafts(m, Object.keys(ch)); applyItem(r.media); return 'Saved.'; });
-        } }));
-      var used = usedOn(m);
-      // Step 33: Show on the site is the kit's switch. Turning off an item the site document uses first says where (step
-      // 13); step 34: in the kit's alert, Keep it shown first and Hide it anyway last. The switch stays on until then.
-      var setVis = function () {
-        var ch = m.visible ? {} : mchanges(m);
-        ch.visible = !m.visible;
-        mrun(key('vis'), function () { return A.mediaUpdate(m.id, ch); }, function (r) {
-          dropMediaDrafts(m, Object.keys(ch));
-          applyItem(r.media);
-          return r.media.visible ? 'It is on the site now.' : 'Hidden. It keeps its places and comes back to them when shown.';
-        });
-      };
-      acts.push(h('label', { class: 'md-vis' }, [h('input', { type: 'checkbox', role: 'switch', class: 'lk-switch', checked: !!m.visible, disabled: isBusy('vis'),
-        'data-k': 'md:' + m.id + ':vis', onchange: function () {
-          if (m.visible && used) { this.checked = true; askUsed(m, 'hide', this, setVis); return; }
-          setVis();
-        } }), h('span', { text: 'Show on the site' })]));
+      acts.push(saveButton(m), visSwitch(m));
       if (md.scope && order.length > 1 && m.event === md.scope) {
-        var ids = order.map(function (x) { return x.id; });
+        var ids = idsOf(order);
         acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', disabled: i === 0 || isBusy('up'), 'aria-label': 'Move ' + itemName(m) + ' up', text: 'Up',
-          onclick: function () { var to = moved(ids, m.id, -1); if (to) place('event', to, key('up'), 'Moved up.'); } }));
+          onclick: function () { var to = moved(ids, m.id, -1); if (to) placePhotos(to, key('up'), 'Moved up.'); } }));
         acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', disabled: i === ids.length - 1 || isBusy('down'), 'aria-label': 'Move ' + itemName(m) + ' down', text: 'Down',
-          onclick: function () { var to = moved(ids, m.id, 1); if (to) place('event', to, key('down'), 'Moved down.'); } }));
+          onclick: function () { var to = moved(ids, m.id, 1); if (to) placePhotos(to, key('down'), 'Moved down.'); } }));
         if (m.kind === 'video' && i > 0) {
           acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: isBusy('recap'), text: 'Use as the recap video', onclick: function () {
-            place('event', [m.id].concat(ids.filter(function (x) { return x !== m.id; })), key('recap'), 'It is the recap video now: first on the event\'s page.');
+            placePhotos([m.id].concat(ids.filter(function (x) { return x !== m.id; })), key('recap'), 'It is the recap video now: first on the event\'s page.');
           } }));
         }
+      }
+      if (md.scope && m.kind === 'photo' && m.event === md.scope) {
+        var fly = flyersOf(d), full = fly.length >= FLYERS_MAX;
+        acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: full || isBusy('fly'), text: full ? 'Three flyers already' : 'Use as a flyer', onclick: function () {
+          place('flyers', idsOf(fly).concat(m.id), key('fly'), m.visible ? 'It is a flyer now, on the site.' : 'It is a flyer now, hidden until you show it.');
+        } }));
       }
       if (md.scope === null) {
         var home = d.places.home, gal = d.places.gallery;
@@ -312,7 +381,7 @@
           acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: home.length >= 4 || isBusy('home'),
             text: home.length >= 4 ? 'Home strip is full' : 'Put on the home strip', onclick: function () { place('home', home.concat(m.id), key('home'), 'On the home strip.'); } }));
         }
-        if (gal.indexOf(m.id) < 0) {
+        if (gal.indexOf(m.id) < 0 && !isFlyer(m)) {
           acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: isBusy('gal'), text: 'Add to the gallery',
             onclick: function () { place('gallery', gal.concat(m.id), key('gal'), 'Added to the end of the gallery.'); } }));
         }
@@ -326,30 +395,68 @@
         }
       }
     }
-    if (m.can_delete) {
-      var del = function () {
-        mrun(key('del'), function () { return A.mediaDelete(m.id); }, function (r) {
-          if (md.data) md.data.items = md.data.items.filter(function (x) { return x.id !== m.id; });
-          applyPlaces(r.places);
-          dropMediaDrafts(m);
-          return 'Deleted.';
-        });
-      };
-      acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', disabled: isBusy('del'), text: isBusy('del') ? 'Deleting…' : 'Delete', onclick: function () {
-        // Step 34: for a photo the site uses the alert says where too, and what Delete does there.
-        if (usedOn(m)) { askUsed(m, 'del', this, del); return; }
-        ask({ title: 'Delete ' + (m.kind === 'video' ? 'this video' : 'this photo') + '?', text: delWarn(m), yes: 'Delete', from: this }, del);
-      } }));
-    }
-    if (m.status === 'ready' && m.url) acts.push(h('a', { class: 'lnk', href: m.url, target: '_blank', rel: 'noopener', text: 'Open the file' }));
+    if (m.can_delete) acts.push(deleteButton(m));
+    if (m.status === 'ready' && m.url) acts.push(fileLink(m));
     body.appendChild(h('div', { class: 'md-acts' }, acts));
-    var err = ['save', 'vis', 'up', 'down', 'recap', 'home', 'gal', 'feat', 'del'].map(function (k) { return md.err[key(k)]; }).filter(Boolean)[0];
-    if (err) body.appendChild(h('p', { class: 'msg-err', role: 'alert', text: err }));
-    var who = [m.uploaded_by ? 'Uploaded by ' + m.uploaded_by + (m.uploaded_at ? ', ' + when(m.uploaded_at) : '') : m.storage === 'site' ? 'From the current site' : null,
-      m.changed_by ? 'Changed by ' + m.changed_by + (m.changed_at ? ', ' + when(m.changed_at) : '') : null].filter(Boolean).join(' · ');
-    if (who) body.appendChild(h('p', { class: 'hint md-who', text: who }));
+    [itemErr(m, ['save', 'vis', 'up', 'down', 'recap', 'fly', 'home', 'gal', 'feat', 'del']), whoLine(m)].forEach(function (el) { if (el) body.appendChild(el); });
     kids.push(body);
     return h('li', { class: 'md-item' + (m.visible ? '' : ' hidden-item'), 'data-mid': m.id }, kids);
+  }
+
+  // ---- an event's flyers (step 40): up to three pictures, in order. Each is a photo on the event with one field, what
+  // it says; the switch, the order and Delete are a photo's own.
+  function flyerCard(m, i, list) {
+    var ids = idsOf(list), name = 'flyer ' + (i + 1);
+    var busy = function (k) { return !!md.busy[m.id + ':' + k]; };
+    var move = function (k, by, words, text) {
+      return h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', disabled: !moved(ids, m.id, by) || busy(k), 'aria-label': 'Move ' + name + ' ' + words, text: text,
+        onclick: function () { var to = moved(ids, m.id, by); if (to) place('flyers', to, m.id + ':' + k, 'Moved ' + words + '.'); } });
+    };
+    return h('li', { class: 'md-fly' + (m.visible ? '' : ' hidden-item'), 'data-mid': m.id }, [
+      h('div', { class: 'lk-media md-fly-m' }, [thumbOf(m, 'md-fly-img')]),
+      h('div', { class: 'md-fly-h' }, [
+        h('p', { class: 'md-tags' }, [mtag('Flyer ' + (i + 1)), m.visible ? mtag('On the site', 'ok') : mtag('Hidden')]),
+        visSwitch(m),
+        list.length > 1 ? h('span', { class: 'md-mini-acts' }, [move('fup', -1, 'up', 'Up'), move('fdown', 1, 'down', 'Down')]) : null
+      ]),
+      h('div', { class: 'md-fly-b' }, [
+        altField(m),
+        h('div', { class: 'md-acts' }, [
+          saveButton(m),
+          h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: busy('fout'), 'aria-label': 'Not a flyer: take ' + name + ' off the flyers', text: 'Not a flyer', onclick: function () {
+            place('flyers', ids.filter(function (x) { return x !== m.id; }), m.id + ':fout', 'Not a flyer any more. It is with the photos on this event.');
+          } }),
+          m.can_delete ? deleteButton(m) : null,
+          m.url ? fileLink(m) : null
+        ]),
+        itemErr(m, ['save', 'vis', 'fup', 'fdown', 'fout', 'del']),
+        whoLine(m)
+      ])
+    ]);
+  }
+  function flyersBox(d) {
+    var list = flyersOf(d), off = !d.media.configured;
+    var going = uploads.filter(function (u) { return u.flyer && u.scope === md.scope && u.state !== 'failed'; }).length;
+    var full = list.length + going >= FLYERS_MAX;
+    // One file input, kept across redraws, as the photos' own is.
+    if (!md.flyerInput) {
+      md.flyerInput = h('input', { type: 'file', class: 'sr', 'data-k': 'md:flyer', accept: 'image/*', onchange: function (e) {
+        var files = Array.prototype.slice.call(e.target.files || [], 0, 1);
+        e.target.value = '';
+        if (files.length && md.data) { enqueue(files, md.scope, md.data.limits, true); drawMedia(); }
+      } });
+    }
+    md.flyerInput.disabled = off || full;
+    return h('section', { class: 'md-flyers lk-panel', 'aria-labelledby': 'md-fly-h' }, [
+      h('div', { class: 'md-meter-h' }, [h('h2', { id: 'md-fly-h', text: 'Flyers (up to 3)' }), h('a', { class: 'help-q', href: '#help/flyer', 'aria-label': 'Help: put a flyer on an event', text: '?' })]),
+      h('p', { class: 'hint', text: 'The event\'s card on the site shows the first one, and See the flyer opens them all, to download or share. A flyer is a picture: a PDF is not taken.' }),
+      list.length ? h('ol', { class: 'md-fly-list' }, list.map(function (m, i) { return flyerCard(m, i, list); }))
+        : h('p', { class: 'md-fly-none', text: 'No flyer yet.' }),
+      h('label', { class: 'lk-btn lk-ledge lk-48 md-choose' + (md.flyerInput.disabled ? ' disabled' : '') }, ['Upload a flyer', md.flyerInput]),
+      off ? h('p', { class: 'hint', text: 'Uploading is off on this deployment: use a photo already on this event.' })
+        : full ? h('p', { class: 'hint', text: 'That is all three. Take one off the flyers, or delete it, to add another.' }) : null,
+      h('ul', { class: 'md-queue', 'data-bind': 'flyer-queue', 'aria-live': 'polite' })
+    ]);
   }
 
   // ---- the storage meter, the permission panel, the upload box
@@ -491,7 +598,7 @@
       items.length ? h('ol', { class: 'md-order' }, items.map(function (m, i) {
         return h('li', { class: 'md-row' + (m.visible ? '' : ' hidden-item') }, [
           thumbOf(m, 'md-mini-img'),
-          h('span', { class: 'md-row-name', text: itemName(m) + (m.visible ? '' : ' (hidden)') }),
+          h('span', { class: 'md-row-name', text: itemName(m) + (isFlyer(m) ? ' (a flyer: the gallery leaves it out)' : m.visible ? '' : ' (hidden)') }),
           upDown('gallery', ids, m, i, items.length, 'lk-btn lk-clear lk-32')
         ]);
       })) : h('p', { class: 'hint', text: 'The gallery is empty. Add photos and videos below with "Add to the gallery".' }),
@@ -554,11 +661,12 @@
     if (back) host.appendChild(h('p', { class: 'md-back' }, [h('a', { href: back, class: 'btn alt sm', text: 'Back to Editor Mode' })]));
     host.appendChild(meterBox(d.storage));
     if (md.scope) {
+      host.appendChild(flyersBox(d));
       var perm = permissionBox(d.permission);
       if (perm) host.appendChild(perm);
     }
     host.appendChild(placed(uploadBox(d), 'upload'));
-    var order = md.scope ? eventOrder(d) : [];
+    var order = md.scope ? eventOrder(d).filter(function (m) { return !isFlyer(m); }) : [];
     var list;
     if (md.scope === null) {
       host.appendChild(placed(slotsBox(d), 'reel drone'));
@@ -573,7 +681,7 @@
       host.appendChild(h('h2', { class: 'md-all-h', text: 'On this event' }));
       host.appendChild(h('p', { class: 'hint', text: 'In the order the event\'s page shows them. The first video is its recap video. Hidden ones keep their place.' }));
       // the event's order first, then uploads still on their way
-      list = order.concat(d.items.filter(function (m) { return order.indexOf(m) < 0; }));
+      list = order.concat(d.items.filter(function (m) { return order.indexOf(m) < 0 && !isFlyer(m); }));
     }
     if (!list.length) host.appendChild(h('p', { class: 'hint', text: md.scope === null && md.filter ? 'Nothing matches.' : 'No photos or videos yet.' }));
     else host.appendChild(h('ul', { class: 'md-list' }, list.map(function (m) { return itemCard(m, d, order.indexOf(m), order); })));
@@ -591,10 +699,11 @@
   function placed(el, names) { el.setAttribute('data-place', names); return el; }
 
   // ---- the upload queue
-  var STEP_WORD = { waiting: 'Waiting', preparing: 'Getting it ready', starting: 'Starting', sending: 'Sending', checking: 'Checking' };
-  function enqueue(files, scope, limits) {
+  // flyer (step 40): once its file is confirmed, it joins its event's flyers.
+  var STEP_WORD = { waiting: 'Waiting', preparing: 'Getting it ready', starting: 'Starting', sending: 'Sending', checking: 'Checking', placing: 'Adding it to the flyers' };
+  function enqueue(files, scope, limits, flyer) {
     files.forEach(function (f) {
-      uploads.push({ key: A.newId(), file: f, name: f.name || 'file', scope: scope, limits: limits, state: 'waiting', sent: 0, total: f.size || 0,
+      uploads.push({ key: A.newId(), file: f, name: f.name || 'file', flyer: !!flyer, scope: scope, limits: limits, state: 'waiting', sent: 0, total: f.size || 0,
         message: null, retry: false, requestId: A.newId(), prepared: null, preview: null, mediaId: null });
     });
     drawUploads();
@@ -634,6 +743,7 @@
     var max = u.limits ? u.limits.video_max_bytes : 100 * 1000 * 1000;
     var ready = u.prepared ? Promise.resolve(u.prepared) : M.prepare(u.file, max);
     return ready.then(function (p) {
+      if (u.flyer && p.kind !== 'photo') return upFail(u, 'A flyer is a picture, not a video. Pick a photo or a screenshot of it.', false);
       u.prepared = p;
       if (!u.preview && window.URL && URL.createObjectURL) u.preview = URL.createObjectURL(p.thumb);
       u.total = p.file.size + p.thumb.size;
@@ -678,19 +788,47 @@
       });
     });
   }
-  function upDone(u) {
+  // Its event's flyers as they are now, with this one after them. The file is safe either way: if it cannot join, it
+  // stays on the event as a photo, and says so.
+  function placeFlyer(u) {
+    u.state = 'placing';
+    drawUploads();
+    var stays = ' The picture is with the photos on this event, hidden.';
+    return A.media(u.scope).then(function (res) {
+      if (!res.ok || !res.data) return res;
+      var list = res.data.items.filter(isFlyer).sort(function (a, b) { return a.flyer_position - b.flyer_position; });
+      if (list.some(function (m) { return m.id === u.mediaId; })) return res;
+      if (list.length >= FLYERS_MAX) return { ok: false, status: 409, data: { error: { code: 'flyers_full', message: 'This event has three flyers already.' } } };
+      return A.mediaPlace('flyers', u.scope, idsOf(list).concat(u.mediaId));
+    }).then(function (res) {
+      if (res.ok) return upDone(u, true);
+      upFailRes(u, res);
+      if (state.me && res.status !== 0) u.message += stays;
+      if (onMediaScreen()) loadMedia(false);
+      return null;
+    });
+  }
+  function upDone(u, placed) {
+    if (u.flyer && !placed) return placeFlyer(u);
     uploads = uploads.filter(function (x) { return x !== u; });
     if (u.preview && window.URL) URL.revokeObjectURL(u.preview);
-    note(u.name + ' is uploaded. ' + (u.prepared && u.prepared.note ? u.prepared.note + ' ' : '') + 'It stays hidden until you show it on the site.');
+    note(u.name + ' is uploaded. ' + (u.prepared && u.prepared.note ? u.prepared.note + ' ' : '') + (u.flyer ? 'Write what it says, then show it on the site.' : 'It stays hidden until you show it on the site.'));
     if (onMediaScreen()) loadMedia(false);
     return null;
   }
+  // On an event's Photos part a flyer on its way shows in the Flyers, the rest under Add photos and videos.
   function drawUploads() {
     var host = mediaHost();
-    var box = host && onMediaScreen() ? $('[data-bind="media-queue"]', host) : null;
+    if (!host || !onMediaScreen()) return;
+    var mine = uploads.filter(function (u) { return md.scope === null || u.scope === md.scope; });
+    var fly = $('[data-bind="flyer-queue"]', host);
+    drawQueue($('[data-bind="media-queue"]', host), mine.filter(function (u) { return !fly || !u.flyer; }));
+    drawQueue(fly, mine.filter(function (u) { return u.flyer; }));
+  }
+  function drawQueue(box, list) {
     if (!box) return;
     box.textContent = '';
-    uploads.filter(function (u) { return md.scope === null || u.scope === md.scope; }).forEach(function (u) {
+    list.forEach(function (u) {
       var pct = u.total ? Math.min(100, Math.floor(u.sent / u.total * 100)) : 0;
       var bar = h('span');
       bar.style.width = pct + '%';

@@ -70,11 +70,14 @@
   function getEvents() { return request('/api/events'); }
   /* GET /api/results: { events, records }. The published results, newest event first, and the four records. */
   function getResults() { return request('/api/results'); }
-  /* GET /api/media: { home, gallery, events, reel, drone }. The photos and videos the team chose, visible ones only:
-     the home strip's four, the gallery in order (each with its event or null), each event's own by slug, and the two
-     video slots (an item or null). An item: { id, kind, url, thumb_url, width, height, alt, caption, note, date_label,
+  /* GET /api/media: { home, gallery, events, flyers, reel, drone }. The photos and videos the team chose, visible ones only:
+     the home strip's four, the gallery in order (each with its event or null), each event's own by slug, each
+     event's flyers by slug (step 40; each with its download_url too), and the two video slots (an item or null). An item: { id, kind, url, thumb_url, width, height, alt, caption, note, date_label,
      credit, focus } (and duration for a video). */
   function getMedia() { return request('/api/media'); }
+  /* A picture of this site's as a file, for the share sheet (step 40): address is its copy on the image optimizer
+     (SCPHOTO.address), asked for as a JPEG, which every phone can send on. Answers { ok, file: { blob } }. */
+  function picture(address) { return send('GET', address, { read: 'file', headers: { accept: 'image/jpeg' } }); }
   /* POST /api/register: { request_id, event, people, email, ... }. A saved sign-up answers { registration: { pass_code, email, ... } }. */
   function register(payload) { return request('/api/register', payload); }
   /* POST /api/message: { request_id, kind: 'contact' | 'booking' | 'volunteer' | 'claim', name, email, ... }. Saved answers { message: { kind } }. */
@@ -105,6 +108,6 @@
   /* The error the server sent, { code, message, field }, or an empty object. */
   function errorOf(res) { return (res && res.data && res.data.error) || {}; }
 
-  window.SCAPI = { send: send, request: request, newId: newId, getEvents: getEvents, getResults: getResults, getMedia: getMedia, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf,
+  window.SCAPI = { send: send, request: request, newId: newId, getEvents: getEvents, getResults: getResults, getMedia: getMedia, picture: picture, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf,
     payInfo: payInfo, payStart: payStart, payCapture: payCapture };
 })();

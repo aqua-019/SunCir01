@@ -108,6 +108,7 @@ const ALLOWED = new Set([
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', // reading data.js's English date labels
   'Unknown Athlete',             // data.js's past results mark an unclaimed result by this name (data)
   'ArrowRight', 'ArrowLeft',     // key names
+  'AbortError',                  // what the browser calls a share sheet closed without sharing (step 40)
 ]);
 
 // A literal reads like a word when it has a capital followed by lower case letters, or two words joined by a space.
