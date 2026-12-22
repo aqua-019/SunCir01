@@ -103,6 +103,9 @@ figure.shot figcaption{font-size:.86rem;color:var(--ink-2)}
 .logo img{width:32px;height:32px;border-radius:50%;display:block}
 .sc-nav{display:flex;flex:1;justify-content:center;gap:2px;min-width:0}
 .sc-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 .7rem;font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);text-decoration:var(--link-deco);white-space:nowrap;transition:color var(--spring-fx-t) var(--spring-fx)}
+/* A short word (FAQ) is under 44 px wide: each link's touch takes a pixel of the gap at each side. */
+.sc-nav a{position:relative}
+.sc-nav a::before{content:"";position:absolute;inset:0 -1px}
 .sc-nav a[aria-current]{color:var(--ink)}
 .sc-nav:hover a:not(:hover){color:var(--ink-3)}
 .sc-nav a:hover{color:var(--ink)}
