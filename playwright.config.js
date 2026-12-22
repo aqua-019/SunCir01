@@ -48,7 +48,12 @@ export default defineConfig({
     // Screenshots and accessibility: Chromium, at 390 and 1440 (each test sets its width). Each test stands on its
     // own (every view cleans up after itself), so CI can split them across two runners with --shard: fullyParallel
     // lets a shard take part of a file, not only whole files. With one worker they still run one at a time, in order.
-    { name: 'visual', testDir: 'e2e/visual', fullyParallel: true, use: desktop },
+    // The screenshots are taken with Chromium's partial raster off (step 36). While it takes a full-page picture
+    // Chromium lays the page out at another size and back; after that it paints the words again, and with partial
+    // raster it redraws only the box around them in each tile, unless a frame was painted in between (a busy machine),
+    // when it redraws the tile whole. A rounded corner cut by that box's edge comes out a few levels apart from one
+    // drawn whole, so a picture depended on timing (portal-team at 390, docs/testing.md). Off, a tile is always whole.
+    { name: 'visual', testDir: 'e2e/visual', fullyParallel: true, use: { ...desktop, launchOptions: { args: ['--disable-partial-raster'] } } },
     { name: 'a11y', testDir: 'e2e/a11y', fullyParallel: true, use: desktop },
     // The 0.6 look's ASSERT checks (step 36): the same views as axe, one test a view and width, split by --shard as
     // axe is. A check that found something is not read again on CI's retry: the retry gives its findings back.

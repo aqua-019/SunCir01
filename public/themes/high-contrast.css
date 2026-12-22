@@ -22,22 +22,21 @@
  --tide:oklch(.7996 .0924 233.58)/* #7FC8F0 */;--mauve:oklch(.813 .077 332)/* #E0B0D8 */;
  --ok:oklch(.85 .13 154.9)/* #83E7A8 */;--err:oklch(.815 .106 14.5)/* #FFA6AD */;--focus:oklch(1 0 0)/* #FFFFFF */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
- --paper:oklch(1 0 0)/* #FFFFFF */;--on-paper:oklch(0 0 0)/* #000000 */;--on-paper-2:oklch(.321 0 0)/* #333333 */;
+ --paper:oklch(1 0 0)/* #FFFFFF */;--on-paper:oklch(0 0 0)/* #000000 */;
  /* glass, shadow and the pattern */
  --glass:oklch(.178 0 0)/* #111111 */;--glass-p:oklch(.178 0 0)/* #111111 */;
  --glass-solid:oklch(.178 0 0)/* #111111 */;--glass-rim:rgba(255,255,255,.60);--glass-hi:0;--glass-fx:0;
  --glass-edge:oklch(1 0 0)/* #FFFFFF */;--shadow:transparent;--pat:transparent;
  /* the sky, the sun and the water */
  --sky-1:oklch(0 0 0)/* #000000 */;--sky-2:oklch(.112 .015 246)/* #020509 */;
- --sky-3:oklch(.158 .031 257.5)/* #050D1A */;--sky-hold:oklch(.158 .031 257.5)/* #050D1A */;--sky-hold-from:46%;
- --sky-hold-to:46%;--sky-4:oklch(.194 .048 261.3)/* #08142A */;--sky-5:oklch(.219 .054 259)/* #0A1A33 */;
+ --sky-3:oklch(.158 .031 257.5)/* #050D1A */;--sky-4:oklch(.194 .048 261.3)/* #08142A */;
+ --sky-5:oklch(.219 .054 259)/* #0A1A33 */;
  --water-1:oklch(.219 .054 259)/* #0A1A33 */;--water-2:oklch(0 0 0)/* #000000 */;
- --sun-1:oklch(.881 .181 94)/* #FFD400 */;--sun-2:oklch(.881 .181 94)/* #FFD400 */;
- --sun-3:oklch(.881 .181 94)/* #FFD400 */;--sun-glow:rgba(255,212,0,.25);
+ --sun-1:oklch(.881 .181 94)/* #FFD400 */;
  /* the particle water's seven colours (hex: the water reads them) */
  --water-deep:#000000;--water-sea:#0A1A33;--water-coral:#F28058;--water-gold:#FFD400;--water-foam:#FFFFFF;
  --water-sand:#CCCCCC;--water-wet:#8A8A8A;
  /* type, size and the layouts High contrast changes */
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
- --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:112.5%;--r:0;--r-btn:0;--focus-w:4px;
+ --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:112.5%;--focus-w:4px;
  --link-deco:underline;--foot-narrow:1fr;--seg-narrow-flow:row;--seg-narrow-cols:repeat(auto-fit,minmax(4.5rem,1fr));}
