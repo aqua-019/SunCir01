@@ -157,6 +157,12 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   footer's Podcast link to the section, the episode there, and Remove; then the portal's refusals and 503
   `episodes_not_ready`, an unclaimed first place with no headphones, and the show's links in Editor Mode, down to none. No
   link is followed: they go to other sites.
+- **The team's new tasks, on a phone** (`e2e/journeys/staff-tasks.spec.js`, step 42): signed in as staff, `@phone` (also in
+  WebKit), each task starts from More, How do I…, a few words typed in its search, and the topic that says how: a flyer
+  put up and what it says written, the winners' episode saved, a sponsor given months and a social link changed (both
+  as a draft, with the live site as it was), and every question the portal asks staff, each answered both ways: Undo
+  all, Mark unpaid, Offer a spot, Publish and Remove a result, Remove the episode, Delete a photo, and Hide or Delete
+  one the site uses. The questions only an owner is asked stay with the owner's journeys (step 37's, above).
 - **Editor Mode in the 0.6 look** (`e2e/journeys/portal-editor.spec.js` and `portal-look.spec.js`, step 35): `@phone`
   (also in WebKit), "← Portal" on a phone and the portal's places on a computer, every control of the bottom bar on
   the screen without overlapping, the save state in both bars ("Changes not saved yet", then "Saved …"), and "← Portal"
@@ -198,6 +204,14 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
 - **`.env.test`** (git-ignored, mode 0600) holds the local stack's values under the names the code reads
   (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`), `SC_TEST_DB_URL`, and the owner's and staff
   member's passwords, made fresh on every seed. Never print or commit it.
+
+### The links to other sites (step 42)
+
+`test/outside-links.test.js`, a unit test, reads every address on another site in the default document, the three
+templates, `public/` (but `vendor/`) and the seeds. Each is `https`, on a host that `public/shared/social.js` or
+`podcast.js` names, and keeps no tracking part. The one link still going to the old site is named in the test (`OLD_SITE`)
+and has its line in the roadmap's 1.0 list; another one, or this one gone from the site, fails it. What the team writes is
+checked as it is saved, by the same functions.
 
 ## The local stack
 
@@ -450,6 +464,12 @@ first two in Sunrise at 390, and `portal-results-episode` (an event's winners' e
 changed. The home page is about 450 px longer, so everything below the board, and the glass over it, stands on another part of
 the ground. axe and the ASSERT checks see the four at both widths in all four sets, with nothing added to either known list.
 The episodes are made up (`e2e/support/podcast.js`), and each view takes them out again.
+
+0.7's views, in one place: step 37's `portal-alert-*` (14 of the kit's alerts, three with a picture), step 39's
+`home-sponsors`, `event-card-sponsors`, `board-sponsors`, `editor-social` and `editor-sponsors`, step 40's four and step
+41's four: 27, and 33 baselines with the phone menu's in the other three sets (step 39). Each is read by axe and by the
+ASSERT checks in all four sets at both widths; what they measured is in
+[design/0.7/README.md](design/0.7/README.md). Step 42 added no view, and no baseline changed or was added: 376.
 
 ### Playwright's image (step 22, and from step 24 every browser test)
 
