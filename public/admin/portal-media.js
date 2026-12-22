@@ -423,7 +423,7 @@
         altField(m),
         h('div', { class: 'md-acts' }, [
           saveButton(m),
-          h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: busy('fout'), 'aria-label': 'Stop using ' + name + ' as a flyer', text: 'Not a flyer', onclick: function () {
+          h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: busy('fout'), 'aria-label': 'Not a flyer: take ' + name + ' off the flyers', text: 'Not a flyer', onclick: function () {
             place('flyers', ids.filter(function (x) { return x !== m.id; }), m.id + ':fout', 'Not a flyer any more. It is with the photos on this event.');
           } }),
           m.can_delete ? deleteButton(m) : null,

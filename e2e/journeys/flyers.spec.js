@@ -101,7 +101,7 @@ test('a flyer goes up from a phone, says what it says, shows on the event\'s car
 
   // Taken off the flyers it is a photo on the event, and the site's card is as it was.
   await page.goto('/admin/#event/jun15/photos');
-  await flyers(page).getByRole('button', { name: 'Stop using flyer 1 as a flyer' }).click();
+  await flyers(page).getByRole('button', { name: 'Not a flyer: take flyer 1 off the flyers' }).click();
   await expect(flyers(page).getByText('No flyer yet.')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Alt text' })).toHaveValue(says);
   expect((await (await page.request.get('/api/media')).json()).flyers).toEqual({});
