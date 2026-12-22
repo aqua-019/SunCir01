@@ -334,6 +334,17 @@
         'A preview of the site shares its photos with the live site: a flyer you show there is on the live site too, if the event is.'
       ],
       keywords: ['flyer', 'flier', 'poster', 'pdf', 'picture', 'download', 'share', 'event', 'no flyer yet', 'photo'] },
+    // step 41: the winners' episode
+    { id: 'episode', title: 'How do I add the winners’ podcast episode?', go: '#events',
+      steps: [
+        'Open the event in Events, then Results. The winners’ episode is under the results.',
+        'Type the episode’s title and paste its link from YouTube, Spotify, Apple Podcasts or Buzzsprout. Press Save episode.',
+        'On an Apple Podcasts link the part that names the episode is taken off, so it opens the show. The other three open the episode.',
+        'Once the event’s results are published, the board has Listen to the winners and a mark beside each winner’s name, and the home page’s Podcast section lists the episode.',
+        'To change it, type over it and save. Remove takes it off the site; the episode itself stays where it is.',
+        'A preview of the site shares its events with the live site: an episode saved there is on the live site too, if the event is.'
+      ],
+      keywords: ['podcast', 'episode', 'winners', 'listen', 'spotify', 'apple', 'youtube', 'buzzsprout', 'headphones', 'link', 'interview', 'show'] },
     // step 26: messages and volunteers
     { id: 'reply', title: 'How do I answer a message by email?', go: '#messages',
       steps: [

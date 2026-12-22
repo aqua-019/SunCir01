@@ -344,6 +344,7 @@ test('help: the portal\'s topics, and one search over them and Editor Mode\'s', 
   asked.push('reply', 'hand', 'bookings', 'volunteers'); // step 26
   asked.push('numbers', 'activity'); // step 27
   asked.push('flyer'); // step 40
+  asked.push('episode'); // step 41
   const ids = plain(H.portal.map((t) => t.id));
   for (const id of asked) assert.ok(ids.includes(id), `${id} is a portal topic`);
   assert.equal(H.all.length, H.portal.length + H.topics.length);
@@ -359,6 +360,9 @@ test('help: the portal\'s topics, and one search over them and Editor Mode\'s', 
   // Step 40: the flyers' topic says what a preview shares, and that a PDF is not taken.
   const flyer = H.byId('flyer').steps.join(' ');
   for (const said of [/A PDF is not taken/, /the event, the date, the time and the price/, /live site too/]) assert.match(flyer, said);
+  // Step 41: the episode's topic says where it shows, what an Apple link loses and what a preview shares.
+  const episode = H.byId('episode').steps.join(' ');
+  for (const said of [/YouTube, Spotify, Apple Podcasts or Buzzsprout/, /results are published/, /opens the show/, /live site too/]) assert.match(episode, said);
   // Editor Mode's panel searches its own topics; the help screen searches both.
   assert.deepEqual(plain(H.search('', 'all').map((t) => t.id)), plain(H.all.map((t) => t.id)));
   assert.equal(H.search('').length, H.topics.length);
@@ -375,6 +379,8 @@ test('help: the portal\'s topics, and one search over them and Editor Mode\'s', 
   assert.equal(first('flyer'), 'flyer');
   assert.equal(first('no flyer yet'), 'flyer');
   assert.equal(first('pdf'), 'flyer');
+  assert.equal(first('winners'), 'episode');
+  assert.equal(first('spotify'), 'episode');
   assert.equal(first('banner'), 'banner', 'Editor Mode\'s topics too');
   assert.equal(first('CHÉCK IN'), 'checkin', 'capitals and accents ignored');
   assert.ok(H.search('check in').every((t) => H.topics.includes(t)), 'Editor Mode\'s panel: its own topics only');

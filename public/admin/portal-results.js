@@ -1,7 +1,8 @@
 /* An event's Results part (#event/<slug>/results, owners and staff): results entered on the night, publishing,
    records and claims. Step 24: Enter a heat (rows of name and value, each saved by itself once its value is in, with
    its own request id) and Paste a list (lines of "name, value", read by SCDOORCORE.readPaste with the same rules,
-   shown in the rows before anything is saved).
+   shown in the rows before anything is saved). Step 41: the winners' episode, a title and a link checked by the server's
+   own rule (window.SCPODCAST).
 
    Adds to SCPORTAL: loadResults, drawResults. Takes from SCPORTAL: what portal.js adds, as listed below. Shares: ev
    (portal-event.js).
@@ -10,7 +11,7 @@
    goes through window.SCADMIN (api.js), and everything the server sends goes on the page as text, never as HTML. */
 (function () {
   'use strict';
-  var A = window.SCADMIN, R = window.SCRULES;
+  var A = window.SCADMIN, R = window.SCRULES, POD = window.SCPODCAST;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, fmtClock = D.fmtClock, keepPlace = D.keepPlace,
     putBack = D.putBack, oneLine = D.oneLine, stop = D.stop, ask = D.ask;
@@ -610,6 +611,81 @@
     return card;
   }
 
+  // ---------------------------------------------------------------- the winners' episode (step 41)
+  // Built once and kept, so what is being typed stays through every redraw; drawEpisode() writes what is saved and what
+  // is on its way into it. The link's rule is the server's: https, on one of four sites, without its tracking part.
+  function buildEpisode() {
+    var mine = ev, box = { saved: '' };
+    var title = h('input', { id: 'epi-title', type: 'text', maxlength: String(POD.TITLE_MAX), autocomplete: 'off' });
+    var url = h('input', { id: 'epi-url', type: 'url', inputmode: 'url', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-describedby': 'epi-url-hint epi-off' });
+    var where = h('p', { class: 'hint' }), off = h('p', { class: 'hint', id: 'epi-off', 'aria-live': 'polite', hidden: true });
+    var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
+    var save = h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-48', text: 'Save episode' });
+    var remove = h('button', { type: 'button', class: 'lk-btn lk-cut lk-48', text: 'Remove', onclick: function () {
+      ask({ title: 'Remove the winners’ episode?', text: 'Its link leaves the board and the Podcast section. The episode itself stays where it is.', yes: 'Remove', from: this }, function () {
+        send(null, 'Episode removed.');
+      });
+    } });
+    // What cleanEpisode takes off a pasted link, taken off in the box too, and said.
+    function clean() {
+      var c = POD.cleanEpisode(url.value), apple = c.removed && POD.serviceOf(c.url) === 'apple' && /[?&]i=/.test(url.value);
+      url.value = c.url;
+      if (c.removed) off.textContent = apple
+        ? 'The part after the ? was taken off, so this link opens the show on Apple Podcasts, not this episode. A Spotify, YouTube or Buzzsprout link opens the episode.'
+        : 'The tracking part of the link was taken off.';
+      if (c.removed) off.hidden = false;
+      return c.url;
+    }
+    function refuse(text, input) { err.textContent = text; err.hidden = false; input.focus(); }
+    function send(episode, said) {
+      err.hidden = true;
+      rrun('episode', function () { return A.saveEpisode(mine.slug, episode); }, function (m, data) {
+        off.hidden = true;
+        var e = data.results ? data.results.event.episode : episode;
+        box.fill(e);
+        return said;
+      });
+    }
+    box.fill = function (e) {
+      box.saved = JSON.stringify(e || null);
+      title.value = e ? e.title : '';
+      url.value = e ? e.url : '';
+    };
+    box.typed = function () { return JSON.stringify(title.value || url.value ? { title: title.value, url: url.value } : null) !== box.saved; };
+    box.draw = function (d) {
+      var e = d.event, has = !!e.episode, busy = !!mine.rbusy.episode;
+      if (!busy && JSON.stringify(e.episode || null) !== box.saved && !box.typed()) box.fill(e.episode);
+      where.textContent = e.published && e.status !== 'draft'
+        ? (has ? 'On the site now' : 'It shows on the site as soon as it is saved') + ': on the results board, beside each winner’s name, and in the home page’s Podcast section.'
+        : (has ? 'Saved. ' : '') + 'It shows on the results board, beside each winner’s name, and in the home page’s Podcast section, once this event is on the site and its results are published.';
+      save.disabled = busy;
+      remove.disabled = busy;
+      remove.hidden = !has;
+      if (mine.rerr.episode) { err.textContent = mine.rerr.episode; err.hidden = false; }
+    };
+    title.addEventListener('input', function () { err.hidden = true; delete mine.rerr.episode; });
+    url.addEventListener('input', function () { err.hidden = true; off.hidden = true; delete mine.rerr.episode; });
+    url.addEventListener('change', clean);
+    box.el = h('form', { class: 'lk-panel res-episode', novalidate: true, 'aria-labelledby': 'epi-h' }, [
+      h('h2', { class: 'sub', id: 'epi-h', text: 'The winners’ episode' }),
+      where,
+      h('div', { class: 'fld' }, [h('label', { for: 'epi-title', text: 'Episode title' }), title]),
+      h('div', { class: 'fld' }, [h('label', { for: 'epi-url', text: 'Link to the episode' }), url]),
+      h('p', { class: 'hint', id: 'epi-url-hint', text: 'From YouTube, Spotify, Apple Podcasts or Buzzsprout.' }),
+      off, err,
+      h('div', { class: 'row' }, [save, remove])
+    ]);
+    box.el.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = oneLine(title.value), link = clean(), bad = POD.podcastProblem(link);
+      err.hidden = true;
+      if (!name) { refuse('Give the episode its title.', title); return; }
+      if (bad) { refuse(bad.message, url); return; }
+      send({ title: name, url: link }, 'Episode saved.');
+    });
+    return box;
+  }
+
   // The results part. Its parts are redrawn in their own boxes; the add form is kept while its challenge shows.
   function drawResults() {
     var host = bound('res')[0];
@@ -618,8 +694,8 @@
     if (!d) { if (!host.firstChild) host.appendChild(h('p', { class: 'hint', text: 'Loading the results…' })); return; }
     if (!ev.rbox || !host.contains(ev.rbox.top)) {
       host.textContent = '';
-      ev.rbox = { top: h('div'), tabs: h('div'), add: h('div'), pending: h('div'), list: h('div', { class: 'res-list-box' }), foot: h('div'), names: h('datalist', { id: 'res-names' }), addFor: null };
-      [ev.rbox.top, ev.rbox.tabs, ev.rbox.add, ev.rbox.pending, ev.rbox.list, ev.rbox.foot, ev.rbox.names].forEach(function (el) { host.appendChild(el); });
+      ev.rbox = { top: h('div'), tabs: h('div'), add: h('div'), pending: h('div'), list: h('div', { class: 'res-list-box' }), episode: h('div'), foot: h('div'), names: h('datalist', { id: 'res-names' }), addFor: null };
+      [ev.rbox.top, ev.rbox.tabs, ev.rbox.add, ev.rbox.pending, ev.rbox.list, ev.rbox.episode, ev.rbox.foot, ev.rbox.names].forEach(function (el) { host.appendChild(el); });
     }
     var b = ev.rbox, e = d.event;
     if (!ev.tab || e.challenges.indexOf(ev.tab) < 0) ev.tab = e.challenges[0] || null;
@@ -655,6 +731,8 @@
       else b.list.appendChild(h('ol', { class: 'res-list', 'aria-label': c.name + ', best first' }, c.results.map(function (r) { return resultRow(c, r); })));
       if (isOwner()) b.list.appendChild(handRecord(c));
     }
+    if (!b.epi) { b.epi = buildEpisode(); b.epi.fill(e.episode); b.episode.appendChild(b.epi.el); }
+    b.epi.draw(d);
     b.foot.textContent = '';
     b.foot.appendChild(h('p', { class: 'hint' + (ev.rstale ? ' stale' : ''), 'data-bind': 'res-updated' }));
     writeUpdated(ev);

@@ -196,6 +196,9 @@
   function removeResult(id) { return request('POST', 'results/remove', { id: id }); }
   /* POST results/publish: published true puts the event's results on the site; false (owners only) takes them down. */
   function publishResults(slug, published) { return request('POST', 'results/publish', { event: slug, published: !!published }); }
+  /* POST results/episode (step 41): the winners' episode, { title, url }, or null to take it away. The event's episode in
+     what it answers is the one saved: the link without its tracking part. Before 0019: 503 episodes_not_ready. */
+  function saveEpisode(slug, episode) { return request('POST', 'results/episode', { event: slug, episode: episode }); }
   /* POST record/set: { result_id } makes a result the record (it must beat the one there); { challenge, name, value,
      date } sets one by hand (owners). Answers { changed, records }. */
   function setRecord(r) { return request('POST', 'record/set', r); }
@@ -310,7 +313,7 @@
     emails: emails, email: email, emailPreview: emailPreview, emailTest: emailTest, emailSend: emailSend,
     emailContinue: emailContinue, emailStop: emailStop, emailRetry: emailRetry, sendPasses: sendPasses, resendPass: resendPass,
     resolvePayment: resolvePayment, createEvent: createEvent, updateEvent: updateEvent, deleteEvent: deleteEvent,
-    results: results, saveResult: saveResult, removeResult: removeResult, publishResults: publishResults, setRecord: setRecord,
+    results: results, saveResult: saveResult, removeResult: removeResult, publishResults: publishResults, saveEpisode: saveEpisode, setRecord: setRecord,
     assignClaim: assignClaim, dismissClaim: dismissClaim,
     media: media, mediaUpload: mediaUpload, mediaConfirm: mediaConfirm, mediaUpdate: mediaUpdate, mediaPlace: mediaPlace,
     mediaFeature: mediaFeature, mediaDelete: mediaDelete, mediaClear: mediaClear,
