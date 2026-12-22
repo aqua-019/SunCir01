@@ -240,14 +240,16 @@ test('GET today: a source that fails is left out and logged as a code; a databas
   assert.equal(d2.today, TODAY, 'the day in New York from the clock');
 });
 
-test('GET today (step 37): the next event\'s place and crew, read once the overview names it; either missing is left out, quietly for the page', async () => {
+test('GET today (step 37): the next event\'s place and crew, read beside the overview; what is missing is left out, quietly for the page', async () => {
   const roles = [{ id: 'timers', name: 'Timers', need: 4 }, { id: 'dj', name: 'DJ', need: 1 }];
-  const events = busy().events.map((e) => ({ ...e, id: `id-${e.slug}` }));
+  const events = busy().events;
   const asked = [];
   const over = {
     overview: async () => ({ today: TODAY, events, new_messages: 0 }),
-    eventPlace: async (slug) => { asked.push(slug); return { venue: 'Oceanfront Park', city: 'Jacksonville Beach, FL' }; },
-    confirmedVolunteers: async (id) => { asked.push(id); return 3; },
+    upcoming: async (day) => {
+      asked.push(day);
+      return [{ slug: 'jan9', venue: 'Elsewhere', city: null, confirmed: 9 }, { slug: 'dec19', venue: 'Oceanfront Park', city: 'Jacksonville Beach, FL', confirmed: 3 }];
+    },
     publicSite: async () => ({ number: 4, doc: { ...defaultDocument(), lists: { ...defaultDocument().lists, roles } } }),
   };
   const get = async (o, role = 'staff') => {
@@ -255,28 +257,27 @@ test('GET today (step 37): the next event\'s place and crew, read once the overv
     return { d: await (await today(ctx)).json(), lines };
   };
   const { d } = await get(over);
-  assert.deepEqual(asked.sort(), ['dec19', 'id-dec19'], 'the next event only');
+  assert.deepEqual(asked, [TODAY], 'one read, of the events from today on');
   assert.deepEqual([d.next.venue, d.next.city, d.next.crew], ['Oceanfront Park', 'Jacksonville Beach, FL', { confirmed: 3, needed: 5 }]);
 
   // an event with no venue yet
-  const bare = await get({ ...over, eventPlace: async () => ({ venue: null, city: null }) });
-  assert.deepEqual([bare.d.next.venue, bare.d.next.city], [null, null]);
+  const bare = await get({ ...over, upcoming: async () => [{ slug: 'dec19', venue: null, city: null, confirmed: 0 }] });
+  assert.deepEqual([bare.d.next.venue, bare.d.next.city, bare.d.next.crew.confirmed], [null, null, 0]);
 
   // the published site unread: the default document's roles (17 spots)
   assert.equal((await get({ ...over, publicSite: async () => null })).d.next.crew.needed, 17);
 
-  // either unread: the line goes without it, nothing else changes, and the log carries a code only
+  // unread: the line goes without it, nothing else changes, and the log carries a code only
   const boom = async () => { throw Object.assign(new Error('Oceanfront jo@example.com'), { code: 'ECONNRESET' }); };
-  const { d: d2, lines } = await get({ ...over, eventPlace: boom, confirmedVolunteers: boom });
+  const { d: d2, lines } = await get({ ...over, upcoming: boom });
   assert.deepEqual([d2.next.slug, d2.next.venue, d2.next.crew], ['dec19', null, null]);
   assert.deepEqual(d2.unchecked, []);
-  assert.equal(lines.filter((l) => l.includes('ECONNRESET')).length, 2);
+  assert.equal(lines.filter((l) => l.includes('ECONNRESET')).length, 1);
   assert.ok(!lines.join('').includes('@') && !lines.join('').includes('Oceanfront'));
 
-  // no event ahead: neither is asked for
-  asked.length = 0;
+  // no event ahead, or not among those read
   assert.equal((await get({ ...over, overview: async () => ({ today: TODAY, events: [], new_messages: 0 }) })).d.next, null);
-  assert.deepEqual(asked, []);
+  assert.deepEqual((({ venue, crew }) => [venue, crew])((await get({ ...over, upcoming: async () => [] })).d.next), [null, null]);
 });
 
 // ---------------------------------------------------------------- the search reader

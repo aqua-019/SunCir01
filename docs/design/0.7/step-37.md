@@ -39,6 +39,7 @@ The data holds both of the crew's numbers: the spots each role offers are in the
 and an event's confirmed volunteers are messages with `volunteer_state` `confirmed` (step 26). So the line's stat is
 "Crew 3 of 17". With no role that offers a spot it is Volunteers, as it was. The venue shows in the line, and the city
 in its place where an event has no venue.
+Both come from one read of the events ahead, made beside the overview: read after it, they made Today open 30% later.
 
 ## The browser's own boxes
 
