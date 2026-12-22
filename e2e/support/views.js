@@ -696,7 +696,7 @@ const STEP15 = [
     await page.getByRole('button', { name: 'Help: how do I…' }).click();
     const panel = page.getByRole('dialog', { name: 'Help: how do I…' });
     await expect(panel.getByRole('searchbox', { name: 'Search the help' })).toBeVisible();
-    await expect(panel.getByRole('heading', { level: 3 })).toHaveCount(16);
+    await expect(panel.getByRole('heading', { level: 3 })).toHaveCount(18);
     await page.evaluate(() => document.activeElement?.blur());
     await blankFrame(page);
     return { screen: true, exclude: 'iframe', done: clearSite };
