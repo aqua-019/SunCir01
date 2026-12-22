@@ -1043,11 +1043,11 @@
     d.classList.add('wide'); d.showModal();
   }
 
-  /* A colour token of the page (Start Line's, or a theme's), for what is drawn on a canvas. */
+  /* A colour token of the page (its colour set's), for what is drawn on a canvas. */
   function token(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   /* ---------- generated event art: a seeded sunset in the theme's water colours, halftone sea (D4116, D1870, D4039) ---------- */
   function art(root) {
-    var DEEP = token('--water-deep'), SEA = token('--water-sea'), CORAL = token('--water-coral'), GOLD = token('--water-gold'), CREAM = token('--cream');
+    var DEEP = token('--water-deep'), SEA = token('--water-sea'), CORAL = token('--water-coral'), GOLD = token('--water-gold'), CREAM = token('--water-foam');
     $$('canvas[data-sc-art]', root).forEach(function (c) {
       if (c.getAttribute('data-done')) return; c.setAttribute('data-done', '1');
       var W = c.width, H = c.height, x = c.getContext('2d'), R = prng(fnv(c.getAttribute('data-sc-art'))), light = c.getAttribute('data-tone') === 'light';

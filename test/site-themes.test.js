@@ -4,8 +4,9 @@
 // :root only, plain values), and agrees with lib/site/themes.js (its swatches and theme-color). Colours are oklch() with
 // their hex in a comment, and the two agree. Then every set's contrast, from its stylesheet (WCAG 2.2): 4.5:1 for text,
 // 3:1 for large text, control borders and the focus ring: docs/design/0.6/tokens.md's pairs, the kit's, and the top's
-// words on the sky (step 21). The names kept from Start Line (--sea, --deep, --navy and the rest) are public/look.css's
-// :root, resolved here as the browser resolves them. Run with SC_CONTRAST=1 to print the table.
+// words on the sky (step 21). public/look.css's :root holds the kit's own names (springs, radii, depths, type sizes and
+// glass) and none of a set's, and no stylesheet, script or template uses a name kept from Start Line. Run with
+// SC_CONTRAST=1 to print the table.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -110,7 +111,7 @@ export function contrast(a, b) {
 // ---------------------------------------------------------------- the blocks and the files
 test('the four pages share one Dusk block of tokens', () => {
   const home = rootOf(homeStyle);
-  assert.ok(TOKENS.length >= 60, 'Dusk names its colours, glass, sky, water, type and the layouts High contrast changes');
+  assert.equal(TOKENS.length, 59, 'Dusk names its colours, glass, sky, water, type and the layouts High contrast changes');
   for (const file of ['public/gallery/gallery.css', 'public/pay/pay.css']) {
     assert.deepEqual(rootOf(read(file)), home, `${file}'s :root is the page style's`);
   }
@@ -123,21 +124,39 @@ test('the four pages share one Dusk block of tokens', () => {
   assert.equal(DUSK['--scheme'], 'dark');
 });
 
-test('look.css\'s :root holds the names kept from Start Line, the springs, radii and type, and no set token', () => {
-  for (const k of ['--sea', '--deep', '--navy', '--on-navy', '--tag-bg', '--tag-ink', '--ink-hi', '--coral-hi', '--cream', '--sea-1', '--sea-2',
-    '--bar', '--top-bg', '--dock-bg', '--band-card', '--meter-bg', '--meter-line', '--shade', '--scrim', '--photo-fade', '--toast-bg', '--toast-line']) {
-    assert.ok(k in KIT, `${k} is kept, as a set's role`);
-    assert.match(KIT[k], /var\(--/, `${k} follows the set`);
-  }
+// Names nothing may use again: Start Line's, which look.css's :root held as other names for a set's roles, and the set
+// tokens that nothing read.
+const RETIRED = ['--sea', '--deep', '--navy', '--on-navy', '--tag-bg', '--tag-ink', '--ink-hi', '--coral-hi', '--cream', '--sea-1', '--sea-2',
+  '--bar', '--top-bg', '--dock-bg', '--band-card', '--meter-bg', '--meter-line', '--shade', '--scrim', '--photo-fade', '--toast-bg', '--toast-line',
+  '--on-paper-2', '--sky-hold', '--sky-hold-from', '--sky-hold-to', '--sun-2', '--sun-3', '--sun-glow', '--r', '--r-btn'];
+const STYLES = [['home', homeStyle], ...['public/ui.css', 'public/sections.css', 'public/look.css', 'public/gallery/gallery.css', 'public/pay/pay.css',
+  'public/admin/admin.css', 'public/admin/editor.css', 'public/themes/graphite.css', 'public/themes/sunrise.css', 'public/themes/high-contrast.css'].map((f) => [f, read(f)])];
+
+test('look.css\'s :root holds the springs, radii, depths and type, and no set token; no name kept from Start Line is left', () => {
   for (const k of Object.keys(KIT)) assert.ok(!(k in DUSK), `${k} is the kit's, not a set's`);
+  for (const k of RETIRED) {
+    assert.ok(!(k in KIT) && !(k in DUSK), `${k} is gone`);
+    // The name as a whole word: --sea, not --sea-1 or --season.
+    const word = new RegExp(k + '(?![\\w-])');
+    for (const [name, css] of STYLES) assert.doesNotMatch(css, word, `${name} does not name ${k}`);
+  }
+  // Nor does a browser script or a template: the pass, the event art, the water and the chart read a set's tokens by name.
+  const scripts = readdirSync(new URL('../public/', import.meta.url), { recursive: true })
+    .filter((f) => f.endsWith('.js') && !f.startsWith('admin/vendor/')).map((f) => 'public/' + f);
+  const templates = readdirSync(new URL('../site/templates/', import.meta.url), { recursive: true })
+    .filter((f) => f.endsWith('.html')).map((f) => 'site/templates/' + f);
+  assert.ok(scripts.length >= 30 && templates.length >= 20, `every browser script and template: ${scripts.length}, ${templates.length}`);
+  for (const f of [...scripts, ...templates]) {
+    const src = read(f);
+    for (const k of RETIRED) assert.doesNotMatch(src, new RegExp(k + '(?![\\w-])'), `${f} does not name ${k}`);
+  }
+  for (const [, k] of read('public/ui.js').matchAll(/\btoken\('(--[\w-]+)'\)/g)) assert.ok(k in DUSK, `ui.js draws with ${k}, a set's token`);
   assert.match(KIT['--spring'], /^linear\(0,/);
   assert.match(KIT['--spring-fx'], /^linear\(0,/);
   assert.equal(KIT['--spring-t'], '226ms');
   assert.equal(KIT['--spring-fx-t'], '231ms');
   // Start Line's one curve and its sheet's time are gone: the springs took their place.
-  for (const [name, css] of [['home', homeStyle], ...['public/ui.css', 'public/sections.css', 'public/look.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'public/admin/admin.css', 'public/admin/editor.css'].map((f) => [f, read(f)])]) {
-    assert.doesNotMatch(css, /--ease|--dur-sheet|cubic-bezier\(0,0,\.2,1\)/, `${name} uses the springs`);
-  }
+  for (const [name, css] of STYLES) assert.doesNotMatch(css, /--ease|--dur-sheet|cubic-bezier\(0,0,\.2,1\)/, `${name} uses the springs`);
 });
 
 test('themes.js lists the four sets, Dusk first and without a stylesheet', () => {
@@ -179,8 +198,9 @@ for (const theme of THEME_LIST.filter((t) => t.stylesheet)) {
 for (const theme of THEME_LIST) {
   test(`${theme.id}: each oklch() is its hex, and themes.js's swatches and theme-color are its stylesheet's`, () => {
     const file = theme.id === 'dusk' ? homeStyle : read(`public/themes/${theme.id}.css`);
-    const pairs = [...file.matchAll(/(--[\w-]+):(oklch\([^)]*\))\/\* (#[0-9A-F]{6}) \*\//g)];
-    assert.ok(pairs.length >= 35, 'its colours are written as oklch() with their hex');
+    // The comment after a colour is its role, then its hex (test/look-tokens.test.js holds the role).
+    const pairs = [...file.matchAll(/(--[\w-]+):(oklch\([^)]*\))\/\* [^*]*? · (#[0-9A-F]{6}) \*\//g)];
+    assert.ok(pairs.length >= 34, 'its colours are written as oklch() with their hex');
     for (const [, k, ok, hex] of pairs) assert.equal(hexOf(parseColor(ok)), hex, `${k}: ${ok} is ${hex}`);
     const tokens = tokensOf(theme.id);
     assert.equal(theme.swatches.length, 5);
@@ -211,6 +231,7 @@ test('High contrast: no pattern, no blur, solid controls with a white edge, larg
 // ---------------------------------------------------------------- contrast
 const TEXT = 4.5, LARGE = 3, UI = 3;
 const GROUNDS = ['--bg', '--bg-alt', '--surface', '--surface-2'];
+const SEA = 'color-mix(in oklab,var(--tide) 34%,var(--surface))';
 
 // The top's words on the sky. Measured in the browser from their line boxes at the screenshot sizes, 390 x 844 and
 // 1440 x 900, as a share of the top's height, in every set (step 29's layout): the kicker's letters lie between 14.1%
@@ -261,15 +282,14 @@ export const PAIRS = [
     ['--err', bg, TEXT, 'errors'], ['--ok', bg, TEXT, 'success'],
   ]),
   ['--tide', '--bg', TEXT, 'tide words'], ['--tide', '--surface', TEXT, 'tide words in a panel'],
-  ['--ink', '--well', TEXT, 'text in a well'], ['--ink-2', '--well', TEXT, 'second text in a well'], ['--num', '--well', LARGE, 'numbers in a well'],
+  ['--ink', '--well', TEXT, 'text in a well, banner Night'], ['--ink-2', '--well', TEXT, 'second text in a well'], ['--num', '--well', LARGE, 'numbers in a well'],
   ['--ink', '--field', TEXT, 'typed text'], ['--ink-3', '--field', TEXT, 'a field\'s hint'],
-  ['--ink', '--sea', TEXT, 'text on the sea'], ['--ink-2', '--sea', TEXT, 'second text on the sea'],
-  ['--ink', '--deep', TEXT, 'text on the deep, banner Night'], ['--ink-2', '--deep', TEXT, 'second text on the deep'],
-  ['--on-coral', '--coral', TEXT, 'the Sun button, banner Coral'], ['--on-gold', '--gold', TEXT, 'on gold: the count chip, banner Gold'],
-  ['--tag-ink', '--tag-bg', TEXT, 'tags'], ['--on-navy', '--navy', TEXT, 'a chosen control'],
-  ['--on-paper', '--paper', TEXT, 'the pass'], ['--on-paper-2', '--paper', TEXT, 'the pass, small print'],
-  ['--ink-hi', '--toast-bg', TEXT, 'toasts'], ['--bg', '--ink', TEXT, 'the Ink button, an open question\'s sign'],
-  ['--ink', '--band-card|--bg-alt', TEXT, 'a card on the alternate ground'],
+  // The sea: the tide at 34% in the panel's colour, behind a photo that has not arrived and a sent reply's tag.
+  ['--ink', SEA, TEXT, 'text on the sea'], ['--ink-2', SEA, TEXT, 'second text on the sea'],
+  ['--on-coral', '--coral', TEXT, 'the Sun button, banner Coral'],
+  ['--on-gold', '--gold', TEXT, 'on gold: the count chip, banner Gold, tags, a chosen control'],
+  ['--on-paper', '--paper', TEXT, 'the pass, a sponsor\'s logo'],
+  ['--bg', '--ink', TEXT, 'the Ink button, an open question\'s sign'],
   ...['--tide', '--ok', '--err', '--coral', '--neutral'].flatMap((tone) => ['--bg', '--surface', '--surface-2'].map((bg) => ['--ink', `${tone}@22|${bg}`, TEXT, `a status chip (${tone})`])),
   ...[...GROUNDS, '--field', '--well'].map((bg) => ['--neutral', bg, UI, 'control borders, a switch\'s track']),
   ...[...GROUNDS, '--field'].map((bg) => ['--line-strong', bg, UI, 'field borders']),
@@ -291,11 +311,12 @@ export const PAIRS = [
 ];
 
 function colorOfPair(tokens, spec) {
-  // 'a|b': a over b; '--tone@22': the tone at 22% (as color-mix(in oklab, tone 22%, transparent)).
+  // 'a|b': a over b; '--tone@22': the tone at 22% (as color-mix(in oklab, tone 22%, transparent)); a value as the
+  // stylesheet writes it (a color-mix) is resolved as the browser resolves it.
   const one = (s) => {
     const m = /^(--[\w-]+)@(\d+)$/.exec(s);
     if (m) { const c = colorOf(tokens, m[1]); return [...c.slice(0, 3), c[3] * Number(m[2]) / 100]; }
-    return colorOf(tokens, s);
+    return s.startsWith('--') ? colorOf(tokens, s) : valueOf(tokens, s, 0);
   };
   return spec.split('|').map(one).reduceRight((under, top) => (under ? over(top, under) : top), null);
 }
@@ -305,7 +326,7 @@ export function pairsOf(tokens) {
   return [
     ...PAIRS,
     ...skyBehind(tokens, KICKER_AT).map((sky) => ['--ink-2', sky, TEXT, 'the top\'s kicker']),
-    ...skyBehind(tokens, HEADING_AT).flatMap((sky) => [['--ink-hi', sky, LARGE, 'the top\'s heading'], ['--hl', sky, LARGE, 'the top\'s heading, its last line']]),
+    ...skyBehind(tokens, HEADING_AT).flatMap((sky) => [['--ink', sky, LARGE, 'the top\'s heading'], ['--hl', sky, LARGE, 'the top\'s heading, its last line']]),
   ];
 }
 

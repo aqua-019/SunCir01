@@ -22,8 +22,10 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   - 35: Editor Mode, all in the kit.
   - 36: closing it, in two pull requests. The first: the coverage map walked (12 views added), the screenshots taken
     with partial raster off, axe in six CI shards, the portal's form error line at 4.5:1 or more in Sunrise, and every
-    rule that blurs answered for reduced transparency. The second brings the ASSERT checks, the kit's folds, the
-    clean-up of what is left of Start Line, and the speed table.
+    rule that blurs answered for reduced transparency. The second: the design pack's ASSERT lines as checks on every
+    view (`npm run test:look`), each colour token's role and `oklch()` twin in a comment, Start Line's aliases gone,
+    and fixes for contrast and target size only. What the checks still find is in `e2e/look/known.json`, for step
+    37, and the speed table is still to make. The kit's folds and the rules no view uses are 0.8's.
 - Migrations 0012 to 0017 are applied to production (0012 and 0016 on December 15, 2026). What each adds, when Aqua
   applied it, and what the code answers where one is not in: [docs/database.md](docs/database.md).
 - The plan, step by step, and what comes next: [docs/roadmap.md](docs/roadmap.md).
@@ -47,13 +49,14 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 The approved look is 0.6's, in [docs/design/0.6/](docs/design/0.6/README.md) (decided December 16, 2026); "Start Line"
 is no longer the approved look, and its colours carry on as Dusk. Steps 28 to 36 built it: what it is made of, and
 which part of the CSS each rule belongs to, is in [docs/look.md](docs/look.md). A change to the look keeps the design
-pack's rules and stays inside its own part's block.
+pack's rules and stays inside its own part's block. The ASSERT checks measure those rules on every view
+([docs/testing.md](docs/testing.md)).
 
 - **Four colour sets**: Dusk (the default, the pages' own `:root`), Graphite, Sunrise and High contrast (a file each in
   `public/themes/`), chosen for the site in Editor Mode's Look group, and for the portal by each person under More, on
   their browser. The values are binding: [docs/design/0.6/tokens.md](docs/design/0.6/tokens.md).
 - **The kit**: `public/look.css` and `public/look.js` (`window.SCLOOK`), one set of components for both layers, every
-  class `lk-`. Glass is for controls only.
+  class `lk-`. Glass is for controls only: what may be glass is listed in `e2e/look/verdicts.js`.
 - **The tide pattern** on every ground, never in High contrast; **two springs** for every motion, none under reduced
   motion or Motion off.
 - Every page works with each switch off, in each set, on a phone and a computer. No new font, no new library, no inline
@@ -121,7 +124,8 @@ A summary: each rule's detail is in the doc it ends with.
   `check.mjs` and `in-image.mjs`.
 - `supabase/`: the SQL migrations, in order, and the local stack's settings.
 - `test/`: the unit tests, and the database tests in `test/db/`.
-- `e2e/`: the browser tests: journeys, screenshots and axe, and the screenshots' image (`e2e/image/`).
+- `e2e/`: the browser tests: journeys, screenshots, axe and the look's ASSERT checks (`e2e/look/`), and the
+  screenshots' image (`e2e/image/`).
 - `docs/`: everything else about the site, one file per part (the table below).
 - `.github/`: CI and the "Update screenshots" workflow.
 
@@ -132,11 +136,12 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 - `npm test`: the unit tests, with no database (the database tests skip).
 - `npm run test:db`: the database tests, against the local stack.
 - `npm run test:e2e`: the browser journeys, in Chromium and, for `@phone`, WebKit as an iPhone, inside Playwright's image.
-- `npm run check`: everything CI runs, in CI's order (unit, db, journeys, visual, a11y), stopping at the first part
-  that fails; `npm run check -- <part>` runs one.
+- `npm run check`: everything CI runs, in CI's order (unit, db, journeys, visual, a11y, look), stopping at the first
+  part that fails; `npm run check -- <part>` runs one.
 - `npm run test:visual`: the screenshots against the baselines, inside Playwright's Docker image.
 - `npm run test:visual:update`: make or update the baselines, in the same image.
 - `npm run test:a11y`: axe on every page and window, inside Playwright's image.
+- `npm run test:look`: the look's ASSERT checks, inside Playwright's image.
 - `npm run dev:local`: the local stack, the seed and the site at https://localhost:3443 with the fakes on.
 - `npm run perf -- <url>`: three loads as an iPhone 13, with a table and JSON in `perf-results/`.
 
@@ -156,7 +161,7 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 | The 0.6 look: the colour sets, the tokens, the pattern, the kit, portal colours, contrast, which step owns which part of the CSS | [docs/look.md](docs/look.md) |
 | The forms' questions and the waiver | [docs/forms.md](docs/forms.md) |
 | The team portal: routes, entrants, email, events, results, sessions | [docs/portal.md](docs/portal.md) |
-| Tests, `npm run check`, the fakes, screenshots and Playwright's image, axe, flaky tests, CI | [docs/testing.md](docs/testing.md) |
+| Tests, `npm run check`, the fakes, screenshots and Playwright's image, axe, the ASSERT checks, flaky tests, CI | [docs/testing.md](docs/testing.md) |
 | The database and its migrations | [docs/database.md](docs/database.md) |
 | What comes next | [docs/roadmap.md](docs/roadmap.md) |
 | Page speed and measuring it | [docs/perf.md](docs/perf.md) |

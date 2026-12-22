@@ -4,48 +4,45 @@
    keeps Start Line's tokens here, every one ui.css reads. */
 
 /* ── part: tokens (step 28) ── */
-/* Dusk, the default colour set: docs/design/0.6/tokens.md's values as oklch(), the hex in a comment. Graphite, Sunrise
-   and High contrast (a file each) set every token here and nothing else. Names kept from Start Line for the code
-   that reads them (--navy, --sea, --cream and the rest), the springs, radii and type sizes are public/look.css's :root.
-   This block is the same in site/templates/home.html, public/gallery/gallery.css, public/pay/pay.css and
-   public/admin/admin.css (test/site-themes.test.js). */
+/* Dusk, the default colour set: docs/design/0.6/tokens.md's values, each colour's role and its hex or oklch() beside
+   it. Graphite, Sunrise and High contrast (a file each) set every token here and nothing else. The springs, radii,
+   depths and type sizes are public/look.css's :root. This block is the same in site/templates/home.html,
+   public/gallery/gallery.css, public/pay/pay.css and public/admin/admin.css (test/site-themes.test.js). */
 :where(:root){color-scheme:var(--scheme);
  /* grounds and surfaces */
- --bg:oklch(.194 .031 269.3)/* #0F1423 */;--bg-alt:oklch(.219 .033 265.7)/* #131A2A */;
- --surface:oklch(.237 .03 267.3)/* #181E2D */;--surface-2:oklch(.278 .031 268.5)/* #222838 */;
- --well:oklch(.166 .024 268.4)/* #0A0E19 */;--field:oklch(.278 .031 268.5)/* #222838 */;
- --line:oklch(.33 .026 269.6)/* #303543 */;--neutral:oklch(.549 .021 258.4)/* #6A727E */;
- --line-strong:oklch(.549 .021 258.4)/* #6A727E */;
+ --bg:oklch(.194 .031 269.3)/* ground · #0F1423 */;--bg-alt:oklch(.219 .033 265.7)/* ground, alternate sections · #131A2A */;
+ --surface:oklch(.237 .03 267.3)/* surface · #181E2D */;--surface-2:oklch(.278 .031 268.5)/* raised · #222838 */;
+ --well:oklch(.166 .024 268.4)/* well · #0A0E19 */;--field:oklch(.278 .031 268.5)/* field · #222838 */;
+ --line:oklch(.33 .026 269.6)/* line · #303543 */;--neutral:oklch(.549 .021 258.4)/* neutral · #6A727E */;
+ --line-strong:oklch(.549 .021 258.4)/* neutral · #6A727E */;
  /* ink */
- --ink:oklch(.939 .014 78.3)/* #F0EAE1 */;--ink-2:oklch(.809 .034 74.7)/* #CEBEA9 */;
- --ink-3:oklch(.7 .024 260.7)/* #969FAE */;
+ --ink:oklch(.939 .014 78.3)/* ink · #F0EAE1 */;--ink-2:oklch(.809 .034 74.7)/* ink 2 · #CEBEA9 */;
+ --ink-3:oklch(.7 .024 260.7)/* ink 3 · #969FAE */;
  /* the accents */
- --coral:oklch(.72 .15 39.8)/* #F28058 */;--on-coral:oklch(.2 .031 40.2)/* #22110B */;
- --coral-text:oklch(.72 .15 39.8)/* #F28058 */;--gold:oklch(.849 .135 84.9)/* #F6C65B */;
- --on-gold:oklch(.244 .043 83.1)/* #2A1E05 */;--hl:oklch(.849 .135 84.9)/* #F6C65B */;
- --num:oklch(.849 .135 84.9)/* #F6C65B */;--tide:oklch(.641 .085 234.9)/* #5595B9 */;
- --mauve:oklch(.66 .075 334.3)/* #AF81A5 */;--ok:oklch(.763 .09 161.5)/* #7CC4A0 */;
- --err:oklch(.8 .1 14.9)/* #F7A3A9 */;--focus:oklch(.8 .099 254.9)/* #92C1FD */;
+ --coral:oklch(.72 .15 39.8)/* sun · #F28058 */;--on-coral:oklch(.2 .031 40.2)/* on sun · #22110B */;
+ --coral-text:oklch(.72 .15 39.8)/* sun as text · #F28058 */;--gold:oklch(.849 .135 84.9)/* gold · #F6C65B */;
+ --on-gold:oklch(.244 .043 83.1)/* text on gold · #2A1E05 */;--hl:oklch(.849 .135 84.9)/* highlight text · #F6C65B */;
+ --num:oklch(.849 .135 84.9)/* big numbers · #F6C65B */;--tide:oklch(.641 .085 234.9)/* tide · #5595B9 */;
+ --mauve:oklch(.66 .075 334.3)/* dusk · #AF81A5 */;--ok:oklch(.763 .09 161.5)/* success · #7CC4A0 */;
+ --err:oklch(.8 .1 14.9)/* error · #F7A3A9 */;--focus:oklch(.8 .099 254.9)/* focus ring · #92C1FD */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
- --paper:oklch(.939 .014 78.3)/* #F0EAE1 */;--on-paper:oklch(.234 .016 53.8)/* #241C17 */;
- --on-paper-2:oklch(.42 .022 53.5)/* #574A42 */;
+ --paper:oklch(.939 .014 78.3)/* paper · #F0EAE1 */;--on-paper:oklch(.234 .016 53.8)/* on paper · #241C17 */;
  /* glass, shadow and the pattern */
- --glass:rgba(30,38,58,.46);--glass-p:rgba(30,38,58,.50);--glass-solid:rgba(30,38,58,.92);
- --glass-rim:rgba(255,255,255,.30);--glass-hi:.34;--glass-fx:1;--glass-edge:transparent;--shadow:rgba(0,0,0,.55);
- --pat:rgba(240,234,225,.075);
+ --glass:rgba(30,38,58,.46)/* glass tint · oklch(.271 .039 267.1 / .46) */;--glass-p:rgba(30,38,58,.50)/* glass tint, portal · oklch(.271 .039 267.1 / .50) */;--glass-solid:rgba(30,38,58,.92)/* glass tint, solid · oklch(.271 .039 267.1 / .92) */;
+ --glass-rim:rgba(255,255,255,.30)/* glass rim · oklch(1 0 0 / .30) */;--glass-hi:.34;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(0,0,0,.55)/* shadow · oklch(0 0 0 / .55) */;
+ --pat:rgba(240,234,225,.075)/* pattern · oklch(.939 .014 78.3 / .075) */;
  /* the sky, the sun and the water */
- --sky-1:oklch(.228 .064 266)/* #0E1A3A */;--sky-2:oklch(.364 .082 254)/* #1C3F68 */;
- --sky-3:oklch(.511 .061 328.5)/* #7A5A78 */;--sky-hold:oklch(.552 .066 356.6)/* #926273 */;--sky-hold-from:48%;
- --sky-hold-to:52.5%;--sky-4:oklch(.696 .144 38.5)/* #E77A57 */;--sky-5:oklch(.8131 .1295 71.31)/* #F6B35C */;
- --water-1:oklch(.315 .076 254.1)/* #123257 */;--water-2:oklch(.239 .064 259.7)/* #0B1E3D */;
- --sun-1:oklch(.962 .062 95.4)/* #FFF3C4 */;--sun-2:oklch(.89 .099 82.5)/* #FBD58E */;
- --sun-3:oklch(.8131 .1295 71.31)/* #F6B35C */;--sun-glow:rgba(246,179,92,.35);
+ --sky-1:oklch(.228 .064 266)/* sky 1 · #0E1A3A */;--sky-2:oklch(.364 .082 254)/* sky 2 · #1C3F68 */;
+ --sky-3:oklch(.511 .061 328.5)/* sky 3 · #7A5A78 */;--sky-4:oklch(.696 .144 38.5)/* sky 4 · #E77A57 */;
+ --sky-5:oklch(.8131 .1295 71.31)/* sky 5 · #F6B35C */;
+ --water-1:oklch(.315 .076 254.1)/* water, near · #123257 */;--water-2:oklch(.239 .064 259.7)/* water, far · #0B1E3D */;
+ --sun-1:oklch(.962 .062 95.4)/* sun disc · #FFF3C4 */;
  /* the particle water's seven colours (hex: the water reads them) */
- --water-deep:#0B1E3D;--water-sea:#123257;--water-coral:#F28058;--water-gold:#F6C65B;--water-foam:#F0EAE1;
- --water-sand:#CEBEA9;--water-wet:#969FAE;
+ --water-deep:#0B1E3D/* particle water, deep · oklch(.239 .064 259.7) */;--water-sea:#123257/* particle water, sea · oklch(.315 .076 254.1) */;--water-coral:#F28058/* particle water, coral · oklch(.72 .15 39.8) */;--water-gold:#F6C65B/* particle water, gold · oklch(.849 .135 84.9) */;--water-foam:#F0EAE1/* particle water, foam · oklch(.939 .014 78.3) */;
+ --water-sand:#CEBEA9/* particle water, sand · oklch(.809 .034 74.7) */;--water-wet:#969FAE/* particle water, wet · oklch(.7 .024 260.7) */;
  /* type, size and the layouts High contrast changes */
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
- --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;
+ --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--focus-w:3px;--link-deco:none;
  --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}
 /* ── end: tokens ── */
 
@@ -70,7 +67,10 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .card>.fld:first-of-type{margin-top:0}
 .card .msg-err+.fld{margin-top:0}
 .card>.hint:last-child{margin-top:1rem}
-.msg-err{margin-bottom:1rem;padding:.6rem .8rem;border-left:4px solid var(--err);background:color-mix(in srgb,var(--err) 10%,transparent);color:var(--err);font-weight:700}
+/* The error line's words lean 8% toward the ink: --err itself on its own 10% tint comes to 4.28:1 in a Sunrise well (an
+   offer's line on Results) and 4.54:1 on a raised card; leaned, 4.65:1 in that well, which is the lowest, and 6.4:1 or
+   more in the other three sets (arithmetic from the tokens). */
+.msg-err{margin-bottom:1rem;padding:.6rem .8rem;border-left:4px solid var(--err);background:color-mix(in srgb,var(--err) 10%,transparent);color:color-mix(in oklab,var(--err) 92%,var(--ink));font-weight:700}
 .notice{margin-bottom:1rem;padding:.75rem 1rem;border-left:4px solid var(--gold);background:var(--surface)}
 .row .btn.wide{flex:1;width:auto;margin-top:0}
 .row>.btn.alt:not(.wide){flex:0 0 auto}
@@ -82,7 +82,7 @@ a.tile:hover{border-color:var(--line-strong)}
 .tile span{color:var(--ink-2);font-size:.92rem;font-weight:600;line-height:1.3}
 .ev-when{margin-top:.3rem;color:var(--ink-2);font-weight:600}
 .tag.st-open{background:var(--coral);color:var(--on-coral)}
-.tag.st-closed{background:var(--gold);color:var(--on-navy)}
+.tag.st-closed{background:var(--gold);color:var(--on-gold)}
 .tag.st-draft{background:transparent;color:var(--ink);border:1.5px dashed var(--line-strong)}
 .tag.st-past{background:var(--surface-2);color:var(--ink-2)}
 .nums{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1rem;margin-top:1rem}
@@ -98,8 +98,10 @@ a.tile:hover{border-color:var(--line-strong)}
 .ad-bar{position:relative;z-index:20;padding:0;box-shadow:inset 0 -1px 0 var(--line)}
 .ad-bar-in{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1.5rem;min-height:64px;padding-top:max(.6rem,env(safe-area-inset-top));padding-bottom:.6rem}
 .ad-id{display:grid;gap:2px;min-width:0}
-.logo{display:inline-flex;align-items:center;gap:.28em;min-height:28px;font:800 1.125rem/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.logo{position:relative;display:inline-flex;align-items:center;gap:.28em;min-height:28px;font:800 1.125rem/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
 .logo b{color:var(--coral-text);font-weight:800}
+/* 28 px of words with a 44 px touch: 8 px over and under them, inside the bar */
+.logo::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
 .logo:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 .who-name{color:var(--ink-3);font-size:.8125rem;line-height:1.3;overflow-wrap:anywhere}
 /* The five places. A phone (under 1000 px): the kit's glass bottom bar (lk-tabbar), 64 px tall, 12 px from the sides
@@ -122,6 +124,8 @@ a.tile:hover{border-color:var(--line-strong)}
 @media (max-width:999px){
 .ad-tabs{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));height:64px;min-height:64px;border-radius:30px;padding:0 4px}
 .ad-tabs .count{position:absolute;top:6px;left:calc(50% + 4px)}
+/* a place's link is as wide as its word, some 30 px: its touch is 44 px wide, inside its fifth of the bar */
+.ad-tabs a::before{content:"";position:absolute;inset:0 min(0px,calc((100% - 44px) / 2))}
 /* the content leaves room for the bar: its last line is never under it */
 main{padding-bottom:calc(64px + 14px + 2rem + env(safe-area-inset-bottom))}
 /* Editor Mode has its own bar at the bottom (Save, Publish): the portal's is hidden while it is open */
@@ -167,9 +171,10 @@ main{padding-bottom:5rem}
 .h-acts>.btn.alt:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
 .h-acts>.btn.alt:active{transform:scale(.96);transition-duration:0ms}
 .h-acts>.btn.alt:disabled,.h-acts>.btn.alt[aria-busy="true"]{opacity:1;filter:saturate(.2);color:color-mix(in oklab,var(--ink) 55%,var(--bg))}
-/* the way back ("← Events", "← More"), in ink 2 */
+/* the way back ("← Events", "← More"), in ink 2; positioned, so the heading under it, whose line reaches 2 px over the
+   link, does not take that much of its 44 px touch */
 .ev-back{margin:0 0 .4rem}
-.ev-back a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.ev-back a{position:relative;display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
 .ev-back a:hover{color:var(--ink)}
 /* The status line ("Loading…", what was done, what went wrong) and the Undo toast: the kit's toast, glass at 20 px, one
    at a time, at the foot of the screen above the bar. */
@@ -316,11 +321,18 @@ main{padding-bottom:5rem}
 .kv{display:grid;grid-template-columns:minmax(6rem,max-content) 1fr;gap:.4rem 1rem;margin-top:1rem}
 .kv dt{color:var(--ink-2);font-weight:600}
 .kv dd{overflow-wrap:anywhere}
-.kv a{display:inline-block;padding:.6rem 0;margin:-.6rem 0;color:var(--coral-text);font-weight:700;text-underline-offset:3px}
+/* A link in a row has a 44 px touch: padding that its margin takes back, so no row moves; positioned, so the next
+   row's words do not take the part of it that lies over them. */
+.kv a{position:relative;display:inline-block;padding:.6rem 0;margin:-.6rem 0;color:var(--coral-text);font-weight:700;text-underline-offset:3px}
+/* An email address stands right over a phone number, their rows closer than 44 px, where the lower link would take
+   the upper one's lower part. Their touches meet halfway between the two rows (.2rem from each line) instead: the
+   address's reaches up from there and the number's down, 44 px each. */
+.kv a[href^="mailto:"]::before{content:"";position:absolute;z-index:1;inset:calc(1lh + .8rem - 44px) 0 .4rem}
+.kv a[href^="tel:"]::before{content:"";position:absolute;inset:0 0 calc(1lh + .8rem - 44px)}
 .msg-acts{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:14px}
 .msg-acts:empty{display:none}
 .tag.k-volunteer{background:var(--coral);color:var(--on-coral)}
-.tag.k-contact{background:var(--sea);color:var(--ink)}
+.tag.k-contact{background:color-mix(in oklab,var(--tide) 34%,var(--surface));color:var(--ink)}
 .tag.k-privacy{background:transparent;color:var(--ink);border:1.5px solid var(--line-strong)}
 .ms-older{display:flex;width:100%;margin-top:12px}
 .ms-older[hidden]{display:none}
@@ -349,7 +361,7 @@ main{padding-bottom:5rem}
 .msg-panel .hint,.stage-box .hint{color:var(--ink-3);font-size:.8125rem}
 .msg.vol{padding:.9rem 1rem 1rem;border-left:4px solid var(--coral)}
 .msg.vol.st-offered{border-left-color:var(--gold)}
-.msg.vol.st-confirmed{border-left-color:var(--sea)}
+.msg.vol.st-confirmed{border-left-color:color-mix(in oklab,var(--tide) 34%,var(--surface))}
 .msg.vol.st-not_needed{border-left-color:var(--line)}
 .reply>.hint+.fld{margin-top:.9rem}
 /* ── end: messages ── */
@@ -413,7 +425,9 @@ main{padding-bottom:5rem}
 .ev-at{margin:2px 0 0;color:var(--ink-3);font-size:.8125rem}
 .ev-at:empty{display:none}
 [data-screen="event"] .ev-also{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
-[data-screen="event"] .ev-also a.lk-tag{min-height:0;height:28px;color:var(--ink-2);font-weight:700;text-decoration:none}
+[data-screen="event"] .ev-also a.lk-tag{position:relative;min-height:0;height:28px;color:var(--ink-2);font-weight:700;text-decoration:none}
+/* a tag is 28 px tall with a 44 px touch: 8 px over and under it, of the 12 px above the row and the 16 px under it */
+[data-screen="event"] .ev-also a.lk-tag::before{content:"";position:absolute;inset:-8px 0}
 [data-screen="event"] .ev-also a.lk-tag:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink-2)}
 [data-screen="event"] .ev-also a.lk-tag:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .ev-tiles{margin:16px 0}
@@ -769,10 +783,10 @@ section.mail::before{content:none}
 .rcpt-why{color:var(--ink-2)}
 /* A reply's email state in a message's thread (Messages, step 26) is a tag with these classes: they stay as they were
    before step 34, which drew no part of Messages. */
-.tag.rs-sent{background:var(--sea);color:var(--ink)}
+.tag.rs-sent{background:color-mix(in oklab,var(--tide) 34%,var(--surface));color:var(--ink)}
 .tag.rs-failed{background:transparent;color:var(--err);border:1.5px solid var(--err)}
 .tag.rs-skipped{background:var(--surface-2);color:var(--ink-2)}
-.tag.rs-queued{background:var(--gold);color:var(--on-navy)}
+.tag.rs-queued{background:var(--gold);color:var(--on-gold)}
 /* ── end: email ── */
 
 /* ── part: payments (step 32) ── */
@@ -1475,6 +1489,9 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .wl-st{height:24px;padding:0 10px;font-size:.6875rem}
 .wl-st.wl-offered{--tone:var(--gold)}
 .wl-contact{font-size:.875rem}
+/* an email address or a phone number is one line of words, 17 px tall, with a 44 px touch */
+.wl-contact a{position:relative}
+.wl-contact a::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
 .wl-mail{color:var(--coral-text);font-weight:600;font-size:.875rem}
 .wl-row-acts{justify-content:flex-start;margin-top:8px}
 .wl-export{justify-content:flex-start;align-items:center;gap:8px 14px;margin-top:16px}
@@ -1485,8 +1502,8 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 /* A booking request's stage: glass segmented tabs (they wrap on a narrow phone) over the booked form; Bookings (under
    Events): the rows by stage, each stage a status chip with its word (messages' block), past ones folded. The volunteer
    states' plain tags stay for an event's Volunteers (step 33). */
-.tag.sg-new{background:var(--gold);color:var(--on-navy)}
-.tag.sg-talking{background:var(--sea);color:var(--ink)}
+.tag.sg-new{background:var(--gold);color:var(--on-gold)}
+.tag.sg-talking{background:color-mix(in oklab,var(--tide) 34%,var(--surface));color:var(--ink)}
 .tag.sg-booked{background:var(--coral);color:var(--on-coral)}
 .tag.sg-not_booked,.tag.vs-not_needed{background:var(--surface-2);color:var(--ink-2)}
 .stage-box{margin-top:14px;border:0;padding:0;min-width:0}
@@ -1583,7 +1600,9 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb-ev:last-child{border-bottom:0}
 .nb-ev-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
 .nb-ev h3{font:800 1.125rem/1.1 var(--font-d);text-transform:uppercase}
-.nb-ev h3 a{display:inline-block;padding:4px 0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.nb-ev h3 a{position:relative;display:inline-block;padding:4px 0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+/* the name is 28 px tall with a 44 px touch: 8 px over and under it, of the row's own 12 px and its numbers' line */
+.nb-ev h3 a::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
 .nb-ev-at{font-size:.8125rem;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .nb-ev-n{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:2px;font-size:.875rem;color:var(--ink-2)}
 .nb-ev-n b{font-size:1.0625rem;color:var(--ink);font-variant-numeric:tabular-nums}

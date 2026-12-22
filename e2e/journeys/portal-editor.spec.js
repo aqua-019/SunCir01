@@ -21,11 +21,13 @@ async function publishDefault(page) {
   return { doc: site.data.default, version: saved.data.draft };
 }
 
-/** Opens Editor Mode at #editor/<sub> and waits for its fields. */
+/** Opens Editor Mode at #editor/<sub> and waits for its bar, which every view keeps on the screen. */
 async function openEditor(page, sub = '') {
   await page.goto(`/admin/#editor${sub ? `/${sub}` : ''}`);
   await expect(page.getByRole('heading', { name: 'Editor Mode', level: 1 })).toBeVisible();
-  await expect(page.getByRole('searchbox', { name: 'Find any text' })).toBeAttached();
+  // Not the outline's search box: on a phone a group shows on its own, and the outline and its search are hidden as
+  // soon as the site's words are in.
+  await expect(bar(page).getByRole('button', { name: 'Publish', exact: true })).toBeVisible();
 }
 
 const bar = (page) => page.getByRole('region', { name: 'Save and publish' });

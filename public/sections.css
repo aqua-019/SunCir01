@@ -29,6 +29,9 @@
 .sc-banner-in{width:min(1180px,100% - 2rem);margin-inline:auto;padding-block:.45rem;text-align:center}
 .sc-banner b{font-weight:800}
 .sc-banner a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+/* A link's 44 px touch stands 2 px above the screen where the banner is one line of 40 px: it hangs 3 px below too. */
+.sc-banner a{position:relative}
+.sc-banner a::after{content:"";position:absolute;inset:100% 0 -3px}
 .sc-banner.t-gold{background:var(--gold);color:var(--on-gold)}
 .sc-banner.t-coral{background:var(--coral);color:var(--on-coral)}
 .sc-banner.t-night{background:var(--well);color:var(--ink)}

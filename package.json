@@ -10,6 +10,7 @@
     "test:visual": "node scripts/in-image.mjs --project=visual",
     "test:visual:update": "node scripts/in-image.mjs --project=visual --update-snapshots=changed",
     "test:a11y": "node scripts/in-image.mjs --project=a11y",
+    "test:look": "node scripts/in-image.mjs --project=look",
     "check": "node scripts/check.mjs",
     "perf": "node scripts/perf.mjs",
     "seed:events": "node scripts/seed-events.mjs",

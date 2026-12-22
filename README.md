@@ -435,24 +435,25 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 - Every word on the three public pages is in the site document. The portal's API saves drafts, publishes them and
   restores old versions (owners and staff); a publish clears the pages from Vercel's CDN, so the next visit shows it.
   With nothing published, or the database unreachable, the pages show the default document, 0.2's words.
-- Migrations `0001` to `0010` have to be applied, in order, before any of this works on a deployment.
+- Migrations `0001` to `0017` have to be applied, in order, before any of this works on a deployment.
 
 ## Not built yet
 
 - Refunds from the portal: refunds are made in PayPal. There are no saved cards, part payments or discounts, and
   bookings and volunteers are not paid online.
-- The portal cannot scan a QR code, add a walk-up, take part payments, change who is adult or youth, cancel an
-  event with refunds, or email volunteers. There are no newsletters, scheduled sends or attachments, and replies go to
-  `EMAIL_REPLY_TO`, not the portal.
+- The portal cannot take part payments, change who is adult or youth, or cancel an event with refunds. There are no
+  newsletters, scheduled sends or attachments, and an answer to one of the team's emails goes to `EMAIL_REPLY_TO`,
+  not into the portal.
 - Videos are not converted on the server: export a web version before uploading. A video's location data is not
   removed. There are no embeds (YouTube and the like), no tagging or blurring of people, and no comments or likes.
 - The board has no divisions, times have no tenths, and there are four challenges only.
-- Themes (step 14): there is one, Start Line. The forms' questions (step 15): sign-up, booking and the crew sheet
-  ask what they asked in 0.2.
-- The redesign of the portal and the site's main navigation.
-- The pass on screen and in the email has a decorative code drawing, not a real QR code.
 - The waiver, the photography advisory, the message to parents and the privacy policy are bracketed
   placeholders. Sunset Circuit supplies the wording.
+- For 0.8 (see `docs/roadmap.md`): further clean-up and tightening (the kit's folds, and the removal of the rules no
+  view uses) and the team's comments. Then payments: PayPal's live credentials, Bitcoin invoicing, one record of
+  payments by Bitcoin, PayPal and card, and a merch shop through Printful.
+- For 1.0: the handover to Sasha's own accounts.
+- In no version yet: the team's session in Editor Mode, and WebP images through Vercel Image Optimization.
 
 ## Read this before sharing
 

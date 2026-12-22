@@ -1,0 +1,127 @@
+// What the stylesheets' own text settles of three ASSERT lines of the design pack (docs/design/0.6/SP-06.md), with no
+// browser. ASSERT 16, whole: "hover and press tints :: derived from the base with color-mix, no second accent", read
+// in public/look.css. And the static halves of two that e2e/look/asserts.spec.js measures on every view: ASSERT 7 (the
+// two springs are the only curves, in every stylesheet) and the cause of ASSERT 9 (a press shows at once, in the kit).
+//
+// A finding the team has decided to live with is on the known list, e2e/look/known.json, by file:
+//   { "assert": 16, "file": "public/look.css", "element": "<the rule's selector>", "measured": "<what this test read>", "reason": "<a sentence>" }
+// An entry lets through the one finding with its ASSERT, file, element and measured words, and no other. A finding the
+// list does not name fails its test, which prints it as the entry it would be; so does an entry of ASSERT 7, 9 or 16
+// with a file that names nothing found any more, so an entry leaves the list with its fault.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const under = (dir, ext) => readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true }).filter((f) => f.endsWith(ext)).map((f) => dir + f).sort();
+/** Every innermost block of a stylesheet: a rule, or one step of a @keyframes ({ sel, body }), comments taken out. */
+const rules = (text) => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@;]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim().replace(/\s+/g, ' '), body: m[2] }));
+/** A page template's own CSS: its <style> blocks. */
+const styleOf = (html) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+/** A text split at each `at` outside brackets, its pieces trimmed and the empty ones dropped. */
+const split = (text, at) => { const out = []; let d = 0, cur = ''; for (const ch of text) { if (ch === '(') d++; if (ch === ')') d--; if (ch === at && d === 0) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map((s) => s.trim()).filter(Boolean); };
+/** A value's items: split at the commas outside brackets. */
+const items = (value) => split(value, ',');
+const decls = (body) => split(body, ';').map((s) => ({ prop: s.slice(0, s.indexOf(':')).trim(), value: s.slice(s.indexOf(':') + 1).trim() }));
+
+// Every stylesheet the site serves, and each page template's own <style>: [file, its CSS].
+const SHEETS = under('public/', '.css');
+const CSS = [...SHEETS.map((f) => [f, read(f)]), ...under('site/templates/', '.html').map((f) => [f, styleOf(read(f))]).filter(([, css]) => css)];
+
+const KNOWN = JSON.parse(read('e2e/look/known.json')).known;
+/** Holds an ASSERT's findings, each { assert, file, element, measured }, against the known list. */
+function settle(n, found) {
+  const listed = KNOWN.filter((k) => k.assert === n && k.file !== undefined);
+  const same = (k, f) => k.file === f.file && k.element === f.element && k.measured === f.measured;
+  const lines = (list) => list.map((x) => '  ' + JSON.stringify(x)).join('\n');
+  const unnamed = found.filter((f) => !listed.some((k) => same(k, f)));
+  assert.ok(!unnamed.length, `ASSERT ${n}: found, and not on the known list (e2e/look/known.json):\n${lines(unnamed)}`);
+  const gone = listed.filter((k) => !found.some((f) => same(k, f)));
+  assert.ok(!gone.length, `ASSERT ${n}: on the known list (e2e/look/known.json), and found no longer. Take the entry out:\n${lines(gone)}`);
+}
+
+test('every stylesheet is read: the site\'s eleven and the home page\'s own', () => {
+  assert.ok(SHEETS.length >= 11 && SHEETS.includes('public/look.css') && SHEETS.includes('public/themes/high-contrast.css'), SHEETS.join(' '));
+  assert.ok(CSS.some(([f]) => f === 'site/templates/home.html'), 'the home page\'s <style>');
+  for (const [file, css] of CSS) assert.ok(rules(css).length > 0, `${file} has rules`);
+});
+
+// ---------------------------------------------------------------- ASSERT 7
+// One spring family, the only curves (SP-06). The one exception the design pack makes:
+const LISTED = [
+  /^lk-sheen 5s linear 1\.2s infinite$/, // the Sun button's sheen: a constant sweep
+];
+test('ASSERT 7: every transition and animation in every stylesheet is a spring', () => {
+  const found = [];
+  for (const [file, css] of CSS) {
+    for (const r of rules(css)) {
+      const step = /^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/.test(r.sel);   // one step of a @keyframes
+      for (const d of decls(r.body)) {
+        // A step of a @keyframes carries no curve of its own.
+        if (step && /timing-function$/.test(d.prop)) found.push({ assert: 7, file, element: `${r.sel} (a step of a @keyframes)`, measured: `${d.prop}: ${d.value}: a curve of its own` });
+        if (step || !/^(transition|animation)(-timing-function)?$/.test(d.prop)) continue;
+        for (const item of items(d.value.replace(/\s*!important$/, ''))) {
+          if (item === 'none' || LISTED.some((re) => re.test(item))) continue;
+          if (!/var\(--spring(-fx)?\)/.test(item)) found.push({ assert: 7, file, element: r.sel, measured: `${d.prop}: ${item}: not a spring` });
+        }
+      }
+    }
+  }
+  settle(7, found);
+});
+
+// ---------------------------------------------------------------- ASSERT 16
+// Hover and pressed colours in the kit are color-mix() of the set's tokens, with no other colour written out.
+const PAINT = /^(color|background|background-color|box-shadow|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|fill|stroke|text-decoration(-color)?)$/;
+// The words a tint may hold besides a token: no colour is among them, so a mix with white or black is a finding.
+const PLAIN = new Set(['color-mix', 'in', 'oklab', 'oklch', 'srgb', 'inset', 'none', 'solid', 'transparent', 'currentcolor']);
+test('ASSERT 16: hover and pressed colours in look.css are tokens mixed with color-mix(), no other literal', () => {
+  const file = 'public/look.css', found = [];
+  let seen = 0;
+  for (const r of rules(read(file))) {
+    if (!/:hover|:active/.test(r.sel)) continue;
+    for (const d of decls(r.body)) {
+      if (!PAINT.test(d.prop)) continue;
+      seen++;
+      const rest = d.value.replace(/var\(--[\w-]+\)/g, ' ');
+      const words = (rest.match(/#[0-9a-fA-F]{3,8}\b|(?<![\w.#-])[a-zA-Z][\w-]*/g) || []).filter((w) => !PLAIN.has(w.toLowerCase()));
+      if (words.length) found.push({ assert: 16, file, element: r.sel, measured: `${d.prop}: ${d.value}: the literal ${words.join(', ')}` });
+      if (/:hover/.test(r.sel) && /^background(-color)?$/.test(d.prop) && !/^color-mix\(/.test(d.value)) found.push({ assert: 16, file, element: r.sel, measured: `${d.prop}: ${d.value}: not a color-mix()` });
+    }
+  }
+  assert.ok(seen >= 6, `the kit's hover and pressed colours are read: ${seen}`);
+  settle(16, found);
+});
+
+// ---------------------------------------------------------------- ASSERT 9, the cause
+// The pressed state appears within 150 ms (SP-06). The browser check times it on the kit page; this holds why it is
+// fast, so the verdict does not rest on a runner's speed: each kind whose answer is the press has an :active rule that
+// changes its shape, the change is not eased in (the transform's own duration is 0 while pressed, or the knob springs
+// from the first frame), and nothing in the kit waits before a transition.
+const PRESSES = [
+  ['.lk-btn:active', 'transform:scale(.96)'], // Sun, Clear glass and the Start-line cut
+  ['.lk-ink:active', 'transform:translateY(3px)'], ['.lk-ledge:active', 'transform:translateY(3px)'],
+  ['.lk-switch:active::after', 'transform:scale(1.55)'],
+  ['.lk-icon:active', 'transform:scale(.96)'], // an icon button is a button: it presses as the ranks do
+];
+test('ASSERT 9, the cause: each pressing kind has an :active rule, at once, and no transition in the kit waits', () => {
+  const file = 'public/look.css', found = [];
+  const all = rules(read(file));
+  const body = (sel) => all.filter((r) => r.sel.split(',').map((s) => s.trim()).includes(sel)).map((r) => r.body.trim()).join(';');
+  const finding = (element, measured) => found.push({ assert: 9, file, element, measured });
+  for (const [sel, press] of PRESSES) {
+    if (!body(sel)) finding(sel, `no rule for it: nothing changes its shape while it is held (the press is ${press})`);
+    else if (!body(sel).includes(press)) finding(sel, `{ ${body(sel)} }: not the press (${press})`);
+  }
+  // .lk-btn's transition lists the transform first, and :active sets that item's duration to 0.
+  if (!/transition:transform var\(--spring-t\) var\(--spring\),/.test(body('.lk-btn'))) finding('.lk-btn', 'the transform is not its first transition');
+  if (!/transition-duration:0ms,/.test(body('.lk-btn:active'))) finding('.lk-btn:active', 'the transform is eased in: its duration is not 0 while pressed');
+  const TIME = /var\(--spring(-fx)?-t\)|(?<![\w.-])[\d.]+m?s\b/g;
+  for (const r of all) {
+    for (const d of decls(r.body)) {
+      if (d.prop === 'transition-delay') finding(r.sel, `transition-delay: ${d.value}: it waits`);
+      if (d.prop === 'transition') for (const item of items(d.value)) if ((item.match(TIME) || []).length > 1) finding(r.sel, `transition: ${item}: it waits`);
+    }
+  }
+  settle(9, found);
+});

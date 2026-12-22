@@ -33,8 +33,7 @@ table: tested in a journey, in words, with no picture and no axe scan; or in no 
   (`.h-acts>.btn.alt.sm`).
 - ✓ The kit: every component of README.md's table, in every variant and size, as shared classes, and a test-only kit page
   that draws them all in each set. Shown by `kit-dusk`, `kit-graphite`, `kit-sunrise` and `kit-high-contrast`. Hover
-  and pressed are not pictured: the ASSERT checks, which come with step 36's second pull request, measure a press on
-  each kind of control (ASSERT 9).
+  and pressed are not pictured: the ASSERT checks (`e2e/look/`) measure a press on each kind of control (ASSERT 9).
 - ✓ The portal's own set, chosen under More, kept on the browser. Shown by `portal-colours` (390) and `portal-more`;
   kept on the browser: a journey (`look.spec.js`).
 - ✓ The CSS laid out by part, one marked block per part, so 29 to 35 do not collide. Not a thing a view shows:

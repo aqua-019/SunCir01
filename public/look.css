@@ -1,8 +1,8 @@
 /* The 0.6 look's kit (step 28): one set of components for both layers, from docs/design/0.6/ (README.md's table,
    tokens.md's values, mockup-system.html's drawing). Linked after the fonts and before ui.css on /, /gallery, /pay and
    /admin. Every class starts lk-, so nothing here touches a page until a step puts a class on it. The colours are the
-   set's (the :root block of each page, and public/themes/<set>.css after it); this file adds the names kept from Start
-   Line, the springs, the radii, the type sizes and the depths, the same in every set. docs/look.md shows each class.
+   set's (the :root block of each page, and public/themes/<set>.css after it); this file adds the springs, the radii, the
+   depths, the type sizes and the glass, the same in every set. docs/look.md shows each class.
 
    Rules CSS cannot hold, which every step keeps by hand (docs/look.md, "Rules the kit cannot hold"):
    - Glass is for controls only. Panels, cards, tables, lists and text blocks are opaque (lk-panel, lk-raised, lk-well,
@@ -21,15 +21,6 @@
 
 /* ── part: kit tokens (step 28) ── */
 :root{
- /* Start Line's names, kept for the code that reads them until step 36, each the set's role that took its place */
- --coral-hi:var(--coral-text);--navy:var(--gold);--on-navy:var(--on-gold);--tag-bg:var(--gold);--tag-ink:var(--on-gold);
- --ink-hi:var(--ink);--deep:var(--well);--sea:color-mix(in oklab,var(--tide) 34%,var(--surface));--cream:var(--water-foam);
- --sea-1:var(--water-1);--sea-2:var(--water-2);--bar:color-mix(in oklab,var(--coral) 42%,transparent);
- --top-bg:color-mix(in oklab,var(--bg) 94%,transparent);--dock-bg:color-mix(in oklab,var(--bg) 96%,transparent);
- --band-card:color-mix(in oklab,var(--bg) 55%,transparent);--meter-bg:color-mix(in oklab,var(--well) 82%,transparent);
- --meter-line:color-mix(in oklab,var(--ink) 55%,transparent);--shade:var(--shadow);
- --scrim:color-mix(in oklab,var(--well) 72%,transparent);--photo-fade:color-mix(in oklab,var(--well) 88%,transparent);
- --toast-bg:var(--surface-2);--toast-line:color-mix(in oklab,var(--ink) 16%,transparent);
  /* motion: one voice (tokens.md). --spring for what moves or scales, --spring-fx for colour and opacity */
  --spring-t:226ms;--spring-fx-t:231ms;
  --spring:linear(0,.0267,.0922,.1793,.2757,.3733,.4668,.5531,.6304,.6982,.7565,.8058,.847,.8809,.9085,.9307,.9483,.9621,.9728,.981,.9872,.9918,.9951,.9975,.9991,1);
@@ -145,10 +136,12 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
 /* Clear glass: the tint, rim and fringe, a pill */
 .lk-clear{color:var(--ink)}
 .lk-clear:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
-/* Start-line cut: ink at 7%, a 1 px hairline at 26%, a chevron end */
+/* Start-line cut: ink at 7%, a 1 px hairline at 26%, a chevron end. A path cuts the touch with the paint, so under
+   44 px the path runs past the top and the bottom by what the 44 px touch hangs there, short of the chevron; the fill
+   and the hairline end at the box, as they did. */
 .lk-cut{border-radius:0;padding-right:30px;background:color-mix(in oklab,var(--ink) 7%,transparent);
- box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 26%,transparent);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
-.lk-cut::before{inset:0}
+ box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 26%,transparent);clip-path:polygon(0 min(0px,calc(50% - 22px)),calc(100% - 14px) min(0px,calc(50% - 22px)),calc(100% - 14px) 0,100% 50%,
+  calc(100% - 14px) 100%,calc(100% - 14px) max(100%,calc(50% + 22px)),0 max(100%,calc(50% + 22px)))}
 .lk-cut:hover{background-color:color-mix(in oklab,var(--ink) 13%,transparent)}
 /* Ledge: opaque raised, a 3 px ledge that sinks on press */
 .lk-ledge{color:var(--ink);background:var(--surface-2);border-radius:var(--r-ledge);
@@ -234,6 +227,8 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-tabs{display:flex;gap:18px;border:0}
 .lk-tabs>*{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;
  font:700 .875rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-decoration:none;cursor:pointer}
+/* A tab narrower than 44 px takes a 44 px touch, out of the gap at each side. */
+.lk-tabs>*::before{content:"";position:absolute;inset:0 min(0px,calc((100% - 44px) / 2))}
 .lk-tabs>[aria-selected=true],.lk-tabs>[aria-current]:not([aria-current=false]){color:var(--ink);box-shadow:inset 0 -2px 0 var(--coral-text)}
 .lk-filters{display:flex;flex-wrap:wrap;gap:8px}
 .lk-filters>*{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);

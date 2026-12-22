@@ -2,44 +2,43 @@
    same accent, and a darker accent for words (--coral-text, --hl, --num).
    A colour set sets every token Dusk sets (the :root block of site/templates/home.html, public/gallery/gallery.css,
    public/pay/pay.css and public/admin/admin.css) and nothing else: custom properties on :root only, plain values. The
-   values are docs/design/0.6/tokens.md's, as oklch() with the hex in a comment. A page links it last in <head>, after
-   its own styles; the portal links it for the person's own choice (More, Portal colours). test/site-themes.test.js
-   holds all of that, and the contrast of every pair in every set. How to add a set: docs/look.md. */
+   values are docs/design/0.6/tokens.md's, each colour's role and its hex or oklch() beside it. A page links it last in
+   <head>, after its own styles; the portal links it for the person's own choice (More, Portal colours).
+   test/site-themes.test.js holds all of that, and the contrast of every pair in every set; test/look-tokens.test.js
+   holds the roles. How to add a set: docs/look.md. */
 :root{
  /* grounds and surfaces */
- --bg:oklch(.955 .012 75.4)/* #F5EFE7 */;--bg-alt:oklch(.931 .017 76.1)/* #EFE7DC */;
- --surface:oklch(.986 .007 80.7)/* #FDFAF5 */;--surface-2:oklch(.925 .018 78.2)/* #EDE5D9 */;
- --well:oklch(.905 .022 76.5)/* #E8DED0 */;--field:oklch(.925 .018 78.2)/* #EDE5D9 */;
- --line:oklch(.865 .02 72.5)/* #DBD1C5 */;--neutral:oklch(.596 .022 69.8)/* #887D71 */;
- --line-strong:oklch(.596 .022 69.8)/* #887D71 */;
+ --bg:oklch(.955 .012 75.4)/* ground · #F5EFE7 */;--bg-alt:oklch(.931 .017 76.1)/* ground, alternate sections · #EFE7DC */;
+ --surface:oklch(.986 .007 80.7)/* surface · #FDFAF5 */;--surface-2:oklch(.925 .018 78.2)/* raised · #EDE5D9 */;
+ --well:oklch(.905 .022 76.5)/* well · #E8DED0 */;--field:oklch(.925 .018 78.2)/* field · #EDE5D9 */;
+ --line:oklch(.865 .02 72.5)/* line · #DBD1C5 */;--neutral:oklch(.596 .022 69.8)/* neutral · #887D71 */;
+ --line-strong:oklch(.596 .022 69.8)/* neutral · #887D71 */;
  /* ink */
- --ink:oklch(.234 .016 53.8)/* #241C17 */;--ink-2:oklch(.42 .022 53.5)/* #574A42 */;
- --ink-3:oklch(.501 .022 62.1)/* #6D6157 */;
+ --ink:oklch(.234 .016 53.8)/* ink · #241C17 */;--ink-2:oklch(.42 .022 53.5)/* ink 2 · #574A42 */;
+ --ink-3:oklch(.501 .022 62.1)/* ink 3 · #6D6157 */;
  /* the accents */
- --coral:oklch(.72 .15 39.8)/* #F28058 */;--on-coral:oklch(.2 .031 40.2)/* #22110B */;
- --coral-text:oklch(.52 .155 38.2)/* #AF3F17 */;--gold:oklch(.801 .14 80)/* #EDB345 */;
- --on-gold:oklch(.244 .043 83.1)/* #2A1E05 */;--hl:oklch(.505 .155 38.2)/* #AA3A10 */;
- --num:oklch(.52 .155 38.2)/* #AF3F17 */;--tide:oklch(.5011 .0904 231.88)/* #1E6C8E */;
- --mauve:oklch(.55 .089 335.4)/* #925D86 */;--ok:oklch(.4804 .0896 160.07)/* #256D4C */;
- --err:oklch(.499 .17 21.9)/* #AF2934 */;--focus:oklch(.5499 .1695 254.88)/* #1570D1 */;
+ --coral:oklch(.72 .15 39.8)/* sun · #F28058 */;--on-coral:oklch(.2 .031 40.2)/* on sun · #22110B */;
+ --coral-text:oklch(.52 .155 38.2)/* sun as text · #AF3F17 */;--gold:oklch(.801 .14 80)/* gold · #EDB345 */;
+ --on-gold:oklch(.244 .043 83.1)/* text on gold · #2A1E05 */;--hl:oklch(.505 .155 38.2)/* highlight text · #AA3A10 */;
+ --num:oklch(.52 .155 38.2)/* big numbers · #AF3F17 */;--tide:oklch(.5011 .0904 231.88)/* tide · #1E6C8E */;
+ --mauve:oklch(.55 .089 335.4)/* dusk · #925D86 */;--ok:oklch(.4804 .0896 160.07)/* success · #256D4C */;
+ --err:oklch(.499 .17 21.9)/* error · #AF2934 */;--focus:oklch(.5499 .1695 254.88)/* focus ring · #1570D1 */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
- --paper:oklch(.986 .007 80.7)/* #FDFAF5 */;--on-paper:oklch(.234 .016 53.8)/* #241C17 */;
- --on-paper-2:oklch(.42 .022 53.5)/* #574A42 */;
+ --paper:oklch(.986 .007 80.7)/* paper · #FDFAF5 */;--on-paper:oklch(.234 .016 53.8)/* on paper · #241C17 */;
  /* glass, shadow and the pattern */
- --glass:rgba(253,250,245,.58);--glass-p:rgba(253,250,245,.62);--glass-solid:rgba(253,250,245,.92);
- --glass-rim:rgba(255,255,255,.95);--glass-hi:.70;--glass-fx:1;--glass-edge:transparent;--shadow:rgba(90,60,40,.22);
- --pat:rgba(36,28,23,.075);
+ --glass:rgba(253,250,245,.58)/* glass tint · oklch(.986 .007 80.7 / .58) */;--glass-p:rgba(253,250,245,.62)/* glass tint, portal · oklch(.986 .007 80.7 / .62) */;--glass-solid:rgba(253,250,245,.92)/* glass tint, solid · oklch(.986 .007 80.7 / .92) */;
+ --glass-rim:rgba(255,255,255,.95)/* glass rim · oklch(1 0 0 / .95) */;--glass-hi:.70;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(90,60,40,.22)/* shadow · oklch(.386 .053 54.2 / .22) */;
+ --pat:rgba(36,28,23,.075)/* pattern · oklch(.234 .016 53.8 / .075) */;
  /* the sky, the sun and the water */
- --sky-1:oklch(.926 .028 70.9)/* #F3E4D3 */;--sky-2:oklch(.891 .053 56.7)/* #F7D3BA */;
- --sky-3:oklch(.811 .09 47.6)/* #F2B08F */;--sky-hold:oklch(.802 .093 46.5)/* #F1AC8B */;--sky-hold-from:48%;
- --sky-hold-to:52.5%;--sky-4:oklch(.74 .119 40.3)/* #EA9070 */;--sky-5:oklch(.859 .095 74.3)/* #F6C88A */;
- --water-1:oklch(.775 .054 216.3)/* #8FBFCC */;--water-2:oklch(.6154 .0756 222.94)/* #4D8FA6 */;
- --sun-1:oklch(.962 .062 95.4)/* #FFF3C4 */;--sun-2:oklch(.909 .076 82.8)/* #FADDA7 */;
- --sun-3:oklch(.859 .095 74.3)/* #F6C88A */;--sun-glow:rgba(246,200,138,.35);
+ --sky-1:oklch(.926 .028 70.9)/* sky 1 · #F3E4D3 */;--sky-2:oklch(.891 .053 56.7)/* sky 2 · #F7D3BA */;
+ --sky-3:oklch(.811 .09 47.6)/* sky 3 · #F2B08F */;--sky-4:oklch(.74 .119 40.3)/* sky 4 · #EA9070 */;
+ --sky-5:oklch(.859 .095 74.3)/* sky 5 · #F6C88A */;
+ --water-1:oklch(.775 .054 216.3)/* water, near · #8FBFCC */;--water-2:oklch(.6154 .0756 222.94)/* water, far · #4D8FA6 */;
+ --sun-1:oklch(.962 .062 95.4)/* sun disc · #FFF3C4 */;
  /* the particle water's seven colours (hex: the water reads them) */
- --water-deep:#4D8FA6;--water-sea:#8FBFCC;--water-coral:#F28058;--water-gold:#EDB345;--water-foam:#FFFFFF;
- --water-sand:#E8DED0;--water-wet:#8F8478;
+ --water-deep:#4D8FA6/* particle water, deep · oklch(.6154 .0756 222.94) */;--water-sea:#8FBFCC/* particle water, sea · oklch(.775 .054 216.3) */;--water-coral:#F28058/* particle water, coral · oklch(.72 .15 39.8) */;--water-gold:#EDB345/* particle water, gold · oklch(.801 .14 80) */;--water-foam:#FFFFFF/* particle water, foam · oklch(1 0 0) */;
+ --water-sand:#E8DED0/* particle water, sand · oklch(.905 .022 76.5) */;--water-wet:#8F8478/* particle water, wet · oklch(.62 .022 69.8) */;
  /* type, size and the layouts High contrast changes */
  --scheme:light;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
- --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;
+ --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--focus-w:3px;--link-deco:none;
  --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}

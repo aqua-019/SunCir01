@@ -4,40 +4,40 @@
    columns stack (--foot-narrow) and a row of choices wraps (--seg-narrow-flow, --seg-narrow-cols).
    A colour set sets every token Dusk sets (the :root block of site/templates/home.html, public/gallery/gallery.css,
    public/pay/pay.css and public/admin/admin.css) and nothing else: custom properties on :root only, plain values. The
-   values are docs/design/0.6/tokens.md's, as oklch() with the hex in a comment. A page links it last in <head>, after
-   its own styles; the portal links it for the person's own choice (More, Portal colours). test/site-themes.test.js
-   holds all of that, and the contrast of every pair in every set. How to add a set: docs/look.md. */
+   values are docs/design/0.6/tokens.md's, each colour's role and its hex or oklch() beside it. A page links it last in
+   <head>, after its own styles; the portal links it for the person's own choice (More, Portal colours).
+   test/site-themes.test.js holds all of that, and the contrast of every pair in every set; test/look-tokens.test.js
+   holds the roles. How to add a set: docs/look.md. */
 :root{
  /* grounds and surfaces */
- --bg:oklch(0 0 0)/* #000000 */;--bg-alt:oklch(.145 0 0)/* #0A0A0A */;--surface:oklch(.178 0 0)/* #111111 */;
- --surface-2:oklch(.226 0 0)/* #1C1C1C */;--well:oklch(0 0 0)/* #000000 */;--field:oklch(.226 0 0)/* #1C1C1C */;
- --line:oklch(.475 0 0)/* #5C5C5C */;--neutral:oklch(.633 0 0)/* #8A8A8A */;
- --line-strong:oklch(.633 0 0)/* #8A8A8A */;
+ --bg:oklch(0 0 0)/* ground · #000000 */;--bg-alt:oklch(.145 0 0)/* ground, alternate sections · #0A0A0A */;--surface:oklch(.178 0 0)/* surface · #111111 */;
+ --surface-2:oklch(.226 0 0)/* raised · #1C1C1C */;--well:oklch(0 0 0)/* well · #000000 */;--field:oklch(.226 0 0)/* field · #1C1C1C */;
+ --line:oklch(.475 0 0)/* line · #5C5C5C */;--neutral:oklch(.633 0 0)/* neutral · #8A8A8A */;
+ --line-strong:oklch(.633 0 0)/* neutral · #8A8A8A */;
  /* ink */
- --ink:oklch(1 0 0)/* #FFFFFF */;--ink-2:oklch(.925 0 0)/* #E6E6E6 */;--ink-3:oklch(.845 0 0)/* #CCCCCC */;
+ --ink:oklch(1 0 0)/* ink · #FFFFFF */;--ink-2:oklch(.925 0 0)/* ink 2 · #E6E6E6 */;--ink-3:oklch(.845 0 0)/* ink 3 · #CCCCCC */;
  /* the accents */
- --coral:oklch(.72 .15 39.8)/* #F28058 */;--on-coral:oklch(.2 .031 40.2)/* #22110B */;
- --coral-text:oklch(.72 .15 39.8)/* #F28058 */;--gold:oklch(.881 .181 94)/* #FFD400 */;
- --on-gold:oklch(0 0 0)/* #000000 */;--hl:oklch(.881 .181 94)/* #FFD400 */;--num:oklch(.881 .181 94)/* #FFD400 */;
- --tide:oklch(.7996 .0924 233.58)/* #7FC8F0 */;--mauve:oklch(.813 .077 332)/* #E0B0D8 */;
- --ok:oklch(.85 .13 154.9)/* #83E7A8 */;--err:oklch(.815 .106 14.5)/* #FFA6AD */;--focus:oklch(1 0 0)/* #FFFFFF */;
+ --coral:oklch(.72 .15 39.8)/* sun · #F28058 */;--on-coral:oklch(.2 .031 40.2)/* on sun · #22110B */;
+ --coral-text:oklch(.72 .15 39.8)/* sun as text · #F28058 */;--gold:oklch(.881 .181 94)/* gold · #FFD400 */;
+ --on-gold:oklch(0 0 0)/* text on gold · #000000 */;--hl:oklch(.881 .181 94)/* highlight text · #FFD400 */;--num:oklch(.881 .181 94)/* big numbers · #FFD400 */;
+ --tide:oklch(.7996 .0924 233.58)/* tide · #7FC8F0 */;--mauve:oklch(.813 .077 332)/* dusk · #E0B0D8 */;
+ --ok:oklch(.85 .13 154.9)/* success · #83E7A8 */;--err:oklch(.815 .106 14.5)/* error · #FFA6AD */;--focus:oklch(1 0 0)/* focus ring · #FFFFFF */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
- --paper:oklch(1 0 0)/* #FFFFFF */;--on-paper:oklch(0 0 0)/* #000000 */;--on-paper-2:oklch(.321 0 0)/* #333333 */;
+ --paper:oklch(1 0 0)/* paper · #FFFFFF */;--on-paper:oklch(0 0 0)/* on paper · #000000 */;
  /* glass, shadow and the pattern */
- --glass:oklch(.178 0 0)/* #111111 */;--glass-p:oklch(.178 0 0)/* #111111 */;
- --glass-solid:oklch(.178 0 0)/* #111111 */;--glass-rim:rgba(255,255,255,.60);--glass-hi:0;--glass-fx:0;
- --glass-edge:oklch(1 0 0)/* #FFFFFF */;--shadow:transparent;--pat:transparent;
+ --glass:oklch(.178 0 0)/* glass tint · #111111 */;--glass-p:oklch(.178 0 0)/* glass tint, portal · #111111 */;
+ --glass-solid:oklch(.178 0 0)/* glass tint, solid · #111111 */;--glass-rim:rgba(255,255,255,.60)/* glass rim · oklch(1 0 0 / .60) */;--glass-hi:0;--glass-fx:0;
+ --glass-edge:oklch(1 0 0)/* glass edge · #FFFFFF */;--shadow:transparent/* shadow · oklch(0 0 0 / 0) */;--pat:transparent/* pattern · oklch(0 0 0 / 0) */;
  /* the sky, the sun and the water */
- --sky-1:oklch(0 0 0)/* #000000 */;--sky-2:oklch(.112 .015 246)/* #020509 */;
- --sky-3:oklch(.158 .031 257.5)/* #050D1A */;--sky-hold:oklch(.158 .031 257.5)/* #050D1A */;--sky-hold-from:46%;
- --sky-hold-to:46%;--sky-4:oklch(.194 .048 261.3)/* #08142A */;--sky-5:oklch(.219 .054 259)/* #0A1A33 */;
- --water-1:oklch(.219 .054 259)/* #0A1A33 */;--water-2:oklch(0 0 0)/* #000000 */;
- --sun-1:oklch(.881 .181 94)/* #FFD400 */;--sun-2:oklch(.881 .181 94)/* #FFD400 */;
- --sun-3:oklch(.881 .181 94)/* #FFD400 */;--sun-glow:rgba(255,212,0,.25);
+ --sky-1:oklch(0 0 0)/* sky 1 · #000000 */;--sky-2:oklch(.112 .015 246)/* sky 2 · #020509 */;
+ --sky-3:oklch(.158 .031 257.5)/* sky 3 · #050D1A */;--sky-4:oklch(.194 .048 261.3)/* sky 4 · #08142A */;
+ --sky-5:oklch(.219 .054 259)/* sky 5 · #0A1A33 */;
+ --water-1:oklch(.219 .054 259)/* water, near · #0A1A33 */;--water-2:oklch(0 0 0)/* water, far · #000000 */;
+ --sun-1:oklch(.881 .181 94)/* sun disc · #FFD400 */;
  /* the particle water's seven colours (hex: the water reads them) */
- --water-deep:#000000;--water-sea:#0A1A33;--water-coral:#F28058;--water-gold:#FFD400;--water-foam:#FFFFFF;
- --water-sand:#CCCCCC;--water-wet:#8A8A8A;
+ --water-deep:#000000/* particle water, deep · oklch(0 0 0) */;--water-sea:#0A1A33/* particle water, sea · oklch(.219 .054 259) */;--water-coral:#F28058/* particle water, coral · oklch(.72 .15 39.8) */;--water-gold:#FFD400/* particle water, gold · oklch(.881 .181 94) */;--water-foam:#FFFFFF/* particle water, foam · oklch(1 0 0) */;
+ --water-sand:#CCCCCC/* particle water, sand · oklch(.845 0 0) */;--water-wet:#8A8A8A/* particle water, wet · oklch(.633 0 0) */;
  /* type, size and the layouts High contrast changes */
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
- --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:112.5%;--r:0;--r-btn:0;--focus-w:4px;
+ --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:112.5%;--focus-w:4px;
  --link-deco:underline;--foot-narrow:1fr;--seg-narrow-flow:row;--seg-narrow-cols:repeat(auto-fit,minmax(4.5rem,1fr));}
