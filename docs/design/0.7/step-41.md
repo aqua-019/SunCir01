@@ -32,7 +32,8 @@ plays on the site, and nothing from another site loads before a link is pressed.
 ## For the kit
 
 - **`lk-worded`** on an icon link: the glyph with its word beside it, for Listen on ([../../look.md](../../look.md)). It is on the
-  kit page, under the social ones, which have not moved.
+  kit page with the icon buttons, near the top: at its foot it made the page longer, and pushed the sample dock out of the
+  last screen, where ASSERT 6's known finding looks for it.
 - Three glyphs in `public/look/social/icons.svg`: Spotify and Apple Podcasts, unchanged from Simple Icons 16.41.0, and the
   headphones, drawn here.
 

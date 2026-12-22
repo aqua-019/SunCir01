@@ -98,6 +98,7 @@ export function kitPage(setId, { motion = true } = {}) {
 <h2 class="lk-h2">Buttons</h2>
 <div class="kit-grid">${buttons()}</div>
 <div class="kit-row"><button type="button" class="lk-icon" aria-label="Menu">≡</button><button type="button" class="lk-icon" aria-label="Close">×</button></div>
+<ul class="lk-iconlinks kit-worded" role="list">${wordedLinks()}</ul>
 
 <h2 class="lk-h2">Surfaces</h2>
 <div class="kit-grid">
@@ -179,7 +180,6 @@ export function kitPage(setId, { motion = true } = {}) {
 
 <h2 class="lk-h2">Icon links and the tooltip</h2>
 <ul class="lk-iconlinks" role="list">${iconLinks()}</ul>
-<ul class="lk-iconlinks kit-worded" role="list">${wordedLinks()}</ul>
 </main>
 </body>
 </html>
