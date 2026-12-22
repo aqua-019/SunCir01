@@ -239,3 +239,67 @@ jobs:
             test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # The design pack's ASSERT lines (docs/design/0.6/SP-06.md) as browser checks, from step 36 (e2e/look): the views axe
+  # opens, in each of the four colour sets, 978 checks. Ten shards keep each job under 15 minutes: a shard is an equal
+  # count in file order, and the first of them holds the home page's views, the slowest to open (about 5 s each).
+  look:
+    name: ASSERT checks (${{ matrix.shard }} of 10)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Versions pinned in package.json
+        id: pins
+        run: |
+          echo "supabase=$(node -p "require('./package.json').config.supabase_cli")" >> "$GITHUB_OUTPUT"
+          echo "image=$(node scripts/in-image.mjs --tag)" >> "$GITHUB_OUTPUT"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ steps.pins.outputs.supabase }}
+
+      # Playwright's image, restored only, as in the journeys job (step 24).
+      - name: Restore Playwright's image
+        id: image
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/image.tar
+          key: image-${{ steps.pins.outputs.image }}
+      - name: Load Playwright's image
+        if: steps.image.outputs.cache-hit == 'true'
+        run: docker load -i ~/image.tar && rm ~/image.tar
+      - name: Pull and build Playwright's image
+        if: steps.image.outputs.cache-hit != 'true'
+        run: node scripts/in-image.mjs --prepare
+
+      # Each view's reading, and the CSS rules its visit used, are kept as files (test-results/look-found/ and
+      # look-coverage/), so a failed job's artifact holds them by the view's name.
+      - name: The ASSERT checks, in Playwright's image
+        env:
+          SC_LOOK_RECORD: '1'
+          SC_LOOK_COVERAGE: '1'
+        run: npm run check -- look --shard=${{ matrix.shard }}/10
+
+      - name: Take the passwords and keys out of the reports
+        id: scrub
+        if: failure() || hashFiles('test-results/*/flaky.json') != ''
+        run: node scripts/scrub-artifacts.mjs
+      - name: Upload the reports and traces
+        if: (failure() || hashFiles('test-results/*/flaky.json') != '') && steps.scrub.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: look-shard${{ matrix.shard }}of10-run${{ github.run_id }}-attempt${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore

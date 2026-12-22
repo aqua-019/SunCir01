@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 // npm run check: runs on this machine what CI runs, in CI's order (step 22), and stops at the first part that fails.
 //
-//   npm run check                         every part: unit, db, journeys, visual, a11y
+//   npm run check                         every part: unit, db, journeys, visual, a11y, look
 //   npm run check -- db                   one part
-//   npm run check -- visual --shard=1/2   one part, with arguments for Playwright (journeys, visual and a11y only)
+//   npm run check -- visual --shard=1/2   one part, with arguments for Playwright (journeys, visual, a11y and look only)
 //
 // CI's jobs call it too (.github/workflows/ci.yml runs `npm run check -- <part>` in each), so the two cannot drift
 // apart; test/check.test.js holds them to the same suites.
 //
 // What each part needs:
 //   - unit: nothing but npm ci.
-//   - db, journeys, visual, a11y: the local Supabase stack (Docker). It is started, or found running, once, by
+//   - db, journeys, visual, a11y, look: the local Supabase stack (Docker). It is started, or found running, once, by
 //     scripts/local-stack.mjs, which also writes .env.test. db seeds first; each Playwright run seeds in its global set-up.
-//   - journeys, visual, a11y: Docker, for Playwright's image (scripts/in-image.mjs). Every Playwright run happens there,
+//   - journeys, visual, a11y, look: Docker, for Playwright's image (scripts/in-image.mjs). Every Playwright run happens there,
 //     never on the machine itself: the screenshots since step 22, so a laptop and the CI runner compare the same pixels,
 //     and the journeys and axe since step 24, so no machine, CI's runners included, installs a browser or its system
 //     libraries. The image has Chromium and WebKit, so the @phone journeys run in WebKit everywhere.
@@ -33,6 +33,7 @@ export const PARTS = [
   { name: 'journeys', title: 'the browser journeys (Chromium at 1440, WebKit as an iPhone), in Playwright\'s image', stack: true, suites: ['playwright:chromium', 'playwright:webkit'] },
   { name: 'visual', title: 'the screenshots, in Playwright\'s image', stack: true, suites: ['playwright:visual'] },
   { name: 'a11y', title: 'the accessibility checks, in Playwright\'s image', stack: true, suites: ['playwright:a11y'] },
+  { name: 'look', title: 'the look\'s ASSERT checks, in Playwright\'s image', stack: true, suites: ['playwright:look'] },
 ];
 
 export const PART_NAMES = PARTS.map((p) => p.name);
@@ -56,6 +57,8 @@ export function commandsFor(name, { extra = [] } = {}) {
       return [image('visual', ['visual'])];
     case 'a11y':
       return [image('a11y', ['a11y'])];
+    case 'look':
+      return [image('look', ['look'])];
     default:
       throw new Error(`check: no part "${name}"`);
   }

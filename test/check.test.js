@@ -52,13 +52,13 @@ const CI = read('.github/workflows/ci.yml');
 const UPDATE = read('.github/workflows/update-screenshots.yml');
 const CHECK = /^npm run check -- (\S+)(.*)$/;
 
-test('the parts are in CI\'s order: unit, db, journeys, visual, a11y', () => {
-  assert.deepEqual(PART_NAMES, ['unit', 'db', 'journeys', 'visual', 'a11y']);
+test('the parts are in CI\'s order: unit, db, journeys, visual, a11y, look', () => {
+  assert.deepEqual(PART_NAMES, ['unit', 'db', 'journeys', 'visual', 'a11y', 'look']);
 });
 
 test('CI runs every part of npm run check, each once, in the parts\' order, and nothing else that tests', () => {
   const jobs = runsByJob(CI);
-  assert.deepEqual(Object.keys(jobs), ['unit', 'journeys', 'visual', 'a11y']);
+  assert.deepEqual(Object.keys(jobs), ['unit', 'journeys', 'visual', 'a11y', 'look']);
   const ran = [];
   for (const [job, runs] of Object.entries(jobs)) {
     for (const cmd of runs) {
@@ -69,10 +69,10 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
     }
   }
   assert.deepEqual(ran.map((r) => r.part), PART_NAMES, 'the parts CI runs, in order');
-  assert.deepEqual(ran.map((r) => r.job), ['unit', 'journeys', 'journeys', 'visual', 'a11y']);
+  assert.deepEqual(ran.map((r) => r.job), ['unit', 'journeys', 'journeys', 'visual', 'a11y', 'look']);
   // The screenshots are split in two and, from step 28, the accessibility checks in three (every view in each of the four
   // colour sets), by matrix; the others are not split.
-  const SHARDS = { visual: 2, a11y: 6 }; // axe in four from step 32, in six from step 36
+  const SHARDS = { visual: 2, a11y: 6, look: 10 }; // axe in four from step 32 and in six from step 36; the ASSERT checks in ten
   for (const r of ran) assert.equal(r.args, SHARDS[r.part] ? `--shard=\${{ matrix.shard }}/${SHARDS[r.part]}` : '', `${r.part}'s arguments`);
   for (const [job, n] of Object.entries(SHARDS)) {
     const body = jobBody(CI, job);
@@ -94,7 +94,7 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
 
 test('no job installs a browser or system libraries: each that runs browsers restores Playwright\'s image (step 24)', () => {
   assert.doesNotMatch(CI, /playwright install|install-deps|--with-deps|apt-get|apt install|ms-playwright/, 'nothing is installed on a runner');
-  for (const job of ['journeys', 'visual', 'a11y']) {
+  for (const job of ['journeys', 'visual', 'a11y', 'look']) {
     const body = jobBody(CI, job);
     assert.match(body, /echo "image=\$\(node scripts\/in-image\.mjs --tag\)" >> "\$GITHUB_OUTPUT"/, `${job} names the image's tag`);
     assert.match(body, /uses: actions\/cache\/restore@v4\n {8}with:\n {10}path: ~\/image\.tar\n {10}key: image-\$\{\{ steps\.pins\.outputs\.image \}\}/, `${job} restores the image`);
@@ -122,9 +122,9 @@ test('each part runs what its npm script runs, so npm test, npm run test:… and
   const db = commandsFor('db');
   assert.deepEqual(db[0].args, ['scripts/test-seed.mjs']);
   assert.deepEqual(tail(db[1]), words(SCRIPTS['test:db']).slice(1));
-  // journeys, visual and a11y: npm run test:e2e, test:visual and test:a11y, each in Playwright's image (journeys and
-  // a11y since step 24), and the journeys always in Chromium and WebKit, which the image has.
-  for (const [part, script] of [['journeys', 'test:e2e'], ['visual', 'test:visual'], ['a11y', 'test:a11y']]) {
+  // journeys, visual, a11y and look: npm run test:e2e, test:visual, test:a11y and test:look, each in Playwright's image
+  // (journeys and a11y since step 24), and the journeys always in Chromium and WebKit, which the image has.
+  for (const [part, script] of [['journeys', 'test:e2e'], ['visual', 'test:visual'], ['a11y', 'test:a11y'], ['look', 'test:look']]) {
     assert.deepEqual(commandsFor(part)[0].args, words(SCRIPTS[script]).slice(1), `${part} runs npm run ${script}`);
     assert.match(SCRIPTS[script], /^node scripts\/in-image\.mjs /, `npm run ${script} runs in the image`);
   }
@@ -132,10 +132,11 @@ test('each part runs what its npm script runs, so npm test, npm run test:… and
   // No npm script runs Playwright on the machine itself.
   for (const [name, script] of Object.entries(SCRIPTS)) assert.doesNotMatch(script, /^playwright /, `npm run ${name}`);
   // Each Playwright run keeps its own report and results (SC_RUN), as before.
-  assert.deepEqual(['journeys', 'visual', 'a11y'].map((p) => commandsFor(p)[0].env.SC_RUN), ['journeys', 'visual', 'a11y']);
+  assert.deepEqual(['journeys', 'visual', 'a11y', 'look'].map((p) => commandsFor(p)[0].env.SC_RUN), ['journeys', 'visual', 'a11y', 'look']);
   // Arguments after the part go to Playwright.
   assert.deepEqual(commandsFor('visual', { extra: ['--shard=2/2'] })[0].args.slice(-2), ['--project=visual', '--shard=2/2']);
   assert.deepEqual(commandsFor('a11y', { extra: ['--shard=1/2'] })[0].args.slice(-1), ['--shard=1/2']);
+  assert.deepEqual(commandsFor('look', { extra: ['--shard=3/10'] })[0].args, ['scripts/in-image.mjs', '--project=look', '--shard=3/10']);
   assert.equal(SCRIPTS.check, 'node scripts/check.mjs');
 });
 
@@ -143,7 +144,8 @@ test('the command line: every part, one part, arguments for Playwright, and what
   assert.deepEqual(parseArgs([]), { parts: PART_NAMES, extra: [] });
   assert.deepEqual(parseArgs(['db']), { parts: ['db'], extra: [] });
   assert.deepEqual(parseArgs(['visual', '--shard=1/2']), { parts: ['visual'], extra: ['--shard=1/2'] });
-  assert.match(parseArgs(['lint']).error, /no part "lint".*unit, db, journeys, visual, a11y/);
+  assert.deepEqual(parseArgs(['look', '--shard=1/10', '--grep', 'home']), { parts: ['look'], extra: ['--shard=1/10', '--grep', 'home'] });
+  assert.match(parseArgs(['lint']).error, /no part "lint".*unit, db, journeys, visual, a11y, look\./);
   assert.match(parseArgs(['--shard=1/2']).error, /need a part first/);
   assert.match(parseArgs(['unit', '--shard=1/2']).error, /unit takes no arguments/);
   assert.match(parseArgs(['db', '-x']).error, /db takes no arguments/);
@@ -169,11 +171,11 @@ test('one CI run per commit: the bot\'s commit says [skip ci] and starts CI once
 
 test('every job that runs browsers uploads its reports on failure or after a flaky test, scrubbed first, named by job and shard', () => {
   const names = [...CI.matchAll(/name: ([^\n]+-run\$\{\{ github\.run_id \}\}-attempt\$\{\{ github\.run_attempt \}\})/g)].map((m) => m[1]);
-  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys', 'visual-shard${{ matrix.shard }}of2', 'a11y-shard${{ matrix.shard }}of6']);
+  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys', 'visual-shard${{ matrix.shard }}of2', 'a11y-shard${{ matrix.shard }}of6', 'look-shard${{ matrix.shard }}of10']);
   const scrubs = CI.match(/if: failure\(\) \|\| hashFiles\('test-results\/\*\/flaky\.json'\) != ''\n {8}run: node scripts\/scrub-artifacts\.mjs/g) || [];
-  assert.equal(scrubs.length, 3, 'each scrubs on failure, or when flaky.json says a test passed only on its retry');
+  assert.equal(scrubs.length, 4, 'each scrubs on failure, or when flaky.json says a test passed only on its retry');
   const uploads = CI.match(/if: \(failure\(\) \|\| hashFiles\('test-results\/\*\/flaky\.json'\) != ''\) && steps\.scrub\.outcome == 'success'\n {8}uses: actions\/upload-artifact@v4/g) || [];
-  assert.equal(uploads.length, 3, 'and uploads only what was scrubbed');
+  assert.equal(uploads.length, 4, 'and uploads only what was scrubbed');
 });
 
 test('the reader finds the run lines of a workflow', () => {
