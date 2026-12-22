@@ -6,7 +6,7 @@
    <div class="ev-side"><h4 class="sub" data-sc-sched-h data-sc-bind="featsched">{{t events.schedule.title}}</h4><div data-sc="schedule"></div>
     <aside class="side lk-panel" data-rv><h3>{{t events.side.title}}</h3><p>{{t events.side.text}}</p>
      <dl aria-label="{{a events.side.so_far}}" data-sc-label="featmd"><div data-sc-feat><dt data-sc-bind="featspots">{{t events.side.spots}}</dt><dd class="num" data-sc-bind="spots"><span class="ld" aria-hidden="true">{{t events.side.spots_left}}</span></dd></div><div><dt>{{t events.side.prize}}</dt><dd class="num" data-sc-bind="prize">{{v prize}}</dd></div></dl>
-     <figure class="shot"><img class="lk-media" src="media/a13.jpg" alt="{{a events.side.photo.alt}}" width="960" height="1280" loading="lazy" decoding="async" style="aspect-ratio:3/2;object-fit:cover;object-position:50% 62%"><figcaption>{{t events.side.photo.caption}}</figcaption></figure>
+     <figure class="shot"><img class="lk-media" src="media/a13.jpg"{{x events_side_srcset}} alt="{{a events.side.photo.alt}}" width="960" height="1280" loading="lazy" decoding="async" style="aspect-ratio:3/2;object-fit:cover;object-position:50% 62%"><figcaption>{{t events.side.photo.caption}}</figcaption></figure>
     </aside>
    </div>
   </div>

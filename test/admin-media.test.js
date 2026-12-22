@@ -266,12 +266,14 @@ function world({ env = ENV_ON } = {}) {
   const store = makeStore(clock);
   const blob = makeBlob();
   const cleared = [];
+  const copies = [];
   const lines = [];
   const say = (...a) => lines.push(a.map(String).join(' '));
   const deps = {
     auth, store, env, blob: vercelBlob(env, async () => blob.sdk), log: { info: say, warn: say, error: say },
     limit: async () => ({ ok: true }), limitFor: async () => ({ ok: true }), now: () => clock.now(), pick: undefined,
     purgeTag: async (tag) => { cleared.push(tag); },
+    purgePhotos: async (urls) => { copies.push(urls); },
   };
   const ownerUser = auth.addUser('owner@example.com');
   const staffUser = auth.addUser('staff@example.com');
@@ -308,7 +310,7 @@ function world({ env = ENV_ON } = {}) {
     assert.equal(c.status, 200, c.message);
     return c.data.media;
   }
-  return { clock, store, blob, lines, cleared, call, rid, owner, staffer, sep12, photoBody, videoBody, upload };
+  return { clock, store, blob, deps, lines, cleared, copies, call, rid, owner, staffer, sep12, photoBody, videoBody, upload };
 }
 
 // ---------------------------------------------------------------- roles
@@ -642,6 +644,8 @@ test('delete: owners anything; staff only their own upload while it has never be
   r = await w.call('POST', 'media/delete', { as: 'staff', body: { id: fresh.id } });
   assert.equal(r.status, 200);
   assert.deepEqual(w.blob.calls.del.at(-1), [row.file_pathname, row.thumb_pathname]);
+  // step 38: its optimized copies go too, by the addresses the pages gave the optimizer
+  assert.deepEqual(w.copies, [[row.file_pathname, row.thumb_pathname].map((p) => 'https://abc123.public.blob.vercel-storage.com/' + p)]);
   assert.ok(!w.store.rows.some((m) => m.id === fresh.id));
   // again: already gone, still fine
   r = await w.call('POST', 'media/delete', { as: 'staff', body: { id: fresh.id } });
@@ -652,9 +656,13 @@ test('delete: owners anything; staff only their own upload while it has never be
   r = await w.call('POST', 'media/delete', { body: { id: site.id } });
   assert.equal(r.status, 200);
   assert.equal(w.blob.calls.del.length, dels);
+  assert.equal(w.copies.length, 1, 'and no copies of a file in the store');
   assert.deepEqual(r.data.places.home, []);
+  // if the copies cannot be cleared, the photo is still deleted, and the log has a code only
+  w.deps.purgePhotos = async () => { throw Object.assign(new Error('for ' + mine.id), { code: 'purge_failed' }); };
   r = await w.call('POST', 'media/delete', { body: { id: mine.id } });
   assert.equal(r.status, 200);
+  assert.equal(w.lines.filter((l) => l === 'admin: photo copies not cleared: purge_failed').length, 1);
 });
 
 test('delete: if the store refuses, the row stays and the answer says try again', async () => {

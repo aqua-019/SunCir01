@@ -37,7 +37,7 @@ async function openHome(page) {
   await homeReady(page);
   const video = page.locator('#reel [data-sc="reel"] video');
   await expect(video).toHaveAttribute('data-src', '/media/reel.mp4');
-  await expect(video).toHaveAttribute('poster', '/media/reel-poster.jpg');
+  await expect(video).toHaveAttribute('poster', '/_vercel/image?url=%2Fmedia%2Freel-poster.jpg&w=1280&q=75');
   return { asked, video };
 }
 

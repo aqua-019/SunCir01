@@ -5,6 +5,16 @@
     "api/pay.js": { "maxDuration": 60 },
     "api/page.js": { "includeFiles": "site/templates/**" }
   },
+  "images": {
+    "sizes": [384, 640, 1280, 2048],
+    "qualities": [75],
+    "formats": ["image/avif", "image/webp"],
+    "minimumCacheTTL": 2678400,
+    "localPatterns": [{ "pathname": "^/media/.*\\.jpg$", "search": "" }],
+    "remotePatterns": [
+      { "protocol": "https", "hostname": "^[a-z0-9]+\\.public\\.blob\\.vercel-storage\\.com$", "pathname": "^/media/.*\\.jpg$", "search": "" }
+    ]
+  },
   "redirects": [
     { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/admin/index.html", "destination": "/admin/", "permanent": true }

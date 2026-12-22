@@ -12,9 +12,9 @@ const T = loadTemplates();
 const fixture = (page) => readFileSync(new URL(`./fixtures/v0.2/${page}.html`, import.meta.url), 'utf8');
 // Whitespace between tags does not count.
 const norm = (s) => s.replace(/>\s+</g, '><').trim();
-// What the renderer adds to every page: the words block, the shared modules (step 19: rules.js not on the pay page) and
+// What the renderer adds to every page: the words block, the shared modules (step 19, and step 38's photos.js: rules.js and photos.js not on the pay page) and
 // site.js, before the page's first script.
-const DATA_BLOCK = /<script type="application\/json" id="sc-site">[^<]*<\/script>\n<script type="module" src="\/?shared\/rich\.js"><\/script>\n(<script type="module" src="\/?shared\/rules\.js"><\/script>\n)?<script defer src="\/?site\.js"><\/script>\n/;
+const DATA_BLOCK = /<script type="application\/json" id="sc-site">[^<]*<\/script>\n<script type="module" src="\/?shared\/rich\.js"><\/script>\n(<script type="module" src="\/?shared\/rules\.js"><\/script>\n<script type="module" src="\/?shared\/photos\.js"><\/script>\n)?<script defer src="\/?site\.js"><\/script>\n/;
 
 // Step 12: every page names the version drawn, 0 for the default document, right before its description.
 const VERSION_LINE = /<meta name="sc-version" content="0">\n/;
@@ -347,9 +347,9 @@ for (const page of ['home', 'gallery', 'pay']) {
 
 test('the words block sits right before the first page script, with site.js', () => {
   const home = render(defaultDocument(), 'home', { templates: T });
-  assert.match(home, /<script type="module" src="shared\/rich\.js"><\/script>\n<script type="module" src="shared\/rules\.js"><\/script>\n<script defer src="site\.js"><\/script>\n<script defer src="data\.js"><\/script>/);
+  assert.match(home, /<script type="module" src="shared\/rich\.js"><\/script>\n<script type="module" src="shared\/rules\.js"><\/script>\n<script type="module" src="shared\/photos\.js"><\/script>\n<script defer src="site\.js"><\/script>\n<script defer src="data\.js"><\/script>/);
   const gallery = render(defaultDocument(), 'gallery', { templates: T });
-  assert.match(gallery, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script type="module" src="\/shared\/rules\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/data\.js"><\/script>/);
+  assert.match(gallery, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script type="module" src="\/shared\/rules\.js"><\/script>\n<script type="module" src="\/shared\/photos\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/data\.js"><\/script>/);
   const pay = render(defaultDocument(), 'pay', { templates: T });
   assert.match(pay, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/api\.js"><\/script>/);
   for (const html of [home, gallery, pay]) assert.equal(html.split('id="sc-site"').length, 2);
@@ -452,7 +452,7 @@ test('an unknown page is refused; every template tag names a word in the spec or
   assert.throws(() => render(defaultDocument(), 'admin', { templates: T }), /page_unknown/);
   const all = [T.home, T.gallery, T.pay, T.header, T.footer, ...Object.values(T.sections)];
   const slots = new Set(['robots', 'description', 'share', 'site_data', 'nav', 'header', 'footer_columns', 'footer', 'sections', 'banner', 'styles', 'theme',
-    'photo', 'photos', 'video', 'button', 'sponsors', 'numbers']);
+    'photo', 'photos', 'video', 'button', 'sponsors', 'numbers', 'crew_srcset', 'events_side_srcset']);
   const values = new Set(['title', 'register', 'prize', 'id', 'theme_color']);
   for (const [type, tpl] of Object.entries(T.sections)) {
     if (!LIBRARY[type]) continue;

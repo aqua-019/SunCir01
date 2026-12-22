@@ -312,7 +312,7 @@ the phone's bar has a short coral line under its word.
   and lines, "This changes how the portal looks on this browser only. The site keeps its own colours." The choice is
   `localStorage` `sc-portal-set`, read in a `try`; nothing goes to the server, and a refused or unknown value is Dusk.
   The portal never follows the site's set, and Editor Mode's preview shows the site in the site's own set.
-- **What the page loads.** The shared modules (`/shared/rules.js`, `/shared/rich.js`), then `api.js`,
+- **What the page loads.** The shared modules (`/shared/rules.js`, `/shared/rich.js`, from step 38 `/shared/photos.js`), then `api.js`,
   `admin/api.js`, `entrants.js`, `dom.js`, `portal.js`, `portal-today.js` (from step 23, in place of
   `portal-overview.js`) and `admin.js`: what the sign-in screen and Today need.
 - **The other screens on demand.** `media.js`, `portal-overview.js` (Events, Payments and How the site is set up, from

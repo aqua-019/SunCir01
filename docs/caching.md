@@ -16,6 +16,7 @@ the same `vercel.json` rules locally and `test/dev-server.test.js` holds them.
 | `.js` and `.css` without it | Vercel's default, `public, max-age=0, must-revalidate` | Unchanged: the browser asks again each visit (a 304 when nothing changed) |
 | `/fonts/...` | `public, max-age=31536000, immutable` | A font file never changes in place: a changed file goes in a new folder (`/fonts/v2/`) |
 | `/media/...` (the seed's photos, their thumbnails, the reel) | `public, max-age=86400, stale-while-revalidate=604800` | A returning phone shows the photos from its cache for a day without asking. The seed's files are not changed in place either; uploads are on Blob's own host, outside these rules |
+| `/_vercel/image?url=...` (a photo's AVIF or WebP copy, step 38) | The photo's own `Cache-Control`: `/media/...`'s rule above, or, for an upload, Blob's (a month, its default, which nothing here changes); a refusal `public, max-age=0, must-revalidate`. `Vary: Accept` | Vercel's CDN keeps a copy for the longer of the photo's `max-age` and `minimumCacheTTL` in `vercel.json`, 31 days, across deploys. A changed photo takes a new name, as before; a deleted one's copies are deleted (below) |
 | `/look/...` (the pattern's tile, step 28) | `public, max-age=86400, stale-while-revalidate=604800` | The stylesheets ask for the tile by a plain address (`url(/look/tide.svg)`), which no deployment tag can reach, so it is kept a day like the photos and a returning visit does not ask again. A changed tile takes a new name |
 | `/admin/...` (the portal's files) | Unchanged headers; the year when tagged (above) | Every `/admin` and `/admin/(.*)` header (the frame ban, the CSP, the referrer rule, `nosniff`, `X-Robots-Tag`) is the same, on the page and on its files: header rules match the address asked for, never the one a rewrite leads to |
 | `/api/results`, `/api/media` (step 19) | `public, max-age=0, must-revalidate` to the browser; `Vercel-CDN-Cache-Control: public, max-age=60, stale-while-revalidate=300, stale-if-error=86400`; `Vercel-Cache-Tag: results` or `media` | Every visit to the home page and the gallery asks for them, and they change only when the team changes something. Cleared at once by tag when that happens (below). With any query, or on an error, `no-store` and no tag |
@@ -46,6 +47,13 @@ upload's confirm, a sign-up. If a clear fails (Vercel's 429, or no purge API, as
 stands, the answer is the same, and only a code is logged (`admin: results cache not cleared: purge_rate_limited`);
 the answer catches up within a minute. A clear of `site` (a publish, a change to a photo the page names) is separate
 and unchanged.
+
+**A deleted photo's copies (step 38).** The optimizer's copies of a photo outlive the photo in Vercel's CDN, and a
+redeploy does not clear them. So deleting an item (`media/delete`) also calls `dangerouslyDeleteBySrcImage` with its
+file's and its thumbnail's addresses (`clearPhotos` in `lib/site/purge.js`, injected as `purgePhotos`), after the row is
+gone. It must be the address the page gave the optimizer, to the letter. If it fails, a code is logged as above; no page
+names the photo any more, but its copies answer until their time is up. A browser that has already shown the photo keeps
+its own copy for as long as it was told to, as it did before.
 
 ## The portal's page (step 20)
 

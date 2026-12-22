@@ -19,6 +19,8 @@ test('what a request is: its extension first, then what loaded it', () => {
   assert.equal(kindOf({ url: S + '/ui.css', initiatorType: 'link' }), 'style');
   assert.equal(kindOf({ url: S + '/fonts/v1/barlow-400-latin.woff2', initiatorType: 'css' }), 'font');
   assert.equal(kindOf({ url: S + '/media/thumbs/c31.jpg', initiatorType: 'img' }), 'image');
+  assert.equal(kindOf({ url: S + '/_vercel/image?url=%2Fmedia%2Fthumbs%2Fc31.jpg&w=640&q=75', initiatorType: 'img' }), 'image');
+  assert.equal(kindOf({ url: S + '/_vercel/image?url=%2Fmedia%2Freel-poster.jpg&w=1280&q=75', initiatorType: 'video' }), 'image', 'a poster is an image');
   assert.equal(kindOf({ url: S + '/media/reel.mp4', initiatorType: 'video' }), 'video');
   assert.equal(kindOf({ url: S + '/api/events', initiatorType: 'fetch' }), 'api');
   assert.equal(kindOf({ url: S + '/', initiatorType: 'navigation' }), 'document');

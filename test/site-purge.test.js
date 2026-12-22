@@ -2,7 +2,7 @@
 // Vercel's runtime puts on globalThis. @vercel/functions itself is real.
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { clearSiteCache, clearTag, purgeAvailable } from '../lib/site/purge.js';
+import { clearSiteCache, clearTag, clearPhotos, purgeAvailable } from '../lib/site/purge.js';
 import { PUBLIC_DATA_TAGS } from '../lib/http.js';
 import { defaultDeps } from '../lib/admin/router.js';
 import { CACHE_TAG } from '../lib/site/page.js';
@@ -53,4 +53,16 @@ test('step 19: the same delete for /api/results and /api/media, by their own tag
   const deps = defaultDeps({});
   assert.equal(deps.purgeTag, clearTag);
   assert.equal(deps.purgeSite, clearSiteCache);
+});
+
+test('step 38: a deleted photo\'s optimized copies are deleted by the photo\'s own address; the portal has it as purgePhotos', async () => {
+  const urls = ['https://abc123.public.blob.vercel-storage.com/media/site/x.jpg', 'https://abc123.public.blob.vercel-storage.com/media/site/x-thumb.jpg'];
+  await assert.rejects(clearPhotos(urls), { code: 'purge_unavailable' });
+  const calls = [];
+  withPurge({ dangerouslyDeleteBySrcImage: async (src, options) => { calls.push([src, options]); } });
+  await clearPhotos(urls);
+  assert.deepEqual(calls, [[urls, undefined]]);
+  withPurge({ dangerouslyDeleteBySrcImage: async () => { throw new Error('boom ' + urls[0]); } });
+  await assert.rejects(clearPhotos(urls), (err) => err.code === 'purge_failed' && err.message === 'purge_failed');
+  assert.equal(defaultDeps({}).purgePhotos, clearPhotos);
 });

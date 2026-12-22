@@ -138,6 +138,46 @@ stops new uploads from 95%.
   then the items on no event; a way back home; the same tiles and viewer as the page. Grey placeholders while it
   loads, and the `data.js` gallery if `/api/media` cannot be reached. No `noindex` of its own.
 
+### How a photo's address is built (step 38)
+
+The photos stay JPEGs: in Blob, in `public/media/`, and in the page's `src` and the share image. Beside `src`, `srcset`
+names copies from Vercel Image Optimization, which answers AVIF, WebP or JPEG by the browser's `Accept` header:
+
+```
+/_vercel/image?url=<the photo's address, encoded>&w=<384, 640, 1280 or 2048>&q=75
+```
+
+`public/shared/photos.js` (`window.SCPHOTO`) is the only code that writes one, so the server (`lib/site/render.js`), the
+pages (`ui.js`, which the gallery uses) and the portal (`SCDOM.photo` in `dom.js`) draw the same `srcset`:
+
+- **Which photos**: `/media/….jpg` on this site and `https://<store>.public.blob.vercel-storage.com/media/….jpg`. For any
+  other address the helper answers null and the page draws the original alone. `vercel.json`'s `images` allows the same
+  two, and only the widths and the quality above: Vercel answers 400 to anything else.
+- **Which widths**: `PLACES` names each place a photo is drawn, with its file, its box's shape and its width.
+
+  | Place | Drawn from | Box, computer | Box, phone |
+  |---|---|---|---|
+  | The home strip (Grid, Carousel) | thumbnail | 286 px (584, 464) from 901 px | half the window (half, 72%) |
+  | The gallery, the board | thumbnail | 286 px from 701 px | half the window |
+  | The library: Photos 4, 3 and 2 across | thumbnail | 286, 385, 584 px from 701 px | half, half, whole |
+  | The library: Text and image; Quote | thumbnail | 536 px from 901 px; 220 px | whole; 220 px |
+  | The page's own photos: Crew, Events | full file | 635 px, 438 px from 901 px | whole |
+  | The viewer | full file | the window, at most 1200 px wide | the window less 24 px |
+  | A sponsor's logo | thumbnail | at most 81 px tall and 380 px wide | the same |
+  | A video's poster: the reel, a library video, the viewer | poster | 1280, whole | 1280, whole |
+  | The portal: a card, the reel and drone boxes, the strip, a row | thumbnail | 256, 540, 286, 64 px | whole, whole, half, 64 px |
+  | Editor Mode: the pickers and tiles, a photo list, the share card | thumbnail; the card, full file | 200, 64, 576 px | the same |
+
+  A video's tile is drawn from its poster. A photo wider than its box is cut, so its `sizes` is larger by as much.
+  Change a box's width in the CSS and its row in `PLACES` goes with it.
+- **When the optimizer refuses** (an error, or 402 past the plan's limit), the picture loses `srcset` and the browser
+  loads `src`, once (`fallBack`, `watch`); a poster goes back to its original (`watchPoster`).
+- **An upload** is optimized when it is first shown: nothing is made ahead, and nothing is re-encoded on upload.
+- **Deleting** a photo or video also deletes its copies from Vercel's CDN (`clearPhotos` in `lib/site/purge.js`). If that
+  fails the photo is still deleted, and `admin: photo copies not cleared: <code>` is logged.
+- **Locally and in the tests** `scripts/dev-server.mjs` answers the address with the original file, whole, and refuses
+  what `vercel.json` would.
+
 ## Moving the store (the 1.0 handover)
 
 When the site moves to Sasha's own Vercel project, the Blob store does not move with it: make a new public store

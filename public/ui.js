@@ -16,7 +16,7 @@
    from GET /api/media in the same way, with the photos and the reel in data.js as the fallback. */
 (function () {
   'use strict';
-  var SC = window.SC, API = window.SCAPI, newId = API.newId, RULES = window.SCRULES;
+  var SC = window.SC, API = window.SCAPI, newId = API.newId, RULES = window.SCRULES, PH = window.SCPHOTO;
   /* Every word a visitor reads comes from the site document (site.js): T for plain text, TR for rich text, L for a list. */
   var T = window.SCSITE.t, TR = window.SCSITE.rich, L = window.SCSITE.list;
   /* The featured event's id, or null when no event is ahead. Worked out again whenever the events list changes. */
@@ -912,12 +912,17 @@
   function videoOf(id) { var v = SC.videos[id];
     return v ? { key: 'video:' + id, kind: 'video', src: v.src, thumb: v.poster, w: v.w, h: v.h, alt: '', cap: v.title, when: '', line: v.note, art: id } : null; }
   function itemOf(key) { return ITEMS[key] || (key.indexOf('video:') === 0 ? videoOf(key.slice(6)) : photoOf(key)); }
-  function tile(p) { if (!p) return '';
-    return '<button type="button" class="ph" data-light="' + esc(p.key) + '"><img src="' + esc(p.thumb) + '" alt="' + esc(p.alt) + '"' + dims(p) + ' loading="lazy" decoding="async"' + (p.pos ? ' style="object-position:' + esc(p.pos) + '"' : '') + '><span class="ph-c"><b>' + esc(p.cap) + '</b><small>' + esc(p.when) + '</small></span></button>'; }
-  function vtile(v) { if (!v) return '';
-    return '<button type="button" class="ph vid" data-light="' + esc(v.key) + '">' + (v.thumb ? '<img src="' + esc(v.thumb) + '" alt=""' + dims(v) + ' loading="lazy" decoding="async">' : '<canvas data-sc-art="' + esc(v.art) + '-slot" width="640" height="400" aria-hidden="true"></canvas>') +
+  /* Step 38: src is the JPEG, as before, and srcset its AVIF or WebP copies at the widths the place is drawn at
+     (public/shared/photos.js). where: the place, a gallery tile unless said otherwise. */
+  function srcset(p, where) { return PH.html(PH.cover(p.thumb, where || 'tile', p.w, p.h, p.kind === 'video')); }
+  /* The home strip's tiles are drawn as its section's layout has them. */
+  function stripOf(host) { return !host.classList.contains('strip') ? 'tile' : host.closest('section.l-grid') ? 'strip_grid' : host.closest('section.l-carousel') ? 'strip_carousel' : 'strip'; }
+  function tile(p, where) { if (!p) return '';
+    return '<button type="button" class="ph" data-light="' + esc(p.key) + '"><img src="' + esc(p.thumb) + '"' + srcset(p, where) + ' alt="' + esc(p.alt) + '"' + dims(p) + ' loading="lazy" decoding="async"' + (p.pos ? ' style="object-position:' + esc(p.pos) + '"' : '') + '><span class="ph-c"><b>' + esc(p.cap) + '</b><small>' + esc(p.when) + '</small></span></button>'; }
+  function vtile(v, where) { if (!v) return '';
+    return '<button type="button" class="ph vid" data-light="' + esc(v.key) + '">' + (v.thumb ? '<img src="' + esc(v.thumb) + '"' + srcset(v, where) + ' alt=""' + dims(v) + ' loading="lazy" decoding="async">' : '<canvas data-sc-art="' + esc(v.art) + '-slot" width="640" height="400" aria-hidden="true"></canvas>') +
       '<span class="ph-play">' + I.play + '</span><span class="ph-c"><b>' + esc(v.cap) + '</b><small>' + esc(v.when || (v.src ? T('media.recap') : T('media.slot'))) + '</small></span></button>'; }
-  function tiles(list) { return list.map(function (m) { return m && m.kind === 'video' ? vtile(m) : tile(m); }).join(''); }
+  function tiles(list, where) { return list.map(function (m) { return m && m.kind === 'video' ? vtile(m, where) : tile(m, where); }).join(''); }
   function waiting(n) { var t = ''; for (var i = 0; i < n; i++) t += '<div class="ph ld" aria-hidden="true"></div>'; return t; }
   /* Step 29: the home strip's photos and the board's are the kit's media cards, their captions glass pills. */
   function kitMedia(host) {
@@ -945,10 +950,10 @@
   /* The home strip (data-keys): the four home places. Other hosts: the first data-n of the gallery. */
   function renderMedia() {
     $$('[data-sc="media"]').forEach(function (host) {
-      var n = +(host.getAttribute('data-n') || 5), keys = host.getAttribute('data-keys'), vid = host.getAttribute('data-video'), live = MEDIA.state === 'live' && MEDIA.data;
+      var n = +(host.getAttribute('data-n') || 5), keys = host.getAttribute('data-keys'), vid = host.getAttribute('data-video'), live = MEDIA.state === 'live' && MEDIA.data, where = stripOf(host);
       if (MEDIA.state === 'pending') { host.innerHTML = waiting(keys ? keys.split(',').length : n); if (host.classList.contains('strip')) kitMedia(host); return; }
-      if (live) host.innerHTML = (vid && vid !== 'off' && live.reel ? vtile(itemFromApi(live.reel)) : '') + tiles((keys ? live.home : live.gallery.slice(0, n)).map(itemFromApi));
-      else host.innerHTML = (vid && vid !== 'off' ? vtile(videoOf(vid)) : '') + (keys ? keys.split(',') : SC.gallery.slice(0, n)).map(photoOf).map(tile).join('');
+      if (live) host.innerHTML = (vid && vid !== 'off' && live.reel ? vtile(itemFromApi(live.reel), where) : '') + tiles((keys ? live.home : live.gallery.slice(0, n)).map(itemFromApi), where);
+      else host.innerHTML = (vid && vid !== 'off' ? vtile(videoOf(vid), where) : '') + tiles((keys ? keys.split(',') : SC.gallery.slice(0, n)).map(photoOf), where);
       if (host.classList.contains('strip')) kitMedia(host);
     });
     art();
@@ -975,10 +980,11 @@
     $$('[data-sc="reel"]').forEach(function (host) {
       if (MEDIA.state === 'pending') { host.innerHTML = '<figure class="reel" aria-hidden="true"><div class="ld reel-ld"></div><figcaption>' + ld(SC.videos.reel.title) + ld(firstSentence(SC.videos.reel.note)) + '</figcaption></figure>'; return; }
       var v = MEDIA.state === 'live' && MEDIA.data.reel ? itemFromApi(MEDIA.data.reel) : videoOf(S.video), go = '<span class="lk-icon reel-go" aria-hidden="true">' + I.play + '</span>';
-      host.innerHTML = v.src ? '<figure class="reel"><video data-src="' + esc(v.src) + '" poster="' + esc(v.thumb) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video>' + go + '<figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>'
+      host.innerHTML = v.src ? '<figure class="reel"><video data-src="' + esc(v.src) + '" poster="' + esc(PH.poster(v.thumb)) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video>' + go + '<figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>'
         : '<figure class="reel"><canvas data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="' + esc(T('reel.art')) + '"></canvas><figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>';
       var vid = $('video', host);
       if (!vid) return;
+      PH.watchPoster(vid, v.thumb, window.Image);
       lazyVideo(vid);
       if (!reduce && window.IntersectionObserver) new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { videoSrc(vid); var p = vid.play(); if (p && p.catch) p.catch(function () {}); } else vid.pause(); }); }, { threshold: .55 }).observe(vid);
     });
@@ -994,7 +1000,7 @@
     var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); videoSrc(v); } }, { rootMargin: '100% 0px' });
     io.observe(v);
   }
-  function lazyVideos(root) { $$('video[data-src]', root).forEach(lazyVideo); }
+  function lazyVideos(root) { $$('video[data-src]', root).forEach(function (v) { PH.watchPoster(v, v.getAttribute('data-poster'), window.Image); lazyVideo(v); }); }
   /* Step 30: a video in a media card (the reel's, a library section's) hides its play pill while it plays. */
   ['play', 'pause', 'ended'].forEach(function (t) {
     document.addEventListener(t, function (e) { var f = e.target && e.target.parentNode; if (f && f.classList && f.classList.contains('reel')) f.classList.toggle('on', t === 'play'); }, true);
@@ -1030,12 +1036,13 @@
     /* again: drawn anew while open, so focus stays in the window (the button pressed, or the title), and the next
        arrow key still reaches it. */
     function draw(again) { var m = itemOf(keys[i]), body, f = again && document.activeElement, keep = f && f.closest && (f.closest('[data-lp]') ? '[data-lp]' : f.closest('[data-ln]') ? '[data-ln]' : null); if (!m) return;
-      if (m.kind === 'video') body = m.src ? '<video class="lb" src="' + esc(m.src) + '" poster="' + esc(m.thumb) + '" muted loop playsinline controls autoplay preload="metadata" aria-label="' + esc(m.cap) + '"></video>' : '<canvas class="lb" data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="' + esc(T('viewer.art')) + '"></canvas>';
-      else body = '<img class="lb" src="' + esc(m.src) + '" alt="' + esc(m.alt) + '"' + dims(m) + '>';
+      if (m.kind === 'video') body = m.src ? '<video class="lb" src="' + esc(m.src) + '" poster="' + esc(PH.poster(m.thumb)) + '" muted loop playsinline controls autoplay preload="metadata" aria-label="' + esc(m.cap) + '"></video>' : '<canvas class="lb" data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="' + esc(T('viewer.art')) + '"></canvas>';
+      else body = '<img class="lb" src="' + esc(m.src) + '"' + PH.html(PH.viewer(m.src, m.w, m.h)) + ' alt="' + esc(m.alt) + '"' + dims(m) + '>';
       /* Step 31: dark in every set; the count and caption, and the date and credit, in glass pills; Close, back and
          next as Clear glass circles. */
       d.innerHTML = head('<span class="num">' + esc(T('viewer.count', { n: i + 1, total: keys.length })) + '</span>', esc(m.cap), esc(T('viewer.close'))) + '</header><div class="dlg-b lb-b">' + body + (m.line ? '<p class="lb-l">' + esc(m.line) + '</p>' : '') + '</div>' +
         '<footer class="dlg-f"><button type="button" class="lk-icon" data-lp aria-label="' + esc(T('viewer.prev')) + '">' + I.prev + '</button><button type="button" class="lk-icon" data-ln aria-label="' + esc(T('viewer.next')) + '">' + I.next + '</button></footer>'; art();
+      if (m.kind === 'video' && m.src) PH.watchPoster($('video.lb', d), m.thumb, window.Image);
       if (again) { var n = (keep && $(keep, d)) || $('[data-title]', d); if (n) n.focus(); } }
     draw();
     d.onclick = function (e) { if (e.target.closest('[data-lp]')) { i = (i - 1 + keys.length) % keys.length; draw(true); } if (e.target.closest('[data-ln]')) { i = (i + 1) % keys.length; draw(true); } };
@@ -1424,6 +1431,9 @@
   }
   function init() { libMedia(); lazyVideos(); carousel(); renderOffers(); renderMarks(); renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderDrone(); renderFaq(); art(); refresh(); reveals(); loadEvents(); loadResults(); loadMedia(); }
   /* media: the tiles and the viewer, for the gallery page (gallery.js), which loads this file without init() */
+  /* Step 38: a picture the optimizer refuses goes back to its JPEG, on every page this file is on. */
+  PH.watch(document);
+
   window.SCUI = { init: init, state: S, toast: toast, refresh: refresh, art: art,
     media: { fromApi: itemFromApi, photoOf: photoOf, videoOf: videoOf, tiles: tiles, waiting: waiting, mediaOf: mediaOf } };
 })();

@@ -27,6 +27,7 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
     and fixes for contrast and target size only. What the checks still find is in `e2e/look/known.json`, for step
     37, and the speed table is still to make. The kit's folds and the rules no view uses are 0.8's.
 - 0.7 under way (steps 37 to 42): [docs/design/0.7/README.md](docs/design/0.7/README.md).
+  - 38: every photo asks for its AVIF or WebP copy through `SCPHOTO` (`public/shared/photos.js`): [docs/media.md](docs/media.md).
 - Migrations 0012 to 0017 are applied to production (0012 and 0016 on December 15, 2026). What each adds, when Aqua
   applied it, and what the code answers where one is not in: [docs/database.md](docs/database.md).
 - The plan, step by step, and what comes next: [docs/roadmap.md](docs/roadmap.md).
@@ -83,8 +84,8 @@ A summary: each rule's detail is in the doc it ends with.
 - **Browser code.** Code under `public/` is browser code: classic scripts, no imports from `lib/` or `api/`, no keys.
   The one exception is `public/shared/` (from step 19): the rules the browser and the server share, written once, as
   ES modules. They are pure (no page, no `fetch`, no keys, no `process`, no timers), import nothing, not even each
-  other, and each sets its old browser global (`window.SCRULES`, `window.SCRICH`); the pages and the portal load them
-  as modules, and `lib/` imports them by path. From step 24 `public/admin/vendor/qr/` holds the QR decoder as its
+  other, and each sets its browser global (`window.SCRULES`, `window.SCRICH`, `window.SCPHOTO`); the pages and the
+  portal load them as modules, and `lib/` imports them by path. From step 24 `public/admin/vendor/qr/` holds the QR decoder as its
   package published it, with its licence, loaded only by the door screen. Every call from the page goes through `window.SCAPI` in
   `public/api.js`. In the portal, every call it makes goes through `window.SCADMIN` in `public/admin/api.js`, which
   sends through `SCAPI.send`. [docs/folders.md](docs/folders.md), [docs/site.md](docs/site.md),

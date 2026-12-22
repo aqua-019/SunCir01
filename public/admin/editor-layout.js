@@ -20,7 +20,7 @@
   var confirmDelete = null; // the id of a section waiting for its second tap (it has links)
   var TABLET = '(min-width: 768px)';
 
-  var h = window.SCDOM.h;
+  var h = window.SCDOM.h, picture = window.SCDOM.photo;
   function ed() { return api.ed(); }
   function spec() { return ed().spec; }
   function tablet() { return window.matchMedia ? window.matchMedia(TABLET).matches : true; }
@@ -326,7 +326,7 @@
     else {
       if (cur && !items.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note', text: 'The chosen ' + (f.need === 'video' ? 'video' : 'photo') + ' is not on the site now, so it does not show. Choose another, or None.' }));
       items.forEach(function (p) {
-        box.appendChild(option(p.id, [h('span', { class: 'ed-pick-m lk-media' }, [p.thumb_url ? h('img', { src: p.thumb_url, alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]), h('span', { text: itemName(p) })]));
+        box.appendChild(option(p.id, [h('span', { class: 'ed-pick-m lk-media' }, [p.thumb_url ? picture(p, 'picker', { alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]), h('span', { text: itemName(p) })]));
       });
       if (!items.length) box.appendChild(h('p', { class: 'hint', text: f.need === 'video' ? 'No videos are on the site yet.' : 'No photos are on the site yet.' }));
     }
@@ -345,7 +345,7 @@
     ids.forEach(function (pid, i) {
       var p = byId[pid];
       var label = p ? itemName(p) : 'A photo that is not on the site now (it does not show)';
-      ol.appendChild(h('li', { class: 'lk-panel' }, [p && p.thumb_url ? h('span', { class: 'ed-plist-m lk-media' }, [h('img', { src: p.thumb_url, alt: '', width: 64, height: 48, loading: 'lazy' })]) : h('span', { class: 'ed-plist-m lk-well' }),
+      ol.appendChild(h('li', { class: 'lk-panel' }, [p && p.thumb_url ? h('span', { class: 'ed-plist-m lk-media' }, [picture(p, 'portal_mini', { alt: '', width: 64, height: 48, loading: 'lazy' })]) : h('span', { class: 'ed-plist-m lk-well' }),
         h('span', { text: label }),
         h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Up', 'aria-label': 'Up: ' + label, disabled: i === 0 || null, onclick: function () { put(C.move(ids, i, i - 1), 'Moved up'); } }),
         h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Down', 'aria-label': 'Down: ' + label, disabled: i === ids.length - 1 || null, onclick: function () { put(C.move(ids, i, i + 1), 'Moved down'); } }),
@@ -451,7 +451,7 @@
     if (desc.length > 155) box.appendChild(h('p', { class: 'ed-note', text: 'The description is ' + desc.length + ' characters: search results usually show about 155.' }));
     box.appendChild(h('h3', { class: 'ed-share-h', text: 'When a link is shared' }));
     box.appendChild(h('div', { class: 'ed-card lk-raised' + (photo ? '' : ' small'), role: 'img', 'aria-label': 'How a shared link to the home page may look: ' + title + (photo ? ', with the share picture' : ', with no picture') }, [
-      photo ? h('span', { class: 'ed-card-m lk-media' }, [h('img', { src: photo.url || photo.thumb_url, alt: '', loading: 'lazy' })]) : h('span', { class: 'ed-card-m lk-well', 'aria-hidden': 'true' }),
+      photo ? h('span', { class: 'ed-card-m lk-media' }, [picture(photo, 'share_card', { alt: '', loading: 'lazy' })]) : h('span', { class: 'ed-card-m lk-well', 'aria-hidden': 'true' }),
       h('div', { class: 'ed-card-b' }, [h('p', { class: 'ed-card-u', text: host.toUpperCase() }), h('p', { class: 'ed-card-t', text: title }), desc ? h('p', { class: 'ed-card-d', text: desc }) : null])
     ]));
     box.appendChild(h('p', { class: 'hint', text: 'Each app draws its own card; this is the usual shape. With no share picture, the link shows as a small card.' }));

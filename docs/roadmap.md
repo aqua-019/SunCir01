@@ -251,7 +251,8 @@ notes in `docs/design/0.7/step-NN.md`.
 
 - 37, 0.6's follow-through: the words 0.6 left out, Today's venue, the kit's alerts, Numbers on a phone, and seven
   causes from step 36's list ([design/0.7/step-37.md](design/0.7/step-37.md)).
-- 38, the photos in WebP and AVIF through Vercel Image Optimization.
+- 38, the photos in WebP and AVIF through Vercel Image Optimization, at the widths they are drawn at, with the JPEGs
+  kept as the originals and the fallback ([design/0.7/step-38.md](design/0.7/step-38.md)).
 - 39, the social links (Facebook, Meetup, Linktree, Instagram) in the footer and the phone menu, and sponsors by month
   in the old site's tiers.
 - 40, flyers: up to three on each event, with See, Download and Share.
