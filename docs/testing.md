@@ -407,6 +407,16 @@ error line's words ([look.md](look.md), "Contrast"): 343 baselines in all, 330 b
 `marks.spec.js` the `visual` project runs 349 tests, where it ran 336. No screenshot shows reduced transparency: the
 answers for it (step 36, [look.md](look.md), "Glass") changed no baseline.
 
+Step 36's second pull request changed 89 baselines of 54 views (42 at 390, 47 at 1440), added none and removed none:
+343 still. Its 44 px touches moved them ([look.md](look.md), "The kit"), between 42 and 1,959 pixels a picture, and no
+layout. A cut button under 44 px has its top edge and its left edge a shade apart from before, and a few pixels of its
+point, since its path no longer cuts the box's own top: the kit's pages, the footer's "Back to the start line", and the
+small cut buttons of the windows, the pay page, the gallery, the portal and Editor Mode. And in Editor Mode's Publish
+sheet a link that took a touch area is drawn with greyscale smoothing, like the words around it, where it had LCD
+smoothing (1,600 to 1,960 pixels, in each set at both widths). They were remade on CI by the "Update screenshots"
+workflow (run 50954451309, at `217b585`), and each is, pixel for pixel, the picture a whole pass in the image on
+another machine had drawn before it.
+
 ### Playwright's image (step 22, and from step 24 every browser test)
 
 The screenshots are made and compared inside Playwright's own Docker image, `mcr.microsoft.com/playwright:v<version>-noble`,
