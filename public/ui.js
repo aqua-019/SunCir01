@@ -231,7 +231,8 @@
   }
   /* Step 30: each event a raised card: the date tile (month, the day big, the weekday), the name, where and when
      in ink 2, the spots as an 8 px bar with its count beside it (step 37: "77 of 80 left"), the price as an outline
-     tag and Register as a Ledge button (the dock's Register is the one Sun). Sign-up not open yet: a quiet status chip. */
+     tag and Register as a Ledge button (the dock's Register is the one Sun). Sign-up not open yet: a quiet status chip.
+     Step 40: with a flyer on the site, the flyer takes the generated art's place, and shows on a phone too. */
   function renderEvents() {
     $$('[data-sc="events"]').forEach(function (host) {
       var buckets = [], map = {}, wait = LIVE.state === 'pending';
@@ -240,16 +241,16 @@
          text, hidden from screen readers, so the list does not jump when the live values arrive. */
       host.innerHTML = (LIVE.state === 'down' ? '<p class="hint ev-down" role="status">' + esc(T('signup.unavailable')) + '</p>' : wait ? '<p class="sr" role="status">' + esc(T('events.loading')) + '</p>' : '') + buckets.map(function (b) {
         return '<div class="evb"' + (wait ? ' aria-hidden="true"' : '') + '><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
-          var p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted', left = Math.max(0, e.cap - going(e));
-          return '<article class="ev lk-raised" data-per="D3754"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
+          var fly = wait ? '' : flyerBox(e), thanks = sponsorsRow(e, 4, wait), p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted', left = Math.max(0, e.cap - going(e));
+          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '" data-per="D3754"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
             '<div class="ev-m"><h4>' + esc(e.name) + '</h4><p class="ev-w">' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') +
             (e.start ? (wait ? ' · ' + ld(T('events.card.starts', { time: e.start })) : ' · <span>' + esc(T('events.card.starts', { time: e.start })) + '</span>') : '') + '</p>' +
             (wait ? (spots ? '<p class="ev-s"><span class="ld ev-bar" aria-hidden="true"></span>' + ld(T('events.card.spots_left', { n: '00', total: e.cap }), 'num') + '</p>' : '') +
                 '<p class="ev-p">' + ld(priceText(e), 'lk-tag') + ld(T('events.card.register'), 'lk-btn lk-ledge lk-40') + '</p>'
               : (showSpots(e) ? '<p class="ev-s"><meter class="lk-meter" min="0" max="' + e.cap + '" value="' + Math.min(e.cap, going(e)) + '" aria-hidden="true"></meter><span class="num">' + esc(T('events.card.spots_left', { n: left, total: e.cap })) + '</span></p>' : '') +
                 '<p class="ev-p"><span class="lk-tag">' + esc(priceText(e)) + '</span>' +
-                (e.status === 'closed' ? '<span class="lk-status lk-quiet">' + esc(T('events.card.soon')) + '</span>' : '<button class="lk-btn lk-ledge lk-40" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>') + '</p>') + sponsorsRow(e, 4, wait) + '</div>' +
-            '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas></article>';
+                (e.status === 'closed' ? '<span class="lk-status lk-quiet">' + esc(T('events.card.soon')) + '</span>' : '<button class="lk-btn lk-ledge lk-40" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>') + '</p>') + (fly ? '' : thanks) + '</div>' +
+            (fly ? fly + thanks : '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas>') + '</article>';
         }).join('') + '</div>';
       }).join('') + '<p class="hint smp">' + esc(T('events.sample')) + '</p>';
     });
@@ -913,7 +914,7 @@
   /* { home, gallery, events, reel, drone }, visible and ready items only. Until it answers, the home strip, the board's
      photos and the reel are grey blocks; if it cannot be reached, or nothing has been chosen yet, the photos and the reel
      in data.js show instead, with nothing said. Grids show thumbnails and posters; full photos only in the viewer. */
-  var MEDIA = { state: 'pending', data: null };
+  var MEDIA = { state: 'pending', data: null, flyers: {} };
   var ITEMS = {}; /* what a tile or the viewer shows, by its data-light key: m:<id> (video:m:<id>) from /api/media */
   function line(parts) { return parts.filter(function (x) { return x; }).join(' · '); }
   function dims(m) { return m.w && m.h ? ' width="' + m.w + '" height="' + m.h + '"' : ''; }
@@ -946,9 +947,10 @@
     $$('.ph:not(.ghost) .ph-c', host).forEach(function (n) { n.classList.replace('ph-c', 'lk-caption'); });
   }
   /* /api/media's answer, kept only if it holds something: items with an address on https or on this site */
+  function mediaOk(m) { return m && typeof m === 'object' && typeof m.id === 'string' && /^(https:\/\/|\/)/.test(m.url || '') && /^(https:\/\/|\/)/.test(m.thumb_url || ''); }
   function mediaOf(d) {
     if (!d || typeof d !== 'object') return null;
-    var ok = function (m) { return m && typeof m === 'object' && typeof m.id === 'string' && /^(https:\/\/|\/)/.test(m.url || '') && /^(https:\/\/|\/)/.test(m.thumb_url || ''); };
+    var ok = mediaOk;
     var arr = function (a) { return Array.isArray(a) ? a.filter(ok) : []; };
     var out = { home: arr(d.home), gallery: arr(d.gallery), events: {}, reel: ok(d.reel) ? d.reel : null, drone: ok(d.drone) ? d.drone : null }, any = out.home.length || out.gallery.length || out.reel || out.drone;
     if (d.events && typeof d.events === 'object') Object.keys(d.events).forEach(function (k) { out.events[k] = arr(d.events[k]); if (out.events[k].length) any = true; });
@@ -959,6 +961,8 @@
     return get.then(function (res) {
       var d = res.ok ? mediaOf(res.data) : null;
       MEDIA.state = d ? 'live' : 'down'; MEDIA.data = d;
+      MEDIA.flyers = flyersIn(res.ok && res.data);
+      if (S.events.some(function (e) { return flyersOf(e).length; })) renderEvents();
       renderMedia(); renderEvMedia(); renderReel(); renderDrone();
       return MEDIA;
     });
@@ -1048,22 +1052,84 @@
     });
   }
   function lightOpen(host, key) {
-    var keys = $$('[data-light]', host).map(function (n) { return n.getAttribute('data-light'); }), i = Math.max(0, keys.indexOf(key)), d = dlg('sc-light', T('viewer.window.label'));
+    var keys = $$('[data-light]', host).map(function (n) { return n.getAttribute('data-light'); });
+    viewOpen(keys.length, Math.max(0, keys.indexOf(key)), function (k) { return itemOf(keys[k]); });
+  }
+  /* The viewer: item(i) is what shows at i of n. ev (step 40): the items are that event's flyers, so the count says
+     "Flyer 1 of 2" over the event's name, and Download and Share stand between back and next (one flyer: they stand
+     alone). */
+  function viewOpen(n, i, item, ev) {
+    var d = dlg('sc-light', T('viewer.window.label'));
     /* again: drawn anew while open, so focus stays in the window (the button pressed, or the title), and the next
        arrow key still reaches it. */
-    function draw(again) { var m = itemOf(keys[i]), body, f = again && document.activeElement, keep = f && f.closest && (f.closest('[data-lp]') ? '[data-lp]' : f.closest('[data-ln]') ? '[data-ln]' : null); if (!m) return;
+    function draw(again) { var m = item(i), body, f = again && document.activeElement, keep = f && f.closest && (f.closest('[data-lp]') ? '[data-lp]' : f.closest('[data-ln]') ? '[data-ln]' : null); if (!m) return;
       if (m.kind === 'video') body = m.src ? '<video class="lb" src="' + esc(m.src) + '" poster="' + esc(PH.poster(m.thumb)) + '" muted loop playsinline controls autoplay preload="metadata" aria-label="' + esc(m.cap) + '"></video>' : '<canvas class="lb" data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="' + esc(T('viewer.art')) + '"></canvas>';
       else body = '<img class="lb" src="' + esc(m.src) + '"' + PH.html(PH.viewer(m.src, m.w, m.h)) + ' alt="' + esc(m.alt) + '"' + dims(m) + '>';
       /* Step 31: dark in every set; the count and caption, and the date and credit, in glass pills; Close, back and
          next as Clear glass circles. */
-      d.innerHTML = head('<span class="num">' + esc(T('viewer.count', { n: i + 1, total: keys.length })) + '</span>', esc(m.cap), esc(T('viewer.close'))) + '</header><div class="dlg-b lb-b">' + body + (m.line ? '<p class="lb-l">' + esc(m.line) + '</p>' : '') + '</div>' +
-        '<footer class="dlg-f"><button type="button" class="lk-icon" data-lp aria-label="' + esc(T('viewer.prev')) + '">' + I.prev + '</button><button type="button" class="lk-icon" data-ln aria-label="' + esc(T('viewer.next')) + '">' + I.next + '</button></footer>'; art();
+      var many = !ev || n > 1;
+      d.innerHTML = head('<span class="num">' + esc(T(ev ? 'viewer.flyer' : 'viewer.count', { n: i + 1, total: n })) + '</span>', esc(ev ? ev.name : m.cap), esc(T('viewer.close'))) + '</header><div class="dlg-b lb-b">' + body + (m.line && !ev ? '<p class="lb-l">' + esc(m.line) + '</p>' : '') + '</div>' +
+        '<footer class="dlg-f">' + (many ? '<button type="button" class="lk-icon" data-lp aria-label="' + esc(T('viewer.prev')) + '">' + I.prev + '</button>' : '') + (ev ? flyerActs(m) : '') + (many ? '<button type="button" class="lk-icon" data-ln aria-label="' + esc(T('viewer.next')) + '">' + I.next + '</button>' : '') + '</footer>'; art();
+      if (ev) flyerFile(ev, m);
       if (m.kind === 'video' && m.src) PH.watchPoster($('video.lb', d), m.thumb, window.Image);
-      if (again) { var n = (keep && $(keep, d)) || $('[data-title]', d); if (n) n.focus(); } }
+      if (again) { var to = (keep && $(keep, d)) || $('[data-title]', d); if (to) to.focus(); } }
     draw();
-    d.onclick = function (e) { if (e.target.closest('[data-lp]')) { i = (i - 1 + keys.length) % keys.length; draw(true); } if (e.target.closest('[data-ln]')) { i = (i + 1) % keys.length; draw(true); } };
-    d.onkeydown = function (e) { if (e.key === 'ArrowLeft') { i = (i - 1 + keys.length) % keys.length; draw(true); } if (e.key === 'ArrowRight') { i = (i + 1) % keys.length; draw(true); } };
+    var step = function (by) { if (n < 2 && ev) return; i = (i + by + n) % n; draw(true); };
+    d.onclick = function (e) { if (e.target.closest('[data-lp]')) step(-1); if (e.target.closest('[data-ln]')) step(1); if (e.target.closest('[data-share]')) flyerShare(ev, item(i)); };
+    d.onkeydown = function (e) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
     d.classList.add('wide'); d.showModal();
+  }
+
+  /* ---------- an event's flyers (step 40) ---------- */
+  /* /api/media's flyers, by event: photos the team made flyers in the portal, shown ones only, in order. They show for
+     an event still ahead while the live lists answer; without them a card is as it was. */
+  function flyersIn(d) {
+    var out = {}, all = d && typeof d.flyers === 'object' && d.flyers || {};
+    Object.keys(all).forEach(function (k) { if (Array.isArray(all[k])) out[k] = all[k].filter(function (m) { return mediaOk(m) && m.kind === 'photo' && /^(https:\/\/|\/)/.test(m.download_url || ''); }); });
+    return out;
+  }
+  function flyersOf(ev) { return LIVE.state === 'live' && ev.iso && ev.iso >= venueToday() && MEDIA.flyers[ev.id] || []; }
+  function flyerItem(ev, m) { var it = itemFromApi(m); it.alt = it.alt || T('events.card.flyer_alt', { event: ev.name }); it.id = m.id; it.download = m.download_url; return it; }
+  /* On the card: the first flyer, small, and See the flyer. A tap on the picture opens them too. */
+  function flyerBox(ev) {
+    var f = flyersOf(ev)[0], m = f && flyerItem(ev, f);
+    return m ? '<div class="ev-f" data-flyer="' + esc(ev.id) + '"><img src="' + esc(m.thumb) + '"' + srcset(m, 'flyer') + ' alt="' + esc(m.alt) + '"' + dims(m) + ' loading="lazy" decoding="async">' +
+      '<button type="button" class="lk-btn lk-clear lk-40">' + esc(T('events.card.flyer')) + '</button></div>' : '';
+  }
+  function flyersOpen(id) {
+    var ev = S.events.filter(function (e) { return e.id === id; })[0], list = ev ? flyersOf(ev).map(function (m) { return flyerItem(ev, m); }) : [];
+    if (list.length) viewOpen(list.length, 0, function (k) { return list[k]; }, ev);
+  }
+  /* Download: the file's own download address, which answers "save this" rather than "show this"; download is for a
+     file that is part of the site, whose address cannot say so. */
+  function flyerActs(m) {
+    return '<a class="lk-btn lk-clear lk-48" href="' + esc(m.download) + '" download>' + esc(T('viewer.download')) + '</a><button type="button" class="lk-btn lk-clear lk-48" data-share>' + esc(T('viewer.share')) + '</button>';
+  }
+  /* Share: the browser's own share sheet, with the event's link and the flyer as a file. A phone opens it only during
+     the tap, so the file is fetched when the flyer shows, where files can be shared at all; tapped before it is here,
+     or where only a link can be shared, the link goes alone. Where nothing can be shared, the link is copied. */
+  var FLYER_FILES = {};
+  function canShare(data) { try { return !!(navigator.share && navigator.canShare && navigator.canShare(data)); } catch (x) { return false; } }
+  function flyerFile(ev, m) {
+    var at = PH.address(m.src, 2048);
+    if (FLYER_FILES[m.id] || !at || !window.File || !canShare({ files: [new File(['x'], 'flyer.jpg', { type: 'image/jpeg' })] })) return;
+    FLYER_FILES[m.id] = 'asked';
+    API.picture(at).then(function (res) {
+      var b = res.ok && res.file && res.file.blob, ext = b && { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[b.type];
+      FLYER_FILES[m.id] = ext ? new File([b], ev.id + '-flyer.' + ext, { type: b.type }) : null;
+    });
+  }
+  /* The event's link: its sign-up window while it takes sign-ups, else the Events section. */
+  function eventLink(ev) { return location.origin + '/#' + (ev.status === 'open' ? 'signup/' + ev.id : 'events'); }
+  function flyerShare(ev, m) {
+    var link = eventLink(ev), file = FLYER_FILES[m.id], data = { title: ev.name, url: link };
+    var copy = function () {
+      try { navigator.clipboard.writeText(link).then(function () { toast(T('viewer.copied'), 'ok'); }, function () { toast(link); }); } catch (x) { toast(link); }
+    };
+    if (!navigator.share) return copy();
+    if (file && file !== 'asked' && canShare({ title: ev.name, url: link, files: [file] })) data.files = [file];
+    /* Closing the share sheet without sharing is an answer too: nothing is said or copied. */
+    try { navigator.share(data).then(null, function (x) { if (!x || x.name !== 'AbortError') copy(); }); } catch (x) { copy(); }
   }
 
   /* A colour token of the page (its colour set's), for what is drawn on a canvas. */
@@ -1420,6 +1486,7 @@
     if (o) { var w = o.getAttribute('data-sc-open'); if (w === 'reg') regOpen(o.getAttribute('data-ev')); else if (w === 'notes') notesOpen(); else if (w === 'privacy') privacyOpen(); else if (w === 'contact') contactOpen();
       else { var d = document.getElementById(w); if (d && d.showModal) d.showModal(); } }
     var lt = e.target.closest('[data-light]'); if (lt) lightOpen(lt.parentElement, lt.getAttribute('data-light'));
+    var fl = e.target.closest('[data-flyer]'); if (fl) flyersOpen(fl.getAttribute('data-flyer'));
     var sn = e.target.closest('[data-sc-sound]'); if (sn) sound(sn);
     var cl = e.target.closest('dialog.sc-dlg [data-close]'); if (cl) cl.closest('dialog').close();
   });

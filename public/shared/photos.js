@@ -34,6 +34,8 @@ export const PLACES = Object.freeze({
   photos_two: Object.freeze({ file: 'thumb', shape: 4 / 3, px: 584, from: 701, vw: 100 }),
   text_image: Object.freeze({ file: 'thumb', shape: 4 / 3, px: 536, from: 901, vw: 100 }),
   quote: Object.freeze({ file: 'thumb', shape: 1, px: 220 }),
+  // an event's first flyer (step 40), on its card: a portrait box, 112 px on a computer and 72 on a phone
+  flyer: Object.freeze({ file: 'thumb', shape: 4 / 5, px: 112 }),
   // the two photos that are part of the page's design
   crew: Object.freeze({ file: 'full', shape: 4 / 3, px: 635, from: 901, vw: 100 }),
   events_side: Object.freeze({ file: 'full', shape: 3 / 2, px: 438, from: 901, vw: 100 }),
