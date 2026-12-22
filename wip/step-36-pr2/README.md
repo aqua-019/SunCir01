@@ -11,6 +11,8 @@ What is here:
   (the bar or dock is one, a window or sheet is one, a toast is one, the page's own glass controls together are one;
   three at most at once; each view's element count is recorded and never fails), and the checks get enough CI shards to
   stay under 15 minutes each. It also sets axe to six shards, which the first pull request already does.
+- `df1f76b`, Start Line's aliases and unread tokens removed, with no pixel moved (on `3214b11`, merged in here), and
+  `tokens-author-report.json`, its author's report: how it was checked, what was left and why, the docs still needed.
 - `harness-author-report.json`: the author's own report (what was run, the canaries, each view's cost, deviations, open
   points, the docs still needed).
 - `later-tests/`: unit tests for ASSERT 3 and 16, and the static halves of 7 and 9, ready to go into `test/` once the
