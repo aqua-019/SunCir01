@@ -112,7 +112,7 @@ its marks in `--hl`, and numbers each in a well, big in `--num`. No word was add
 `e2e/journeys/public-bottom.spec.js`.
 
 **Step 31: the windows and the other pages in the 0.6 look.** Every window (sign-up, the waitlist, the photo question,
-Message the team, privacy, the design notes, the viewer) is a `dialog.sc-dlg` in the kit
+Message the team, privacy, the viewer, and until step 43 the design notes) is a `dialog.sc-dlg` in the kit
 ([design/0.6/applied/step-31.md](design/0.6/applied/step-31.md)); what each says, and where its data comes from, is
 unchanged. On a computer a window is a glass dialog 560 to 640 px wide; on a phone (640 px and under) a glass sheet
 the full height of the screen, rising from the bottom with `--spring`. Its header and footer are glass, its body an

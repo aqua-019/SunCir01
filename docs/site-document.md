@@ -15,13 +15,13 @@ checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `10` from step 41 (`9` from step 40, `8` from step 39, `7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "Schema 9 (step 40)", "Schema 10 (step 41)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
+| `schema` | `11` from step 43 (`10` from step 41, `9` from step 40, `8` from step 39, `7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "Schema 9 (step 40)", "Schema 10 (step 41)", "Schema 11 (step 43)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
 | `theme` | From step 14 `{ id, motion, water, sound }`: from step 28 the colour set (`dusk`, `graphite`, `sunrise` or `high-contrast`; before it the theme, `start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see [themes.md](themes.md) and [look.md](look.md)). Schemas 1 and 2 had the string `"start-line"` |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
 | `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
 | `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the eleven fixed types, 0.2's ten `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq` and from step 41 `podcast`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 31 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
-| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28, 521 from step 37, 529 from step 39, 535 from step 40, 544 from step 41). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
-| `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes), and from step 39 `social` (the social links) and `sponsors`, and from step 41 `podcast` (where to listen to the show): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
+| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28, 521 from step 37, 529 from step 39, 535 from step 40, 544 from step 41, 518 from step 43). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
+| `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `short_cities`, from step 39 `social` (the social links) and `sponsors`, and from step 41 `podcast` (where to listen to the show); until step 43 also `stats`, `fixes`, `design` and `catalogue` (the design notes): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
 | `footer` | `columns`, each `{ id, title, links: [{ id, label, target }] }` |
 | `forms` | From step 15 `{ signup, booking, volunteer, contact }`, each `{ questions }`: the questions each form asks after its own fields (see "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
 
@@ -34,7 +34,7 @@ checks one. A document is:
   imports it (through `lib/site/rich.js`) and the browser loads it as a module (`window.SCRICH`), which `public/site.js`
   uses. Until then `public/site.js` held a browser copy, kept in agreement by a test.
 - **Targets** (links and `[text](target)`): `https://...`, a `#section` on the page, one of the site's own paths
-  (`/`, `/gallery`, `/admin` and the like, `SITE_PATHS`), or `window:contact`, `window:privacy`, `window:notes`. Never
+  (`/`, `/gallery`, `/admin` and the like, `SITE_PATHS`), or `window:contact`, `window:privacy`. Never
   `javascript:`, `http:` or anything else.
 - **The check** (`validate(doc)`) answers `{ ok, errors }`, every error `{ path, code, message }` with `path` a JSON
   Pointer (`/words/hero.title`). It refuses unknown and missing keys, text over its limit, a line break where none is
@@ -215,6 +215,23 @@ it, shown everywhere; and points any link in the header or the footer that went 
 (`https://sunset-circuit.com/podcast`, with or without `www.` and a slash at the end) to `#podcast`. Any other target stays.
 The episodes themselves are not in the document: each is on its event ([portal.md](portal.md), "Step 41"). No migration for
 the document: the same jsonb column.
+
+## Schema 11 (step 43)
+
+Schema 11 is schema 10 without the design notes, the window about how the site was made. It was for reviewing the build, and
+its data was in every home page. Gone: the window and `window:notes`, the 26 words under `notes.`, and the lists `stats`,
+`fixes`, `design` and `catalogue`, which nothing else read. The records themselves stay in the design docs
+([design/](design/0.6/README.md)).
+
+`lib/site/upgrade.js`'s step 10 → 11 (`from10`) takes them out of a stored document and keeps everything else as the team
+left it:
+
+- A link in the header or the footer that opened the notes goes. A footer column left with no link by that goes with it (the
+  default's "Walkthrough"); one with another link stays, with its heading.
+- A call to action whose button opened the notes opens sign-up, as a new one does, with its own words.
+
+An older version opened from history draws the same page without the link (`test/site-notes.test.js`). No migration: the same
+jsonb column.
 
 ## How a page is drawn
 

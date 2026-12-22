@@ -70,26 +70,23 @@
     { id: 'window-volunteer', label: 'Volunteer', at: 'home/crew', prefixes: ['crew.form.', 'crew.error.', 'crew.done'] },
     { id: 'window-claim', label: 'Claim a result', at: 'home/board', prefixes: ['results.claim.'] },
     { id: 'window-privacy', label: 'Privacy', at: 'window/privacy' },
-    { id: 'window-notes', label: 'Design notes', at: 'window/notes' },
     { id: 'window-viewer', label: 'Photo and video viewer', at: 'window/viewer' },
     { id: 'window-forms', label: 'Every form', at: 'home/forms' }
   ];
   // What one item of a list is called, for "1 question added".
   var NOUNS = {
     faq: ['group', 'groups'], 'faq.items': ['question', 'questions'], offers: ['offer', 'offers'], extras: ['extra', 'extras'],
-    roles: ['role', 'roles'], short_cities: ['city', 'cities'], fixes: ['fix', 'fixes'], catalogue: ['record', 'records'],
+    roles: ['role', 'roles'], short_cities: ['city', 'cities'],
     'nav.links': ['link', 'links'], 'footer.columns': ['column', 'columns'], 'footer.columns.links': ['link', 'links'],
     sponsors: ['sponsor', 'sponsors'], numbers: ['number', 'numbers'], social: ['link', 'links'], podcast: ['link', 'links']
   };
   var LIST_LABEL = {
     faq: 'FAQ', offers: 'Offers', extras: 'Extras', roles: 'Volunteer roles', prize: 'The prize', circuit: 'A booked Circuit',
-    stats: 'Numbers in the design notes', short_cities: 'Short city names', fixes: 'Fixes in the design notes',
-    design: 'The design direction', catalogue: 'The design catalogue', social: 'Social links', sponsors: 'Sponsors', podcast: 'Podcast links'
+    short_cities: 'Short city names', social: 'Social links', sponsors: 'Sponsors', podcast: 'Podcast links'
   };
   // The choices of a choice field, in words.
   var CHOICE_WORDS = {
-    robots: { 'noindex, nofollow': 'Yes, keep it out of search engines', '': 'No, let search engines list it' },
-    area: { top: 'The top', events: 'Next starts', results: 'The board', faq: 'The FAQ', team: 'The team', watch: 'The reel' }
+    robots: { 'noindex, nofollow': 'Yes, keep it out of search engines', '': 'No, let search engines list it' }
   };
   // What a placeholder becomes, in plain words: "{date} becomes the event's date".
   var VAR_WORDS = {

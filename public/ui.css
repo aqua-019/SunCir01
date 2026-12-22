@@ -124,9 +124,8 @@ legend.lbl{margin-bottom:8px}
 .paybox .tot,.est .tot{margin-top:.4rem;padding-top:.6rem;border-top:1.5px solid var(--line-strong)}
 .pick .pr{font-weight:700;color:var(--ink);margin-top:.2rem}
 .chip .num{font-weight:800;color:var(--ink-2);font-size:.82rem}
-/* design notes */
+/* the privacy window */
 .notes>p{margin-bottom:.8rem}
-.notes h4{font-family:var(--font-b);font-size:.8rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;margin:1rem 0 .4rem}
 /* step 3: placeholders while /api/events loads, the pass email line, the volunteer form on a phone, the FAQ contact line */
 .ld,.ld.btn,.ld.tag{color:transparent;background:var(--surface-2);border-color:transparent;pointer-events:none;user-select:none}
 /* ── end: shared ── */
@@ -661,21 +660,9 @@ dialog.sc-dlg.wide .lk-icon{width:48px;height:48px;background-color:var(--glass-
 /* ── end: faq ── */
 
 /* ── part: notes (step 31) ── */
-/* The design notes and privacy windows: words on the raised body, the lists in ink 2, the record ids in a well. */
+/* The privacy window: words on the raised body, its list in ink 2. */
 .dlg-b.notes>p{color:var(--ink-2)}
 .dlg-b.notes .dots-l{color:var(--ink-2)}
-.reclist{display:grid;gap:.35rem}
-.reclist li{font-size:.86rem;line-height:1.4}
-.reclist b{font-weight:700}
-.reclist span{color:var(--ink-2)}
-.reclist span::before{content:" · "}
-.reclist code,.notes code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82em;background:var(--well);border-radius:6px;padding:.05rem .3rem}
-.fixl{display:grid;gap:.7rem;counter-reset:f}
-.fixl li{counter-increment:f;display:grid;gap:.15rem;padding-left:2rem;position:relative;font-size:.9rem}
-.fixl li::before{content:counter(f);position:absolute;left:0;top:.1rem;width:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
-.fixl .was{color:var(--ink-2)}
-.fixl .was::before{content:"Live site: ";font-weight:700}
-.fixl .now::before{content:"Mockup: ";font-weight:700}
 /* ── end: notes ── */
 
 /* ── part: preview (step 31) ── */

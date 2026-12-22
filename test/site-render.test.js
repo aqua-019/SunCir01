@@ -200,7 +200,7 @@ const STYLE_CHANGES = [
 // docs/look.md gives step 29, on 0.2's by the rules those blocks held at step 28 (STEP29_HEADS, each a rule's head).
 const STEP29_CUT = [/<header class="top">[\s\S]*?<\/header>\n?/, /<section class="hero"[\s\S]*?<\/section>/, /<section class="sec intro">[\s\S]*?<\/section>/,
   /<section (?:class="recs" )?aria-label="Records to beat">[\s\S]*?<\/section>/, /<section class="sec[^"]*" id="lanes">[\s\S]*?<\/section>/,
-  /<section class="sec band[^"]*" id="board">[\s\S]*?<\/section>/, /<div class="dock[^"]*" data-per="P0043"[\s\S]*?<\/button><\/div>/];
+  /<section class="sec band[^"]*" id="board">[\s\S]*?<\/section>/, /<div class="dock[^"]*"[^>]*>[\s\S]*?<\/button><\/div>/];
 const STEP29_HEADS = [
   '.top',
   '.top.stuck',
@@ -436,9 +436,9 @@ test('nav and footer links: a link for a target, a button for a window, unsafe t
   doc.footer.columns = [{ id: 'x', title: 'Mine', links: [{ id: 'p', label: 'Pod <cast>', target: 'https://sunset-circuit.com/podcast' }] }];
   const html = render(doc, 'home', { templates: T });
   assert.ok(html.includes('<nav aria-label="Sections"><a href="/gallery">Photos</a><button type="button" data-sc-open="contact">Ask</button><a href="#">X</a></nav>'));
-  assert.ok(html.includes('data-per="VLAW-154">Sign up</button>'));
+  assert.ok(html.includes('data-sc-feat>Sign up</button>'));
   assert.ok(html.includes('<div><h3>Mine</h3><a href="https://sunset-circuit.com/podcast">Pod &lt;cast&gt;</a></div>'));
-  assert.ok(!html.includes('<h3>Walkthrough</h3>'));
+  assert.ok(!html.includes('<h3>More</h3>'));
 });
 
 test('words with placeholders show the starting values 0.2 showed before its script ran', () => {
