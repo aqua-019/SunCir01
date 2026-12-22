@@ -1,0 +1,4 @@
+{
+  "about": "Findings of the ASSERT checks (e2e/look/asserts.spec.js) that the team has decided to live with, each with its reason. An entry is { assert, view, sets, widths, element, most, reason }: the ASSERT's number (1 to 16); a view of e2e/support/views.js by name, or a pattern with * (a view of another colour set answers to its name without the set too: graphite-home is home); the colour sets and the widths it holds for (all of them when left out); a part of the element as the failure prints it, or a pattern with * for the whole of it; the most it may cover on one view at one width (a count, for an ASSERT that counts); and a reason of a sentence or more. A finding the list covers is still read, recorded and attached, and the test says so in an annotation. test/look-asserts.test.js holds the list's shape.",
+  "known": []
+}

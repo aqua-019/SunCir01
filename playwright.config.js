@@ -6,8 +6,8 @@ import { defineConfig, devices } from '@playwright/test';
 const CI = !!process.env.CI;
 const PORT = Number(process.env.SC_PORT || 3443);
 const baseURL = `https://localhost:${PORT}`;
-// CI runs the journeys, the screenshots and the accessibility checks as three runs; each keeps its own report and
-// results (SC_RUN=journeys, visual or a11y), so a failure in one does not hide another's.
+// CI runs the journeys, the screenshots, the accessibility checks and the look's ASSERT checks as four runs; each
+// keeps its own report and results (SC_RUN=journeys, visual, a11y or look), so a failure in one does not hide another's.
 const RUN = process.env.SC_RUN || 'local';
 
 // Every page runs in New York time and US English, as the site's people do, and with reduced motion: the particle
@@ -50,6 +50,9 @@ export default defineConfig({
     // lets a shard take part of a file, not only whole files. With one worker they still run one at a time, in order.
     { name: 'visual', testDir: 'e2e/visual', fullyParallel: true, use: desktop },
     { name: 'a11y', testDir: 'e2e/a11y', fullyParallel: true, use: desktop },
+    // The 0.6 look's ASSERT checks (step 36): the same views as axe, one test a view and width, split by --shard as
+    // axe is. A check that found something is not read again on CI's retry: the retry gives its findings back.
+    { name: 'look', testDir: 'e2e/look', fullyParallel: true, use: desktop },
   ],
   webServer: {
     command: 'node scripts/dev-server.mjs',
