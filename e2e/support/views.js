@@ -27,6 +27,7 @@ import { expect, signIn, registerByApi, sql, homeReady, adminCall, account, answ
 import { regDialog } from './site.js';
 import { daysBetween } from '../../lib/admin/today.js';
 import { numbersSql, numbersGoneSql } from '../../test/fixtures/numbers.mjs';
+import { JUNE, addFlyers, dropFlyers } from './flyers.js';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
 const AFTER_ALL = new Date('2031-01-10T17:00:00Z'); // no test event ahead: "Coming soon"
@@ -2087,7 +2088,8 @@ const EV_36 = {
   nov08: { slug: 'nov08', name: 'November Circuit', event_date: '2026-11-08' },
   may25: { slug: 'may25', name: 'Spring Circuit', event_date: '2025-05-17' },
 };
-// A row of every kind but the waitlist's, in the server's order (ROW_KINDS in lib/admin/today.js).
+// A row of every kind but the waitlist's and the flyer's (portal-today-flyer, step 40), in the server's order (ROW_KINDS in
+// lib/admin/today.js).
 const ROWS_36 = [
   { id: 'claims:oct14', kind: 'claims', count: 2, event: EV_36.oct14 },
   { id: 'messages', kind: 'messages', count: 4, bookings: 1, volunteers: 2, claims: 1 },
@@ -2517,6 +2519,59 @@ const STEP39_EDITOR = [
 ];
 owns(39, [...STEP39_PUBLIC, ...THEMES_14.flatMap((id) => STEP39_PUBLIC.map((v) => themed(v, id))), ...STEP39_EDITOR, ...THEMES_14.flatMap((id) => STEP39_EDITOR.map((v) => inPortalSet(v, id)))]);
 // ── end: step 39 ──
+
+// ── views: step 40 (flyers) ──
+// New: event-card-flyer (the June Circuit's card with its first flyer) and flyer-viewer (the viewer on its two flyers,
+// Download and Share), at 390 and 1440 in Dusk and at 390 in Sunrise; portal-flyers (an event's Photos part with a flyer
+// on the site and one still hidden, with nothing written for it) and portal-today-flyer (Today with "No flyer yet"), at
+// 390. Axe and the ASSERT checks see all four at 390 and 1440 in every set. The flyers are made up
+// (e2e/support/flyers.js) and taken out again afterwards.
+const STEP40_PUBLIC = [
+  { name: 'event-card-flyer', kind: 'public', open: async ({ page }) => {
+    await addFlyers(page);
+    try {
+      await home(page);
+      const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'June Circuit', exact: true }) });
+      await expect(card.getByRole('button', { name: 'See the flyer' })).toBeVisible();
+      await card.scrollIntoViewIfNeeded();
+      await card.getByRole('img', { name: JUNE[0].alt }).evaluate((img) => img.decode());
+      return { target: card, scope: '.ev.has-fly', done: dropFlyers };
+    } catch (err) { dropFlyers(); throw err; }
+  } },
+  { name: 'flyer-viewer', kind: 'public', open: async ({ page }) => {
+    await addFlyers(page);
+    try {
+      await home(page);
+      await page.getByRole('button', { name: 'See the flyer' }).click();
+      const d = page.getByRole('dialog', { name: 'Media viewer' });
+      await expect(d.getByText('Flyer 1 of 2')).toBeVisible();
+      await d.getByRole('img', { name: JUNE[0].alt }).evaluate((img) => img.decode());
+      await steadyWindow(page, true);
+      return { target: d, scope: '#sc-light', done: dropFlyers };
+    } catch (err) { dropFlyers(); throw err; }
+  } },
+];
+const STEP40_PORTAL = [
+  { name: 'portal-flyers', kind: 'portal-places', known: 'portal-event-photos', only: 'a11y', open: async ({ page }) => {
+    await addFlyers(page, 'jun15', [JUNE[0], { ...JUNE[1], visible: false, alt: null }]);
+    try {
+      await places(page, '#event/jun15/photos');
+      await expect(page.getByRole('heading', { name: 'Flyers (up to 3)' })).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'What the flyer says' })).toHaveCount(2);
+      return { done: dropFlyers };
+    } catch (err) { dropFlyers(); throw err; }
+  } },
+  { name: 'portal-today-flyer', kind: 'portal-places', known: 'portal-today', only: 'a11y', open: async ({ page }) => {
+    await today36(page, (body) => { body.rows = [...ROWS_36.filter((r) => r.kind === 'unpaid'), { id: 'flyer:jun15', kind: 'flyer', event: EV_36.jun15 }]; body.unchecked = []; });
+    await expect(page.getByRole('list', { name: 'What needs you' }).getByRole('link', { name: /^No flyer yet/ })).toBeVisible();
+    return {};
+  } },
+];
+owns(40, [...STEP40_PUBLIC, ...THEMES_14.flatMap((id) => STEP40_PUBLIC.map((v) => themed(v, id))),
+  ...STEP40_PUBLIC.map((v) => ({ ...themed(v, 'sunrise'), kind: 'public-phone', only: 'screens' })),
+  ...STEP40_PORTAL, ...THEMES_14.flatMap((id) => STEP40_PORTAL.map((v) => inPortalSet(v, id))),
+  ...STEP40_PORTAL.map((v) => ({ ...v, kind: 'portal', only: 'screens' }))]);
+// ── end: step 40 ──
 
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);
