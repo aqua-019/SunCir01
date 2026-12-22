@@ -43,7 +43,7 @@ export function arrangedDocument(media, { banner = true, layouts = {} } = {}) {
   // after the intro: text and image; after the records: photos and numbers; after the reel: video; before the FAQ: the
   // rest
   const at = (t) => own.find((s) => s.type === t);
-  doc.sections = [at('hero'), at('intro'), lib[1], lib[0], at('records'), lib[2], lib[7], at('lanes'), at('board'), at('events'),
+  doc.sections = [at('hero'), at('intro'), lib[1], lib[0], at('records'), lib[2], lib[7], at('lanes'), at('board'), at('podcast'), at('events'),
     at('reel'), lib[3], lib[6], at('book'), lib[4], at('crew'), lib[5], at('faq')];
   doc.lists.sponsors = SPONSORS(media);
   doc.footer.columns.flatMap((c) => c.links).find((l) => l.id === 'sponsors').target = '#sponsors-1';

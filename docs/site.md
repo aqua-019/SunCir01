@@ -199,6 +199,28 @@ flyer" is there for one without. The document goes to schema 9 for the six words
 "Schema 9 (step 40)"), and what was decided is in [design/0.7/step-40.md](design/0.7/step-40.md). **A preview shares the live
 database**: a flyer shown on a listed event from a preview is on the live site too.
 
+**Step 41: the podcast.** Each month's episode with the winners is a title and a link on its event, saved in the portal
+([portal.md](portal.md), "Step 41"). The site reads no feed: the old site read the show's Buzzsprout feed, which had no
+episodes in it when this was written. Nothing plays here, and nothing from YouTube, Spotify, Apple or Buzzsprout is loaded
+before someone presses a link, which opens in the same tab with `rel="noopener noreferrer"`.
+
+- **The board**, on an event with an episode: **Listen to the winners** (Clear glass) under its results, and small headphones
+  beside each challenge's winner, named "Listen to {name} on the podcast". The winner is the first place in a challenge's
+  table, or each of them on a tie. An "Unknown Athlete", or a result this visitor has just claimed, has none. The board has
+  no table by division, so there is none for a division's winner; the overall standings have none either.
+- **The Podcast section** (`#podcast`), after the board: the old site's words, **Listen on** with the show's links (drawn on
+  the server from the document, each the kit's icon link with its word), and **The latest episodes**, up to six, newest event
+  first, each with its event, its day, its title and Listen. With no episode, only the show's links. With no link either, the
+  section and every link to it are drawn `hidden` with `data-sc-podcast`, and the browser shows them once there is an episode.
+- **Where the episodes come from**: `episode` on each event of `GET /api/results` (published results) and `GET /api/events`,
+  which the page asks for already, so there is no request more. If `/api` cannot be reached there are none.
+- **The footer's Podcast link** goes to the section, where it went to the old site's page.
+
+`episodeOf`, `winnerMark` and `renderEpisodes` in `public/ui.js`; `showLinksOf` and `showLink` in `lib/site/render.js`. The
+document goes to schema 10 ([site-document.md](site-document.md), "Schema 10 (step 41)"), and what was decided is in
+[design/0.7/step-41.md](design/0.7/step-41.md). **A preview shares the live database**: an episode saved on a listed event from
+a preview is on the live site too.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the
@@ -267,7 +289,8 @@ under `public/`.
 The rules the browser and the server both need are written once, in `public/shared/` (see [folders.md](folders.md)):
 `rules.js` (`SCRULES`) and `rich.js` (`SCRICH`), and from step 38 `photos.js` (`SCPHOTO`, how every photo's address is
 built: [media.md](media.md)). From step 39 `social.js` (`SCSOCIAL`, the social networks' own hosts and the check on a link)
-is the server's and Editor Mode's: the public pages do not load it. They are ES modules: the server imports them by path, and the pages
+is the server's and Editor Mode's: the public pages do not load it. From step 41 `podcast.js` (`SCPODCAST`, the
+same for the podcast's four places) is the server's and the portal's. They are ES modules: the server imports them by path, and the pages
 load them with `<script type="module">`. Each sets its old global on its last line, so `ui.js`, `site.js`, the portal
 and Editor Mode read `window.SCRULES` and `window.SCRICH` as before.
 

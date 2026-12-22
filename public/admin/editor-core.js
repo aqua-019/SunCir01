@@ -58,7 +58,7 @@
   }
 
   // ---------------------------------------------------------------- the groups
-  var SECTION_ANCHOR = { hero: '#top', lanes: '#lanes', board: '#board', events: '#events', reel: '#reel', book: '#book', crew: '#crew', faq: '#faq' };
+  var SECTION_ANCHOR = { hero: '#top', lanes: '#lanes', board: '#board', podcast: '#podcast', events: '#events', reel: '#reel', book: '#book', crew: '#crew', faq: '#faq' };
   var PAGE_LABEL = { '/': 'The home page', '/gallery': 'The gallery', '/admin': 'The team portal' };
   // Windows open over the home page. Their words live at their own place, or for the booking, volunteer and claim
   // forms at their section's place under these key prefixes.
@@ -79,12 +79,12 @@
     faq: ['group', 'groups'], 'faq.items': ['question', 'questions'], offers: ['offer', 'offers'], extras: ['extra', 'extras'],
     roles: ['role', 'roles'], short_cities: ['city', 'cities'], fixes: ['fix', 'fixes'], catalogue: ['record', 'records'],
     'nav.links': ['link', 'links'], 'footer.columns': ['column', 'columns'], 'footer.columns.links': ['link', 'links'],
-    sponsors: ['sponsor', 'sponsors'], numbers: ['number', 'numbers'], social: ['link', 'links']
+    sponsors: ['sponsor', 'sponsors'], numbers: ['number', 'numbers'], social: ['link', 'links'], podcast: ['link', 'links']
   };
   var LIST_LABEL = {
     faq: 'FAQ', offers: 'Offers', extras: 'Extras', roles: 'Volunteer roles', prize: 'The prize', circuit: 'A booked Circuit',
     stats: 'Numbers in the design notes', short_cities: 'Short city names', fixes: 'Fixes in the design notes',
-    design: 'The design direction', catalogue: 'The design catalogue', social: 'Social links', sponsors: 'Sponsors'
+    design: 'The design direction', catalogue: 'The design catalogue', social: 'Social links', sponsors: 'Sponsors', podcast: 'Podcast links'
   };
   // The choices of a choice field, in words.
   var CHOICE_WORDS = {
@@ -100,7 +100,7 @@
     what: 'what is booked', city: 'the city', extras: 'the extras chosen', total: 'the total', email: 'the email address typed',
     have: 'how many have signed up', need: 'how many are needed', role: 'the role', q: 'what was typed', button: 'the button',
     names: 'the names', who: 'who the photos are of', answer: 'yes or no', place: 'the venue', no: 'the design\'s number',
-    word: 'the feeling word', line: 'the design\'s line', count: 'the particle counts', desktop: 'the count on a computer',
+    word: 'the feeling word', episode: 'the episode\'s title', line: 'the design\'s line', count: 'the particle counts', desktop: 'the count on a computer',
     phone: 'the count on a phone', races: 'how many races', athletes: 'how many athletes', see_you: 'the sign-off'
   };
   function varText(name) { return has(VAR_WORDS, name) ? VAR_WORDS[name] : 'a value the site fills in'; }
@@ -123,7 +123,7 @@
     }
 
     var pageHome = addGroup({ id: 'page-home', part: 'pages', label: 'Home page', page: 'home', at: ['home/page'] });
-    // The home page's sections in the document's order: the ten 0.2 sections, and (step 13) each library section as a
+    // The home page's sections in the document's order: the eleven fixed sections, and (step 13) each library section as a
     // group of its own, its fields at its place in sections[] (the model is built again when the sections change).
     var secs = doc && Array.isArray(doc.sections) && doc.sections.length ? doc.sections
       : (spec.section_types || []).map(function (t) { return { id: t, type: t }; });
@@ -411,6 +411,10 @@
       // The same rule as the server's: public/shared/social.js (window.SCSOCIAL). field.item is the link it belongs to.
       var sp = root.SCSOCIAL.socialProblem((field.item || {}).network, value == null ? '' : value);
       if (sp) errors.push(sp.message);
+    } else if (k === 'podcast') {
+      // The same rule as the server's: public/shared/podcast.js (window.SCPODCAST). field.item is the link it belongs to.
+      var pp = root.SCPODCAST.podcastProblem(value == null ? '' : value, (field.item || {}).service || 'none');
+      if (pp) errors.push(pp.message);
     } else if (k === 'media_list') {
       if (!Array.isArray(value)) errors.push('Choose the photos.');
       else if (field.max && value.length > field.max) errors.push('At most ' + field.max + ' photos.');
@@ -456,7 +460,7 @@
         var x = item[k], p = path.concat([i, k]), v = it ? it[k] : undefined;
         if (x.kind === 'list') return checkList(spec, x, x.item, v, p, x.label, out, id);
         if (v === undefined && x.optional) return;
-        var r = check(spec, x.kind === 'social' || x.kind === 'month' ? { kind: x.kind, item: it, which: k } : x, v, undefined);
+        var r = check(spec, x.kind === 'social' || x.kind === 'podcast' || x.kind === 'month' ? { kind: x.kind, item: it, which: k } : x, v, undefined);
         r.errors.forEach(function (e) { out.push({ id: id, pointer: ptr(p), message: x.label + ': ' + e }); });
         if (k === 'id' && typeof v === 'string') {
           if (seen[v]) out.push({ id: id, pointer: ptr(p), message: label + ': two items have the same name. Change one.' });

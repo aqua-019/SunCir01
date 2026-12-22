@@ -269,7 +269,7 @@
   }
 
   // ---------------------------------------------------------------- fields the library adds
-  function handles(f) { return f.kind === 'date' || f.kind === 'month' || f.kind === 'social' || f.kind === 'url' || f.kind === 'media_list' || (f.kind === 'media' && !!f.need); }
+  function handles(f) { return f.kind === 'date' || f.kind === 'month' || f.kind === 'social' || f.kind === 'podcast' || f.kind === 'url' || f.kind === 'media_list' || (f.kind === 'media' && !!f.need); }
 
   function control(f, path, id, key, msgs) {
     var v = api.valueOf(f, path);
@@ -302,7 +302,7 @@
       api.writeMsgs(msgs, C.check(spec(), f, v || ''), key);
       return [u, off];
     }
-    if (f.kind === 'social') return socialAddress(f, path, id, key, msgs);
+    if (f.kind === 'social' || f.kind === 'podcast') return socialAddress(f, path, id, key, msgs);
     if (f.kind === 'media') return f.noun === 'sponsors.logo' ? logoPick(f, path, key) : mediaPick(f, path, key);
     return photoList(f, path, key);
   }
@@ -316,23 +316,24 @@
 
   // Step 39: a social link's address, checked against the network its link names (window.SCSOCIAL, the server's rule). What
   // follows a ? or a # is where a shared address says who shared it: a pasted address loses it, and the line under the
-  // box says so, with a link to open what is left.
+  // box says so, with a link to open what is left. Step 41: a link to the show is the same, by the podcast's own rule
+  // (window.SCPODCAST), which keeps a YouTube video's v.
   function socialAddress(f, path, id, key, msgs) {
-    var R = window.SCSOCIAL, at = path.slice(0, -1);
+    var tidy = f.kind === 'podcast' ? window.SCPODCAST.cleanEpisode : window.SCSOCIAL.cleanSocial, at = path.slice(0, -1);
     var box = h('input', { id: id, 'data-k': key, class: 'lk-field ed-box', type: 'url', inputmode: 'url', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://' });
     box.value = api.valueOf(f, path) || '';
     var cut = h('p', { class: 'ed-note', role: 'status', hidden: true });
     var open = h('p', { class: 'ed-links', 'data-ed-live': 'field' });
     function look() {
       var v = api.valueOf(f, path) || '';
-      var r = C.check(spec(), { kind: 'social', item: C.getAt(ed().doc, at) }, v);
+      var r = C.check(spec(), { kind: f.kind, item: C.getAt(ed().doc, at) }, v);
       api.writeMsgs(msgs, r, key);
       box.setAttribute('aria-invalid', r.errors.length ? 'true' : 'false');
       open.textContent = '';
       if (!r.errors.length) open.appendChild(h('a', { href: v, target: '_blank', rel: 'noopener noreferrer', text: 'Open it to check (a new tab)' }));
     }
     function clean() {
-      var c = R.cleanSocial(box.value);
+      var c = tidy(box.value);
       if (c.removed) {
         cut.textContent = 'The end of the address was taken off (' + box.value.trim().slice(c.url.length, c.url.length + 60) + '): that part is for tracking. Open the link to check it still goes to the right place.';
         cut.hidden = false;

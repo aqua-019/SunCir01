@@ -15,13 +15,13 @@ checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `9` from step 40 (`8` from step 39, `7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "Schema 9 (step 40)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
+| `schema` | `10` from step 41 (`9` from step 40, `8` from step 39, `7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "Schema 9 (step 40)", "Schema 10 (step 41)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
 | `theme` | From step 14 `{ id, motion, water, sound }`: from step 28 the colour set (`dusk`, `graphite`, `sunrise` or `high-contrast`; before it the theme, `start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see [themes.md](themes.md) and [look.md](look.md)). Schemas 1 and 2 had the string `"start-line"` |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
 | `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
-| `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the ten 0.2 types `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 30 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
-| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28, 521 from step 37, 529 from step 39, 535 from step 40). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
-| `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes), and from step 39 `social` (the social links) and `sponsors`: the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
+| `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the eleven fixed types, 0.2's ten `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq` and from step 41 `podcast`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 31 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
+| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28, 521 from step 37, 529 from step 39, 535 from step 40, 544 from step 41). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
+| `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes), and from step 39 `social` (the social links) and `sponsors`, and from step 41 `podcast` (where to listen to the show): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
 | `footer` | `columns`, each `{ id, title, links: [{ id, label, target }] }` |
 | `forms` | From step 15 `{ signup, booking, volunteer, contact }`, each `{ questions }`: the questions each form asks after its own fields (see "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
 
@@ -57,23 +57,23 @@ Nothing in `site_changed_keys` (0010) or `countChanges` changed: they count `sec
   again: restored, it becomes the current schema at its first save. `test/site-layout.test.js` draws a schema 1 document, upgraded, byte for byte as the
   default document; `test/site-render.test.js` holds the default's pages to 0.2's, apart from the head's share lines
   (below), which change no pixel.
-- **Layouts** (`LAYOUTS` in `spec.js`): each type's first is its default, and for the ten 0.2 sections it is 0.2's own
+- **Layouts** (`LAYOUTS` in `spec.js`): each type's first is its default, and for 0.2's ten sections it is 0.2's own
   and adds no class and no markup. Any other is the class `l-<id>` on the section's root, CSS only, in
   `public/sections.css`: hero left or centred; intro split or centred; records strip, grid or carousel; lanes stacked
-  or across; board standard only; events, book and crew right or left; reel beside or above; faq two columns or one.
+  or across; board and podcast standard only; events, book and crew right or left; reel beside or above; faq two columns or one.
 - **Show**: `phone` draws the section with `sc-phone` (hidden from 901 px up), `computer` with `sc-computer` (hidden up
   to 900 px), `none` not at all. 900 px is where 0.2's bottom bar with Register appears. Hiding a section breaks
   nothing on the page.
 - **The checks** (`validate`), beyond step 11's: the hero is first (`hero_first`) and shown everywhere (`hero_shown`);
-  each 0.2 type is there exactly once (`missing_section`: "cannot be deleted. Hide it instead.", `duplicate_type`);
-  at most 20 library sections (`too_many_library`) and 30 in all (`too_many`); every id unique (`duplicate_id`); a
+  each fixed type is there exactly once (`missing_section`: "cannot be deleted. Hide it instead.", `duplicate_type`);
+  at most 20 library sections (`too_many_library`) and 31 in all (`too_many`); every id unique (`duplicate_id`); a
   library id matches `^[a-z][a-z0-9-]{1,31}$` (`bad_id`) and is not reserved (`reserved_id`); the layout is one of the
-  type's (`bad_layout`); the content passes its type's fields (`LIBRARY` in `spec.js`); a `#id` target is a 0.2 anchor
+  type's (`bad_layout`); the content passes its type's fields (`LIBRARY` in `spec.js`); a `#id` target is a fixed section's anchor
   or a library section's id; `window:signup` only on a call to action's button; and the banner has words while on and
   does not end before it starts (`ends_before_starts`).
 - **Reserved ids** (`RESERVED_IDS`): a library section's id is its anchor on the page (`#text-1`), so it may never be
   an id the page already has: every fixed `id="..."` in `site/templates/` (`top`, `main`, `marks`, `sc-reg` and the
-  rest), the ten 0.2 types, and `gallery`, `pay`, `admin`, `api`, `media`. `test/site-reserved.test.js` reads every
+  rest), the eleven fixed types, and `gallery`, `pay`, `admin`, `api`, `media`. `test/site-reserved.test.js` reads every
   template and fails for an id missing from the list. The Editor makes new ids as `<type>-<n>` (`text-image-1`) and
   never changes one.
 - **The banner lives under `nav`** because it is part of the header, and because 0010's `site_changed_keys` and
@@ -182,6 +182,39 @@ Schema 9 has the six words an event's flyers brought, and nothing else:
 team's own. The first two are edited with the Events section, the other four with the photo viewer. The flyers themselves
 are not in the document: they are photos with a place on their event ([media.md](media.md), "Flyers"). No migration: the
 same jsonb column.
+
+## Schema 10 (step 41)
+
+Schema 10 has the home page's Podcast section, the show's links and the board's words for an episode.
+
+- **A fixed section, `podcast`**, the eleventh: there once, with one layout, after the board in the default document. Its
+  anchor is `#podcast`. There may be 31 sections in all now, so a page with all 20 of its own still fits.
+- **`lists.podcast`**: up to 6 links to the show, `{ id, service, label, url }`. `service` is `spotify`, `apple`, `youtube` or
+  `buzzsprout`; `label` is the word beside its icon (30 characters); `url` is `https` on that place's own host, with no query
+  string but YouTube's `v` and no fragment (`public/shared/podcast.js`, one rule for the browser and the server). The default
+  document has three: Spotify, Apple Podcasts and YouTube.
+- **Nine words**:
+
+| Key | Default |
+|---|---|
+| `podcast.kicker` | After the race |
+| `podcast.title` | The Sunset Circuit Podcast |
+| `podcast.words` | Each episode is like an after-race cool-down session — relaxed, real, and full of insights you won't hear anywhere else. |
+| `podcast.on` | Listen on |
+| `podcast.latest` | The latest episodes |
+| `podcast.listen` | Listen |
+| `podcast.listen_to` | Listen to {episode} (the button's name for a screen reader) |
+| `board.listen` | Listen to the winners |
+| `board.listen_to` | Listen to {name} on the podcast (the name of a winner's headphones) |
+
+- **One new kind of field**: `podcast`, an address checked against the place beside it.
+
+`lib/site/upgrade.js`'s step 9 → 10 (`from9`) adds the words (`WORDS_41`) and the list where a document lacks them, and keeps
+the team's own (a list they have emptied stays empty); puts the section right after the board, wherever the team has moved
+it, shown everywhere; and points any link in the header or the footer that went to the old site's page
+(`https://sunset-circuit.com/podcast`, with or without `www.` and a slash at the end) to `#podcast`. Any other target stays.
+The episodes themselves are not in the document: each is on its event ([portal.md](portal.md), "Step 41"). No migration for
+the document: the same jsonb column.
 
 ## How a page is drawn
 

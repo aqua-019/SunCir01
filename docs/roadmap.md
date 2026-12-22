@@ -259,6 +259,9 @@ notes in `docs/design/0.7/step-NN.md`.
 - 40, flyers: up to three on each event, put up from the event's Photos part, shown on its card, and opened in the viewer
   with Download and Share. Migration 0018, additive, applied by Aqua before the merge
   ([design/0.7/step-40.md](design/0.7/step-40.md)).
+- 41, the podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast section
+  with the show's links. Migration 0019, additive, applied by Aqua before the merge
+  ([design/0.7/step-41.md](design/0.7/step-41.md)).
 - 41, the podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast
   section.
 - 42, the checks that close 0.7.

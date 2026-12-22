@@ -106,7 +106,7 @@ function makeStore(clock) {
     const seen = new Set();
     return {
       today: today(),
-      event: { id: e.id, slug: e.slug, name: e.name, status: e.status, event_date: e.event_date, challenges: e.challenges, results_published_at: e.results_published_at, results_published_by: nameOf(e.results_published_by) },
+      event: { id: e.id, slug: e.slug, name: e.name, status: e.status, event_date: e.event_date, challenges: e.challenges, results_published_at: e.results_published_at, results_published_by: nameOf(e.results_published_by), episode: e.episode ?? null },
       results: resultsOf(e).map((r) => ({ ...r, entered_by: nameOf(r.entered_by), changed_by: nameOf(r.changed_by) })),
       claims: openClaims(e).map((m) => ({ id: m.id, created_at: m.created_at, status: m.status, name: m.from_name, ...m.details })),
       records: recordsJson(),
@@ -280,6 +280,19 @@ function makeStore(clock) {
         return { changed: true, results: screen(e) };
       });
     },
+    // step 41 (0019_episodes.sql)
+    async setEpisode(actorId, { event, title, url }) {
+      calls.push('setEpisode');
+      actor(actorId, false);
+      const e = bySlug(event);
+      const fields = [];
+      if ((e.episode?.title ?? null) !== title) fields.push('title');
+      if ((e.episode?.url ?? null) !== url) fields.push('url');
+      if (!fields.length) return { changed: false, results: screen(e) };
+      e.episode = url ? { title, url } : null;
+      audit(actorId, url ? 'episode_set' : 'episode_removed', 'event', e.id, { event: e.slug, fields });
+      return { changed: true, results: screen(e) };
+    },
     async setRecord(actorId, { resultId, challenge, name, value, date }) {
       calls.push('setRecord');
       const who = actor(actorId, false);
@@ -393,6 +406,7 @@ const STEP8 = {
   'POST results/save': ['owner', 'staff'],
   'POST results/remove': ['owner', 'staff'],
   'POST results/publish': ['owner', 'staff'],
+  'POST results/episode': ['owner', 'staff'],
   'POST record/set': ['owner', 'staff'],
   'POST claims/assign': ['owner', 'staff'],
   'POST claims/dismiss': ['owner', 'staff'],
@@ -400,7 +414,7 @@ const STEP8 = {
 
 // ---------------------------------------------------------------- access
 
-test('the ten new routes: event changes are for owners; results, records and claims for anyone on the team', () => {
+test('the ten new routes and step 41\'s: event changes are for owners; results, records and claims for anyone on the team', () => {
   for (const [key, roles] of Object.entries(STEP8)) {
     assert.ok(ROUTES[key], key);
     assert.deepEqual(ROUTES[key].roles, roles, key);
@@ -869,6 +883,74 @@ test('a clear of /api/results that fails: the change stands and only a code is l
 });
 
 // ---------------------------------------------------------------- claims
+
+// ---------------------------------------------------------------- the winners' episode (step 41)
+
+test('episode: owners and staff save, change and remove it; a draft may have one; the link loses its tracking part', async () => {
+  const w = world();
+  const put = (episode, as = 'staff', event = 'dec19') => w.call('POST', 'results/episode', { as, body: { event, episode } });
+  let r = await put({ title: '  The December   winners ', url: ' https://open.spotify.com/episode/4rOoJ6?si=abc#x ' });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.changed, true);
+  assert.deepEqual(r.data.results.event.episode, { title: 'The December winners', url: 'https://open.spotify.com/episode/4rOoJ6' });
+  assert.equal((await put({ title: 'The December winners', url: 'https://open.spotify.com/episode/4rOoJ6?si=other' })).data.changed, false, 'the same link, shared again');
+  r = await put({ title: 'The December winners', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10s' }, 'owner');
+  assert.equal(r.data.results.event.episode.url, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  assert.deepEqual(w.store.auditRows.at(-1).details, { event: 'dec19', fields: ['url'] });
+  assert.deepEqual((await w.call('GET', 'results?event=dec19')).data.event.episode, r.data.results.event.episode);
+  r = await put(null);
+  assert.deepEqual([r.data.changed, r.data.results.event.episode, w.store.auditRows.at(-1).action], [true, null, 'episode_removed']);
+  w.oct14.status = 'draft';
+  assert.equal((await put({ title: 'October', url: 'https://youtu.be/abc' }, 'staff', 'oct14')).status, 200);
+});
+
+test('episode: a missing title, a link on another site, http, or nothing at all is refused before the database is asked', async () => {
+  const w = world();
+  const put = (episode, event = 'dec19') => w.call('POST', 'results/episode', { body: { event, episode } });
+  const ok = 'https://youtu.be/abc';
+  for (const [episode, field] of [
+    [{ title: '', url: ok }, 'title'], [{ url: ok }, 'title'], [{ title: 'x'.repeat(121), url: ok }, 'title'],
+    [{ title: 'Winners' }, 'url'], [{ title: 'Winners', url: 'http://youtu.be/abc' }, 'url'],
+    [{ title: 'Winners', url: 'https://example.com/episode' }, 'url'], [{ title: 'Winners', url: 'https://open.spotify.com.example.com/e' }, 'url'],
+    [{ title: 'Winners', url: 'javascript:alert(1)' }, 'url'],
+  ]) {
+    const r = await put(episode);
+    assert.deepEqual([r.status, r.code, r.field], [400, 'invalid_episode', field], JSON.stringify(episode));
+    assert.ok(r.message.length > 10);
+  }
+  assert.equal((await put(undefined)).status, 400, 'clearing is said with null');
+  assert.equal((await put('x')).status, 400);
+  assert.deepEqual(w.store.calls, []);
+  assert.equal((await put({ title: 'Winners', url: ok }, 'nowhere')).status, 404);
+});
+
+test('episode: /api/results is cleared when the results are on the site, and only then', async () => {
+  const w = world();
+  w.store.addResult(w.dec19, 'run', 'Ben S.', 80);
+  const put = (episode) => w.call('POST', 'results/episode', { body: { event: 'dec19', episode } });
+  await put({ title: 'Winners', url: 'https://youtu.be/abc' });
+  assert.deepEqual(w.cleared, [], 'not published yet');
+  w.dec19.results_published_at = '2026-12-19T22:00:00.000Z';
+  await put({ title: 'Winners', url: 'https://youtu.be/abc' });
+  assert.deepEqual(w.cleared, [], 'nothing changed');
+  await put({ title: 'The winners', url: 'https://youtu.be/abc' });
+  await put(null);
+  assert.deepEqual(w.cleared, ['results', 'results']);
+});
+
+test('episode: until 0019 is applied, saving answers 503 episodes_not_ready and the Results screen has none', async () => {
+  const w = world();
+  for (const code of ['PGRST202', '42883']) {
+    w.store.setEpisode = async () => { throw Object.assign(new Error('Could not find the function'), { code }); };
+    const r = await w.call('POST', 'results/episode', { body: { event: 'dec19', episode: { title: 'Winners', url: 'https://youtu.be/abc' } } });
+    assert.deepEqual([r.status, r.code], [503, 'episodes_not_ready']);
+  }
+  const before = w.store.results;
+  w.store.results = async (slug) => { const d = await before(slug); delete d.event.episode; return d; };
+  const r = await w.call('GET', 'results?event=dec19');
+  assert.deepEqual([r.status, r.data.event.episode], [200, null]);
+  assert.equal((await w.save({ challenge: 'run', name: 'Ben S.', value: 80 })).status, 200, 'the rest works as before');
+});
 
 test('claims: assign names the result and closes the other claims; a closed claim and a named result are refused', async () => {
   const w = world();

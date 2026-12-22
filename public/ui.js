@@ -35,7 +35,8 @@
     prev: svg('<path d="M15 5l-7 7 7 7"/>'), next: svg('<path d="M9 5l7 7-7 7"/>'),
     alert: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>', 18),
     search: svg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/>', 18),
-    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/>', 18)
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/>', 18),
+    phones: '<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><use href="/look/social/icons.svg#headphones"/></svg>'
   };
   // Reduced motion: the visitor's setting, or the site's Motion switch off (data-motion="off" on <html>, step 14).
   var reduce = document.documentElement.getAttribute('data-motion') === 'off' || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -87,7 +88,7 @@
       place: a.venue || T('event.venue_tbc'), addr: a.address || '', city: a.city || '', sunset: clock(a.sunset_time),
       kind: a.kind === 'hosted' ? 'hosted' : 'public', paid: a.kind === 'paid', fee: { Adult: a.fee_adult_cents / 100, Youth: a.fee_youth_cents / 100 },
       checkin: clock(a.checkin_time), start: clock(a.start_time), start24: hhmm(a.start_time), cap: a.capacity, going: a.going, status: a.status, booked: { Adult: 0, Youth: 0 },
-      volunteers: a.volunteers || null, schedule: Array.isArray(a.schedule) ? a.schedule : [] };
+      volunteers: a.volunteers || null, schedule: Array.isArray(a.schedule) ? a.schedule : [], episode: episodeOf(a) };
   }
   function loadEvents() {
     LIVE.last = Date.now();
@@ -97,7 +98,7 @@
         if (R && R.ev) { var now = S.events.filter(function (e) { return e.id === R.ev.id; })[0]; if (now) R.ev = now; }
       } else if (LIVE.state !== 'live') { LIVE.state = 'down'; S.events = RULES.listed(clone(SC.events), venueToday()); }
       pickFeatured();
-      renderEvents(); renderSchedule(); renderVol(); refresh(); openLinked();
+      renderEvents(); renderSchedule(); renderVol(); renderEpisodes(); refresh(); openLinked();
     });
   }
 
@@ -752,7 +753,7 @@
       });
       if (!order.length) return;
       /* photos and the recap video come from /api/media; these from data.js are the fallback when it cannot be reached */
-      out[e.slug] = { tab: MON(+p[1] - 1) + ' ' + (+p[2]), iso: e.date, label: dayLabel(e.date), title: e.name, order: order, photos: known.photos || [], video: known.video, r: r };
+      out[e.slug] = { tab: MON(+p[1] - 1) + ' ' + (+p[2]), iso: e.date, label: dayLabel(e.date), title: e.name, order: order, photos: known.photos || [], video: known.video, r: r, episode: episodeOf(e) };
     });
     return out;
   }
@@ -765,8 +766,29 @@
       var recs = d && Array.isArray(d.records) ? d.records.filter(function (x) { return RULES.CHALLENGES[x.challenge]; }) : [];
       S.records = recs.length ? recs.map(function (x) { return { c: x.challenge, who: x.name, v: x.shown, when: dayLabel(x.date) }; }) : SC.records;
       claimOpen = null;
-      renderResults(); renderMarks();
+      renderResults(); renderMarks(); renderEpisodes();
     });
+  }
+  /* ---------- the podcast (step 41) ---------- */
+  /* The winners' episode, { title, url }, comes with its event from /api/results and /api/events, so the page asks for
+     nothing more, and nothing of the other site's loads before a link to it is pressed. With none, all of it draws nothing. */
+  function episodeOf(e) { var x = e.episode; return x && typeof x.title === 'string' && x.title && /^https:\/\//.test(x.url || '') ? { title: x.title, url: x.url } : null; }
+  function listenTag(ep, cls, name) { return '<a class="' + cls + '" href="' + esc(ep.url) + '" rel="noopener noreferrer"' + (name ? ' aria-label="' + esc(name) + '"' : '') + '>' + I.phones; }
+  /* The headphones beside a challenge's winner: its first place, or each of them on a tie, once the result has a name. */
+  function winnerMark(ev, name) { return ev.episode ? listenTag(ev.episode, 'res-ep', T('board.listen_to', { name: name })) + '</a>' : ''; }
+  /* The Podcast section's episodes: six at most, the newest event first. A section (and a link to it) that waited hidden,
+     having no link to the show, shows once there is one. */
+  var EPS = ''; /* the episodes on the page, so a list that is the same is not drawn again under someone's finger */
+  function renderEpisodes() {
+    var host = $('[data-sc="episodes"]'), by = {}, html; if (!host) return;
+    S.events.forEach(function (e) { if (e.episode) by[e.id] = { name: e.name, iso: e.iso, ep: e.episode }; });
+    Object.keys(S.past).forEach(function (k) { var e = S.past[k]; if (e.episode) by[k] = { name: e.title, iso: e.iso, ep: e.episode }; });
+    html = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : 0; }).slice(0, 6).map(function (x) {
+      return '<li><div><p>' + esc(x.name) + ' · <span>' + esc(dayLabel(x.iso)) + '</span></p><h4>' + esc(x.ep.title) + '</h4></div>' +
+        listenTag(x.ep, 'lk-btn lk-clear', T('podcast.listen_to', { episode: x.ep.title })) + esc(T('podcast.listen')) + '</a></li>'; }).join('');
+    if (html !== EPS) { EPS = html; $('.pcast-l', host).innerHTML = html; }
+    host.hidden = !html;
+    $$('[data-sc-podcast]').forEach(function (n) { n.hidden = !html; });
   }
   /* "Records to beat": one per challenge, with the number rolling up as it comes into view. */
   function renderMarks() {
@@ -842,7 +864,7 @@
         return '<button type="button" role="tab" aria-selected="' + (k === S.tab) + '" aria-controls="res-p" tabindex="' + (k === S.tab ? 0 : -1) + '" data-tab="' + k + '"' + (k === S.tab ? ' id="res-t"' : '') + '>' + C[k].name + '</button>'; }).join('') + '</div>' +
       '<div class="res-x" role="tabpanel" tabindex="0" aria-labelledby="res-t" id="res-p"><table class="res lk-table"><thead><tr>' + rankCols + '<th scope="col" class="r">' + esc(c.unit === 'time' ? T('results.col.time') : T('results.col.reps')) + '</th>' + ptsCol + '</tr></thead><tbody>' +
       rows.map(function (r, i) { var v = secs(r[1]), w = c.best === 'low' ? mn / v : v / mx, f = r[2];
-        var tr = '<tr class="' + (pl[i] <= 3 ? 'pod' : '') + (f ? ' unk' + (f === 'claimed' ? ' ok' : '') : '') + '"><td class="num rk">' + pl[i] + '</td><th scope="row">' + esc(r[0]) +
+        var tr = '<tr class="' + (pl[i] <= 3 ? 'pod' : '') + (f ? ' unk' + (f === 'claimed' ? ' ok' : '') : '') + '"><td class="num rk">' + pl[i] + '</td><th scope="row">' + esc(r[0]) + (pl[i] === 1 && !f ? winnerMark(ev, r[0]) : '') +
           (f === 'unknown' ? unclaimedTag : f === 'claimed' ? ' <span class="lk-status lk-ok">' + esc(T('results.claimed')) + '</span>' : '') +
           '</th><td class="barc"><span class="bar" aria-hidden="true"><i data-w="' + Math.round(w * 100) + '"></i></span><b class="num">' + esc(r[1]) + '</b></td><td class="num r">' + RULES.points(pl[i]) + '</td></tr>';
         /* A claim goes to the team, who assign it or not. Nothing changes for anyone else, and there is no undo. */
@@ -853,7 +875,7 @@
               '<button type="button" class="lk-btn lk-clear lk-32" data-claim-other="' + i + '">' + esc(cand.length === 1 ? T('results.claim.else') : T('results.claim.this')) + '</button></div>') + '</div></td></tr>';
         if (f === 'claimed') tr += '<tr class="unk-x ok"><td colspan="4"><div class="claim"><p>' + esc(T('results.claim.sent', { name: stop(r[0]) })) + '</p></div></td></tr>';
         return tr; }).join('') +
-      '</tbody></table></div></section></div>' + sponsorsRow(ev);
+      '</tbody></table></div></section></div>' + (ev.episode ? '<p class="res-pod">' + listenTag(ev.episode, 'lk-btn lk-clear') + esc(T('board.listen')) + '</a></p>' : '') + sponsorsRow(ev);
     $$('[data-sc="results"]').forEach(function (h) {
       /* Step 29: the challenge row is the kit's glass segmented row, its chip sliding from the challenge before. The
          bars get their widths here (CSSOM, not a style attribute). */

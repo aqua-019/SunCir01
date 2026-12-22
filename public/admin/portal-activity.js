@@ -119,6 +119,8 @@
     result_removed: function (s) { return s.who + ' removed a result' + s.for; },
     results_published: function (s) { return s.who + ' published ' + s.n(s.d.results, 'result', 'results') + s.for; },
     results_unpublished: function (s) { return s.who + ' took the results down' + s.for; },
+    episode_set: function (s) { return s.who + ' saved the winners’ episode' + s.for; },
+    episode_removed: function (s) { return s.who + ' removed the winners’ episode' + s.for; },
     record_set: function (s) { return s.who + ' set a record' + (s.d.by_hand ? ' by hand' : ''); },
     claim_assigned: function (s) { return s.who + ' assigned a result claim' + s.for; },
     claim_dismissed: function (s) { return s.who + ' dismissed a result claim'; },

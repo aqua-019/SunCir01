@@ -290,7 +290,7 @@ test('the route table: seventy-eight routes, login the only public one', () => {
     'POST media/confirm', 'POST media/delete', 'POST media/feature', 'POST media/place', 'POST media/update',
     'POST media/upload', 'POST messages/status', 'POST pass/resend', 'POST passes/send',
     'POST password', 'POST payment', 'POST payments/resolve', 'POST record/set', 'POST registration/note', 'POST registration/remove',
-    'POST registration/update', 'POST results/publish', 'POST results/remove', 'POST results/save', 'POST site/check-links', 'POST site/discard',
+    'POST registration/update', 'POST results/episode', 'POST results/publish', 'POST results/remove', 'POST results/save', 'POST site/check-links', 'POST site/discard',
     'POST site/draft', 'POST site/preview-link', 'POST site/publish', 'POST site/restore', 'POST staff', 'POST staff/reset', 'POST staff/update',
     'POST waitlist/offer', 'POST waitlist/remove', 'POST waitlist/restore', 'POST walkup',
     // step 26

@@ -4,6 +4,7 @@
 // from 1 to 5 comes up through 6, and the five word changes come with it. Step 37 (schema 7): the words 0.6 left out.
 // Step 39 (schema 8): the social links and the sponsors (their own tests: site-social.test.js and site-sponsors.test.js).
 // Step 40 (schema 9): the flyers' six words (flyers.test.js).
+// Step 41 (schema 10): the podcast (site-podcast.test.js).
 // Pure: no database, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { render, lookOf, switchBlocks } from '../lib/site/render.js';
 import { loadTemplates } from '../lib/site/templates.js';
 import { defaultDocument } from '../lib/site/default.js';
-import { upgrade, WORDS_15, WORDS_25, WORDS_28, WORDS_28_GONE, WORDS_37, WORDS_37_GONE, SPOTS_BEFORE_37, WORDS_39, WORDS_40, THEME_TO_SET, OLD_SPONSORS_PAGE } from '../lib/site/upgrade.js';
+import { upgrade, WORDS_15, WORDS_25, WORDS_28, WORDS_28_GONE, WORDS_37, WORDS_37_GONE, SPOTS_BEFORE_37, WORDS_39, WORDS_40, WORDS_41, THEME_TO_SET, OLD_SPONSORS_PAGE } from '../lib/site/upgrade.js';
 import { validate } from '../lib/site/schema.js';
 import { THEMES, SWITCHES, THEME_DEFAULT, SCHEMA, WORDS, specJson } from '../lib/site/spec.js';
 import { DEFAULT_WORDS } from '../lib/site/default.js';
@@ -34,9 +35,19 @@ function look(change) {
 }
 // Dusk's theme-color, the ground of the default page.
 const DUSK_GROUND = '#0F1423';
+// A version saved under step 40: schema 9, without the Podcast section, its words and its links, and with the footer's
+// link to the old site's page.
+function asSchema9(doc) {
+  const out = { ...clone(doc), schema: 9 };
+  for (const k of WORDS_41) delete out.words[k];
+  delete out.lists.podcast;
+  out.sections = out.sections.filter((s) => s.type !== 'podcast');
+  for (const l of out.footer.columns.flatMap((c) => c.links)) if (l.id === 'podcast') l.target = 'https://sunset-circuit.com/podcast';
+  return out;
+}
 // A version saved under step 39: schema 8, without step 40's words.
 function asSchema8(doc) {
-  const out = { ...clone(doc), schema: 8 };
+  const out = { ...asSchema9(doc), schema: 8 };
   for (const k of WORDS_40) delete out.words[k];
   return out;
 }
@@ -101,11 +112,11 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
   assert.deepEqual(THEMES, ['dusk', 'graphite', 'sunrise', 'high-contrast']);
   assert.deepEqual(SWITCHES.map((w) => w.id), ['motion', 'water', 'sound']);
   assert.deepEqual({ ...THEME_DEFAULT }, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.equal(SCHEMA, 9);
+  assert.equal(SCHEMA, 10);
   assert.deepEqual(defaultDocument().theme, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.equal(defaultDocument().schema, 9);
+  assert.equal(defaultDocument().schema, 10);
   const spec = specJson();
-  assert.equal(spec.schema, 9);
+  assert.equal(spec.schema, 10);
   assert.deepEqual(spec.themes.map((t) => t.name), ['Dusk', 'Graphite', 'Sunrise', 'High contrast']);
   assert.deepEqual(spec.themes.map((t) => t.id), THEMES);
   assert.ok(spec.themes.every((t) => t.name && t.line && t.swatches.length === 5));
@@ -119,7 +130,7 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
 test('a schema 2 document (any step 13 version) upgrades to Dusk with every switch on, and draws as the default', () => {
   const two = asSchema2(defaultDocument());
   const up = upgrade(two);
-  assert.equal(up.schema, 9);
+  assert.equal(up.schema, 10);
   assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(two.theme, 'start-line', 'the upgrade leaves its argument alone');
   assert.deepEqual(up, defaultDocument());
@@ -132,7 +143,7 @@ test('a schema 2 document (any step 13 version) upgrades to Dusk with every swit
 
 test('production\'s version 1 (schema 1) comes up through every step, in Dusk, and draws exactly as the default', () => {
   const up = upgrade(clone(V1));
-  assert.equal(up.schema, 9);
+  assert.equal(up.schema, 10);
   assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(up.words['hero.board.see'], 'See the board');
   assert.ok(!('hero.board.register' in up.words), 'the card\'s own Register words are gone');
@@ -147,14 +158,14 @@ test('production\'s version 1 (schema 1) comes up through every step, in Dusk, a
 
 /* ---------- schema 6 (step 28) ---------- */
 
-test('every schema from 2 to 8 comes up to the default document, and draws as it', () => {
+test('every schema from 2 to 9 comes up to the default document, and draws as it', () => {
   const def = defaultDocument();
-  for (const [n, down] of [[2, asSchema2], [3, asSchema3], [4, asSchema4], [5, asSchema5], [6, asSchema6], [7, asSchema7], [8, asSchema8]]) {
+  for (const [n, down] of [[2, asSchema2], [3, asSchema3], [4, asSchema4], [5, asSchema5], [6, asSchema6], [7, asSchema7], [8, asSchema8], [9, asSchema9]]) {
     const old = down(def);
     assert.equal(old.schema, n);
     assert.equal(validate(old).ok, false, `schema ${n} is not the current schema`);
     const up = upgrade(old);
-    assert.equal(up.schema, 9, `schema ${n}`);
+    assert.equal(up.schema, 10, `schema ${n}`);
     assert.deepEqual(up, def, `schema ${n}`);
     assert.equal(validate(up).ok, true, `schema ${n}`);
     for (const page of PAGES) assert.equal(draw(old, page), draw(def, page), `schema ${n} ${page}`);
