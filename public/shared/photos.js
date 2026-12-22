@@ -42,6 +42,8 @@ export const PLACES = Object.freeze({
   portal_feature: Object.freeze({ file: 'thumb', shape: 16 / 9, px: 540, from: 720, vw: 100 }),
   portal_strip: Object.freeze({ file: 'thumb', shape: 4 / 3, px: 286, from: 720, vw: 50 }),
   portal_mini: Object.freeze({ file: 'thumb', shape: 1, px: 64 }),
+  // an event's flyer (step 40), in the event's Flyers
+  portal_flyer: Object.freeze({ file: 'thumb', shape: 4 / 5, px: 160, from: 720, vw: 31 }),
   // Editor Mode: the pickers and the tiles, a photo list's rows, the share card
   picker: Object.freeze({ file: 'thumb', shape: 4 / 3, px: 200 }),
   share_card: Object.freeze({ file: 'full', shape: 1.91, px: 576 }),

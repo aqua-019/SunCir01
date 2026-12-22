@@ -106,6 +106,14 @@ test('each side keeps its waits: 15 s for the page, 45 s for PayPal, 20 s for th
   assert.deepEqual(b.waits, [15000, 45000, 20000, 58000, 30000]);
 });
 
+test('an event\'s own two lists name their event: its photos and its flyers (step 40)', async () => {
+  const b = browser([200, 200, 200]);
+  await b.SCADMIN.mediaPlace('flyers', 'jun15', ['a', 'b']);
+  await b.SCADMIN.mediaPlace('event', 'jun15', ['a']);
+  await b.SCADMIN.mediaPlace('home', 'jun15', ['a']);
+  assert.deepEqual(b.calls.map((c) => c.body), ['{"list":"flyers","event":"jun15","ids":["a","b"]}', '{"list":"event","event":"jun15","ids":["a"]}', '{"list":"home","ids":["a"]}']);
+});
+
 test('the page and the portal send the same request: same headers, no-store, same-origin cookies, JSON bodies', async () => {
   const b = browser([200, 200, 200, 200]);
   await b.SCAPI.getEvents();

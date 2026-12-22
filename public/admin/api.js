@@ -220,8 +220,8 @@
     Object.keys(fields || {}).forEach(function (k) { body[k] = fields[k]; });
     return request('POST', 'media/update', body);
   }
-  /* POST media/place: { list: 'event' | 'gallery' | 'home', event, ids } in their new order. */
-  function mediaPlace(list, slug, ids) { return request('POST', 'media/place', { list: list, event: list === 'event' ? slug : undefined, ids: ids }); }
+  /* POST media/place: { list: 'event' | 'gallery' | 'home' | 'flyers', event, ids } in their new order. */
+  function mediaPlace(list, slug, ids) { return request('POST', 'media/place', { list: list, event: list === 'event' || list === 'flyers' ? slug : undefined, ids: ids }); }
   /* POST media/feature: { id, feature: 'reel' | 'drone' | null }. */
   function mediaFeature(id, feature) { return request('POST', 'media/feature', { id: id, feature: feature || null }); }
   /* POST media/delete: { id }. The files go from the store first, then the item. */

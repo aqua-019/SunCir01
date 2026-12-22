@@ -112,7 +112,10 @@ test('the browser: what a picked file is, and the refusals in plain words', () =
   assert.match(c('a.webm', 'video/webm', 5e6).error, /MP4 or MOV/);
   assert.match(c('a.mp4', 'video/mp4', 100 * MB + 1).error, /bigger than 100 MB\. Export a web version/);
   assert.match(c('a.mp4', 'video/mp4', 150 * MB, 200 * MB).kind, /video/, 'the deployment\'s limit');
-  assert.match(c('notes.pdf', 'application/pdf', 5e6).error, /not a photo or a video/);
+  assert.match(c('notes.txt', 'text/plain', 5e6).error, /not a photo or a video/);
+  for (const [name, type] of [['flyer.pdf', 'application/pdf'], ['flyer.PDF', '']]) {
+    assert.match(c(name, type, 5e6).error, /^This is a PDF, not a photo or a video\. Save it as a picture/, 'a flyer often comes as a PDF (step 40)');
+  }
   assert.equal(M.UNREADABLE, "This photo can't be read here. Share it as a JPEG and try again.");
 });
 
