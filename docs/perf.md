@@ -601,8 +601,8 @@ Before → after; "compressed" is what the same files weigh as Vercel sends them
 | An event's Sign-ups, opened | 3 → 3 | 11.6 → 11.6 KB | 63 → **79 ms (+25%)** | 60 → **93 ms** |
 | Editor Mode, opened | 35 → 39 | 739 → 840 KB (232 → 263) | 110 → **125 ms (+13%)** | 217 → **285 ms** |
 
-In bold, what is more than 10% slower. Single loads differ from each other by up to about 80 ms here, so a difference of 10 to
-20 ms on one line says little; that nearly every line leans one way says the look has a price. Where it goes:
+In bold, what is more than 10% slower. Single loads of one page differ by 20 to 190 ms here (`/`, first, the most), so 10 to 20 ms on
+one line says little; that nearly every line leans one way says the look has a price. Where it goes:
 
 - **The stylesheets, which hold up the first paint.** `look.css` (35 KB, 9.6 compressed) is new on every page, `ui.css` went
   from 26 to 57 KB and the portal's `admin.css` from 59 to 125 KB: 34 → 99 KB on `/`, 116 → 259 KB in the portal. They
@@ -624,7 +624,8 @@ pages is lighter on the live site than before 0.6; the paint times there are sti
 **Fixed on the way**: `scripts/dev-server.mjs` answered every photo's copy with `max-age=0`, so a returning visit here asked
 for each photo again (12 requests on `/gallery` in place of 2, in the first runs). The live site answers
 the photo's own rule, a day (read on `/_vercel/image` on December 22, 2026); the local server now does too, and
-`test/dev-server.test.js` holds it. The table is from after that.
+`test/dev-server.test.js` holds it. The rows of `/` and `/gallery` are from after that; `/pay` asks for no
+such copy, and the portal for one, once (Editor Mode's preview).
 
 What would win some of it back, for 0.8's clean-up: the rules no view uses, and the comments in the stylesheets, which are 9 of
 the 24 KB of `look.css` and `ui.css` compressed, and 20 of the portal's 61 (Vercel sends the files as they are written).
