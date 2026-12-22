@@ -199,9 +199,11 @@
     });
   }
 
+  // The class says where it is drawn, for its optimized copies (step 38).
+  var PLACE = { 'md-thumb': 'portal_card', 'md-feat-img': 'portal_feature', 'md-strip-img': 'portal_strip', 'md-mini-img': 'portal_mini' };
   function thumbOf(m, cls) {
     if (m.status !== 'ready' || !m.thumb_url) return h('div', { class: 'md-ph ' + (cls || ''), 'aria-hidden': 'true' }, [m.status === 'ready' ? '' : 'Not finished']);
-    var img = h('img', { src: m.thumb_url, alt: '', loading: 'lazy', decoding: 'async', class: cls || '' });
+    var img = D.photo(m, PLACE[cls], { alt: '', loading: 'lazy', decoding: 'async', class: cls });
     if (m.focus) img.style.objectPosition = m.focus;
     return img;
   }

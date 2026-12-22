@@ -3,7 +3,8 @@
    fmtClock), dollars and plural, and for the screens row (a dt and dd pair), oneLine, lower, stop, mailto,
    keepPlace and putBack (a redraw that moves neither the scroll place nor the focus), and place (step 20: puts a
    list of nodes in a box in order, leaving in place the ones already there), and ask (step 37: the kit's alert, for
-   every question the portal asks before it does something).
+   every question the portal asks before it does something), and photo (step 38: a picture of the site's, its
+   optimized copies in srcset).
 
    Pure DOM and words: no state, no calls to the server. A classic script, loaded before every other portal file.
    Times are shown in America/New_York, where the events are. */
@@ -29,6 +30,17 @@
       el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
     });
     return el;
+  }
+
+  // Step 38: a photo or poster as an <img>: its JPEG in src, its AVIF or WebP copies in srcset at the widths the
+  // place (public/shared/photos.js) is drawn at. m: a media item; attrs: the rest of the tag. src goes on last, so
+  // no browser asks for the JPEG before it has read the others. One the optimizer refuses goes back to its JPEG.
+  function photo(m, place, attrs) {
+    var full = window.SCPHOTO.PLACES[place].file === 'full' && m.url, src = full || m.thumb_url;
+    var img = h('img', attrs), p = window.SCPHOTO.cover(src, place, m.width, m.height, m.kind === 'video');
+    if (p) { img.setAttribute('sizes', p.sizes); img.setAttribute('srcset', p.srcset); }
+    img.setAttribute('src', src);
+    return img;
   }
 
   var NY = 'America/New_York';
@@ -144,5 +156,5 @@
 
   window.SCDOM = { $: $, $all: $all, h: h, when: when, day: day, clock: clock, dollars: dollars, plural: plural,
     fmtClock: fmtClock, keepPlace: keepPlace, putBack: putBack, oneLine: oneLine, stop: stop, lower: lower,
-    mailto: mailto, row: row, place: place, ask: ask };
+    mailto: mailto, row: row, place: place, ask: ask, photo: photo };
 })();

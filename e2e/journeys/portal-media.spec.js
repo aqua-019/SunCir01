@@ -80,6 +80,11 @@ test('a phone uploads a photo, it goes on the site and the home strip without EX
   // Newest first: the upload is the first card, hidden, untitled.
   const card = page.getByRole('listitem').filter({ has: page.getByRole('textbox', { name: 'Alt text' }) }).first();
   await expect(card.getByText('Hidden', { exact: true })).toBeVisible();
+  // Its picture shows at once: the thumbnail's optimized copy, made from the file just stored (step 38).
+  const picture = card.locator('img.md-thumb');
+  await picture.scrollIntoViewIfNeeded();
+  await expect.poll(() => picture.evaluate((i) => i.naturalWidth)).toBeGreaterThan(0);
+  expect(await picture.evaluate((i) => new URL(i.currentSrc).searchParams.get('url'))).toMatch(/^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/media\/site\/.*-thumb\.jpg$/);
   // Alt text is needed before it can show.
   await card.getByRole('textbox', { name: 'Caption' }).fill(caption);
   await card.getByRole('textbox', { name: 'Alt text' }).fill(alt);

@@ -503,6 +503,8 @@
     });
     $('[data-act="copy-temp"]').addEventListener('click', onCopy);
     $('[data-act="close-temp"]').addEventListener('click', closeTemp);
+    // Step 38: a picture the optimizer refuses goes back to its JPEG, on every screen.
+    window.SCPHOTO.watch(document);
     // Show and Hide on any password box, including the change-password form that comes and goes.
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.pw-show');

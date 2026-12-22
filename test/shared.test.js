@@ -11,13 +11,13 @@ const ROOT = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
 const FILES = readdirSync(new URL('public/shared/', ROOT)).filter((f) => f.endsWith('.js')).sort();
 // Each file's browser global, the name the classic scripts already read.
-const GLOBALS = { 'rich.js': 'SCRICH', 'rules.js': 'SCRULES' };
+const GLOBALS = { 'photos.js': 'SCPHOTO', 'rich.js': 'SCRICH', 'rules.js': 'SCRULES' };
 
 // The code without its comments: block comments, whole-line comments and comments after code (" // ").
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, '')).join('\n');
 const GUARD = /^if \(typeof window !== 'undefined'\) window\.(SC[A-Z]+) = \{ ([A-Za-z_, ]+) \};$/;
 
-test('public/shared/ holds the two shared files, each with its global', () => {
+test('public/shared/ holds the three shared files, each with its global', () => {
   assert.deepEqual(FILES, Object.keys(GLOBALS).sort());
 });
 
@@ -96,11 +96,11 @@ function holdsOrder(label, html, before, early = []) {
 test('the load order holds on all three pages: the shared modules, then every script deferred, in order', async () => {
   const home = holdsOrder('home', await renderedPage('home'), [
     ['shared/rich.js', 'site.js'], ['shared/rules.js', 'site.js'], ['site.js', 'data.js'], ['data.js', 'ui.js'], ['api.js', 'ui.js'],
-    ['shore.js', 'home.js'], ['ui.js', 'home.js'], ['look.js', 'ui.js']]);
-  assert.deepEqual(home, ['shared/rich.js', 'shared/rules.js', 'site.js', 'data.js', 'shore.js', 'api.js', 'look.js', 'ui.js', 'home.js']);
+    ['shared/photos.js', 'ui.js'], ['shore.js', 'home.js'], ['ui.js', 'home.js'], ['look.js', 'ui.js']]);
+  assert.deepEqual(home, ['shared/rich.js', 'shared/rules.js', 'shared/photos.js', 'site.js', 'data.js', 'shore.js', 'api.js', 'look.js', 'ui.js', 'home.js']);
   const gallery = holdsOrder('gallery', await renderedPage('gallery'), [
     ['shared/rich.js', 'site.js'], ['shared/rules.js', 'site.js'], ['site.js', 'ui.js'], ['ui.js', 'gallery/gallery.js'], ['look.js', 'ui.js']]);
-  assert.deepEqual(gallery, ['shared/rich.js', 'shared/rules.js', 'site.js', 'data.js', 'api.js', 'look.js', 'ui.js', 'gallery/gallery.js']);
+  assert.deepEqual(gallery, ['shared/rich.js', 'shared/rules.js', 'shared/photos.js', 'site.js', 'data.js', 'api.js', 'look.js', 'ui.js', 'gallery/gallery.js']);
   const pay = holdsOrder('pay', await renderedPage('pay'), [['shared/rich.js', 'site.js'], ['site.js', 'pay/pay.js']]);
   assert.deepEqual(pay, ['shared/rich.js', 'site.js', 'api.js', 'look.js', 'pay/pay.js']);
   // with the particle water off there is no shore.js, and home.js starts the page without it
@@ -113,7 +113,7 @@ test('the load order holds on all three pages: the shared modules, then every sc
 
 test('the portal loads the shared modules up front and defers every script; Editor Mode\'s files still wait for #editor', () => {
   const html = read('site/templates/admin.html');
-  const list = holdsOrder('portal', html, [['shared/rules.js', 'admin/portal-today.js'], ['shared/rich.js', 'admin/admin.js'], ['look.js', 'admin/admin.js']], ['admin/set.js']);
+  const list = holdsOrder('portal', html, [['shared/rules.js', 'admin/portal-today.js'], ['shared/rich.js', 'admin/admin.js'], ['shared/photos.js', 'admin/dom.js'], ['look.js', 'admin/admin.js']], ['admin/set.js']);
   assert.equal(list[list.length - 1], 'admin/admin.js', 'admin.js last');
   assert.ok(!list.includes('site.js') && !list.some((s) => /editor/.test(s)), 'Editor Mode is not loaded up front');
   // Step 20: nor are the other screens' files (admin.js loads them on demand); from step 23 the overview's file is one,

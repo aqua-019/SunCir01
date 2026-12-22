@@ -338,7 +338,7 @@
       var photos = ed.media.photos || [];
       if (cur && !photos.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note', text: 'The chosen photo is no longer on the site, so no picture shows. Choose another, or None.' }));
       photos.forEach(function (p) {
-        box.appendChild(option(p.id, [h('span', { class: 'ed-pick-m lk-media' }, [p.thumb_url ? h('img', { src: p.thumb_url, alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]),
+        box.appendChild(option(p.id, [h('span', { class: 'ed-pick-m lk-media' }, [p.thumb_url ? D.photo(p, 'picker', { alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]),
           h('span', { text: p.caption || p.alt || 'A photo' + (p.event_name ? ' from ' + p.event_name : '') })]));
       });
       if (!photos.length) box.appendChild(h('p', { class: 'hint', text: 'No photos are on the site yet.' }));

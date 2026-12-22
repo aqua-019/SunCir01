@@ -785,7 +785,7 @@
     var s = ed.media.showing || {};
     function tile(m, empty) {
       if (!m) return h('div', { class: 'ed-tile empty' }, [h('span', { class: 'ed-tile-m lk-well' }), h('span', { text: empty })]);
-      return h('div', { class: 'ed-tile' }, [h('span', { class: 'ed-tile-m lk-media' }, [m.thumb_url ? h('img', { src: m.thumb_url, alt: m.alt || '', width: 160, height: 120, loading: 'lazy' }) : null]),
+      return h('div', { class: 'ed-tile' }, [h('span', { class: 'ed-tile-m lk-media' }, [m.thumb_url ? D.photo(m, 'picker', { alt: m.alt || '', width: 160, height: 120, loading: 'lazy' }) : null]),
         h('span', { text: (m.caption || m.alt || (m.kind === 'video' ? 'A video' : 'A photo')) + (m.visible ? '' : ' (hidden)') })]);
     }
     function change(place, label) { return h('a', { href: '#media/' + place, class: 'lk-btn lk-clear lk-32', text: 'Change', 'aria-label': 'Change ' + label + ' in Photos and video', onclick: rememberBack }); }
