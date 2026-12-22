@@ -171,13 +171,6 @@ main{padding-bottom:5rem}
 .ev-back{margin:0 0 .4rem}
 .ev-back a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
 .ev-back a:hover{color:var(--ink)}
-/* No backdrop-filter, or reduced transparency: the glass goes to 92% and the blur goes (the kit's fallback). */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-.help-q,.h-acts>.btn.alt,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid)}
-}
-@media (prefers-reduced-transparency:reduce){
-.help-q,.h-acts>.btn.alt,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
-}
 /* The status line ("Loading…", what was done, what went wrong) and the Undo toast: the kit's toast, glass at 20 px, one
    at a time, at the foot of the screen above the bar. */
 .status,.pt-toast{position:fixed;z-index:31;left:12px;right:12px;bottom:calc(1rem + env(safe-area-inset-bottom));max-width:34rem;margin-inline:auto;
@@ -207,6 +200,15 @@ main{padding-bottom:5rem}
 .adm-dlg-in{display:flex;flex-direction:column;max-height:inherit}
 .adm-dlg-h{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:16px 18px;
  background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg);box-shadow:var(--glass-depth)}
+/* No backdrop-filter, or reduced transparency: the glass goes to 92% and the blur goes (the kit's fallback). The answer
+   comes after every rule it answers and names each of their selectors, so that it wins (step 36: before, it lost to
+   the status line, the Undo toast and the window's header, which came after it, and to the small header buttons). */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.help-q,.h-acts>.btn.alt,.h-acts>.btn.alt.sm,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce){
+.help-q,.h-acts>.btn.alt,.h-acts>.btn.alt.sm,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 .adm-dlg-h h2{font:800 1.5rem/1 var(--font-d);margin:0}
 .adm-dlg-h .kicker{margin:0 0 .3rem;color:var(--ink-3);font:700 .75rem/1.2 var(--font-d);letter-spacing:.14em;text-transform:uppercase}
 .adm-dlg-b{padding:16px 18px 22px;overflow:auto}
@@ -242,8 +244,11 @@ main{padding-bottom:5rem}
 .pt-acts{display:flex;gap:8px;margin-top:1.4rem}
 .pt-acts>.pt-go{flex:1;margin-top:0}
 .pt-acts>[hidden]{display:none}
+/* The error line's words lean 15% toward the ink (step 36): --err itself on its own 14% tint came to 4.26:1 on a raised
+   card in Sunrise (the sign-in card), and axe failed it; leaned, 4.99:1 there, 4.7:1 in a Sunrise well, which is the
+   lowest, and 6:1 or more in the other three sets (arithmetic from the tokens). */
 .pt-form .msg-err,.si .msg-err{display:flex;gap:10px;align-items:flex-start;margin:0 0 1rem;padding:12px 14px;border:0;border-radius:var(--r-field);
- background:color-mix(in oklab,var(--err) 14%,transparent);color:var(--err);font-weight:600;font-size:.875rem}
+ background:color-mix(in oklab,var(--err) 14%,transparent);color:color-mix(in oklab,var(--err) 85%,var(--ink));font-weight:600;font-size:.875rem}
 .pt-form .msg-err[hidden]{display:none}
 .pt-form .msg-err::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
  background:var(--err);color:var(--bg);font:800 .75rem/1 var(--font-d)}

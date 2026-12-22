@@ -170,6 +170,16 @@ body{--sc-bh:0px}
  background-color:color-mix(in srgb,var(--glass-solid) 80%,transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth)}
 .board::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
 .board .lk-clear,.board .lk-well{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* No backdrop-filter, or reduced transparency (step 36: neither had an answer): the card goes to the 92% tint and its
+   blur goes, as the kit's glass; the phone menu's curtain goes to 92% of the well, and its blur goes. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.board{background-color:var(--glass-solid)}
+.sc-menu::backdrop{background:color-mix(in oklab,var(--well) 92%,transparent)}
+}
+@media (prefers-reduced-transparency:reduce){
+.board{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+.sc-menu::backdrop{background:color-mix(in oklab,var(--well) 92%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 .b-tile{position:absolute;left:14px;top:14px;display:grid;place-content:center;justify-items:center;width:54px;height:58px;border-radius:14px;background:var(--coral);color:var(--on-coral);text-align:center}
 .b-tile span{font:700 .6875rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
 .b-tile b{font:800 1.75rem/.95 var(--font-d)}

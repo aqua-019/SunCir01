@@ -17,21 +17,24 @@ table: tested in a journey, in words, with no picture and no axe scan; or in no 
   set, and `portal-today`, photographed in each at 390; every view is scanned by axe in each set (the three exceptions
   are at the foot of this page). The Look group: `editor-look`. Schema 6 is unit-tested (`test/site-look.test.js`) and
   published in a journey (`portal-look.spec.js`).
-- The ground and the tide pattern; type; focus; motion tokens; reduced motion, Motion off and reduced transparency.
-  Not ticked yet, for reduced transparency alone. The rest is shown by every picture of a whole page (a window on its
-  own leaves the pattern out), and by `high-contrast-home`, `high-contrast-gallery` and `high-contrast-pay-payable` for
-  no pattern in High contrast. Every test runs under reduced motion, so every picture is its look, and Motion off is in
-  a journey (`look.spec.js`, `portal-look.spec.js`). The focus ring is in the pictures that leave the focus on a
-  control (`home-menu`, `signup-error` and `portal-sign-in-error`, each at 390). Reduced transparency is in no browser
-  test, for Playwright's `emulateMedia` has no setting for it: a unit test holds the answer in each stylesheet that has
-  one (`test/reduced-transparency.test.js`). Read from the stylesheets, it is not answered everywhere. Three rules blur
-  what is behind them and have no answer: the hero's card (`.board`), the phone menu's curtain (`.sc-menu::backdrop`)
-  and Editor Mode's help bar (`.ed-hp-top`). In `public/admin/admin.css` the answer loses to the rule it answers,
-  which comes after it or is more exact: the status line and the Undo toast (`.status`, `.pt-toast`) keep their blur,
-  and a window's header (`.adm-dlg-h`) and a screen's small header buttons (`.h-acts>.btn.alt.sm`) keep their glass.
+- ✓ The ground and the tide pattern; type; focus; motion tokens; reduced motion, Motion off and reduced transparency.
+  Shown by every picture of a whole page (a window on its own leaves the pattern out), and by `high-contrast-home`,
+  `high-contrast-gallery` and `high-contrast-pay-payable` for no pattern in High contrast. Every test runs under
+  reduced motion, so every picture is its look, and Motion off is in a journey (`look.spec.js`,
+  `portal-look.spec.js`). The focus ring is in the pictures that leave the focus on a control (`home-menu`,
+  `signup-error` and `portal-sign-in-error`, each at 390). Reduced transparency is in no picture, for Playwright's
+  `emulateMedia` has no setting for it. A journey asks Chromium for it through its DevTools protocol and finds
+  nothing that blurs, on the home page with the phone menu open and in the portal (`look.spec.js`), and a unit test
+  holds every rule that blurs to an answer that comes after it and names its selector
+  (`test/reduced-transparency.test.js`). Walking this line, step 36 found six rules with no answer, or with one that
+  lost to the rule it answered, and answered them: the hero's card (`.board`), the phone menu's curtain
+  (`.sc-menu::backdrop`), Editor Mode's help bar (`.ed-hp-top`) and, in the portal, the status line and the Undo
+  toast (`.status`, `.pt-toast`), a window's header (`.adm-dlg-h`) and a screen's small header buttons
+  (`.h-acts>.btn.alt.sm`).
 - ✓ The kit: every component of README.md's table, in every variant and size, as shared classes, and a test-only kit page
   that draws them all in each set. Shown by `kit-dusk`, `kit-graphite`, `kit-sunrise` and `kit-high-contrast`. Hover
-  and pressed are not pictured: step 36's checks measure a press on each kind of control (ASSERT 9).
+  and pressed are not pictured: the ASSERT checks, which come with step 36's second pull request, measure a press on
+  each kind of control (ASSERT 9).
 - ✓ The portal's own set, chosen under More, kept on the browser. Shown by `portal-colours` (390) and `portal-more`;
   kept on the browser: a journey (`look.spec.js`).
 - ✓ The CSS laid out by part, one marked block per part, so 29 to 35 do not collide. Not a thing a view shows:
