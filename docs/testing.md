@@ -499,7 +499,8 @@ From step 36 the look's ASSERT checks (`npm run test:look`) run there as well.
 - **A laptop and the runner.** The pixels are the same: the browser, its libraries and the fonts all come from the
   image. What differs is around it: on a Mac or Windows, Docker Desktop must have host networking turned on (Settings,
   Resources, Network), and on Apple Silicon the image runs emulated as `linux/amd64` (slower, the same pixels). The
-  node_modules installed on the host are used inside (no package needs building). From step 24 the journeys and axe
+  node_modules installed on the host are used inside (no package needs building). From step 43 it runs `npm run build`
+  first and the browsers get `dist/` (`SC_BUILT=1`), so what is tested is what ships. From step 24 the journeys and axe
   run in the image as well; only the database tests and the unit tests run on the host.
 - **Baselines are made in the image, on a laptop or on CI, never outside it.** On a laptop: `npm run test:visual:update`,
   then commit what changed. Or run the "Update screenshots" workflow on the branch (Actions tab, or

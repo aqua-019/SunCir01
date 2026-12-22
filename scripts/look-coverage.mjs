@@ -16,9 +16,9 @@
 // A stylesheet is matched to its file by the hash of its text: public/<path> for a file, and a page template's own
 // <style> for a page's (site/templates/). The views are given the text as it is sent (step 43: the comments and spaces
 // out, scripts/build.mjs and lib/site/templates.js), so each is matched as written and as sent. The build keeps every
-// rule in its order, so a rule's place in the text sent is its place in the file, whose line is listed. One that matches nothing on disk (the file changed since the run, or the
-// dev server made it, as it makes /__test/kit.css) is named and left out. It prints paths and counts, and reads no
-// environment file.
+// rule in its order, so a rule's place in the text sent is its place in the file, whose line is listed. One that matches
+// nothing on disk (the file changed since the run, or the dev server made it, as it makes /__test/kit.css) is named and
+// left out. It prints paths and counts, and reads no environment file.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';

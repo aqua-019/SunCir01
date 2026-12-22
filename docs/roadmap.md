@@ -1,4 +1,6 @@
-The plan: 0.4, 0.5, 0.6 and 0.7 step by step, as each closed, and the versions after them to 1.0.
+The plan: 0.4, 0.5, 0.6 and 0.7 step by step, as each closed, 0.8, under way, and the versions after it to 1.0.
+
+0.3 closed with step 16: the site document, Editor Mode, arranging the home page, themes, forms and help.
 
 # 0.4, done
 
@@ -194,8 +196,8 @@ Still to do from 0.6: the speed table. The findings of the first full run that s
 went on the known list, `e2e/look/known.json`; step 37 fixed seven common causes and made the list again, and what is
 still on it stays there ("The ASSERT checks" in [testing.md](testing.md)). The speed table, 0.6 against "Before 0.6", was not made in step 36: [perf.md](perf.md) has none for 0.6 yet.
 
-Two things planned for step 36 were not begun in it, and are in 0.8 (below): the kit's folds, and the removal of the
-rules no view uses.
+Two things planned for step 36 were not begun in it, and are in 0.8 (below): the kit's folds (step 44), and the removal of
+the rules no view uses (done in step 43).
 
 Not made in 0.6: what each step's notes list under "Left out" (the applied files, from
 [step-29.md](design/0.6/applied/step-29.md) to [step-35.md](design/0.6/applied/step-35.md)). Most were left out on
@@ -273,53 +275,54 @@ notes in `docs/design/0.7/step-NN.md`.
 Still to do from 0.7: nothing. Migrations 0018 and 0019 are applied to production. What each step left out is below, under
 the version it belongs to or under "Not in a version yet".
 
-# After 0.7
+# 0.8, under way
 
-- **0.8**: planned on December 22, 2026: [design/0.8/README.md](design/0.8/README.md) has its ten steps (43 to 52). The team's
-  comments and the merch shop moved to 0.9. What follows is the list 0.8 was planned from.
-  - The clean-up holds two things moved from step 36, neither begun there:
-    - the kit's folds: what steps 29 to 35 each built in their own blocks and wrote under "For the kit" in their
-      applied files, 77 items in seven files ([step-29.md](design/0.6/applied/step-29.md) 7,
-      [step-30.md](design/0.6/applied/step-30.md) 8, [step-31.md](design/0.6/applied/step-31.md) 9,
-      [step-32.md](design/0.6/applied/step-32.md) 13, [step-33.md](design/0.6/applied/step-33.md) 15,
-      [step-34.md](design/0.6/applied/step-34.md) 11, [step-35.md](design/0.6/applied/step-35.md) 14). Each is folded
-      into `public/look.css`, and into `SCLOOK` where it needs script, as a kit class; the parts' own copies are
-      replaced by it; and no pixel moves. The needs are fewer than the lines: 13 say an earlier step listed the same
-      one (a search field with its icon, a gold status chip, a status chip with a sign, a stat in a well, a radio
-      card, an error under its field, glass in glass, segmented tabs that wrap or are links). One is made: step 30
-      scoped the Sun button's sheen to buttons. And step 34's last is a check, not a class: slide to confirm with
-      VoiceOver and TalkBack;
-    - the rules no view uses, and the two tokens kept for them. What is known today: `.seg`, `.sw` and `.tabs`
-      (`public/ui.css`) had no element in any of the 404 views and widths read when the aliases went, and nothing in
-      the scripts or templates makes one (`ui.js`'s `seg()` output is rewritten to `lk-seg vol-seg` before it is
-      drawn); `--seg-narrow-flow` and `--seg-narrow-cols`, which only `.seg` reads, stay in every set until it goes.
-      The same holds for `.tag.warn` and `.tag.ok` (`ui.css`) and for `.tag.st-closed`, `.tag.k-contact`,
-      `.tag.sg-new` and `.tag.sg-talking` (`public/admin/admin.css`: the portal writes `lk-tag` and `lk-status` in
-      those places). `scripts/look-coverage.mjs` lists the rules no view used, from a full run's recordings (the
-      ASSERT checks with `SC_LOOK_COVERAGE=1`, [testing.md](testing.md)): it says where to look, not what to delete,
-      since a rule for a hover, a focus, a press or a state no view shows is listed though it is alive. When the two
-      tokens go, `test/site-themes.test.js`'s count of a set's tokens goes from 59 to 57, and the two names join its
-      list of names that may not come back.
-  - And what 0.7 left for it:
-    - the faults still on the ASSERT checks' list (`e2e/look/known.json`, 36 entries, each with its reason), all of them
-      0.6's: the link chips under an event's name and the 32 px buttons take less than 44 px of a finger; four glass
-      layers behind some windows and sheets; the glass head of Editor Mode's help; 6 px between a "?" in Editor Mode and
-      the button under it; the phone's Register bar's `linear` 0 s; the Sun button's hover, mixed with a literal white;
-      and the kit page's own ("What the checks measured" in [design/0.7/README.md](design/0.7/README.md));
-    - what the portal uses and the kit does not have (step 37): the row of filters that slides sideways, and the table
-      whose rows are lines of words on a phone, both on Numbers;
-    - the portal's text boxes in an item's card on Photos and video, which have no room at their sides (seen in step 40;
-      the flyer's box has it);
-    - the largest paint and the bytes with the photos' WebP and AVIF copies, measured on the live site from a computer of
-      the team's (step 38: Vercel's firewall turns the container away; "The largest paint and the total bytes" in
-      [perf.md](perf.md));
-    - the stylesheets' weight: they doubled with 0.6, and a third of what is sent is comments ("Step 42" in
-      [perf.md](perf.md)).
-  - Payments:
-    - PayPal's live credentials;
-    - Bitcoin invoicing;
-    - one record of payments by Bitcoin, PayPal and card;
-    - a merch shop through Printful.
+Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it is and the rules every step keeps are in
+[design/0.8/README.md](design/0.8/README.md). Each step keeps its notes in `docs/design/0.8/step-NN.md`.
+
+- 43, lighter files: a build step that only strips and shortens, the design notes gone (schema 11), dead rules and dead
+  code out, a shorter `CLAUDE.md` ([design/0.8/step-43.md](design/0.8/step-43.md)). No migration.
+- 44, one kit: the folds from steps 29 to 35, one scale each for type, corners, shadows and space, and the 36 known faults.
+- 45, colour depth and particles, on both layers.
+- 46, the home page as one evening.
+- 47, presses and page changes.
+- 48, the portal: Today follows the sun, Events is a timeline.
+- 49, the payments record: one list for every way of paying (migration 0020).
+- 50, PayPal, finished except for the keys.
+- 51, Bitcoin invoices (migration 0021).
+- 52, the checks that close 0.8.
+
+What the earlier versions left for it:
+
+- the kit's folds: what steps 29 to 35 each built in their own blocks and wrote under "For the kit" in their
+  applied files, 77 items in seven files ([step-29.md](design/0.6/applied/step-29.md) 7,
+  [step-30.md](design/0.6/applied/step-30.md) 8, [step-31.md](design/0.6/applied/step-31.md) 9,
+  [step-32.md](design/0.6/applied/step-32.md) 13, [step-33.md](design/0.6/applied/step-33.md) 15,
+  [step-34.md](design/0.6/applied/step-34.md) 11, [step-35.md](design/0.6/applied/step-35.md) 14). Each is folded
+  into `public/look.css`, and into `SCLOOK` where it needs script, as a kit class; the parts' own copies are
+  replaced by it; and no pixel moves. The needs are fewer than the lines: 13 say an earlier step listed the same
+  one (a search field with its icon, a gold status chip, a status chip with a sign, a stat in a well, a radio
+  card, an error under its field, glass in glass, segmented tabs that wrap or are links). One is made: step 30
+  scoped the Sun button's sheen to buttons. And step 34's last is a check, not a class: slide to confirm with
+  VoiceOver and TalkBack.
+- the faults still on the ASSERT checks' list (`e2e/look/known.json`, 36 entries, each with its reason), all of them
+  0.6's: the link chips under an event's name and the 32 px buttons take less than 44 px of a finger; four glass
+  layers behind some windows and sheets; the glass head of Editor Mode's help; 6 px between a "?" in Editor Mode and
+  the button under it; the phone's Register bar's `linear` 0 s; the Sun button's hover, mixed with a literal white;
+  and the kit page's own ("What the checks measured" in [design/0.7/README.md](design/0.7/README.md));
+- what the portal uses and the kit does not have (step 37): the row of filters that slides sideways, and the table
+  whose rows are lines of words on a phone, both on Numbers;
+- the portal's text boxes in an item's card on Photos and video, which have no room at their sides (seen in step 40;
+  the flyer's box has it);
+- the largest paint and the bytes with the photos' WebP and AVIF copies, measured on the live site from a computer of
+  the team's (step 38: Vercel's firewall turns the container away; "The largest paint and the total bytes" in
+  [perf.md](perf.md)).
+- the repeated rules step 43 left: 89 with the same declarations as another in their block, each of which would have to
+  pass a rule it competes with, and those that repeat across blocks ([design/0.8/step-43.md](design/0.8/step-43.md)).
+
+# After 0.8
+
+- **0.9**: the merch shop, through Printful; the team's comments; and PayPal's live keys.
 - **1.0**: the handover to Sasha's own accounts, and the domain moves to this site. The old site's pages go with it, so
   every link of ours to one has to lead somewhere else by then. One is left (`test/outside-links.test.js` fails on any
   other, and on this one once it is gone from the site and not from here):
