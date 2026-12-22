@@ -13,8 +13,8 @@
 //      rewrite leads to never picks up headers of its own: / drawn by /api/page has /'s headers, not /api/(.*)'s.
 //   1b. Redirects: the first rule in vercel.json's "redirects" whose source matches answers 308 (permanent) or 307
 //      with the destination, and the request's query.
-//   2. The filesystem: a file under public/, or dist/ (above; a folder answers its index.html), or /api/<name> when api/<name>.js
-//      exists. A function is called through the `fetch` handler it exports, with a Web Request.
+//   2. The filesystem: a file under public/, or dist/ (above; a folder answers its index.html), or /api/<name> when
+//      api/<name>.js exists. A function is called through the `fetch` handler it exports, with a Web Request.
 //   3. Otherwise vercel.json's "rewrites", in order: the first match is resolved against the filesystem again, its
 //      query merged with the request's.
 //   Before the filesystem, /_vercel/image (step 38, Vercel Image Optimization): an address vercel.json's "images"
