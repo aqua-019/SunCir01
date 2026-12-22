@@ -28,6 +28,7 @@ import { regDialog } from './site.js';
 import { daysBetween } from '../../lib/admin/today.js';
 import { numbersSql, numbersGoneSql } from '../../test/fixtures/numbers.mjs';
 import { JUNE, addFlyers, dropFlyers } from './flyers.js';
+import { EPISODES, addEpisodes, dropEpisodes } from './podcast.js';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
 const AFTER_ALL = new Date('2031-01-10T17:00:00Z'); // no test event ahead: "Coming soon"
@@ -2581,6 +2582,56 @@ owns(40, [...STEP40_PUBLIC, ...THEMES_14.flatMap((id) => STEP40_PUBLIC.map((v) =
   ...STEP40_PORTAL, ...THEMES_14.flatMap((id) => STEP40_PORTAL.map((v) => inPortalSet(v, id))),
   ...STEP40_PORTAL.map((v) => ({ ...v, kind: 'portal', only: 'screens' }))]);
 // ── end: step 40 ──
+
+// ── views: step 41 (the podcast) ──
+// New: home-podcast (the section with three events' episodes), home-podcast-none (the show's links alone) and
+// board-episode (the board with Listen to the winners and a winner's headphones), at 390 and 1440 in Dusk, and the two
+// home ones at 390 in Sunrise; portal-results-episode (an event's Results part, its episode saved), at 390. Axe and the
+// ASSERT checks see all four at 390 and 1440 in every set. The episodes are made up (e2e/support/podcast.js) and taken
+// out again afterwards.
+const podcastView = (name, episodes) => ({ name, kind: 'public', known: 'home', open: async ({ page }) => {
+  addEpisodes(episodes);
+  try {
+    await home(page);
+    const section = page.locator('#podcast');
+    await expect(section.getByRole('link', { name: 'Apple Podcasts' })).toBeVisible();
+    await expect(section.getByRole('link', { name: /^Listen to / })).toHaveCount(episodes.length);
+    await section.scrollIntoViewIfNeeded();
+    return { target: section, scope: '#podcast', done: dropEpisodes };
+  } catch (err) { dropEpisodes(); throw err; }
+} });
+const STEP41_HOME = [podcastView('home-podcast', EPISODES), podcastView('home-podcast-none', [])];
+const STEP41_PUBLIC = [...STEP41_HOME,
+  { name: 'board-episode', kind: 'public', known: 'home', open: async ({ page }) => {
+    addEpisodes();
+    try {
+      await home(page);
+      const results = page.locator('[data-sc="results"]');
+      await expect(results.getByRole('link', { name: 'Listen to the winners' })).toBeVisible();
+      await expect(results.getByRole('link', { name: /^Listen to .+ on the podcast$/ }).first()).toBeVisible();
+      await results.scrollIntoViewIfNeeded();
+      return { target: results, scope: '[data-sc="results"]', done: dropEpisodes };
+    } catch (err) { dropEpisodes(); throw err; }
+  } },
+];
+const STEP41_PORTAL = [
+  { name: 'portal-results-episode', kind: 'portal-places', known: 'portal-event-results', only: 'a11y', open: async ({ page }) => {
+    addEpisodes();
+    try {
+      await places(page, '#event/oct14/results');
+      const box = page.locator('.res-episode');
+      await expect(box.getByRole('textbox', { name: 'Episode title' })).toHaveValue(EPISODES[0].title);
+      await expect(box.getByRole('button', { name: 'Remove' })).toBeVisible();
+      await box.scrollIntoViewIfNeeded();
+      return { target: box, scope: '.res-episode', done: dropEpisodes };
+    } catch (err) { dropEpisodes(); throw err; }
+  } },
+];
+owns(41, [...STEP41_PUBLIC, ...THEMES_14.flatMap((id) => STEP41_PUBLIC.map((v) => themed(v, id))),
+  ...STEP41_HOME.map((v) => ({ ...themed(v, 'sunrise'), kind: 'public-phone', only: 'screens' })),
+  ...STEP41_PORTAL, ...THEMES_14.flatMap((id) => STEP41_PORTAL.map((v) => inPortalSet(v, id))),
+  ...STEP41_PORTAL.map((v) => ({ ...v, kind: 'portal', only: 'screens' }))]);
+// ── end: step 41 ──
 
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);

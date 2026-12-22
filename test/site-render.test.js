@@ -290,6 +290,8 @@ const STEP30_HEADS = [
   '@media(max-width:760px){.foot-g', '@media(max-width:359px){.foot-g', '@media(min-width:901px){footer.foot',
 ];
 const STEP30_BLOCKS = /\/\* ── part: ([\w-]+) \(step 30\) ── \*\/[\s\S]*?\/\* ── end: \1 ── \*\//g;
+// Step 41: 0.2 had no Podcast section.
+const cut41 = (html) => html.replace(/<section class="sec" id="podcast">[\s\S]*?<\/section>/, '');
 const cut30 = (html) => STEP30_CUT.reduce((h, re) => h.replace(re, ''), html);
 // Step 31 (0.6, the windows, the gallery and the pay page): the home page's signup block (docs/look.md) is cut out
 // with the rule it held at step 30 (STEP31_HEADS); the windows themselves are drawn by ui.js and styled in ui.css.
@@ -326,7 +328,7 @@ for (const page of ['home', 'gallery', 'pay']) {
     assert.ok(html.includes('<meta name="twitter:card" content="summary">\n'));
     let drawn = html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, '');
     if (page !== 'home') drawn = cut31(drawn);
-    if (page === 'home') drawn = cut30(cut29(drawn.replace(STYLE, (m) => m.replace(STEP29_BLOCKS, '').replace(STEP30_BLOCKS, '').replace(STEP31_BLOCKS, ''))));
+    if (page === 'home') drawn = cut30(cut29(cut41(drawn).replace(STYLE, (m) => m.replace(STEP29_BLOCKS, '').replace(STEP30_BLOCKS, '').replace(STEP31_BLOCKS, ''))));
     const got = apart(drawn);
     const want = apart(expected(page));
     for (const [find, to] of page === 'home' ? STYLE_CHANGES : []) {
@@ -417,7 +419,7 @@ test('the head: title, description, robots on the home page only, and the share 
 
 test('sections follow the document: its order, hidden ones left out', () => {
   const doc = defaultDocument();
-  doc.sections = [doc.sections[0], doc.sections[9], ...doc.sections.slice(1, 9)];
+  doc.sections = [doc.sections[0], doc.sections[10], ...doc.sections.slice(1, 10)];
   doc.sections.find((s) => s.type === 'reel').show = 'none';
   const html = render(doc, 'home', { templates: T });
   assert.ok(html.indexOf('id="faq"') < html.indexOf('class="sec intro"'));
@@ -452,7 +454,7 @@ test('an unknown page is refused; every template tag names a word in the spec or
   assert.throws(() => render(defaultDocument(), 'admin', { templates: T }), /page_unknown/);
   const all = [T.home, T.gallery, T.pay, T.header, T.footer, ...Object.values(T.sections)];
   const slots = new Set(['robots', 'description', 'share', 'site_data', 'nav', 'header', 'footer_columns', 'footer', 'sections', 'banner', 'styles', 'theme',
-    'photo', 'photos', 'video', 'button', 'sponsors', 'numbers', 'crew_srcset', 'events_side_srcset', 'social']);
+    'photo', 'photos', 'video', 'button', 'sponsors', 'numbers', 'crew_srcset', 'events_side_srcset', 'social', 'show_links', 'podcast_wait']);
   const values = new Set(['title', 'register', 'prize', 'id', 'theme_color']);
   for (const [type, tpl] of Object.entries(T.sections)) {
     if (!LIBRARY[type]) continue;

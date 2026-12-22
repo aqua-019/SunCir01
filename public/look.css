@@ -318,6 +318,11 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-iconlink>svg{position:relative;z-index:1;display:block;width:29px;height:29px;fill:currentColor}
 .lk-iconlink:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
 .lk-iconlink:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+/* lk-worded: the same link with its word beside the glyph (step 41), a pill. The word is its name, so it has no tooltip. */
+.lk-iconlink.lk-worded{display:inline-flex;align-items:center;gap:9px;width:auto;padding:0 18px 0 9px;border-radius:var(--r-pill);
+ font:700 .9375rem/1 var(--font-d);letter-spacing:.04em;color:var(--ink)}
+.lk-worded>svg{flex:none;color:#FFFFFF;color:light-dark(#000000,#FFFFFF)}
+.lk-worded>span{position:relative;z-index:1}
 /* The tooltip: a control's name in words, over it while it is pointed at or has the keyboard's focus. Opaque, never
    the name's only place (the control's aria-label has it), and never on a touch, which has no pointing. look.js keeps it on
    the screen (--lk-tip-x) and takes it away on Escape. The strip under it joins it to its control, so the pointer can

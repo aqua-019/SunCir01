@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { validate, validUrl, validTarget, countChanges } from '../lib/site/schema.js';
 import { defaultDocument, DEFAULT_DOCUMENT } from '../lib/site/default.js';
 import { upgrade } from '../lib/site/upgrade.js';
-import { WORDS, LISTS, SECTION_TYPES, MAX_DOC_BYTES, LAYOUTS, specJson } from '../lib/site/spec.js';
+import { WORDS, LISTS, SECTION_TYPES, SECTIONS_MAX, MAX_DOC_BYTES, LAYOUTS, specJson } from '../lib/site/spec.js';
 
 const codes = (r) => r.errors.map((e) => e.code + ' ' + e.path);
 function broken(change) {
@@ -33,11 +33,11 @@ test('the default document validates, every word fits its limits, and it is far 
   assert.deepEqual(Object.keys(DEFAULT_DOCUMENT.lists).sort(), Object.keys(LISTS).sort());
 });
 
-test('the default document has the ten sections, each once, shown everywhere in 0.2\'s layout, in 0.2 order, and Dusk with every switch on', () => {
+test('the default document has the eleven sections, each once, shown everywhere in its first layout, in 0.2 order with the podcast after the board, and Dusk with every switch on', () => {
   const d = defaultDocument();
-  assert.equal(d.schema, 9);
+  assert.equal(d.schema, 10);
   assert.deepEqual(d.theme, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.deepEqual(d.sections.map((s) => s.type), ['hero', 'intro', 'records', 'lanes', 'board', 'events', 'reel', 'book', 'crew', 'faq']);
+  assert.deepEqual(d.sections.map((s) => s.type), ['hero', 'intro', 'records', 'lanes', 'board', 'podcast', 'events', 'reel', 'book', 'crew', 'faq']);
   assert.ok(d.sections.every((s) => s.show === 'all' && s.id === s.type && s.layout === LAYOUTS[s.type][0].id && !('content' in s)));
   assert.deepEqual(d.nav.banner, { on: false, words: '', tone: 'gold', starts: null, ends: null });
   assert.equal(d.meta.share_image, null);
@@ -154,7 +154,7 @@ test('lists: items missing fields, duplicate ids, too many, wrong kinds', () => 
   assert.equal(validate(ok).ok, true);
 });
 
-test('sections: each of the ten types once with its type as its id, show and layout from their lists', () => {
+test('sections: each of the eleven types once with its type as its id, show and layout from their lists', () => {
   refuses((d) => { d.sections.pop(); }, 'missing_section');
   refuses((d) => { d.sections[1].type = 'hero'; }, 'duplicate_type');
   refuses((d) => { d.sections[1].id = 'hero'; }, 'bad_id', '/sections/1/id');
@@ -170,7 +170,8 @@ test('sections: each of the ten types once with its type as its id, show and lay
   d.sections[2].show = 'phone';
   d.sections[3].show = 'computer';
   assert.equal(validate(d).ok, true);
-  assert.equal(SECTION_TYPES.length, 10);
+  assert.equal(SECTION_TYPES.length, 11);
+  assert.equal(SECTIONS_MAX, 31, 'the eleven and the twenty that can be added');
 });
 
 test('meta: the share image is a media id or null, robots one of two lines', () => {
@@ -180,7 +181,8 @@ test('meta: the share image is a media id or null, robots one of two lines', () 
   assert.equal(validate(d).ok, true);
   refuses((x) => { x.meta.share_image = 'https://example.com/x.jpg'; }, 'bad_media');
   refuses((x) => { x.meta.robots = 'index'; }, 'bad_choice');
-  refuses((x) => { x.schema = 10; }, 'bad_schema');
+  refuses((x) => { x.schema = 11; }, 'bad_schema');
+  refuses((x) => { x.schema = 9; }, 'bad_schema');
   refuses((x) => { x.schema = 8; }, 'bad_schema');
   refuses((x) => { x.schema = 7; }, 'bad_schema');
   refuses((x) => { x.schema = 6; }, 'bad_schema');

@@ -133,6 +133,7 @@ test('the footer and the phone menu draw each link with its name, its address an
 
 test('with no link to show, the footer and the menu draw as they did: no heading, no list, no gap', () => {
   const none = defaultDocument(); none.lists.social = [];
+  none.lists.podcast = []; // the Podcast section's links are the kit's too (step 41)
   const html = draw(none);
   assert.doesNotMatch(html.replace(/<style[\s\S]*?<\/style>/g, ''), /foot-soc|sc-menu-soc|lk-iconlink|lk-tip|icons\.svg|Find us/);
   assert.match(html, /<\/nav>\n  <\/div>\n <\/dialog>/);
@@ -155,15 +156,15 @@ test('in the Editor\'s frame the row and its heading open their own fields', () 
 test('the glyphs: one file, each drawing the one Simple Icons publishes, unchanged, with its licence', () => {
   const all = read('public/look/social/icons.svg');
   const inFile = [...all.matchAll(/<symbol id="([a-z]+)" viewBox="0 0 24 24">([\s\S]*?)<\/symbol>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(inFile.map((x) => x[0]), S.NETWORK_IDS, 'every network the document may name');
-  for (const [id, drawn] of inFile) {
+  assert.deepEqual(inFile.map((x) => x[0]), [...S.NETWORK_IDS, 'spotify', 'applepodcasts', 'headphones'], 'every network the document may name, the podcast\'s places (step 41) and the site\'s own headphones');
+  for (const [id, drawn] of inFile.filter((x) => x[0] !== 'headphones')) {
     const m = /^<svg role="img" viewBox="0 0 24 24" xmlns="http:\/\/www\.w3\.org\/2000\/svg"><title>[^<]+<\/title>(<path d="[^"]+"\/>)<\/svg>\s*$/.exec(read(`public/look/social/${id}.svg`));
     assert.ok(m, `${id}.svg as its package publishes it`);
     assert.equal(drawn, m[1], id);
   }
   assert.doesNotMatch(all, /<script|\son\w+=|href=|style=|fill=/i, 'drawings only, in the colour of the link');
   assert.match(read('public/look/social/LICENSE.md'), /CC0/);
-  assert.ok(Buffer.byteLength(all) < 8 * 1024);
+  assert.ok(Buffer.byteLength(all) < 9 * 1024);
 });
 
 test('Editor Mode: the Social links group, its checks in the server\'s words, and what the link check is asked', () => {

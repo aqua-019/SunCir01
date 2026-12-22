@@ -60,7 +60,7 @@ test('the upgrade: visible true is everywhere, false is hidden, each its first l
   v1.sections.find((s) => s.type === 'reel').visible = false;
   v1.words['hero.title'] = 'Changed <b>words</b>';
   const up = upgrade(v1);
-  assert.equal(up.schema, 9);
+  assert.equal(up.schema, 10);
   for (const s of up.sections) {
     assert.deepEqual(Object.keys(s).sort(), ['id', 'layout', 'show', 'type']);
     assert.equal(s.layout, LAYOUTS[s.type][0].id);
@@ -116,7 +116,7 @@ test('the device classes are CSS only: phones up to 900 px, computers from 901 p
 /* ---------- links to hidden sections ---------- */
 
 test('no link to a section that is not drawn: header, footer, rich words and the templates\' own links', () => {
-  for (const [type, anchor] of [['reel', 'reel'], ['board', 'board'], ['crew', 'crew'], ['events', 'events'], ['faq', 'faq'], ['book', 'book'], ['lanes', 'lanes']]) {
+  for (const [type, anchor] of [['reel', 'reel'], ['board', 'board'], ['podcast', 'podcast'], ['crew', 'crew'], ['events', 'events'], ['faq', 'faq'], ['book', 'book'], ['lanes', 'lanes']]) {
     const doc = defaultDocument();
     doc.sections.find((s) => s.type === type).show = 'none';
     const html = draw(doc);

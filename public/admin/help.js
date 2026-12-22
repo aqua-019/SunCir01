@@ -85,6 +85,16 @@
         'It all goes live when you publish.'
       ],
       keywords: ['sponsor', 'sponsors', 'partner', 'founding', 'gold', 'silver', 'bronze', 'in kind', 'tier', 'logo', 'month', 'season', 'thanks', 'support', 'event card'] },
+    { id: 'podcast', title: 'How do I change the Podcast section, or where to listen?', go: '#editor/section-podcast',
+      steps: [
+        'Open The podcast, under Home page in the outline, to change its words.',
+        'Where to listen is in Podcast links, under Lists. Press Add a link, choose Spotify, Apple Podcasts, YouTube or Buzzsprout, and write the word beside its icon.',
+        'Paste the show\'s address there. If its end is for tracking, it is taken off and a line says so: open the link to check it.',
+        'Up and Down change the order, and Remove takes a link out. There can be up to 6.',
+        'An episode is not added here: open its event in the portal, then Results, then The winners\u2019 episode. The section shows the latest six.',
+        'With no link and no episode, the section does not show. Words and links go live when you publish.'
+      ],
+      keywords: ['podcast', 'episode', 'show', 'listen', 'spotify', 'apple', 'youtube', 'buzzsprout', 'winners', 'interview', 'link', 'headphones'] },
     { id: 'look', title: 'How do I change the look?', go: '#editor/look',
       steps: [
         'Open Look.',
@@ -398,7 +408,7 @@
   var ALL = PORTAL.concat(TOPICS);
 
   // Which topic a group's "?" opens. Anything not listed opens the words topic.
-  var GROUPS = { search: 'find', arrange: 'arrange', history: 'undo', banner: 'banner', look: 'look', media: 'places', 'list-social': 'social', 'list-sponsors': 'sponsors', 'window-signup': 'waiver' };
+  var GROUPS = { search: 'find', arrange: 'arrange', history: 'undo', banner: 'banner', look: 'look', media: 'places', 'list-social': 'social', 'list-sponsors': 'sponsors', 'section-podcast': 'podcast', 'list-podcast': 'podcast', 'window-signup': 'waiver' };
   // The topics a newcomer's card offers.
   var FIRST = ['words', 'phone', 'publish'];
 

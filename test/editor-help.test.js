@@ -294,8 +294,8 @@ test('help: at least sixteen topics, each a question with 2 to 6 steps and a rea
       || /^#(today|events|messages|media|email|team)$/.test(t.go);
     assert.ok(real, `${t.id}: ${t.go} is an address the portal opens`);
   }
-  // The sixteen the step asks for, in order, with step 39's after the banner's.
-  assert.deepEqual(plain(H.topics.map((t) => t.id)), ['words', 'find', 'photos', 'places', 'arrange', 'add', 'banner', 'social', 'sponsors', 'look', 'questions', 'waiver', 'phone', 'share', 'publish', 'undo', 'together', 'elsewhere']);
+  // The sixteen the step asks for, in order, with step 39's after the banner's, and step 41's.
+  assert.deepEqual(plain(H.topics.map((t) => t.id)), ['words', 'find', 'photos', 'places', 'arrange', 'add', 'banner', 'social', 'sponsors', 'podcast', 'look', 'questions', 'waiver', 'phone', 'share', 'publish', 'undo', 'together', 'elsewhere']);
   assert.deepEqual(plain(H.FIRST), ['words', 'phone', 'publish']);
   for (const id of H.FIRST) assert.ok(H.byId(id), id);
   // What each group's "?" opens.
@@ -307,6 +307,8 @@ test('help: at least sixteen topics, each a question with 2 to 6 steps and a rea
   assert.equal(H.topicFor('form-booking').id, 'questions');
   assert.equal(H.topicFor('lib-text-1').id, 'add');
   assert.equal(H.topicFor('section-faq').id, 'words');
+  assert.equal(H.topicFor('section-podcast').id, 'podcast');
+  assert.equal(H.topicFor('list-podcast').id, 'podcast');
   for (const g of groups) assert.ok(H.topicFor(g), `${g} has a topic`);
 });
 

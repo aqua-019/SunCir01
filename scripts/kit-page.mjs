@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { THEME_LIST, themeOf } from '../lib/site/themes.js';
 import { NETWORKS, NETWORK_IDS } from '../public/shared/social.js';
+import { SERVICES, SERVICE_IDS } from '../public/shared/podcast.js';
 
 const ROOT = new URL('../', import.meta.url);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -42,6 +43,7 @@ export function kitCss() {
 .kit-alert-t{font:600 1rem/1.3 var(--font-b)}
 .kit-alert-l{font-size:.8125rem;color:var(--ink-2);margin:4px 0 0}
 .kit .lk-iconlinks{margin-top:56px}
+.kit .kit-worded{margin-top:12px}
 .kit-tip>.lk-tip{display:block;left:0;transform:none}
 `;
 }
@@ -61,6 +63,12 @@ function buttons() {
 // Step 39: every network's icon link, the first with its tooltip held open.
 function iconLinks() {
   return NETWORK_IDS.map((id, i) => `<li><a class="lk-icon lk-iconlink${i ? '' : ' kit-tip'}" href="#${id}" aria-label="The group on ${esc(NETWORKS[id].name)}"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/look/social/icons.svg#${id}"/></svg><span class="lk-tip" aria-hidden="true">The group on ${esc(NETWORKS[id].name)}</span></a></li>`).join('');
+}
+
+// Step 41: the icon link with its word beside it, for each place the podcast can be; its glyphs are the site's.
+const SHOW_GLYPHS = { apple: 'applepodcasts', buzzsprout: 'headphones' };
+function wordedLinks() {
+  return SERVICE_IDS.map((id) => `<li><a class="lk-icon lk-iconlink lk-worded" href="#${id}"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/look/social/icons.svg#${SHOW_GLYPHS[id] || id}"/></svg><span>${esc(SERVICES[id].name)}</span></a></li>`).join('');
 }
 
 /** The page for one set; with motion off, <html> carries data-motion="off", as the site's Motion switch draws it. */
@@ -171,6 +179,7 @@ export function kitPage(setId, { motion = true } = {}) {
 
 <h2 class="lk-h2">Icon links and the tooltip</h2>
 <ul class="lk-iconlinks" role="list">${iconLinks()}</ul>
+<ul class="lk-iconlinks kit-worded" role="list">${wordedLinks()}</ul>
 </main>
 </body>
 </html>
