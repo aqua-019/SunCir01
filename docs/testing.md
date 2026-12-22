@@ -147,6 +147,11 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   results published, a spot offered, a password reset, someone deactivated) use it there. Numbers at 390 (`@phone`, also
   in WebKit): nothing wider than the screen, the chart as wide as its panel, the tiles in level pairs, and a table's row
   as a line of words that is still a row by role.
+- **Flyers** (`e2e/journeys/flyers.spec.js`, step 40): on a phone (`@phone`, also in WebKit), one uploaded on an event, its
+  words written, shown, seen on the event's card, opened, Download's address, and Share copying the link; then the
+  portal's order, limit and refusals (a PDF, and 503 `flyers_not_ready`), Today's "No flyer yet", and the share sheet with
+  the picture and without. `navigator.share` is the test's own, since neither browser has one here. An iPhone's real sheet
+  and where it saves a download can only be seen on an iPhone.
 - **Editor Mode in the 0.6 look** (`e2e/journeys/portal-editor.spec.js` and `portal-look.spec.js`, step 35): `@phone`
   (also in WebKit), "← Portal" on a phone and the portal's places on a computer, every control of the bottom bar on
   the screen without overlapping, the save state in both bars ("Changes not saved yet", then "Saved …"), and "← Portal"
@@ -426,6 +431,13 @@ sheet a link that took a touch area is drawn with greyscale smoothing, like the 
 smoothing (1,600 to 1,960 pixels, in each set at both widths). They were remade on CI by the "Update screenshots"
 workflow (run 50954451309, at `217b585`), and each is, pixel for pixel, the picture a whole pass in the image on
 another machine had drawn before it.
+
+From step 40 the screenshots also take `event-card-flyer` (an event's card with its first flyer) and `flyer-viewer` (the
+viewer on two flyers) at 390 and 1440, both in Sunrise at 390, and `portal-flyers` (an event's Flyers) and
+`portal-today-flyer` ("No flyer yet") at 390: 8 baselines added, and 4 changed, `portal-event-photos` (the Flyers above the
+photos) and `portal-help` (one more topic), each at 390 and 1440. axe and the ASSERT checks see the four at both widths in
+all four sets, with nothing added to either known list. The flyers are made up (`e2e/support/flyers.js`), and each view takes
+them out again. The browser's clock in a view is fixed and the server's is not, so `portal-today-flyer` gives Today its answer.
 
 ### Playwright's image (step 22, and from step 24 every browser test)
 

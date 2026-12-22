@@ -49,3 +49,24 @@ has.
 ## Pictures
 
 [Dusk, a phone](step-40-dusk.jpg): the event's card, the viewer, the event's Flyers and Today's row. The flyers are made up.
+
+## Speed
+
+`/` as an iPhone 13, on the local server, with two flyers on the next event: before (`c023dec`, `main` when the step began) and
+after, the two servers taking turns, the median of 11 loads each (the lowest and highest in brackets). First paint and the
+largest paint are the same moment here.
+
+| Load | Requests | KB | First paint | Main thread busy |
+|---|---|---|---|---|
+| First visit | 33 → 33 | 1,007 → 1,015 (+0.8%) | 212 → 192 ms (144 to 300, 152 to 236) | 2,394 → 2,374 ms |
+| Slow phone (CPU 4x, +150 ms) | 32 → 32 | 873 → 881 (+0.9%) | 636 → 680 ms (548 to 852, 568 to 816) | 3,487 → 4,095 ms (3,064 to 4,046, 3,260 to 6,028) |
+| Returning | 33 → 32 | 116 → 117 (+0.9%) | 152 → 196 ms (116 to 288, 132 to 236) | 2,324 → 2,300 ms |
+
+- **What the step adds is 8 KB uncompressed**: `ui.js`, `api.js`, `photos.js`, `ui.css`, and the flyers in `/api/media`. The
+  flyer's picture is not asked for until the visitor scrolls near its card, so there is no request more.
+- **Two numbers are past 10%.** The returning visit's first paint (+44 ms) is inside the runs' own spread. The slow phone's main
+  thread (+17%) is not clearly so. With the water off (`--no-water`, 8 loads each) the same number is 1,650 → 1,550 ms, 6%
+  less, and the returning first paint is 176 → 186 ms, so the page's own work is no slower: the extra is there only while the
+  water draws, which a browser with no GPU does in software. Why it draws for longer was not looked into.
+- With the water off the first visit's first paint went the other way, 190 → 230 ms (148 to 328, 160 to 276): on this machine
+  first paint moves by more from run to run than this step could move it.
