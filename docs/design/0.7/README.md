@@ -9,7 +9,7 @@ request each, on 0.6's look, which stays the approved one ([../0.6/README.md](..
 | Step | What it makes | Notes |
 |---|---|---|
 | 37 | 0.6's follow-through: the words 0.6 left out, Today's venue, the kit's alerts, Numbers on a phone, seven causes from step 36's list | [step-37.md](step-37.md) |
-| 38 | The photos in WebP and AVIF through Vercel Image Optimization | |
+| 38 | The photos in WebP and AVIF through Vercel Image Optimization | [step-38.md](step-38.md) |
 | 39 | The social links (Facebook, Meetup, Linktree, Instagram) in the footer and the phone menu, and sponsors by month in the old site's tiers | |
 | 40 | Flyers: up to three on each event, with See, Download and Share | |
 | 41 | The podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast section | |

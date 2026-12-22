@@ -1,7 +1,8 @@
-# Page speed (steps 17, 20, 23 and 27)
+# Page speed (steps 17, 20, 23, 27, 28 and 38)
 
 Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, then the image formats
-report, Today in place of the overview (step 23) and Numbers (step 27).
+report, Today in place of the overview (step 23), Numbers (step 27), 0.6's foundation (step 28) and the photos in WebP
+and AVIF (step 38).
 
 ## How it is measured
 
@@ -322,6 +323,8 @@ iPhone in WebKit).
 
 ## Image formats (step 20, a report only)
 
+Built in step 38, with AVIF as well: "Step 38: WebP and AVIF", at the end.
+
 Nothing about images changes in step 20. Measured on December 14, 2026 with Pillow (WebP with `method=6`, AVIF with
 `speed=6`), from the JPEGs the site serves. The qualities are encoder settings, not a match by eye: WebP 80 and AVIF 50
 are about what a JPEG at 86 looks like, but that is to be checked by eye before anything changes.
@@ -488,3 +491,83 @@ seven loads), so the two commits were also served side by side and loaded in tur
 pay page's 60 → 64 ms, and the portal's sign-in page 84 → 64 ms first and 24 → 32 ms returning (largest paint). The
 sign-in page's 8 ms on a return, measured before the tile had its day's cache, are its four new files read from the
 cache and the tile asked for again; in the table above, with the tile cached, it is 86 → 90 ms.
+
+## Step 38: WebP and AVIF
+
+Every photo the site and the portal draw asks Vercel Image Optimization for a copy at about its own width, in AVIF or
+WebP. How the address is built: [media.md](media.md), "How a photo's address is built".
+
+### What was read (December 22, 2026)
+
+[Image Optimization](https://vercel.com/docs/image-optimization) (last updated December 16, 2026),
+[Limits and Pricing](https://vercel.com/docs/image-optimization/limits-and-pricing) (November 12),
+[Managing Usage & Costs](https://vercel.com/docs/image-optimization/managing-image-optimization-costs) (December 16),
+[vercel.json `images`](https://vercel.com/docs/project-configuration/vercel-json) (October 6) and the
+[Build Output API's `images`](https://vercel.com/docs/build-output-api/configuration) (November 24):
+
+- Without Next.js it is `images` in `vercel.json`, and addresses `/_vercel/image?url=&w=&q=`. `w` must be one of `sizes`
+  and `q` one of `qualities`; `localPatterns` and `remotePatterns` are regular expressions there. Without `images` the
+  address is a 404.
+- A copy is kept by project, address, width, quality and `Accept`, for the longer of the source's `max-age` and
+  `minimumCacheTTL` (a file of the site's own at most 31 days), and a new deployment does not clear it.
+- A source is at most 8192 by 8192 px, and a copy at most 10 MB. The site's photos are at most 2048 px.
+- **Hobby includes, a month, 5,000 transformations, 300,000 cache reads and 100,000 cache writes** (reads and writes in
+  units of 8 KB). A transformation is counted for each copy made or made again. Past the limit nothing is charged: a new
+  copy answers 402, which the page meets with the original JPEG, and the copies already kept go on working. Pro pays
+  from the first: $0.05 to $0.0812 per 1,000 transformations.
+
+### What a month uses
+
+| | Copies |
+|---|---|
+| One photo: its thumbnail at 384 and 640, its full file at 384, 640, 1280 and 2048, each in two formats | 12 at most |
+| The seed's 15 photos and the reel's poster | about 190 |
+| 100 photos, every copy asked for in one month | 1,200, 24% of Hobby's 5,000 |
+| 150 photos | 1,800, 36% |
+| Photos before the limit | about 415 |
+
+Writes: 1,800 copies of about 60 KB are about 14,000 units of the 100,000. Reads: the home page's first load is about 22
+units, so 300,000 are at least 13,000 first visits a month, before what each region's own cache answers without a read.
+Previews use the same count as production. Skew Protection is on, which Vercel offers on Pro only, so the plan may be
+Pro (not confirmed); the count is kept inside Hobby's either way.
+
+### What the preview answers
+
+Commit `2364b8b`, one request each with the `Accept` header of the browser named:
+
+| Asked for | Answer |
+|---|---|
+| A photo, by a browser that takes AVIF (`image/avif,image/webp,*/*`) | 200, `image/avif` |
+| By one that takes WebP and not AVIF (`image/webp,*/*`) | 200, `image/webp` |
+| By one that takes neither | 200, `image/jpeg` |
+| A width not in `sizes`, another site's photo, a file that is not there or not a photo | 400; 404 for a missing file of the site's own |
+
+A photo is never made larger than its file (`w=640` of a 480 px wide thumbnail is 480), and the answer carries the photo's
+own `Cache-Control` ([caching.md](caching.md)).
+
+| Photo | JPEG | WebP | AVIF |
+|---|---|---|---|
+| `thumbs/c31.jpg` at 640 | 28.6 KB | 12.4 KB | 9.8 KB |
+| `thumbs/sep12-plank.jpg` at 640 | 73.2 KB | 52.0 KB | 27.4 KB |
+| `thumbs/c34.jpg` at 640 | 41.2 KB | 23.2 KB | 15.9 KB |
+| `thumbs/s7-winners.jpg` at 640 | 73.1 KB | 54.3 KB | 27.1 KB |
+| **The home strip's four, on an iPhone 13** | **216 KB** | **142 KB (-34%)** | **80 KB (-63%)** |
+| `a13.jpg` at 1280 (the Events photo) | 134 KB | 99 KB | 57 KB |
+| `reel-poster.jpg` at 1280 | 21.5 KB | 10.8 KB | 9.4 KB |
+| **Every photo of the home page's first load, on an iPhone 13** | **372 KB** | **252 KB (-32%)** | **146 KB (-61%)** |
+| **Every photo of the gallery's first load, ten thumbnails at 640, on an iPhone 13** | **535 KB** | **346 KB (-35%)** | **201 KB (-62%)** |
+
+On a computer (1440 px) the strip's four are 62 KB as AVIF and 108 KB as WebP, since two of them are asked for at 384.
+Bytes are each answer's body; which copies are asked for was read from the browser, on the same page served locally.
+
+### The largest paint and the total bytes
+
+Not measured yet. `npm run perf` was run against production and this step's preview on December 22, 2026, but Vercel's
+firewall challenged the container it ran in (403 with `x-vercel-mitigated: challenge` on about a third of the files, on
+both sites), so the pages did not load whole and the numbers mean nothing. From a computer of the team's:
+
+```bash
+npm run perf -- https://suncirc.vercel.app/ --runs 3
+```
+
+and the same for `/gallery`, then both on the preview, from its share link.

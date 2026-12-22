@@ -217,7 +217,8 @@ under `public/`.
 ## The shared rules and the order scripts run (step 19)
 
 The rules the browser and the server both need are written once, in `public/shared/` (see [folders.md](folders.md)):
-`rules.js` (`SCRULES`) and `rich.js` (`SCRICH`). They are ES modules: the server imports them by path, and the pages
+`rules.js` (`SCRULES`) and `rich.js` (`SCRICH`), and from step 38 `photos.js` (`SCPHOTO`, how every photo's address is
+built: [media.md](media.md)). They are ES modules: the server imports them by path, and the pages
 load them with `<script type="module">`. Each sets its old global on its last line, so `ui.js`, `site.js`, the portal
 and Editor Mode read `window.SCRULES` and `window.SCRICH` as before.
 
