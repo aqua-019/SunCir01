@@ -219,7 +219,7 @@ would.
   pending or declined. The same `PayPal-Request-Id` answers the first result, so nothing is captured twice.
 - **Blob** signs uploads, keeps the bytes sent to the presigned URL and answers `head()` truthfully.
 - **The optimizer** (step 38): `/_vercel/image` on the dev server, with or without the fakes, answers an address that
-  `vercel.json`'s `images` allows with the original file, so no screenshot moves, and 400 to any other. A photo on Blob's
+  `vercel.json`'s `images` allows with the original file, so the screenshots show the same photos, and 400 to any other. A photo on Blob's
   host comes from the Blob fake. `e2e/journeys/photos.spec.js` makes it refuse (402) to see the fallback.
 - **The link check** (step 16): `https://ok.links.example/…` answers 200 and `https://missing.links.example/…` 404;
   no name is looked up, and every other address is "could not be checked" (the default document's footer links to
