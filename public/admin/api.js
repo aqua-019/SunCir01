@@ -236,7 +236,6 @@
      publish_here }; each version { id, number, status, note, updated_at, updated_by, published_at, published_by,
      changed_keys, doc (the draft and the published version only) }. */
   function site() { return request('GET', 'site'); }
-  function siteVersion(id) { return request('GET', 'site/version?id=' + encodeURIComponent(id)); }
   /* POST site/draft: the whole document, with the draft's updated_at as loaded (null when there was none). 409
      changed_elsewhere with the draft as it is now; 400 invalid_document with every error. */
   function siteDraft(doc, updatedAt, note) { return request('POST', 'site/draft', { doc: doc, updated_at: updatedAt || null, note: note || null }); }
@@ -317,7 +316,7 @@
     assignClaim: assignClaim, dismissClaim: dismissClaim,
     media: media, mediaUpload: mediaUpload, mediaConfirm: mediaConfirm, mediaUpdate: mediaUpdate, mediaPlace: mediaPlace,
     mediaFeature: mediaFeature, mediaDelete: mediaDelete, mediaClear: mediaClear,
-    site: site, siteVersion: siteVersion, siteDraft: siteDraft, sitePublish: sitePublish, siteDiscard: siteDiscard,
+    site: site, siteDraft: siteDraft, sitePublish: sitePublish, siteDiscard: siteDiscard,
     siteRestore: siteRestore, sitePreviewLink: sitePreviewLink, siteMedia: siteMedia, siteState: siteState, siteCheckLinks: siteCheckLinks,
     newId: newId, errorOf: errorOf, onSignedOut: onSignedOut, onPasswordChange: onPasswordChange,
     walkUpForm: walkUpForm, addWalkUp: addWalkUp, passEvent: passEvent,

@@ -5,7 +5,7 @@
    portal-event.js).
 
    Adds to SCPORTAL: cancelRuns, freshMail, picking, composeButton, toggleCompose, drawMail, updateMail,
-   freshMailList, loadEmails, pickBox, pickAllBox, allShowingPicked, selectShowing. Takes from SCPORTAL: what
+   freshMailList, loadEmails, pickBox, pickAllBox, allShowingPicked. Takes from SCPORTAL: what
    portal.js adds, as listed below; from the other files, renderList, visibleRegs (portal-event.js). Shares: ev
    (portal-event.js), mailList (replaced here). Replaces (with P.share): passRun (portal-today.js).
 
@@ -704,7 +704,7 @@
     updateMail();
   }
 
-  P.add({ pickBox: pickBox, pickAllBox: pickAllBox, allShowingPicked: allShowingPicked, selectShowing: selectShowing,
+  P.add({ pickBox: pickBox, pickAllBox: pickAllBox, allShowingPicked: allShowingPicked,
     cancelRuns: cancelRuns, freshMail: freshMail, picking: picking, composeButton: composeButton,
     toggleCompose: toggleCompose, drawMail: drawMail, updateMail: updateMail, freshMailList: freshMailList,
     loadEmails: loadEmails });

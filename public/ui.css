@@ -205,7 +205,6 @@ dialog.sc-dlg .fld input.lk-line:focus-visible{box-shadow:inset 0 -2px 0 var(--f
 .rail-s span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .rail-s .done::before{background:var(--ink-3)}
 .rail-s .done b{background:var(--ink-3);color:var(--bg);box-shadow:none}
-.rail-s .now{color:var(--ink)}
 .rail-s .now::before{background:var(--coral)}
 .rail-s .now b{background:var(--coral);color:var(--on-coral);box-shadow:none}
 .rail-n{font:700 .8125rem/1.2 var(--font-d);letter-spacing:.08em;color:var(--ink-2)}
@@ -230,7 +229,7 @@ dialog.sc-dlg .pp>.lnk{margin-top:6px}
 .waiver summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
 dialog.sc-dlg .waiver{max-height:min(15rem,38dvh);overflow:auto;padding:16px 18px;margin-bottom:4px;border-radius:var(--r-well);background:var(--well);font-size:var(--fs-small);color:var(--ink-2)}
 dialog.sc-dlg .waiver h3{font:800 1.125rem/1.1 var(--font-d);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);margin-bottom:8px}
-dialog.sc-dlg .waiver summary{color:var(--ink)}
+dialog.sc-dlg .waiver summary,.rail-s .now{color:var(--ink)}
 /* photo permission: its own block under the waiver boxes, and the pop-up that follows when it is left unticked */
 .waiver.photo{margin-top:18px}
 dialog.sc-dlg .waiver.photo{max-height:none}
@@ -241,7 +240,7 @@ dialog.sc-dlg .waiver.photo{max-height:none}
 .rev>div:last-child{border-bottom:0}
 .rev dd{min-width:0;overflow-wrap:anywhere}
 .rev dt{padding-top:.2rem;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.rev small{color:var(--ink-2)}
+.rev small,.pass p{color:var(--ink-2)}
 .rev .lk-cut{align-self:start;margin-top:-4px}
 .rev dd.ch{grid-column:2/-1;display:grid;grid-template-columns:1fr auto;grid-template-columns:subgrid;align-items:start}
 .rev dd.ch>div{min-width:0}
@@ -259,7 +258,6 @@ dialog.sc-dlg .waiver.photo{max-height:none}
 .done h3{margin:22px 0 10px;text-align:left;font:800 1.125rem/1.1 var(--font-d);letter-spacing:.02em;text-transform:uppercase}
 .pass{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-top:18px;padding:16px;text-align:left}
 .pass canvas{width:124px;height:124px;border-radius:10px}
-.pass p{color:var(--ink-2)}
 .pk{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.12em;text-transform:uppercase}
 .pass .pc{display:inline-block;max-width:100%;margin:8px 0;padding:10px 16px;font:800 clamp(1.375rem,6.2vw,2.25rem)/1 var(--font-d);letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
 .pass .pw{font-weight:700;color:var(--ink);margin-bottom:2px}
@@ -367,7 +365,6 @@ a.spn-i:hover,a.spn-i:focus-visible{outline:2px solid var(--focus);outline-offse
 .ev-tabs>label input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .ev-tabs>label:has(>input:checked){color:var(--ink);box-shadow:inset 0 -2px 0 var(--coral-text)}
 .ev-tabs>label:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
-.ev-tabs>label:hover{color:var(--ink)}
 .res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px;align-items:start}
 .res-card{padding:16px 10px;min-width:0}
 .res-card h3{padding:0 12px;margin-bottom:.4rem;font:800 1.25rem/1 var(--font-d);text-transform:uppercase}
@@ -386,7 +383,7 @@ table.res{font-size:.875rem}
 .res tbody th{padding:10px 12px;border-bottom:1px solid var(--line);font:600 .875rem/1.3 var(--font-b);text-transform:none;letter-spacing:0;color:var(--ink)}
 .res .rk{width:2rem;font:800 1.0625rem/1 var(--font-d);color:var(--ink-2)}
 .res tr.pod th{font-weight:700}
-.res tr.pod .rk{color:var(--ink)}
+.res tr.pod .rk,.ev-tabs>label:hover,.res-ep:hover{color:var(--ink)}
 .barc{min-width:120px;text-align:right}
 .barc .bar{display:inline-block;vertical-align:middle;width:calc(100% - 3.4em);height:8px;border-radius:9px;overflow:hidden;background:color-mix(in srgb,var(--neutral) 35%,transparent)}
 .barc .bar i{display:block;height:100%;width:0;border-radius:9px;background:var(--coral)}
@@ -405,7 +402,6 @@ table.res{font-size:.875rem}
    row made as tall, so two on a tie do not share one. Not glass, since it is inside a table. */
 .res-ep{display:inline-grid;place-items:center;width:44px;height:44px;margin:-10px 0;border-radius:50%;vertical-align:middle;color:var(--ink-2);
  transition:transform var(--spring-t) var(--spring),color var(--spring-fx-t) var(--spring-fx)}
-.res-ep:hover{color:var(--ink)}
 .res-ep:active{transform:scale(.96);transition-duration:0ms,var(--spring-fx-t)}
 .res-ep:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-4px}
 .res-pod{margin-top:16px}
@@ -443,11 +439,10 @@ table.res{font-size:.875rem}
 #book .q .fld>label,#book .q legend.lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 #book .q legend.lbl{margin-bottom:10px}
 #book .q .fld input.lk-field,#book .q .fld select.lk-field,#book .q .fld textarea.lk-field{border:0;border-radius:var(--r-field);background:var(--field)}
-#book .q .hint{font-size:var(--fs-small);color:var(--ink-2)}
 #book .picks{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 #book .pick{gap:4px;padding:14px 16px;border:0;border-radius:var(--r-raised);background:var(--surface-2)}
 #book .pick b{font:800 1.25rem/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
-#book .pick small{font-size:var(--fs-small);color:var(--ink-2)}
+#book .pick small,#book .q .hint{font-size:var(--fs-small);color:var(--ink-2)}
 #book .pick .pr{margin-top:4px;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.06em;color:var(--ink)}
 #book .pick:hover{background:color-mix(in oklab,var(--surface-2) 92%,var(--ink))}
 #book .pick:has(input:checked){box-shadow:inset 0 0 0 2px var(--coral),var(--depth-raised)}
@@ -500,7 +495,7 @@ table.res{font-size:.875rem}
 .role>.lk-btn,.role>.ld{grid-column:2;grid-row:1/3}
 .volf{display:flex;gap:10px;align-items:end;grid-column:1/-1}
 .volf .fld{margin:0;flex:1}
-.volf .fld>label{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.volf .fld>label,.vol-h .lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .role .volf .fld input.lk-field{border:0;border-radius:var(--r-field);background:var(--field)}
 @media(max-width:640px){
 .role>.lk-btn,.role>.ld{grid-column:1/-1;grid-row:auto;justify-self:start}
@@ -508,15 +503,13 @@ table.res{font-size:.875rem}
 .roles+.hint{margin-top:12px}
 /* volunteers per event */
 .vol-h{display:grid;gap:10px;justify-items:start;margin-bottom:16px}
-.vol-h .lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.vol-seg{flex-wrap:wrap}
+.vol-seg,.role .volf{flex-wrap:wrap}
 .vol-n{color:var(--ink-2);font-size:var(--fs-small)}
 .vol-n b{font:800 1.25rem/1 var(--font-d);color:var(--ink)}
 .dots-l{display:grid;gap:.45rem}
 .dots-l li{position:relative;padding-left:1.1rem;font-size:.93rem}
 .dots-l li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;background:var(--coral)}
 .role .ld{background:color-mix(in oklab,var(--neutral) 35%,transparent);box-shadow:none}
-.role .volf{flex-wrap:wrap}
 .role .volf .fld{min-width:min(100%,180px)}
 /* ── end: crew ── */
 
@@ -563,14 +556,13 @@ table.res{font-size:.875rem}
    sit in a glass pill, the date and credit in another under the photo; Close, back and next are Clear glass circles,
    solid here (on black a see-through tint would lose its words). The arrow keys step through as before. */
 dialog.sc-dlg.wide{width:100%;max-width:100%;height:100dvh;max-height:none;margin:0;border-radius:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
-dialog.sc-dlg.wide::after{content:none}
+dialog.sc-dlg.wide::after,.wide .dlg-k::before{content:none}
 dialog.sc-dlg.wide::backdrop{background:color-mix(in oklab,black 92%,transparent)}
 dialog.sc-dlg.wide[open]{animation-name:lbIn}
 @keyframes lbIn{from{opacity:0}to{opacity:1}}
 .wide .dlg-h{align-items:center;padding:14px 16px}
 .wide .dlg-h>div{justify-self:start;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;max-width:100%;padding:10px 18px;border-radius:var(--r-alert);background:var(--glass-solid);box-shadow:var(--glass-depth)}
 .wide .dlg-k{margin:0}
-.wide .dlg-k::before{content:none}
 .wide .dlg-h h2{font:700 1rem/1.3 var(--font-b);letter-spacing:0;text-transform:none}
 dialog.sc-dlg.wide .lk-icon{width:48px;height:48px;background-color:var(--glass-solid)}
 .wide .lk-icon::before{inset:-2px}
@@ -642,8 +634,7 @@ dialog.sc-dlg.wide .lk-icon{width:48px;height:48px;background-color:var(--glass-
 
 /* ── part: notes (step 31) ── */
 /* The privacy window: words on the raised body, its list in ink 2. */
-.dlg-b.notes>p{color:var(--ink-2)}
-.dlg-b.notes .dots-l{color:var(--ink-2)}
+.dlg-b.notes>p,.dlg-b.notes .dots-l{color:var(--ink-2)}
 /* ── end: notes ── */
 
 /* ── part: preview (step 31) ── */

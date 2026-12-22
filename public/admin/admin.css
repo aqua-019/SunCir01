@@ -63,8 +63,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .narrow>.hint{margin-top:.5rem}
 .screen-h{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
 .card{background:var(--surface);border:1px solid var(--line);padding:1.25rem;margin-top:1.1rem}
-.card>.fld:first-of-type{margin-top:0}
-.card .msg-err+.fld{margin-top:0}
+.card>.fld:first-of-type,.card .msg-err+.fld{margin-top:0}
 .card>.hint:last-child{margin-top:1rem}
 /* The error line's words lean 8% toward the ink: --err itself on its own 10% tint comes to 4.28:1 in a Sunrise well (an
    offer's line on Results) and 4.54:1 on a raised card; leaned, 4.65:1 in that well, which is the lowest, and 6.4:1 or
@@ -100,7 +99,7 @@ a.tile:hover{border-color:var(--line-strong)}
 .logo b{color:var(--coral-text);font-weight:800}
 /* 28 px of words with a 44 px touch: 8 px over and under them, inside the bar */
 .logo::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
-.logo:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+.logo:focus-visible,.help-q:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 .who-name{color:var(--ink-3);font-size:.8125rem;line-height:1.3;overflow-wrap:anywhere}
 /* The five places. A phone (under 1000 px): the kit's glass bottom bar (lk-tabbar), 64 px tall, 12 px from the sides
    and 14 px above the phone's home bar, 30 px round; an icon over a word, Condensed 700 10.5 px in capitals, ink 3; the
@@ -163,7 +162,6 @@ main{padding-bottom:5rem}
 .help-q::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
 .help-q:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
 .help-q:active{transform:scale(.96);transition-duration:0ms}
-.help-q:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 /* the way back ("← Events", "← More"), in ink 2; positioned, so the heading under it, whose line reaches 2 px over the
    link, does not take that much of its 44 px touch */
 .ev-back{margin:0 0 .4rem}
@@ -180,8 +178,7 @@ main{padding-bottom:5rem}
  background:color-mix(in oklab,var(--tide) 30%,transparent);font:800 .95rem/1 var(--font-d)}
 .status:empty,.pt-toast:empty{display:none}
 .pt-toast{justify-content:space-between;bottom:calc(1rem + 64px + env(safe-area-inset-bottom))}
-.pt-toast>span{position:relative;z-index:1}
-.pt-toast>button{position:relative;z-index:1}
+.pt-toast>span,.pt-toast>button{position:relative;z-index:1}
 @media (max-width:999px){
 .status{bottom:calc(64px + 14px + 12px + env(safe-area-inset-bottom))}
 .pt-toast{bottom:calc(64px + 14px + 12px + 64px + env(safe-area-inset-bottom))}
@@ -228,8 +225,7 @@ main{padding-bottom:5rem}
 .si h1{font-size:var(--fs-title);line-height:1}
 .si-card>.hint{margin:.5rem 0 0;color:var(--ink-3)}
 .pt-form{margin-top:1.2rem}
-.pt-form .fld:first-of-type{margin-top:0}
-.pt-form .msg-err+.fld{margin-top:0}
+.pt-form .fld:first-of-type,.pt-form .msg-err+.fld{margin-top:0}
 .pt-form .fld>label{font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .pt-form .fld input:not([type=checkbox]):not([type=radio]):not([type=range]),.pt-form .fld select,.pt-form .fld textarea{
  min-height:48px;padding:0 16px;border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);
@@ -241,13 +237,12 @@ main{padding-bottom:5rem}
 .pt-go{width:100%;margin-top:1.4rem}
 .pt-acts{display:flex;gap:8px;margin-top:1.4rem}
 .pt-acts>.pt-go{flex:1;margin-top:0}
-.pt-acts>[hidden]{display:none}
+.pt-acts>[hidden],.pt-form .msg-err[hidden]{display:none}
 /* The error line's words lean 15% toward the ink (step 36): --err itself on its own 14% tint came to 4.26:1 on a raised
    card in Sunrise (the sign-in card), and axe failed it; leaned, 4.99:1 there, 4.7:1 in a Sunrise well, which is the
    lowest, and 6:1 or more in the other three sets (arithmetic from the tokens). */
 .pt-form .msg-err,.si .msg-err{display:flex;gap:10px;align-items:flex-start;margin:0 0 1rem;padding:12px 14px;border:0;border-radius:var(--r-field);
  background:color-mix(in oklab,var(--err) 14%,transparent);color:color-mix(in oklab,var(--err) 85%,var(--ink));font-weight:600;font-size:.875rem}
-.pt-form .msg-err[hidden]{display:none}
 .pt-form .msg-err::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
  background:var(--err);color:var(--bg);font:800 .75rem/1 var(--font-d)}
 .pt-form .msg-err.is-wait{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--neutral)}
@@ -272,14 +267,13 @@ main{padding-bottom:5rem}
    its thread a panel per reply, Reply the Sun, Take it and Hand to… Clear glass, a booking's stage as glass segmented
    tabs. */
 .ms-filters{margin:0 0 1.1rem}
-.ms-filters[hidden]{display:none}
+.ms-filters[hidden],.msgs:empty,.msg details[open] .msg-line,.msg-acts:empty,.ms-older[hidden],.msg-x:empty{display:none}
 .ms-filters>a{text-decoration:none}
 .ms-filters>a:hover{box-shadow:inset 0 0 0 1px var(--neutral)}
 .ms-filters>a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .ms-filters>[aria-current]:not([aria-current=false]){color:var(--bg);background:var(--ink);box-shadow:none}
 .ms-filters>[aria-current]:not([aria-current=false]) b{color:var(--bg)}
 .msgs{list-style:none;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel)}
-.msgs:empty{display:none}
 .msgs>li+li{border-top:1px solid var(--line)}
 .msgs>.hint{margin:0;padding:14px 16px;color:var(--ink-3)}
 .msg{position:relative;transition:background-color var(--spring-fx-t) var(--spring-fx)}
@@ -299,16 +293,13 @@ main{padding-bottom:5rem}
 .msg-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .msg-top .lk-tag{height:22px;padding:0 9px;font-size:.6875rem}
 .msg-top time{margin-left:auto;color:var(--ink-3);font-size:.8125rem}
-/* on the open message's raised ground (and under the pointer) the time steps up to ink 2, for 4.5:1 in Sunrise */
-.msg details[open] .msg-top time{color:var(--ink-2)}
 .msg-status.lk-status{height:22px;padding:0;background:none;font-size:.6875rem;color:var(--ink-2)}
 .msg.st-new .msg-status{--tone:var(--coral);color:var(--ink)}
 .msg.st-read .msg-status{--tone:var(--neutral)}
-.msg.st-done .msg-status{--tone:var(--ok)}
 .msg-name{font-size:.96875rem;font-weight:700;overflow-wrap:anywhere}
-.msg.st-done .msg-name{color:var(--ink-2)}
+/* on the open message's raised ground (and under the pointer) the time steps up to ink 2, for 4.5:1 in Sunrise */
+.msg.st-done .msg-name,.msg details[open] .msg-top time{color:var(--ink-2)}
 .msg-line{color:var(--ink-2);font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.msg details[open] .msg-line{display:none}
 .msg-body{padding:4px 16px 16px}
 .msg-text{margin-top:12px;font-size:1rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .kv{display:grid;grid-template-columns:minmax(6rem,max-content) 1fr;gap:.4rem 1rem;margin-top:1rem}
@@ -323,19 +314,16 @@ main{padding-bottom:5rem}
 .kv a[href^="mailto:"]::before{content:"";position:absolute;z-index:1;inset:calc(1lh + .8rem - 44px) 0 .4rem}
 .kv a[href^="tel:"]::before{content:"";position:absolute;inset:0 0 calc(1lh + .8rem - 44px)}
 .msg-acts{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:14px}
-.msg-acts:empty{display:none}
 .tag.k-volunteer{background:var(--coral);color:var(--on-coral)}
 .tag.k-privacy{background:transparent;color:var(--ink);border:1.5px solid var(--line-strong)}
 .ms-older{display:flex;width:100%;margin-top:12px}
-.ms-older[hidden]{display:none}
 /* step 26: who has it, a booking's stage and a volunteer's state as status chips with their words; the thread */
 .msg-x{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--ink-2);font-size:.8125rem;font-weight:600}
-.msg-x:empty{display:none}
 .msg-hand{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}
 .msg-hand .lk-status{height:22px;padding:0 9px;font-size:.6875rem}
 .lk-status.sg-new{--tone:var(--gold)}
 .lk-status.sg-talking{--tone:var(--tide)}
-.lk-status.sg-booked{--tone:var(--ok)}
+.lk-status.sg-booked,.msg.st-done .msg-status{--tone:var(--ok)}
 .lk-status.sg-not_booked,.lk-status.vs-not_needed{--tone:var(--neutral)}
 .lk-status.vs-offered{--tone:var(--gold)}
 .lk-status.vs-confirmed{--tone:var(--ok)}
@@ -368,11 +356,10 @@ main{padding-bottom:5rem}
 .temp-pw code{display:block;font-size:clamp(1.05rem,5.2vw,1.75rem);font-weight:700;letter-spacing:.03em;text-align:center;white-space:nowrap;overflow-x:auto;
  user-select:all;-webkit-user-select:all;color:var(--ink)}
 .temp .row{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:14px}
-.temp .hint:empty{display:none}
+.temp .hint:empty,.people:empty{display:none}
 .temp .hint{margin-top:10px;color:var(--ink-3)}
 .temp-warn{margin-top:12px;color:var(--hl);font-weight:700;font-size:.875rem}
 .people{list-style:none;margin:0;padding:0;overflow:hidden}
-.people:empty{display:none}
 .person{padding:14px 16px}
 .person+.person{border-top:1px solid var(--line)}
 .person.off .p-h b{color:var(--ink-2)}
@@ -415,13 +402,14 @@ main{padding-bottom:5rem}
 .ev-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;color:var(--ink-2);font-size:.8125rem;font-weight:500}
 .ev-sub .lk-tag{height:24px;padding:0 10px;font-size:.6875rem}
 .ev-at{margin:2px 0 0;color:var(--ink-3);font-size:.8125rem}
-.ev-at:empty{display:none}
+.ev-at:empty,.ev-parts.lk-seg>a[hidden]{display:none}
 [data-screen="event"] .ev-also{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 [data-screen="event"] .ev-also a.lk-tag{position:relative;min-height:0;height:28px;color:var(--ink-2);font-weight:700;text-decoration:none}
 /* a tag is 28 px tall with a 44 px touch: 8 px over and under it, of the 12 px above the row and the 16 px under it */
 [data-screen="event"] .ev-also a.lk-tag::before{content:"";position:absolute;inset:-8px 0}
 [data-screen="event"] .ev-also a.lk-tag:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink-2)}
-[data-screen="event"] .ev-also a.lk-tag:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+[data-screen="event"] .ev-also a.lk-tag:focus-visible,
+:is([data-screen="event"],[data-screen="door"],[data-screen="new-event"],.rm-dlg) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *) :is(input,select,textarea):focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .ev-tiles{margin:16px 0}
 .ev-tiles .tile{display:flex;flex-direction:column;gap:4px;padding:10px 12px;background:var(--well);border:0;border-radius:var(--r-well);box-shadow:var(--depth-well)}
 .ev-tiles .tile b{font:800 2.125rem/.9 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
@@ -442,14 +430,12 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
  min-height:48px;padding:0 16px;border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);
  font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
 :is([data-screen="event"],[data-screen="door"],[data-screen="new-event"],.rm-dlg) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *) textarea{padding:12px 16px}
-:is([data-screen="event"],[data-screen="door"],[data-screen="new-event"],.rm-dlg) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *) :is(input,select,textarea):focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 :is([data-screen="event"],[data-screen="door"],[data-screen="new-event"],.rm-dlg) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *) .hint{font-size:.8125rem;color:var(--ink-3)}
 /* the parts: one glass bar of segmented tabs; on a phone it scrolls sideways and its edges fade where there is more */
 .ev-parts-box{margin:14px -16px 16px;padding:0 16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding:0 24px}
 .ev-parts-box::-webkit-scrollbar{display:none}
 .ev-parts.lk-seg{display:inline-flex;width:max-content;min-width:100%;vertical-align:top}
 .ev-parts.lk-seg>a{flex:1 0 auto;white-space:nowrap;text-decoration:none}
-.ev-parts.lk-seg>a[hidden]{display:none}
 .ev-parts-box.ev-more-end{-webkit-mask-image:linear-gradient(90deg,var(--ink) calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,var(--ink) calc(100% - 32px),transparent)}
 .ev-parts-box.ev-more-start{-webkit-mask-image:linear-gradient(90deg,transparent,var(--ink) 32px);mask-image:linear-gradient(90deg,transparent,var(--ink) 32px)}
 .ev-parts-box.ev-more-start.ev-more-end{-webkit-mask-image:linear-gradient(90deg,transparent,var(--ink) 32px,var(--ink) calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,var(--ink) 32px,var(--ink) calc(100% - 32px),transparent)}
@@ -467,7 +453,7 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .ev-mailrow-b{position:relative;flex:1 1 auto;display:flex;align-items:center;min-height:48px;padding:0;border:0;background:none;color:var(--ink);
  font:700 .9375rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-align:left;cursor:pointer}
 .ev-mailrow-b::after{content:"›";margin-left:auto;padding-left:12px;font-size:1.4rem;color:var(--ink-3);transition:transform var(--spring-t) var(--spring)}
-.ev-mailrow-b[aria-expanded="true"]::after{transform:rotate(90deg)}
+.ev-mailrow-b[aria-expanded="true"]::after,.reg-panel[open] summary::after{transform:rotate(90deg)}
 .ev-mailrow-b:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px;border-radius:8px}
 .ev-mailrow-l{flex:1 1 100%;margin:-8px 0 8px;color:var(--ink-3);font-size:.8125rem}
 /* Find: the kit's glass field; the strip it sits on is the patterned ground, so the glass bends over the pattern */
@@ -492,11 +478,10 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 /* the sign-ups: rows of one panel; the open one is raised out of it */
 .regs{display:block;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);list-style:none}
 .regs .reg{position:relative;border-top:1px solid var(--line)}
-.regs .reg:first-child{border-top:0}
+.regs .reg:first-child,.regs .reg.open+.reg{border-top:0}
 .regs .reg.open{z-index:1;margin:6px -4px;border:0;border-radius:var(--r-raised);background:var(--surface-2);box-shadow:var(--depth-raised)}
-.regs .reg.open+.reg{border-top:0}
 .reg-top{display:grid;gap:6px;width:100%;min-height:56px;padding:12px 16px;background:none;border:0;border-radius:inherit;color:inherit;text-align:left;cursor:pointer}
-.reg-top:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
+.reg-top:focus-visible,.th-sort:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
 .reg-names{display:flex;flex-wrap:wrap;gap:0 12px;font-size:.90625rem;font-weight:600;overflow-wrap:anywhere}
 .reg-p small{font:700 .6875rem/1 var(--font-d);color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
 .reg-p.in::before{content:"✓ ";color:var(--ok)}
@@ -525,7 +510,7 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .owes .fld{margin-top:12px}
 .owes .still-owes{width:100%;margin-top:10px;white-space:normal}
 /* people on the sign-up, each with its check-in */
-.reg-people{margin-top:14px}
+.reg-people,.reg-panel form>.lk-btn{margin-top:14px}
 .reg-people-acts{justify-content:flex-start;margin:0 0 8px;gap:8px}
 .pp-list{display:grid;gap:0;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .pp{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -537,7 +522,7 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .pp-state{margin:-.25rem 0 1rem}
 .pp .pp-state{grid-column:1;display:flex;align-items:center;gap:6px;font-size:.8125rem;color:var(--ink-2)}
 .pp-sign{font-weight:800;color:var(--ink-3)}
-.pp.in .pp-state{color:var(--ink)}
+.pp.in .pp-state,.th-sort:hover,th[aria-sort] .th-sort{color:var(--ink)}
 .pp.in .pp-sign{color:var(--ok)}
 .pp .lk-btn{grid-column:2;grid-row:1/span 2;min-width:6.5rem}
 /* payment, details, corrections and removal */
@@ -551,12 +536,8 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .reg-panel summary{display:flex;align-items:center;min-height:48px;font:700 .8125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;list-style:none}
 .reg-panel summary::-webkit-details-marker{display:none}
 .reg-panel summary::after{content:"›";margin-left:auto;padding-left:16px;font-size:1.3rem;color:var(--ink-3);transition:transform var(--spring-t) var(--spring)}
-.reg-panel[open] summary::after{transform:rotate(90deg)}
-.reg-panel summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .reg-panel form{padding-bottom:8px}
 .reg-panel form>.fld:first-child{margin-top:0}
-.reg-panel form>.lk-btn{margin-top:14px}
-.danger-panel summary{color:var(--coral-text)}
 /* payment methods and states: glass segmented tabs that wrap */
 .ev-seg.lk-seg{display:flex;flex-wrap:wrap;max-width:100%;border-radius:22px}
 .ev-seg.lk-seg>label{flex:1 0 auto;cursor:pointer}
@@ -569,15 +550,13 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .flag-cap{margin:6px 0 10px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .reg-kv{margin-top:16px}
 .reg-kv code{font-size:1rem;font-weight:700;letter-spacing:.03em}
-.no-photos{color:var(--coral-text)}
+.no-photos,.danger-panel summary{color:var(--coral-text)}
 .pre{white-space:pre-wrap}
 /* sign-ups as a grid, when there is room: the kit's table look in a panel */
 .grid-wrap{overflow-x:auto;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel)}
 .ev-grid{width:100%;border-collapse:collapse;font-size:.875rem}
 .ev-grid th{background:var(--surface);border-bottom:1px solid var(--line);text-align:left;vertical-align:bottom;padding:0}
 .th-sort{display:flex;align-items:flex-end;width:100%;min-height:44px;padding:8px;background:none;border:0;color:var(--ink-3);font:700 .6875rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-align:left;cursor:pointer}
-.th-sort:hover,th[aria-sort] .th-sort{color:var(--ink)}
-.th-sort:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
 .ev-grid td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:break-word}
 .ev-grid tr.reg.pay-unpaid>td:first-child{box-shadow:inset 4px 0 0 var(--gold)}
 .ev-grid tr.reg.open>td{background:var(--surface-2);border-bottom-color:transparent}
@@ -594,7 +573,7 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .ev-grid .g-pick .reg-pick{min-height:44px}
 .g-toggle{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:44px;padding:0 0 0 6px;background:none;border:0;color:inherit;text-align:left;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
 .g-toggle[aria-expanded="true"]{text-decoration-color:var(--coral)}
-.g-toggle:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.g-toggle:focus-visible,.reg-panel summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 @media (max-width:519px){
 .kv{grid-template-columns:1fr;gap:0}
 .kv dt{font-size:.86rem;margin-top:.6rem}
@@ -629,7 +608,7 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 [data-screen="event"] .reg-answers{margin-top:14px;padding-top:2px}
 [data-screen="event"] .reg-answers .ans-h{font:700 .8125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;margin:0}
 [data-screen="event"] .reg-answers .ans-who{font-size:.9375rem;margin:14px 0 0}
-[data-screen="event"] .reg-answers .ans-kv{margin-top:8px}
+[data-screen="event"] .reg-answers .ans-kv,.rm-form .fld:first-of-type{margin-top:8px}
 .waiver-line{display:inline-flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 /* a glass button in the window's glass header takes the tint and the rim, not a second blur */
 #waiver-dlg .adm-dlg-h .lk-clear,.rm-dlg .lk-clear{-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -644,7 +623,6 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .rm-dlg{width:min(28rem,100% - 1.5rem)}
 .rm-dlg .adm-dlg-h{justify-content:center;text-align:center}
 .rm-dlg .adm-dlg-b{padding-top:14px}
-.rm-form .fld:first-of-type{margin-top:8px}
 .rm-acts{margin-top:18px}
 @media (max-width:640px){
 .rm-dlg{width:100%}
@@ -678,8 +656,7 @@ section.mail{margin:0 0 16px;padding:0 16px 20px}
 .mail-pick>.hint{margin:0;color:var(--ink-2);font-size:.8125rem}
 .mail-pick-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .mail-picks{list-style:none;max-height:20rem;margin:10px 0 0;padding:0 14px;overflow:auto;border-radius:var(--r-raised);background:var(--surface-2);box-shadow:var(--depth-raised)}
-.mail-picks:empty{display:none}
-.mail-picks>li+li{border-top:1px solid var(--line)}
+.mail-picks:empty,.unfinished:empty{display:none}
 .mail-pk{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 14px;align-items:center;min-height:56px;padding:8px 0;cursor:pointer}
 .mail-pk>.lk-check{grid-row:1/3}
 .mail-pk-n{font-weight:600;font-size:.9375rem;overflow-wrap:anywhere}
@@ -688,14 +665,14 @@ section.mail{margin:0 0 16px;padding:0 16px 20px}
 .mail .fld input:not([type=checkbox]):not([type=radio]):not([type=range]),.mail .fld textarea{min-height:48px;padding:0 16px;border:0;border-radius:var(--r-field);
  background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
 .mail .fld textarea{min-height:12rem;padding:12px 16px}
-.mail .fld :is(input,textarea):focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.mail .fld :is(input,textarea):focus-visible,.mail-item summary:focus-visible,.rcpts:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .mail .fld>.hint{margin-top:6px;color:var(--ink-3);font-size:.8125rem}
 .mail-pass>label{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:700;cursor:pointer}
 .mail-pass>.hint{margin:4px 0 0;color:var(--ink-3);font-size:.8125rem}
 .mail-form>.msg-err{margin-bottom:0}
 .mail-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
 .mail-preview{padding:16px;overflow-wrap:anywhere}
-.mail-preview>*+*{margin-top:10px}
+.mail-preview>*+*,.mail-hd+.pre,.mail-hd+.hint{margin-top:10px}
 .mail-preview>.mail-warn:first-child{margin-top:0}
 .mail-none{margin:0;color:var(--ink-3);font-size:.875rem}
 .mail-count{margin:0}
@@ -704,11 +681,9 @@ section.mail{margin:0 0 16px;padding:0 16px 20px}
 .mail-as{display:block;margin-top:14px;font-weight:700}
 .mail-text{margin-top:8px;padding:14px 16px;border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well);overflow-wrap:anywhere}
 .mail-hd{margin:0;color:var(--ink-2)}
-.mail-hd+.pre,.mail-hd+.hint{margin-top:10px}
 .mail-text .pre{max-height:24rem;overflow:auto;font-size:.875rem}
 .mail-preview>.mail-acts{margin-top:14px}
-.mail-slide{margin-top:16px}
-.mail-run:not(:empty){margin-top:16px}
+.mail-slide,.mail-run:not(:empty){margin-top:16px}
 .mail-run>.mail-prog{padding:16px;border-radius:var(--r-raised);background:var(--surface-2);box-shadow:var(--depth-raised)}
 .mail-prog-h{margin:0 0 10px}
 .mail-prog-n{font-weight:700;font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
@@ -734,24 +709,21 @@ section.mail::before{content:none}
 }
 /* the email history */
 .mail-about{margin:-4px 0 14px;color:var(--ink-2)}
-.mail-filter{margin:0 0 16px}
+.mail-filter,.unfinished{margin:0 0 16px}
 .mail-filter fieldset{margin:0;padding:0;border:0}
 .mail-kinds>label{position:relative;cursor:pointer;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--neutral)}
 .mail-kinds>label>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .mail-kinds>label:has(>input:checked){color:var(--bg);background:var(--ink);box-shadow:none}
 .mail-kinds>label:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
-.unfinished:empty{display:none}
-.unfinished{margin:0 0 16px}
 .unfinished>.sub{margin:0 0 8px;color:var(--ink-2);font:800 1.125rem/1.05 var(--font-d);letter-spacing:.06em}
 .unf{margin-top:10px;padding:16px;box-shadow:var(--depth-panel),inset 4px 0 0 var(--gold)}
 .unf-h{display:grid;gap:2px;margin:0 0 12px;overflow-wrap:anywhere}
 .unf-s{color:var(--ink-3);font-size:.8125rem}
 .mails{list-style:none;margin:0;padding:0 16px}
 .mails>.hint{padding:16px 0}
-.mail-item+.mail-item{border-top:1px solid var(--line)}
+.mail-item+.mail-item,.mail-picks>li+li{border-top:1px solid var(--line)}
 .mail-item summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;min-height:56px;padding:14px 0;cursor:pointer;list-style:none}
 .mail-item summary::-webkit-details-marker{display:none}
-.mail-item summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .mail-sum{display:grid;gap:6px;min-width:0}
 .mail-sum .msg-name{font-weight:700;font-size:.9375rem;overflow-wrap:anywhere}
 .mail-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--ink-2);font-size:.8125rem;overflow-wrap:anywhere}
@@ -764,7 +736,6 @@ section.mail::before{content:none}
 .mail-older{width:100%;margin-top:16px}
 .rcpts-h{margin:20px 0 8px;font:800 1rem/1.1 var(--font-d)}
 .rcpts{overflow-x:auto;border-radius:var(--r-well);background:var(--surface-2)}
-.rcpts:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .rcpts .lk-table{min-width:34rem;font-size:.875rem}
 .rcpts td{vertical-align:top}
 .rcpts .lk-status{height:24px;padding:0 10px;font-size:.6875rem}
@@ -810,14 +781,12 @@ section.mail::before{content:none}
 .narrow-ish{max-width:40rem;margin-inline:auto}
 .fld.bad input,.fld.bad .lk-seg{box-shadow:inset 0 0 0 2px var(--err)}
 .two,.three{display:grid;gap:0 12px}
-.two{grid-template-columns:1fr 1fr}
-/* Two columns on a phone, so a time keeps its "PM"; three from 560px. */
-.three{grid-template-columns:1fr 1fr}
+.two,.three{grid-template-columns:1fr 1fr}
+/* .three is two columns on a phone (with .two, above), so a time keeps its "PM"; three from 560px. */
 @media (min-width:560px){
 .three{grid-template-columns:1fr 1fr 1fr}
 }
-.two>.fld,.three>.fld{min-width:0}
-.two input,.three input{min-width:0}
+.two>.fld,.three>.fld,.two input,.three input{min-width:0}
 [data-screen="event"] .three .fld input{padding-inline:10px}
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .checks .check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:2px;cursor:pointer}
@@ -840,9 +809,7 @@ section.mail::before{content:none}
 .sched-read li{padding:8px 0;border-bottom:1px solid var(--line)}
 .sched-read b{display:inline-block;min-width:5.5rem;font-variant-numeric:tabular-nums}
 [data-ev-view="details"] .sub{margin-top:20px}
-[data-ev-view="details"]>div>.lk-panel+.lk-panel{margin-top:12px}
-.ne-from{margin-top:12px}
-.ne-from .lk-btn{margin-top:12px}
+[data-ev-view="details"]>div>.lk-panel+.lk-panel,.ne-from,.ne-from .lk-btn{margin-top:12px}
 .danger-panel.lk-panel{margin-top:12px;padding:0 16px 4px;border-top:0}
 .danger-panel .lk-btn{margin:8px 0 12px}
 /* New event */
@@ -896,8 +863,7 @@ section.mail::before{content:none}
 .res-add .res-v input,.res-edit .res-v input{font:800 1.375rem/1 var(--font-d);text-align:center;font-variant-numeric:tabular-nums}
 .res-save{width:100%;margin-top:14px}
 .res-shown{margin:6px 0 0;font-weight:700;color:var(--ink)}
-.res-add>.msg-err{margin:10px 0 0}
-.res-failed{margin:10px 0 0}
+.res-add>.msg-err,.res-failed{margin:10px 0 0}
 .res-failed .row{justify-content:flex-start;margin-top:8px;gap:8px}
 .res-record{margin:4px 0 10px;color:var(--ink-2);font-size:.875rem}
 .res-record b{font:800 1.25rem/1 var(--font-d);color:var(--num);font-variant-numeric:tabular-nums}
@@ -918,8 +884,7 @@ section.mail::before{content:none}
 .res-offer .lk-btn{margin-top:8px}
 .res-offer .msg-err{margin:10px 0 0}
 .res-edit{padding:0 14px 14px}
-.res-edit .fld{margin-top:8px}
-.res-edit .hint{margin-top:8px}
+.res-edit .fld,.res-edit .hint{margin-top:8px}
 .res-edit .row{justify-content:flex-start;margin-top:12px;gap:8px}
 .res-list-box .reg-panel{margin-top:16px;padding:0 16px;border-top:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel)}
 .res-list-box .reg-panel form{padding:0 0 14px}
@@ -973,10 +938,9 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-perm p{margin:0 0 6px;font-size:.875rem}
 .md-perm.warn{box-shadow:var(--depth-panel),inset 4px 0 0 var(--gold)}
 .md-names{color:var(--hl);font-weight:700}
-.md-up>.notice{margin:2px 0 12px}
-.md-up .fld{margin:2px 0 12px}
+.md-up>.notice,.md-up .fld{margin:2px 0 12px}
 .md-up label.md-choose{width:100%;cursor:pointer}
-.md-up label.md-choose:focus-within{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+.md-up label.md-choose:focus-within,.md-flyers>label.md-choose:focus-within{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 .md-up label.md-choose.disabled{cursor:not-allowed;filter:saturate(.2);opacity:.6}
 .md-up>.hint{margin-top:12px;color:var(--ink-3);font-size:.8125rem}
 .md-queue{list-style:none;margin:12px 0 0;padding:0}
@@ -994,18 +958,18 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-item{display:grid;grid-template-columns:1fr;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);overflow:hidden}
 .md-thumb{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:0;background:var(--well)}
 .md-ph{display:grid;place-items:center;color:var(--ink-3);font:700 .75rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;background:var(--well)}
-.md-item.hidden-item .md-thumb{opacity:.55}
+.md-item.hidden-item .md-thumb,.md-fly.hidden-item .md-fly-img{opacity:.55}
 .md-body{padding:14px 16px 16px}
 .md-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
 .md-tags>.lk-tag,.md-tags>.lk-status{height:24px;padding:0 10px;font-size:.6875rem}
 .md-ev{font-size:.8125rem;color:var(--ink-2)}
 .md-fields .fld{margin-top:10px}
-.md-fields .hint{margin-top:2px;color:var(--ink-3);font-size:.8125rem}
+.md-fields .hint,.md-fly-b .fld .hint{margin-top:2px;color:var(--ink-3);font-size:.8125rem}
 .md-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .md-vis{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-right:6px;font:700 .8125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
 .md-vis:has(:disabled){cursor:progress}
 .md-acts .lnk{min-height:44px;display:inline-flex;align-items:center}
-.md-body>.msg-err{margin:12px 0 0}
+.md-body>.msg-err,.md-flyers>label.md-choose+.hint{margin:12px 0 0}
 .md-who{margin-top:10px;color:var(--ink-3);font-size:.8125rem}
 .md .stale{color:var(--hl);font-weight:700}
 .md>[data-bind="media-updated"]{margin-top:16px;color:var(--ink-3);font-size:.8125rem}
@@ -1020,21 +984,17 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-flyers{margin:0 0 12px;padding:16px}
 .md-flyers>.hint{margin:0 0 12px;color:var(--ink-3);font-size:.8125rem}
 .md-flyers>label.md-choose{width:100%;cursor:pointer}
-.md-flyers>label.md-choose:focus-within{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 .md-flyers>label.md-choose.disabled{cursor:not-allowed;opacity:.6}
-.md-flyers>label.md-choose+.hint{margin:12px 0 0}
 .md-fly-none{margin:0 0 12px;padding:20px 16px;border:1.5px dashed var(--neutral);border-radius:var(--r-well);color:var(--ink-2);font-size:.875rem;text-align:center}
 .md-fly-list{list-style:none;margin:0;padding:0}
 .md-fly{display:grid;grid-template-columns:31% minmax(0,1fr);gap:0 14px;padding:14px 0 18px;border-top:1px solid var(--line)}
 .md-fly-m{align-self:start;aspect-ratio:4/5;background:var(--well)}
 .md-fly-m>img,.md-fly-m>.md-ph{display:block;width:100%;height:100%;object-fit:contain}
-.md-fly.hidden-item .md-fly-img{opacity:.55}
 .md-fly-h{display:grid;gap:8px;align-content:start;justify-items:start}
 .md-fly-b{grid-column:1/-1}
 .md-fly-b .fld{margin-top:12px}
 /* As specific as step 33's rule for every field on these screens, which takes a text box's own padding away. */
 [data-screen="event"] .md-flyers .md-fly-list .md-fly-b .fld textarea.lk-field:not([type]){padding:12px 16px}
-.md-fly-b .fld .hint{margin-top:2px;color:var(--ink-3);font-size:.8125rem}
 .md-fly-b>.msg-err{margin:12px 0 0}
 @media (min-width:720px){
 .md-flyers>label.md-choose{width:auto}
@@ -1064,7 +1024,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 /* An upload that never finished shows "Not finished" in the list's placeholder (the photos block's .md-ph, which both
    photo screens share): ink 3 on the well is under 4.5:1 for words this small, so they are ink 2, and a hidden item's
    fading is for its picture, not for these words. */
-.md-ph{color:var(--ink-2)}
+.md-ph,.md-row.hidden-item .md-row-name{color:var(--ink-2)}
 .md-item.hidden-item .md-ph.md-thumb{opacity:1}
 .md-meter-t,.md-unf p{margin:10px 0 0;font-size:.8125rem;color:var(--ink-2)}
 .md-places>.hint,.md-slots>.hint{margin:0 0 4px;color:var(--ink-3);font-size:.8125rem}
@@ -1093,7 +1053,6 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-row:first-child{border-top:0}
 .md-row .md-mini-img{display:block;width:56px;height:56px;border-radius:12px;object-fit:cover;background:var(--well)}
 .md-row-name{font-weight:600;font-size:.875rem;overflow-wrap:anywhere}
-.md-row.hidden-item .md-row-name{color:var(--ink-2)}
 .md-row .md-mini-acts{grid-column:1/-1}
 .md-places>.msg-err,.md-slots>.msg-err,.md-unf>.msg-err{margin:12px 0 0}
 .md-unf{box-shadow:var(--depth-panel),inset 4px 0 0 var(--gold)}
@@ -1189,7 +1148,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .next-h{display:flex;align-items:center;gap:12px}
 .date-tile{flex:none;display:grid;place-content:center;justify-items:center;width:50px;height:54px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
 .date-m{font:700 .625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--coral-text)}
-.date-d{font:800 1.625rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
 .next-name{min-width:0}
 .next-ev h3{font:800 1.3125rem/1 var(--font-d);text-transform:uppercase;overflow-wrap:anywhere}
 .next-ev .ev-when{margin-top:4px;color:var(--ink-2);font-size:.8125rem;font-weight:400}
@@ -1198,7 +1156,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .next-stat{display:flex;flex-direction:column-reverse;justify-content:center;align-items:center;gap:4px;min-height:64px;padding:9px 4px;border-radius:16px;
  background:var(--well);box-shadow:var(--depth-well);text-align:center}
 .next-stat dt{font:700 .625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.next-stat dd{font:800 1.625rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
+.next-stat dd,.date-d{font:800 1.625rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
 .next-stat dd small{display:inline;margin-left:2px;font:800 1rem/1 var(--font-d);color:var(--ink-3)}
 .next-acts{display:flex;gap:8px;margin-top:12px}
 .next-acts>.lk-btn{flex:1}
@@ -1281,9 +1239,8 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .set-pick-note{grid-column:1/-1;margin:-4px 0 2px;color:var(--ink-3);font-size:.8125rem}
 .set-opt{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 12px;min-height:44px;padding:14px 16px;cursor:pointer;
  transition:box-shadow var(--spring-fx-t) var(--spring-fx)}
-.set-opt:has(:checked){box-shadow:var(--depth-raised),inset 0 0 0 2px var(--tide)}
+.set-opt:has(:checked),.set-opt:has(:checked):hover{box-shadow:var(--depth-raised),inset 0 0 0 2px var(--tide)}
 .set-opt:hover{box-shadow:var(--depth-raised),inset 0 0 0 1px var(--neutral)}
-.set-opt:has(:checked):hover{box-shadow:var(--depth-raised),inset 0 0 0 2px var(--tide)}
 .set-n{font:800 1.0625rem/1.1 var(--font-d);text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}
 .set-sws{display:inline-flex;gap:3px;justify-self:end}
 .set-sws i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 25%,transparent)}
@@ -1347,7 +1304,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
 .door-top a.lk-btn{min-height:32px;color:var(--ink)}
 .door-net{--tone:var(--gold);height:28px;font-size:.6875rem}
-.door-net[hidden]{display:none}
+.door-net[hidden],.door-clear[hidden],.door-acts .lk-btn[hidden],.door-toast>.lk-btn[hidden]{display:none}
 .door-day{margin:0 0 12px;color:var(--ink-2);font-size:.8125rem}
 .door-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
 .door-tile{display:grid;align-content:start;gap:4px;margin:0;padding:10px 12px}
@@ -1365,13 +1322,11 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-clear{position:absolute;right:4px;top:4px;z-index:1;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;
  background:none;color:var(--ink-3);font-size:1rem;cursor:pointer}
 .door-clear::before{content:"";position:absolute;inset:-2px}
-.door-clear:hover{color:var(--ink)}
+.door-clear:hover,.door-person.in .door-in{color:var(--ink)}
 .door-clear:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:0}
-.door-clear[hidden]{display:none}
 .door-find .hint{margin:0;font-size:.8125rem;color:var(--ink-3)}
 .door-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px}
 .door-acts .lk-btn{min-width:0;padding:0 12px;white-space:normal}
-.door-acts .lk-btn[hidden]{display:none}
 .door-acts:has(.lk-btn[hidden]){grid-template-columns:1fr}
 .door-ic{font-size:1rem;line-height:1}
 /* what was just done: the kit's toast, glass, with Undo as a Ledge (no second blur inside the glass) */
@@ -1389,7 +1344,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-said{position:relative;z-index:1;flex:1;margin:0;font-size:.875rem;font-weight:600}
 .door-said.bad{color:var(--ink)}
 .door-toast>.lk-btn{z-index:1;flex:none}
-.door-toast>.lk-btn[hidden]{display:none}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
 .door-toast{background-color:var(--glass-solid)}
 }
@@ -1414,7 +1368,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-hit:hover{background:color-mix(in oklab,var(--ink) 5%,transparent)}
 .door-hit:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
 .door-hit b{font-size:.9375rem;font-weight:600;overflow-wrap:anywhere}
-.door-hit span{color:var(--ink-2);font-size:.8125rem}
+.door-hit span,.door-owes .owes-h span{color:var(--ink-2);font-size:.8125rem}
 .door-none{margin:0 0 6px;font-weight:700}
 .door-help{margin:0;padding:20px 16px;border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well);color:var(--ink-3);font-size:.875rem;text-align:center}
 .door-card{padding:14px}
@@ -1423,7 +1377,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-sub{margin:4px 0 0;color:var(--ink-2);font-size:.75rem}
 .door-paid{margin:10px 0 2px;font-weight:700}
 .door-owes{margin:10px 0 4px;padding:0;background:none;box-shadow:none}
-.door-owes .owes-h span{color:var(--ink-2);font-size:.8125rem}
 .door-methods{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .door-methods .lk-btn{min-width:0;padding:0 6px}
 .door-owes .still-owes{margin-top:8px}
@@ -1435,15 +1388,13 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-who b{font-size:1rem;font-weight:600;overflow-wrap:anywhere}
 .door-who small{font:700 .6875rem/1 var(--font-d);color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
 .door-person>span:nth-child(2){grid-column:1;color:var(--ink-2);font-size:.875rem}
-.door-person.in .door-in{color:var(--ink)}
 .door-in::first-letter{color:var(--ok)}
-.door-waiting{color:var(--hl);font-weight:700}
+.door-waiting,.door-updated.stale{color:var(--hl);font-weight:700}
 .door-person>.lk-btn{grid-column:2;grid-row:1/span 2}
 .door-in-btn{min-width:7.5rem}
 .door-in-btn.lk-40{min-height:48px}
 .door-card .reg-saving,.door-card .msg-err{margin:12px 0 0}
 .door-updated{margin-top:20px;color:var(--ink-3);font-size:.8125rem}
-.door-updated.stale{color:var(--hl);font-weight:700}
 .door-note{margin:10px 0;padding:8px 12px;border-radius:var(--r-well);background:var(--well);box-shadow:inset 4px 0 0 var(--gold);overflow-wrap:anywhere;white-space:pre-line;font-size:.875rem}
 .door-note b{color:var(--hl)}
 @media (max-width:359px){
@@ -1459,10 +1410,10 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-walk h2{margin:6px 0 0;font:800 1.5rem/1 var(--font-d);text-transform:uppercase}
 .door-walk .wu-rail{margin:6px 0 4px;font:700 .6875rem/1.2 var(--font-d);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
 .door-walk>.hint{color:var(--ink-2);font-size:.875rem}
-.wu-form{margin-top:10px}
+.wu-form,.door-walk .waiver p+p{margin-top:10px}
 .wu-person{margin:0 0 12px;padding:0 14px 14px;border:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel)}
 .wu-person>legend{margin:0 0 4px;padding:14px 0 0;font:700 .75rem/1.2 var(--font-d);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
-.wu-person>.fld:first-of-type{margin-top:4px}
+.wu-person>.fld:first-of-type,.wu-sum p+p{margin-top:4px}
 .wu-person>.lk-btn{margin-top:12px}
 .wu-div{border:0;padding:0;min-width:0}
 .wu-seg.lk-seg{display:flex}
@@ -1474,21 +1425,16 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-walk .chk>span{display:grid;gap:2px}
 .door-walk .chk small{color:var(--ink-3);font-size:.8125rem}
 .wu-hand{margin:10px 0 14px;padding:14px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel),inset 0 0 0 2px var(--gold)}
-.wu-hand p{margin:0}
 .wu-hand .wu-hand-h{margin:0 0 6px;font:800 1.5rem/1.05 var(--font-d);text-transform:uppercase;color:var(--hl)}
 .wu-waiver,.door-walk .waiver.photo{margin:0 0 6px;padding:14px;border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well);font-size:.875rem}
 .door-walk .waiver h3{margin:0 0 8px;font:800 1.0625rem/1.1 var(--font-d);text-transform:uppercase}
-.door-walk .waiver p{margin:0}
-.door-walk .waiver p+p{margin-top:10px}
+.door-walk .waiver p,.wu-hand p,.wu-sum p{margin:0}
 .wu-full{white-space:pre-line}
-.door-walk .waiver.photo{margin-top:14px}
+.door-walk .waiver.photo,.wu-pay{margin-top:14px}
 .door-walk .note{margin-top:12px;color:var(--ink-2)}
 .wu-sum{padding:14px}
-.wu-sum p{margin:0}
-.wu-sum p+p{margin-top:4px}
 .wu-total{font-size:1rem}
 .wu-total b{font:800 1.75rem/1 var(--font-d);color:var(--num);font-variant-numeric:tabular-nums}
-.wu-pay{margin-top:14px}
 .wu-pay .owes-lbl{margin-top:0}
 .wu-add-now{width:100%;margin-top:14px}
 .door-walk .msg-err a{color:inherit}
@@ -1499,7 +1445,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
    a chip, Offer a spot as a Ledge, Remove a cut with Undo in the toast, and the owners' export Clear glass. */
 .wl-line{margin:0 0 4px;font:800 1.375rem/1.05 var(--font-d);text-transform:uppercase;letter-spacing:.02em}
 .wl-line.free{color:var(--hl)}
-.wl-part>.hint{color:var(--ink-3);font-size:.8125rem}
+.wl-part>.hint,.wl-main .hint,.wl-export .hint{color:var(--ink-3);font-size:.8125rem}
 .wl-acts{justify-content:flex-start;align-items:center;gap:8px 14px;margin:14px 0 10px}
 .wl-list{display:block;margin:0;padding:0;list-style:none;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);overflow:hidden}
 .wl-list .wl{display:grid;grid-template-columns:auto minmax(0,1fr)}
@@ -1507,7 +1453,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .wl-pick{display:flex;align-items:flex-start;justify-content:center;min-width:52px;padding-top:14px}
 .wl-main{min-width:0;padding:12px 16px 14px 0}
 .wl-main p{margin:0 0 4px;overflow-wrap:anywhere}
-.wl-main .hint{color:var(--ink-3);font-size:.8125rem}
 .wl-who{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .wl-who b{font-size:.9375rem;font-weight:600}
 .wl-who small{color:var(--ink-2);font-size:.8125rem}
@@ -1520,7 +1465,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .wl-mail{color:var(--coral-text);font-weight:600;font-size:.875rem}
 .wl-row-acts{justify-content:flex-start;margin-top:8px}
 .wl-export{justify-content:flex-start;align-items:center;gap:8px 14px;margin-top:16px}
-.wl-export .hint{color:var(--ink-3);font-size:.8125rem}
 /* ── end: portal-waitlist ── */
 
 /* ── part: bookings (step 32) ── */
@@ -1604,7 +1548,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb-legend li{display:inline-flex;align-items:center;gap:8px}
 .nb-key{flex:none;display:block}
 .nb-read{min-height:1.5em;margin-top:6px;color:var(--ink-3);font-size:.875rem;font-variant-numeric:tabular-nums}
-.nb-chart-acts{margin-top:10px}
+.nb-chart-acts,.nb-back details{margin-top:10px}
 .nb-tables{display:grid;gap:16px;margin-top:14px}
 .nb-table caption{padding:0 0 8px;text-align:left;font-weight:700;color:var(--ink)}
 .nb-table th[scope=row]{font:600 .875rem/1.3 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink);white-space:nowrap}
@@ -1644,7 +1588,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb-sw{display:block}
 .nb-big{display:flex;align-items:center;gap:12px;margin-top:10px}
 .nb-big b{flex:none;min-width:64px;padding:10px 12px;text-align:center;font:800 2.125rem/.95 var(--font-d);color:var(--num);font-variant-numeric:tabular-nums}
-.nb-back details{margin-top:10px}
 .nb-back summary{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .nb-who{margin:4px 0 0;padding-left:1.1rem}
 .nb-who li{margin:6px 0}
@@ -1674,8 +1617,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb-ev-n>span{display:inline-block;margin-right:.3em}
 .nb-ev-n>span:not(.nb-0):has(~span:not(.nb-0))::after{content:" ·"}
 .nb-ev-n .nb-0{display:none}
-.nb-table,.nb-table tbody{display:block}
-.nb-table caption{display:block}
+.nb-table,.nb-table tbody,.nb-table caption{display:block}
 .nb-table tbody tr{display:block;padding:7px 0;border-bottom:1px solid var(--line);font-size:.875rem;line-height:1.4;color:var(--ink-2)}
 .nb-table tbody tr:nth-child(even){background:none}
 .nb-table tbody tr:last-child{border-bottom:0}
