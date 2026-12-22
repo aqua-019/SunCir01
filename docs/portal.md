@@ -76,6 +76,7 @@ them. A row a role may not act on is never in that role's answer.
 | "N unpaid sign-ups · $X owed" | owners, staff | an open or closed event in the next 14 days | `#event/<slug>?show=unpaid` |
 | "N people on the waitlist for <event>, and a spot is free" (step 25) | owners, staff | an open event from today on with a capacity, a spot free and someone waiting (or offered a spot and not signed up) | the event's Waitlist |
 | "N volunteers to confirm" (step 26) | owners, staff | the next event (as below) has volunteer offers still Offered | the event's Volunteers |
+| "No flyer yet", with the event and its date (step 40) | owners, staff | an open event in the next 30 days with no flyer on the site (none, or only hidden ones) | the event's Photos |
 | Pass emails waiting, with the batch-by-batch send | owners | email on and passes waiting | sends them there |
 | "N PayPal payments to check" | owners | flagged payments nobody dealt with | `#payments` |
 | "N emails to entrants not finished" | owners | unfinished messages to entrants | `#email/unfinished` |
@@ -297,6 +298,30 @@ sign-up's own Owes box, and so started lower and stood shorter than the tile bes
 **Refresh** is the kit's Clear glass, 40 px tall with a 44 px touch, and Find a person is 44 px tall. **The chosen place** in
 the phone's bar has a short coral line under its word.
 
+### Step 40: flyers
+
+**An event's Photos part** begins with **Flyers (up to 3)**, a panel of its own above the photos ([media.md](media.md), "Flyers").
+Owners and staff can:
+
+- **Upload a flyer**: a picture from the phone, through the same uploader. It joins the flyers, hidden, once it is up. A PDF
+  is refused with what to do instead;
+- write **What the flyer says** (its alt text; Show on the site asks for it first), and show or hide it;
+- **Use as a flyer** on a photo already on the event. With three it reads "Three flyers already" and is off;
+- move a flyer **up** and **down**. The first is the one on the event's card;
+- **Not a flyer**: it goes back to the event's photos, shown or hidden as it was;
+- **Delete** it, by the photos' own rule (owners any; staff their own upload that has never been shown).
+
+A flyer is not among the event's photos below, and a photo moved up or down there leaves the flyers alone. A photo moved to
+another event stops being a flyer, and the message says so. In Photos and video a flyer is marked "Flyer 1", and one that has
+a place in the gallery's order says that the gallery leaves it out.
+
+**Today** has "No flyer yet" for each open event in the next 30 days with none on the site ("Today", above). **The help** has
+"How do I put a flyer on an event?", which also says that a PDF is not taken, and that what is shown from a preview of the
+site is on the live site too.
+
+**Before 0018 is applied** the flyer actions answer 503 `flyers_not_ready`, "Flyers aren't ready yet.", Today has no flyer
+row, and everything else works. Aqua applied it before step 40 merged.
+
 ## The page and its files (step 20)
 
 - **The page.** `/admin` and `/admin/` are drawn by `api/page.js` (`p=admin`) from `site/templates/admin.html`, the old
@@ -414,7 +439,7 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST media/upload` | owner, staff | `{ request_id, event, kind, width, height, duration, files: [{ role, type, size }] }`. A hidden `uploading` row and `uploads: [{ role, url, type, size, valid_until }]`, one presigned PUT per file. 503 `media_off`, 409 `storage_full` |
 | `POST media/confirm` | owner, staff | `{ id }`. Checks both files with `head()`; 409 `upload_incomplete` with `problem`, or the row ready and hidden |
 | `POST media/update` | owner, staff | `{ id, ...changed }`: any of `caption`, `alt`, `note`, `date_label`, `credit`, `focus`, `visible`, `event`. 409 `alt_required`, `caption_required`, `not_ready`. From step 13 a change to an item the published site document uses clears the tag `site` (a failed purge is logged and the change stands) |
-| `POST media/place` | owner, staff | `{ list, event, ids }`: `event` (exactly that event's ready items, 409 `list_changed`), `gallery`, or `home` (at most four photos, 409 `photos_only`) |
+| `POST media/place` | owner, staff | `{ list, event, ids }`: `event` (exactly that event's ready items, 409 `list_changed`), `gallery`, `home` (at most four photos, 409 `photos_only`), or from step 40 `flyers` (`event`'s, at most three, the rest stop being flyers; 409 `photos_only`, 409 `event_only`, and 503 `flyers_not_ready` before 0018) |
 | `POST media/feature` | owner, staff | `{ id, feature }`: `reel`, `drone` or null. Ready videos only (409 `videos_only`) |
 | `POST media/delete` | owner, staff | `{ id }`. Owners anything; staff only their own upload that has never been shown (403). Blob first, then the row; 502 `storage_unavailable` leaves the row. From step 13 deleting an item the published site document uses clears the tag `site` |
 | `POST media/clear` | owner | Deletes the uploads unfinished for more than 24 hours, files first |

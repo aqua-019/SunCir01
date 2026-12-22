@@ -175,6 +175,30 @@ Sponsors section when the page has one, and to the old site's page until then. T
 ([site-document.md](site-document.md), "Schema 8 (step 39)"), and what was decided is in
 [design/0.7/step-39.md](design/0.7/step-39.md).
 
+**Step 40: flyers on each event.** An event with a flyer on the site shows it on its card in the Events section, from today
+on: the first one as a small portrait picture with **See the flyer** (Clear glass). On a computer they stand where the
+generated art was; on a phone, under Register. A past event shows none, the gallery and the board leave them out, and an
+event with none is drawn as it was, so a site with no flyers looks as before. The flyers come with `GET /api/media`
+(`flyers`), so the events are drawn first, and again once it answers when one of them has a flyer; the picture loads late,
+through `SCPHOTO` (its place is `flyer`). If `/api` cannot be reached there are none.
+
+See the flyer, or a tap on the picture, opens the dark viewer on all the event's flyers, "Flyer 1 of 2", with Previous and
+Next where there are two or more, and two actions for the flyer on screen:
+
+- **Download** is a link to the file's own download address, which the browser saves ([media.md](media.md), "Flyers"). A
+  computer saves it with its downloads; Safari on an iPhone asks first and puts it in Files.
+- **Share** opens the browser's share sheet with the event's link and the flyer as a picture (a phone, and Safari and Chrome
+  on many computers; an iPhone's sheet also offers Save Image, for Photos). The link opens the event's sign-up while it is
+  open, and the Events section otherwise. The picture is fetched as the flyer shows, and only where files can be shared,
+  since Safari opens the sheet only during the tap; tapped before it has arrived, the link goes alone. Closing the sheet
+  does nothing. Where the browser cannot share, the link is copied and the toast says "Link copied"; where it cannot copy
+  either, the toast shows the link.
+
+`flyersOf`, `flyerBox`, `flyersOpen` and `flyerShare` in `public/ui.js`. A photo's own alt is the thumbnail's; "{event}'s
+flyer" is there for one without. The document goes to schema 9 for the six words ([site-document.md](site-document.md),
+"Schema 9 (step 40)"), and what was decided is in [design/0.7/step-40.md](design/0.7/step-40.md). **A preview shares the live
+database**: a flyer shown on a listed event from a preview is on the live site too.
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the

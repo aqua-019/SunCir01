@@ -256,7 +256,9 @@ notes in `docs/design/0.7/step-NN.md`.
 - 39, the social links (Facebook, Meetup, Linktree, Instagram) in the footer and the phone menu, and sponsors by month
   in the old site's tiers, in the Sponsors section, on the events' cards and on the board; both lists are kept in Editor
   Mode ([design/0.7/step-39.md](design/0.7/step-39.md)).
-- 40, flyers: up to three on each event, with See, Download and Share.
+- 40, flyers: up to three on each event, put up from the event's Photos part, shown on its card, and opened in the viewer
+  with Download and Share. Migration 0018, additive, applied by Aqua before the merge
+  ([design/0.7/step-40.md](design/0.7/step-40.md)).
 - 41, the podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast
   section.
 - 42, the checks that close 0.7.

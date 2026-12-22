@@ -63,7 +63,7 @@ changed it.
 - **Places**: `event_position` (the order on its event's board; every ready item on an event has one, a moved item
   goes last), `gallery_position` (the gallery's order; null is not in it), `home_position` (1 to 4, photos only:
   409 `photos_only`) and `feature` (`reel` or `drone`, videos only: 409 `videos_only`, one video each; choosing another
-  takes the slot). A hidden item keeps its places; the site leaves it out.
+  takes the slot). A hidden item keeps its places; the site leaves it out. From step 40 `flyer_position` too (below).
 - **Deleting**: owners delete anything; staff only their own upload while it has never been shown (403, "only their
   own uploads" or "has been on the site"). The files are deleted from Blob first, then the row. If Blob refuses, the
   row stays and the screen says to try again (502 `storage_unavailable`). An item from the seed has no files in Blob:
@@ -72,6 +72,25 @@ changed it.
   holds the row id and 12 random characters, and only the portal ever answers it for a hidden item.
 - Pathnames are `media/<event slug or "site">/<row id>-<12 random characters>.<jpg|mp4|mov>`, with `-thumb.jpg` or
   `-poster.jpg` for the small image. They are kept, so URLs can be rebuilt on another store.
+
+### Flyers (step 40)
+
+A flyer is a photo with a place on its event: `flyer_position`, 1 to 3, one photo each (migration 0018).
+
+- **Photos only, on an event only**: 409 `photos_only` for a video, 409 `event_only` for a photo on another event or on
+  none. A photo moved to another event stops being a flyer.
+- **The other places' rules hold.** A flyer is uploaded hidden, keeps its place while it is hidden, and cannot show without
+  alt text. It also keeps its place among the event's photos, and goes back there when it stops being a flyer.
+- **Its alt text says what the flyer says**: the event, the date, the time and the price, in words (at most 160 characters,
+  one line). The portal calls the field "What the flyer says".
+- **A flyer is not one of the event's photos on the site**: the board and the gallery leave it out, even one that has a place
+  in the gallery's order, which it keeps for when it is no longer a flyer.
+- **A PDF is not taken**, since the uploader takes pictures: the portal says to save it as a picture first, and so does the
+  help.
+- **Its download address** is Blob's own: the file's address with `?download=1`, which Blob answers with
+  `Content-Disposition: attachment`, so the browser saves the file rather than opening it (the same address the SDK's
+  `getDownloadUrl` gives; checked December 22, 2026). `public_media()` writes it. A file that is part of the site
+  (`storage` `site`) has its plain address, and the link's `download` attribute does the same there.
 
 ## Uploading
 
@@ -118,6 +137,9 @@ stops new uploads from 95%.
   up and down; "Use as the recap video" (a video to the top of the event); and the photo-permission panel: who on the
   event has no photo permission, by name, and how many sign-ups sent a privacy note, with a link to Sign-ups filtered
   to them.
+- **Flyers (up to 3)** (step 40), above the event's photos: Upload a flyer, What the flyer says, Show on the site, the
+  order, Not a flyer and Delete; and "Use as a flyer" on a photo already on the event. See "Step 40" in
+  [portal.md](portal.md).
 - **Media** tab (`#media`, owners and staff): every item, newest first, with a filter (an event, "Not on an event",
   hidden only); the home strip 1 to 4; the gallery and its order; the reel and drone slots; the storage meter; and the
   unfinished uploads.
@@ -126,10 +148,11 @@ stops new uploads from 95%.
 
 ## On the site
 
-- `GET /api/media` (`public_media()`, `Cache-Control: no-store`): `{ home, gallery, events, reel, drone }`. `home` is
+- `GET /api/media` (`public_media()`, `Cache-Control: no-store`): `{ home, gallery, events, reel, drone, flyers }`. `home` is
   up to four photos in order; `gallery` the gallery's items in order, each naming its event (`{ slug, name, date }`,
   or null, and never a draft); `events` the listed events' items by slug, in each event's order; `reel` and `drone`
-  a video or null. Each item is `{ id, kind, url, thumb_url, width, height, alt, caption, note, date_label, credit,
+  a video or null; `flyers` (step 40) each listed event's flyers by slug, in order, each with a `download_url` besides an
+  item's keys, and `{}` before 0018 is applied. Each item is `{ id, kind, url, thumb_url, width, height, alt, caption, note, date_label, credit,
   focus }` and a video's `duration`. Only ready and visible items; nothing about who uploaded or changed one, no
   pathname, no status. `lib/media.js` keeps only these keys and drops any URL that is not on Blob's public host or
   under `/media/`.
@@ -164,8 +187,10 @@ pages (`ui.js`, which the gallery uses) and the portal (`SCDOM.photo` in `dom.js
   | The page's own photos: Crew, Events | full file | 635 px, 438 px from 901 px | whole |
   | The viewer | full file | the window, at most 1200 px wide | the window less 24 px |
   | A sponsor's logo: the Sponsors section; an event's card and the board (step 39) | thumbnail | at most 81 px tall and 380 px wide; 36 and 126 | the same |
+  | An event's first flyer, on its card (step 40) | thumbnail | 112 px, 4:5 | 72 px |
   | A video's poster: the reel, a library video, the viewer | poster | 1280, whole | 1280, whole |
   | The portal: a card, the reel and drone boxes, the strip, a row | thumbnail | 256, 540, 286, 64 px | whole, whole, half, 64 px |
+  | The portal: a flyer (step 40) | thumbnail | 160 px, 4:5 | 31% of the window |
   | Editor Mode: the pickers and tiles, a photo list, the share card | thumbnail; the card, full file | 200, 64, 576 px | the same |
 
   A video's tile is drawn from its poster. A photo wider than its box is cut, so its `sizes` is larger by as much.
