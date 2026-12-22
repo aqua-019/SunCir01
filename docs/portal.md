@@ -4,15 +4,15 @@ events and results, sessions and Auth.
 
 # The team portal (Layer 2)
 
-`/admin` is a signed-in portal for the Sunset Circuit team, built phone first. It is plain markup in `public/admin/`
-in the Start Line colours and type; the Layer 2 redesign happens elsewhere and is not this code. Every call it makes
-goes through `window.SCADMIN` in `public/admin/api.js`, and from step 19 every `SCADMIN` function sends through
-`SCAPI.send` in `public/api.js`, the one way the browser calls the server: one timeout per call (20 seconds, 58 for a
-batch of emails, 30 for the link check), a GET sent once more after one second when there is no answer or a 502, 503
-or 504, and a POST never sent again by it (see "Calling the server" in [site.md](site.md)). The one resend is the
-portal's own, as before: after a 401 `signed_out`, `GET me` refreshes the session and the call is sent once more.
-There is no public sign-up of any kind: the first owner is
-made by hand (see `README.md`) and everyone after is added from the Team screen.
+`/admin` is a signed-in portal for the Sunset Circuit team, built phone first. It is plain markup in `public/admin/`,
+and from steps 32 to 35 it is in the 0.6 look: the kit's components, in the colour set each person chooses under More
+([look.md](look.md)). Every call it makes goes through `window.SCADMIN` in `public/admin/api.js`, and from step 19 every
+`SCADMIN` function sends through `SCAPI.send` in `public/api.js`, the one way the browser calls the server: one timeout
+per call (20 seconds, 58 for a batch of emails, 30 for the link check), a GET sent once more after one second when there
+is no answer or a 502, 503 or 504, and a POST never sent again by it (see "Calling the server" in [site.md](site.md)).
+The one resend is the portal's own, as before: after a 401 `signed_out`, `GET me` refreshes the session and the call is
+sent once more. There is no public sign-up of any kind: the first owner is made by hand (see `README.md`) and everyone
+after is added from the Team screen.
 
 ## The portal in 0.5
 
@@ -248,6 +248,23 @@ numbers (the CSV, as before) is Clear glass. Staff see neither part, as before. 
 filled selects, each day's rows a panel, the sentence over who did it (ink 2) and when (ink 3), and Show older Clear glass.
 Nothing else behaves differently. What was applied, left out or done differently:
 [design/0.6/applied/step-34.md](design/0.6/applied/step-34.md).
+
+### Step 36: the form error line, and reduced transparency
+
+Step 36 closed 0.6 and changed two things in the portal, both found by its walk of the coverage map
+([design/0.6/coverage.md](design/0.6/coverage.md)). No screen changed its shape or its words.
+
+The error line at the top of a form (sign-in's, and every `.pt-form`'s) has its words leaned toward the ink,
+`color-mix(in oklab,var(--err) 85%,var(--ink))`, on the same 14% tint of `--err`. In `--err` itself they came to 4.26:1
+on sign-in's raised card in Sunrise, under the 4.5:1 its words need; leaned, they are at 4.99:1 there, and above 5.6:1
+in the other three sets, as they were. No token changed ([look.md](look.md), "Contrast").
+
+For a person who asks their device for less transparency, and in a browser with no `backdrop-filter`, glass goes to its
+92% tint with no blur ([look.md](look.md), "Glass"). In the portal that answer did not reach four things, which kept
+their blur: the status line and the Undo toast, a window's header, and the small button in a screen's header (Refresh,
+on twelve screens). It came before the first three's rules in `admin.css`, and named a less exact selector than the
+button's, and so lost; it now comes after them and names each. Editor Mode's help bar had no answer, and has one
+(`editor.css`). Nothing looks different to anyone else, and no screenshot changed for it.
 
 ## The page and its files (step 20)
 

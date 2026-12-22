@@ -1,9 +1,9 @@
 // The 0.6 look (step 28). Portal colours: a person's own set under More, kept on their browser only. Sunrise chosen
 // survives a reload, its stylesheet is in before the first paint (the load timings), the public site keeps its own
 // colours, and the portal never follows the site's set; a browser that refuses storage gets Dusk. Motion off: the Sun
-// button's sheen is not built at all (no animation), as under reduced motion. Every site version is removed before and
-// after each test.
-import { test, expect, sql, signIn, adminCall } from '../support/fixtures.js';
+// button's sheen is not built at all (no animation), as under reduced motion. Reduced transparency (step 36): nothing
+// blurs, and glass is at its 92% tint. Every site version is removed before and after each test.
+import { test, expect, sql, signIn, adminCall, homeReady } from '../support/fixtures.js';
 
 const clear = () => sql.run('truncate table public.site_versions restart identity;');
 test.beforeEach(clear);
@@ -154,4 +154,65 @@ test('motion off: the Sun button\'s sheen is never built, as under reduced motio
   await page.goto('/__test/kit?set=dusk');
   expect(await animations()).toEqual([]);
   expect(await sheen()).toBe('none');
+});
+
+// Reduced transparency (step 36; docs/design/0.6/tokens.md, "No support, or reduced transparency"). Playwright's
+// emulateMedia has no setting for it, so Chromium is asked through its DevTools protocol, with reduced motion sent
+// again beside it. The session stays open: an emulation ends with the session that asked for it.
+async function transparency(page, client, value) {
+  await client.send('Emulation.setEmulatedMedia', { features: [
+    { name: 'prefers-reduced-motion', value: 'reduce' },
+    { name: 'prefers-reduced-transparency', value },
+  ] });
+  await expect.poll(() => page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)).toBe(value === 'reduce');
+}
+/** Everything on the page that blurs what is behind it, shown or not, and the curtain of each open window. */
+const blurring = (page) => page.evaluate(() => {
+  const name = (el) => el.tagName.toLowerCase() + (el.id ? `#${el.id}` : '') + [...el.classList].map((c) => `.${c}`).join('');
+  const found = new Set();
+  for (const el of document.querySelectorAll('*')) {
+    if (getComputedStyle(el).backdropFilter !== 'none') found.add(name(el));
+  }
+  for (const el of document.querySelectorAll('dialog[open]')) {
+    if (getComputedStyle(el, '::backdrop').backdropFilter !== 'none') found.add(`${name(el)}::backdrop`);
+  }
+  return [...found].sort();
+});
+
+test('reduced transparency: nothing blurs and glass goes to its 92% tint, on the home page and in the portal', async ({ page }) => {
+  const client = await page.context().newCDPSession(page);
+
+  // The home page as a phone shows it, its menu open: the dock, the hero's card and the menu's curtain blur.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await homeReady(page);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  const home = await blurring(page);
+  expect(home, 'the menu\'s curtain blurs when nothing is asked').toContain('dialog#sc-menu.sc-menu::backdrop');
+  expect(home.some((n) => /\.board(\.|$)/.test(n)), 'the hero\'s card blurs when nothing is asked').toBe(true);
+
+  await transparency(page, client, 'reduce');
+  expect(await blurring(page), 'the home page under reduced transparency').toEqual([]);
+  // Dusk's glass at 92%, and the curtain at 92% of the well.
+  expect(await page.locator('.board').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(30, 38, 58, 0.92)');
+  expect(await page.locator('#sc-menu').evaluate((el) => getComputedStyle(el, '::backdrop').backgroundColor)).toMatch(/\/ 0\.92\)$/);
+
+  // The portal, on Today. A window's header, the Undo toast, the door's toast and Editor Mode's two bars are only there
+  // now and then, so each is stood in for by an element of its class: the portal's stylesheets are all on this page.
+  await transparency(page, client, 'no-preference');
+  await signIn(page, 'owner');
+  await page.goto('/admin/#today');
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
+  const STAND_INS = ['adm-dlg-h', 'pt-toast', 'door-toast', 'ed-bar', 'ed-hp-top'];
+  await page.evaluate((names) => {
+    for (const n of names) document.body.append(Object.assign(document.createElement('div'), { className: n }));
+  }, STAND_INS);
+  const portal = await blurring(page);
+  for (const n of ['p.status', ...STAND_INS.map((c) => `div.${c}`)]) expect(portal, `${n} blurs when nothing is asked`).toContain(n);
+  expect(portal.some((n) => /^button\S*\.btn\.alt\.sm/.test(n)), 'a screen\'s small header button blurs when nothing is asked').toBe(true);
+
+  await transparency(page, client, 'reduce');
+  expect(await blurring(page), 'the portal under reduced transparency').toEqual([]);
+  expect(await page.locator('div.adm-dlg-h').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(30, 38, 58, 0.92)');
 });

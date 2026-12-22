@@ -78,6 +78,9 @@ h2{text-transform:uppercase;letter-spacing:.005em}
 @media(hover:none){
 .gal .ph-c{opacity:1;transform:none}
 }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.gal .ph-c{background-color:var(--glass-solid)}
+}
 @media (prefers-reduced-transparency:reduce){
 .gal .ph-c{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 }

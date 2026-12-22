@@ -1,13 +1,16 @@
 # The look
 
-0.6 brings both layers into one new look, designed first as mock-ups ([design/0.6/](design/0.6/README.md)) and built in
-steps 28 to 36 ([roadmap.md](roadmap.md)). This file says what the look is made of, where its code is and who changes
-what. The values themselves are in [design/0.6/tokens.md](design/0.6/tokens.md), which is binding: this file names them
-and says where they live.
+0.6 brought both layers into one new look, designed first as mock-ups ([design/0.6/](design/0.6/README.md)) and built
+in steps 28 to 36 ([roadmap.md](roadmap.md)). It is built: step 36 closed 0.6 on December 21, 2026. This file says what
+the look is made of, where its code is and which step changed what. The values themselves are in
+[design/0.6/tokens.md](design/0.6/tokens.md), which is binding: this file names them and says where they live.
 
 Step 28 laid the foundation: the four colour sets, the tide pattern on every ground, and the kit (`public/look.css` and
 `public/look.js`), one set of components for both layers. It applied the new colours, ground, pattern, type and motion
-tokens everywhere, and changed no section's shape: steps 29 to 35 restyle the parts with the kit.
+tokens everywhere, and changed no section's shape: steps 29 to 35 restyled the parts with the kit, and step 36 walked
+the coverage map and closed what the walk found ("Parts and their owners", below). The kit's folds (what each step
+wrote under "For the kit" in its applied file), `oklch()` with its role for every colour token, and the removal of the
+names step 28 kept as aliases come with step 36's second pull request ([roadmap.md](roadmap.md)).
 
 ## The colour sets
 
@@ -68,12 +71,12 @@ it, the chosen tab's ink against the others' `--ink-3` is 2.79:1 in Sunrise, so 
 
 `public/look.css` adds what is the same in every set, in its `:root`:
 
-- **Start Line's names, kept until step 36**, each now an alias of the role that took its place: `--coral-hi`
+- **Start Line's names, kept for now**, each an alias of the role that took its place: `--coral-hi`
   (`--coral-text`), `--navy` (`--gold`), `--on-navy` (`--on-gold`), `--tag-bg` and `--tag-ink` (gold and on gold),
   `--ink-hi` (`--ink`), `--deep` (`--well`), `--sea` (tide over the surface), `--cream` (`--water-foam`), `--sea-1` and
   `--sea-2` (`--water-1`, `--water-2`), `--bar`, `--top-bg`, `--dock-bg`, `--band-card`, `--meter-bg`, `--meter-line`,
   `--shade` (`--shadow`), `--scrim`, `--photo-fade`, `--toast-bg` and `--toast-line` (mixes of the set's ground, well and
-  ink). Step 36 replaces their last uses and removes them.
+  ink). Step 36's second pull request replaces their last uses and removes them.
 - **Motion**: `--spring` (what moves or scales, 226 ms) and `--spring-fx` (colour and opacity, 231 ms), as `linear()`
   curves, with `--spring-t` and `--spring-fx-t` for their lengths; under `@supports not` `linear()` both fall back to
   one plain curve. Start Line's `--ease` and `--dur-sheet` are gone: every transition uses a spring.
@@ -114,6 +117,18 @@ dialogs blur 14 px. In the portal the tint is 4 points stronger: `admin.css` set
 body. With no `backdrop-filter`, or under `prefers-reduced-transparency`, the tint goes to 92% (`--glass-solid`) and the
 blur goes. High contrast sets `--glass-fx: 0`, which takes the blur, the fringe and the shine away, and its `--glass` is
 solid.
+
+Every rule that blurs what is behind it has its answer for those two cases in its own stylesheet, after the rule and
+naming each of the rule's selectors: under `@supports not ((backdrop-filter:blur(1px)) or
+(-webkit-backdrop-filter:blur(1px)))` the tint goes in, and under `@media (prefers-reduced-transparency:reduce)` the
+tint goes in and the blur comes off, in both spellings. An answer that comes before its rule, or names a less exact
+selector, loses to it, and the blur stays: that is how six rules still blurred until step 36 (its row in "Parts and
+their owners", below). A curtain that blurs, the phone menu's `::backdrop`, is not glass: its answer is 92% of the
+set's well. `test/reduced-transparency.test.js` holds all of this in every stylesheet under `public/` (the packages in
+`vendor/` apart) and in every page template: a rule that blurs with no answer after it, selector for selector, fails
+there. One journey (`look.spec.js`) asks Chromium for reduced transparency through its DevTools protocol, for
+Playwright's `emulateMedia` has no setting for it, and checks that nothing blurs on the home page with its menu open,
+nor in the portal.
 
 No class puts glass on a panel, a card, a table, a list or a block of text, and none is to be added (`test/look.test.js`
 checks which classes carry it).
@@ -172,8 +187,9 @@ desaturated, the words toward the ground, no press, a changed label where it hel
 turning ring); selected and current (`aria-selected`, `aria-pressed`, `aria-current`, a checked radio inside a
 segment); checked (the tide fill).
 
-**Fallbacks.** No `backdrop-filter`, or reduced transparency: the 92% tint, no blur. `corner-shape: squircle` on the
-Sun button where supported, round corners elsewhere. `linear()` springs where supported, one plain curve elsewhere.
+**Fallbacks.** No `backdrop-filter`, or reduced transparency: the 92% tint, no blur, in an answer that comes after the
+rule it answers ("Glass", above). `corner-shape: squircle` on the Sun button where supported, round corners elsewhere.
+`linear()` springs where supported, one plain curve elsewhere.
 
 ## SCLOOK (`public/look.js`)
 
@@ -242,6 +258,15 @@ sun and the water; ink and `--ink-2` on the dock's glass over `--sky-1`; `--hl` 
 and ink on the intro's highlight band (`--coral` at 55% over the ground, large). On the card the labels are ink, not
 `--ink-2`: `--ink-2` over the sun was 3.69:1 in Dusk and 3.44:1 in Graphite.
 
+Step 36 changed one recipe and no token. The portal's form error line (`.pt-form .msg-err` and sign-in's
+`.si .msg-err`, in `admin.css`) sets its words on a 14% tint of `--err`. With the words in `--err` itself, axe found
+the line short in Sunrise on the view step 36 added for it, `portal-sign-in-error` (390): 4.26:1 on a raised card
+(`--surface-2`), which is what sign-in's card is. The words now lean toward the ink,
+`color-mix(in oklab,var(--err) 85%,var(--ink))`, on the same tint: 4.99:1 there, 5.4:1 on Sunrise's ground, 5.9:1 on
+a panel and 4.7:1 in a well. In Dusk, Graphite and High contrast the line was above 5.6:1 on every ground, and rises a
+little. The ratios are arithmetic from the tokens: axe's own figure was not kept. The rule for the next line like it:
+words in a state's colour, on that colour's own tint, lean toward the ink, and the token stays as it is.
+
 ## Adding a set
 
 1. Copy a set's file in `public/themes/` and change the values: every token, `oklch()` with the hex in a comment.
@@ -270,8 +295,10 @@ Every rule of the site's stylesheets sits in one marked block, named after a par
 /* ── end: hero ── */
 ```
 
-The step in the marker is the step of 0.6 that brings the part into the new look. A step changes the rules inside its
-own blocks and nowhere else, so steps 29 to 35 never edit the same lines. Two blocks are nobody's to restyle:
+The step in the marker is the step of 0.6 that brought the part into the new look. Steps 29 to 35 each changed the
+rules inside their own blocks and nowhere else, so they never edited the same lines; step 36, which owns no part,
+changed a few rules inside other steps' blocks (the last row of the owners' table, below). A later change to a part
+goes inside that part's block. Two blocks are nobody's to restyle:
 
 - `tokens` (step 28): the colour set's tokens, and only those.
 - `shared`: rules every part leans on (the reset, type, buttons, fields, tags, the segmented control). No later step
@@ -303,10 +330,13 @@ The parts and their owners, from coverage.md:
 | 33 | event (an event's screen and its parts' tabs), sign-ups, door, results, details, photos (an event's Photos part, and the photo list the media screen shares), portal-waitlist, volunteers, new-event |
 | 34 | media (`#media`'s own parts), email, numbers, activity |
 | 35 | editor |
+| 36 | No part of its own: it changed a few rules inside other steps' blocks. In `public/admin/admin.css`: the form error line's words (sign-in, "Contrast" above); and the frame's answer for reduced transparency and for no `backdrop-filter`, which now comes after the rules it answers and names the small header buttons too. Before, it lost to the status line and the Undo toast (`.status`, `.pt-toast`) and to a window's header (`.adm-dlg-h`), which came after it, and to a screen's small header buttons (`.h-acts>.btn.alt.sm`), whose rule is more exact. In `public/admin/editor.css`: an answer for Editor Mode's help bar (`.ed-hp-top`), which had none. In `site/templates/home.html`: answers for the hero's card (`.board`) and the phone menu's curtain (`.sc-menu::backdrop`), which had none, both in the hero's block, after the two rules. In `public/gallery/gallery.css`: the `@supports` answer the caption (`.gal .ph-c`) lacked |
 
 A part with no rules of its own yet (new-event leans on shared rules; sign-in got its block in step 32) gets its block when its step first
 needs one, in the file where its rules go.
 
 The screenshot views are grouped the same way: at the end of `e2e/support/views.js` one marked block per step names the
 views that step owns (coverage.md, "The screenshot views and their owners"), and a step adds its new views inside its
-own block. A view's set views go with it. Every view is owned exactly once, or the run stops.
+own block. A view's set views go with it. Every view is owned exactly once, or the run stops. Step 36's block holds the
+12 views its walk of the coverage map added, and the set views earlier steps had left out of axe
+([testing.md](testing.md), "Accessibility").

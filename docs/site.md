@@ -133,6 +133,15 @@ button at its foot. The pay page is one raised card (`docs/paypal.md`). A previe
 "This preview has ended" page is a raised card in Dusk. No word was added, removed or changed. The journeys:
 `e2e/journeys/windows.spec.js`.
 
+**Step 36: reduced transparency, answered.** Step 36 closed 0.6 and changed no shape and no word on the public pages.
+Its walk of the coverage map ([design/0.6/coverage.md](design/0.6/coverage.md)) found two rules on the home page that
+blurred with no answer for a person who asks their device for less transparency, or for a browser with no
+`backdrop-filter`: the hero's card (`.board`) and the phone menu's curtain (`.sc-menu::backdrop`). Both are
+answered now, in `site/templates/home.html`: the card goes to the kit's 92% tint and its blur goes, and the curtain
+goes to 92% of the set's well, with no blur. On the gallery a photo's caption (`.gal .ph-c`) gets the answer for no
+`backdrop-filter` that it lacked (`public/gallery/gallery.css`). Nothing looks different to anyone else, and no
+screenshot changed. What holds it, a unit test and one journey: [look.md](look.md), "Glass".
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the

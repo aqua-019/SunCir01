@@ -461,6 +461,14 @@ body.ed-hp-on{overflow:hidden}
 .ed-hp-top{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 -14px 6px;
  padding:max(10px,env(safe-area-inset-top)) 14px 10px;background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg);box-shadow:var(--glass-depth)}
 .ed-hp.full .ed-hp-top{margin-inline:-16px;padding-inline:16px}
+/* No backdrop-filter, or reduced transparency: the help's bar goes to the 92% tint and its blur goes, as the kit's glass
+   (step 36: it had no answer). */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.ed-hp-top{background-color:var(--glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce){
+.ed-hp-top{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 .ed-hp-top h2{margin:0;font:800 1.5rem/1 var(--font-d);text-transform:uppercase}
 .ed-hp-find{display:grid;gap:8px;margin:8px 0 14px}
 .ed-hp-list{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}

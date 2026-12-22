@@ -1,0 +1,15 @@
+# Sunset Circuit 0.6: the folds
+
+The FOLD lines of 0.6, in the plan's format: the lines dated 2026-12-16 are `SP-06.md`'s own, copied as they stand
+under its "FOLD" heading, and the lines after them are what the build taught, each dated the day it was written.
+
+FOLD :: 2026-12-16 · Sunset Circuit 0.6 :: TARGET=NOPAIRCAND :: Liquid Glass UI (React 19, WebGL2, UI SDK, install verbatim) × a no-framework, no-bundler site (SunCir01); resolved by CSS glass of our own with the kit's rules adopted :: EVIDENCE=liquid-glass skills/liquid-glass/SKILL.md hard rule 1; SunCir01 CLAUDE.md "Plain JavaScript, ES modules. No framework, no bundler"
+FOLD :: 2026-12-16 · Sunset Circuit 0.6 :: TARGET=ENRICH D3840 (Glass colour restraint rule) :: where the sun-filled Register is in view, a section's own main action takes the neutral ink fill, so one accent control per view holds :: EVIDENCE=SP-06 mockups, book section "Request a quote"
+FOLD :: 2026-12-16 · Sunset Circuit 0.6 :: TARGET=PALCAND :: Sunset Dusk 06 — BG #0F1423 SURFACE #222838 PRIMARY #F28058 ACCENT #F6C65B TEXT #F0EAE1, neutral #5C6470 :: EVIDENCE=SP-06 token table; ink/ground 15.34:1, lowest text 5.51:1
+FOLD :: 2026-12-16 · Sunset Circuit 0.6 :: TARGET=ENRICH P0175 (Grey is not neutral) :: a graphite set reads calm, not sad, with warm-tinted greys (hue 60–80, chroma ≤ .006), the ground lifted to L .185 and one saturated accent :: EVIDENCE=SP-06 Graphite tokens and mockups
+FOLD :: 2026-12-16 · Sunset Circuit 0.6 :: TARGET=PAIRCAND :: a low-contrast themed SVG pattern on every ground + D0354 (Glass card) — the pattern is what clear glass bends over plain panels :: EVIDENCE=liquid-glass references/layout.md "Give clear glass something to bend"; SP-06 mockups
+
+FOLD :: 2026-12-21 · Sunset Circuit 0.6 :: TARGET=ENRICH D1033 (WCAG 2 contrast targeting) :: words in a state colour on that colour's own tint lean toward the ink (color-mix in oklab, 85% the colour), and the token stays :: EVIDENCE=the portal's form error line (.pt-form .msg-err, .si .msg-err in public/admin/admin.css): --err on its own 14% tint was 4.26:1 on a raised card in Sunrise and failed color-contrast on the view sunrise-portal-sign-in-error at 390; leaned, 4.99:1 there, 5.4:1 on the ground, 5.9:1 on a panel and 4.7:1 in a well, by arithmetic from the tokens
+FOLD :: 2026-12-21 · Sunset Circuit 0.6 :: TARGET=ENRICH D0174 (Backdrop blur frosting) :: the answer for reduced transparency and for no backdrop-filter comes after the rule it answers and names each of its selectors, or it loses :: EVIDENCE=six rules still blurred under reduced transparency until step 36: .board and .sc-menu::backdrop (site/templates/home.html) and .ed-hp-top (public/admin/editor.css) had no answer, .status with .pt-toast and .adm-dlg-h came after theirs, and .h-acts>.btn.alt.sm was more exact than its own (public/admin/admin.css); test/reduced-transparency.test.js fails on a rule that blurs with no answer after it, selector for selector
+
+The folds that the ASSERT checks bring are added by step 36's second pull request.

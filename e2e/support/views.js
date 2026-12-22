@@ -969,7 +969,8 @@ export const VIEWS = [
   ...STEP23,
 ];
 // ------------------------------------------------------------------ the three other colour sets (step 14, the sets from 28)
-// (The step 15 views are not repeated in every theme: sign-up's second step is taken in High contrast above.)
+// (The views of steps 14 and 15 are not repeated here: sound-off-reel's set views are made in step 30's block, and
+// water-off-top's and the forms' in step 36's; sign-up's second step with questions is taken in High contrast above.)
 VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => v.kind === 'public' && v.only !== 'screens' && !v.theme && !STEP14.includes(v) && !STEP15.includes(v)).map((v) => themed(v, id))));
 
 // ------------------------------------------------------------------ event day (step 24)
@@ -1211,11 +1212,16 @@ VIEWS.push(
     message26({ kind: 'volunteer', name: 'Noor Bayside', email: 'noor.bayside@example.com', phone: '(904) 555-0162', event: 'jun15', at: '2026-12-03T14:20:00Z', // beside the seed's offers
       body: 'I timed the October one and can do it again.', details: { role: 'timers' }, extra: { volunteer_state: `'confirmed'` } });
     sql.run(`update public.messages set volunteer_state = 'confirmed' where from_name = 'Iris Calloway'`);
+    // And an offer the team does not need (step 36), so the list holds one in each state: the seed's other offer is
+    // still Offered.
+    message26({ kind: 'volunteer', name: 'Wren Ashcombe', email: 'wren.ashcombe@example.com', event: 'jun15', at: '2026-12-04T15:10:00Z', status: 'read',
+      details: { role: 'setup' }, extra: { volunteer_state: `'not_needed'` } });
     await portal(page, '#event/jun15/volunteers');
     await expect(page.getByRole('region', { name: 'Timers' }).getByRole('listitem')).toHaveCount(2);
+    await expect(page.getByRole('region', { name: 'Setup' }).getByRole('listitem')).toHaveCount(1);
     await settle(page);
     return { done: () => {
-      forget26(['Noor Bayside'])();
+      forget26(['Noor Bayside', 'Wren Ashcombe'])();
       sql.run(`update public.messages set volunteer_state = null where from_name = 'Iris Calloway'`);
     } };
   } },
@@ -1400,8 +1406,8 @@ owns(30, ['sound-off-reel', 'layout-events-left', 'layout-reel-above', 'layout-b
 // privacy-window and notes-window: the footer's two windows; photo-privacy-window: step 3 left without the photo box
 // ticked. pay-pending, pay-declined and pay-not-found: the pay page's other states, through the PayPal fake (and a
 // token no sign-up has). preview-banner: a draft shared with "Copy a preview link", its bar over the page as the screen
-// shows it; preview-ended: a preview address that has ended (always in Dusk, so neither is in the colour sets). The
-// windows and the pay states again in each set, for axe only.
+// shows it (its set views are step 36's); preview-ended: a preview address that has ended (its page has no document, so
+// it has no set but Dusk). The windows and the pay states again in each set, for axe only.
 const PIN_CODE = 'SC-3456-789A-FHKM';
 async function payState(page, request, outcome) {
   const reg = await registerByApi(request, { event: 'jun15', email: 'pay.page@example.com', people: [{ name: 'Sky Paywell', division: 'adult' }, { name: 'Bay Paywell', division: 'youth' }] });
@@ -1778,7 +1784,8 @@ owns(33, [...MINE_33, ...STEP33, ...THEMES_14.flatMap((id) => STEP33.map((v) => 
 // composer is now written and previewed, so it shows the preview and the slide to send. New, at 390:
 // portal-email-history (the Email screen: a message not finished at the top, with Continue and Stop, then the history),
 // portal-email-detail (one message open: Try again and who it went to), portal-email-sending (a message slid to send,
-// its batch under way) and portal-media-unfinished (the top of Photos and video with an upload that never finished).
+// its batch under way) and portal-media-unfinished (the Unfinished uploads box of Photos and video, with an upload
+// that never finished).
 // portal-numbers is also photographed in Graphite, Sunrise and High contrast, and portal-email-composer in Sunrise
 // (390, <set>-<view>).
 const MINE_34 = ['portal-media', 'portal-email-composer', 'portal-numbers', 'portal-numbers-table', 'portal-numbers-staff', 'portal-activity'];
@@ -1948,7 +1955,7 @@ const STEP34 = [
       await places(page, '#media');
       await expect(page.getByRole('heading', { name: 'Unfinished uploads' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Clear unfinished uploads' })).toBeVisible();
-      return { done, screen: true };
+      return { done, target: page.locator('.md-unf') };
     } catch (err) { done(); throw err; }
   } },
 ];
@@ -2048,6 +2055,259 @@ const named35 = (name) => VIEWS.find((v) => v.name === name);
 owns(35, [/^editor-/, ...STEP35, ...THEMES_14.flatMap((id) => STEP35.map((v) => inPortalSet(v, id))),
   ...THEMES_14.flatMap((id) => ['editor-outline', 'editor-publish'].map((name) => shotInSet(named35(name), id, 'editor')))]);
 // ── end: step 35 ──
+
+// ── views: step 36 (the coverage map, walked) ──
+// Step 36 walks docs/design/0.6/coverage.md and adds a view for what no test showed. New, each again in the three other
+// sets for axe:
+//   home-scrolled         Book the Circuit with the page scrolled, at 390 and 1440: the header stuck and its current
+//                         link, a toast held on the screen, and on a phone the Register bar with the toast above it;
+//   signup-error          sign-up's first step with the name left out: the error under its field (390);
+//   crew-full             the crew board with a role that needs no one else: its button says Full and is off (390);
+//   board-photos          the board on an event with a recap video and a photo (390);
+//   gallery-banner        the gallery with the banner on, as the screen shows it (390);
+//   portal-sign-in-error  sign-in sent with both fields empty; portal-sign-in-wait: too many tries (390);
+//   portal-today-rows     Today with a row of every kind but the waitlist's, whose source could not be read, so "Some
+//                         things couldn't be checked." shows; portal-today-no-event: nothing needs you and no event is
+//                         coming up (390);
+//   portal-payments-flag  Payments with a PayPal payment to check; portal-signup-flag: that payment's flag on its
+//                         sign-up (390);
+//   portal-message-claim  a claim open in Messages, with its link to the results (390).
+// And the set views the earlier steps left out, for axe only: the hero with the water off, the forms' questions and
+// the shared preview's bar in the sets they were not scanned in, and Records to beat as a carousel in all four.
+const EV_36 = {
+  jun15: { slug: 'jun15', name: 'June Circuit', event_date: '2030-06-15' },
+  oct14: { slug: 'oct14', name: 'October Circuit', event_date: '2026-10-14' },
+  nov08: { slug: 'nov08', name: 'November Circuit', event_date: '2026-11-08' },
+  may25: { slug: 'may25', name: 'Spring Circuit', event_date: '2025-05-17' },
+};
+// A row of every kind but the waitlist's, in the server's order (ROW_KINDS in lib/admin/today.js).
+const ROWS_36 = [
+  { id: 'claims:oct14', kind: 'claims', count: 2, event: EV_36.oct14 },
+  { id: 'messages', kind: 'messages', count: 4, bookings: 1, volunteers: 2, claims: 1 },
+  { id: 'mine', kind: 'mine', count: 1 },
+  { id: 'bookings', kind: 'bookings', count: 1 },
+  { id: 'mark_past:may25', kind: 'mark_past', event: { ...EV_36.may25, updated_at: null } },
+  { id: 'results:nov08', kind: 'results', count: 12, event: EV_36.nov08 },
+  { id: 'unpaid:jun15', kind: 'unpaid', count: 3, owed_cents: 9000, event: EV_36.jun15 },
+  { id: 'volunteers:jun15', kind: 'volunteers', count: 1, event: EV_36.jun15 },
+  { id: 'passes', kind: 'passes', count: 3, test_addresses: 2, undeliverable: 1 },
+  { id: 'payments', kind: 'payments', count: 1 },
+  { id: 'emails', kind: 'emails', count: 1, first: null },
+  { id: 'uploads', kind: 'uploads', count: 2 },
+  { id: 'draft', kind: 'draft', at: minutesFromNow(-175), by: 'Jordan Saltmarsh', by_you: false }, // 9:05 AM in New York
+];
+/** Today as an owner, its answer changed by `change(body)` on its way to the page. */
+async function today36(page, change) {
+  await places(page, '#today');
+  // Added after portal()'s own route for this address, so this one answers: it pins the days as that one does.
+  await page.route('**/api/admin/today', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    change(body);
+    if (body.next?.event_date) body.next.days = daysBetween(NOW_DAY, body.next.event_date);
+    await route.fulfill({ response, json: body });
+  });
+  // A click event and no more, so no pointer is left on Refresh.
+  await page.locator('[data-screen="today"] [data-act="refresh"]').dispatchEvent('click');
+}
+/** A PayPal payment to check on the seed's Delgado sign-up: PayPal took $10 less than the sign-up owes, so the payment
+ *  was flagged and the sign-up left unpaid. Answers what takes the payment out again. */
+function flag36() {
+  const done = () => sql.run(`delete from public.payments where order_id = 'VIEW36ORDER'`);
+  done();
+  const at = sql.literal(minutesFromNow(-120)); // 10:00 AM in New York
+  sql.run(`insert into public.payments (created_at, updated_at, registration_id, event_id, pass_code, environment, attempt, order_id, status,
+      amount_cents, capture_id, captured_cents, captured_currency, captured_at, flag_reason, flagged_at)
+    select ${at}, ${at}, r.id, r.event_id, r.pass_code, 'sandbox', 1, 'VIEW36ORDER', 'completed',
+      r.total_cents, 'VIEW36CAPTURE', r.total_cents - 1000, 'USD', ${at}, 'amount_mismatch', ${at}
+    from public.registrations as r join public.events as e on e.id = r.event_id
+    where e.slug = 'jun15' and r.contact_email = 'rosa.delgado@example.com'`);
+  return done;
+}
+const QUINN_36 = 'Quinn Harborlight';
+const STEP36 = [
+  { name: 'home-scrolled', kind: 'public', known: 'home', open: async ({ page }) => {
+    await home(page);
+    // A click event and no more: no pointer is left over a button, and nothing scrolls or takes the focus.
+    await page.locator('#book [data-tampa]').dispatchEvent('click');
+    const toast = page.locator('.sc-toast');
+    await expect(toast).toHaveClass(/\bon\b/);
+    await expect(toast).toHaveText('Filled with the Tampa example. Headcount and extras are guesses.');
+    await page.evaluate(() => clearTimeout(window.SCUI.toast.t)); // the toast stays, for the picture and for axe
+    // settle() left the page at its top: Book the Circuit goes to the top of the screen, the same every time.
+    await page.evaluate(() => document.querySelector('#book').scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await expect(page.locator('body')).toHaveAttribute('data-sc-past', '');
+    await expect(page.locator('.top')).toHaveClass(/\bstuck\b/);
+    await expect(page.locator('.sc-dock .sc-nav a[aria-current="location"]')).toHaveAttribute('href', '#book');
+    if (page.viewportSize().width <= 900) await expect(page.locator('.dock').getByRole('button', { name: 'Register' })).toBeVisible();
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    return { screen: true };
+  } },
+  { name: 'signup-error', kind: 'public-phone', known: 'signup-step-1', open: async ({ page }) => {
+    await home(page);
+    await page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'June Circuit', exact: true }) })
+      .getByRole('button', { name: 'Register' }).click();
+    const d = regDialog(page);
+    await expect(d.getByText('Step 1 of 4', { exact: true })).toBeVisible();
+    await d.getByRole('button', { name: 'Continue' }).click(); // with no name yet
+    const name = d.getByLabel('Your name', { exact: true });
+    await expect(d.getByRole('alert')).toHaveText('Add your name so we know who is coming.');
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await expect(name).toBeFocused();
+    await settle(page);
+    await steadyWindow(page, true); // step 31's loop gives this to the windows of the steps before it only
+    return { target: d, scope: '#sc-reg' };
+  } },
+  { name: 'crew-full', kind: 'public-phone', known: 'home', open: async ({ page }) => {
+    // One offer for June Circuit's DJ, a role that needs one person. It is read and confirmed, so Today's rows stay as
+    // they are while it is there.
+    const done = forget26([QUINN_36]);
+    done();
+    message26({ kind: 'volunteer', name: QUINN_36, email: 'quinn.harborlight@example.com', event: 'jun15', status: 'read',
+      details: { role: 'dj' }, extra: { volunteer_state: `'confirmed'` } });
+    try {
+      await home(page);
+      const role = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'DJ or emcee', exact: true }) });
+      await expect(role).toHaveClass(/\bfull\b/);
+      await expect(role.getByRole('button', { name: 'Full', exact: true })).toBeDisabled();
+      const board = page.locator('#crew');
+      await board.scrollIntoViewIfNeeded();
+      return { target: board, scope: '#crew', done };
+    } catch (err) { done(); throw err; }
+  } },
+  { name: 'board-photos', kind: 'public-phone', known: 'home', open: async ({ page }) => {
+    await home(page);
+    // September Circuit: the seed puts the reel on it as its recap video, and one photo.
+    await page.getByRole('radiogroup', { name: 'Event' }).first().getByRole('radio', { name: 'Sep 12' }).check();
+    const board = page.locator('#board');
+    const media = board.locator('[data-sc="evmedia"]');
+    await expect(media.locator('button.ph.vid')).toHaveCount(1);
+    await expect(media.locator('button.ph:not(.vid)')).toHaveCount(1);
+    await expect(media.getByText('Add more photos')).toBeVisible();
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.mouse.move(0, 0); // off the tab it chose
+    await settle(page); // the two pictures the event brought
+    await board.scrollIntoViewIfNeeded();
+    return { target: board, scope: '#board' };
+  } },
+  { name: 'gallery-banner', kind: 'public-phone', known: 'gallery', open: async ({ page }) => {
+    clearSite();
+    await page.clock.setFixedTime(NOW);
+    await signIn(page, 'owner');
+    await siteDoc(page, (doc) => { doc.nav.banner = { ...BANNER }; });
+    await page.goto('/gallery');
+    await expect(page.getByRole('note')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 }).first()).toBeVisible();
+    await page.waitForFunction(() => !document.querySelector('.ld'));
+    await settle(page);
+    return { screen: true, scope: '[data-sc-banner]', done: clearSite };
+  } },
+  { name: 'portal-sign-in-error', kind: 'portal', known: 'portal-sign-in', open: async ({ page }) => {
+    await portal(page, '', null);
+    await expect(page.getByRole('heading', { name: 'Team sign-in' })).toBeVisible();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).dispatchEvent('click'); // both fields empty
+    await expect(page.locator('[data-bind="signin-error"]')).toHaveText('Enter your email address and your password.');
+    return {};
+  } },
+  { name: 'portal-sign-in-wait', kind: 'portal', known: 'portal-sign-in', open: async ({ page }) => {
+    // The server's answer to one try too many for an address (RATE_LIMIT_EMAIL_MESSAGE in lib/ratelimit.js), given by
+    // the route: no try is made, and none is counted.
+    await page.route('**/api/admin/login', (route) => route.fulfill({ status: 429, headers: { 'retry-after': '900' },
+      json: { error: { code: 'rate_limited', message: 'Too many tries for this email address. Wait 15 minutes and try again.', field: null } } }));
+    await portal(page, '', null);
+    await expect(page.getByRole('heading', { name: 'Team sign-in' })).toBeVisible();
+    const form = page.locator('form[data-form="signin"]');
+    await form.getByLabel('Email', { exact: true }).fill('morgan.tidewell@example.com');
+    await form.getByLabel('Password', { exact: true }).fill('not-the-password');
+    await form.getByRole('button', { name: 'Sign in', exact: true }).dispatchEvent('click');
+    const line = page.locator('[data-bind="signin-error"]');
+    await expect(line).toHaveText('Too many tries for this email address. Wait 15 minutes and try again.');
+    await expect(line).toHaveClass(/\bis-wait\b/);
+    await expect(form.getByLabel('Password', { exact: true })).toBeFocused();
+    return {};
+  } },
+  { name: 'portal-today-rows', kind: 'portal', known: 'portal-today', open: async ({ page }) => {
+    await today36(page, (body) => { body.rows = structuredClone(ROWS_36); body.unchecked = ['waitlist']; body.new_messages = 4; });
+    await expect(page.getByRole('list', { name: 'What needs you' }).getByRole('listitem')).toHaveCount(ROWS_36.length);
+    await expect(page.getByText("Some things couldn't be checked. Refresh to try again.")).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send the waiting pass emails' })).toBeVisible();
+    return {};
+  } },
+  { name: 'portal-today-no-event', kind: 'portal', known: 'portal-today', open: async ({ page }) => {
+    await today36(page, (body) => { body.rows = []; body.next = null; body.unchecked = []; body.new_messages = 0; });
+    await expect(page.getByText('Nothing needs you right now.')).toBeVisible();
+    await expect(page.getByText('No event coming up.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'New event', exact: true })).toBeVisible();
+    return {};
+  } },
+  { name: 'portal-payments-flag', kind: 'portal', known: 'portal-payments', open: async ({ page }) => {
+    const done = flag36();
+    try {
+      await places(page, '#payments');
+      await expect(page.getByRole('heading', { name: 'PayPal payments to check', level: 2 })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Mark as dealt with' })).toBeVisible();
+      return { done };
+    } catch (err) { done(); throw err; }
+  } },
+  { name: 'portal-signup-flag', kind: 'portal', known: 'portal-event-signups', open: async ({ page }) => {
+    const done = flag36();
+    try {
+      await delgadoOpen(page);
+      await expect(page.getByRole('note').filter({ hasText: 'PayPal took a different amount from what this sign-up owes' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Mark as dealt with' })).toBeVisible();
+      return { done };
+    } catch (err) { done(); throw err; }
+  } },
+  { name: 'portal-message-claim', kind: 'portal', known: 'portal-messages', open: async ({ page }) => {
+    // The claim that portal-results-claims makes: the seed's unclaimed result, claimed through the site's own route
+    // and received at the fixed clock's moment.
+    forgetClaim33();
+    sql.run(`update public.results set name = null where name like 'Claimant %'`);
+    const rid = sql.value(`select r.id from public.results r join public.events e on e.id = r.event_id
+      where e.slug = 'oct14' and r.name is null order by r.challenge, r.id limit 1`);
+    try {
+      const r = await page.request.post('/api/message', { headers: { origin: BASE },
+        data: { request_id: randomUUID(), kind: 'claim', name: CLAIM_33, details: { result_id: rid }, website: '' } });
+      expect(r.status(), 'api/message').toBe(201);
+      sql.run(`update public.messages set created_at = ${sql.literal(NOW.toISOString())} where kind = 'claim' and from_name = ${sql.literal(CLAIM_33)}`);
+      const item = await opened26(page, CLAIM_33);
+      await expect(item.getByRole('link', { name: /^Open the results of / })).toBeVisible();
+      return { target: item, scope: 'li.msg:has(details[open])', done: forgetClaim33 };
+    } catch (err) { forgetClaim33(); throw err; }
+  } },
+];
+// Step 36's portal views are taken as 32's, 33's and 34's are: all five places in the bar, every answer in, and the bar
+// and the screen laid out afresh.
+for (const v of STEP36) {
+  if (!PORTAL_KINDS.includes(v.kind)) continue;
+  const open = v.open;
+  v.open = async (args) => {
+    const shown = await open(args);
+    try {
+      await allPlaces(args.page);
+      await settle(args.page);
+      await relayTabs(args.page);
+      await relayScreen33(args.page);
+      return shown;
+    } catch (err) { shown.done?.(); throw err; }
+  };
+}
+// The set views the earlier steps left out, for axe only (<set>-<view>).
+const FORMS_36 = STEP15.filter((v) => v.kind === 'public' && !v.theme); // the public site's six forms views, in Dusk
+// Records to beat as a carousel is a picture only in step 29's block, and is the one layout home-everything leaves
+// out: this is the same view for axe, in Dusk and in each set.
+const carousel36 = { ...VIEWS.find((v) => v.name === 'layout-records-carousel'), only: 'a11y', known: 'home' };
+const SETS_36 = [
+  ...THEMES_14.map((id) => themed(STEP14[0], id)), // the hero with the water off
+  // The forms' questions. Sign-up's second step has had its High contrast view since step 15.
+  ...THEMES_14.flatMap((id) => FORMS_36.filter((v) => !(id === 'high-contrast' && v === FORMS_STEP_2)).map((v) => themed(v, id))),
+  ...THEMES_14.map((id) => themed(PREVIEWS_31[0], id)), // the shared preview's bar, over a draft in the set
+  carousel36, ...THEMES_14.map((id) => themed(carousel36, id)),
+];
+owns(36, [...STEP36,
+  ...THEMES_14.flatMap((id) => STEP36.map((v) => (PORTAL_KINDS.includes(v.kind) ? inPortalSet(v, id) : themed(v, id)))),
+  ...SETS_36]);
+// ── end: step 36 ──
 
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);
