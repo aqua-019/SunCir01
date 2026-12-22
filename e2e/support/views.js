@@ -173,6 +173,14 @@ const frameOf = (page) => page.getByTitle(/^Preview of the site/);
 /** The preview's page is left blank in these views (a mask would also cover the bar, which the frame runs under); it
  *  is photographed in editor-panes, and checked as itself by the public views. */
 const blankFrame = (page) => frameOf(page).evaluate((el) => { el.style.visibility = 'hidden'; });
+/** A change made in the Editor shows in its bar in two goes: "Changes not saved yet" at once, then the count and Undo a
+ *  quarter of a second later (drawBarSoon in public/admin/editor.js). Two equal pictures fit in between, so every view that
+ *  changes something waits for both before its picture (step 42). Undo is the sign where the count was the same before. */
+async function counted(page, count) {
+  const bar = page.getByRole('region', { name: 'Save and publish' });
+  await expect(bar.getByRole('button', { name: count, exact: true })).toBeEnabled();
+  await expect(bar.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
+}
 
 /** Opens Editor Mode at `hash`, signed in as the owner, after `versions()` has made the site versions it should show.
  *  Step 16's "New to Editor Mode?" card is left out (as after "Got it") unless `card` is true. */
@@ -2040,6 +2048,7 @@ const STEP35 = [
     });
     await staffSaves(request, (doc) => { doc.words['hero.kicker'] = 'Jacksonville Beach · every month'; });
     await page.getByRole('textbox', { name: 'The small line above the big line' }).fill('Jacksonville Beach · the last Saturday');
+    await counted(page, '1 change');
     await page.getByRole('region', { name: 'Save and publish' }).getByRole('button', { name: 'Save', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Someone else saved the draft' });
     await expect(sheet).toContainText(/Jordan Saltmarsh saved the draft at Jan 10, 12:04\sPM/);
@@ -2466,7 +2475,8 @@ const SPONSORS_39 = (m) => [
 ].map((s) => ({ logo: null, link: '', tier: '', from: null, to: null, ...s }));
 /** Puts a line that has just appeared in the middle of the screen, once its font is in: it can be the first words on the
  *  screen in their weight, and a line that wraps onto three lines in the fallback font and then onto two in its own was
- *  centred 10 px off (editor-social at 390, about one time in twenty on a busy machine). */
+ *  centred 10 px off (step 39). That was one of editor-social's two faults at 390; the other, the one CI went on seeing,
+ *  was the bar's count, which `counted` waits for (step 42). */
 const centred = (line) => line.evaluate(async (el) => {
   const of = getComputedStyle(el);
   await document.fonts.load(`${of.fontWeight} ${of.fontSize} ${of.fontFamily}`, el.textContent);
@@ -2510,6 +2520,7 @@ const STEP39_EDITOR = [
     await page.getByRole('combobox', { name: 'The network' }).selectOption('youtube');
     const said = page.getByText(/That address is on Meetup\./);
     await expect(said).toBeVisible();
+    await counted(page, '1 change');
     await centred(said);
     await blankFrame(page);
     return { screen: true, exclude: 'iframe', done: clearSite };
