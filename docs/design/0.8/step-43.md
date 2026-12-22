@@ -31,6 +31,9 @@ with its own words ("Schema 11" in [../../site-document.md](../../site-document.
   page (the portal still writes `btn alt sm` in three places); `.md-warn*`, `.eyebrow`; the portal's `.card` and
   `.narrow>.hint`; `.ev .lk-word`; and the tokens
   `--seg-narrow-flow` and `--seg-narrow-cols` in every set.
+- **One label moved, and stays moved**: without `.tag.new`, the FAQ's "New in this design" labels are 5.6 px further left,
+  in line with the answer above them. Their class comes from the data (`'tag src ' + x[2]`, `public/ui.js`), so the search
+  for the name missed it.
 - **Sizes only the kit page showed**: `.lk-hl`, `.lk-title`, `.lk-body`, `.lk-small`, `.lk-64`, `.lk-28`, `.lk-22`, `.lk-36`,
   `.lk-toast-t`. The page's own words use its own classes now.
 - **Code nothing calls**: `SET_IDS`, `UNDO_MINUTES`, `PHONE_MAX`, `SCADMIN.siteVersion` (the route `GET site/version` stays:
