@@ -181,14 +181,17 @@ jobs:
 
   # Three shards from step 28: axe checks every view in each of the four colour sets (538 checks, 286 before). Four
   # from step 32 (816 checks): its views at 1440 too, in each set, took the first of three past the job's 20 minutes.
+  # Six from step 36 (1,046 checks): the first of four, the home page's views, was cut off at the 20 minutes twice on
+  # main with nothing failing (227 checks, all passed in 18.8 minutes; then 235, 204 of them run). The first of six
+  # holds 175, about 17 minutes with its start-up: the limit is 25, for a slow runner.
   a11y:
-    name: Accessibility (${{ matrix.shard }} of 4)
+    name: Accessibility (${{ matrix.shard }} of 6)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -220,7 +223,7 @@ jobs:
         run: node scripts/in-image.mjs --prepare
 
       - name: Accessibility, in Playwright's image
-        run: npm run check -- a11y --shard=${{ matrix.shard }}/4
+        run: npm run check -- a11y --shard=${{ matrix.shard }}/6
 
       - name: Take the passwords and keys out of the reports
         id: scrub
@@ -230,7 +233,7 @@ jobs:
         if: (failure() || hashFiles('test-results/*/flaky.json') != '') && steps.scrub.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: a11y-shard${{ matrix.shard }}of4-run${{ github.run_id }}-attempt${{ github.run_attempt }}
+          name: a11y-shard${{ matrix.shard }}of6-run${{ github.run_id }}-attempt${{ github.run_attempt }}
           path: |
             playwright-report/
             test-results/
