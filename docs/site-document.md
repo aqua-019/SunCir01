@@ -15,13 +15,13 @@ checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `7` from step 37 (`6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
+| `schema` | `8` from step 39 (`7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
 | `theme` | From step 14 `{ id, motion, water, sound }`: from step 28 the colour set (`dusk`, `graphite`, `sunrise` or `high-contrast`; before it the theme, `start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see [themes.md](themes.md) and [look.md](look.md)). Schemas 1 and 2 had the string `"start-line"` |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
 | `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
 | `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the ten 0.2 types `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 30 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
-| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28, 521 from step 37). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
-| `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
+| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28, 521 from step 37, 529 from step 39). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
+| `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes), and from step 39 `social` (the social links) and `sponsors`: the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
 | `footer` | `columns`, each `{ id, title, links: [{ id, label, target }] }` |
 | `forms` | From step 15 `{ signup, booking, volunteer, contact }`, each `{ questions }`: the questions each form asks after its own fields (see "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
 
@@ -128,6 +128,40 @@ Schema 7 is 0.7's first: the words 0.6 left out.
   it has, removes the gone one (`WORDS_37_GONE`), and gives a document that still has 0.6's own default for the spots
   the new one; spots words the team wrote stay as they are, with or without `{total}`. No migration: the same jsonb
   column.
+
+## Schema 8 (step 39)
+
+Schema 8 has the site's social links and its sponsors, two lists the team keeps in Editor Mode.
+
+- **`lists.social`**: up to 8 links, `{ id, network, label, url }`. `network` is `facebook`, `meetup`, `linktree`, `instagram`
+  or `youtube`; `url` is `https` on that network's own host, with no query string and no fragment
+  (`public/shared/social.js`, one rule for the browser and the server). The default document has four.
+- **`lists.sponsors`**: up to 40, `{ id, name, logo, link, tier, from, to }`. `logo` is a photo's id or null; `link` is
+  `https` or empty; `tier` is `founding`, `gold`, `silver`, `bronze`, `in_kind` or empty; `from` and `to` are months
+  (`2027-01`) or null, both or neither, `from` no later than `to` (`monthsProblem` in `public/shared/rules.js`). The default
+  document has none.
+- **A Sponsors section** (`content` of the library's `sponsors`) no longer has a list. In its place is `which`: `current` or
+  `all`.
+- **Eight words**: `footer.social` "Find us"; the five tiers' headings, `sponsors.tier.founding` "Founding partners" to
+  `sponsors.tier.in_kind` "In-kind support"; and `sponsors.thanks` "With thanks to" and `sponsors.more` "and {n} more" on an
+  event.
+- **Two new kinds of field**: `social` (an address checked against the network beside it) and `month`. A list may say
+  `server` (drawn on the server, so it is not in the page's `#sc-site` block), `words` (the words at its place are edited in
+  its group) and `also` (the other places in the Editor that link to it).
+
+`lib/site/upgrade.js`'s step 7 → 8 (`from7`):
+
+- adds the words (`WORDS_39`), and the four social links where a document has no such list. One the team has emptied stays
+  empty;
+- moves each Sponsors section's own list into `lists.sponsors`, in the sections' order, with the same ids, no tier and no
+  months, and gives the section `which: 'current'`. A sponsor that was in two sections goes in once (the same name, whatever
+  its capitals and spaces), with what the first one's lacked taken from the second; another sponsor with an id already taken
+  gets the id with a number. Nobody is dropped, even past 40: the Editor then asks for fewer before it saves. So a page with
+  one Sponsors section draws the same; where two had different lists, each now shows everyone;
+- points the footer's link to `https://sunset-circuit.com/sponsors` at the first Sponsors section the page draws, where there
+  is one. Any other target stays.
+
+No migration: the same jsonb column.
 
 ## How a page is drawn
 

@@ -254,7 +254,8 @@ notes in `docs/design/0.7/step-NN.md`.
 - 38, the photos in WebP and AVIF through Vercel Image Optimization, at the widths they are drawn at, with the JPEGs
   kept as the originals and the fallback ([design/0.7/step-38.md](design/0.7/step-38.md)).
 - 39, the social links (Facebook, Meetup, Linktree, Instagram) in the footer and the phone menu, and sponsors by month
-  in the old site's tiers.
+  in the old site's tiers, in the Sponsors section, on the events' cards and on the board; both lists are kept in Editor
+  Mode ([design/0.7/step-39.md](design/0.7/step-39.md)).
 - 40, flyers: up to three on each event, with See, Download and Share.
 - 41, the podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast
   section.
@@ -296,7 +297,8 @@ notes in `docs/design/0.7/step-NN.md`.
   - `https://sunset-circuit.com/podcast`: the footer's "Podcast" (`footer.columns`, More, link `podcast`, in
     `lib/site/default.js`). Step 41 gives Podcast its home;
   - `https://sunset-circuit.com/sponsors`: the footer's "Sponsors" (`footer.columns`, More, link `sponsors`, in
-    `lib/site/default.js`). Step 39 gives Sponsors theirs.
+    `lib/site/default.js`). From step 39 it goes to the page's first Sponsors section, once the page has one: add one
+    in Editor Mode, then point the link at it if the upgrade has not.
 
   When the photo store moves to Sasha ([media.md](media.md), "Moving the store"), allow only her store's host in
   `vercel.json`'s `images.remotePatterns`. Until then it takes any Vercel Blob store.

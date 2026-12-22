@@ -163,7 +163,7 @@ pages (`ui.js`, which the gallery uses) and the portal (`SCDOM.photo` in `dom.js
   | The library: Text and image; Quote | thumbnail | 536 px from 901 px; 220 px | whole; 220 px |
   | The page's own photos: Crew, Events | full file | 635 px, 438 px from 901 px | whole |
   | The viewer | full file | the window, at most 1200 px wide | the window less 24 px |
-  | A sponsor's logo | thumbnail | at most 81 px tall and 380 px wide | the same |
+  | A sponsor's logo: the Sponsors section; an event's card and the board (step 39) | thumbnail | at most 81 px tall and 380 px wide; 36 and 126 | the same |
   | A video's poster: the reel, a library video, the viewer | poster | 1280, whole | 1280, whole |
   | The portal: a card, the reel and drone boxes, the strip, a row | thumbnail | 256, 540, 286, 64 px | whole, whole, half, 64 px |
   | Editor Mode: the pickers and tiles, a photo list, the share card | thumbnail; the card, full file | 200, 64, 576 px | the same |

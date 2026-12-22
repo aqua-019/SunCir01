@@ -151,6 +151,30 @@ is gone. The header's link for the section on screen has a short coral line unde
 44 px tall, and the board's challenge tabs take a 44 px touch. The document goes to schema 7
 ([site-document.md](site-document.md), "Schema 7").
 
+**Step 39: the social links, and sponsors by month.** The footer has a row of round icons under "Find us", and so has the
+foot of the phone menu: the Facebook group, the Meetup group, Linktree and Instagram, each going to its own page in the same
+tab. They are drawn on the server from `lists.social` (`social` in `lib/site/render.js`), each a kit icon link with its label
+as its name and its tooltip ([look.md](look.md)); with no links neither place draws anything. The glyphs are one cached file,
+`/look/social/icons.svg`, and nothing is asked of the networks. The live site shows the four links as soon as the step is
+live, because the upgrade adds them to the published document.
+
+The sponsors are one list for the site, `lists.sponsors`: name, logo, site, tier, and the first and the last month they
+support, or no months. They show in three places:
+
+- **The Sponsors library section** shows the current ones (those with no months, and those whose months include today in New
+  York) or all of them, each tier under its heading, highest first, then those with no tier. With no tiers it is the one
+  plain list it was. `site.js` looks at the months again when the page opens, since the CDN may have kept it a day.
+- **An upcoming event's card**: "With thanks to" and the logos of those whose months hold the event's day, highest tier first,
+  four at most; past that "and 2 more", which goes to the Sponsors section when the page has one.
+- **The board**: the chosen event's, all of them, in a row under its results.
+
+A sponsor with no months is on no event, so nothing changes on an event until the team gives one months. Which sponsors an
+event has is `SCRULES.sponsorsOf` in `public/shared/rules.js`; `ui.js` draws the row (`sponsorsRow`) from the `#sc-site`
+block. A logo is on paper white, through `SCPHOTO`; without one the name shows. The footer's Sponsors link goes to the first
+Sponsors section when the page has one, and to the old site's page until then. The document goes to schema 8
+([site-document.md](site-document.md), "Schema 8 (step 39)"), and what was decided is in
+[design/0.7/step-39.md](design/0.7/step-39.md).
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the
@@ -218,7 +242,8 @@ under `public/`.
 
 The rules the browser and the server both need are written once, in `public/shared/` (see [folders.md](folders.md)):
 `rules.js` (`SCRULES`) and `rich.js` (`SCRICH`), and from step 38 `photos.js` (`SCPHOTO`, how every photo's address is
-built: [media.md](media.md)). They are ES modules: the server imports them by path, and the pages
+built: [media.md](media.md)). From step 39 `social.js` (`SCSOCIAL`, the social networks' own hosts and the check on a link)
+is the server's and Editor Mode's: the public pages do not load it. They are ES modules: the server imports them by path, and the pages
 load them with `<script type="module">`. Each sets its old global on its last line, so `ui.js`, `site.js`, the portal
 and Editor Mode read `window.SCRULES` and `window.SCRICH` as before.
 
