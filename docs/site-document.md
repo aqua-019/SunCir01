@@ -156,7 +156,9 @@ Schema 8 has the site's social links and its sponsors, two lists the team keeps 
 - moves each Sponsors section's own list into `lists.sponsors`, in the sections' order, with the same ids, no tier and no
   months, and gives the section `which: 'current'`. A sponsor that was in two sections goes in once (the same name, whatever
   its capitals and spaces), with what the first one's lacked taken from the second; another sponsor with an id already taken
-  gets the id with a number. Nobody is dropped, even past 40: the Editor then asks for fewer before it saves. So a page with
+  gets the id with a number. Nobody is dropped, even past 40 (three full sections could make 48), which the check then
+  refuses: a draft opens and the Editor asks for fewer before it saves, and a published version would be drawn as the
+  default. The live site had no Sponsors section when this was written. So a page with
   one Sponsors section draws the same; where two had different lists, each now shows everyone;
 - points the footer's link to `https://sunset-circuit.com/sponsors` at the first Sponsors section the page draws, where there
   is one. Any other target stays.

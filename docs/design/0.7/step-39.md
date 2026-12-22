@@ -26,8 +26,10 @@ and on the events they support. The team keeps both lists in Editor Mode. Schema
   for a link to a Photos or Video section with nothing to show, which led nowhere before.
 - **Two Sponsors sections that had different lists now each show everyone.** One list for the site means a section no longer
   has its own. A page with one Sponsors section draws the same, pixel for pixel. The live site had none when this was made.
-- **The upgrade drops nobody.** Three full sections could make 48 sponsors, eight more than a list may hold: they are all kept
-  and drawn, and Editor Mode asks for fewer before it saves.
+- **The upgrade drops nobody.** Three full sections could make 48 sponsors, eight more than a list may hold: they are all
+  kept, and Editor Mode asks for fewer before it saves. A published version with that many would not pass the check, and the
+  default page would show. The live page had no Sponsors section when this was made, so there is
+  nobody for it to happen to.
 - **A sponsor's address keeps its query**, since a page may need it, and loses only what says who sent the visitor
   (`utm_…`, `fbclid`, `gclid` and the like: `cleanLink` in `public/shared/social.js`). A social link takes no query at all.
 
