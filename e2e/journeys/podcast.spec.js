@@ -13,7 +13,7 @@ test.afterEach(clear);
 
 const SHOW = [
   ['Spotify', 'https://open.spotify.com/show/1WvQhyGtuEg4itUPJBORzJ'],
-  ['Apple Podcasts', 'https://podcasts.apple.com/us/podcast/sunset-circuit-podcast/id1876578930'],
+  ['Apple Podcasts', 'https://podcasts.apple.com/us/podcast/hodlcast/id1436249038'],
   ['YouTube', 'https://www.youtube.com/@sashahodder'],
 ];
 const section = (page) => page.locator('#podcast');

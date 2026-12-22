@@ -446,7 +446,7 @@ them out again. The browser's clock in a view is fixed and the server's is not, 
 
 From step 41 the screenshots also take `home-podcast` (the Podcast section with three episodes), `home-podcast-none` (the
 show's links alone) and `board-episode` (the board with Listen to the winners and a winner's headphones) at 390 and 1440, the
-first two in Sunrise at 390, and `portal-results-episode` (an event's winners' episode) at 390: 9 baselines added, and 121
+first two in Sunrise at 390, and `portal-results-episode` (an event's winners' episode) at 390: 9 baselines added, and 120
 changed. The home page is about 450 px longer, so everything below the board, and the glass over it, stands on another part of
 the ground. axe and the ASSERT checks see the four at both widths in all four sets, with nothing added to either known list.
 The episodes are made up (`e2e/support/podcast.js`), and each view takes them out again.

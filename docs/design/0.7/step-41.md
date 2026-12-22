@@ -37,6 +37,12 @@ plays on the site, and nothing from another site loads before a link is pressed.
 - Three glyphs in `public/look/social/icons.svg`: Spotify and Apple Podcasts, unchanged from Simple Icons 16.41.0, and the
   headphones, drawn here.
 
+## The show's links
+
+The show is HODLCast, by Sasha Hodder. Aqua's side opened all three links before the merge. Spotify's and YouTube's are the old
+site's. The old site's Apple Podcasts link was dead, so the default is the show's own Apple page,
+`https://podcasts.apple.com/us/podcast/hodlcast/id1436249038`. The section's words stay the old site's.
+
 ## Left out
 
 - **A player**, and a feed: the prompt wants neither.
@@ -44,8 +50,6 @@ plays on the site, and nothing from another site loads before a link is pressed.
 
 ## Not checked
 
-- **The show's three links** were not opened: this session's network does not allow Spotify, Apple or YouTube. They are the
-  old site's, as the prompt gives them.
 - **Spotify's and Apple's own rules for their marks** were not read.
 
 ## Speed

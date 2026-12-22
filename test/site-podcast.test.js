@@ -22,7 +22,7 @@ const draw = (doc, opts = {}) => render(doc, 'home', { templates, today: '2026-1
 const sectionOf = (html) => (/<section class="sec[^"]*" id="podcast"[\s\S]*?<\/section>/.exec(html) || [''])[0];
 const THREE = [
   ['spotify', 'Spotify', 'https://open.spotify.com/show/1WvQhyGtuEg4itUPJBORzJ'],
-  ['apple', 'Apple Podcasts', 'https://podcasts.apple.com/us/podcast/sunset-circuit-podcast/id1876578930'],
+  ['apple', 'Apple Podcasts', 'https://podcasts.apple.com/us/podcast/hodlcast/id1436249038'],
   ['youtube', 'YouTube', 'https://www.youtube.com/@sashahodder'],
 ];
 const OLD_PAGE = 'https://sunset-circuit.com/podcast';

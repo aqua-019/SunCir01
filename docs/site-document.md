@@ -192,7 +192,7 @@ Schema 10 has the home page's Podcast section, the show's links and the board's 
 - **`lists.podcast`**: up to 6 links to the show, `{ id, service, label, url }`. `service` is `spotify`, `apple`, `youtube` or
   `buzzsprout`; `label` is the word beside its icon (30 characters); `url` is `https` on that place's own host, with no query
   string but YouTube's `v` and no fragment (`public/shared/podcast.js`, one rule for the browser and the server). The default
-  document has the old site's three: Spotify, Apple Podcasts and YouTube.
+  document has three: Spotify, Apple Podcasts and YouTube.
 - **Nine words**:
 
 | Key | Default |
