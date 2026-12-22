@@ -686,14 +686,13 @@ A finding the list covers is not skipped. It is still read, recorded in `look.js
 and printed as its `look-known` line; only a finding the list does not cover fails. `test/look-asserts.test.js` holds
 the list's shape, so an entry that names no view, or has no measured value or no reason, fails the unit tests.
 
-Step 36 fixed a part of what its first full run on CI found (run 50940021230, at `6f8a7a1`): the portal's other error
-lines, and the touch of the controls its second pull request names. Everything else that run found is on the list,
-target sizes too: one entry for each ASSERT and item (the element a finding names, without its words), with a view of
-`*`, the worst value read, how many findings the run had of it, and one reason for all. `scripts/look-known.mjs` wrote
-them from the ten jobs' logs, and left out an item that CI's run of the fixed tree no longer found (it takes a later
-run's logs beside the first's, and writes the list again the same way: its header says how).
-The entries with a `file` are the unit tests' own, each with its reason. Step 37 fixes the common causes and works the
-list down: an entry goes when its finding is fixed. No check is changed to make a view pass.
+Step 36 made the list from its first full runs on CI. Step 37 fixed seven common causes of what was on it
+([design/0.7/step-37.md](design/0.7/step-37.md)) and made it again from its own CI run; what is left stays there, and an
+entry goes when its finding is fixed. It has one entry for each ASSERT and item (the element a finding names, without
+its words), with a view of `*`, the worst value read, how many findings the run had of it, and one reason for all.
+`scripts/look-known.mjs` writes them from the ten jobs' logs (and takes a later run's logs beside the first's, to leave
+out what is fixed since: its header says how). The entries with a `file` are the unit tests' own, each with its reason.
+A view a later step adds passes with nothing added to the list, and no check is changed to make a view pass.
 
 **How three of them measure**, where the number may surprise:
 

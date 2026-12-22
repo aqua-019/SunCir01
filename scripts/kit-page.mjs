@@ -146,7 +146,7 @@ export function kitPage(setId, { motion = true } = {}) {
 </div>
 
 <h2 class="lk-h2">Navigation</h2>
-<nav class="lk-dock" aria-label="The dock"><span class="kit-dock-name">Sunset <b>Circuit</b></span><span class="kit-dock-links"><a href="#r">Results</a><a href="#e">Events</a><a href="#b">Book</a></span><button type="button" class="lk-btn lk-sun lk-40">Register</button></nav>
+<nav class="lk-dock" aria-label="The dock"><span class="kit-dock-name">Sunset <b>Circuit</b></span><span class="kit-dock-links"><a href="#r" aria-current="location">Results</a><a href="#e">Events</a><a href="#b">Book</a></span><button type="button" class="lk-btn lk-sun lk-40">Register</button></nav>
 <div class="kit-two">
 <nav class="lk-tabbar" aria-label="The bottom bar"><a href="#t" aria-current="page">Today</a><a href="#e2">Events</a><a href="#m">Messages</a><a href="#mo">More</a></nav>
 <div class="lk-topbar"><span class="kit-dock-name">Sunset <b>Circuit</b></span><button type="button" class="lk-icon" aria-label="Open the menu">≡</button></div>

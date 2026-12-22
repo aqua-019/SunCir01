@@ -1,4 +1,4 @@
-The plan: 0.4, 0.5 and 0.6 step by step, as each closed, and the versions after 0.6 to 1.0.
+The plan: 0.4, 0.5 and 0.6 step by step, as each closed, 0.7 as it is built, and the versions after it to 1.0.
 
 # 0.4, done
 
@@ -20,7 +20,7 @@ Step 21 closes 0.4 (steps 17 to 21).
   overview's cards drawn again only where they changed. Not made, with the numbers in [perf.md](perf.md): splitting
   `ui.js` and three changes inside it; Google's unhinted fonts, tried in `fonts/v2/`, changed every screenshot on CI
   and came out. Image formats: a report and a recommendation (WebP through Vercel Image Optimization), in
-  [perf.md](perf.md); they were then to come with the redesign, and are in no version yet (below).
+  [perf.md](perf.md); they were then to come with the redesign, and are step 38's, in 0.7 (below).
 - 21, accessibility and the hero heading's contrast: done (`7929424`). Start Line's sky holds a darker colour
   (`--sky-hold`) behind the heading's last line and only then turns coral, so the heading is at 3:1 or more on the sky
   at the sizes the tests measure ("Contrast" in [themes.md](themes.md), with where it still falls short); the nine
@@ -190,10 +190,9 @@ mock-ups first and built over 0.5's portal structure, from the design pack in [d
     error lines in Sunrise, and the touch of the kit's cut button and narrow tabs, of the public nav's and the
     banner's links, and of the portal's and Editor Mode's small links and its logo.
 
-Still to do from 0.6: the findings on the known list, and the speed table. Everything else the first full run found,
-most of it target sizes, is in `e2e/look/known.json` with its measured value, written from that run's logs by
-`scripts/look-known.mjs`, and step 37 fixes the common causes ("The ASSERT checks" in [testing.md](testing.md)). The
-speed table, 0.6 against "Before 0.6", was not made in step 36: [perf.md](perf.md) has none for 0.6 yet.
+Still to do from 0.6: the speed table. The findings of the first full run that step 36 left, most of them target sizes,
+went on the known list, `e2e/look/known.json`; step 37 fixed seven common causes and made the list again, and what is
+still on it stays there ("The ASSERT checks" in [testing.md](testing.md)). The speed table, 0.6 against "Before 0.6", was not made in step 36: [perf.md](perf.md) has none for 0.6 yet.
 
 Two things planned for step 36 were not begun in it, and are in 0.8 (below): the kit's folds, and the removal of the
 rules no view uses.
@@ -201,15 +200,15 @@ rules no view uses.
 Not made in 0.6: what each step's notes list under "Left out" (the applied files, from
 [step-29.md](design/0.6/applied/step-29.md) to [step-35.md](design/0.6/applied/step-35.md)). Most were left out on
 purpose, because the site document has no word for them or because the prompt asked for something else; three were
-left to another step of 0.6, and their lines say what that step made. None is in a version yet. One line each, with
-its step:
+left to another step of 0.6, and their lines say what that step made. Step 37 makes five of them, and their lines say
+so. The rest are in no version yet. One line each, with its step:
 
-- 29, the countdown's units (days, hrs, min, sec under the wells): the site document has no such words.
+- 29, the countdown's units (days, hrs, min, sec under the wells): the site document has no such words. **Made in step 37.**
 - 29, the board's kicker as the mockup words it ("Event page · October Circuit · Oct 14"): no such words.
 - 29, the challenge results as a list with bars: they stay tables, with a bar beside each score.
 - 29, the event chooser as a glass segmented row: the prompt asked for underline tabs.
-- 30, "77 of 80 left" on an event card: no such word; the card says "{n} spots left".
-- 30, "Soon" as a glass word badge on the drone line: no such word, so no badge.
+- 30, "77 of 80 left" on an event card: no such word; the card says "{n} spots left". **Made in step 37.**
+- 30, "Soon" as a glass word badge on the drone line: no such word, so no badge. **Made in step 37.**
 - 30, the FAQ's count of answers ("2 answers"): no such word.
 - 30, the offers' prices as "from $950" in the static list: the list keeps its own words (`book.offers.*`).
 - 30, the crew's window and its toast: step 31's, which made the toast; Take a spot still opens the form in its row.
@@ -218,7 +217,8 @@ its step:
 - 31, a toast's action and a queue of toasts (D0386): one toast at a time, and none has an action.
 - 31, swipe in the viewer: it never had it; back, next and the arrow keys are kept.
 - 31, a stepper for the waitlist's counts (D0330): they stay selects from 0 to 8.
-- 32, the place and the crew in Today's next event ("Oceanfront Park", "3/17 crew"): `GET today` has neither.
+- 32, the place and the crew in Today's next event ("Oceanfront Park", "3/17 crew"): `GET today` has neither. **Made in
+  step 37**, both.
 - 32, Today's rows worded as the mockup draws them: they keep their own words.
 - 32, a status chip in the portal's top bar ("Synced"): the door screen's, which step 33 made as its offline chip.
 - 32, the mockup's words in the search box: the box keeps its name.
@@ -235,15 +235,31 @@ its step:
 - 34, Card, Cash and PayPal as the ways people paid, with a legend of dots: the ways are the database's.
 - 34, hold to confirm with a radial (D0268): slide to confirm is the kit's way.
 - 34, the kit's alert on Delete (an unused photo) and on Clear unfinished uploads: the browser's confirms stay.
+  **Made in step 37**, with every other box of the browser's in the portal.
 - 35, an Editor Mode screen from the mockup: `mockup-portal.html` draws none.
 - 35, saving while offline (D0871): nothing is queued in the browser.
 - 35, a sync glyph on each field (D0872 in part): one state for the whole draft.
 
 Also not made in 0.6, from the earlier plans: image formats (WebP through Vercel Image Optimization), which were to
-come with the redesign and are below, under "Not in a version yet"; and, of 0.4's list above, StartLine2 as a theme
+come with the redesign and are step 38's, in 0.7; and, of 0.4's list above, StartLine2 as a theme
 with its own layouts and pages beyond the three. The portal's redesign, the third on that list, is steps 32 to 35.
 
-# After 0.6
+# 0.7, under way
+
+What 0.7 is, and the rules every step of it keeps: [design/0.7/README.md](design/0.7/README.md). Each step keeps its
+notes in `docs/design/0.7/step-NN.md`.
+
+- 37, 0.6's follow-through: the words 0.6 left out, Today's venue, the kit's alerts, Numbers on a phone, and seven
+  causes from step 36's list ([design/0.7/step-37.md](design/0.7/step-37.md)).
+- 38, the photos in WebP and AVIF through Vercel Image Optimization.
+- 39, the social links (Facebook, Meetup, Linktree, Instagram) in the footer and the phone menu, and sponsors by month
+  in the old site's tiers.
+- 40, flyers: up to three on each event, with See, Download and Share.
+- 41, the podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast
+  section.
+- 42, the checks that close 0.7.
+
+# After 0.7
 
 - **0.8**: further clean-up and tightening, and the team's comments. Then payments.
   - The clean-up holds two things moved from step 36, neither begun there:
@@ -274,7 +290,15 @@ with its own layouts and pages beyond the three. The portal's redesign, the thir
     - Bitcoin invoicing;
     - one record of payments by Bitcoin, PayPal and card;
     - a merch shop through Printful.
-- **1.0**: the handover to Sasha's own accounts.
+- **1.0**: the handover to Sasha's own accounts, and the domain moves to this site. The old site's pages go with it, so
+  every link of ours to one has to lead somewhere else by then. These are all of them:
+  - `https://sunset-circuit.com/podcast`: the footer's "Podcast" (`footer.columns`, More, link `podcast`, in
+    `lib/site/default.js`). Step 41 gives Podcast its home;
+  - `https://sunset-circuit.com/sponsors`: the footer's "Sponsors" (`footer.columns`, More, link `sponsors`, in
+    `lib/site/default.js`). Step 39 gives Sponsors theirs.
+
+  The seeds (`scripts/seed-*.mjs`, `public/data.js`, the test seed) have no link to the old site. A document the team
+  has published holds its own copy of the footer's links: they are changed in Editor Mode, or by the step's schema.
+  `https://sunset-circuit.com` alone, which the emails end with (`SITE_URL` in `lib/email-templates.js`), is the
+  domain's front page and stays right.
 - **Not in a version yet**: the team's session in Editor Mode, on the newest live version, with the metrics kept for it.
-  Image formats too: WebP through Vercel Image Optimization (step 20's report in [perf.md](perf.md)), which was to come
-  with the redesign and did not; sooner than any version if the photos grow.
