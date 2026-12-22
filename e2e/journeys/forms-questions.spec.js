@@ -295,6 +295,7 @@ test('a form sent from Editor Mode\'s preview says it is a preview, and nothing 
   await contact.getByRole('textbox', { name: 'Email' }).fill('pia@example.com');
   await contact.getByRole('textbox', { name: 'Your message' }).fill('Testing the preview.');
   await contact.getByRole('textbox', { name: /^What is it about\?/ }).fill('The new question');
+  await page.evaluate(() => window.scrollBy(0, 200)); // the window's end, up from under Editor Mode's bottom bar
   await contact.getByRole('button', { name: 'Send message' }).click();
   await expect(contact.getByRole('alert')).toHaveText('This is a preview, so nothing was sent. Send it from the live page.');
   expect(sql.value(`select count(*) from public.messages where from_name = ${sql.literal(name)}`)).toBe('0');

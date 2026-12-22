@@ -6,8 +6,9 @@ sees: [../../site.md](../../site.md), "Step 37".
 
 ## Seven causes from step 36's list
 
-Each is fixed once, in the shared rule or the kit. The list is made again from this step's own CI run, and nothing else
-on it was worked on.
+Each is fixed once, in the shared rule or the kit. The list was made again from this step's own CI run
+(50969134712): 102 entries before, 36 after, 11 of them the unit tests' own. Nothing new is on it, and nothing else on it
+was worked on.
 
 1. **The checks' wrong readings**, all three (`e2e/look/in-page.js`, a canary each). A cut button whose touch ends past
    its box read "NaN px": the check now reads the edge where the touch ends, and the small cut buttons do take their
