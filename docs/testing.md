@@ -672,8 +672,9 @@ the list's shape, so an entry that names no view, or has no measured value or no
 Step 36 fixed a part of what its first full run on CI found (run 50940021230, at `6f8a7a1`): the portal's other error
 lines, and the touch of the controls its second pull request names. Everything else that run found is on the list,
 target sizes too: one entry for each ASSERT and item (the element a finding names, without its words), with a view of
-`*`, the worst value read, how many findings the run had of it, and one reason for all. A script wrote them from the
-ten jobs' logs, and left out an item that a run of the fixed tree no longer found on the views it had been found on.
+`*`, the worst value read, how many findings the run had of it, and one reason for all. `scripts/look-known.mjs` wrote
+them from the ten jobs' logs, and left out an item that CI's run of the fixed tree no longer found (it takes a later
+run's logs beside the first's, and writes the list again the same way: its header says how).
 The entries with a `file` are the unit tests' own, each with its reason. Step 37 fixes the common causes and works the
 list down: an entry goes when its finding is fixed. No check is changed to make a view pass.
 
@@ -692,10 +693,17 @@ list down: an entry goes when its finding is fixed. No check is changed to make 
   paint. Half a pixel is allowed where the touch ends anywhere but the control's own edge or its label's, since the
   browser snaps a clip, and a rounded shape, to whole pixels. Two of its readings are wrong and not yet corrected
   (step 37). A control with a `clip-path` whose touch ends anywhere but at its own edge reads as `NaN` px high: 33
-  findings of the first full run, all on cut buttons. And 193 findings of that run read a touch shorter than the
-  control's own box where that box is 44 px or more, most with nothing named in its way: the likely cause is a control
-  standing partly under a fixed or sticky bar when it is measured, which was not confirmed. The known list carries
-  both as they were printed.
+  findings of the first full run, all on cut buttons, and 637 of the second, every cut button under 44 px, whose path
+  step 36 ran past the box: so the checks do not show whether that fix holds, and those buttons stay on the list. And
+  193 findings of the first run read a touch shorter than the control's own box where that box is 44 px or more, most
+  with nothing named in its way: the likely cause is a control standing partly under a fixed or sticky bar when it is
+  measured, which was not confirmed. The known list carries both as they were printed.
+- **ASSERT 4's reading of a chosen link is wrong in one way** (step 37). Among what could tell a chosen link from its
+  neighbour it counts the size of a `::before`, whether or not that draws anything. The touch areas step 36 added are
+  such a `::before`, sized by the link's own width, so a chosen link whose neighbour is of another width now passes:
+  the portal's phone bar is found on 84 view-widths where the first full run found it on 180, and the public nav's
+  chosen link on none of its 4, with no look changed. `scripts/look-known.mjs` therefore never leaves an ASSERT 4 entry
+  out as fixed.
 - **ASSERT 14's home page** is opened by its address, at 390, with the page's own clock, and not as its view. The view
   fixes the clock, and under a fixed clock a page is given a frame every 16 ms whether or not its last one was drawn:
   the image's software WebGL cannot keep up with the water at that pace. The check counts what each canvas draws: the

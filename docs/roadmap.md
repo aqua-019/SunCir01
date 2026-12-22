@@ -185,12 +185,15 @@ mock-ups first and built over 0.5's portal structure, from the design pack in [d
     MEASURE block. ASSERT 3 is met in comments: each colour token has its role and its `oklch()` twin beside it, and
     no value changed. The 22 names step 28 kept from Start Line as aliases are gone, and nine set tokens with them:
     seven nothing read, and `--r` and `--r-btn`, 0 in every set, whose uses are now a literal 0. No pixel moved ("The
-    tokens" in [look.md](look.md)). The pull request fixes what the checks found in contrast, target size and reduced
-    motion, and nothing else. The speed table, 0.6 against "Before 0.6", is in [perf.md](perf.md).
+    tokens" in [look.md](look.md)). The pull request fixes a part of what the checks' first full run found, in
+    contrast and in target size, and nothing else (that run found nothing under reduced motion): the portal's other
+    error lines in Sunrise, and the touch of the kit's cut button and narrow tabs, of the public nav's and the
+    banner's links, and of the portal's and Editor Mode's small links and its logo.
 
-Still to do from 0.6: the findings on the known list. Whatever the ASSERT checks find that is not contrast, target
-size or reduced motion is left as it is and listed in `e2e/look/known.json` with its measured value, and step 37 fixes
-it ("The ASSERT checks" in [testing.md](testing.md)).
+Still to do from 0.6: the findings on the known list, and the speed table. Everything else the first full run found,
+most of it target sizes, is in `e2e/look/known.json` with its measured value, written from that run's logs by
+`scripts/look-known.mjs`, and step 37 fixes the common causes ("The ASSERT checks" in [testing.md](testing.md)). The
+speed table, 0.6 against "Before 0.6", was not made in step 36: [perf.md](perf.md) has none for 0.6 yet.
 
 Two things planned for step 36 were not begun in it, and are in 0.8 (below): the kit's folds, and the removal of the
 rules no view uses.
