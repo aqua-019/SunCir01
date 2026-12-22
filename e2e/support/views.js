@@ -2463,6 +2463,15 @@ const SPONSORS_39 = (m) => [
   { id: 'water', name: 'Cold Spring Water', tier: 'in_kind', from: '2026-10', to: '2026-10' },
   { id: 'friends', name: 'Friends of the Pier' },
 ].map((s) => ({ logo: null, link: '', tier: '', from: null, to: null, ...s }));
+/** Puts a line that has just appeared in the middle of the screen, once its font is in: it can be the first words on the
+ *  screen in their weight, and a line that wraps onto three lines in the fallback font and then onto two in its own was
+ *  centred 10 px off (editor-social at 390, about one time in twenty on a busy machine). */
+const centred = (line) => line.evaluate(async (el) => {
+  const of = getComputedStyle(el);
+  await document.fonts.load(`${of.fontWeight} ${of.fontSize} ${of.fontFamily}`, el.textContent);
+  document.activeElement?.blur();
+  el.scrollIntoView({ block: 'center', behavior: 'instant' });
+});
 const withSponsors = (page) => homeWith(page, (doc, media) => {
   doc.lists.sponsors = SPONSORS_39(media);
   doc.sections.splice(-1, 0, libSection('sponsors', 'row', { ...LIB.sponsors(), which: 'all' }));
@@ -2500,7 +2509,7 @@ const STEP39_EDITOR = [
     await page.getByRole('combobox', { name: 'The network' }).selectOption('youtube');
     const said = page.getByText(/That address is on Meetup\./);
     await expect(said).toBeVisible();
-    await said.evaluate((el) => { document.activeElement?.blur(); el.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+    await centred(said);
     await blankFrame(page);
     return { screen: true, exclude: 'iframe', done: clearSite };
   } },
@@ -2512,7 +2521,7 @@ const STEP39_EDITOR = [
     await expect(page.locator('.ed-logo-m img')).toBeVisible();
     const line = page.getByText(/^Shows on .*June Circuit \(June 15\)/);
     await expect(line).toBeVisible();
-    await line.evaluate((el) => { document.activeElement?.blur(); el.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+    await centred(line);
     await blankFrame(page);
     return { screen: true, exclude: 'iframe', done: clearSite };
   } },
