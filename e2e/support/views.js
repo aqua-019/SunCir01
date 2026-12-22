@@ -2357,6 +2357,7 @@ const ALERTS_37 = [
     await page.getByRole('button', { name: 'Save it anyway' }).click();
     const d = page.getByRole('alertdialog', { name: 'Mark $40.00 as refunded?' });
     await expect(d.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.mouse.move(0, 0); // off the button it pressed, which stood where this one's action does
     await settle(page);
     return { target: d, scope: '#ask-dlg', done };
   }) },
