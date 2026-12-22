@@ -2,7 +2,8 @@
 
 **0.6 is built**, in steps 28 to 36. Step 36's first pull request closed it on December 21, 2026: the last change to
 the site in it is commit `cd2c8e6`. Its second made the ASSERT lines into checks (`e2e/look/`, with unit tests for the
-ones no page shows). Their verdicts are in `SP-06.md`'s MEASURE block, and what still fails is in
+ones no page shows) and fixed a part of what they found, in contrast and in target size: the last changes to the site
+are its commits `3a7aa9b` and `8ae72b3`. The verdicts are in `SP-06.md`'s MEASURE block, and what still fails is in
 `e2e/look/known.json`, each finding with its measured value, for step 37 (`docs/testing.md`, "The ASSERT checks").
 The kit's folds and the rules no view uses wait for 0.8 (`docs/roadmap.md`).
 
