@@ -13,9 +13,10 @@ test('home loads the live events, spots left and volunteer counts', { tag: '@pho
   await expect(hero.getByRole('definition').first()).toHaveText('Sat, Jun 15');
   await expect(page.getByText('Next Circuit', { exact: true })).toBeVisible();
 
-  // Each card's spots left is the number /api/events answers.
-  await expect(eventCard(page, 'June Circuit')).toContainText(`${jun15.spots_left} spots left`);
-  await expect(eventCard(page, 'July Circuit')).toContainText(`${live.find((e) => e.slug === 'jul20').spots_left} spots left`);
+  // Each card's spots left, of how many, are the numbers /api/events answers.
+  const jul20 = live.find((e) => e.slug === 'jul20');
+  await expect(eventCard(page, 'June Circuit')).toContainText(`${jun15.spots_left} of 60 left`);
+  await expect(eventCard(page, 'July Circuit')).toContainText(`${jul20.spots_left} of ${jul20.capacity} left`);
   await expect(eventCard(page, 'Harbor Works Day')).toContainText('Hosted · guests register free');
   await expect(eventCard(page, 'October Night Circuit')).toContainText('Sign-up opens soon');
   // Neither the draft nor the event whose date has gone is listed.
@@ -64,7 +65,7 @@ test('with /api unreachable the page lists data.js events with no headcounts and
   const cards = page.getByRole('article');
   await expect(cards.first()).toBeVisible();
   await expect(eventCard(page, 'June Circuit')).toHaveCount(0);
-  await expect(page.getByText(/\d+ spots left/)).toHaveCount(0);
+  await expect(page.getByText(/\d+ (of \d+|spots) left/)).toHaveCount(0);
   // The fallback results still show, with nothing said.
   await expect(page.getByRole('region', { name: 'Overall standings' })).toBeVisible();
   // Pressing Register says so too (the header's: from step 29 the hero's card has none).

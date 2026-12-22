@@ -213,9 +213,9 @@
     $$('[data-sc-show="unregistered"]').forEach(function (n) { n.hidden = !!S.reg; });
     var un = unknowns().length; $$('[data-sc-show="unknown"]').forEach(function (n) { n.hidden = !un; });
   }
-  /* Step 30: each event a raised card: the date tile (month, the day big, the weekday), the name with New as a glass
-     word, where and when in ink 2, the spots as an 8 px bar with its count beside it, the price as an outline tag and
-     Register as a Ledge button (the dock's Register is the one Sun). Sign-up not open yet: a quiet status chip. */
+  /* Step 30: each event a raised card: the date tile (month, the day big, the weekday), the name, where and when
+     in ink 2, the spots as an 8 px bar with its count beside it (step 37: "77 of 80 left"), the price as an outline
+     tag and Register as a Ledge button (the dock's Register is the one Sun). Sign-up not open yet: a quiet status chip. */
   function renderEvents() {
     $$('[data-sc="events"]').forEach(function (host) {
       var buckets = [], map = {}, wait = LIVE.state === 'pending';
@@ -226,11 +226,11 @@
         return '<div class="evb"' + (wait ? ' aria-hidden="true"' : '') + '><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
           var p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted', left = Math.max(0, e.cap - going(e));
           return '<article class="ev lk-raised" data-per="D3754"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
-            '<div class="ev-m"><h4>' + esc(e.name) + (e.isNew ? ' <span class="lk-word">' + esc(T('events.card.new')) + '</span>' : '') + '</h4><p class="ev-w">' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') +
+            '<div class="ev-m"><h4>' + esc(e.name) + '</h4><p class="ev-w">' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') +
             (e.start ? (wait ? ' · ' + ld(T('events.card.starts', { time: e.start })) : ' · <span>' + esc(T('events.card.starts', { time: e.start })) + '</span>') : '') + '</p>' +
-            (wait ? (spots ? '<p class="ev-s"><span class="ld ev-bar" aria-hidden="true"></span>' + ld(T('events.card.spots_left', { n: '00' }), 'num') + '</p>' : '') +
+            (wait ? (spots ? '<p class="ev-s"><span class="ld ev-bar" aria-hidden="true"></span>' + ld(T('events.card.spots_left', { n: '00', total: e.cap }), 'num') + '</p>' : '') +
                 '<p class="ev-p">' + ld(priceText(e), 'lk-tag') + ld(T('events.card.register'), 'lk-btn lk-ledge lk-40') + '</p>'
-              : (showSpots(e) ? '<p class="ev-s"><meter class="lk-meter" min="0" max="' + e.cap + '" value="' + Math.min(e.cap, going(e)) + '" aria-hidden="true"></meter><span class="num">' + esc(T('events.card.spots_left', { n: left })) + '</span></p>' : '') +
+              : (showSpots(e) ? '<p class="ev-s"><meter class="lk-meter" min="0" max="' + e.cap + '" value="' + Math.min(e.cap, going(e)) + '" aria-hidden="true"></meter><span class="num">' + esc(T('events.card.spots_left', { n: left, total: e.cap })) + '</span></p>' : '') +
                 '<p class="ev-p"><span class="lk-tag">' + esc(priceText(e)) + '</span>' +
                 (e.status === 'closed' ? '<span class="lk-status lk-quiet">' + esc(T('events.card.soon')) + '</span>' : '<button class="lk-btn lk-ledge lk-40" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>') + '</p>') + '</div>' +
             '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas></article>';

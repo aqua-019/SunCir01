@@ -103,7 +103,7 @@ test('with the database stopped the page is drawn from the default document and 
   await homeReady(page);
   await expect(hero(page)).toHaveText('Four challenges. One sunset.');
   await expect(page.getByText('Sign-up is unavailable right now. Please try again later.').first()).toBeVisible();
-  await expect(page.getByText(/\d+ spots left/)).toHaveCount(0);
+  await expect(page.getByText(/\d+ (of \d+|spots) left/)).toHaveCount(0);
 
   await settings({ database: true });
   await page.goto('/');

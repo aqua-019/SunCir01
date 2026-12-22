@@ -15,12 +15,12 @@ checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `6` from step 28 (`5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
+| `schema` | `7` from step 37 (`6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
 | `theme` | From step 14 `{ id, motion, water, sound }`: from step 28 the colour set (`dusk`, `graphite`, `sunrise` or `high-contrast`; before it the theme, `start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see [themes.md](themes.md) and [look.md](look.md)). Schemas 1 and 2 had the string `"start-line"` |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
 | `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
 | `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the ten 0.2 types `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 30 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
-| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
+| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28, 521 from step 37). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
 | `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `stats`, `short_cities`, `fixes`, `design` and `catalogue` (the design notes): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
 | `footer` | `columns`, each `{ id, title, links: [{ id, label, target }] }` |
 | `forms` | From step 15 `{ signup, booking, volunteer, contact }`, each `{ questions }`: the questions each form asks after its own fields (see "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
@@ -111,6 +111,23 @@ Schema 6 is 0.6's: the four colour sets replace the four themes, and five words 
 - `lib/site/upgrade.js`'s step 5 → 6 (`from5`) maps the id, adds the four words with their default text where a
   document lacks them (`WORDS_28`), keeping any it has, and removes the gone one (`WORDS_28_GONE`). The page is drawn
   in the new look, on purpose. No migration: the same jsonb column.
+
+## Schema 7 (step 37)
+
+Schema 7 is 0.7's first: the words 0.6 left out.
+
+- Five words are added, each a row in `spec.js` with its default text in `default.js`: `hero.board.days` "days",
+  `hero.board.hours` "hrs", `hero.board.minutes` "min" and `hero.board.seconds` "sec", under the hero card's four
+  countdown wells (hidden from screen readers with the wells: the card's Countdown term reads the time left in words);
+  and `reel.drone.soon` "Soon", a glass word beside the drone line's title while no drone video is chosen.
+- One word changes: `events.card.spots_left`, the spots on an event card, may now use `{total}` beside `{n}`, and its
+  default is "{n} of {total} left" in place of "{n} spots left". It stays one word, because a card draws its spots only
+  where the event has a capacity: a second word for a card without one would be a word that does nothing.
+- One word is removed: `events.card.new`, the New tag on an event card, which nothing ever drew.
+- `lib/site/upgrade.js`'s step 6 → 7 (`from6`) adds the five words where a document lacks them (`WORDS_37`), keeping any
+  it has, removes the gone one (`WORDS_37_GONE`), and gives a document that still has 0.6's own default for the spots
+  the new one; spots words the team wrote stay as they are, with or without `{total}`. No migration: the same jsonb
+  column.
 
 ## How a page is drawn
 
