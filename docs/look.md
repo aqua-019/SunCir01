@@ -200,7 +200,7 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Switch | `<input type="checkbox" role="switch" class="lk-switch">` |
 | Slider and its value | `<input type="range" class="lk-slider"><output>50</output>` |
 | Slide to confirm | `<div class="lk-confirm" data-lk-done-words="Sent"><span class="lk-confirm-fill"></span><button class="lk-confirm-knob" aria-label="Send to 214 people">›</button><span class="lk-confirm-label">Slide to send</span><span data-lk-say class="sr-only" aria-live="polite"></span></div>` |
-| Floating dock, bottom tab bar, top bar | `<nav class="lk-dock">`, `<nav class="lk-tabbar">`, `<header class="lk-topbar">` |
+| Floating dock, bottom tab bar, top bar | `<nav class="lk-dock">`, `<nav class="lk-tabbar">`, `<header class="lk-topbar">`. From step 37 the link with `aria-current` in a dock or a tab bar has a short sun line (22 × 2 px, `--coral-text`) under its word, so it is told without colour; a page that fills its chosen link instead takes the line off (the portal's places on a computer) |
 | Toast | `<div class="lk-toast" role="status"><span class="lk-toast-i">✓</span><div><p class="lk-toast-t">Saved</p><p class="lk-toast-l">…</p></div></div>` |
 | Alert | `<div class="lk-alert" role="alertdialog">…<div class="lk-alert-acts"><button class="lk-btn lk-clear">Cancel</button><button class="lk-btn lk-sun">Delete</button></div></div>` |
 | Sheet | `<div class="lk-sheet"><div class="lk-sheet-body">…</div></div>` |
@@ -214,7 +214,9 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 Ledge 10 px; Clear glass a pill; the Start-line cut with its chevron; an icon button round. A button of no rank, the
 old look's `.btn` included, or of two ranks, is a finding.
 
-**States.** Hover (each rank has its own); pressed (scale .96 within 150 ms, Ink and Ledge sink 3 px); focus (a 3 px
+**States.** Hover (each rank has its own); pressed (scale .96 within 150 ms, Ink and Ledge sink 3 px; from step 37 the
+icon button, a segment, an underline tab, a filter chip, a checkbox, a radio, the slider's thumb and the
+slide-to-confirm knob press to .96 too, and spring back); focus (a 3 px
 `--focus` ring 3 px out; 4 px in High contrast); disabled (the `disabled` attribute or `aria-disabled="true"`:
 desaturated, the words toward the ground, no press, a changed label where it helps); busy (`aria-busy="true"`: a
 turning ring); selected and current (`aria-selected`, `aria-pressed`, `aria-current`, a checked radio inside a
@@ -371,6 +373,7 @@ The parts and their owners, from coverage.md:
 | 34 | media (`#media`'s own parts), email, numbers, activity |
 | 35 | editor |
 | 36 | No part of its own: it changed a few rules inside other steps' blocks. In `public/admin/admin.css`: the form error line's words (sign-in, "Contrast" above); and the frame's answer for reduced transparency and for no `backdrop-filter`, which now comes after the rules it answers and names the small header buttons too. Before, it lost to the status line and the Undo toast (`.status`, `.pt-toast`) and to a window's header (`.adm-dlg-h`), which came after it, and to a screen's small header buttons (`.h-acts>.btn.alt.sm`), whose rule is more exact. In `public/admin/editor.css`: an answer for Editor Mode's help bar (`.ed-hp-top`), which had none. In `site/templates/home.html`: answers for the hero's card (`.board`) and the phone menu's curtain (`.sc-menu::backdrop`), which had none, both in the hero's block, after the two rules. In `public/gallery/gallery.css`: the `@supports` answer the caption (`.gal .ph-c`) lacked. And where the aliases went ("The tokens", above), each use of one was written out where it stood, in `public/ui.css`, `public/admin/admin.css`, the home page's style and the event art in `public/ui.js`, and nine tokens left Dusk's four blocks and the three set files |
+| 37 | press, in `public/look.css` (the pressed look of the controls that are no button). It also changed a few rules inside other steps' blocks: the chosen place's line (bars, in the kit), 44 px for the footer's links and buttons, the board's challenge tabs, the header's search field and Editor Mode's page list, and Refresh is the kit's Clear glass button, so the frame's small header button rules are gone |
 
 A part with no rules of its own yet (new-event leans on shared rules; sign-in got its block in step 32) gets its block when its step first
 needs one, in the file where its rules go.

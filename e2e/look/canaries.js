@@ -59,6 +59,19 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
     expect(about(after, 4, 'canary-chip')).toEqual([expect.stringContaining('a chip with no word')]);
   });
 
+  test('canary: ASSERT 4 finds a chosen place told by its colour alone: a touch area that draws nothing is no mark', async ({ page }) => {
+    await kit(page);
+    const { before, after } = await withFault(page,
+      () => { document.querySelector('.lk-tabbar > [aria-current]').id = 'canary-chosen'; },
+      () => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('#canary-chosen::after{content:none!important}#canary-chosen::before{content:"";position:absolute;inset:0 -7px}');
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      });
+    expect(about(before, 4, 'canary-chosen')).toEqual([]);
+    expect(about(after, 4, 'canary-chosen')).toEqual([expect.stringContaining('chosen by colour alone')]);
+  });
+
   test('canary: ASSERT 6 passes three glass layers and finds a fourth; the glass a layer holds is not one more, and the water\'s meter is the page\'s own', async ({ page }) => {
     await kit(page);
     // Three bars to come, each holding a glass button of its own; one more glass thing of the page's own; and a pill
@@ -142,6 +155,30 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
       () => document.getElementById('canary-small').style.setProperty('overflow', 'hidden'));
     expect(about(before, 11, 'canary-small')).toEqual([]);
     expect(about(after, 11, 'canary-small')).toEqual([expect.stringMatching(/^40 × 40 px to the touch \(its box 40 × 40\)/)]);
+  });
+
+  test('canary: ASSERT 11 reads a small cut button\'s touch, which runs past its box, and finds it once its path ends at the box', async ({ page }) => {
+    await kit(page);
+    const { before, after } = await withFault(page,
+      () => { const cut = document.querySelector('.lk-btn.lk-cut.lk-48'); cut.id = 'canary-cut'; cut.classList.replace('lk-48', 'lk-32'); },
+      () => document.getElementById('canary-cut').style.setProperty('clip-path', 'polygon(0 0, 100% 0, 100% 100%, 0 100%)'));
+    expect(about(before, 11, 'canary-cut')).toEqual([]);
+    expect(about(after, 11, 'canary-cut')).toEqual([expect.stringMatching(/^[\d.]+ × 32 px to the touch \(its box [\d.]+ × 32\); it has a clip-path/)]);
+  });
+
+  test('canary: ASSERT 11 reads a control whole where a bar that stays put stands over its edge', async ({ page }) => {
+    await kit(page);
+    const { before, after, found } = await withFault(page,
+      () => { document.querySelector('.lk-btn.lk-ledge.lk-48').id = 'canary-under'; },
+      () => {
+        const el = document.getElementById('canary-under'), bar = document.createElement('div');
+        window.scrollBy(0, el.getBoundingClientRect().top - 200);
+        for (const [k, v] of [['position', 'fixed'], ['left', '0'], ['right', '0'], ['top', '180px'], ['height', '30px'], ['z-index', '99']]) bar.style.setProperty(k, v);
+        document.body.appendChild(bar);
+      });
+    expect(about(before, 11, 'canary-under')).toEqual([]);
+    expect(Object.values(found.still.targets.covered).flatMap((row) => row.such).filter((el) => el.includes('canary-under')), 'its middle is clear').toEqual([]);
+    expect(about(after, 11, 'canary-under')).toEqual([]);
   });
 
   test('canary: ASSERT 12 finds a Clear glass button that is not a pill, and a button of no rank', async ({ page }) => {

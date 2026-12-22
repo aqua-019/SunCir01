@@ -701,19 +701,14 @@ list down: an entry goes when its finding is fixed. No check is changed to make 
   the control's `::before` and `::after` add, and its label, count as the control. So a small icon with a 44 px touch
   around it passes, and a 44 px box that something else covers in part does not. A `clip-path` cuts the touch with the
   paint. Half a pixel is allowed where the touch ends anywhere but the control's own edge or its label's, since the
-  browser snaps a clip, and a rounded shape, to whole pixels. Two of its readings are wrong and not yet corrected
-  (step 37). A control with a `clip-path` whose touch ends anywhere but at its own edge reads as `NaN` px high: 33
-  findings of the first full run, all on cut buttons, and 637 of the second, every cut button under 44 px, whose path
-  step 36 ran past the box: so the checks do not show whether that fix holds, and those buttons stay on the list. And
-  193 findings of the first run read a touch shorter than the control's own box where that box is 44 px or more, most
-  with nothing named in its way: the likely cause is a control standing partly under a fixed or sticky bar when it is
-  measured, which was not confirmed. The known list carries both as they were printed.
-- **ASSERT 4's reading of a chosen link is wrong in one way** (step 37). Among what could tell a chosen link from its
-  neighbour it counts the size of a `::before`, whether or not that draws anything. The touch areas step 36 added are
-  such a `::before`, sized by the link's own width, so a chosen link whose neighbour is of another width now passes:
-  the portal's phone bar is found on 84 view-widths where the first full run found it on 180, and the public nav's
-  chosen link on none of its 4, with no look changed. `scripts/look-known.mjs` therefore never leaves an ASSERT 4 entry
-  out as fixed.
+  browser snaps a clip, and a rounded shape, to whole pixels. Step 37 corrected two of its readings. A control with a
+  `clip-path` whose touch ended anywhere but at its own edge read as `NaN` px high (every cut button under 44 px): it
+  now reads the edge where the touch ends, and those buttons take their 44 px. And a control that stood partly under a
+  bar that stays put (fixed or sticky) read shorter than its own box: a control with such a bar inside the touch's
+  reach is now brought to the middle of the screen first, as one near the screen's edge always was. A canary holds each.
+- **ASSERT 4 and what draws nothing.** Among what can tell a chosen link from its neighbour is a `::before` or an
+  `::after`, and from step 37 only one that draws something: words, a fill, a picture, a border or a shadow. Before, the
+  size of a touch area counted, so a chosen link passed where its neighbour was of another width. A canary holds it.
 - **ASSERT 14's home page** is opened by its address, at 390, with the page's own clock, and not as its view. The view
   fixes the clock, and under a fixed clock a page is given a frame every 16 ms whether or not its last one was drawn:
   the image's software WebGL cannot keep up with the water at that pace. The check counts what each canvas draws: the
