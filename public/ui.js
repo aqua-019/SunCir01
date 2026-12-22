@@ -462,9 +462,9 @@
   function field(id, label, attrs, hint, val) {
     return '<div class="fld"><label for="' + id + '">' + label + '</label><input class="lk-field" id="' + id + '" ' + attrs + ' value="' + esc(val || '') + '">' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
   }
-  /* The sign-up's division: glass segmented, the chosen one in ink (step 31). The same radios as seg() draws. */
-  function kseg(name, opts, cur, labelId, vals) {
-    return '<div class="lk-seg div-seg" role="radiogroup" aria-labelledby="' + labelId + '">' + opts.map(function (o, i) { var v = vals ? vals[i] : o;
+  /* A row of choices: the kit's glass segmented row of radios, the chosen one in ink. cls is the row's own class. */
+  function seg(cls, name, opts, cur, labelId, vals) {
+    return '<div class="lk-seg ' + cls + '" role="radiogroup" aria-labelledby="' + labelId + '">' + opts.map(function (o, i) { var v = vals ? vals[i] : o;
       return '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (v === cur ? ' checked' : '') + '>' + esc(o) + '</label>'; }).join('') + '</div>';
   }
   /* The progress row's four segments: done, now or next, from the step on (0 to 3). Pure, for the unit tests. */
@@ -474,10 +474,6 @@
       return '<li class="' + st + '"><b class="num">' + (st === 'done' ? I.check : i + 1) + '</b><span>' + esc(stepTitle(i)) + '</span></li>'; }).join('') +
       '</ol><p class="rail-n num">' + esc(T('signup.rail', { n: s + 1, total: 4 })) + '</p></div>';
   }
-  function seg(name, opts, cur, labelId, vals) {
-    return '<div class="seg" role="radiogroup" aria-labelledby="' + labelId + '">' + opts.map(function (o, i) { var v = vals ? vals[i] : o;
-      return '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (v === cur ? ' checked' : '') + '>' + esc(o) + '</label>'; }).join('') + '</div>';
-  }
   /* A person's own questions, under their division. Nothing at all when their division is asked none. */
   function personQsHtml(p, i) { var qs = personQs(p); return qs.length ? '<div class="pp-q">' + qDraw(qs, personPrefix(i), p.answers) + '</div>' : ''; }
   function regDraw(err, at) {
@@ -486,7 +482,7 @@
     if (s === 0) {
       b = '<p class="note">' + esc(T('signup.step1.note')) + (paid ? ' ' + esc(T('signup.step1.fees', { adult: '$' + ev.fee.Adult, youth: '$' + ev.fee.Youth })) : '') + '</p><div class="ppl">' + R.people.map(function (p, i) {
         return '<div class="pp lk-panel"><div class="fld"><label for="pn' + i + '">' + esc(i ? T('signup.step1.person', { n: i + 1 }) : T('signup.step1.you')) + '</label><input class="lk-field" id="pn' + i + '" type="text" maxlength="80" autocomplete="' + (i ? 'off' : 'name') + '" value="' + esc(p.name) + '"></div>' +
-          '<div class="fld"><span class="lbl" id="pd' + i + '">' + esc(T('signup.step1.division')) + '</span>' + kseg('div' + i, [divName('Adult'), divName('Youth')], p.div, 'pd' + i, ['Adult', 'Youth']) + '</div>' +
+          '<div class="fld"><span class="lbl" id="pd' + i + '">' + esc(T('signup.step1.division')) + '</span>' + seg('div-seg', 'div' + i, [divName('Adult'), divName('Youth')], p.div, 'pd' + i, ['Adult', 'Youth']) + '</div>' +
           personQsHtml(p, i) +
           (i ? '<button type="button" class="lnk" data-rm="' + i + '">' + esc(T('signup.step1.remove')) + '</button>' : '') + '</div>'; }).join('') +
         '</div><button type="button" class="lk-btn lk-cut add" data-add>' + I.plus + ' ' + esc(T('signup.step1.add')) + '</button>';
@@ -1271,7 +1267,7 @@
       /* Waiting: grey blocks, no numbers. Counts unavailable: how many each role needs. */
       /* Step 30: the events as glass segmented (radios), the roles in a panel, each row its name, what it is, a bar in
          --tide with "2 of 4 filled" beside it and Take a spot as a Ledge button; a full role's button is Full, disabled. */
-      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">' + esc(T('crew.board.event')) + '</span>' + seg('vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })).replace('<div class="seg"', '<div class="lk-seg vol-seg"') +
+      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">' + esc(T('crew.board.event')) + '</span>' + seg('vol-seg', 'vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })) +
         '<p class="num vol-n">' + (wait ? ld(T('crew.board.filled', { have: '00', need: vc[1], event: ev.name })) : v ? TR('crew.board.filled', { need: vc[1], event: ev.name }, { have: '<b>' + vc[0] + '</b>' })
           : TR('crew.board.to_fill', { event: ev.name }, { need: '<b>' + vc[1] + '</b>' })) + '</p></div><ul class="roles lk-panel">' + L('roles').map(function (r, i) {
           var have = v ? Math.min(v[r.id] || 0, r.need) : 0, full = !!v && have >= r.need, bar = '<meter class="lk-meter lk-tide" min="0" max="' + r.need + '" value="' + have + '" aria-hidden="true"></meter>';

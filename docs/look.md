@@ -57,7 +57,7 @@ printed pass (`--paper`, `--on-paper`), glass (`--glass`, `--glass-p`, `--glass-
 `--water-2` and the particle water's seven `--water-*`, which stay hex: `shore.js` and the event art in `ui.js` read
 them; from step 30 `shore.js` reads them again once the page has loaded and when a stylesheet is added), and type
 and layout (`--font-d`, `--font-b`, `--text-size`, `--focus-w`, `--link-deco`,
-`--foot-narrow`, `--seg-narrow-flow`, `--seg-narrow-cols`, `--scheme`, the page's `color-scheme`).
+`--foot-narrow`, `--scheme`, the page's `color-scheme`).
 
 `--gold` is a fill (a badge, a border, a bar), never the colour of words: in Sunrise it is too light to read on the
 light grounds. Gold words take `--hl` and big numbers `--num`, which are Sunrise's darker accent and the gold in the other
@@ -173,8 +173,9 @@ motion or Motion off, and the water drawing its still frame and no frame after i
 
 Every component of README's table, in `public/look.css` (linked after the fonts and before `ui.css` on `/`, `/gallery`,
 `/pay` and `/admin`) and `public/look.js` (deferred, before the page's own script). Every class starts `lk-`, so the kit
-touches nothing until a step puts a class on it. Sizes: `lk-32`, `lk-40`, `lk-48`, `lk-64` (buttons; 44 px is the
-public default), `lk-28`, `lk-40` (segmented rows; 32 is the default), `lk-22`, `lk-36` (switches; 28 is the default).
+touches nothing until a step puts a class on it. Sizes: `lk-32`, `lk-40`, `lk-48` (buttons; 44 px is the public default)
+and `lk-40` (segmented rows; 32 is the default). A switch is 28 px. Step 43 took out what only the kit page showed: the
+64 px button, the 28 px row, the 22 and 36 px switches, a toast's title and four classes for text.
 Anything under 44 px still takes a 44 px touch: a pseudo-element on the control, never a bigger box. A cut button's
 `clip-path` cuts the touch with the paint, so under 44 px its path runs past the top and the bottom by what the touch
 hangs there, short of the chevron, and a tab narrower than 44 px takes its touch from the gap at each side (step 36).
@@ -203,12 +204,12 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Slider and its value | `<input type="range" class="lk-slider"><output>50</output>` |
 | Slide to confirm | `<div class="lk-confirm" data-lk-done-words="Sent"><span class="lk-confirm-fill"></span><button class="lk-confirm-knob" aria-label="Send to 214 people">›</button><span class="lk-confirm-label">Slide to send</span><span data-lk-say class="sr-only" aria-live="polite"></span></div>` |
 | Floating dock, bottom tab bar, top bar | `<nav class="lk-dock">`, `<nav class="lk-tabbar">`, `<header class="lk-topbar">`. From step 37 the link with `aria-current` in a dock or a tab bar has a short sun line (22 × 2 px, `--coral-text`) under its word, so it is told without colour; a page that fills its chosen link instead takes the line off (the portal's places on a computer) |
-| Toast | `<div class="lk-toast" role="status"><span class="lk-toast-i">✓</span><div><p class="lk-toast-t">Saved</p><p class="lk-toast-l">…</p></div></div>` |
+| Toast | `<div class="lk-toast" role="status"><span class="lk-toast-i">✓</span><span class="lk-toast-l">Saved</span></div>` |
 | Alert | `<div class="lk-alert" role="alertdialog">…<div class="lk-alert-acts"><button class="lk-btn lk-clear">Cancel</button><button class="lk-btn lk-sun">Delete</button></div></div>`. In the portal every question is drawn by `SCDOM.ask` (`dom.js`, step 37), its action in Ink: a screen may have its own Sun behind it |
 | Sheet | `<div class="lk-sheet"><div class="lk-sheet-body">…</div></div>` |
 | Table | `<table class="lk-table">…<td class="lk-n">$25.00</td>…</table>` |
 | Bars and meters | `<meter class="lk-meter" value=".6">`, `<progress class="lk-meter lk-tide">` in a `lk-meter-row` with the number in words |
-| Kicker with the sun dash, display headings | `<p class="lk-kicker">Round 4</p>`, `<h1 class="lk-display">Run <span class="lk-hl">the shore</span></h1>`, `lk-h2`, `lk-title`, `lk-label`, `lk-body`, `lk-small` |
+| Kicker with the sun dash, display headings | `<p class="lk-kicker">Round 4</p>`, `<h1 class="lk-display">Run the shore</h1>`, `lk-h2`, `lk-label` |
 | Tabular numbers | `<b class="lk-num">1:04.2</b>` |
 
 **Shape by rank.** Each rank of button has its shape, and ASSERT 12 holds it on every view (`shapeByRank` in

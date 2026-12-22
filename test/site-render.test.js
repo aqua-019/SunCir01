@@ -64,11 +64,9 @@ const STEP14_TOKENS = [
 ];
 
 // Step 16: below 360 px the footer's columns are a token (--foot-narrow), two as before in Start Line, one in High
-// contrast, whose larger type did not fit two at 320 px; and a row of choices (.seg in ui.css) follows two more
-// (--seg-narrow-flow, --seg-narrow-cols), one row as before in Start Line, wrapping in High contrast. Nothing changes
-// from 360 px up.
+// contrast, whose larger type did not fit two at 320 px. Nothing changes from 360 px up.
 const STEP16 = [
-  ['--focus-w:3px;--link-deco:none;--ease', '--focus-w:3px;--link-deco:none;--foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;--ease'],
+  ['--focus-w:3px;--link-deco:none;--ease', '--focus-w:3px;--link-deco:none;--foot-narrow:1fr 1fr;--ease'],
   ['@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n', '@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n@media(max-width:359px){.foot-g{grid-template-columns:var(--foot-narrow)}}\n'],
 ];
 
@@ -296,6 +294,8 @@ const cut30 = (html) => STEP30_CUT.reduce((h, re) => h.replace(re, ''), html);
 // Step 31 (0.6, the windows, the gallery and the pay page): the home page's signup block (docs/look.md) is cut out
 // with the rule it held at step 30 (STEP31_HEADS); the windows themselves are drawn by ui.js and styled in ui.css.
 const STEP31_HEADS = ['.dlg-h h2,.done h2'];
+// Step 43: the rules of 0.2's page that nothing draws any more.
+const STEP43_HEADS = ['.eyebrow'];
 // The gallery's and the pay page's header and main are redrawn in the 0.6 look (their own files): cut from both.
 const STEP31_CUT = [/<header class="(?:gal|pay)-bar">[\s\S]*?<\/header>/, /<main id="main"[\s\S]*?<\/main>/];
 const cut31 = (html) => STEP31_CUT.reduce((h, re) => h.replace(re, ''), html);
@@ -341,7 +341,7 @@ for (const page of ['home', 'gallery', 'pay']) {
     if (page !== 'home') want.page = cut31(want.page);
     if (page === 'home') {
       want.page = cut30(cut29(want.page));
-      want.rules = want.rules.filter((r) => !STEP29_HEADS.concat(STEP30_HEADS, STEP31_HEADS).some((h) => r.startsWith(h + '{')));
+      want.rules = want.rules.filter((r) => !STEP29_HEADS.concat(STEP30_HEADS, STEP31_HEADS, STEP43_HEADS).some((h) => r.startsWith(h + '{')));
     }
     assert.equal(norm(got.page), norm(want.page));
     assert.deepEqual(got.rules, want.rules.sort(), 'the style holds the same rules');

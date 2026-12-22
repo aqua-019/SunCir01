@@ -1,7 +1,7 @@
 /* High contrast: black, white and gold, larger type and solid controls: the most readable. No pattern (--pat is
    transparent), no blur (--glass-fx 0: glass is solid #111111 with a 1 px white edge, --glass-edge), every text link
    underlined (--link-deco), a 4 px focus ring (--focus-w) and larger type (--text-size). Below 360 px the footer's
-   columns stack (--foot-narrow) and a row of choices wraps (--seg-narrow-flow, --seg-narrow-cols).
+   columns stack (--foot-narrow).
    A colour set sets every token Dusk sets (the :root block of site/templates/home.html, public/gallery/gallery.css,
    public/pay/pay.css and public/admin/admin.css) and nothing else: custom properties on :root only, plain values. The
    values are docs/design/0.6/tokens.md's, each colour's role and its hex or oklch() beside it. A page links it last in
@@ -40,4 +40,4 @@
  /* type, size and the layouts High contrast changes */
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
  --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:112.5%;--focus-w:4px;
- --link-deco:underline;--foot-narrow:1fr;--seg-narrow-flow:row;--seg-narrow-cols:repeat(auto-fit,minmax(4.5rem,1fr));}
+ --link-deco:underline;--foot-narrow:1fr;}

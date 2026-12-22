@@ -364,11 +364,9 @@ of [site.md](site.md)). The help's words are portal words, in portal code: none 
   the three themes' `home-everything` views, which carry both Sponsors sections, change.
 - **Banner days** in the changes list and the Publish sheet read "Sunday, December 13", and "(nothing)" for no day.
 - **High contrast at 320 px**: the footer's headings were cut by about 5 px. Below 360 px the footer's columns follow
-  `--foot-narrow` (`site/templates/home.html`), which is `1fr` only in High contrast. A row of choices (the volunteer
-  board's events, `.seg` in `ui.css`) was wider than the screen there once six events were listed; below 360 px it
-  follows `--seg-narrow-flow` and `--seg-narrow-cols`, which wrap it only in High contrast. Nothing moves at 390 or
-  1440, in any theme, or in any other theme at any width (Start Line's own 2 px at 320 px with six events is as it
-  was).
+  `--foot-narrow` (`site/templates/home.html`), which is `1fr` only in High contrast. The volunteer board's row of
+  events, wider than the screen there once six were listed, got its own two tokens; since step 30 it is the kit's row,
+  which wraps, and step 43 took the two out.
 
 ## Step 35: Editor Mode in the 0.6 look
 

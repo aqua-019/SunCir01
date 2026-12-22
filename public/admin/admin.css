@@ -43,7 +43,7 @@
  /* type, size and the layouts High contrast changes */
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
  --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--focus-w:3px;--link-deco:none;
- --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}
+ --foot-narrow:1fr 1fr;}
 /* ── end: tokens ── */
 
 /* ── part: shared (shared) ── */
@@ -55,7 +55,6 @@ h2{font-size:1.45rem;font-weight:800}
 .btn{text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-d);font-size:1.15rem;font-weight:700}
 .btn.sm{font-size:1rem}
 .btn.wide{width:100%;margin-top:1.4rem;white-space:normal;text-align:center;line-height:1.2}
-.btn.danger{border-color:var(--err);color:var(--err)}
 .btn:disabled{cursor:progress;opacity:.7}
 .wrap{width:min(62rem,100% - 2rem)}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -82,7 +81,6 @@ a.tile:hover{border-color:var(--line-strong)}
 .tile span{color:var(--ink-2);font-size:.92rem;font-weight:600;line-height:1.3}
 .ev-when{margin-top:.3rem;color:var(--ink-2);font-weight:600}
 .tag.st-open{background:var(--coral);color:var(--on-coral)}
-.tag.st-closed{background:var(--gold);color:var(--on-gold)}
 .tag.st-draft{background:transparent;color:var(--ink);border:1.5px dashed var(--line-strong)}
 .tag.st-past{background:var(--surface-2);color:var(--ink-2)}
 .nums{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1rem;margin-top:1rem}
@@ -327,7 +325,6 @@ main{padding-bottom:5rem}
 .msg-acts{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:14px}
 .msg-acts:empty{display:none}
 .tag.k-volunteer{background:var(--coral);color:var(--on-coral)}
-.tag.k-contact{background:color-mix(in oklab,var(--tide) 34%,var(--surface));color:var(--ink)}
 .tag.k-privacy{background:transparent;color:var(--ink);border:1.5px solid var(--line-strong)}
 .ms-older{display:flex;width:100%;margin-top:12px}
 .ms-older[hidden]{display:none}
@@ -1008,9 +1005,6 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-vis{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-right:6px;font:700 .8125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
 .md-vis:has(:disabled){cursor:progress}
 .md-acts .lnk{min-height:44px;display:inline-flex;align-items:center}
-.md-warn{display:grid;gap:10px;margin-top:12px;padding:12px 14px;border-radius:var(--r-well);background:var(--surface-2);box-shadow:inset 4px 0 0 var(--gold)}
-.md-warn p{margin:0}
-.md-warn-acts{display:flex;flex-wrap:wrap;gap:8px}
 .md-body>.msg-err{margin:12px 0 0}
 .md-who{margin-top:10px;color:var(--ink-3);font-size:.8125rem}
 .md .stale{color:var(--hl);font-weight:700}
@@ -1533,8 +1527,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 /* A booking request's stage: glass segmented tabs (they wrap on a narrow phone) over the booked form; Bookings (under
    Events): the rows by stage, each stage a status chip with its word (messages' block), past ones folded. The volunteer
    states' plain tags stay for an event's Volunteers (step 33). */
-.tag.sg-new{background:var(--gold);color:var(--on-gold)}
-.tag.sg-talking{background:color-mix(in oklab,var(--tide) 34%,var(--surface));color:var(--ink)}
 .tag.sg-booked{background:var(--coral);color:var(--on-coral)}
 .tag.sg-not_booked,.tag.vs-not_needed{background:var(--surface-2);color:var(--ink-2)}
 .stage-box{margin-top:14px;border:0;padding:0;min-width:0}

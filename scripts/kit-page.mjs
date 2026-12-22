@@ -40,6 +40,8 @@ export function kitCss() {
 .kit-dock-links{flex:1;display:flex;justify-content:center;gap:16px;font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;color:var(--ink-2)}
 .kit-dock-name{font:800 1rem/1 var(--font-d);letter-spacing:.06em}
 .kit-dock-name b,.kit-sun-word{color:var(--coral-text)}
+.kit-text{color:var(--ink-2)}
+.kit-small{font-size:var(--fs-small)}
 .kit-alert-t{font:600 1rem/1.3 var(--font-b)}
 .kit-alert-l{font-size:.8125rem;color:var(--ink-2);margin:4px 0 0}
 .kit .lk-iconlinks{margin-top:56px}
@@ -50,7 +52,7 @@ export function kitCss() {
 
 function buttons() {
   const ranks = [['lk-sun', 'Register'], ['lk-ink', 'Book the Circuit'], ['lk-clear', 'See the board'], ['lk-cut', 'Last results'], ['lk-ledge', 'Take a spot']];
-  const sizes = [['lk-32', '32'], ['lk-40', '40'], ['', '44'], ['lk-48', '48'], ['lk-64', '64']];
+  const sizes = [['lk-32', '32'], ['lk-40', '40'], ['', '44'], ['lk-48', '48']];
   let out = '';
   for (const [rank, word] of ranks) {
     out += `<div class="kit-cell"><span class="kit-cap">${rank.slice(3)}</span><div class="kit-row">`;
@@ -92,8 +94,8 @@ export function kitPage(setId, { motion = true } = {}) {
 <body>
 <main class="kit" data-set="${set.id}">
 <p class="lk-kicker">The kit</p>
-<h1 class="lk-display"><span class="lk-hl">${esc(set.name)}</span></h1>
-<p class="lk-body">${esc(set.line)}</p>
+<h1 class="lk-display">${esc(set.name)}</h1>
+<p class="kit-text">${esc(set.line)}</p>
 
 <h2 class="lk-h2">Buttons</h2>
 <div class="kit-grid">${buttons()}</div>
@@ -102,10 +104,10 @@ export function kitPage(setId, { motion = true } = {}) {
 
 <h2 class="lk-h2">Surfaces</h2>
 <div class="kit-grid">
-<div class="lk-panel kit-card"><p class="lk-label">Panel</p><p class="lk-body">Content stays opaque.</p></div>
-<div class="lk-raised kit-card"><p class="lk-label">Raised</p><p class="lk-body">Two-layer contact and drop shadow.</p></div>
+<div class="lk-panel kit-card"><p class="lk-label">Panel</p><p class="kit-text">Content stays opaque.</p></div>
+<div class="lk-raised kit-card"><p class="lk-label">Raised</p><p class="kit-text">Two-layer contact and drop shadow.</p></div>
 <figure class="lk-media kit-media"><img src="/media/s7-ocean.jpg" alt="The ocean at the start line"><figcaption class="lk-caption">400m · 1:06</figcaption></figure>
-<div class="lk-well kit-card"><p class="lk-label">Well</p><p class="lk-num kit-big">3:43</p><p class="lk-small">Plank record</p></div>
+<div class="lk-well kit-card"><p class="lk-label">Well</p><p class="lk-num kit-big">3:43</p><p class="kit-small">Plank record</p></div>
 </div>
 
 <h2 class="lk-h2">Fields</h2>
@@ -137,7 +139,6 @@ export function kitPage(setId, { motion = true } = {}) {
 
 <h2 class="lk-h2">Tabs</h2>
 <div class="kit-row">
-<div class="lk-seg lk-28" role="tablist" aria-label="Distance, small"><button type="button" role="tab" aria-selected="true">400m</button><button type="button" role="tab" aria-selected="false">Pushups</button><button type="button" role="tab" aria-selected="false">Plank</button></div>
 <div class="lk-seg" role="tablist" aria-label="Challenge"><button type="button" role="tab" aria-selected="false">400m</button><button type="button" role="tab" aria-selected="true">Pushups</button><button type="button" role="tab" aria-selected="false">Squats</button><button type="button" role="tab" aria-selected="false">Plank</button></div>
 <div class="lk-seg lk-40" role="tablist" aria-label="Distance, large"><button type="button" role="tab" aria-selected="false">Men</button><button type="button" role="tab" aria-selected="false">Women</button><button type="button" role="tab" aria-selected="true">Youth</button></div>
 </div>
@@ -146,9 +147,8 @@ export function kitPage(setId, { motion = true } = {}) {
 
 <h2 class="lk-h2">Switches, slider, slide to confirm</h2>
 <div class="kit-row">
-<label class="kit-row"><input class="lk-switch lk-22" type="checkbox" role="switch"> Sound</label>
+<label class="kit-row"><input class="lk-switch" type="checkbox" role="switch"> Sound</label>
 <label class="kit-row"><input class="lk-switch" type="checkbox" role="switch" checked> Motion</label>
-<label class="kit-row"><input class="lk-switch lk-36" type="checkbox" role="switch" checked> Particle water</label>
 <label class="kit-row"><input class="lk-switch" type="checkbox" role="switch" disabled> Closed</label>
 </div>
 <div class="kit-slide"><label class="sr" for="k-sl">Spots</label><input id="k-sl" class="lk-slider" type="range" min="0" max="120" value="70"><output class="lk-value" for="k-sl">70 spots</output></div>
@@ -156,8 +156,8 @@ export function kitPage(setId, { motion = true } = {}) {
 
 <h2 class="lk-h2">Bars and meters</h2>
 <div class="kit-two">
-<div class="kit-cell"><div class="lk-meter-row"><meter class="lk-meter" min="0" max="120" value="96" aria-label="Spots taken">96 of 120</meter><span class="lk-small">96 of 120 taken</span></div>
-<div class="lk-meter-row"><progress class="lk-meter lk-tide" max="100" value="40" aria-label="Checked in">40%</progress><span class="lk-small">40% checked in</span></div></div>
+<div class="kit-cell"><div class="lk-meter-row"><meter class="lk-meter" min="0" max="120" value="96" aria-label="Spots taken">96 of 120</meter><span class="kit-small">96 of 120 taken</span></div>
+<div class="lk-meter-row"><progress class="lk-meter lk-tide" max="100" value="40" aria-label="Checked in">40%</progress><span class="kit-small">40% checked in</span></div></div>
 <table class="lk-table"><thead><tr><th scope="col">Name</th><th scope="col" class="lk-n">400m</th><th scope="col" class="lk-n">Plank</th></tr></thead>
 <tbody><tr><td>Avery Brooks</td><td class="lk-n">1:06</td><td class="lk-n">3:43</td></tr><tr><td>Jordan Lee</td><td class="lk-n">1:11</td><td class="lk-n">2:58</td></tr><tr><td>Sam Rivera</td><td class="lk-n">1:19</td><td class="lk-n">2:30</td></tr></tbody></table>
 </div>
@@ -172,11 +172,11 @@ export function kitPage(setId, { motion = true } = {}) {
 <h2 class="lk-h2">Messages</h2>
 <div class="kit-photo"><img src="/media/s7-groupbeach.jpg" alt="">
 <div class="kit-two">
-<div class="lk-toast" role="status"><span class="lk-toast-i" aria-hidden="true">✓</span><div><p class="lk-toast-t">Spot taken</p><p class="lk-toast-l">Timer · Dec 19</p></div><button type="button" class="lk-btn lk-clear lk-32">Undo</button></div>
+<div class="lk-toast" role="status"><span class="lk-toast-i" aria-hidden="true">✓</span><span class="lk-toast-l">Spot taken: Timer · Dec 19</span><button type="button" class="lk-btn lk-clear lk-32">Undo</button></div>
 <div class="lk-alert" role="alertdialog" aria-labelledby="k-al-t" aria-describedby="k-al-l"><p class="kit-alert-t" id="k-al-t">Remove this sign-up?</p><p class="kit-alert-l" id="k-al-l">Its 3 places are freed at once.</p><div class="lk-alert-acts"><button type="button" class="lk-btn lk-clear lk-40">Cancel</button><button type="button" class="lk-btn lk-sun lk-40">Remove</button></div></div>
 </div>
 </div>
-<div class="lk-sheet kit-sheet" role="dialog" aria-label="A sheet"><div class="lk-sheet-body"><p class="lk-label">Sheet</p><p class="lk-body">Glass chrome over opaque content.</p></div></div>
+<div class="lk-sheet kit-sheet" role="dialog" aria-label="A sheet"><div class="lk-sheet-body"><p class="lk-label">Sheet</p><p class="kit-text">Glass chrome over opaque content.</p></div></div>
 
 <h2 class="lk-h2">Icon links and the tooltip</h2>
 <ul class="lk-iconlinks" role="list">${iconLinks()}</ul>
