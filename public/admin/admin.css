@@ -146,7 +146,7 @@ body[data-now="editor"] .ad-tabs{display:none}
 .ad-tabs a[aria-current="page"]{color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow)}
 .ad-tabs a[aria-current="page"] .ic{color:currentColor}
 /* on a computer the chosen place is told by its fill: no line under its word */
-.ad-tabs a[aria-current="page"]::after{content:none}
+.ad-tabs.lk-tabbar a[aria-current="page"]::after{content:none}
 .ad-tabs a:focus-visible{outline-offset:2px}
 main{padding-bottom:5rem}
 }
@@ -429,7 +429,7 @@ main{padding-bottom:5rem}
 .ev-tiles .tile{display:flex;flex-direction:column;gap:4px;padding:10px 12px;background:var(--well);border:0;border-radius:var(--r-well);box-shadow:var(--depth-well)}
 .ev-tiles .tile b{font:800 2.125rem/.9 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
 .ev-tiles .tile span{font:700 .625rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.ev-tiles .tile.owes{box-shadow:var(--depth-well),inset 0 0 0 2px var(--gold)}
+.ev-tiles .tile.owes{margin:0;box-shadow:var(--depth-well),inset 0 0 0 2px var(--gold)}
 .ev-tiles .tile.owes b{color:var(--hl)}
 .ev-tiles .door-link{grid-column:1/-1;margin:0}
 .ev-tiles .door-link .lk-btn{width:100%;text-decoration:none}
@@ -1627,6 +1627,35 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb-tables{grid-template-columns:1fr 1fr;align-items:start}
 .nb-paid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
 .nb-paid>h2,.nb-paid>.hint{grid-column:1/-1}
+}
+/* Step 37: on a phone, as calm as the mockup. The past events' chips on one line that scrolls sideways; the panels'
+   sides 12 px, so the chart has the width; the last tile, on its own, across both; each event's numbers a line of
+   words with its zeros left out; and each table's rows lines of words (data-w holds a number's words, .nb-more what a
+   phone leaves to a screen reader). */
+@media (max-width:699px){
+.nb-more,.nb-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nb-vs{flex-wrap:nowrap;margin:0 -16px;padding:4px 16px;overflow-x:auto;scrollbar-width:none}
+.nb-vs::-webkit-scrollbar{display:none}
+.nb-vs>*{flex:none}
+.nb-chart,.nb-paid,.nb-back{padding:14px 12px}
+.nb-tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+.nb-events{padding:2px 12px}
+.nb-ev{padding:10px 0}
+.nb-ev-n{display:block;margin-top:0;line-height:1.45}
+.nb-ev-n b{font-size:inherit}
+.nb-ev-n>span{display:inline-block;margin-right:.3em}
+.nb-ev-n>span:not(.nb-0):has(~span:not(.nb-0))::after{content:" ·"}
+.nb-ev-n .nb-0{display:none}
+.nb-table,.nb-table tbody{display:block}
+.nb-table caption{display:block}
+.nb-table tbody tr{display:block;padding:7px 0;border-bottom:1px solid var(--line);font-size:.875rem;line-height:1.4;color:var(--ink-2)}
+.nb-table tbody tr:nth-child(even){background:none}
+.nb-table tbody tr:last-child{border-bottom:0}
+.nb-table th[scope=row]{display:block;padding:0;border:0}
+.nb-table td{display:inline;padding:0;border:0}
+.nb-table td[data-w]::after{content:" " attr(data-w)}
+.nb-table td+td::before{content:" · "}
+.nb-pay tbody td:nth-child(2){margin-left:22px}
 }
 /* ── end: numbers ── */
 

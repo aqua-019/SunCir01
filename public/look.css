@@ -319,6 +319,7 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-dock [aria-current]:not([aria-current=false]),.lk-tabbar [aria-current]:not([aria-current=false]){position:relative}
 .lk-dock [aria-current]:not([aria-current=false])::after,.lk-tabbar [aria-current]:not([aria-current=false])::after{content:"";position:absolute;
  left:calc(50% - 11px);bottom:8px;width:22px;height:2px;border-radius:2px;pointer-events:none;background:var(--coral-text)}
+.lk-tabbar [aria-current]:not([aria-current=false])::after{bottom:1px}
 .lk-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 14px;background:var(--surface);box-shadow:var(--depth-panel)}
 /* ── end: bars ── */
 

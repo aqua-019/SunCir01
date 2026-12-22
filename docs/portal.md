@@ -161,7 +161,8 @@ the number on Messages and Messages' "Email is off" when the portal opens on ano
 The frame is a solid top bar (`--surface`, a hairline under it): "SUNSET TEAM" in Condensed 800 (TEAM in coral) with
 "Name · Owner" under it in ink 3, and on a computer the search as a glass field. On a phone (under 1000 px) the five
 places are a glass bar floating at the bottom, 64 px tall, 12 px from the sides and 14 px above the screen's end, each
-place an icon over its word; the current one is in ink with its icon in coral and `aria-current="page"`, and Messages
+place an icon over its word; the current one is in ink with its icon in coral, a short coral line under its word (step
+37, so it is told without colour) and `aria-current="page"`, and Messages
 carries its count on its icon, read as "Messages, 3 new". The page keeps room under its last line, so the bar never
 covers it. On a computer the five are glass segmented tabs (40 px) under the top bar, centred, and the content is at
 most 1152 px wide. Each screen's title is Condensed 800 at 40 px with its date or line beside it in ink 3, and its "?"
@@ -267,6 +268,34 @@ their blur: the status line and the Undo toast, a window's header, and the small
 on twelve screens). It came before the first three's rules in `admin.css`, and named a less exact selector than the
 button's, and so lost; it now comes after them and names each. Editor Mode's help bar had no answer, and has one
 (`editor.css`). Nothing looks different to anyone else, and no screenshot changed for it.
+
+### Step 37: finishing 0.6
+
+**Every question is the kit's alert.** The 16 questions the portal still asked in the browser's own box now ask in the
+kit's alert: the question as its title, what will happen in a line under it, Cancel first and with the focus, the action
+last in Ink, as Remove's and Stop's are (never a second Sun). Escape is Cancel, focus goes back to the button that
+asked, and leaving the screen closes it. The words and what each does are the same. They are drawn once, by
+`SCDOM.ask(question, yes)` in `dom.js`, which Stop on an email, Delete on a draft and hiding or deleting a photo in use
+now go through too. `test/portal-files.test.js` fails on any `confirm(`, `alert(` or `prompt(` call in `public/`.
+
+| Where | Asks | Action |
+|---|---|---|
+| A sign-up | Undo check-in for everyone on this sign-up? | Undo all |
+| A sign-up's payment, paid online | Save the change anyway? (then the change's own question) | Save it anyway |
+| A sign-up's payment | Mark this sign-up unpaid? · Mark $40.00 as refunded? · Mark this sign-up comp? | Mark unpaid · Mark refunded · Mark comp |
+| A sign-up, and Payments | Mark this PayPal payment as dealt with? | Mark as dealt with |
+| Today | Email 3 waiting passes now? | Email now |
+| Waitlist | Email 2 people a link to sign up for …? | Offer a spot |
+| Results | Put 12 results of … on the site? · Take the results of … off the site? | Publish · Take them down |
+| Results | Remove … from Pushups? · Make … the Pushups record? | Remove · Set the record |
+| Photos and video | Delete this photo? · Delete every unfinished upload? | Delete |
+| Team | Give … a new temporary password? · Make … an owner? (or staff) · Deactivate …? · Re-activate …? | Reset password · Make owner (Make staff) · Deactivate · Re-activate |
+
+**Today's next event** says where it is and how much of its crew is confirmed ("Today", above). **Numbers on a phone**
+is one calm column ("Numbers", below). **An event's count tiles** are level: "Sign-ups unpaid" took a margin meant for a
+sign-up's own Owes box, and so started lower and stood shorter than the tile beside it, on a phone and a computer.
+**Refresh** is the kit's Clear glass, 40 px tall with a 44 px touch, and Find a person is 44 px tall. **The chosen place** in
+the phone's bar has a short coral line under its word.
 
 ## The page and its files (step 20)
 
@@ -674,6 +703,11 @@ number (migration 0017) at once. `#numbers/<slug>` opens an event, `?compare=` a
   case, the name with case, accents and spaces ignored; the same name on two emails is two people), how many and, behind
   Show who, their names and events. Their names are owners only: never in the CSV, never in a log, never in staff's
   answer.
+- **On a phone** (under 700 px, step 37) it is one column: the chart takes its panel's width, the past events' chips are one
+  line that scrolls sideways, the tiles go two to a row (a last one on its own takes the row), each event's numbers are a
+  line of words with its zeros left out, and each table's rows are lines of words: "Paid at check-in: cash" over
+  "3 sign-ups · 38% · $50.00". They are still tables to a screen reader, headings included, and what a phone leaves out
+  (the chart's second sentence, how the comparison works) is still read out. On a computer nothing changed.
 - **Download the numbers** (owners; "Download as CSV" before step 34): `GET numbers/export`, the numbers on the screen (each event, the chosen event's
   sign-ups per day and the events laid over it, how people paid, and how many came back), with no name in it. A
   `numbers_export` audit row is written first, with the event and counts; if it cannot be written there is no file.
