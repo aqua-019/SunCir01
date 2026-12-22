@@ -49,7 +49,7 @@ in the document.
 
 ## The hero's words on the sky
 
-`test/site-themes.test.js` checks the hero's kicker (`--ink-2`, 4.5:1) and heading (`--ink-hi` and `--hl`, 3:1) on every
+`test/site-themes.test.js` checks the hero's kicker (`--ink-2`, 4.5:1) and heading (`--ink` and `--hl`, 3:1) on every
 stop of each set's sky behind them, with the rest of the pairs ([look.md](look.md), "Contrast").
 
 The sky behind the words is read from the hero's own gradient in `home.html`, not written in the test: the test takes
@@ -64,8 +64,8 @@ own hold. Step 29 redrew the hero with the design pack's stops (0, 30, 55, 74 an
 heading ends above 55%, `--sky-3`'s place, so it sits on `--sky-1` to `--sky-3` only, which every set passes. The hero
 is at least 820 px tall on a computer (92% of the screen's height, up to 900 px) and 690 px on a phone, so a short
 window no longer pushes the words down the sky: measured at 901 x 700, 1024 x 768, 1280 x 720, 1440 x 900 and
-1920 x 1080, the heading's last line ends between 43.7% and 53% in Dusk and High contrast; at 600 x 900, 53.3%. The
-`--sky-hold` tokens are still in the sets but nothing draws them; step 36 can take them out.
+1920 x 1080, the heading's last line ends between 43.7% and 53% in Dusk and High contrast; at 600 x 900, 53.3%.
+Nothing drew the `--sky-hold` tokens after that, and step 36 took them out of the sets.
 
 Where it still falls short: the test measures with no banner. The banner (36 px on a phone, 40 px on a computer) moves
 the words down by its height, to about 58% at 1440 x 900 and 600 x 900, just onto the blend from `--sky-3` toward

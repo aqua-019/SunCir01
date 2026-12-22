@@ -24,22 +24,20 @@
  --err:oklch(.8 .1 14.9)/* #F7A3A9 */;--focus:oklch(.8 .099 254.9)/* #92C1FD */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
  --paper:oklch(.935 .005 78.3)/* #EBE9E6 */;--on-paper:oklch(.234 .016 53.8)/* #241C17 */;
- --on-paper-2:oklch(.42 .022 53.5)/* #574A42 */;
  /* glass, shadow and the pattern */
  --glass:rgba(40,38,37,.48);--glass-p:rgba(40,38,37,.52);--glass-solid:rgba(40,38,37,.92);
  --glass-rim:rgba(255,255,255,.24);--glass-hi:.30;--glass-fx:1;--glass-edge:transparent;--shadow:rgba(0,0,0,.60);
  --pat:rgba(235,233,230,.065);
  /* the sky, the sun and the water */
  --sky-1:oklch(.159 0 0)/* #0D0D0D */;--sky-2:oklch(.223 .002 67.7)/* #1C1B1A */;
- --sky-3:oklch(.312 .006 56.2)/* #33302E */;--sky-hold:oklch(.458 .082 38.6)/* #7E4634 */;--sky-hold-from:48%;
- --sky-hold-to:52.5%;--sky-4:oklch(.458 .082 38.6)/* #7E4634 */;--sky-5:oklch(.693 .152 39.7)/* #E9774F */;
+ --sky-3:oklch(.312 .006 56.2)/* #33302E */;--sky-4:oklch(.458 .082 38.6)/* #7E4634 */;
+ --sky-5:oklch(.693 .152 39.7)/* #E9774F */;
  --water-1:oklch(.233 .004 48.6)/* #1F1D1C */;--water-2:oklch(.164 0 0)/* #0E0E0E */;
- --sun-1:oklch(.962 .062 95.4)/* #FFF3C4 */;--sun-2:oklch(.822 .093 55.3)/* #F4B58A */;
- --sun-3:oklch(.693 .152 39.7)/* #E9774F */;--sun-glow:rgba(233,119,79,.35);
+ --sun-1:oklch(.962 .062 95.4)/* #FFF3C4 */;
  /* the particle water's seven colours (hex: the water reads them) */
  --water-deep:#0E0E0E;--water-sea:#1F1D1C;--water-coral:#F28058;--water-gold:#F6C65B;--water-foam:#EBE9E6;
  --water-sand:#BDBAB6;--water-wet:#989591;
  /* type, size and the layouts High contrast changes */
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
- --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;
+ --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--focus-w:3px;--link-deco:none;
  --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}

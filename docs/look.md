@@ -46,12 +46,12 @@ Each set sets the colour roles of [tokens.md](design/0.6/tokens.md) under its si
 `--bg-alt`, `--surface`, `--surface-2`, `--well`, `--field`), lines (`--line`, `--neutral`, `--line-strong`), ink
 (`--ink`, `--ink-2`, `--ink-3`), the accent and its partners (`--coral`, `--on-coral`, `--coral-text`, `--gold`,
 `--on-gold`, `--hl`, `--num`), the other hues (`--tide`, `--mauve`, `--ok`, `--err`, `--focus`), the paper of the
-printed pass (`--paper`, `--on-paper`, `--on-paper-2`), glass (`--glass`, `--glass-p`, `--glass-solid`, `--glass-rim`,
+printed pass (`--paper`, `--on-paper`), glass (`--glass`, `--glass-p`, `--glass-solid`, `--glass-rim`,
 `--glass-hi`, `--glass-fx`, `--glass-edge`, `--shadow`), the pattern (`--pat`), the sky and the water (`--sky-1` to
-`--sky-5`, `--sky-hold`, `--sky-hold-from`, `--sky-hold-to`, `--sun-1` to `--sun-3`, `--sun-glow`, `--water-1`,
+`--sky-5`, `--sun-1`, `--water-1`,
 `--water-2` and the particle water's seven `--water-*`, which stay hex: `shore.js` and the event art in `ui.js` read
 them; from step 30 `shore.js` reads them again once the page has loaded and when a stylesheet is added), and type
-and shape (`--font-d`, `--font-b`, `--text-size`, `--r`, `--r-btn`, `--focus-w`, `--link-deco`,
+and layout (`--font-d`, `--font-b`, `--text-size`, `--focus-w`, `--link-deco`,
 `--foot-narrow`, `--seg-narrow-flow`, `--seg-narrow-cols`, `--scheme`, the page's `color-scheme`).
 
 `--gold` is a fill (a badge, a border, a bar), never the colour of words: in Sunrise it is too light to read on the
@@ -68,12 +68,6 @@ it, the chosen tab's ink against the others' `--ink-3` is 2.79:1 in Sunrise, so 
 
 `public/look.css` adds what is the same in every set, in its `:root`:
 
-- **Start Line's names, kept until step 36**, each now an alias of the role that took its place: `--coral-hi`
-  (`--coral-text`), `--navy` (`--gold`), `--on-navy` (`--on-gold`), `--tag-bg` and `--tag-ink` (gold and on gold),
-  `--ink-hi` (`--ink`), `--deep` (`--well`), `--sea` (tide over the surface), `--cream` (`--water-foam`), `--sea-1` and
-  `--sea-2` (`--water-1`, `--water-2`), `--bar`, `--top-bg`, `--dock-bg`, `--band-card`, `--meter-bg`, `--meter-line`,
-  `--shade` (`--shadow`), `--scrim`, `--photo-fade`, `--toast-bg` and `--toast-line` (mixes of the set's ground, well and
-  ink). Step 36 replaces their last uses and removes them.
 - **Motion**: `--spring` (what moves or scales, 226 ms) and `--spring-fx` (colour and opacity, 231 ms), as `linear()`
   curves, with `--spring-t` and `--spring-fx-t` for their lengths; under `@supports not` `linear()` both fall back to
   one plain curve. Start Line's `--ease` and `--dur-sheet` are gone: every transition uses a spring.
@@ -227,7 +221,7 @@ server. A browser that refuses storage, or holds an unknown id, gets Dusk.
 ## Contrast
 
 `test/site-themes.test.js` reads every set from its CSS (Dusk from the pages' `:root`, the others from their files),
-converts `oklch()` to sRGB, resolves the kit's aliases and mixes, and checks every pair of tokens.md in every set: 4.5:1
+converts `oklch()` to sRGB, resolves each `var()` and mix, and checks every pair of tokens.md in every set: 4.5:1
 for text, 3:1 for large text, control borders and the focus ring. `SC_CONTRAST=1` prints every ratio. Step 28 changed
 four values, each the least that passes, in the CSS and in tokens.md: the neutral (control borders) in Dusk, Graphite
 and Sunrise, which fell short on the raised surface, and Sunrise's highlight text, which fell short on its sky
@@ -235,7 +229,7 @@ and Sunrise, which fell short on the raised surface, and Sunrise's highlight tex
 
 The hero's words on the sky (step 21's test) pass in every set. Step 29 redrew the hero with tokens.md's stops (0, 30,
 55, 74 and 82%) and no hold: the heading ends above 55%, so it sits on `--sky-1` to `--sky-3` ([themes.md](themes.md),
-which also says where the banner moves it). Each set's `--sky-hold` (step 28) is still in the CSS and drawn nowhere.
+which also says where the banner moves it). Each set's `--sky-hold` (step 28) was drawn nowhere after that, and is gone.
 
 Step 29 added the top half's pairs: ink on the hero card's tint (`--glass-solid` at 80%) over each stop of the sky, the
 sun and the water; ink and `--ink-2` on the dock's glass over `--sky-1`; `--hl` on `--well` (the night banner's links);
