@@ -1,5 +1,6 @@
 // GET /api/events
 // 200 { events: [ ...open or closed events, with fees, capacity, going, spots_left and volunteers ] }
+//     schedule is the running order, and an event with a winners' episode (step 41) has episode: { title, url }.
 //     volunteers is { <role id>: <distinct volunteer addresses> }, or null if the counts could not be read.
 // 500 { error: { code: 'unavailable', message, field: null } } when the database cannot be read.
 // Draft and past events are never returned. See lib/events.js for the shape of one event.
