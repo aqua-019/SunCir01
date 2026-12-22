@@ -33,10 +33,16 @@ in AVIF or WebP by what the browser takes. Nothing a visitor sees changes but th
 
 ## The screenshots
 
-Three baselines changed, `home-everything` in Graphite, Sunrise and High contrast at 390: one tile ("Group photo"), in the
+Four baselines changed. Three are `home-everything` in Graphite, Sunrise and High contrast at 390: one tile ("Group photo"), in the
 two places it is drawn small, 317 pixels, by at most 19 levels of 255. The photo is on that page at more than one size. It
 was one address and is now one per width, so the browser most likely decodes each on its own (step 30 met the same thing
 with another photo). The new pixels were the same in five runs of five.
+
+The fourth is `volunteer-window` at 390 (the Crew section, with its photo): the chosen date, "Jun 15", is one pixel higher,
+level with the dates beside it, where the old picture had it a pixel low. No layout changed. The browser draws that word
+on one of two lines, most likely by when the row is first drawn, and the photo now loads from another address. It was the
+same in eight runs of eight, and laying the row out again did not move it. The same view at 1440, and `forms-volunteer`
+at 1440, still pass only on a retry now and then, as `volunteer-window` at 1440 did before this step.
 
 ## For the kit
 
