@@ -62,3 +62,14 @@ Graphite and High contrast, black on Sunrise, with no brand colour behind any of
 - **The live groups' names or counts**: nothing is asked of the four sites, so no script, frame or picture of theirs loads.
 - **A tier on an event's card**: the logos are in tier order there, without headings.
 - **A sponsors page of its own**, as the old site has. The footer's link goes to the first Sponsors section, once there is one.
+
+## Pictures
+
+In [Dusk](step-39-dusk.jpg) and in [Sunrise](step-39-sunrise.jpg): the phone menu, the footer, the Sponsors section, an event's card and
+the board. The sponsors are made up and their logos are the seed photos.
+
+## Speed
+
+`/` as an iPhone 13, on the local server, the median of three loads, before (`b0456f7`) and after: one more file
+(`/look/social/icons.svg`, 6 KB, 2.6 KB compressed), 980 KB and 1,001 KB in all with nothing compressed. The first paint
+stays within the runs' own spread. `npm run perf` counts that file twice, since its address in the page ends in `#facebook`.
