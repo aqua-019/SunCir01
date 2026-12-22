@@ -3,6 +3,8 @@
 // page, so test/look-asserts.test.js holds each with made-up readings. A finding is { assert, element, measured } and,
 // where the measure is a count, { count }; asserts.spec.js prints it as
 //   ASSERT <n> · <view> · <set> · <width> · <element> · <measured>
+// in a failure, as the same line after `look-known ` where the known list covers it, and each visit of the loop as
+//   look-reading <view> at <width> <what each ASSERT measured there, as JSON>
 
 export const SETS = ['dusk', 'graphite', 'sunrise', 'high-contrast'];
 /** A view's colour set: the site's (theme), the portal's (portalSet), or the kit page's own, which is in its name. */
@@ -21,13 +23,15 @@ export const GLASS = [
   { sel: '.lk-confirm', kind: 'control', layer: 'control', why: 'slide to confirm' },
   { sel: '.lk-word', kind: 'control', layer: 'control', why: 'a one-word badge over a photo' },
   { sel: '.lk-caption', kind: 'control', layer: 'control', why: 'a caption pill over a photo or a video' },
-  { sel: '.lk-dock', kind: 'control', layer: 'bar', why: 'the floating dock: navigation' },
+  { sel: '.lk-dock:not(.shore-meta)', kind: 'control', layer: 'bar', why: 'the floating dock: navigation' },
   { sel: '.lk-tabbar', kind: 'control', layer: 'bar', why: 'the bottom bar: navigation' },
   { sel: '.lk-toast', kind: 'control', layer: 'toast', why: 'a toast' },
   { sel: '.lk-alert', kind: 'window', layer: 'sheet', why: 'an alert' },
   { sel: '.lk-sheet', kind: 'window', layer: 'sheet', why: 'a sheet\'s chrome, over its opaque body' },
   // the same things under a part's own class
   { sel: '.board', kind: 'hero card', layer: 'hero card', why: 'the hero\'s next-event card (PAIR-965)' },
+  // The water's meter (#meter) carries the dock's class for its shape, and is no bar: it is of the page's own glass.
+  { sel: '.shore-meta', kind: 'control', layer: 'control', why: 'the water\'s meter, a glass pill on the hero with its Pause' },
   { sel: 'dialog.sc-dlg', kind: 'window', layer: 'sheet', why: 'a public window' },
   { sel: 'dialog.sc-menu', pseudo: '::backdrop', kind: 'window', layer: 'sheet', why: 'the phone menu\'s scrim' },
   { sel: '.adm-dlg-h', kind: 'window', layer: 'sheet', why: 'a portal window\'s header bar' },
@@ -468,17 +472,22 @@ export const namesOf = (view) => {
   const set = view.theme || view.portalSet;
   return set && view.name.startsWith(set + '-') ? [view.name, view.name.slice(set.length + 1)] : [view.name];
 };
+/** The ASSERTs a unit test reads from the stylesheets' own text, whole (3 and 16) or in part (7 and 9): a known entry
+ *  of one of these may name the file it is about, in place of a view. */
+export const FROM_FILES = [3, 7, 9, 16];
+/** The ASSERTs a browser reads on a view (9 on the kit page): a known entry of one of these may name a view. */
+export const ON_VIEWS = [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 /**
  * Sorts a visit's findings by the known list: { failing, excused: [{ finding, entry }] }. An entry excuses a finding
  * of its ASSERT, on a view its `view` names (a name, or a pattern with *), in one of its `sets` and at one of its
  * `widths` (each: all, when left out), whose element holds its `element` (or matches it, as a pattern with *). With
  * `most`, a finding that is a count is excused up to that count, and an entry excuses that many findings at most on
- * one visit: past it, it excuses none of them.
+ * one visit: past it, it excuses none of them. An entry that names a `file` is a unit test's: it excuses nothing here.
  */
 export function excuse(findings, known, { view, set, width }) {
   const names = namesOf(view);
   const entryFor = (f) => (known || []).find((k) => k.assert === f.assert
-    && names.some((name) => glob(k.view).test(name))
+    && !k.file && typeof k.view === 'string' && names.some((name) => glob(k.view).test(name))
     && (!k.sets || k.sets.includes(set)) && (!k.widths || k.widths.includes(width))
     && (!k.element || (k.element.includes('*') ? glob(k.element).test(f.element) : f.element.includes(k.element)))
     && !(k.most !== undefined && f.count !== undefined && f.count > k.most));
@@ -491,24 +500,40 @@ export function excuse(findings, known, { view, set, width }) {
     excused: pairs.filter((p) => p.entry && !over(p.entry)),
   };
 }
-/** What is wrong with the known list, as a list of sentences (none when it is sound). `views` is the views' list. */
-export function knownProblems(list, views) {
+/**
+ * What is wrong with the known list, as a list of sentences (none when it is sound). `views` is the views' list, and
+ * `isFile` answers whether a path, written from the repository's root, is a file there.
+ */
+export function knownProblems(list, views, isFile = () => false) {
   const out = [];
   if (!list || typeof list.about !== 'string' || !list.about.trim()) out.push('the list says what it is (about)');
   if (!list || !Array.isArray(list.known)) return [...out, 'known is a list'];
   const names = views.flatMap(namesOf), keys = new Set();
+  const numbers = (ns) => ns.slice(0, -1).join(', ') + ' and ' + ns[ns.length - 1];
   list.known.forEach((k, i) => {
     const at = `entry ${i + 1}`;
-    for (const key of Object.keys(k)) if (!['assert', 'view', 'sets', 'widths', 'element', 'most', 'reason'].includes(key)) out.push(`${at}: "${key}" is not a field`);
+    for (const key of Object.keys(k)) if (!['assert', 'view', 'file', 'sets', 'widths', 'element', 'most', 'measured', 'reason'].includes(key)) out.push(`${at}: "${key}" is not a field`);
     if (!Number.isInteger(k.assert) || k.assert < 1 || k.assert > 16) out.push(`${at}: an ASSERT from 1 to 16`);
-    if (typeof k.view !== 'string' || !k.view) out.push(`${at}: a view, by name or as a pattern with *`);
-    else if (!names.some((n) => glob(k.view).test(n))) out.push(`${at}: "${k.view}" names no view`);
-    if (k.sets !== undefined && !(Array.isArray(k.sets) && k.sets.length && k.sets.every((s) => SETS.includes(s)))) out.push(`${at}: sets is a list of colour sets`);
-    if (k.widths !== undefined && !(Array.isArray(k.widths) && k.widths.length && k.widths.every((w) => w === 390 || w === 1440))) out.push(`${at}: widths is a list of 390 and 1440`);
+    if (k.view !== undefined && k.file !== undefined) out.push(`${at}: a view or a file, not both`);
+    else if (k.file !== undefined) {
+      // A unit test's entry: the file its finding is in, as the test names it.
+      if (!FROM_FILES.includes(k.assert)) out.push(`${at}: a file is for an ASSERT a unit test reads from the stylesheets (${numbers(FROM_FILES)})`);
+      if (typeof k.file !== 'string' || !k.file || /^[/\\]|(^|[/\\])\.\.([/\\]|$)|\\/.test(k.file) || !isFile(k.file)) out.push(`${at}: "${k.file}" is not a file in the repository, by its path from the root`);
+      if (k.sets !== undefined || k.widths !== undefined) out.push(`${at}: sets and widths are a view's, not a file's`);
+    } else {
+      if (typeof k.view !== 'string' || !k.view) out.push(`${at}: a view, by name or as a pattern with * (or, for ASSERT ${numbers(FROM_FILES)}, a file)`);
+      else if (!names.some((n) => glob(k.view).test(n))) out.push(`${at}: "${k.view}" names no view`);
+      if (Number.isInteger(k.assert) && k.assert >= 1 && k.assert <= 16 && !ON_VIEWS.includes(k.assert)) {
+        out.push(`${at}: no view is read for ASSERT ${k.assert}${FROM_FILES.includes(k.assert) ? ': it is read from the stylesheets, so name a file' : ', and no known list answers for it'}`);
+      }
+      if (k.sets !== undefined && !(Array.isArray(k.sets) && k.sets.length && k.sets.every((s) => SETS.includes(s)))) out.push(`${at}: sets is a list of colour sets`);
+      if (k.widths !== undefined && !(Array.isArray(k.widths) && k.widths.length && k.widths.every((w) => w === 390 || w === 1440))) out.push(`${at}: widths is a list of 390 and 1440`);
+    }
     if (k.element !== undefined && (typeof k.element !== 'string' || !k.element)) out.push(`${at}: element is words`);
     if (k.most !== undefined && !(Number.isInteger(k.most) && k.most > 0)) out.push(`${at}: most is a whole number above 0`);
+    if (typeof k.measured !== 'string' || !/[\p{L}\p{N}]/u.test(k.measured)) out.push(`${at}: measured, the value the check read when this was written, in words ("40 px high (44 needed)")`);
     if (typeof k.reason !== 'string' || k.reason.trim().split(/\s+/).length < 4 || !/[.!?]$/.test(k.reason.trim())) out.push(`${at}: a reason of a sentence or more`);
-    const key = [k.assert, k.view, (k.sets || []).join(','), (k.widths || []).join(','), k.element || ''].join(' | ');
+    const key = [k.assert, k.file !== undefined ? `file ${k.file}` : k.view, (k.sets || []).join(','), (k.widths || []).join(','), k.element || ''].join(' | ');
     if (keys.has(key)) out.push(`${at}: the same thing twice (${key})`);
     keys.add(key);
   });
@@ -516,3 +541,7 @@ export function knownProblems(list, views) {
 }
 /** The line a failure prints. */
 export const messageOf = (finding, view, width) => `ASSERT ${finding.assert} · ${view.name} · ${setOf(view)} · ${width} · ${finding.element} · ${finding.measured}`;
+/** The line a finding the known list covers prints: the failure's own line, marked. */
+export const knownLine = (finding, view, width) => `look-known ${messageOf(finding, view, width)}`;
+/** The line each visit of the loop prints, passed or failed: what each ASSERT measured there (maximaOf), counts and extremes only. */
+export const readingLine = (view, width, maxima) => `look-reading ${view.name} at ${width} ${JSON.stringify(maxima)}`;

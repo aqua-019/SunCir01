@@ -171,11 +171,39 @@ test('one CI run per commit: the bot\'s commit says [skip ci] and starts CI once
 
 test('every job that runs browsers uploads its reports on failure or after a flaky test, scrubbed first, named by job and shard', () => {
   const names = [...CI.matchAll(/name: ([^\n]+-run\$\{\{ github\.run_id \}\}-attempt\$\{\{ github\.run_attempt \}\})/g)].map((m) => m[1]);
-  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys', 'visual-shard${{ matrix.shard }}of2', 'a11y-shard${{ matrix.shard }}of6', 'look-shard${{ matrix.shard }}of10']);
+  // The ASSERT checks' job has a second artifact, the greyscale pictures, which goes up on every run (the test below).
+  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys', 'visual-shard${{ matrix.shard }}of2', 'a11y-shard${{ matrix.shard }}of6',
+    'look-grey-shard${{ matrix.shard }}of10', 'look-shard${{ matrix.shard }}of10']);
+  assert.equal((CI.match(/uses: actions\/upload-artifact@v4/g) || []).length, 5, 'four reports and the pictures: nothing else goes up');
   const scrubs = CI.match(/if: failure\(\) \|\| hashFiles\('test-results\/\*\/flaky\.json'\) != ''\n {8}run: node scripts\/scrub-artifacts\.mjs/g) || [];
   assert.equal(scrubs.length, 4, 'each scrubs on failure, or when flaky.json says a test passed only on its retry');
   const uploads = CI.match(/if: \(failure\(\) \|\| hashFiles\('test-results\/\*\/flaky\.json'\) != ''\) && steps\.scrub\.outcome == 'success'\n {8}uses: actions\/upload-artifact@v4/g) || [];
   assert.equal(uploads.length, 4, 'and uploads only what was scrubbed');
+});
+
+test('the ASSERT checks\' job sets the three switches the checks read, and its greyscale pictures go up on every run, passed or failed', () => {
+  const body = jobBody(CI, 'look');
+  const spec = read('e2e/look/asserts.spec.js');
+  // The switches are set on the step that runs the part, and each is one the checks read. A laptop has the same with
+  // them set before `npm run check -- look`, which hands its environment on (scripts/check.mjs says so).
+  assert.match(body, /\n {8}env:\n {10}SC_LOOK_RECORD: '1'\n {10}SC_LOOK_COVERAGE: '1'\n {10}SC_LOOK_GREY: '1'\n {8}run: npm run check -- look --shard=\$\{\{ matrix\.shard \}\}\/10\n/);
+  const switches = [...new Set(CI.match(/SC_LOOK_[A-Z_]+/g))].sort();
+  assert.deepEqual(switches, ['SC_LOOK_COVERAGE', 'SC_LOOK_GREY', 'SC_LOOK_RECORD']);
+  for (const name of switches) {
+    assert.ok(spec.includes(`process.env.${name} === '1'`), `the checks read ${name}`);
+    assert.ok(read('scripts/check.mjs').includes(name), `scripts/check.mjs names ${name}`);
+    assert.ok(body.includes(`${name}: '1'`), `${name} is set in the look job, and nowhere else`);
+  }
+  for (const job of ['unit', 'journeys', 'visual', 'a11y']) assert.doesNotMatch(jobBody(CI, job), /SC_LOOK_/, job);
+  // They reach the tests: scripts/in-image.mjs hands every SC_ variable to the container.
+  assert.match(read('scripts/in-image.mjs'), /const PASSED = \/\^\(CI\|[^\n]*\|SC_\[A-Z0-9_\]\+\|/);
+  // The pictures: written to one folder, which goes up whole and alone, whatever the tests did, from the shard that
+  // took them (the others find no such folder and upload nothing).
+  assert.match(spec, /write\('look-grey', `\$\{what\}-\$\{set\}-\$\{width\}\.jpg`, picture\);/);
+  assert.match(spec, /mkdirSync\(`test-results\/\$\{folder\}`, \{ recursive: true \}\);/);
+  const upload = /\n {6}- name: Upload the greyscale pictures\n {8}if: \$\{\{ !cancelled\(\) \}\}\n {8}uses: actions\/upload-artifact@v4\n {8}with:\n {10}name: look-grey-shard\$\{\{ matrix\.shard \}\}of10-run\$\{\{ github\.run_id \}\}-attempt\$\{\{ github\.run_attempt \}\}\n {10}path: test-results\/look-grey\/\n {10}retention-days: 14\n {10}if-no-files-found: ignore\n/;
+  assert.match(body, upload);
+  assert.ok(body.search(upload) > body.indexOf('run: npm run check -- look'), 'after the checks have run');
 });
 
 test('the reader finds the run lines of a workflow', () => {

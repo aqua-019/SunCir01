@@ -1,30 +1,34 @@
 // The ASSERT checks that close 0.6 (step 36, docs/design/0.6/SP-06.md), without a browser. e2e/look/ reads each view
 // in a page and hands the reading to e2e/look/verdicts.js; here every verdict is given made-up readings, so what
 // passes and what fails is held apart from any page: the edges (44 px and a hair under, three glass layers and four,
-// a transparent fill, a press on the second frame), the known list's shape and how an entry excuses a finding, and
-// what the spec itself must keep to (axe's views and widths, no picture compared, nothing that stills the page).
+// a transparent fill, a press on the second frame), the known list's shape and how an entry excuses a finding, the
+// lines a test prints, and what the spec itself must keep to (axe's views and widths, no picture compared, nothing
+// that stills the page).
 // Two ASSERTs are measured here and nowhere else: ASSERT 5, by holding axe's gate on colour contrast in place, and
 // ASSERT 15, from the sets' own stylesheets.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { THEME_LIST } from '../lib/site/themes.js';
 import { VIEWS, WIDTHS } from '../e2e/support/views.js';
 import * as inPage from '../e2e/look/in-page.js';
 import {
-  SETS, GLASS, OPAQUE, RANKS, TARGET, GAP, LAYERS, CHROMA, PRESS_MS, setOf, namesOf, cfgFor, colourOf, contrastOf, messageOf,
+  SETS, GLASS, OPAQUE, RANKS, TARGET, GAP, LAYERS, CHROMA, PRESS_MS, FROM_FILES, ON_VIEWS, setOf, namesOf, cfgFor, colourOf, contrastOf, messageOf, knownLine, readingLine,
   glassOnControls, oneSun, stateBeyondColour, glassAtOnce, springsOnly, nothingMoves, stillWater, pressedInTime, navStaysNeutral, targets44, shapeByRank,
   glassApart, nothingEndless, onlyTheWater, sharedSets, findingsOf, maximaOf, excuse, knownProblems, layersOf,
 } from '../e2e/look/verdicts.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+/** Whether a path, written from the repository's root, is a file there. */
+const isFile = (p) => { const at = new URL('../' + p, import.meta.url); return existsSync(at) && statSync(at).isFile(); };
 const SPEC = read('e2e/look/asserts.spec.js');
 const LIST = VIEWS.filter((v) => v.only !== 'screens');
 const said = (findings) => findings.map((f) => f.measured);
 
 // A reading's rows, as e2e/look/in-page.js makes them, with only what a test changes spelled out.
-const allowed = (sel) => GLASS.findIndex((g) => g.sel === sel);
+const allowed = (sel) => { const i = GLASS.findIndex((g) => g.sel === sel); assert.notEqual(i, -1, `${sel} is on the list of what may be glass`); return i; };
+const DOCK = '.lk-dock:not(.shore-meta)', METER = '.shore-meta';
 const glass = (i, more = {}) => ({ i, el: `button#g${i}.lk-clear`, tag: 'button', pseudo: '', filter: 'blur(24px) saturate(1.8)', blur: 24,
   allow: allowed('.lk-clear'), opaque: -1, scope: true, frame: 'page', rel: [0, i * 60, 120, 44], inside: false, ...more });
 const stop = (y, rows, suns = []) => ({ y, glass: rows.map((r) => ({ i: r.i, box: [0, 0, 10, 10], hit: true })), there: rows.map((r) => r.i), suns });
@@ -62,10 +66,23 @@ test('one soft expectation an ASSERT, each failure a line that names the view, t
   // attempt read the page whole, and only where the project retries at all.
   assert.match(SPEC, /if \(info\.retry && existsSync\(first\)\) \{[\s\S]*?LOOP\.forEach\(\(n, i\) => expect\.soft\(was\[i\], `ASSERT \$\{n\}`\)\.toEqual\(\[\]\)\);\n\s+return;/);
   assert.match(SPEC, /if \(info\.project\.retries && failing\.length && found\.still\.scopeFound > 0 && found\.still\.framesMissed === 0\) \{/);
-  // The other five: 9 is a test a kind of control, beside the loop; 3, 5, 15 and 16 are read from files.
+  // The other five: 9 is a test a kind of control, beside the loop; 3, 5, 15 and 16 are read from files, and the
+  // spec's header says which test holds each.
   assert.match(SPEC, /test\(`ASSERT 9: a press shows within \$\{PRESS_MS\} ms: the \$\{kind\}`/);
+  const header = SPEC.slice(0, SPEC.indexOf('\nimport ')).replace(/\n\/\/ ?/g, ' ');
+  assert.match(header, /ASSERT 5 and 15 are unit tests \(test\/look-asserts\.test\.js\)/);
+  assert.match(header, /test\/look-tokens\.test\.js holds 3, and test\/look-motion\.test\.js holds 16 and the halves of 7 and 9 that the stylesheets alone can answer/);
+  assert.doesNotMatch(header, /not read here/);
   const line = messageOf({ assert: 11, element: 'nav.lk-dock a.lk-btn "Register"', measured: '40 × 40 px to the touch (its box 40 × 40)' }, { name: 'sunrise-home', theme: 'sunrise' }, 390);
   assert.equal(line, 'ASSERT 11 · sunrise-home · sunrise · 390 · nav.lk-dock a.lk-btn "Register" · 40 × 40 px to the touch (its box 40 × 40)');
+  // What a test prints: its reading as it ends, before anything is expected of it, so a failed test prints it too;
+  // and each finding the known list covers, wherever findings are judged (the loop, and the tests beside it).
+  const visit = SPEC.slice(SPEC.indexOf('for (const view of LIST) {'));
+  const at = (text) => { const i = visit.indexOf(text); assert.notEqual(i, -1, text); return i; };
+  assert.ok(at('const maxima = maximaOf(found);') < at('console.log(readingLine(view, width, maxima));'));
+  assert.ok(at('console.log(readingLine(view, width, maxima));') < at('expect(found.still.scopeFound,'), 'printed before the first expectation');
+  assert.match(SPEC, /function judge\(info, findings, view, width\) \{[\s\S]*?for \(const x of excused\) console\.log\(knownLine\(x\.finding, view, width\)\);[\s\S]*?\n\}/);
+  assert.equal(SPEC.match(/console\.log\(/g).length, 2, 'the two lines, and nothing else, go to standard output');
   // Every test attaches its reading; the two switches write the record and the CSS coverage where the docs say.
   assert.match(SPEC, /info\.attach\('look\.json',/);
   assert.match(SPEC, /if \(RECORD\) write\('look-found', `\$\{view\.name\}-\$\{width\}\.json`, record\);/);
@@ -181,6 +198,12 @@ test('ASSERT 1: the list of what may be glass says what each is and why', () => 
   }
   assert.equal(new Set(GLASS.map((g) => g.sel + (g.pseudo || ''))).size, GLASS.length, 'none twice');
   assert.deepEqual(GLASS.filter((g) => g.kind === 'hero card').map((g) => g.sel), ['.board'], 'one hero card');
+  // The water's meter carries the dock's class and is no bar: the dock's entry leaves it out, and its own entry puts
+  // it with the page's own glass. Nothing else that makes a layer of its own (a bar, a toast, a window) names it.
+  assert.deepEqual([GLASS[allowed(DOCK)].layer, GLASS[allowed(METER)].layer, GLASS[allowed(METER)].kind], ['bar', 'control', 'control']);
+  assert.deepEqual(GLASS.filter((g) => /lk-dock/.test(g.sel)).map((g) => g.sel), [DOCK], 'the dock is named once, without the meter');
+  assert.deepEqual(GLASS.filter((g) => /shore-meta/.test(g.sel)).map((g) => [g.sel, g.layer]), [[DOCK, 'bar'], [METER, 'control']]);
+  assert.deepEqual(cfgFor().glass.filter((g) => g.layer === 'bar').map((g) => g.sel), [DOCK, '.lk-tabbar', '.ed-bar'], 'what the page takes for a bar');
   // No panel, card, table or list is on it.
   for (const g of GLASS) assert.doesNotMatch(g.sel, /lk-panel|lk-raised|lk-well|lk-media|lk-table|\btable\b|\b[uod]l\b|\barticle\b/, g.sel);
   for (const o of OPAQUE) assert.ok(o.sel && o.what, JSON.stringify(o));
@@ -273,6 +296,18 @@ test(`ASSERT 6: ${LAYERS} glass layers at once pass, one more fails; a bar, a wi
     measured: '4 glass layers at once, at scroll 844: 1 bar, 1 window, 1 toast, the page\'s own glass (1 element); 6 glass elements in all' }]);
   assert.deepEqual(said(glassAtOnce(read(stop(0, [dock, tabbar, scrim, toast])))), ['4 glass layers at once, at scroll 0: 2 bars, 1 window, 1 toast; 4 glass elements in all'], 'each bar is one');
   assert.deepEqual(said(glassAtOnce(read(stop(0, rows)))), ['5 glass layers at once, at scroll 0: 2 bars, 1 window, 1 toast, the page\'s own glass (3 elements); 11 glass elements in all']);
+  // The home page with its phone menu open: the header's dock, the menu, and the page's own glass, which is the
+  // hero's card and the water's meter together. The meter carries the dock's class, and is not a bar: three layers.
+  const card = glass(11, { el: 'div#board.board', allow: allowed('.board'), ...of('page', -1) }),
+    meter = glass(12, { el: 'div#meter.shore-meta.lk-dock', allow: allowed(METER), ...of('page', -1) });
+  const menu = { glass: [...rows, card, meter], hosts, walk: { stops: [stop(0, [dock, inDock, scrim, card, meter])] } };
+  assert.deepEqual(glassAtOnce(menu), []);
+  assert.deepEqual(layersOf([dock, inDock, scrim, card, meter], hosts).map((l) => [l.layer, l.rows.map((r) => r.el)]),
+    [['bar', ['nav.lk-dock', 'nav.lk-dock button.lk-icon "Menu"']], ['sheet', ['dialog.sc-dlg::backdrop']], ['page', ['div#board.board', 'div#meter.shore-meta.lk-dock']]]);
+  assert.deepEqual(maximaOf({ still: menu })[6], { layers: 3, elements: 5 });
+  // Were the meter a bar (a host of its own), the same screen would show four.
+  assert.deepEqual(said(glassAtOnce({ ...menu, hosts: [...hosts, 'div#meter.shore-meta.lk-dock'], glass: [...rows, card, { ...meter, ...of('bar', 4) }],
+    walk: { stops: [stop(0, [dock, inDock, scrim, card, { ...meter, ...of('bar', 4) }])] } })), ['4 glass layers at once, at scroll 0: 2 bars, 1 window, the page\'s own glass (1 element); 5 glass elements in all']);
   // A reading with no layers named (every element the page's own) is one layer, whatever it holds.
   assert.deepEqual(glassAtOnce({ glass: [glass(0), glass(1), glass(2), glass(3)], walk: { stops: [stop(0, [glass(0), glass(1), glass(2), glass(3)])] } }), []);
   assert.deepEqual(glassAtOnce({}), []);
@@ -432,7 +467,7 @@ test(`ASSERT 13: two glass controls side by side, or one above the other, are ${
   for (const sel of ['.lk-sheet', '.lk-alert', '.board']) assert.deepEqual(apart(at(0, [0, 0, 100, 44]), at(1, [104, 0, 100, 44], { allow: allowed(sel) })), [], sel);
   assert.deepEqual(apart(at(0, [0, 0, 100, 44]), at(1, [104, 0, 100, 44], { pseudo: '::backdrop' })), []);
   // A bar and a button beside it are.
-  assert.equal(apart(at(0, [0, 0, 100, 44]), at(1, [104, 0, 100, 44], { allow: allowed('.lk-dock') })).length, 1);
+  for (const sel of [DOCK, METER]) assert.equal(apart(at(0, [0, 0, 100, 44]), at(1, [104, 0, 100, 44], { allow: allowed(sel) })).length, 1, sel);
   assert.deepEqual(glassApart({}), []);
 });
 
@@ -496,20 +531,22 @@ test('ASSERT 5: axe allows no colour-contrast problem, whatever its impact, on e
 });
 
 // ---------------------------------------------------------------- the known list
-test('the known list: what it is, and every entry a real view, an ASSERT, a reason of a sentence, and none twice', () => {
+test('the known list: what it is, and every entry an ASSERT, a real view or a file that exists, what was measured, a reason of a sentence, and none twice', () => {
   const list = JSON.parse(read('e2e/look/known.json'));
-  assert.deepEqual(knownProblems(list, LIST), []);
+  assert.deepEqual(knownProblems(list, LIST, isFile), []);
   assert.deepEqual(Object.keys(list), ['about', 'known']);
+  for (const word of ['measured', 'a file by its path from the repository\'s root', 'pass over an entry with a file', 'look-known']) assert.ok(list.about.includes(word), `the list says: ${word}`);
   assert.match(SPEC, /const KNOWN = JSON\.parse\(readFileSync\(new URL\('\.\/known\.json', import\.meta\.url\), 'utf8'\)\)\.known;/);
   assert.match(SPEC, /info\.annotations\.push\(\{ type: 'known', description: reason \}\)/, 'a known finding is said in the report');
 
-  const good = { assert: 11, view: 'portal-today', sets: ['dusk', 'graphite'], widths: [390], element: '.ad-bar a.logo', most: 2, reason: 'The logo is a link home and the bar is 56 px tall.' };
-  const problems = (...entries) => knownProblems({ about: 'What the team lives with.', known: entries }, LIST);
-  assert.deepEqual(problems(good, { assert: 6, view: '*', reason: 'Counted as the design pack counts them.' }, { assert: 9, view: 'kit-dusk', reason: 'A tab answers by changing the page.' }), []);
+  const good = { assert: 11, view: 'portal-today', sets: ['dusk', 'graphite'], widths: [390], element: '.ad-bar a.logo', most: 2, measured: '120 × 28 px to the touch (44 needed)', reason: 'The logo is a link home and the bar is 56 px tall.' };
+  const problems = (...entries) => knownProblems({ about: 'What the team lives with.', known: entries }, LIST, isFile);
+  assert.deepEqual(problems(good, { assert: 6, view: '*', measured: '4 glass layers at once', reason: 'Counted as the design pack counts them.' },
+    { assert: 9, view: 'kit-dusk', measured: 'no pressed look', reason: 'A tab answers by changing the page.' }), []);
   assert.deepEqual(problems({ ...good, view: 'home' }, { ...good, view: 'portal-*' }), [], 'a view by its name without its set, or a pattern');
   assert.deepEqual(problems({ ...good, view: 'no-such-view' }), ['entry 1: "no-such-view" names no view']);
   assert.deepEqual(problems({ ...good, view: 'nothing-*' }), ['entry 1: "nothing-*" names no view']);
-  assert.deepEqual(problems({ ...good, view: undefined }), ['entry 1: a view, by name or as a pattern with *']);
+  assert.deepEqual(problems({ ...good, view: undefined }), ['entry 1: a view, by name or as a pattern with * (or, for ASSERT 3, 7, 9 and 16, a file)']);
   assert.deepEqual(problems({ ...good, assert: 17 }), ['entry 1: an ASSERT from 1 to 16']);
   assert.deepEqual(problems({ ...good, assert: '11' }), ['entry 1: an ASSERT from 1 to 16']);
   assert.deepEqual(problems({ ...good, reason: 'Later.' }), ['entry 1: a reason of a sentence or more']);
@@ -523,15 +560,55 @@ test('the known list: what it is, and every entry a real view, an ASSERT, a reas
   assert.deepEqual(problems({ ...good, because: 'x' }), ['entry 1: "because" is not a field']);
   assert.deepEqual(problems(good, { ...good, most: 5, reason: 'The same thing, said again here.' }), ['entry 2: the same thing twice (11 | portal-today | dusk,graphite | 390 | .ad-bar a.logo)']);
   assert.deepEqual(problems(good, { ...good, widths: [1440] }), [], 'the same element at another width is another thing');
-  assert.deepEqual(knownProblems({ known: [] }, LIST), ['the list says what it is (about)']);
-  assert.deepEqual(knownProblems({ about: 'x' }, LIST), ['known is a list']);
-  assert.deepEqual(knownProblems(null, LIST), ['the list says what it is (about)', 'known is a list']);
+  assert.deepEqual(knownProblems({ known: [] }, LIST, isFile), ['the list says what it is (about)']);
+  assert.deepEqual(knownProblems({ about: 'x' }, LIST, isFile), ['known is a list']);
+  assert.deepEqual(knownProblems(null, LIST, isFile), ['the list says what it is (about)', 'known is a list']);
+
+  // What the check read when the entry was written is always said, in words.
+  const unmeasured = ['entry 1: measured, the value the check read when this was written, in words ("40 px high (44 needed)")'];
+  assert.deepEqual(problems({ ...good, measured: undefined }), unmeasured);
+  assert.deepEqual(problems({ ...good, measured: '' }), unmeasured);
+  assert.deepEqual(problems({ ...good, measured: ' · ' }), unmeasured, 'words or a number, not a mark');
+  assert.deepEqual(problems({ ...good, measured: 40 }), unmeasured, 'in words, with its unit');
+  assert.deepEqual(problems({ ...good, measured: '40 px high (44 needed)' }), []);
+
+  // A finding of a unit test that reads the stylesheets names its file in place of a view (ASSERT 3 and 16 whole, 7
+  // and 9 in part). The file is one of the repository's, written from its root.
+  assert.deepEqual(FROM_FILES, [3, 7, 9, 16]);
+  assert.deepEqual([...new Set([...ON_VIEWS, ...FROM_FILES, 5, 15])].sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i + 1), 'every ASSERT is read on a view, from files, or by its own unit test (5 and 15)');
+  const loop = /const LOOP = \[([\d, ]+)\];/.exec(SPEC)[1].split(',').map(Number);
+  assert.deepEqual(ON_VIEWS, [...loop, 9].sort((a, b) => a - b), 'the ASSERTs the spec reads: its loop, and 9 beside it');
+  const inFile = { assert: 16, file: 'public/look.css', element: '.lk-sun:hover', measured: 'the literal white in a color-mix()', reason: 'The hover would move by an amount no one can see.' };
+  assert.deepEqual(problems(inFile), []);
+  for (const n of FROM_FILES) assert.deepEqual(problems({ ...inFile, assert: n }), [], `ASSERT ${n}`);
+  assert.deepEqual(problems({ ...inFile, element: undefined }, { ...inFile, file: 'public/themes/sunrise.css', most: 3 }, { ...inFile, file: 'site/templates/home.html' }), [], 'the whole file, or a part of it, up to a count');
+  assert.deepEqual(problems(inFile, { ...inFile, assert: 7, view: 'home', file: undefined, element: 'div.dock.lk-dock', measured: 'transition visibility: linear over 0s, after 0.226s' }), [], 'ASSERT 7 and 9 are read on views too');
+  assert.deepEqual(problems({ ...inFile, view: 'home' }), ['entry 1: a view or a file, not both']);
+  assert.deepEqual(problems({ ...inFile, assert: 11 }), ['entry 1: a file is for an ASSERT a unit test reads from the stylesheets (3, 7, 9 and 16)']);
+  assert.deepEqual(problems({ ...inFile, file: 'public/no-such.css' }), ['entry 1: "public/no-such.css" is not a file in the repository, by its path from the root']);
+  assert.deepEqual(problems({ ...inFile, file: 'public' }), ['entry 1: "public" is not a file in the repository, by its path from the root'], 'a folder is not a file');
+  for (const odd of ['/public/look.css', '../SunCir01/public/look.css', 'public/../public/look.css', 'public\\look.css', '', 7]) {
+    assert.deepEqual(problems({ ...inFile, file: odd }), [`entry 1: "${odd}" is not a file in the repository, by its path from the root`], String(odd));
+  }
+  assert.deepEqual(knownProblems({ about: 'x.', known: [inFile] }, LIST), ['entry 1: "public/look.css" is not a file in the repository, by its path from the root'], 'asked without a way to look, no file is there');
+  assert.deepEqual(problems({ ...inFile, sets: ['dusk'] }), ['entry 1: sets and widths are a view\'s, not a file\'s']);
+  assert.deepEqual(problems({ ...inFile, widths: [390] }), ['entry 1: sets and widths are a view\'s, not a file\'s']);
+  assert.deepEqual(problems({ ...inFile, measured: undefined }), unmeasured);
+  assert.deepEqual(problems(inFile, { ...inFile, reason: 'The same thing, said again here.' }), ['entry 2: the same thing twice (16 | file public/look.css |  |  | .lk-sun:hover)']);
+  assert.deepEqual(problems(inFile, { ...inFile, file: 'public/themes/sunrise.css' }, { ...inFile, element: '.lk-ink:hover' }), [], 'another file, or another part of it, is another thing');
+  // No view is read for ASSERT 3 or 16, so an entry of theirs that names one would excuse nothing; and nothing
+  // answers for 5 (axe's own list does, and it stays empty) or 15.
+  assert.deepEqual(problems({ ...good, assert: 16 }), ['entry 1: no view is read for ASSERT 16: it is read from the stylesheets, so name a file']);
+  assert.deepEqual(problems({ ...good, assert: 3 }), ['entry 1: no view is read for ASSERT 3: it is read from the stylesheets, so name a file']);
+  assert.deepEqual(problems({ ...good, assert: 5 }), ['entry 1: no view is read for ASSERT 5, and no known list answers for it']);
+  assert.deepEqual(problems({ ...good, assert: 15 }), ['entry 1: no view is read for ASSERT 15, and no known list answers for it']);
+  assert.deepEqual(problems({ ...inFile, assert: 15 }), ['entry 1: a file is for an ASSERT a unit test reads from the stylesheets (3, 7, 9 and 16)']);
 });
 
 test('a known entry excuses a finding only of its ASSERT, on its view, in its set, at its width, of its element', () => {
   const view = { name: 'graphite-portal-today', portalSet: 'graphite' }, here = { view, set: 'graphite', width: 390 };
   const finding = { assert: 11, element: 'header.ad-bar a.logo "Sunset Circuit"', measured: '120 × 28 px to the touch (its box 120 × 28)' };
-  const entry = { assert: 11, view: 'portal-today', reason: 'The logo is a link home and the bar is 56 px tall.' };
+  const entry = { assert: 11, view: 'portal-today', measured: '120 × 28 px to the touch', reason: 'The logo is a link home and the bar is 56 px tall.' };
   const excused = (known, at = here, findings = [finding]) => excuse(findings, known, at).excused.length;
   assert.deepEqual(excuse([finding], [entry], here), { failing: [], excused: [{ finding, entry }] });
   assert.deepEqual(excuse([finding], [], here), { failing: [finding], excused: [] });
@@ -552,20 +629,57 @@ test('a known entry excuses a finding only of its ASSERT, on its view, in its se
   assert.equal(excused([{ ...entry, element: 'a.logo*' }]), 0);
   // Dusk is the set of a view that names none.
   assert.equal(excused([{ ...entry, sets: ['dusk'] }], { view: { name: 'portal-today' }, set: 'dusk', width: 390 }), 1);
+  // An entry that names a file is a unit test's: the browser checks pass over it, whatever else it says.
+  const curve = { assert: 7, element: 'div.dock.lk-dock', measured: 'transition visibility: linear over 0s, after 0.226s' };
+  const ofFile = { assert: 7, file: 'site/templates/home.html', measured: 'transition visibility: linear', reason: 'A step, held back by the spring\'s own time.' };
+  assert.deepEqual(excuse([curve], [ofFile], here), { failing: [curve], excused: [] });
+  assert.deepEqual(excuse([curve], [{ ...ofFile, element: 'div.dock' }, { ...ofFile, view: '*' }], here).failing, [curve], 'even with a view beside the file');
+  assert.equal(excused([ofFile, { assert: 7, view: 'portal-today', measured: 'a step', reason: 'The second entry is the view\'s own.' }], here, [curve]), 1, 'the view\'s entry after it answers');
+  // What an entry says was measured is for a reader: it is not matched against what is measured now.
+  assert.equal(excused([{ ...entry, measured: 'something else altogether' }]), 1);
 
   // A count is excused up to `most`, and no further.
   const layers = { assert: 6, element: 'nav + div + div + button', measured: '4 glass layers drawn at once', count: 4 };
-  const six = { assert: 6, view: '*', most: 4, reason: 'The dock, a sheet, a toast and one button.' };
+  const six = { assert: 6, view: '*', most: 4, measured: '4 glass layers at once', reason: 'The dock, a sheet, a toast and one button.' };
   assert.equal(excused([six], here, [layers]), 1);
   assert.equal(excused([six], here, [{ ...layers, count: 5 }]), 0, 'one more than was agreed fails');
   assert.equal(excused([{ ...six, most: undefined }], here, [{ ...layers, count: 9 }]), 1, 'with no most, any count');
   // For findings that are not counts, `most` is how many of them one visit may show.
   const small = (n) => Array.from({ length: n }, (_, i) => ({ ...finding, element: `footer a.f${i}` }));
-  const footer = { assert: 11, view: '*', element: 'footer a', most: 3, reason: 'The footer\'s links are 40 px tall.' };
+  const footer = { assert: 11, view: '*', element: 'footer a', most: 3, measured: '40 px high (44 needed)', reason: 'The footer\'s links are 40 px tall.' };
   assert.equal(excused([footer], here, small(3)), 3);
   assert.deepEqual(excuse(small(4), [footer], here).failing.length, 4, 'past it, the entry excuses none of them');
   // The first entry that fits is the one that answers.
   assert.equal(excuse([finding], [{ ...entry, reason: 'The first reason, given here.' }, entry], here).excused[0].entry.reason, 'The first reason, given here.');
+});
+
+test('what a test prints: its reading in one line under 500 characters, and a known finding as its failure would read', () => {
+  const view = { name: 'sunrise-home', theme: 'sunrise' };
+  const finding = { assert: 11, element: 'footer a "Privacy"', measured: '80 × 40 px to the touch (its box 80 × 40)' };
+  assert.equal(knownLine(finding, view, 390), 'look-known ASSERT 11 · sunrise-home · sunrise · 390 · footer a "Privacy" · 80 × 40 px to the touch (its box 80 × 40)');
+  assert.equal(knownLine(finding, view, 390), 'look-known ' + messageOf(finding, view, 390));
+  assert.equal(readingLine(view, 1440, { 6: { layers: 3, elements: 9 } }), 'look-reading sunrise-home at 1440 {"6":{"layers":3,"elements":9}}');
+  // One line, read back whole: the view, the width, and what each ASSERT of the loop measured.
+  const line = readingLine({ name: 'home-menu' }, 390, maximaOf({}));
+  const m = /^look-reading (\S+) at (390|1440) (\{.*\})$/.exec(line);
+  assert.deepEqual([m[1], m[2], Object.keys(JSON.parse(m[3])).map(Number)], ['home-menu', '390', [1, 2, 4, 6, 7, 8, 10, 11, 12, 13, 14]]);
+  assert.deepEqual(Object.keys(JSON.parse(m[3])).map(Number), /const LOOP = \[([\d, ]+)\];/.exec(SPEC)[1].split(',').map(Number), 'the ASSERTs each visit reads');
+  // The fullest reading a view could give, on the view with the longest name, is still under 500 characters.
+  const big = (n) => Array.from({ length: n }, (_, i) => i);
+  const full = {
+    still: {
+      glass: big(999).map((i) => ({ i, scope: true, rel: [0, 0, 1, 1], layer: 'page', host: -1 })),
+      walk: { stops: [{ y: 0, glass: big(999).map((i) => ({ i })), suns: big(99).map(() => ({ hit: true })) }] }, hosts: [],
+      windows: [{ suns: big(99) }], animations: big(999), sheens: big(999), nav: [{ bg: 'oklch(0.72 0.3999 42)', n: 9999 }],
+      targets: { n: 99999, least: [1234.56, 1234.56] }, shapes: [{ n: 99999 }],
+      colour: { chips: { n: 9999 }, bars: { n: 9999 }, charts: big(999), chosen: big(999) },
+    },
+    motion: { moves: big(9999).map((i) => ({ kind: 'animation', iterations: 'infinite', timing: `curve ${i}` })) },
+  };
+  const longest = LIST.reduce((a, b) => (b.name.length > a.name.length ? b : a));
+  const fullLine = readingLine(longest, 1440, maximaOf(full));
+  assert.ok(longest.name.length >= 30 && fullLine.length < 500, `${fullLine.length} characters: ${fullLine}`);
+  assert.doesNotMatch(fullLine, /\n/);
 });
 
 test('a visit\'s findings come in the ASSERTs\' order, and its maxima say what each measured', () => {

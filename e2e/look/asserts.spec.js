@@ -7,9 +7,16 @@
 //   ASSERT <n> · <view> · <set> · <width> · <element> · <measured>
 // ASSERT 5 and 15 are unit tests (test/look-asserts.test.js): axe measures the contrast, on these same views, and the
 // sets' grounds and accents are read from their stylesheets. ASSERT 3 and 16 are about the stylesheets' own text,
-// which no page shows, and are not read here. A finding the team has decided to live with is in known.json, with its
-// reason; the test still records it and says so in an annotation.
+// which no page shows: test/look-tokens.test.js holds 3, and test/look-motion.test.js holds 16 and the halves of 7 and
+// 9 that the stylesheets alone can answer. A finding the team has decided to live with is in known.json, with its
+// reason and what was measured; the test still records it, says so in an annotation and prints it.
 //
+// What a test prints, so that a job's log can be read with grep alone:
+//   look-reading <view> at <width> {…}   each test of the loop as it ends, passed or failed: what each ASSERT measured
+//                                        there, counts and extremes only (6: layers and elements; 2: the most
+//                                        accent-filled controls at once; 11: the targets and the smallest)
+//   look-known ASSERT <n> · <view> · …   each finding the known list covers, as its failure would read
+// and a failure's own lines, in the test's error.
 // Every test attaches look.json: the reading, the findings and what each ASSERT measured at most.
 //   SC_LOOK_RECORD=1     also writes it to test-results/look-found/<view>-<width>.json
 //   SC_LOOK_COVERAGE=1   also records which CSS rules the visit used, to test-results/look-coverage/<view>-<width>.json
@@ -25,7 +32,7 @@ import { createHash } from 'node:crypto';
 import { test, expect, sql, signIn, adminCall, homeReady } from '../support/fixtures.js';
 import { VIEWS, WIDTHS } from '../support/views.js';
 import { look, countDraws, drawsAfter, armPress, pressSeen } from './in-page.js';
-import { cfgFor, findingsOf, maximaOf, excuse, messageOf, setOf, nothingMoves, stillWater, onlyTheWater, pressedInTime, SETS, PRESS_MS } from './verdicts.js';
+import { cfgFor, findingsOf, maximaOf, excuse, messageOf, knownLine, readingLine, setOf, nothingMoves, stillWater, onlyTheWater, pressedInTime, SETS, PRESS_MS } from './verdicts.js';
 import { canaries } from './canaries.js';
 
 const KNOWN = JSON.parse(readFileSync(new URL('./known.json', import.meta.url), 'utf8')).known;
@@ -68,10 +75,12 @@ const write = (folder, name, body) => {
   mkdirSync(`test-results/${folder}`, { recursive: true });
   writeFileSync(`test-results/${folder}/${name}`, body);
 };
-/** Findings against the known list: the ones that fail, as lines, and the ones an entry excuses, each said in the report. */
+/** Findings against the known list: the ones that fail, as lines, and the ones an entry excuses, each said in the
+ *  report and printed as a line of its own. */
 function judge(info, findings, view, width) {
   const { failing, excused } = excuse(findings, KNOWN, { view, set: setOf(view), width });
   for (const reason of new Set(excused.map((x) => `ASSERT ${x.entry.assert}: ${x.entry.reason}`))) info.annotations.push({ type: 'known', description: reason });
+  for (const x of excused) console.log(knownLine(x.finding, view, width));
   return { failing, excused, lines: failing.map((f) => messageOf(f, view, width)) };
 }
 
@@ -306,8 +315,10 @@ for (const view of LIST) {
         const ms = { open: opened - began, read: Date.now() - opened };
         if (COVERAGE) write('look-coverage', `${view.name}-${width}.json`, JSON.stringify({ view: view.name, width, sheets: coverageOf(await page.coverage.stopCSSCoverage(), page.url()) }));
         const { failing, excused, lines } = judge(info, findingsOf(found), view, width);
+        const maxima = maximaOf(found);
+        console.log(readingLine(view, width, maxima));
         const record = JSON.stringify({ view: view.name, set: setOf(view), width, ms, findings: lines,
-          known: excused.map((x) => ({ finding: messageOf(x.finding, view, width), reason: x.entry.reason })), maxima: maximaOf(found), reading: found });
+          known: excused.map((x) => ({ finding: messageOf(x.finding, view, width), reason: x.entry.reason })), maxima, reading: found });
         await info.attach('look.json', { body: record, contentType: 'application/json' });
         if (RECORD) write('look-found', `${view.name}-${width}.json`, record);
         const byAssert = LOOP.map((n) => failing.filter((f) => f.assert === n).map((f) => messageOf(f, view, width)));

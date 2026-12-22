@@ -59,14 +59,16 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
     expect(about(after, 4, 'canary-chip')).toEqual([expect.stringContaining('a chip with no word')]);
   });
 
-  test('canary: ASSERT 6 passes three glass layers and finds a fourth; the glass a layer holds is not one more', async ({ page }) => {
+  test('canary: ASSERT 6 passes three glass layers and finds a fourth; the glass a layer holds is not one more, and the water\'s meter is the page\'s own', async ({ page }) => {
     await kit(page);
-    // Three bars to come, each holding a glass button of its own, and one more glass thing of the page's own.
+    // Three bars to come, each holding a glass button of its own; one more glass thing of the page's own; and a pill
+    // that carries the dock's class as the water's meter does (.shore-meta), which is no bar.
     await page.evaluate(() => {
-      ['canary-bar-1', 'canary-bar-2', 'canary-bar-3', 'canary-own'].forEach((id, n) => {
+      [['canary-bar-1', 'lk-dock'], ['canary-bar-2', 'lk-dock'], ['canary-bar-3', 'lk-dock'], ['canary-own', ''], ['canary-meter', 'shore-meta lk-dock']].forEach(([id, classes], n) => {
         const el = document.createElement('div');
         el.id = id;
-        if (id !== 'canary-own') { el.className = 'lk-dock'; el.appendChild(document.createElement('button')).className = 'lk-icon'; }
+        el.className = classes;
+        if (classes === 'lk-dock') el.appendChild(document.createElement('button')).className = 'lk-icon';
         for (const [k, v] of [['position', 'fixed'], ['left', '0'], ['top', `${n * 64}px`], ['width', '120px'], ['height', '56px'], ['z-index', '99'], ['display', 'none'], ['backdrop-filter', 'blur(3px)']]) el.style.setProperty(k, v);
         document.body.appendChild(el);
       });
@@ -84,10 +86,16 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
     expect(three.layers.map((l) => l.layer).sort()).toEqual(['bar', 'bar', 'page']);
     expect(three.elements, 'two bars, the button each holds, and one more of the page\'s own').toBe(before.elements + 5);
     expect(three.findings, 'three layers pass, however many elements').toEqual([]);
+    await show('canary-meter');
+    const withMeter = await atTop();
+    expect(withMeter.layers.map((l) => [l.layer, l.rows.length]).sort(), 'the meter joins the page\'s own glass: no layer more').toEqual([['bar', 2], ['bar', 2], ['page', 2]]);
+    expect(withMeter.elements).toBe(before.elements + 6);
+    expect(withMeter.findings).toEqual([]);
     await show('canary-bar-3');
     const four = await atTop();
-    expect(four.findings.map((f) => [f.count, f.measured])).toEqual([[4, expect.stringMatching(/^4 glass layers at once, at scroll 0: 3 bars, the page's own glass \(1 element\); 7 glass elements in all$/)]]);
+    expect(four.findings.map((f) => [f.count, f.measured])).toEqual([[4, expect.stringMatching(/^4 glass layers at once, at scroll 0: 3 bars, the page's own glass \(2 elements\); 8 glass elements in all$/)]]);
     expect(four.findings[0].element).toContain('canary-bar-3');
+    expect(four.findings[0].element).toContain('the page\'s own glass: div#canary-own + div#canary-meter.shore-meta.lk-dock');
   });
 
   test('canary: ASSERT 7 finds a curve that is not a spring', async ({ page }) => {

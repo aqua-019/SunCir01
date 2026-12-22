@@ -8,6 +8,11 @@
 // CI's jobs call it too (.github/workflows/ci.yml runs `npm run check -- <part>` in each), so the two cannot drift
 // apart; test/check.test.js holds them to the same suites.
 //
+// A part runs with the environment it was started in. CI's look job sets three switches of e2e/look/asserts.spec.js,
+// and so can a laptop, to run the part as CI runs it:
+//   SC_LOOK_GREY=1 npm run check -- look       also ASSERT 4's 16 greyscale pictures, to test-results/look-grey/
+//   SC_LOOK_RECORD=1, SC_LOOK_COVERAGE=1       also each view's reading and the CSS rules its visit used, as files
+//
 // What each part needs:
 //   - unit: nothing but npm ci.
 //   - db, journeys, visual, a11y, look: the local Supabase stack (Docker). It is started, or found running, once, by

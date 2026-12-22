@@ -241,8 +241,9 @@ jobs:
           if-no-files-found: ignore
 
   # The design pack's ASSERT lines (docs/design/0.6/SP-06.md) as browser checks, from step 36 (e2e/look): the views axe
-  # opens, in each of the four colour sets, 978 checks. Ten shards keep each job under 15 minutes: a shard is an equal
-  # count in file order, and the first of them holds the home page's views, the slowest to open (about 5 s each).
+  # opens, in each of the four colour sets, 1,084 checks, and ASSERT 4's 16 greyscale pictures. Ten shards keep each job
+  # under 15 minutes: a shard is an equal count in file order, and the first of them holds the home page's views, the
+  # slowest to open (about 5 s each).
   look:
     name: ASSERT checks (${{ matrix.shard }} of 10)
     runs-on: ubuntu-24.04
@@ -282,12 +283,27 @@ jobs:
         run: node scripts/in-image.mjs --prepare
 
       # Each view's reading, and the CSS rules its visit used, are kept as files (test-results/look-found/ and
-      # look-coverage/), so a failed job's artifact holds them by the view's name.
+      # look-coverage/), so a failed job's artifact holds them by the view's name. Each test also prints what it read
+      # (look-reading, look-known), so the job's log alone says what every view measured. SC_LOOK_GREY adds the
+      # greyscale pictures' tests.
       - name: The ASSERT checks, in Playwright's image
         env:
           SC_LOOK_RECORD: '1'
           SC_LOOK_COVERAGE: '1'
+          SC_LOOK_GREY: '1'
         run: npm run check -- look --shard=${{ matrix.shard }}/10
+
+      # ASSERT 4's greyscale pictures (sign-ups, the door, Numbers and the board, in each colour set) are for a person
+      # to look at: an artifact of their own on every run, passed or failed, from the shard that took them. They are
+      # pictures of the seed's made-up data, as the baselines are, and hold nothing a trace would.
+      - name: Upload the greyscale pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: look-grey-shard${{ matrix.shard }}of10-run${{ github.run_id }}-attempt${{ github.run_attempt }}
+          path: test-results/look-grey/
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Take the passwords and keys out of the reports
         id: scrub
