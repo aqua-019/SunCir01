@@ -14,6 +14,9 @@
 //      exists. A function is called through the `fetch` handler it exports, with a Web Request.
 //   3. Otherwise vercel.json's "rewrites", in order: the first match is resolved against the filesystem again, its
 //      query merged with the request's.
+//   Before the filesystem, /_vercel/image (step 38, Vercel Image Optimization): an address vercel.json's "images"
+//      allows is answered with the original file, whole, so the pages look the same here as they always have; any
+//      other is refused, as on Vercel. A photo in the photo store comes from the Blob fake.
 // vercel.json is read at start-up, not copied, so the two cannot drift.
 //
 // A file is sent with a strong ETag, and a browser that revalidates it with If-None-Match gets a 304 with no body, as
@@ -140,6 +143,7 @@ export function loadVercelConfig(file = join(ROOT, 'vercel.json')) {
     rewrites: (config.rewrites || []).map((r) => ({ ...r, re: sourceToRegExp(r.source) })),
     redirects: (config.redirects || []).map((r) => ({ ...r, re: sourceToRegExp(r.source) })),
     headers: (config.headers || []).map((h) => ({ ...h, re: sourceToRegExp(h.source) })),
+    images: config.images || null,
   };
 }
 
@@ -177,6 +181,28 @@ export function redirectFor(config, url) {
     return { status, location: dest.origin === url.origin ? dest.pathname + dest.search : dest.href };
   }
   return null;
+}
+
+// ---------------------------------------------------------------- vercel.json's images
+
+// What /_vercel/image?url=&w=&q= asks for, by vercel.json's "images" (its patterns are regular expressions): { path } of
+// a file this site serves, { remote } for a file on an allowed host, or { status } when Vercel would refuse it.
+export function imageFor(images, query) {
+  if (!images) return { status: 404 };
+  const src = query.get('url') || '';
+  const listed = (key, allowed) => /^\d+$/.test(query.get(key) || '') && allowed.includes(Number(query.get(key)));
+  if (!listed('w', images.sizes) || !listed('q', images.qualities)) return { status: 400 };
+  const fits = (pattern, url) => ['protocol', 'hostname', 'port', 'pathname', 'search'].every((k) => pattern[k] === undefined
+    || (k === 'protocol' ? url.protocol === pattern[k] + ':' : k === 'search' ? url.search === pattern[k] : new RegExp(pattern[k]).test(url[k])));
+  const local = src.startsWith('/') && !src.startsWith('//');
+  let url;
+  try {
+    url = local ? new URL(src, 'https://localhost') : new URL(src);
+  } catch {
+    return { status: 400 };
+  }
+  if (!(local ? images.localPatterns : images.remotePatterns).some((p) => fits(p, url))) return { status: 400 };
+  return local ? { path: url.pathname } : { remote: url };
 }
 
 // ---------------------------------------------------------------- the filesystem
@@ -291,6 +317,22 @@ function sendFile(req, res, file, extra) {
   });
 }
 
+// The optimizer's answer here: the original, with nothing resized. blobFile(pathname): the Blob fake's file, or null.
+function sendImage(req, res, config, url, extra, blobFile) {
+  const image = imageFor(config.images, url.searchParams);
+  const found = image.path ? resolvePath(image.path) : null;
+  if (found?.kind === 'file') return sendFile(req, res, found.file, extra);
+  const stored = image.remote && blobFile(decodeURIComponent(image.remote.pathname.slice(1)));
+  if (stored) {
+    return sendBytes(req, res, {
+      size: stored.bytes.length, type: stored.type, extra, cacheControl: 'public, max-age=0, must-revalidate',
+      open: (start, end) => Readable.from([stored.bytes.subarray(start, end + 1)]),
+    });
+  }
+  res.writeHead(image.status || 404, { ...Object.fromEntries(extra), 'content-type': 'text/plain; charset=utf-8' });
+  res.end('The picture could not be made.\n');
+}
+
 function notFound(req, res, extra) {
   const headers = { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate' };
   for (const [k, v] of extra) headers[k] = v;
@@ -344,6 +386,7 @@ export async function startServer({ port = Number(process.env.SC_PORT || 3443), 
         res.end();
         return;
       }
+      if (url.pathname === '/_vercel/image') return sendImage(req, res, config, url, extra, (p) => (control ? control.fakes.blobFile(p) : null));
       const found = route(config, url);
       if (!found) return notFound(req, res, extra);
       if (found.target.kind === 'file') return sendFile(req, res, found.target.file, extra);

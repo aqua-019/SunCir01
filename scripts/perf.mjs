@@ -79,6 +79,7 @@ export function kindOf({ url, initiatorType, cdpType }) {
   } catch {
     path = String(url || '').toLowerCase();
   }
+  if (path === '/_vercel/image') return 'image'; // step 38: a photo, or a poster, from Vercel Image Optimization
   for (const [re, kind] of EXT) if (re.test(path)) return kind;
   if (cdpType && CDP_KIND[cdpType]) return CDP_KIND[cdpType];
   if (initiatorType === 'navigation') return 'document';

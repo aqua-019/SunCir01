@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { request as httpsRequest, Agent, globalAgent } from 'node:https';
-import { loadVercelConfig, headersFor, route, resolvePath, sourceToRegExp, redirectFor, startServer, CLIENT_IDLE_MS, KEEP_ALIVE_MS, HEADERS_TIMEOUT_MS } from '../scripts/dev-server.mjs';
+import { loadVercelConfig, imageFor, headersFor, route, resolvePath, sourceToRegExp, redirectFor, startServer, CLIENT_IDLE_MS, KEEP_ALIVE_MS, HEADERS_TIMEOUT_MS } from '../scripts/dev-server.mjs';
 
 const RAW = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 const config = loadVercelConfig();
@@ -282,6 +282,29 @@ test('step 17: the server sends the long-caching headers by the browser\'s path 
     assert.equal(thumb.headers['cache-control'], 'public, max-age=86400, stale-while-revalidate=604800');
     const portal = await get(port, '/admin/admin.js', 'HEAD');
     assert.equal(portal.headers['cache-control'], 'public, max-age=0, must-revalidate');
+  } finally {
+    await srv.close();
+  }
+});
+
+test('step 38: /_vercel/image answers the original for an address vercel.json\'s images allow, and refuses any other', async () => {
+  assert.deepEqual(imageFor(null, new URLSearchParams({ url: '/media/a20.jpg', w: '640', q: '75' })), { status: 404 }, 'no images in vercel.json: no such address');
+  const srv = await startServer({ port: 0, hosts: ['127.0.0.1'], log: { info() {}, error() {} } });
+  try {
+    const port = srv.servers[0].address().port;
+    const ask = (url, w = '640', q = '75') => get(port, '/_vercel/image?' + new URLSearchParams({ url, w, q }), 'HEAD');
+    const [copy, original] = [await ask('/media/thumbs/c31.jpg'), await get(port, '/media/thumbs/c31.jpg', 'HEAD')];
+    assert.equal(copy.status, 200);
+    assert.equal(copy.headers['content-type'], 'image/jpeg');
+    assert.equal(copy.headers['content-length'], original.headers['content-length'], 'the whole original, not resized');
+    assert.equal(copy.headers['x-robots-tag'], 'noindex, nofollow');
+    for (const [url, w, q] of [['/media/thumbs/c31.jpg', '600'], ['/media/thumbs/c31.jpg', '640', '90'], ['/media/thumbs/c31.jpg', ''], ['/ui.js'], ['/media/reel.mp4'],
+      ['https://example.com/media/a.jpg'], ['//example.com/media/a.jpg'], ['nonsense']]) {
+      assert.equal((await ask(url, w, q)).status, 400, [url, w, q].join(' '));
+    }
+    // one that is allowed and is not there
+    assert.equal((await ask('/media/nothing.jpg')).status, 404);
+    assert.equal((await ask('https://abc.public.blob.vercel-storage.com/media/site/x.jpg')).status, 404, 'no Blob fake here');
   } finally {
     await srv.close();
   }
