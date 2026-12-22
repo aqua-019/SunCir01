@@ -65,6 +65,16 @@
         'The line under the title says whether it is showing now.'
       ],
       keywords: ['banner', 'announcement', 'notice', 'alert', 'dates', 'start', 'end', 'message bar', 'news'] },
+    { id: 'social', title: 'How do I add or change the links to our groups?', go: '#editor/list-social',
+      steps: [
+        'Open Social links, under Lists. They are the round icons at the foot of the home page and of the phone menu.',
+        'Press Add a link and choose the network: Facebook, Meetup, Linktree, Instagram or YouTube.',
+        'Write its label, such as Our Facebook group: it shows when someone points at the icon, and a screen reader says it.',
+        'Paste the address from your browser. If its end is for tracking, it is taken off and a line says so: open the link to check it.',
+        'Up and Down change the order, and Remove takes a link out. There can be up to 8; with none, no icons show.',
+        'The words over the icons are in Header and footer. It all goes live when you publish.'
+      ],
+      keywords: ['social', 'facebook', 'meetup', 'instagram', 'linktree', 'youtube', 'group', 'icon', 'follow', 'find us', 'footer', 'link', 'profile', 'community'] },
     { id: 'look', title: 'How do I change the look?', go: '#editor/look',
       steps: [
         'Open Look.',
@@ -356,7 +366,7 @@
   var ALL = PORTAL.concat(TOPICS);
 
   // Which topic a group's "?" opens. Anything not listed opens the words topic.
-  var GROUPS = { search: 'find', arrange: 'arrange', history: 'undo', banner: 'banner', look: 'look', media: 'places', 'window-signup': 'waiver' };
+  var GROUPS = { search: 'find', arrange: 'arrange', history: 'undo', banner: 'banner', look: 'look', media: 'places', 'list-social': 'social', 'window-signup': 'waiver' };
   // The topics a newcomer's card offers.
   var FIRST = ['words', 'phone', 'publish'];
 

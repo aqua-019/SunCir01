@@ -452,7 +452,7 @@ test('an unknown page is refused; every template tag names a word in the spec or
   assert.throws(() => render(defaultDocument(), 'admin', { templates: T }), /page_unknown/);
   const all = [T.home, T.gallery, T.pay, T.header, T.footer, ...Object.values(T.sections)];
   const slots = new Set(['robots', 'description', 'share', 'site_data', 'nav', 'header', 'footer_columns', 'footer', 'sections', 'banner', 'styles', 'theme',
-    'photo', 'photos', 'video', 'button', 'sponsors', 'numbers', 'crew_srcset', 'events_side_srcset']);
+    'photo', 'photos', 'video', 'button', 'sponsors', 'numbers', 'crew_srcset', 'events_side_srcset', 'social']);
   const values = new Set(['title', 'register', 'prize', 'id', 'theme_color']);
   for (const [type, tpl] of Object.entries(T.sections)) {
     if (!LIBRARY[type]) continue;

@@ -354,7 +354,7 @@ const STEP14 = [
 // of step 14 before). Screenshots of these in each set: the home page, the gallery and the pay page full length,
 // sign-up's first step, and everything at once.
 const THEMES_14 = ['graphite', 'sunrise', 'high-contrast'];
-const THEME_SHOTS = ['home', 'gallery', 'pay-payable', 'signup-step-1', 'home-everything'];
+const THEME_SHOTS = ['home', 'gallery', 'pay-payable', 'signup-step-1', 'home-everything', 'home-menu']; // home-menu from step 39: the social links at its foot
 function themed(view, id) {
   return { ...view, name: `${id}-${view.name}`, theme: id, known: view.known || view.name, only: THEME_SHOTS.includes(view.name) ? undefined : 'a11y',
     open: async (args) => {
@@ -2437,6 +2437,26 @@ const ALERTS_37 = [
 owns(37, [...ALERTS_37, ...THEMES_14.flatMap((id) => ALERTS_37.map((v) => inPortalSet(v, id))),
   ...ALERTS_37.slice(0, 3).map((v) => ({ ...v, kind: 'portal', only: 'screens' }))]);
 // ── end: step 37 ──
+
+// ── views: step 39 (the social links and the sponsors) ──
+// New, at 390 and 1440 in Dusk, and in the other sets for axe and the ASSERT checks: editor-social (the Social links
+// group, one link open with an address its network does not take, so its error shows).
+const STEP39_EDITOR = [
+  { name: 'editor-social', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/list-social', async () => {
+      await siteDoc(page, () => {});
+    });
+    await page.getByRole('button', { name: "Sunset Circuit's Meetup group", exact: true }).click();
+    await page.getByRole('combobox', { name: 'The network' }).selectOption('youtube');
+    const said = page.getByText(/That address is on Meetup\./);
+    await expect(said).toBeVisible();
+    await said.evaluate((el) => { document.activeElement?.blur(); el.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
+];
+owns(39, [...STEP39_EDITOR, ...THEMES_14.flatMap((id) => STEP39_EDITOR.map((v) => inPortalSet(v, id)))]);
+// ── end: step 39 ──
 
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);

@@ -188,6 +188,7 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Start-line cut | `<a class="lk-btn lk-cut" href="/gallery">See all photos</a>` |
 | Ledge button | `<button class="lk-btn lk-ledge lk-48">Export</button>` |
 | Icon button | `<button class="lk-icon" aria-label="Menu">…</button>` |
+| Icon links and their tooltip (step 39) | `<ul class="lk-iconlinks" role="list"><li><a class="lk-icon lk-iconlink" href="https://…" rel="noopener noreferrer" aria-label="Our Facebook group"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/look/social/icons.svg#facebook"/></svg><span class="lk-tip" aria-hidden="true">Our Facebook group</span></a></li>…</ul>`. A 44 px icon button that goes to another site, 8 px from the next, with that site's own glyph at 29 px: white on the dark sets, black on Sunrise, never tinted. The label is its name and its tooltip: an opaque `lk-tip`, shown on hover (where there is a pointer that hovers) and on keyboard focus |
 | Panel, raised, well (opaque, depth 0, 2, −1) | `<div class="lk-panel">…</div>`, `lk-raised`, `lk-well` |
 | Media and its caption | `<figure class="lk-media"><img …><figcaption class="lk-caption">Heat 2</figcaption></figure>` |
 | Filled field, glass search, underline field | `<input class="lk-field">`, `<input type="search" class="lk-search">`, `<input class="lk-line">` |
@@ -239,8 +240,10 @@ it has drawn.
 - Slide to confirm: a drag of the knob past 90% of the track confirms; Enter or Space on the knob confirms; a click
   only nudges the knob, to show that it slides. Confirming fires `lk-confirm` on the track and says the track's
   `data-lk-done-words` (or "Confirmed") in its live region (`[data-lk-say]`).
-- `SCLOOK.pure`: `indicator(rowBox, chosenBox)`, `progress(dx, travel)`, `confirms(p)`, `share(value, min, max)` and
-  `CONFIRM_AT`, numbers in and numbers out, run by `test/look.test.js`.
+- A tooltip (`.lk-tip`, step 39) is moved to stay on the screen, 8 px in, when its control is pointed at or focused
+  (`--lk-tip-x`); Escape puts it away until the pointer or the focus leaves. Without `look.js` it is centred.
+- `SCLOOK.pure`: `indicator(rowBox, chosenBox)`, `progress(dx, travel)`, `confirms(p)`, `share(value, min, max)`,
+  `tipShift(left, width, view)` and `CONFIRM_AT`, numbers in and numbers out, run by `test/look.test.js`.
 
 Nothing in `look.js` animates by itself: the springs are CSS, so reduced motion and Motion off stop them there.
 

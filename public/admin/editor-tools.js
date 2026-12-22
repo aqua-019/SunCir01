@@ -166,14 +166,14 @@
   function notDrawn(spec, s, media) { return !!s && ((s.show || 'all') === 'none' || !!emptyReason(spec, s, media)); }
 
   // Every link in the document: [{ target, path, field, group, where, kind }], kind 'link' (a link or a button's target),
-  // 'url' (a sponsor's site) or 'rich' (a link in words).
+  // 'url' (a sponsor's site, a social link) or 'rich' (a link in words).
   function linksIn(model, doc) {
     var out = [];
     eachValue(model, doc, function (kind, v, path, f, item) {
       if (typeof v !== 'string' || !v) return;
       var add = function (target, k) { out.push({ target: target, path: path, field: f.id, group: f.group, where: whereOf(model, f, item), kind: k }); };
       if (kind === 'target') add(v, 'link');
-      else if (kind === 'url') add(v, 'url');
+      else if (kind === 'url' || kind === 'social') add(v, 'url');
       else if (kind === 'rich') marks(v).links.forEach(function (t) { add(t, 'rich'); });
     });
     return out;

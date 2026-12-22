@@ -294,8 +294,8 @@ test('help: at least sixteen topics, each a question with 2 to 6 steps and a rea
       || /^#(today|events|messages|media|email|team)$/.test(t.go);
     assert.ok(real, `${t.id}: ${t.go} is an address the portal opens`);
   }
-  // The sixteen the step asks for, in order.
-  assert.deepEqual(plain(H.topics.slice(0, 16).map((t) => t.id)), ['words', 'find', 'photos', 'places', 'arrange', 'add', 'banner', 'look', 'questions', 'waiver', 'phone', 'share', 'publish', 'undo', 'together', 'elsewhere']);
+  // The sixteen the step asks for, in order, with step 39's after the banner's.
+  assert.deepEqual(plain(H.topics.map((t) => t.id)), ['words', 'find', 'photos', 'places', 'arrange', 'add', 'banner', 'social', 'look', 'questions', 'waiver', 'phone', 'share', 'publish', 'undo', 'together', 'elsewhere']);
   assert.deepEqual(plain(H.FIRST), ['words', 'phone', 'publish']);
   for (const id of H.FIRST) assert.ok(H.byId(id), id);
   // What each group's "?" opens.

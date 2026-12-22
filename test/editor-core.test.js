@@ -26,8 +26,8 @@ const field = (m, id) => m.fields[id];
 
 test('the fields come from the spec: every word once, the lists, the header and footer, sharing and search', () => {
   const m = model();
-  assert.equal(m.groups.length, 44, "38, from step 13 the announcement banner, from step 14 the look, and from step 15 the four forms");
-  assert.equal(m.order.length, 557, "500, from step 13 the banner's five, from step 15 the forms' fifteen words and four question lists, from step 25 the waitlist's twenty-six words, and from step 28 four words more and one less, and from step 37 five more and one less");
+  assert.equal(m.groups.length, 45, "38, from step 13 the announcement banner, from step 14 the look, from step 15 the four forms, and from step 39 the social links");
+  assert.equal(m.order.length, 559, "500, from step 13 the banner's five, from step 15 the forms' fifteen words and four question lists, from step 25 the waitlist's twenty-six words, and from step 28 four words more and one less, from step 37 five more and one less, and from step 39 a heading and the social links");
   for (const k of ['header.menu', 'header.menu.close', 'footer.top']) assert.equal(m.fields[k].group, 'header-footer', k);
   assert.equal(m.fields['hero.board.see'].group, 'section-hero');
   assert.ok(!m.fields['hero.board.register'], 'the card\'s own Register is gone');

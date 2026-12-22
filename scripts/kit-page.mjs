@@ -6,6 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { THEME_LIST, themeOf } from '../lib/site/themes.js';
+import { NETWORKS, NETWORK_IDS } from '../public/shared/social.js';
 
 const ROOT = new URL('../', import.meta.url);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -40,6 +41,8 @@ export function kitCss() {
 .kit-dock-name b,.kit-sun-word{color:var(--coral-text)}
 .kit-alert-t{font:600 1rem/1.3 var(--font-b)}
 .kit-alert-l{font-size:.8125rem;color:var(--ink-2);margin:4px 0 0}
+.kit .lk-iconlinks{margin-top:56px}
+.kit-tip>.lk-tip{display:block;left:0;transform:none}
 `;
 }
 
@@ -53,6 +56,11 @@ function buttons() {
     out += `<button type="button" class="lk-btn ${rank}" disabled>Full</button><button type="button" class="lk-btn ${rank}" aria-busy="true">Saving</button></div></div>`;
   }
   return out;
+}
+
+// Step 39: every network's icon link, the first with its tooltip held open.
+function iconLinks() {
+  return NETWORK_IDS.map((id, i) => `<li><a class="lk-icon lk-iconlink${i ? '' : ' kit-tip'}" href="#${id}" aria-label="The group on ${esc(NETWORKS[id].name)}"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/look/social/icons.svg#${id}"/></svg><span class="lk-tip" aria-hidden="true">The group on ${esc(NETWORKS[id].name)}</span></a></li>`).join('');
 }
 
 /** The page for one set; with motion off, <html> carries data-motion="off", as the site's Motion switch draws it. */
@@ -160,6 +168,9 @@ export function kitPage(setId, { motion = true } = {}) {
 </div>
 </div>
 <div class="lk-sheet kit-sheet" role="dialog" aria-label="A sheet"><div class="lk-sheet-body"><p class="lk-label">Sheet</p><p class="lk-body">Glass chrome over opaque content.</p></div></div>
+
+<h2 class="lk-h2">Icon links and the tooltip</h2>
+<ul class="lk-iconlinks" role="list">${iconLinks()}</ul>
 </main>
 </body>
 </html>

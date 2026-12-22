@@ -11,13 +11,13 @@ const ROOT = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
 const FILES = readdirSync(new URL('public/shared/', ROOT)).filter((f) => f.endsWith('.js')).sort();
 // Each file's browser global, the name the classic scripts already read.
-const GLOBALS = { 'photos.js': 'SCPHOTO', 'rich.js': 'SCRICH', 'rules.js': 'SCRULES' };
+const GLOBALS = { 'photos.js': 'SCPHOTO', 'rich.js': 'SCRICH', 'rules.js': 'SCRULES', 'social.js': 'SCSOCIAL' };
 
 // The code without its comments: block comments, whole-line comments and comments after code (" // ").
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, '')).join('\n');
 const GUARD = /^if \(typeof window !== 'undefined'\) window\.(SC[A-Z]+) = \{ ([A-Za-z_, ]+) \};$/;
 
-test('public/shared/ holds the three shared files, each with its global', () => {
+test('public/shared/ holds the shared files, each with its global', () => {
   assert.deepEqual(FILES, Object.keys(GLOBALS).sort());
 });
 

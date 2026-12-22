@@ -167,7 +167,7 @@
   }
 
   function choiceLabel(f, c) {
-    if (f.choiceSet) return C.choiceText(f, c);
+    if (f.choiceSet || f.choiceWords) return C.choiceText(f, c);
     // A FAQ answer's tag: the words the page shows for it.
     var w = ed.doc.words && ed.doc.words['faq.src.' + c];
     return w || (c === '' ? '(none)' : c);
@@ -394,7 +394,7 @@
           if (k === 'id') return;
           var sub = { id: f.id, kind: x.kind, label: x.label, max: x.max, min: x.min, empty: !!x.empty, vars: x.vars || [], choices: x.choices || null,
             item: x.item, noun: f.noun + '.' + k, place: null, lines: !!x.lines, optional: x.optional, help: x.help || '',
-            choiceSet: f.noun === 'fixes' && k === 'area' ? 'area' : null };
+            choiceSet: f.noun === 'fixes' && k === 'area' ? 'area' : null, choiceWords: x.labels || null };
           var fpath = ipath.concat([k]);
           if (x.kind === 'list') { body.appendChild(listControl(sub, fpath)); return; }
           var fid = nextId('ed-f');

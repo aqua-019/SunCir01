@@ -6,7 +6,7 @@ import { siteData } from '../lib/site/render.js';
 import { defaultDocument } from '../lib/site/default.js';
 
 // The globals the shared modules (public/shared/, step 19) set in a browser, made the way a page makes them: each file
-// imported afresh (a query of its own) with a window present, so its last line runs. { SCRULES, SCRICH, SCPHOTO }.
+// imported afresh (a query of its own) with a window present, so its last line runs. { SCRULES, SCRICH, SCPHOTO, SCSOCIAL }.
 let fresh = 0;
 export async function sharedGlobals() {
   const had = Object.prototype.hasOwnProperty.call(globalThis, 'window'), saved = globalThis.window;
@@ -16,6 +16,7 @@ export async function sharedGlobals() {
     await import(new URL(`../public/shared/rules.js?browser=${fresh}`, import.meta.url));
     await import(new URL(`../public/shared/rich.js?browser=${fresh}`, import.meta.url));
     await import(new URL(`../public/shared/photos.js?browser=${fresh}`, import.meta.url));
+    await import(new URL(`../public/shared/social.js?browser=${fresh}`, import.meta.url));
     return globalThis.window;
   } finally {
     if (had) globalThis.window = saved; else delete globalThis.window;
@@ -25,7 +26,7 @@ export const SHARED = await sharedGlobals();
 
 // A window with the shared globals, as site.js and the page's other scripts find it.
 export function pageWindow(extra = {}) {
-  return { SCRULES: SHARED.SCRULES, SCRICH: SHARED.SCRICH, SCPHOTO: SHARED.SCPHOTO, ...extra };
+  return { SCRULES: SHARED.SCRULES, SCRICH: SHARED.SCRICH, SCPHOTO: SHARED.SCPHOTO, SCSOCIAL: SHARED.SCSOCIAL, ...extra };
 }
 
 export function siteWindow(page, doc = defaultDocument()) {
