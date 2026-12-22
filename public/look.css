@@ -306,6 +306,37 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-confirm-knob:not(:disabled):active{transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px))) scale(.96)}
 /* ── end: press ── */
 
+/* ── part: icon links (step 39) ── */
+/* A link to somewhere else as one round icon: the icon button's glass at 44 px, with the other site's own glyph in one
+   colour, white on the dark sets and black on Sunrise, whatever the set's ink is (docs/design/0.7/step-39.md has the
+   owners' rules: 29 px of glyph, clear space round it, no colour of their own behind it). lk-iconlinks is the row, 8 px
+   between two. The glyph sits over the glass's shine, so it stays one flat colour. */
+.lk-iconlinks{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.lk-iconlink{width:44px;height:44px;color:#FFFFFF;color:light-dark(#000000,#FFFFFF);text-decoration:none;
+ transition:transform var(--spring-t) var(--spring),background-color var(--spring-fx-t) var(--spring-fx)}
+.lk-iconlink::before{inset:0}
+.lk-iconlink>svg{position:relative;z-index:1;display:block;width:29px;height:29px;fill:currentColor}
+.lk-iconlink:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
+.lk-iconlink:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+/* The tooltip: a control's name in words, over it while it is pointed at or has the keyboard's focus. Opaque, never
+   the name's only place (the control's aria-label has it), and never on a touch, which has no pointing. look.js keeps it on
+   the screen (--lk-tip-x) and takes it away on Escape. The strip under it joins it to its control, so the pointer can
+   go onto it. */
+.lk-tip{position:absolute;z-index:2;bottom:calc(100% + 8px);left:50%;display:none;width:max-content;max-width:min(240px,calc(100vw - 32px));padding:7px 10px;
+ border-radius:var(--r-ledge);background:var(--surface-2);box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge);
+ font:500 var(--fs-small)/1.35 var(--font-b);letter-spacing:0;text-align:center;text-transform:none;color:var(--ink);
+ transform:translateX(calc(-50% + var(--lk-tip-x,0px)));animation:lk-tip var(--spring-fx-t) var(--spring-fx) both}
+.lk-tip::after{content:"";position:absolute;top:100%;left:0;right:0;height:8px}
+@keyframes lk-tip{from{opacity:0}}
+:focus-visible>.lk-tip{display:block}
+@media (hover:hover){
+:hover>.lk-tip{display:block}
+.lk-icon:has(>.lk-tip):hover{z-index:1}
+}
+.lk-icon:has(>.lk-tip):focus-visible{z-index:1}
+[data-lk-tip-off]>.lk-tip{display:none}
+/* ── end: icon links ── */
+
 /* ── part: bars (step 28) ── */
 /* The floating glass dock (the public header), the glass bottom bar (the portal on a phone, the public Register bar),
    the solid top bar (the portal's header, Editor Mode). */

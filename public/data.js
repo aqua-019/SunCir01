@@ -38,11 +38,11 @@ window.SC = (function () {
   ];
   /* A third value on a row marks it: 'unknown' is the unclaimed result that sits on the live Oct 14 board. */
   var past = {
-    oct14: { tab: 'Oct 14', label: 'Oct 14, 2026', title: 'October Circuit', order: ['squats', 'pushups', 'plank'], photos: [], r: {
+    oct14: { tab: 'Oct 14', iso: '2026-10-14', label: 'Oct 14, 2026', title: 'October Circuit', order: ['squats', 'pushups', 'plank'], photos: [], r: {
       squats:  [['Ben S.', 55], ['Unknown Athlete', 52, 'unknown'], ['Hampus S.', 47], ['Trey', 46], ['Nate', 38], ['Sean', 34], ['Shaun', 26], ['Octavier', 23], ['Louis', 21]],
       pushups: [['Shaun', 82], ['Trey', 58], ['Sean', 49], ['Ben S.', 46], ['Octavier', 45], ['Nate', 40], ['Louis', 39], ['Mark', 37], ['Hampus S.', 36]],
       plank:   [['Trey', '3:43'], ['Sean', '3:33'], ['Hampus S.', '3:27'], ['Octavier', '2:23'], ['Louis', '2:21'], ['Ben S.', '1:47'], ['Nate', '1:35']] } },
-    sep12: { tab: 'Sep 12', label: 'Sep 12, 2026', title: 'September Circuit', order: ['run', 'pushups', 'plank'], photos: ['sep12-plank'], video: 'reel', r: {
+    sep12: { tab: 'Sep 12', iso: '2026-09-12', label: 'Sep 12, 2026', title: 'September Circuit', order: ['run', 'pushups', 'plank'], photos: ['sep12-plank'], video: 'reel', r: {
       run:     [['David H.', '1:18'], ['Spencer', '1:22'], ['Jordan A.', '1:26'], ['August', '1:56'], ['Sasha H.', '1:57'], ['Alastair', '2:06'], ['Naomi', '2:07'], ['Lachlan C.', '2:13'], ['Breana', '2:14'], ['Cam', '2:17']],
       pushups: [['Jordan A.', 53], ['David H.', 33]],
       plank:   [['Jordan A.', '2:43'], ['David H.', '2:30'], ['Cam', '2:10'], ['August', '1:45']] } },

@@ -122,9 +122,10 @@ test('the four challenges: name, unit and best, in running order, the same objec
 
 test('a browser gets the same rules as window.SCRULES', () => {
   const B = SHARED.SCRULES;
-  assert.deepEqual(Object.keys(B).sort(), ['CHALLENGES', 'CHALLENGE_IDS', 'EVENT_LIMITS', 'EVENT_SLUG', 'EVENT_TIME', 'LIMITS', 'RESULT_NAME_MAX',
-    'bannerDays', 'bannerShows', 'beats', 'dayOf', 'eventFieldProblem', 'featured', 'formatValue', 'isValue', 'listed', 'momentOf', 'parseValue',
-    'points', 'questionsFor', 'rank', 'readResultName', 'venueToday']);
+  assert.deepEqual(Object.keys(B).sort(), ['CHALLENGES', 'CHALLENGE_IDS', 'EVENT_LIMITS', 'EVENT_SLUG', 'EVENT_TIME', 'LIMITS', 'RESULT_NAME_MAX', 'SPONSORS_MAX', 'TIERS',
+    'bannerDays', 'bannerShows', 'beats', 'byTier', 'dayOf', 'eventFieldProblem', 'featured', 'formatValue', 'hasMonths', 'inMonths', 'isCurrent',
+    'isMonth', 'isValue', 'listed', 'momentOf', 'monthsProblem', 'parseValue', 'points', 'questionsFor', 'rank', 'readResultName', 'sponsorsOf',
+    'venueToday']);
   for (const k of Object.keys(B)) {
     if (typeof B[k] === 'function') assert.equal(String(B[k]), String(R[k]), k);
     else assert.deepEqual(plain(B[k]), plain(R[k]), k);

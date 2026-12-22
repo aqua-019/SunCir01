@@ -163,17 +163,17 @@
     return path[0] === 'sections' && doc && Array.isArray(doc.sections) ? doc.sections[path[1]] || null : null;
   }
   // Not drawn: hidden, or a library section with nothing to show.
-  function notDrawn(spec, s, media) { return !!s && ((s.show || 'all') === 'none' || !!emptyReason(spec, s, media)); }
+  function notDrawn(spec, s, media, doc) { return !!s && ((s.show || 'all') === 'none' || !!emptyReason(spec, s, media, doc)); }
 
   // Every link in the document: [{ target, path, field, group, where, kind }], kind 'link' (a link or a button's target),
-  // 'url' (a sponsor's site) or 'rich' (a link in words).
+  // 'url' (a sponsor's site, a social link) or 'rich' (a link in words).
   function linksIn(model, doc) {
     var out = [];
     eachValue(model, doc, function (kind, v, path, f, item) {
       if (typeof v !== 'string' || !v) return;
       var add = function (target, k) { out.push({ target: target, path: path, field: f.id, group: f.group, where: whereOf(model, f, item), kind: k }); };
       if (kind === 'target') add(v, 'link');
-      else if (kind === 'url') add(v, 'url');
+      else if (kind === 'url' || kind === 'social') add(v, 'url');
       else if (kind === 'rich') marks(v).links.forEach(function (t) { add(t, 'rich'); });
     });
     return out;
@@ -182,7 +182,7 @@
   function checkUrls(spec, model, doc, media) {
     var seen = [];
     linksIn(model, doc).forEach(function (l) {
-      if (!/^https:\/\//i.test(l.target) || notDrawn(spec, sectionAt(doc, l.path), media)) return;
+      if (!/^https:\/\//i.test(l.target) || notDrawn(spec, sectionAt(doc, l.path), media, doc)) return;
       if (seen.indexOf(l.target) < 0 && seen.length < 40) seen.push(l.target);
     });
     return seen;
@@ -224,20 +224,20 @@
     // Check: a library section with nothing to show.
     (doc.sections || []).forEach(function (s, i) {
       if (!s || (s.show || 'all') === 'none') return;
-      var why = emptyReason(spec, s, media);
-      if (why) add('check', 'empty:' + s.id, why, 'Home page › ' + sectionName(spec, s), { field: 'lib:' + s.id + '.' + (s.type === 'video' ? 'video' : 'photos'), path: ['sections', i, 'content', s.type === 'video' ? 'video' : 'photos'] });
+      var why = emptyReason(spec, s, media, doc), part = s.type === 'video' ? 'video' : s.type === 'sponsors' ? 'which' : 'photos';
+      if (why) add('check', 'empty:' + s.id, why, 'Home page › ' + sectionName(spec, s), { field: 'lib:' + s.id + '.' + part, path: ['sections', i, 'content', part] });
     });
 
     // Links: to a section that is not shown (check) or shown on one kind of screen only (good to know); and what the link
     // check found.
-    var linkList = linksIn(model, doc).filter(function (l) { return !notDrawn(spec, sectionAt(doc, l.path), media); });
+    var linkList = linksIn(model, doc).filter(function (l) { return !notDrawn(spec, sectionAt(doc, l.path), media, doc); });
     linkList.forEach(function (l, i) {
       if (l.target.charAt(0) !== '#') return;
       var o2 = showOf(doc, l.target);
       if (!o2) return;
       var name = sectionName(spec, o2.section);
       if (o2.show === 'none') add('check', 'hidden:' + i, 'A link goes to ' + name + ', which is hidden, so the link is not shown.', l.where, fixAt(l));
-      else if (isLibrary(spec, o2.section) && emptyReason(spec, o2.section, media)) add('check', 'hidden:' + i, 'A link goes to ' + name + ', which is not on the page, so the link is not shown.', l.where, fixAt(l));
+      else if (isLibrary(spec, o2.section) && emptyReason(spec, o2.section, media, doc)) add('check', 'hidden:' + i, 'A link goes to ' + name + ', which is not on the page, so the link is not shown.', l.where, fixAt(l));
       else if (o2.show === 'computer' || o2.show === 'phone') add('info', 'device:' + i, 'Shows on ' + (o2.show === 'computer' ? 'computers' : 'phones') + ' only, with ' + name + '.', l.where, fixAt(l));
     });
     var res = links.results || {};
@@ -258,7 +258,7 @@
       (media.photos || []).forEach(function (m) { on[m.id] = 'photo'; });
       (media.videos || []).forEach(function (m) { on[m.id] = 'video'; });
       mediaIn(model, doc).forEach(function (m) {
-        if (notDrawn(spec, sectionAt(doc, m.path), media) || on[m.id] === m.need) return;
+        if (notDrawn(spec, sectionAt(doc, m.path), media, doc) || on[m.id] === m.need) return;
         add('check', 'media:' + C_ptr(m.path), (m.need === 'video' ? 'A video' : 'A picture') + ' this draft uses is not on the site. It will not show until it is shown in Photos and video.', m.where, fixAt(m));
       });
     }

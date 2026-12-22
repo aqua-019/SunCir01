@@ -14,6 +14,8 @@
      SCSITE.list(name)            a list from the document: faq, offers, extras, roles, prize and the rest.
      SCSITE.fill(text, vars)      {placeholders} in a list's text filled from vars.
      SCSITE.media()               the photos the page's library sections show, by id (step 13), for the viewer.
+     SCSITE.sponsors()            step 39, the home page only: the sponsors with months, for the event cards and the
+                                  board: [{ name, tier, from, to, link?, logo?: { src, width, height } }].
      SCSITE.reduced()             true when nothing should move: the visitor asks for reduced motion, or the site's
                                   Motion switch is off (step 14: the server writes data-motion="off" on <html>).
      SCSITE.form(name)            step 15, the home page only: a form's own questions, { questions: [...] }, for
@@ -26,7 +28,8 @@
    From step 13 the block may also name the sections not shown everywhere (hidden): SCSITE.rich leaves out a link to
    one that is not drawn, or gives it the same screen class, as the server does (hideLinks). On the home page and the
    gallery, the announcement banner is shown or hidden by its days when the page loads (SCRULES.bannerShows), and
-   --sc-banner-h follows its height so it covers nothing.
+   --sc-banner-h follows its height so it covers nothing. From step 39 a section of current sponsors is looked at again
+   the same way, by the sponsors' months.
 
    SCSITE.render is public/shared/rich.js (window.SCRICH), the rich-text rules the server draws with too: one copy. A
    word that is missing shows as its key, and its key is logged once, so a gap is seen at once.
@@ -46,7 +49,7 @@
   var escText = R.escText, rich = R.rich, fill = R.fill, placeholders = R.placeholders, pick = R.pick, hideLinks = R.hideLinks;
 
   /* ---------- the page's words ---------- */
-  var data = { words: {}, lists: {}, preview: false, hidden: null, media: null, forms: null, version: null };
+  var data = { words: {}, lists: {}, preview: false, hidden: null, media: null, forms: null, version: null, sponsors: [] };
   var node = typeof document !== 'undefined' && document.getElementById ? document.getElementById('sc-site') : null;
   if (node) {
     try {
@@ -54,7 +57,8 @@
       if (d && typeof d === 'object') {
         data = { words: d.words || {}, lists: d.lists || {}, preview: d.preview === true,
           hidden: d.hidden && typeof d.hidden === 'object' ? d.hidden : null, media: d.media && typeof d.media === 'object' ? d.media : null,
-          forms: d.forms && typeof d.forms === 'object' ? d.forms : null, version: typeof d.version === 'number' ? d.version : null };
+          forms: d.forms && typeof d.forms === 'object' ? d.forms : null, version: typeof d.version === 'number' ? d.version : null,
+          sponsors: Array.isArray(d.sponsors) ? d.sponsors : [] };
       }
     }
     catch (e) { if (typeof console !== 'undefined') console.error('site_data_unreadable'); }
@@ -80,6 +84,7 @@
     rich: function (key, vars, html) { return hideLinks(rich(word(key, vars), vars, html), data.hidden); },
     list: function (name) { return has(data.lists, name) ? data.lists[name] : null; },
     media: function () { return data.media; },
+    sponsors: function () { return data.sponsors; },
     reduced: reduced,
     form: function (name) {
       var f = data.forms && has(data.forms, name) ? data.forms[name] : null;
@@ -104,13 +109,31 @@
     window.addEventListener('resize', size, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(size);
   }
+  // The Sponsors sections that show the current ones: each sponsor with months by today's (New York), then a tier with
+  // nobody left, then the section. The server drew it for its own day, and may have been a day or two earlier.
+  function sponsors() {
+    var rules = window.SCRULES, lists = document.querySelectorAll('.lib-logos[data-current]');
+    if (!lists.length || !rules || !rules.isCurrent) return;
+    var today = rules.venueToday();
+    Array.prototype.forEach.call(lists, function (ul) {
+      var some = false;
+      Array.prototype.forEach.call(ul.children, function (li) {
+        li.hidden = !rules.isCurrent({ from: li.getAttribute('data-from'), to: li.getAttribute('data-to') }, today);
+        some = some || !li.hidden;
+      });
+      var tier = ul.parentNode.classList.contains('lib-tier') ? ul.parentNode : ul;
+      tier.hidden = !some;
+      var sec = ul.closest('.lib-sponsors');
+      if (sec) sec.hidden = !sec.querySelector('.lib-logos[data-current]>li:not([hidden])');
+    });
+  }
   // After the page's other scripts, as before step 19: a page runs this file deferred, and DOMContentLoaded comes once
   // every deferred script has run. Loaded later (the portal adds it for Editor Mode), at once.
   var deferred = typeof document !== 'undefined' && !!document.currentScript && document.currentScript.defer === true;
   function whenParsed(fn) {
     if (document.readyState === 'loading' || deferred) document.addEventListener('DOMContentLoaded', fn); else fn();
   }
-  if (typeof document !== 'undefined' && document.addEventListener) whenParsed(banner);
+  if (typeof document !== 'undefined' && document.addEventListener) { whenParsed(banner); whenParsed(sponsors); }
 
   /* ---------- Editor Mode's preview frame ---------- */
   if (!data.preview || typeof window === 'undefined' || !window.parent || window.parent === window) return;

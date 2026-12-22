@@ -104,7 +104,7 @@
     }
     if (acts.firstChild) bits.push(acts);
     if (lib && confirmDelete === s.id) bits.push(deleteConfirm(i, s));
-    var why = C.emptyReason(S, s, ed().media);
+    var why = C.emptyReason(S, s, ed().media, ed().doc);
     if (why) bits.push(h('p', { class: 'ed-note', text: why }));
     if (lib && !ed().media && !ed().mediaLoading) api.loadMedia();
     var box = h('div', { class: 'ed-arr-row lk-panel' + (s.show === 'none' ? ' off' : ''), 'data-sec': s.id }, bits);
@@ -261,14 +261,15 @@
     if (!s) return [];
     var out = [h('p', { class: 'ed-links' }, [h('a', { href: '#editor/arrange', text: 'Arrange the home page' }), ' · ' + C.typeLabel(S, s)
       + ' · ' + ((S.show_labels || {})[s.show] || s.show)])];
-    var why = C.emptyReason(S, s, ed().media);
+    var why = C.emptyReason(S, s, ed().media, ed().doc);
     if (why) out.push(h('p', { class: 'ed-note', text: why }));
+    if (s.type === 'sponsors') out.push(h('p', { class: 'ed-links' }, ['The sponsors are in one list: ', h('a', { href: '#editor/list-sponsors', text: 'Sponsors' }), '. Their tiers\u2019 headings are there too.']));
     if (s.type === 'quote' && s.layout === 'photo' && !(s.content && s.content.photo)) out.push(h('p', { class: 'ed-note', text: 'With photo, but no photo is chosen: it shows as Large until there is one.' }));
     return out;
   }
 
   // ---------------------------------------------------------------- fields the library adds
-  function handles(f) { return f.kind === 'date' || f.kind === 'url' || f.kind === 'media_list' || (f.kind === 'media' && !!f.need); }
+  function handles(f) { return f.kind === 'date' || f.kind === 'month' || f.kind === 'social' || f.kind === 'url' || f.kind === 'media_list' || (f.kind === 'media' && !!f.need); }
 
   function control(f, path, id, key, msgs) {
     var v = api.valueOf(f, path);
@@ -283,16 +284,26 @@
       check();
       return [h('div', { class: 'ed-date-r' }, [input, clear]), h('p', { class: 'hint', text: 'A New York day. Leave it empty for no limit.' })];
     }
+    if (f.kind === 'month') return monthPick(f, path, id, key, msgs);
     if (f.kind === 'url') {
+      var off = h('p', { class: 'ed-note', role: 'status', hidden: true });
       var u = h('input', { id: id, 'data-k': key, class: 'lk-field ed-box', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://' });
       u.value = v || '';
-      u.addEventListener('input', function () { api.change(key, path, u.value.trim(), f); api.writeMsgs(msgs, C.check(spec(), f, u.value.trim()), key); });
+      u.addEventListener('input', function () { off.hidden = true; api.change(key, path, u.value.trim(), f); api.writeMsgs(msgs, C.check(spec(), f, u.value.trim()), key); });
+      // Step 39: the parts of a pasted address that only say who sent the visitor are taken off, and the line says so.
+      u.addEventListener('change', function () {
+        var c = window.SCSOCIAL.cleanLink(u.value);
+        if (!c.removed) return;
+        u.value = c.url; api.change(key, path, c.url, f); api.writeMsgs(msgs, C.check(spec(), f, c.url), key);
+        off.textContent = 'The tracking part of the address was taken off.'; off.hidden = false;
+      });
       u.addEventListener('blur', function () { api.closeHist(); });
       u.setAttribute('aria-describedby', id + '-m');
       api.writeMsgs(msgs, C.check(spec(), f, v || ''), key);
-      return [u];
+      return [u, off];
     }
-    if (f.kind === 'media') return mediaPick(f, path, key);
+    if (f.kind === 'social') return socialAddress(f, path, id, key, msgs);
+    if (f.kind === 'media') return f.noun === 'sponsors.logo' ? logoPick(f, path, key) : mediaPick(f, path, key);
     return photoList(f, path, key);
   }
   function withDoc(f) {
@@ -301,6 +312,97 @@
     o.doc = ed().doc;
     if (f.id === '/nav/banner/ends' || /\/nav\/banner\/ends$/.test(C.ptr(f.path))) o.after = C.getAt(ed().doc, ['nav', 'banner', 'starts']) || null;
     return o;
+  }
+
+  // Step 39: a social link's address, checked against the network its link names (window.SCSOCIAL, the server's rule). What
+  // follows a ? or a # is where a shared address says who shared it: a pasted address loses it, and the line under the
+  // box says so, with a link to open what is left.
+  function socialAddress(f, path, id, key, msgs) {
+    var R = window.SCSOCIAL, at = path.slice(0, -1);
+    var box = h('input', { id: id, 'data-k': key, class: 'lk-field ed-box', type: 'url', inputmode: 'url', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', placeholder: 'https://' });
+    box.value = api.valueOf(f, path) || '';
+    var cut = h('p', { class: 'ed-note', role: 'status', hidden: true });
+    var open = h('p', { class: 'ed-links', 'data-ed-live': 'field' });
+    function look() {
+      var v = api.valueOf(f, path) || '';
+      var r = C.check(spec(), { kind: 'social', item: C.getAt(ed().doc, at) }, v);
+      api.writeMsgs(msgs, r, key);
+      box.setAttribute('aria-invalid', r.errors.length ? 'true' : 'false');
+      open.textContent = '';
+      if (!r.errors.length) open.appendChild(h('a', { href: v, target: '_blank', rel: 'noopener noreferrer', text: 'Open it to check (a new tab)' }));
+    }
+    function clean() {
+      var c = R.cleanSocial(box.value);
+      if (c.removed) {
+        cut.textContent = 'The end of the address was taken off (' + box.value.trim().slice(c.url.length, c.url.length + 60) + '): that part is for tracking. Open the link to check it still goes to the right place.';
+        cut.hidden = false;
+      }
+      if (box.value !== c.url) { box.value = c.url; api.change(key, path, c.url, f); }
+      look();
+    }
+    box.addEventListener('input', function (e) {
+      cut.hidden = true;
+      api.change(key, path, box.value.trim(), f);
+      if (/^insertFrom|^insertReplacement/.test(e.inputType || '')) clean(); else look();
+    });
+    box.addEventListener('change', clean);
+    box.addEventListener('blur', function () { api.closeHist(); });
+    box.setAttribute('aria-describedby', id + '-m');
+    open._live = look; // another network chosen: the same address is checked again
+    look();
+    return [box, cut, open];
+  }
+
+  // Step 39: a month, picked from last year's to three years on (a list, so every browser has it). A sponsor has both
+  // months or neither, so choosing one while there is none fills the other in, and "No month" clears both.
+  function monthPick(f, path, id, key, msgs) {
+    var at = path.slice(0, -1), which = path[path.length - 1], other = which === 'from' ? 'to' : 'from';
+    var item = function () { return C.getAt(ed().doc, at) || {}; };
+    var year = +today().slice(0, 4), v = api.valueOf(f, path) || '', groups = [];
+    for (var y = year - 1; y <= year + 3; y++) {
+      var months = [];
+      for (var m = 1; m <= 12; m++) { var val = y + '-' + (m < 10 ? '0' : '') + m; months.push(h('option', { value: val, text: C.monthText(val) })); }
+      groups.push(h('optgroup', { label: String(y) }, months));
+    }
+    if (v && !(v >= year - 1 + '-01' && v <= year + 3 + '-12')) groups.unshift(h('option', { value: v, text: C.monthText(v) || v }));
+    var sel = h('select', { id: id, 'data-k': key, class: 'lk-field ed-box', 'aria-describedby': id + '-m' }, [h('option', { value: '', text: 'No month' })].concat(groups));
+    var line = h('span', { class: 'lk-select ed-sel', 'data-ed-live': 'field' }, [sel]);
+    function look() {
+      var now = item()[which] || '';
+      if (sel.value !== now) sel.value = now;
+      var r = C.check(spec(), { kind: 'month', item: item(), which: which }, now || null);
+      api.writeMsgs(msgs, r, key);
+      sel.setAttribute('aria-invalid', r.errors.length ? 'true' : 'false');
+    }
+    sel.addEventListener('change', function () {
+      var it = C.clone(item());
+      it[which] = sel.value || null;
+      if (!sel.value) it[other] = null; else if (!it[other]) it[other] = sel.value;
+      api.change(key, at, it, f); api.closeHist(); look();
+    });
+    line._live = look; // the other month chosen, or cleared: this one follows
+    sel.value = v;
+    look();
+    return [line];
+  }
+  // Under a sponsor: the events it will show on, worked out again as its months change.
+  function sponsorShows(at) {
+    var p = h('p', { class: 'ed-note ed-spn-on', role: 'status', 'data-ed-live': 'field' }), F = window.SCEDITFORMS;
+    p._live = function () { var t = C.sponsorShows(C.getAt(ed().doc, at) || {}, F.events()); if (p.textContent !== t) p.textContent = t; };
+    p._live();
+    return p;
+  }
+  // Over the Sponsors list: what it is for, and Sort by tier.
+  function sponsorsExtras() {
+    var S = spec(), f = ed().model.fields['/lists/sponsors'], R = window.SCRULES;
+    var list = C.sponsorsIn(ed().doc), sorted = R.byTier(list), done = C.same(list, sorted);
+    var secs = (ed().doc.sections || []).filter(function (s) { return s && s.type === 'sponsors'; });
+    var where = secs.length ? ['Shown in '].concat(secs.map(function (s, i) { return h('span', null, [i ? ', ' : '', h('a', { href: '#editor/lib-' + s.id, text: C.sectionName(S, s) })]); }), [', and on the events in their months.'])
+      : ['The page has no Sponsors section yet. ', h('a', { href: '#editor/arrange', text: 'Add one in Arrange the home page' }), '. A sponsor with months shows on the events in them without one.'];
+    return [h('p', { class: 'ed-links' }, where),
+      list.length > 1 ? h('p', { class: 'ed-spn-sort' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Sort by tier', 'data-k': 'sponsors#sort', disabled: done, onclick: function () {
+        api.change('sponsors#sort', f.path, R.byTier(C.sponsorsIn(ed().doc)), f); api.closeHist(); api.redraw(); say('Sorted by tier.');
+      } }), h('span', { class: 'hint', text: done ? 'In tier order: founding, gold, silver, bronze, in kind, then no tier.' : 'Founding first, then gold, silver, bronze, in kind and no tier.' })]) : null];
   }
 
   function mediaItems(need) {
@@ -332,6 +434,19 @@
     }
     return [box, h('p', { class: 'ed-up' }, [h('a', { href: '#media/upload', class: 'lk-btn lk-clear lk-32', text: 'Upload a new one', onclick: function () { api.rememberBack(); } })]),
       h('p', { class: 'hint', text: 'Only a ' + (f.need === 'video' ? 'video' : 'photo') + ' that is ready and shown on the site can be chosen. Its words (alt text, caption) are changed in Photos and video, under More.' })];
+  }
+  // Step 39: a sponsor's logo: the chosen one, and the picker behind a button, so the tier and the months stay in reach.
+  function logoPick(f, path, key) {
+    var cur = api.valueOf(f, path) || null, items = mediaItems('photo'), open = !!ed().open[key + '#pick'], id = api.nextId('ed-lp');
+    if (!items && !ed().mediaLoading) api.loadMedia();
+    var on = (items || []).filter(function (p) { return p.id === cur; })[0];
+    var said = !cur ? 'No logo: their name shows instead.' : on ? itemName(on) : items ? 'The chosen photo is not on the site now, so their name shows instead. Choose another.' : ed().mediaLoading ? 'Loading…' : 'The photos could not be loaded.';
+    return [h('div', { class: 'ed-logo' }, [
+      on && on.thumb_url ? h('span', { class: 'ed-logo-m' }, [picture(on, 'picker', { alt: '', width: 96, height: 72 })]) : null,
+      h('span', { class: 'ed-logo-n', text: said }),
+      h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', 'data-k': key + '#pick', 'aria-expanded': open ? 'true' : 'false', 'aria-controls': id,
+        text: open ? 'Close the photos' : cur ? 'Change the logo' : 'Choose a logo', onclick: function () { ed().open[key + '#pick'] = !open; api.redraw(); } })
+    ]), h('div', { id: id, hidden: !open }, open ? mediaPick(f, path, key) : [])];
   }
   // The photos of a Photos section, in order: up, down, take out, and add from those on the site.
   function photoList(f, path, key) {
@@ -463,11 +578,12 @@
     if (b) { var st = C.bannerStatus((ed().doc.nav || {}).banner, today()); b.textContent = st.text; b.className = bannerClass(st.state); }
     var sh = document.querySelector('[data-ed-live="share"]');
     if (sh) drawShare(sh);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ed-live="field"]'), function (x) { if (x._live) x._live(); });
   }
 
   window.SCEDITLAYOUT = {
     init: init, drawArrange: drawArrange, select: select, groupExtras: groupExtras, handles: handles, control: control,
-    bannerExtras: bannerExtras, sharingExtras: sharingExtras, lookExtras: lookExtras, refreshLive: refreshLive,
+    bannerExtras: bannerExtras, sponsorsExtras: sponsorsExtras, sponsorShows: sponsorShows, sharingExtras: sharingExtras, lookExtras: lookExtras, refreshLive: refreshLive,
     selected: function () { return selected; }
   };
 })();

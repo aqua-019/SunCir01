@@ -619,6 +619,10 @@ once for the ASSERTs about size, glass, colour and what is built (1, 2, 4, 6, 8,
 motion back for the stylesheets and reads again, for the curves (7) and for what never ends (14). A view that is a
 whole page is walked from top to bottom; a window, a part of the page or a place it was scrolled to is read where it
 stands. No screenshot is compared and nothing stills the page: the checks read it as a visitor's browser draws it.
+Before each reading (as the page opened, at each stop of the walk, and back where it began) the page is given two frames,
+for a scroll's own listeners and observers to run, then half a second at most for the transitions running there to end
+(step 39). Read sooner, the phone's Register bar was once counted as a fifth layer behind `photo-privacy-window`, and
+the header still had its scrolled look. Only what ASSERT 8 asks, whether anything runs where nothing may, is read first.
 `in-page.js` is what runs in the page, and it only reads and measures. `verdicts.js` turns a reading into findings,
 one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict with made-up readings and no browser.
 
@@ -651,7 +655,8 @@ ASSERT <n> · <view> · <set> · <width> · <element> · <measured>
 ```
 
 The view is its name in `e2e/support/views.js`, the set its colour set, the width 390 or 1440. The element is given by
-its tag, its id and its classes, and `<measured>` is what the check read there, in words, with its numbers.
+its tag, its id and its classes (less the ones that only say how the page stands at that moment, such as the header's
+`stuck`: `PASSING` in `verdicts.js`), and `<measured>` is what the check read there, in words, with its numbers.
 
 A test of the loop also prints two kinds of line to standard output, so that a job's log can be read with grep alone,
 without its artifacts:
@@ -667,9 +672,9 @@ targets and the smallest of them). `look-known` comes once for each finding the 
 failure would. Every test also attaches `look.json` to its report: the whole reading, the findings, what the known
 list covered and what each ASSERT measured at most.
 
-A reading is not taken twice. CI runs a failed test once more, to tell a slip from a fault; where the first attempt
-read the page whole and found something, the retry gives the same findings back without opening the page, and says so
-in an annotation ("read once"). So such a finding fails both attempts, and is not reported as flaky.
+CI runs a failed test once more, to tell a slip from a fault. From step 39 the retry opens the view and reads it again
+(before, it gave the first attempt's findings back): a fault fails both attempts, and a slip passes the second and is
+named as flaky.
 
 **The known list.** `e2e/look/known.json` holds the findings the checks still make, each with its measured value and
 its reason. It is the look's own list: axe's (`e2e/a11y/known.json`, "Accessibility", above) stays empty. An entry is

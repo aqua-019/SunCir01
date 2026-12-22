@@ -56,7 +56,7 @@ export default defineConfig({
     { name: 'visual', testDir: 'e2e/visual', fullyParallel: true, use: { ...desktop, launchOptions: { args: ['--disable-partial-raster'] } } },
     { name: 'a11y', testDir: 'e2e/a11y', fullyParallel: true, use: desktop },
     // The 0.6 look's ASSERT checks (step 36): the same views as axe, one test a view and width, split by --shard as
-    // axe is. A check that found something is not read again on CI's retry: the retry gives its findings back.
+    // axe is. On CI's retry the page is opened and read again.
     { name: 'look', testDir: 'e2e/look', fullyParallel: true, use: desktop },
   ],
   webServer: {

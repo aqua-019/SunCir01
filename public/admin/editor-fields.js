@@ -167,7 +167,7 @@
   }
 
   function choiceLabel(f, c) {
-    if (f.choiceSet) return C.choiceText(f, c);
+    if (f.choiceSet || f.choiceWords) return C.choiceText(f, c);
     // A FAQ answer's tag: the words the page shows for it.
     var w = ed.doc.words && ed.doc.words['faq.src.' + c];
     return w || (c === '' ? '(none)' : c);
@@ -353,7 +353,7 @@
       ed.mediaLoading = false;
       if (res.ok && res.data) ed.media = res.data;
       else if (!handled(res)) ed.media = null;
-      if (ed.view === 'arrange' || (ed.view === 'group' && (ed.group === 'media' || ed.group === 'sharing' || /^lib-/.test(ed.group)))) drawMain();
+      if (ed.view === 'arrange' || (ed.view === 'group' && (ed.group === 'media' || ed.group === 'sharing' || ed.group === 'list-sponsors' || /^lib-/.test(ed.group)))) drawMain();
     });
   }
 
@@ -393,16 +393,17 @@
           var x = f.item[k];
           if (k === 'id') return;
           var sub = { id: f.id, kind: x.kind, label: x.label, max: x.max, min: x.min, empty: !!x.empty, vars: x.vars || [], choices: x.choices || null,
-            item: x.item, noun: f.noun + '.' + k, place: null, lines: !!x.lines, optional: x.optional, help: x.help || '',
-            choiceSet: f.noun === 'fixes' && k === 'area' ? 'area' : null };
+            item: x.item, noun: f.noun + '.' + k, place: null, lines: !!x.lines, optional: x.optional, help: x.help || '', need: x.need || null, https: !!x.https,
+            choiceSet: f.noun === 'fixes' && k === 'area' ? 'area' : null, choiceWords: x.labels || null };
           var fpath = ipath.concat([k]);
           if (x.kind === 'list') { body.appendChild(listControl(sub, fpath)); return; }
           var fid = nextId('ed-f');
           var nameHook = k === nk;
-          var block = h('div', { class: 'ed-f ed-sub-f', 'data-field': f.id, 'data-path': C.ptr(fpath) }, [h('label', { for: fid, text: x.label })].concat(control(sub, fpath, fid, x.label)));
+          var block = h('div', { class: 'ed-f ed-sub-f', 'data-field': f.id, 'data-path': C.ptr(fpath) }, [x.kind === 'media' ? h('p', { class: 'ed-sub-l', text: x.label }) : h('label', { for: fid, text: x.label })].concat(control(sub, fpath, fid, x.label)));
           if (nameHook) block.addEventListener('input', function () { renameItem(f, path, i, k, li, noun[0]); });
           body.appendChild(block);
         });
+        if (f.noun === 'sponsors') body.appendChild(L.sponsorShows(ipath));
         li.appendChild(body);
       }
       items.appendChild(li);

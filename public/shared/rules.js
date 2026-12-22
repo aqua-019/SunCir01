@@ -18,6 +18,10 @@
 // 999), and which way is best, 'low' or 'high'. Equal values share a place and the same points, and the next place
 // skips (1, 1, 3). Points are the sample rule the page has always shown: 10 for first, one fewer for each place after,
 // never less than 1.
+//
+// Sponsors (step 39): each has a tier or none, and two months ("2027-01"), the first and the last it supports, or
+// neither. One with no months is always current and is on no event; one with months is current in them, and is on the
+// events whose day falls in them. Tiers go founding, gold, silver, bronze, in kind, then no tier.
 
 export const CHALLENGES = Object.freeze({
   run: Object.freeze({ name: '400m Run', short: '400m', unit: 'time', best: 'low' }),
@@ -217,4 +221,45 @@ export function eventFieldProblem(field, v) {
   return null;
 }
 
-if (typeof window !== 'undefined') window.SCRULES = { CHALLENGES, CHALLENGE_IDS, LIMITS, venueToday, dayOf, listed, featured, isValue, parseValue, formatValue, points, beats, rank, bannerDays, bannerShows, questionsFor, momentOf, EVENT_LIMITS, EVENT_SLUG, EVENT_TIME, eventFieldProblem, RESULT_NAME_MAX, readResultName };
+// The sponsors' tiers, highest first. '' is no tier, which always comes last.
+export const TIERS = Object.freeze(['founding', 'gold', 'silver', 'bronze', 'in_kind']);
+export const SPONSORS_MAX = 40;
+
+// A month as "YYYY-MM".
+export function isMonth(v) { return typeof v === 'string' && /^20\d\d-(0[1-9]|1[0-2])$/.test(v); }
+
+// What is wrong with a sponsor's two months, { field: 'from' or 'to', code, message }, or null when they may be used:
+// both or neither, and the first no later than the last.
+export function monthsProblem(from, to) {
+  const none = (v) => v == null || v === '';
+  if (!none(from) && !isMonth(from)) return { field: 'from', code: 'bad_month', message: 'Choose a month, such as 2027-01.' };
+  if (!none(to) && !isMonth(to)) return { field: 'to', code: 'bad_month', message: 'Choose a month, such as 2027-01.' };
+  if (none(from) && none(to)) return null;
+  if (none(from)) return { field: 'from', code: 'one_month', message: 'Choose the first month too, or no months at all.' };
+  if (none(to)) return { field: 'to', code: 'one_month', message: 'Choose the last month too, or no months at all.' };
+  return from > to ? { field: 'to', code: 'months_order', message: 'The last month cannot be before the first.' } : null;
+}
+
+// Whether a sponsor has months, and whether a day ("YYYY-MM-DD", the venue's) falls in them.
+export function hasMonths(s) { return !!s && isMonth(s.from) && isMonth(s.to); }
+export function inMonths(s, day) {
+  const m = String(day || '').slice(0, 7);
+  return hasMonths(s) && isMonth(m) && m >= s.from && m <= s.to;
+}
+// Current: no months, or today's among them.
+export function isCurrent(s, today) { return !!s && (!hasMonths(s) || inMonths(s, today || venueToday())); }
+
+function tierRank(s) { const i = TIERS.indexOf(s && s.tier); return i < 0 ? TIERS.length : i; }
+
+// Sponsors by tier, highest first and those with no tier last, each tier in the order the list has it.
+export function byTier(list) {
+  return (list || []).map((s, i) => ({ s, i })).sort((a, b) => tierRank(a.s) - tierRank(b.s) || a.i - b.i).map((x) => x.s);
+}
+
+// The sponsors of an event ({ event_date }, { iso } or { date }): those whose months hold its day, highest tier first.
+export function sponsorsOf(list, event) {
+  const day = dayOf(event);
+  return byTier((list || []).filter((s) => inMonths(s, day)));
+}
+
+if (typeof window !== 'undefined') window.SCRULES = { CHALLENGES, CHALLENGE_IDS, LIMITS, venueToday, dayOf, listed, featured, isValue, parseValue, formatValue, points, beats, rank, bannerDays, bannerShows, questionsFor, momentOf, EVENT_LIMITS, EVENT_SLUG, EVENT_TIME, eventFieldProblem, RESULT_NAME_MAX, readResultName, TIERS, SPONSORS_MAX, isMonth, monthsProblem, hasMonths, inMonths, isCurrent, byTier, sponsorsOf };

@@ -377,7 +377,13 @@
       } else events.failed = true;
       var E = ed();
       if (E.view === 'group' && /^form-signup$/.test(E.group || '')) api.redraw();
+      else if (E.view === 'group' && E.group === 'list-sponsors') window.SCEDITLAYOUT.refreshLive();
     });
+  }
+  // The events, for a sponsor's line (step 39): the list, or null while it is not known, read once.
+  function eventList() {
+    if (!events.list && !events.loading && !events.failed) loadEvents();
+    return events.list;
   }
   function eventsField(form, q, i, qkey) {
     var S = spec(), L = S.question_limits || {}, chosen = Array.isArray(q.events) ? q.events : [];
@@ -516,6 +522,7 @@
     init: init,
     groupExtras: groupExtras,
     waiverNote: waiverNote,
+    events: eventList,
     // for the tests
     picking: function () { return picking; }
   };

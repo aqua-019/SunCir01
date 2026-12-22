@@ -31,7 +31,7 @@ test('@phone the menu opens and closes by its button and by Escape, takes focus 
   await expect(close).toBeFocused();
   expect(await page.evaluate(() => !!document.elementFromPoint(innerWidth / 2, innerHeight - 40)?.closest('#sc-menu'))).toBe(true);
   expect(await page.evaluate(() => document.querySelector('main').matches(':modal, :modal *'))).toBe(false);
-  await expect(menu.getByRole('link')).toHaveText(['Results', 'Events', 'Book', 'Volunteer', 'FAQ']);
+  await expect(menu.getByRole('navigation').getByRole('link')).toHaveText(['Results', 'Events', 'Book', 'Volunteer', 'FAQ']);
 
   // Escape closes it, and focus is back on the menu button.
   await page.keyboard.press('Escape');
@@ -68,7 +68,7 @@ test('@phone a hidden section has no link in the menu', async ({ page }) => {
     await expect(page.locator('#crew')).toHaveCount(0);
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
     const menu = page.getByRole('dialog', { name: 'Menu' });
-    await expect(menu.getByRole('link')).toHaveText(['Results', 'Events', 'Book', 'FAQ']);
+    await expect(menu.getByRole('navigation').getByRole('link')).toHaveText(['Results', 'Events', 'Book', 'FAQ']);
     await expect(page.locator('#sc-menu a[href="#crew"]')).toHaveCount(0);
   } finally {
     clear();

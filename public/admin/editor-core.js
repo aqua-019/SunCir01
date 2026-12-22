@@ -79,12 +79,12 @@
     faq: ['group', 'groups'], 'faq.items': ['question', 'questions'], offers: ['offer', 'offers'], extras: ['extra', 'extras'],
     roles: ['role', 'roles'], short_cities: ['city', 'cities'], fixes: ['fix', 'fixes'], catalogue: ['record', 'records'],
     'nav.links': ['link', 'links'], 'footer.columns': ['column', 'columns'], 'footer.columns.links': ['link', 'links'],
-    sponsors: ['sponsor', 'sponsors'], numbers: ['number', 'numbers']
+    sponsors: ['sponsor', 'sponsors'], numbers: ['number', 'numbers'], social: ['link', 'links']
   };
   var LIST_LABEL = {
     faq: 'FAQ', offers: 'Offers', extras: 'Extras', roles: 'Volunteer roles', prize: 'The prize', circuit: 'A booked Circuit',
     stats: 'Numbers in the design notes', short_cities: 'Short city names', fixes: 'Fixes in the design notes',
-    design: 'The design direction', catalogue: 'The design catalogue'
+    design: 'The design direction', catalogue: 'The design catalogue', social: 'Social links', sponsors: 'Sponsors'
   };
   // The choices of a choice field, in words.
   var CHOICE_WORDS = {
@@ -153,7 +153,7 @@
     if (spec.themes) addGroup({ id: 'look', part: 'look', label: 'Look', linkLabel: 'Colours, motion, water and sound', page: 'home', at: [] });
     Object.keys(spec.lists || {}).forEach(function (name) {
       var l = spec.lists[name];
-      addGroup({ id: 'list-' + name, part: 'lists', label: LIST_LABEL[name] || l.label, page: 'home', list: name, at: [] });
+      addGroup({ id: 'list-' + name, part: 'lists', label: LIST_LABEL[name] || l.label, page: 'home', list: name, at: l.words ? [l.at] : [] });
     });
     // The forms' own questions (step 15): one group per form, after the lists, with one field holding its questions.
     var formGroups = (spec.forms || []).map(function (name) {
@@ -211,7 +211,7 @@
         var x = L.fields[k];
         addField(o.g, { id: 'lib:' + o.s.id + '.' + k, path: ['sections', o.i, 'content', k], kind: x.kind, label: x.label, max: x.max, min: x.min,
           empty: !!x.empty, lines: !!x.lines, marks: x.marks || null, vars: [], need: x.need || null, signup: !!x.signup, https: !!x.https,
-          item: x.item || null, noun: x.kind === 'list' ? k : null, choices: x.choices || null, lib: o.s.id, place: 'Home page \u00b7 ' + L.label + ' section' });
+          item: x.item || null, noun: x.kind === 'list' ? k : null, choices: x.choices || null, choiceWords: x.labels || null, lib: o.s.id, place: 'Home page \u00b7 ' + L.label + ' section' });
       });
     });
 
@@ -226,10 +226,14 @@
         });
       } else {
         addField(g, { id: '/lists/' + name, path: ['lists', name], kind: 'list', label: l.label, max: l.max, item: l.item, noun: name, at: l.at, place: places[l.at] });
+        g.fields.unshift(g.fields.pop()); // before the words edited with it (the sponsors' headings)
       }
-      // The section the list shows in links to it.
-      var sec = /^home\/([a-z]+)$/.exec(l.at || '');
-      if (sec && byGroup['section-' + sec[1]]) byGroup['section-' + sec[1]].links.push(g.id);
+      // The section the list shows in links to it, and any other it shows in (`also`).
+      [l.at].concat(l.also || []).forEach(function (at) {
+        var sec = /^home\/([a-z]+)$/.exec(at || '');
+        if (sec && byGroup['section-' + sec[1]]) byGroup['section-' + sec[1]].links.push(g.id);
+        else if (at === 'home/footer') chrome.links.push(g.id);
+      });
     });
 
     formGroups.forEach(function (g) {
@@ -394,10 +398,19 @@
     } else if (k === 'date') {
       if (value != null && value !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(String(value))) errors.push('Choose a day, or leave it empty.');
       if (field.after && value && field.after > value) errors.push('The banner cannot end before it starts.');
+    } else if (k === 'month') {
+      // A sponsor's months: the same rule as the server's, public/shared/rules.js (window.SCRULES). field.item is the
+      // sponsor, field.which the month this box holds.
+      var it = field.item || {}, mp = root.SCRULES.monthsProblem(it.from, it.to);
+      if (mp && mp.field === field.which) errors.push(mp.message);
     } else if (k === 'url') {
       var u = String(value == null ? '' : value).trim();
       if (u && (!/^https:\/\//i.test(u) || checkTarget(spec, u, false))) errors.push('Only an https:// address, like https://example.com.');
       else if (!u && !field.empty) errors.push('This cannot be empty.');
+    } else if (k === 'social') {
+      // The same rule as the server's: public/shared/social.js (window.SCSOCIAL). field.item is the link it belongs to.
+      var sp = root.SCSOCIAL.socialProblem((field.item || {}).network, value == null ? '' : value);
+      if (sp) errors.push(sp.message);
     } else if (k === 'media_list') {
       if (!Array.isArray(value)) errors.push('Choose the photos.');
       else if (field.max && value.length > field.max) errors.push('At most ' + field.max + ' photos.');
@@ -443,7 +456,7 @@
         var x = item[k], p = path.concat([i, k]), v = it ? it[k] : undefined;
         if (x.kind === 'list') return checkList(spec, x, x.item, v, p, x.label, out, id);
         if (v === undefined && x.optional) return;
-        var r = check(spec, x, v, undefined);
+        var r = check(spec, x.kind === 'social' || x.kind === 'month' ? { kind: x.kind, item: it, which: k } : x, v, undefined);
         r.errors.forEach(function (e) { out.push({ id: id, pointer: ptr(p), message: x.label + ': ' + e }); });
         if (k === 'id' && typeof v === 'string') {
           if (seen[v]) out.push({ id: id, pointer: ptr(p), message: label + ': two items have the same name. Change one.' });
@@ -466,6 +479,7 @@
     if (v === undefined || v === null) return field.kind === 'media' ? 'No picture' : '(nothing)';
     // A day reads as the banner's status line has it (step 16): "Sunday, December 13".
     if (field.kind === 'date') return v === '' ? '(nothing)' : (dayText(v, true) || String(v));
+    if (field.kind === 'month') return monthText(v) || '(nothing)';
     if (field.kind === 'choice') return choiceText(field, v);
     if (field.kind === 'flag') return v ? 'Yes' : 'No';
     return String(v);
@@ -553,6 +567,7 @@
       else if (x.kind === 'number') it[k] = x.min != null ? x.min : 0;
       else if (x.kind === 'flag') { if (!x.optional) it[k] = false; }
       else if (x.kind === 'choice') it[k] = x.choices[0];
+      else if (x.kind === 'media' || x.kind === 'month' || x.kind === 'date') it[k] = null;
       else it[k] = '';
     });
     return it;
@@ -743,10 +758,17 @@
   }
 
   // Why a library section shows nothing (and so is not drawn), or null. media: GET site/media's answer, or null when it
-  // is not known yet.
-  function emptyReason(spec, s, media) {
-    if (!isLibrary(spec, s) || !media) return null;
+  // is not known yet. doc: the document, whose sponsors a Sponsors section shows.
+  function emptyReason(spec, s, media, doc) {
+    if (!isLibrary(spec, s)) return null;
     var c = s.content || {};
+    if (s.type === 'sponsors') {
+      var all = sponsorsIn(doc), R = root.SCRULES;
+      if (!all.length) return 'Not on the page: nobody is in the Sponsors list yet.';
+      return c.which === 'all' || all.some(function (x) { return R.isCurrent(x, R.venueToday()); }) ? null
+        : 'Not on the page today: this shows the current sponsors, and no sponsor\'s months include today.';
+    }
+    if (!media) return null;
     var shownIds = function (list) { return (list || []).map(function (m) { return m.id; }); };
     var photos = shownIds(media.photos), videos = shownIds(media.videos);
     if (s.type === 'photos') {
@@ -755,6 +777,22 @@
     }
     if (s.type === 'video') return c.video && videos.indexOf(c.video) >= 0 ? null : 'Not on the page: choose a video that is on the site.';
     return null;
+  }
+
+  // ---------------------------------------------------------------- the sponsors (step 39)
+  function sponsorsIn(doc) { return ((doc && doc.lists && doc.lists.sponsors) || []).filter(Boolean); }
+  function monthText(m) { var x = /^(\d{4})-(\d{2})$/.exec(String(m || '')); return x && MONTHS[+x[2] - 1] ? MONTHS[+x[2] - 1] + ' ' + x[1] : ''; }
+  // The line under a sponsor: where it will show. events: [{ name, date, status }], or null while they are not known.
+  function sponsorShows(s, events) {
+    var R = root.SCRULES;
+    if (!R.hasMonths(s)) return 'No months: in the Sponsors section all year, and on no event. Give it months to show it on the events in them.';
+    var when = s.from === s.to ? monthText(s.from) : monthText(s.from) + ' to ' + monthText(s.to);
+    if (!events) return 'Shows on the events in ' + when + '.';
+    var on = events.filter(function (e) { return e && e.date && R.inMonths(s, e.date); }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    if (!on.length) return 'No event is in ' + when + ' yet. It will show on one you add there.';
+    var said = on.slice(0, 6).map(function (e) { return e.name + ' (' + dayText(e.date) + (e.status === 'draft' ? ', a draft' : '') + ')'; });
+    if (on.length > 6) said.push(on.length - 6 + ' more');
+    return 'Shows on ' + (said.length > 1 ? said.slice(0, -1).join(', ') + ' and ' + said[said.length - 1] : said[0]) + '.';
   }
 
   // ---------------------------------------------------------------- the look (step 14; colour sets from step 28)
@@ -937,7 +975,7 @@
     sectionName: sectionName, typeLabel: typeLabel, layoutsOf: layoutsOf, newSectionId: newSectionId, addSection: addSection,
     duplicateSection: duplicateSection, moveSection: moveSection, linksTo: linksTo, deleteSection: deleteSection,
     sectionChanges: sectionChanges, lookChanges: lookChanges, lookOf: lookOf, themeName: themeName, hiddenNote: hiddenNote, showOf: showOf, bannerStatus: bannerStatus, dayText: dayText,
-    emptyReason: emptyReason, sectionById: sectionById, isLibrary: isLibrary,
+    emptyReason: emptyReason, sponsorsIn: sponsorsIn, sponsorShows: sponsorShows, monthText: monthText, sectionById: sectionById, isLibrary: isLibrary,
     formName: formName, typeName: typeName, questionsIn: questionsIn, questionId: questionId, optionId: optionId,
     newQuestion: newQuestion, retype: retype, duplicateQuestion: duplicateQuestion, scopeText: scopeText,
     checkQuestions: checkQuestions, formChanges: formChanges, waiverChanged: waiverChanged, WAIVER_KEYS: WAIVER_KEYS, FORM_OF_GROUP: FORM_OF_GROUP,

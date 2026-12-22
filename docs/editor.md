@@ -15,11 +15,12 @@ step 11's rich marks.
   `#editor/search?q=<words>` (kept through a reload) and from step 13 `#editor/arrange` and `#editor/lib-<section id>`
   (a library section's fields), from step 14 `#editor/look`, and from step 15 `#editor/form-<form>` (a form's
   questions). The screen's title is "Editor Mode".
-- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 44
-  groups and 553 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
+- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 46
+  groups and 567 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
   fields, step 15 the four Forms groups, with the forms' 15 words and their four question lists, step 25 the waitlist
   window's 26 words, and step 28 three more: the phone menu's two in "Header and footer" and See the board in the hero's
-  group, less the hero card's own Register), plus one group
+  group, less the hero card's own Register, step 37 five more and one less, and step 39 Social links with its heading, and
+  Sponsors with its seven words), plus one group
   per library section; a change to the arrangement builds them again. The outline: the pages (the home page with
   "Arrange the home page", its sections in their order with "Windows" under them, the gallery, the pay page, "Every
   page"), Header and footer (with "Announcement banner"), Look, Lists, Forms, Sharing and search, Photos and video, and
@@ -173,16 +174,35 @@ changes list's wording) in `editor-core.js`. Nothing about publishing, conflicts
 
 - Each library section is its own group (`#editor/lib-<id>`) under the home page, with its fields from `LIBRARY` in
   `spec.js`: kicker (the eyebrow line), heading (an h2), rich text, a photo or video picker (ready, shown items from
-  `GET site/media`; "None"; "Upload a new one" opens the Media tab), a list of photos (2 to 12, in order), sponsors
-  (name, logo shown on white, `https://` site), numbers, a quote with who said it, and a call to action's button and
+  `GET site/media`; "None"; "Upload a new one" opens the Media tab), a list of photos (2 to 12, in order), who a Sponsors
+  section shows (Current or All; the sponsors are one list, below), numbers, a quote with who said it, and a call to action's button and
   target.
 - **A call to action's target** can be `window:signup` ("Opens: sign-up for the next event"): only there. Its button opens
   sign-up for the featured event and hides, like every Register button, while no event is ahead.
 - **Empty**: a photos section none of whose photos is on the site, or a video section without its video, is not
-  drawn; its group says why ("Not on the page: none of its photos is on the site. Choose photos that are shown.").
+  drawn; its group says why ("Not on the page: none of its photos is on the site. Choose photos that are shown."). From
+  step 39 the same goes for a Sponsors section with nobody to show.
 - Photos in a library section open the page's viewer on a tap; videos have their poster and `preload="metadata"`.
   Photos prepared in the portal are drawn on white before they are encoded (`SCMEDIA`), so a transparent PNG logo
   stays readable on the sponsors' white tiles.
+
+## Social links and Sponsors (step 39)
+
+Two groups under Lists, each with its help topic, on a phone and a computer.
+
+- **Social links** (`#editor/list-social`; Header and footer links to it): up to 8, each with its network, its label (its
+  accessible name and its tooltip) and its address. An address pasted with a `?` or a `#` in it loses everything from there
+  on, a line says what was taken off, and "Open it to check (a new tab)" opens what is left: a few links need that part (a
+  YouTube video's, a Facebook profile's by number), so it is worth a look. An address on another network's host says which
+  network to choose. Up, Down and dragging reorder them, and Remove has Undo. The heading over the icons is a word in Header
+  and footer.
+- **Sponsors** (`#editor/list-sponsors`; The board, Next starts and each Sponsors section link to it): up to 40, each with
+  its name, logo (the photos already on the site, behind "Choose a logo"), site, tier, and first and last month. Choosing one
+  month fills the other in, and "No month" clears both. The line under them says where the sponsor will show: "Shows on June
+  Circuit (June 15) and Beach Circuit (July 4, a draft).", from the portal's own list of events. **Sort by tier** puts the
+  list in tier order and keeps the order within each. The tiers' headings and the words on an event are under the list.
+- **A Sponsors section** has its kicker, its heading and who it shows. It is not on the page while it would show nobody: its
+  group, its row in the arrangement and the publish checklist say so.
 
 ## The announcement banner
 
@@ -296,13 +316,14 @@ of [site.md](site.md)). The help's words are portal words, in portal code: none 
 - The topics, in order: How do I change words on the site?; How do I find a word quickly?; How do I add or replace a
   photo or a video?; How do I choose the home strip, the reel and the drone video?; How do I move, hide or show a
   section, or show it on phones or computers only?; How do I add a section?; How do I show an announcement with dates?;
+  How do I add or change the links to our groups? and How do I add a sponsor, or show one on an event? (step 39);
   How do I change the look?; How do I add questions to a form?; How do I change the waiver?; How do I see it on a phone
   before it goes live?; How do I share a preview with someone?; How do I publish, and what does the checklist mean?;
   How do I undo a publish?; What happens when two of us edit at once?; What can't I change here, and where do I change
   it? (prices, dates and spots in the event's Details, results in Results, photo captions in the Media tab, Photos and
   video from step 23; the core sign-up fields and the portal itself not at all).
-- **"New to Editor Mode?"** at the top of the outline the first time, offering the first, the eleventh and the
-  thirteenth topics; "Got it" hides it for good on that browser (`localStorage` `sc-editor-help-seen`, inside a
+- **"New to Editor Mode?"** at the top of the outline the first time, offering how to change words, how
+  to see it on a phone and how to publish; "Got it" hides it for good on that browser (`localStorage` `sc-editor-help-seen`, inside a
   try/catch: a browser that refuses storage just shows it again).
 
 ## Two people at once (`GET site/state`)

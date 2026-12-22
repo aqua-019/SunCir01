@@ -152,6 +152,46 @@
     measure();
   }
 
+  // ---------------------------------------------------------------- tooltips (step 39)
+  // A tooltip (lk-tip) is CSS: it shows while its control is pointed at or has the keyboard's focus. Here, only what CSS
+  // cannot do: it is moved sideways to stay on the screen, and Escape takes it away until the pointer or the focus leaves.
+  // left and width: its box, centred on its control; view: the page's width. The pixels to move it by.
+  var TIP_GAP = 8;
+  function tipShift(left, width, view) {
+    if (left < TIP_GAP) return Math.round(TIP_GAP - left);
+    var over = left + width - (view - TIP_GAP);
+    return over > 0 ? -Math.round(Math.min(over, left - TIP_GAP)) : 0;
+  }
+  function tipOwner(t) {
+    var tip = t && t.closest && (t.querySelector(':scope > .lk-tip') || (t.closest('a, button') && t.closest('a, button').querySelector(':scope > .lk-tip')));
+    return tip ? { el: tip.parentNode, tip: tip } : null;
+  }
+  function tipShow(e) {
+    var o = tipOwner(e.target);
+    if (!o) return;
+    o.tip.style.removeProperty('--lk-tip-x');
+    var r = o.tip.getBoundingClientRect();
+    if (!r.width) return; // not shown: a touch, or put away
+    var x = tipShift(r.left, r.width, document.documentElement.clientWidth);
+    if (x) o.tip.style.setProperty('--lk-tip-x', x + 'px');
+  }
+  function tipLeave(e) {
+    var o = tipOwner(e.target);
+    if (o && !(e.relatedTarget && o.el.contains(e.relatedTarget))) o.el.removeAttribute('data-lk-tip-off');
+  }
+  function tips() {
+    document.addEventListener('pointerover', tipShow);
+    document.addEventListener('focusin', tipShow);
+    document.addEventListener('pointerout', tipLeave);
+    document.addEventListener('focusout', tipLeave);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      Array.prototype.forEach.call(document.querySelectorAll('.lk-tip'), function (tip) {
+        if (tip.getClientRects().length) tip.parentNode.setAttribute('data-lk-tip-off', '');
+      });
+    });
+  }
+
   function init(root) {
     root = root || document;
     if (!root.querySelectorAll) return;
@@ -160,9 +200,10 @@
     Array.prototype.forEach.call(root.querySelectorAll('.lk-confirm'), slideConfirm);
   }
 
-  var api = { init: init, place: place, pure: { indicator: indicator, progress: progress, confirms: confirms, share: share, CONFIRM_AT: CONFIRM_AT } };
+  var api = { init: init, place: place, pure: { indicator: indicator, progress: progress, confirms: confirms, share: share, tipShift: tipShift, CONFIRM_AT: CONFIRM_AT } };
   window.SCLOOK = api;
   if (typeof document !== 'undefined' && document.readyState) {
+    tips();
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { init(document); });
     else init(document);
   }

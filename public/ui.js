@@ -213,6 +213,22 @@
     $$('[data-sc-show="unregistered"]').forEach(function (n) { n.hidden = !!S.reg; });
     var un = unknowns().length; $$('[data-sc-show="unknown"]').forEach(function (n) { n.hidden = !un; });
   }
+  /* Step 39: an event's sponsors, those whose months hold its day (SCRULES.sponsorsOf), highest tier first: their logos on
+     white, or their names, each going to their site. The page carries the sponsors with months (SCSITE.sponsors); with
+     none for the event, nothing is drawn. most: how many logos before "and {n} more", which goes to the page's Sponsors
+     section when it has one on show. wait: the card is still a grey one, hidden from screen readers, so no links. */
+  function sponsorsRow(ev, most, wait) {
+    var all = RULES.sponsorsOf(window.SCSITE.sponsors(), ev), more = all.length - (most || all.length);
+    if (!all.length) return '';
+    return '<div class="spn"><p class="spn-h">' + esc(T('sponsors.thanks')) + '</p><ul class="spn-l">' + all.slice(0, most || all.length).map(function (s) {
+      var g = s.logo, inner = g ? '<img src="' + esc(g.src) + '"' + PH.html(PH.logo(g.src, g.width, g.height, true)) + ' alt="' + esc(s.name) + '"' + (g.width && g.height ? ' width="' + g.width + '" height="' + g.height + '"' : '') + ' loading="lazy" decoding="async">' : '<span>' + esc(s.name) + '</span>';
+      return '<li>' + (s.link && !wait ? '<a class="spn-i" href="' + esc(s.link) + '" rel="noopener noreferrer">' + inner + '</a>' : '<span class="spn-i">' + inner + '</span>') + '</li>';
+    }).join('') + '</ul>' + (more > 0 ? '<p class="spn-m">' + moreText(more, wait) + '</p>' : '') + '</div>';
+  }
+  function moreText(n, wait) {
+    var sec = wait ? null : $$('.lib-sponsors').filter(function (s) { return !s.hidden && getComputedStyle(s).display !== 'none'; })[0], text = esc(T('sponsors.more', { n: n }));
+    return sec ? '<a class="lnk" href="#' + esc(sec.id) + '">' + text + '</a>' : text;
+  }
   /* Step 30: each event a raised card: the date tile (month, the day big, the weekday), the name, where and when
      in ink 2, the spots as an 8 px bar with its count beside it (step 37: "77 of 80 left"), the price as an outline
      tag and Register as a Ledge button (the dock's Register is the one Sun). Sign-up not open yet: a quiet status chip. */
@@ -232,7 +248,7 @@
                 '<p class="ev-p">' + ld(priceText(e), 'lk-tag') + ld(T('events.card.register'), 'lk-btn lk-ledge lk-40') + '</p>'
               : (showSpots(e) ? '<p class="ev-s"><meter class="lk-meter" min="0" max="' + e.cap + '" value="' + Math.min(e.cap, going(e)) + '" aria-hidden="true"></meter><span class="num">' + esc(T('events.card.spots_left', { n: left, total: e.cap })) + '</span></p>' : '') +
                 '<p class="ev-p"><span class="lk-tag">' + esc(priceText(e)) + '</span>' +
-                (e.status === 'closed' ? '<span class="lk-status lk-quiet">' + esc(T('events.card.soon')) + '</span>' : '<button class="lk-btn lk-ledge lk-40" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>') + '</p>') + '</div>' +
+                (e.status === 'closed' ? '<span class="lk-status lk-quiet">' + esc(T('events.card.soon')) + '</span>' : '<button class="lk-btn lk-ledge lk-40" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>') + '</p>') + sponsorsRow(e, 4, wait) + '</div>' +
             '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas></article>';
         }).join('') + '</div>';
       }).join('') + '<p class="hint smp">' + esc(T('events.sample')) + '</p>';
@@ -735,7 +751,7 @@
       });
       if (!order.length) return;
       /* photos and the recap video come from /api/media; these from data.js are the fallback when it cannot be reached */
-      out[e.slug] = { tab: MON(+p[1] - 1) + ' ' + (+p[2]), label: dayLabel(e.date), title: e.name, order: order, photos: known.photos || [], video: known.video, r: r };
+      out[e.slug] = { tab: MON(+p[1] - 1) + ' ' + (+p[2]), iso: e.date, label: dayLabel(e.date), title: e.name, order: order, photos: known.photos || [], video: known.video, r: r };
     });
     return out;
   }
@@ -836,7 +852,7 @@
               '<button type="button" class="lk-btn lk-clear lk-32" data-claim-other="' + i + '">' + esc(cand.length === 1 ? T('results.claim.else') : T('results.claim.this')) + '</button></div>') + '</div></td></tr>';
         if (f === 'claimed') tr += '<tr class="unk-x ok"><td colspan="4"><div class="claim"><p>' + esc(T('results.claim.sent', { name: stop(r[0]) })) + '</p></div></td></tr>';
         return tr; }).join('') +
-      '</tbody></table></div></section></div>';
+      '</tbody></table></div></section></div>' + sponsorsRow(ev);
     $$('[data-sc="results"]').forEach(function (h) {
       /* Step 29: the challenge row is the kit's glass segmented row, its chip sliding from the challenge before. The
          bars get their widths here (CSSOM, not a style attribute). */

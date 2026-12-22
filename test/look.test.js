@@ -50,6 +50,13 @@ test('SCLOOK: a slider\'s fill is its value\'s share of the range', () => {
   assert.equal(L.pure.share('x', 0, 10), 0);
 });
 
+test('SCLOOK: a tooltip centred on its control is moved only as far as keeps it on the screen, 8 px in', () => {
+  assert.equal(L.pure.tipShift(100, 200, 390), 0, 'it fits: it stays centred');
+  assert.equal(L.pure.tipShift(-62, 200, 390), 70, 'past the left: 8 px from it');
+  assert.equal(L.pure.tipShift(200, 220, 390), -38, 'past the right');
+  assert.equal(L.pure.tipShift(20, 400, 390), -12, 'wider than the screen: its start is what shows');
+});
+
 // ---------------------------------------------------------------- look.css
 const css = read('public/look.css');
 const rules = (text) => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));

@@ -198,7 +198,7 @@ test('answersOf: saved answers as the portal reads them, anything else left out'
 
 test('schema 4: the default has four empty forms, and a schema 3 document comes up with them', () => {
   const def = plain(defaultDocument());
-  assert.equal(SCHEMA, 7, 'step 25 made it 5 (the waitlist\'s words), step 28 6 (the colour sets), step 37 7 (the words 0.6 left out)');
+  assert.equal(SCHEMA, 8, 'step 25 made it 5 (the waitlist\'s words), step 28 6 (the colour sets), step 37 7 (the words 0.6 left out), step 39 8 (the social links and the sponsors)');
   assert.equal(def.schema, SCHEMA);
   assert.deepEqual(def.forms, { signup: { questions: [] }, booking: { questions: [] }, volunteer: { questions: [] }, contact: { questions: [] } });
   assert.deepEqual(FORMS, ['signup', 'booking', 'volunteer', 'contact']);

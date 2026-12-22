@@ -27,7 +27,7 @@
 //
 // No screenshot is compared here, and nothing stills the page: these read the page as a visitor's browser draws it.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { test, expect, sql, signIn, adminCall, homeReady } from '../support/fixtures.js';
 import { VIEWS, WIDTHS } from '../support/views.js';
@@ -295,15 +295,8 @@ for (const view of LIST) {
   for (const width of WIDTHS[view.kind]) {
     if (declared++ === HALF) beside();
     test(`${view.name} at ${width}`, async ({ page, request, settings }, info) => {
-      // A reading is not taken twice. CI runs a failed test once more, to tell a slip from a fault: where the first
-      // attempt read the page whole and found something, the second gives the same findings without opening it again.
-      const first = `${info.project.outputDir}/look-first/${view.name}-${width}.json`;
-      if (info.retry && existsSync(first)) {
-        info.annotations.push({ type: 'read once', description: 'these are the first attempt\'s findings: the page was read then, and is not read again' });
-        const was = JSON.parse(readFileSync(first, 'utf8'));
-        LOOP.forEach((n, i) => expect.soft(was[i], `ASSERT ${n}`).toEqual([]));
-        return;
-      }
+      // CI runs a failed test once more, to tell a slip from a fault: the second attempt opens the view and reads it
+      // again, as the first did, so a fault fails both and a slip is named as flaky.
       await sized(page, width);
       if (COVERAGE) await page.coverage.startCSSCoverage({ resetOnNavigation: false });
       const began = Date.now();
@@ -322,10 +315,6 @@ for (const view of LIST) {
         await info.attach('look.json', { body: record, contentType: 'application/json' });
         if (RECORD) write('look-found', `${view.name}-${width}.json`, record);
         const byAssert = LOOP.map((n) => failing.filter((f) => f.assert === n).map((f) => messageOf(f, view, width)));
-        if (info.project.retries && failing.length && found.still.scopeFound > 0 && found.still.framesMissed === 0) {
-          mkdirSync(`${info.project.outputDir}/look-first`, { recursive: true });
-          writeFileSync(first, JSON.stringify(byAssert));
-        }
         expect(found.still.scopeFound, `the view's own part of the page (${shown.scope}) is there to read`).toBeGreaterThan(0);
         expect.soft(found.still.framesMissed, 'every scroll step was followed by a drawn frame').toBe(0);
         LOOP.forEach((n, i) => expect.soft(byAssert[i], `ASSERT ${n}`).toEqual([]));

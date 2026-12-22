@@ -103,9 +103,10 @@ function whole(src, file, w, h, sizes) {
 export function viewer(src, w, h) {
   return whole(src, 'full', w, h, (real, ratio) => 'min(100vw - 24px, 1200px, (100vh - 210px) * ' + ratio.toFixed(4) + ', ' + real + 'px)');
 }
-// A sponsor's logo (.lib-logo): at most 4.5rem tall, 81 px in High contrast, in a box up to 380 px wide.
-export function logo(src, w, h) {
-  return whole(src, 'thumb', w, h, (real, ratio) => Math.max(1, Math.min(real, Math.ceil(81 * ratio), 380)) + 'px');
+// A sponsor's logo (.lib-logo): at most 4.5rem tall, 81 px in High contrast, in a box up to 380 px wide. small is the
+// row on an event's card and the board (.spn-i, step 39): at most 2rem tall, 36 px in High contrast, and 7rem wide.
+export function logo(src, w, h, small) {
+  return whole(src, 'thumb', w, h, (real, ratio) => Math.max(1, Math.min(real, Math.ceil((small ? 36 : 81) * ratio), small ? 126 : 380)) + 'px');
 }
 
 // A video's poster takes one address and no srcset: the poster file whole. The original when it is not this site's.
