@@ -199,13 +199,15 @@
         dateTile(e.event_date),
         h('div', { class: 'next-name' }, [
           h('h3', { text: e.name }),
-          h('p', { class: 'ev-when' }, [[day(e.event_date), clock(e.start_time)].filter(Boolean).join(' · '), far(e.days) ? ' · ' : '', h('span', { class: 'far', text: far(e.days) })])
+          h('p', { class: 'ev-when' }, [[day(e.event_date), clock(e.start_time), e.venue || e.city].filter(Boolean).join(' · '), far(e.days) ? ' · ' : '', h('span', { class: 'far', text: far(e.days) })])
         ])
       ]),
       h('dl', { class: 'nums next-nums' }, [
         stat('Going', e.going),
         e.capacity == null ? stat('Spots left', 'No limit') : stat('Spots left', e.spots_left, 'of ' + e.capacity),
-        stat('Volunteers', e.volunteers)
+        // Step 37: the crew spots with a confirmed volunteer, of how many the site's roles offer; without both numbers,
+        // the volunteers who offered, as before.
+        e.crew ? stat('Crew', e.crew.confirmed, 'of ' + e.crew.needed) : stat('Volunteers', e.volunteers)
       ]),
       h('div', { class: 'next-acts' }, [
         // Check-in opens the event's door screen (step 24), its find box ready: Today's one Sun.

@@ -141,7 +141,7 @@
       steps: [
         'What needs you: only the things waiting for you, each with how many. Tap one to go straight to it.',
         'When nothing is waiting, it says Nothing needs you right now.',
-        'Next event: the next event on the site, with who is going, the spots left and the volunteers.',
+        'Next event: the next event on the site, with its day, time and place, who is going, the spots left and the crew: how many volunteers you have confirmed, of how many the crew roles need.',
         'It refreshes by itself every minute, and when you press Refresh.'
       ],
       keywords: ['today', 'home', 'start', 'what needs you', 'to do', 'next event', 'dashboard', 'overview', 'rows'] },

@@ -1163,7 +1163,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .next-name{min-width:0}
 .next-ev h3{font:800 1.3125rem/1 var(--font-d);text-transform:uppercase;overflow-wrap:anywhere}
 .next-ev .ev-when{margin-top:4px;color:var(--ink-2);font-size:.8125rem;font-weight:400}
-.next-ev .far{color:var(--ink-2)}
+.next-ev .far{color:var(--ink-2);white-space:nowrap}
 .next-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
 .next-stat{display:flex;flex-direction:column-reverse;justify-content:center;align-items:center;gap:4px;min-height:64px;padding:9px 4px;border-radius:16px;
  background:var(--well);box-shadow:var(--depth-well);text-align:center}

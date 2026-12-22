@@ -51,6 +51,10 @@ test('Today: the owner\'s rows, and each one opens its place already filtered', 
     const next = page.locator('[data-bind="next"]');
     await expect(next.getByRole('heading', { name: 'Sprint Heat' })).toBeVisible();
     await expect(next.getByText('In 5 days')).toBeVisible();
+    // Step 37: its place after its time, and its crew: confirmed volunteers of the 17 spots the site's roles offer.
+    await expect(next.getByText(/ · 5:00 PM · Oceanfront Park · In 5 days$/)).toBeVisible();
+    const confirmed = sql.value(`select count(*) from public.messages as m join public.events as e on e.id = m.event_id where e.slug = 'jun29' and m.volunteer_state = 'confirmed'`);
+    await expect(next.locator('dd').last()).toHaveText(`${confirmed}of 17`);
     await next.getByRole('link', { name: 'Check-in' }).click();
     await expect(page).toHaveURL(/#event\/jun29\/door$/);
     await expect(page.getByRole('heading', { name: 'Sprint Heat', level: 1 })).toBeVisible();
