@@ -295,7 +295,7 @@ const cut30 = (html) => STEP30_CUT.reduce((h, re) => h.replace(re, ''), html);
 // with the rule it held at step 30 (STEP31_HEADS); the windows themselves are drawn by ui.js and styled in ui.css.
 const STEP31_HEADS = ['.dlg-h h2,.done h2'];
 // Step 43: the rules of 0.2's page that nothing draws any more.
-const STEP43_HEADS = ['.eyebrow'];
+const STEP43_HEADS = ['.eyebrow', '.btn', '.btn.sm'];
 // The gallery's and the pay page's header and main are redrawn in the 0.6 look (their own files): cut from both.
 const STEP31_CUT = [/<header class="(?:gal|pay)-bar">[\s\S]*?<\/header>/, /<main id="main"[\s\S]*?<\/main>/];
 const cut31 = (html) => STEP31_CUT.reduce((h, re) => h.replace(re, ''), html);

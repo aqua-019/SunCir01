@@ -93,7 +93,6 @@ legend.lbl{margin-bottom:8px}
 /* ---------- round 2 ---------- */
 .smp{margin-top:.8rem}
 .smp::before{content:"Sample";display:inline-block;margin-right:.5rem;padding:0 .4rem;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);border:1.5px solid var(--line-strong)}
-.tag.new{background:var(--gold);color:var(--on-gold);margin-left:.35rem;vertical-align:middle}
 .tag.src{min-height:22px;font-size:.72rem;background:transparent;color:var(--ink-2);border:1.5px solid var(--line-strong);margin-top:.5rem}
 .tag.src.ask{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
 .tag.src.sample{border-style:dashed}
@@ -108,7 +107,7 @@ legend.lbl{margin-bottom:8px}
 /* the privacy window */
 .notes>p{margin-bottom:.8rem}
 /* step 3: placeholders while /api/events loads, the pass email line, the volunteer form on a phone, the FAQ contact line */
-.ld,.ld.btn,.ld.tag{color:transparent;background:var(--surface-2);border-color:transparent;pointer-events:none;user-select:none}
+.ld{color:transparent;background:var(--surface-2);border-color:transparent;pointer-events:none;user-select:none}
 /* ── end: shared ── */
 
 /* ── part: windows (step 31) ── */

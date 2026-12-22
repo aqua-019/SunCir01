@@ -25,9 +25,11 @@ with its own words ("Schema 11" in [../../site-document.md](../../site-document.
 
 ## What went, by group
 
-- **Rules no view uses**: `.seg`, `.sw`, `.tabs`, `.tag.warn`, `.tag.ok`; `.tag.st-closed`, `.tag.k-contact`, `.tag.sg-new`,
-  `.tag.sg-talking`; `.btn.danger`, `.md-warn*`, `.eyebrow`; and the tokens `--seg-narrow-flow` and `--seg-narrow-cols` in
-  every set.
+- **Rules no view uses**: `.seg`, `.sw`, `.tabs`; the old chips, which are the kit's now (`.tag.warn`, `.ok`, `.new`,
+  `.st-*`, `.k-*`, `.r-owner`, `.t-*`, `.sg-*` and `.vs-not_needed`; the ones left are an FAQ answer's source, a reply's
+  email and the search's); the old button's danger, wide, disabled and flag-box forms, and the whole of it on the home
+  page (the portal still writes `btn alt sm` in three places); `.md-warn*`, `.eyebrow`; and the tokens
+  `--seg-narrow-flow` and `--seg-narrow-cols` in every set.
 - **Sizes only the kit page showed**: `.lk-hl`, `.lk-title`, `.lk-body`, `.lk-small`, `.lk-64`, `.lk-28`, `.lk-22`, `.lk-36`,
   `.lk-toast-t`. The page's own words use its own classes now.
 - **Code nothing calls**: `SET_IDS`, `UNDO_MINUTES`, `PHONE_MAX`, `SCADMIN.siteVersion` (the route `GET site/version` stays:
