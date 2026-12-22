@@ -30,9 +30,11 @@
         'Open Photos and video, under More, and press Upload. On a phone, pick from your photos.',
         'Write its alt text: what the photo shows, for people who cannot see it. A photo needs it before it can go on the site; a video needs a caption.',
         'Press Show on the site. New uploads stay hidden until then.',
-        'To replace one, upload the new one, put it in the old one\'s place, then hide or delete the old one.'
+        'To replace one, upload the new one, put it in the old one\'s place, then hide or delete the old one.',
+        'Show on the site, turned off, hides one. You can delete your own upload until it has been on the site; an owner can delete any. If the site uses it, a question says where first.',
+        'An upload that stopped half way is under Unfinished uploads after a day: an owner can clear them.'
       ],
-      keywords: ['photo', 'picture', 'image', 'upload', 'video', 'alt text', 'replace', 'caption', 'media', 'logo'] },
+      keywords: ['photo', 'picture', 'image', 'upload', 'video', 'alt text', 'replace', 'caption', 'media', 'logo', 'hide', 'delete', 'remove', 'unfinished uploads'] },
     { id: 'places', title: 'How do I choose the home strip, the reel and the drone video?', go: '#media/home',
       steps: [
         'Photos and video, in the outline, shows what the home strip, the reel and the drone video use now.',
@@ -72,9 +74,9 @@
         'Write its label, such as Our Facebook group: it shows when someone points at the icon, and a screen reader says it.',
         'Paste the address from your browser. If its end is for tracking, it is taken off and a line says so: open the link to check it.',
         'Up and Down change the order, and Remove takes a link out. There can be up to 8; with none, no icons show.',
-        'The words over the icons are in Header and footer. It all goes live when you publish.'
+        'The words over the icons are in Header and footer. It all saves by itself as a draft, and goes live when you publish.'
       ],
-      keywords: ['social', 'facebook', 'meetup', 'instagram', 'linktree', 'youtube', 'group', 'icon', 'follow', 'find us', 'footer', 'link', 'profile', 'community'] },
+      keywords: ['social', 'facebook', 'meetup', 'instagram', 'linktree', 'youtube', 'group', 'icon', 'follow', 'find us', 'footer', 'link', 'profile', 'community', 'remove', 'delete', 'draft'] },
     { id: 'sponsors', title: 'How do I add a sponsor, or show one on an event?', go: '#editor/list-sponsors',
       steps: [
         'Open Sponsors, under Lists, and press Add a sponsor. Write their name, choose their logo and paste their site\'s address.',
@@ -82,9 +84,9 @@
         'To show them on events, choose the first and the last month they support. The line under the months names the events they will show on: an upcoming one\'s card, and the board once it has results.',
         'With no months they are on no event, only in the Sponsors section.',
         'The Sponsors section is added in Arrange the home page. Who it shows is there: the current sponsors, or all of them.',
-        'It all goes live when you publish.'
+        'It all saves by itself as a draft, and goes live when you publish.'
       ],
-      keywords: ['sponsor', 'sponsors', 'partner', 'founding', 'gold', 'silver', 'bronze', 'in kind', 'tier', 'logo', 'month', 'season', 'thanks', 'support', 'event card'] },
+      keywords: ['sponsor', 'sponsors', 'partner', 'founding', 'gold', 'silver', 'bronze', 'in kind', 'tier', 'logo', 'month', 'months', 'dates', 'give', 'change', 'remove', 'delete', 'draft', 'season', 'thanks', 'support', 'event card'] },
     { id: 'podcast', title: 'How do I change the Podcast section, or where to listen?', go: '#editor/section-podcast',
       steps: [
         'Open The podcast, under Home page in the outline, to change its words.',
@@ -190,39 +192,44 @@
         'Open their sign-up and press Check in beside each person, or Check in all.',
         'If they still owe, press Paid, check in and choose how they paid. Undo puts it back.'
       ],
-      keywords: ['check in', 'check-in', 'checkin', 'arrive', 'door', 'pass', 'entrant', 'sign-up', 'night', 'here'] },
+      keywords: ['check in', 'check-in', 'checkin', 'arrive', 'door', 'pass', 'entrant', 'sign-up', 'night', 'here', 'undo all', 'mistake'] },
     { id: 'paid', title: 'How do I mark a sign-up paid?', go: '#events',
       steps: [
         'Open the event, and in Sign-ups choose Unpaid to see who still owes.',
         'Open the sign-up and press Mark paid, or Paid, check in if they are here.',
         'Choose how they paid: cash, card, PayPal, Venmo, Zelle, Bitcoin or other.',
-        'Payments made online through PayPal are marked paid by themselves.'
+        'Payments made online through PayPal are marked paid by themselves. Only an owner can change one.',
+        'Marked by mistake? Open the sign-up, then Change payment, choose Unpaid and press Save payment. It asks before it clears how they paid.'
       ],
-      keywords: ['paid', 'pay', 'payment', 'owes', 'unpaid', 'cash', 'card', 'venmo', 'zelle', 'money', 'fee', 'comp'] },
+      keywords: ['paid', 'pay', 'payment', 'owes', 'unpaid', 'cash', 'card', 'venmo', 'zelle', 'money', 'fee', 'comp', 'mistake', 'undo', 'wrong'] },
     { id: 'email-entrants', title: 'How do I email the people signed up?', go: '#events',
       steps: [
         'Open the event. Owners see Email entrants above its sign-ups.',
         'Choose who gets it: everyone, the unpaid sign-ups, or the ones you pick.',
         'Write the subject and the message, and press Send a test to me to see it first.',
-        'Press Send. It goes a few at a time while the page is open; Email, under More, shows how it went.'
+        'Press Send. It goes a few at a time while the page is open; Email, under More, shows how it went.',
+        'Stop, beside a message still going, ends it there: whoever it has not gone to gets nothing.'
       ],
-      keywords: ['email', 'mail', 'message', 'entrants', 'everyone', 'news', 'parking', 'weather', 'send', 'reminder'] },
+      keywords: ['email', 'mail', 'message', 'entrants', 'everyone', 'news', 'parking', 'weather', 'send', 'stop', 'reminder'] },
     { id: 'pass-again', title: 'How do I send someone their pass again?', go: '#events',
       steps: [
         'Find them, and open their sign-up.',
         'Under Pass email, press Email the pass again.',
         'If their address was corrected, the button says Send the pass to the new address.',
-        'A pass never goes twice within a minute, so a double tap sends one.'
+        'A pass never goes twice within a minute, so a double tap sends one.',
+        'When passes are waiting to go, Today says how many, and an owner presses Send the waiting pass emails.'
       ],
-      keywords: ['pass', 'resend', 'again', 'lost', 'qr', 'code', 'email', 'ticket', 'did not get'] },
+      keywords: ['pass', 'resend', 'again', 'lost', 'qr', 'code', 'email', 'ticket', 'did not get', 'waiting passes'] },
     { id: 'results', title: 'How do I enter results and publish them?', go: '#events',
       steps: [
-        'Open the event and choose Results.',
+        'Open the event in Events (a past one is under Past events, at the end) and choose Results.',
         'Under each challenge, press Add a result, type the name and the result, and press Save result.',
         'A result with no name shows as Unknown Athlete until someone claims it.',
-        'Press Publish results to put them on the site. Take results down hides them again.'
+        'Press Publish results to put them on the site. An owner can take them down again.',
+        'To put one right, tap it, change it and save. Remove takes it out, and closes any claim on it. It asks first.',
+        'A record is a result with Make it the record. An owner can also set one by hand, at the end of its challenge.'
       ],
-      keywords: ['results', 'times', 'scores', 'challenge', 'publish', 'leaderboard', 'record', 'winner', 'enter'] },
+      keywords: ['results', 'times', 'scores', 'challenge', 'publish', 'take down', 'leaderboard', 'record', 'winner', 'enter', 'add', 'change', 'wrong', 'mistake', 'remove', 'delete'] },
     { id: 'claim', title: 'How do I deal with a result claim?', go: '#messages/claims',
       steps: [
         'Claims come in when someone says a result without a name is theirs. Today shows how many wait.',
@@ -236,9 +243,10 @@
         'Open the event and choose Details. Only owners can change it.',
         'Status: Draft is not on the site. Open is on the site and people can sign up. Closed is on the site, with nobody able to sign up.',
         'Past puts it with the past events once its day has come. Today offers Mark it past when an event\'s day has gone.',
-        'Press Save.'
+        'Press Save.',
+        'A draft nobody has used can be deleted: Delete this draft, at the end of its Details.'
       ],
-      keywords: ['open', 'close', 'closed', 'past', 'draft', 'status', 'publish event', 'sign-up', 'listed', 'hide event'] },
+      keywords: ['delete draft', 'delete event', 'open', 'close', 'closed', 'past', 'draft', 'status', 'publish event', 'sign-up', 'listed', 'hide event'] },
     { id: 'new-event', title: 'How do I make a new event?', go: '#new-event',
       steps: [
         'Owners: open Events and press New event.',
@@ -340,21 +348,21 @@
         'A PDF is not taken: save it as a picture (JPEG or PNG), or take a screenshot of it.',
         'Write what the flyer says: the event, the date, the time and the price. Then turn on Show on the site.',
         'The event\'s card shows the first one, and See the flyer opens them all, to download or share. Up and Down change the order.',
-        'Use as a flyer, under a photo already on the event, makes that photo one. Not a flyer puts it back with the photos.',
+        'Use as a flyer, under a photo already on the event, makes that photo one. Not a flyer removes it from the flyers, back to the photos. Once it has been on the site only an owner can delete it.',
         'A preview of the site shares its photos with the live site: a flyer you show there is on the live site too, if the event is.'
       ],
-      keywords: ['flyer', 'flier', 'poster', 'pdf', 'picture', 'download', 'share', 'event', 'no flyer yet', 'photo'] },
+      keywords: ['flyer', 'flier', 'poster', 'pdf', 'picture', 'download', 'share', 'event', 'no flyer yet', 'add', 'upload', 'write', 'change'] },
     // step 41: the winners' episode
     { id: 'episode', title: 'How do I add the winners’ podcast episode?', go: '#events',
       steps: [
-        'Open the event in Events, then Results. The winners’ episode is under the results.',
+        'Open the event in Events (a past one is under Past events, at the end), then Results. The winners’ episode is under the results.',
         'Type the episode’s title and paste its link from YouTube, Spotify, Apple Podcasts or Buzzsprout. Press Save episode.',
         'On an Apple Podcasts link the part that names the episode is taken off, so it opens the show. The other three open the episode.',
         'Once the event’s results are published, the board has Listen to the winners and a mark beside each winner’s name, and the home page’s Podcast section lists the episode.',
         'To change it, type over it and save. Remove takes it off the site; the episode itself stays where it is.',
         'A preview of the site shares its events with the live site: an episode saved there is on the live site too, if the event is.'
       ],
-      keywords: ['podcast', 'episode', 'winners', 'listen', 'spotify', 'apple', 'youtube', 'buzzsprout', 'headphones', 'link', 'interview', 'show'] },
+      keywords: ['podcast', 'episode', 'winners', 'listen', 'spotify', 'apple', 'youtube', 'buzzsprout', 'headphones', 'link', 'interview', 'show', 'change', 'delete'] },
     // step 26: messages and volunteers
     { id: 'reply', title: 'How do I answer a message by email?', go: '#messages',
       steps: [
@@ -394,9 +402,9 @@
         'Open More, then Numbers. It opens on the next event; choose another under Event.',
         'The chart shows people signed up each day and the total so far. Show as a table gives the same numbers.',
         'Compare with past events lays up to three past events over this one, by days before each event.',
-        'Walk-ups are counted apart. Owners also see how people paid, who came back, and Download as CSV.'
+        'Walk-ups are counted apart. Owners also see how people paid, who came back, and Download the numbers, a file for a spreadsheet.'
       ],
-      keywords: ['numbers', 'stats', 'statistics', 'chart', 'graph', 'how many', 'sign-ups', 'totals', 'compare', 'report', 'returning', 'csv'] },
+      keywords: ['numbers', 'stats', 'statistics', 'chart', 'graph', 'how many', 'sign-ups', 'totals', 'compare', 'report', 'returning', 'csv', 'spreadsheet', 'download'] },
     { id: 'activity', title: 'How do I see what the team did?', go: '#activity',
       steps: [
         'Open More, then Activity (owners). The newest is first, 50 at a time; Show older goes further back.',
@@ -413,7 +421,8 @@
   var FIRST = ['words', 'phone', 'publish'];
 
   var MARKS = /[̀-ͯ]/g;
-  function fold(s) { return String(s == null ? '' : s).normalize('NFD').replace(MARKS, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  // Capitals, accents and curly quotes: a phone's keyboard types winners’, a computer's winners'.
+  function fold(s) { return String(s == null ? '' : s).normalize('NFD').replace(MARKS, '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').toLowerCase().replace(/\s+/g, ' ').trim(); }
 
   function byId(id) { return ALL.filter(function (t) { return t.id === id; })[0] || null; }
   function topicFor(groupId) {
@@ -424,12 +433,13 @@
     return byId('words');
   }
 
-  // The topics that match every word of q, in title, keywords and steps, capitals and accents ignored: those whose
-  // title or keywords match first, then the rest, each in the topics' order. An empty q answers every topic.
+  // The topics that match every word of q, in title, keywords and steps, ignoring capitals, accents, curly quotes and
+  // the marks around a word: those whose title has them all first, then title or keywords, then the rest, each in the
+  // topics' order. An empty q answers every topic.
   // scope: 'all' searches the portal's topics and Editor Mode's (the help screen); otherwise Editor Mode's only.
   function search(q, scope) {
     var list = scope === 'all' ? ALL : TOPICS;
-    var words = fold(q).split(' ').filter(Boolean);
+    var words = fold(q).split(' ').map(function (w) { return w.replace(/^["'(]+|["'?!.,;:)]+$/g, ''); }).filter(Boolean);
     if (!words.length) return list.slice();
     var scored = [];
     list.forEach(function (t, i) {
@@ -442,7 +452,7 @@
         else if (steps.indexOf(x) >= 0) score += 1;
         else return;
       }
-      scored.push({ t: t, s: score >= words.length * 2 ? 1 : 0, i: i });
+      scored.push({ t: t, s: score === words.length * 3 ? 2 : score >= words.length * 2 ? 1 : 0, i: i });
     });
     scored.sort(function (a, b) { return b.s - a.s || a.i - b.i; });
     return scored.map(function (x) { return x.t; });

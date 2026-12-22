@@ -1,4 +1,4 @@
-The plan: 0.4, 0.5 and 0.6 step by step, as each closed, 0.7 as it is built, and the versions after it to 1.0.
+The plan: 0.4, 0.5, 0.6 and 0.7 step by step, as each closed, and the versions after them to 1.0.
 
 # 0.4, done
 
@@ -244,7 +244,10 @@ Also not made in 0.6, from the earlier plans: image formats (WebP through Vercel
 come with the redesign and are step 38's, in 0.7; and, of 0.4's list above, StartLine2 as a theme
 with its own layouts and pages beyond the three. The portal's redesign, the third on that list, is steps 32 to 35.
 
-# 0.7, under way
+# 0.7, done
+
+Step 42 closes 0.7 (steps 37 to 42): 0.6 followed through, the photos made lighter, and the social links, sponsors, flyers
+and podcast the team keeps itself.
 
 What 0.7 is, and the rules every step of it keeps: [design/0.7/README.md](design/0.7/README.md). Each step keeps its
 notes in `docs/design/0.7/step-NN.md`.
@@ -262,9 +265,13 @@ notes in `docs/design/0.7/step-NN.md`.
 - 41, the podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast section
   with the show's links. Migration 0019, additive, applied by Aqua before the merge
   ([design/0.7/step-41.md](design/0.7/step-41.md)).
-- 41, the podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast
-  section.
-- 42, the checks that close 0.7.
+- 42, the checks that close 0.7: the sixteen ASSERT lines read on every view 0.7 added, each of the team's new tasks done
+  by staff on a phone from the help's own words, every link to another site checked by a unit test, and the speed against
+  "Before 0.6" ("What the checks measured" in [design/0.7/README.md](design/0.7/README.md), "Step 42" in
+  [testing.md](testing.md) and in [perf.md](perf.md)).
+
+Still to do from 0.7: nothing. Migrations 0018 and 0019 are applied to production. What each step left out is below, under
+the version it belongs to or under "Not in a version yet".
 
 # After 0.7
 
@@ -292,18 +299,36 @@ notes in `docs/design/0.7/step-NN.md`.
       since a rule for a hover, a focus, a press or a state no view shows is listed though it is alive. When the two
       tokens go, `test/site-themes.test.js`'s count of a set's tokens goes from 59 to 57, and the two names join its
       list of names that may not come back.
+  - And what 0.7 left for it:
+    - the faults still on the ASSERT checks' list (`e2e/look/known.json`, 36 entries, each with its reason), all of them
+      0.6's: the link chips under an event's name and the 32 px buttons take less than 44 px of a finger; four glass
+      layers behind some windows and sheets; the glass head of Editor Mode's help; 6 px between a "?" in Editor Mode and
+      the button under it; the phone's Register bar's `linear` 0 s; the Sun button's hover, mixed with a literal white;
+      and the kit page's own ("What the checks measured" in [design/0.7/README.md](design/0.7/README.md));
+    - what the portal uses and the kit does not have (step 37): the row of filters that slides sideways, and the table
+      whose rows are lines of words on a phone, both on Numbers;
+    - the portal's text boxes in an item's card on Photos and video, which have no room at their sides (seen in step 40;
+      the flyer's box has it);
+    - the largest paint and the bytes with the photos' WebP and AVIF copies, measured on the live site from a computer of
+      the team's (step 38: Vercel's firewall turns the container away; "The largest paint and the total bytes" in
+      [perf.md](perf.md));
+    - the stylesheets' weight: they doubled with 0.6, and a third of what is sent is comments ("Step 42" in
+      [perf.md](perf.md)).
   - Payments:
     - PayPal's live credentials;
     - Bitcoin invoicing;
     - one record of payments by Bitcoin, PayPal and card;
     - a merch shop through Printful.
 - **1.0**: the handover to Sasha's own accounts, and the domain moves to this site. The old site's pages go with it, so
-  every link of ours to one has to lead somewhere else by then. These are all of them:
-  - `https://sunset-circuit.com/podcast`: the footer's "Podcast" (`footer.columns`, More, link `podcast`, in
-    `lib/site/default.js`). Step 41 gives Podcast its home;
+  every link of ours to one has to lead somewhere else by then. One is left (`test/outside-links.test.js` fails on any
+  other, and on this one once it is gone from the site and not from here):
   - `https://sunset-circuit.com/sponsors`: the footer's "Sponsors" (`footer.columns`, More, link `sponsors`, in
-    `lib/site/default.js`). From step 39 it goes to the page's first Sponsors section, once the page has one: add one
-    in Editor Mode, then point the link at it if the upgrade has not.
+    `lib/site/default.js`). It stays until the home page has a Sponsors section for it to go to: add one in Editor Mode,
+    then point the link at it.
+
+  The footer's "Podcast" goes to the page's own Podcast section from step 41. Before launch, read Spotify's and Apple's own
+  rules for their marks (step 41 did not), and look once more at the four social sites' rules, which step 39 took from
+  summaries.
 
   When the photo store moves to Sasha ([media.md](media.md), "Moving the store"), allow only her store's host in
   `vercel.json`'s `images.remotePatterns`. Until then it takes any Vercel Blob store.
@@ -312,4 +337,15 @@ notes in `docs/design/0.7/step-NN.md`.
   has published holds its own copy of the footer's links: they are changed in Editor Mode, or by the step's schema.
   `https://sunset-circuit.com` alone, which the emails end with (`SITE_URL` in `lib/email-templates.js`), is the
   domain's front page and stays right.
-- **Not in a version yet**: the team's session in Editor Mode, on the newest live version, with the metrics kept for it.
+- **Not in a version yet**:
+  - the team's session in Editor Mode, on the newest live version, with the metrics kept for it;
+  - from 0.7, what each step left out on purpose, to be asked for again if it is wanted:
+    - Numbers (37): the mockup's own wells ("going · Dec 19", "came back twice"), its axis words and its one line; and
+      views for the alerts that differ from another only in their words, which the journeys press;
+    - photos (38): a lighter copy of the logo, the share image in WebP or AVIF, an upload's preview in the queue, and
+      loading the first photos ahead of `/api/media`'s answer;
+    - social links and sponsors (39): the live groups' names or counts, a tier's heading on an event's card, and a
+      sponsors page of its own;
+    - flyers (40): a flyer on a past event or on the featured board, a PDF, a flyer in the page's share image, and one for
+      the site rather than an event;
+    - the podcast (41): a player, a feed, and an episode with no event.

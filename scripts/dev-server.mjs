@@ -317,11 +317,15 @@ function sendFile(req, res, file, extra) {
   });
 }
 
-// The optimizer's answer here: the original, with nothing resized. blobFile(pathname): the Blob fake's file, or null.
+// The optimizer's answer here: the original, with nothing resized, and as on Vercel with the photo's own Cache-Control, so
+// a returning visit asks for no photo again (step 42). blobFile(pathname): the Blob fake's file, or null.
 function sendImage(req, res, config, url, extra, blobFile) {
   const image = imageFor(config.images, url.searchParams);
   const found = image.path ? resolvePath(image.path) : null;
-  if (found?.kind === 'file') return sendFile(req, res, found.file, extra);
+  if (found?.kind === 'file') {
+    const kept = headersFor(config, image.path).get('cache-control');
+    return sendFile(req, res, found.file, kept ? new Map([...extra, ['cache-control', kept]]) : extra);
+  }
   const stored = image.remote && blobFile(decodeURIComponent(image.remote.pathname.slice(1)));
   if (stored) {
     return sendBytes(req, res, {

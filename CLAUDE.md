@@ -24,14 +24,17 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
     with partial raster off, axe in six CI shards, the portal's form error line at 4.5:1 or more in Sunrise, and every
     rule that blurs answered for reduced transparency. The second: the design pack's ASSERT lines as checks on every
     view (`npm run test:look`), each colour token's role and `oklch()` twin in a comment, Start Line's aliases gone,
-    and fixes for contrast and target size only. What the checks still find is in `e2e/look/known.json`, for step
-    37, and the speed table is still to make. The kit's folds and the rules no view uses are 0.8's.
-- 0.7 under way (steps 37 to 42): [docs/design/0.7/README.md](docs/design/0.7/README.md).
+    and fixes for contrast and target size only. What the checks still find is in `e2e/look/known.json`; that, the
+    kit's folds and the rules no view uses are 0.8's.
+- 0.7 is complete (step 42 closed it): what the team keeps itself, and lighter photos:
+  [docs/design/0.7/README.md](docs/design/0.7/README.md).
+  - 37: 0.6 followed through: the words it left out, the kit's alerts, Numbers on a phone: [docs/portal.md](docs/portal.md).
   - 38: every photo asks for its AVIF or WebP copy through `SCPHOTO` (`public/shared/photos.js`): [docs/media.md](docs/media.md).
   - 39: the social links, and sponsors by tier and month, two lists kept in Editor Mode (schema 8): [docs/site.md](docs/site.md).
   - 40: up to three flyers on each event, with See, Download and Share (schema 9): [docs/media.md](docs/media.md).
   - 41: the podcast: the winners' episode on each event, and a Podcast section (schema 10): [docs/site.md](docs/site.md).
-- Migrations 0012 to 0019 are applied to production (0012 and 0016 on December 15, 2026, 0019 before step 41 merged).
+  - 42: the checks: the ASSERTs, the team's tasks on a phone, the links to other sites, speed: [docs/testing.md](docs/testing.md).
+- Migrations 0012 to 0019 are applied to production (0018, flyers, and 0019, episodes, before steps 40 and 41 merged).
   What each adds, when Aqua applied it, and what the code answers where one is not in: [docs/database.md](docs/database.md).
 - The plan, step by step, and what comes next: [docs/roadmap.md](docs/roadmap.md).
 

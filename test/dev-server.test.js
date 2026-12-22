@@ -298,6 +298,9 @@ test('step 38: /_vercel/image answers the original for an address vercel.json\'s
     assert.equal(copy.headers['content-type'], 'image/jpeg');
     assert.equal(copy.headers['content-length'], original.headers['content-length'], 'the whole original, not resized');
     assert.equal(copy.headers['x-robots-tag'], 'noindex, nofollow');
+    // the photo's own, as the live site answers (step 42): the browser keeps the copy a day
+    assert.equal(copy.headers['cache-control'], 'public, max-age=86400, stale-while-revalidate=604800');
+    assert.equal(copy.headers['cache-control'], original.headers['cache-control']);
     for (const [url, w, q] of [['/media/thumbs/c31.jpg', '600'], ['/media/thumbs/c31.jpg', '640', '90'], ['/media/thumbs/c31.jpg', ''], ['/ui.js'], ['/media/reel.mp4'],
       ['https://example.com/media/a.jpg'], ['//example.com/media/a.jpg'], ['nonsense']]) {
       assert.equal((await ask(url, w, q)).status, 400, [url, w, q].join(' '));

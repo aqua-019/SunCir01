@@ -66,6 +66,23 @@ const relayCard = (page) => Promise.all(page.frames().filter((f) => f !== page.m
   void document.body.offsetHeight;
 }).catch(() => {})));
 
+/** Step 42: a window or section taller than the screen is taken by making the page as tall as it is. On a busy machine a
+ *  glass segmented row (its backdrop blur makes it a layer of its own) then kept its chosen tab as it was painted before
+ *  that, without the fraction of a pixel the row stands at: "Jun 15" a pixel off its neighbours, and the fill behind it a
+ *  pixel short (volunteer-window at 390, 79 px; forms-volunteer at 1440, 128 px). As a visitor's screen shows the row it
+ *  is right, on a busy machine and with fonts seconds late, so the site has nothing to mend. Laid out before the picture
+ *  the row goes wrong again at the resize, so it is laid out afresh at the resize itself: always the baseline's picture. */
+const relaySegs = (page) => page.evaluate(() => addEventListener('resize', () => {
+  for (const row of document.querySelectorAll('.lk-seg')) {
+    const was = [row.style.getPropertyValue('display'), row.style.getPropertyPriority('display')];
+    row.style.setProperty('display', 'none', 'important');
+    void document.body.offsetHeight;
+    if (was[0]) row.style.setProperty('display', ...was);
+    else row.style.removeProperty('display');
+    void document.body.offsetHeight;
+  }
+}));
+
 for (const view of VIEWS.filter((v) => v.only !== 'a11y')) {
   for (const width of WIDTHS[view.kind]) {
     test(`${view.name} at ${width}`, async ({ page, request, settings }) => {
@@ -78,6 +95,7 @@ for (const view of VIEWS.filter((v) => v.only !== 'a11y')) {
         if (view.kind.startsWith('editor')) await relayPanes(page);
         if (view.kind.startsWith('editor')) await relayCard(page);
         if (view.kind.startsWith('portal') && width < 1000) await adopt(page, PORTAL_PHONE);
+        if (shown.target) await relaySegs(page);
         if (shown.target) await expect(shown.target).toHaveScreenshot(name, opts);
         else await expect(page).toHaveScreenshot(name, opts);
       } finally {
