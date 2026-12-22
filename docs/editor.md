@@ -15,12 +15,13 @@ step 11's rich marks.
   `#editor/search?q=<words>` (kept through a reload) and from step 13 `#editor/arrange` and `#editor/lib-<section id>`
   (a library section's fields), from step 14 `#editor/look`, and from step 15 `#editor/form-<form>` (a form's
   questions). The screen's title is "Editor Mode".
-- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 46
-  groups and 573 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
+- It reads `GET site` once and builds everything from the spec (`SCEDITCORE.build`): with the default document 48
+  groups and 583 fields (step 13 added the announcement banner's group, step 14 the Look group, which has no word
   fields, step 15 the four Forms groups, with the forms' 15 words and their four question lists, step 25 the waitlist
   window's 26 words, and step 28 three more: the phone menu's two in "Header and footer" and See the board in the hero's
   group, less the hero card's own Register, step 37 five more and one less, step 39 Social links with its heading, and
-  Sponsors with its seven words, and step 40 the flyers' six, in Events and the viewer), plus one group
+  Sponsors with its seven words, step 40 the flyers' six, in Events and the viewer, and step 41 The podcast with its seven words, two more in The
+  board, and Podcast links), plus one group
   per library section; a change to the arrangement builds them again. The outline: the pages (the home page with
   "Arrange the home page", its sections in their order with "Windows" under them, the gallery, the pay page, "Every
   page"), Header and footer (with "Announcement banner"), Look, Lists, Forms, Sharing and search, Photos and video, and
@@ -149,7 +150,7 @@ changes list's wording) in `editor-core.js`. Nothing about publishing, conflicts
   **Move up** and **Move down**, "Its words" (its fields), and on a computer drag. Library rows also have **Edit**,
   **Duplicate** and **Delete**. Every button's name says which section it is for ("Move up: The FAQ").
 - The top has no Show and cannot move: "The top always comes first: it carries the next date and Register." The ten
-  0.2 sections cannot be deleted, only hidden.
+  fixed sections (0.2's ten and the podcast) cannot be deleted, only hidden.
 - **Moves are announced** in the Editor's toast, a status that screen readers hear ("Moved below Pick your lane"),
   and focus stays on the button pressed. Move up and Move down are drag's keyboard way.
 - **Delete** of a library section takes it out with Undo in the toast. If links point at it (the header, the footer, a
@@ -203,6 +204,18 @@ Two groups under Lists, each with its help topic, on a phone and a computer.
   list in tier order and keeps the order within each. The tiers' headings and the words on an event are under the list.
 - **A Sponsors section** has its kicker, its heading and who it shows. It is not on the page while it would show nobody: its
   group, its row in the arrangement and the publish checklist say so.
+
+## The podcast (step 41)
+
+- **The podcast** (`#editor/section-podcast`) has the Podcast section's words. It can be moved, hidden or shown on one kind of
+  screen under Arrange like any fixed section, and cannot be deleted. The board's two words for an episode are with The board.
+- **Podcast links** (`#editor/list-podcast`; the section links to it): where the show can be listened on, up to 6, each with
+  its place (Spotify, Apple Podcasts, YouTube or Buzzsprout), the word beside its icon and the show's address there. Add,
+  Up, Down and Remove. A pasted address loses its tracking part and a line says so; one on another of the places says which
+  to choose.
+- **The episodes are not here**: each is added to its event, in the portal's Results ([portal.md](portal.md), "Step 41"). With
+  no link and no episode the section is not drawn, on the site or in the preview.
+- Help: "How do I change the Podcast section, or where to listen?".
 
 ## The announcement banner
 

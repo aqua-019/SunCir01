@@ -12,7 +12,7 @@ request each, on 0.6's look, which stays the approved one ([../0.6/README.md](..
 | 38 | The photos in WebP and AVIF through Vercel Image Optimization | [step-38.md](step-38.md) |
 | 39 | The social links (Facebook, Meetup, Linktree, Instagram) in the footer and the phone menu, and sponsors by month in the old site's tiers | [step-39.md](step-39.md) |
 | 40 | Flyers: up to three on each event, with See, Download and Share | [step-40.md](step-40.md) |
-| 41 | The podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast section | |
+| 41 | The podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast section | [step-41.md](step-41.md) |
 | 42 | The checks that close 0.7 | |
 
 Each step keeps its notes in `step-NN.md` here: its decisions, "For the kit" (what it added to the kit) and "Left out"
@@ -29,7 +29,7 @@ Each step keeps its notes in `step-NN.md` here: its decisions, "For the kit" (wh
 - **Words.** A new public word is a row in `lib/site/spec.js` and its text in `lib/site/default.js`; a schema step in
   `lib/site/upgrade.js` adds the defaults where a document lacks them and keeps the team's own; `test/site-keys.test.js`
   passes; and [../../site-document.md](../../site-document.md) says what the schema's number brought. Schema 7 is
-  step 37's, 8 step 39's, 9 step 40's.
+  step 37's, 8 step 39's, 9 step 40's, 10 step 41's.
 - **The team does it themselves**, from the portal or Editor Mode, on a phone and a computer. Each task has a help topic
   in the words they use, and nothing needs a developer.
 - **Links to other sites** are `https` only, checked against the hosts the step names. The check lives in

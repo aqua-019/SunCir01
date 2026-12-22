@@ -30,7 +30,8 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   - 38: every photo asks for its AVIF or WebP copy through `SCPHOTO` (`public/shared/photos.js`): [docs/media.md](docs/media.md).
   - 39: the social links, and sponsors by tier and month, two lists kept in Editor Mode (schema 8): [docs/site.md](docs/site.md).
   - 40: up to three flyers on each event, with See, Download and Share (schema 9): [docs/media.md](docs/media.md).
-- Migrations 0012 to 0018 are applied to production (0012 and 0016 on December 15, 2026, 0018 before step 40 merged).
+  - 41: the podcast: the winners' episode on each event, and a Podcast section (schema 10): [docs/site.md](docs/site.md).
+- Migrations 0012 to 0019 are applied to production (0012 and 0016 on December 15, 2026, 0019 before step 41 merged).
   What each adds, when Aqua applied it, and what the code answers where one is not in: [docs/database.md](docs/database.md).
 - The plan, step by step, and what comes next: [docs/roadmap.md](docs/roadmap.md).
 
@@ -86,7 +87,7 @@ A summary: each rule's detail is in the doc it ends with.
 - **Browser code.** Code under `public/` is browser code: classic scripts, no imports from `lib/` or `api/`, no keys.
   The one exception is `public/shared/` (from step 19): the rules the browser and the server share, written once, as
   ES modules. They are pure (no page, no `fetch`, no keys, no `process`, no timers), import nothing, not even each
-  other, and each sets its browser global (`window.SCRULES`, `window.SCRICH`, `window.SCPHOTO`, `window.SCSOCIAL`); the pages and the
+  other, and each sets its browser global (`window.SCRULES`, `window.SCRICH`, `window.SCPHOTO`, `window.SCSOCIAL`, `window.SCPODCAST`); the pages and the
   portal load them as modules, and `lib/` imports them by path. From step 24 `public/admin/vendor/qr/` holds the QR decoder as its
   package published it, with its licence, loaded only by the door screen. Every call from the page goes through `window.SCAPI` in
   `public/api.js`. In the portal, every call it makes goes through `window.SCADMIN` in `public/admin/api.js`, which

@@ -152,6 +152,11 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   portal's order, limit and refusals (a PDF, and 503 `flyers_not_ready`), Today's "No flyer yet", and the share sheet with
   the picture and without. `navigator.share` is the test's own, since neither browser has one here. An iPhone's real sheet
   and where it saves a download can only be seen on an iPhone.
+- **The podcast** (`e2e/journeys/podcast.spec.js`, step 41): on a phone (`@phone`, also in WebKit), an episode saved in an
+  event's Results with one press, Listen to the winners and each challenge's headphones with their names on the board, the
+  footer's Podcast link to the section, the episode there, and Remove; then the portal's refusals and 503
+  `episodes_not_ready`, an unclaimed first place with no headphones, and the show's links in Editor Mode, down to none. No
+  link is followed: they go to other sites.
 - **Editor Mode in the 0.6 look** (`e2e/journeys/portal-editor.spec.js` and `portal-look.spec.js`, step 35): `@phone`
   (also in WebKit), "← Portal" on a phone and the portal's places on a computer, every control of the bottom bar on
   the screen without overlapping, the save state in both bars ("Changes not saved yet", then "Saved …"), and "← Portal"
@@ -438,6 +443,12 @@ viewer on two flyers) at 390 and 1440, both in Sunrise at 390, and `portal-flyer
 photos) and `portal-help` (one more topic), each at 390 and 1440. axe and the ASSERT checks see the four at both widths in
 all four sets, with nothing added to either known list. The flyers are made up (`e2e/support/flyers.js`), and each view takes
 them out again. The browser's clock in a view is fixed and the server's is not, so `portal-today-flyer` gives Today its answer.
+
+From step 41 the screenshots also take `home-podcast` (the Podcast section with three episodes), `home-podcast-none` (the
+show's links alone) and `board-episode` (the board with Listen to the winners and a winner's headphones) at 390 and 1440, the
+first two in Sunrise at 390, and `portal-results-episode` (an event's winners' episode) at 390: 9 baselines added. axe and the
+ASSERT checks see the four at both widths in all four sets, with nothing added to either known list. The episodes are made up
+(`e2e/support/podcast.js`), and each view takes them out again.
 
 ### Playwright's image (step 22, and from step 24 every browser test)
 

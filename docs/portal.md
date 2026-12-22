@@ -322,6 +322,25 @@ site is on the live site too.
 **Before 0018 is applied** the flyer actions answer 503 `flyers_not_ready`, "Flyers aren't ready yet.", Today has no flyer
 row, and everything else works. Aqua applied it before step 40 merged.
 
+### Step 41: the winners' episode
+
+**An event's Results part** ends with **The winners' episode**: the episode's title (up to 120 characters), its link, Save
+episode and, once there is one, Remove (which asks first). A line above says where it shows: on the results board, beside each
+winner's name and in the home page's Podcast section, now, or once the event is on the site and its results are published.
+Owners and staff, on a phone and a computer.
+
+- **The link** is from YouTube, Spotify, Apple Podcasts or Buzzsprout, `https` only (`public/shared/podcast.js`, the same rule
+  in the browser and on the server). Its tracking part is taken off as it is pasted or saved, and a line says so. Only a
+  YouTube video's `v` is kept, so an Apple Podcasts episode, which its link names after the `?`, becomes the show's page, and
+  the line says that instead: use the episode's Spotify, YouTube or Buzzsprout link.
+- **It changes nothing else of the event**: a phone with Details open is not told that they changed.
+- **Activity** says who saved or removed the winners' episode, and for which event, with no title and no link.
+- **The help** has "How do I add the winners' podcast episode?". It also says that an episode saved from a preview of the site
+  on a listed event is on the live site too.
+
+**Before 0019 is applied** saving answers 503 `episodes_not_ready`, "The winners' episode isn't ready yet.", and everything
+else works. Aqua applied it before step 41 merged.
+
 ## The page and its files (step 20)
 
 - **The page.** `/admin` and `/admin/` are drawn by `api/page.js` (`p=admin`) from `site/templates/admin.html`, the old
@@ -338,7 +357,7 @@ row, and everything else works. Aqua applied it before step 40 merged.
   `localStorage` `sc-portal-set`, read in a `try`; nothing goes to the server, and a refused or unknown value is Dusk.
   The portal never follows the site's set, and Editor Mode's preview shows the site in the site's own set.
 - **What the page loads.** The shared modules (`/shared/rules.js`, `/shared/rich.js`, from step 38 `/shared/photos.js`,
-  from step 39 `/shared/social.js`), then `api.js`,
+  from step 39 `/shared/social.js`, from step 41 `/shared/podcast.js`), then `api.js`,
   `admin/api.js`, `entrants.js`, `dom.js`, `portal.js`, `portal-today.js` (from step 23, in place of
   `portal-overview.js`) and `admin.js`: what the sign-in screen and Today need.
 - **The other screens on demand.** `media.js`, `portal-overview.js` (Events, Payments and How the site is set up, from
@@ -406,6 +425,7 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST results/save` | owner, staff | `{ event, challenge, id, name, value, request_id }`. No `id` adds (idempotent on `request_id`); an `id` changes that result. From the event's date on (409 `not_yet`) |
 | `POST results/remove` | owner, staff | `{ id }`. Its open claims are closed; a record made from it stays |
 | `POST results/publish` | owner, staff | `{ event, published }`. Publishing: anyone on the team. Taking down (`published: false`): owners only (403) |
+| `POST results/episode` | owner, staff | Step 41: `{ event, episode }`, `episode` `{ title, url }` or null to remove it. Answers `{ results }`, the event's results screen again. 400 `invalid_episode` naming the field (`title` or `url`), 404 `not_found`, 503 `episodes_not_ready` before 0019 |
 | `POST record/set` | owner, staff | `{ result_id }`: make a result the record (anyone on the team). `{ challenge, name, value, date }`: by hand (owners only, 403) |
 | `POST claims/assign` | owner, staff | `{ id }` of a claim: names the result, marks the claim done and every other open claim on that result done |
 | `POST claims/dismiss` | owner, staff | `{ id }`: marks the claim done and changes nothing else |
