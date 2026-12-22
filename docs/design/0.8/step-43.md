@@ -28,7 +28,8 @@ with its own words ("Schema 11" in [../../site-document.md](../../site-document.
 - **Rules no view uses**: `.seg`, `.sw`, `.tabs`; the old chips, which are the kit's now (`.tag.warn`, `.ok`, `.new`,
   `.st-*`, `.k-*`, `.r-owner`, `.t-*`, `.sg-*` and `.vs-not_needed`; the ones left are an FAQ answer's source, a reply's
   email and the search's); the old button's danger, wide, disabled and flag-box forms, and the whole of it on the home
-  page (the portal still writes `btn alt sm` in three places); `.md-warn*`, `.eyebrow`; and the tokens
+  page (the portal still writes `btn alt sm` in three places); `.md-warn*`, `.eyebrow`; the portal's `.card` and
+  `.narrow>.hint`; `.ev .lk-word`; and the tokens
   `--seg-narrow-flow` and `--seg-narrow-cols` in every set.
 - **Sizes only the kit page showed**: `.lk-hl`, `.lk-title`, `.lk-body`, `.lk-small`, `.lk-64`, `.lk-28`, `.lk-22`, `.lk-36`,
   `.lk-toast-t`. The page's own words use its own classes now.
@@ -36,6 +37,18 @@ with its own words ("Schema 11" in [../../site-document.md](../../site-document.
   it is part of the portal's API, and tested), `applyMessage` and the list it kept, five shares no file took, two fields
   of Editor Mode's state, three unused names, and four parts of `specJson()` the portal never read.
 - **`ui.js`'s `seg()`** writes the kit's row, where its output used to be rewritten before it was drawn.
+
+## What the coverage run showed
+
+`scripts/look-coverage.mjs` over 507 visits: every view of the ASSERT checks at both widths, and Chromium's journeys. 239
+rules were used by none of them. 25 had nothing that makes them, and went (they are in the list above). The other 214 stay,
+each looked up in the scripts and the templates:
+
+- **States no test visits**: a pointer over it, focus, a press, an error line, an empty list, a stale copy, a drag; the
+  door's camera, search and refusals; an alert about an event's date; a file that failed.
+- **Other browsers**: the `-moz-` parts of a slider and a meter, no `linear()`, no `backdrop-filter`, no hover, print, less
+  transparency.
+- **`.tag.rs-*`**: a reply's email that failed, was skipped or waits (`'rs-' + status`, `portal-messages.js`).
 
 ## Rules that repeat
 
@@ -49,7 +62,7 @@ reason in an older browser; and everything that repeats across blocks.
 
 ## `CLAUDE.md`
 
-From 14,483 to 8,208 bytes. No rule went; where each line taken out stands now:
+From 14,410 to 8,208 bytes. No rule went; where each line taken out stands now:
 
 | What it said | Where it is |
 |---|---|

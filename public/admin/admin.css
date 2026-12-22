@@ -58,11 +58,7 @@ h2{font-size:1.45rem;font-weight:800}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .screen{padding-top:1.6rem}
 .narrow{max-width:28rem;margin-inline:auto}
-.narrow>.hint{margin-top:.5rem}
 .screen-h{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
-.card{background:var(--surface);border:1px solid var(--line);padding:1.25rem;margin-top:1.1rem}
-.card>.fld:first-of-type,.card .msg-err+.fld{margin-top:0}
-.card>.hint:last-child{margin-top:1rem}
 /* The error line's words lean 8% toward the ink: --err itself on its own 10% tint comes to 4.28:1 in a Sunrise well (an
    offer's line on Results) and 4.54:1 on a raised card; leaned, 4.65:1 in that well, which is the lowest, and 6.4:1 or
    more in the other three sets (arithmetic from the tokens). */
@@ -918,7 +914,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
    the media screen shares it: Choose photos or videos as the screen's Sun, each upload a row with its progress bar in
    --tide and its words, each photo a media card with its words in the panel under it, Show on the site as the kit's
    switch, Up and Down as small Clear glass, and the photo-permission panel with a gold rule when someone said no. */
-.md>.lk-panel:first-child,.md>.card:first-child,.md>.md-meter:first-child{margin-top:0}
+.md>.lk-panel:first-child,.md>.md-meter:first-child{margin-top:0}
 .md h2{margin:0 0 6px;font:800 1.125rem/1.05 var(--font-d);text-transform:uppercase}
 .md-perm,.md-up{margin:0 0 12px;padding:16px}
 .md-perm p{margin:0 0 6px;font-size:.875rem}

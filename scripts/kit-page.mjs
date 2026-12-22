@@ -36,7 +36,7 @@ export function kitCss() {
 .kit-big{font-size:2.1rem;line-height:1;margin-top:10px}
 .kit-wide{width:100%}
 .kit-sheet{max-width:420px}
-.kit-slide{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;max-width:420px}
+.kit-slide{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;max-width:420px;margin-top:12px}
 .kit-dock-links{flex:1;display:flex;justify-content:center;gap:16px;font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;color:var(--ink-2)}
 .kit-dock-name{font:800 1rem/1 var(--font-d);letter-spacing:.06em}
 .kit-dock-name b,.kit-sun-word{color:var(--coral-text)}

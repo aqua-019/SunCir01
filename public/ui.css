@@ -311,8 +311,6 @@ dialog.sc-dlg .sc-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px));back
 .ev-p .lk-tag{white-space:normal;height:auto;min-height:28px;padding-block:5px;line-height:1.15}
 .ev-art{display:block;width:112px;height:76px;border-radius:12px}
 .ev-down{margin-bottom:14px}
-/* A card's New badge: glass's tint, rim and highlight without a blur of its own, since several cards may say New. */
-.ev .lk-word{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* Step 39: an event's sponsors, on its card and under its results on the board: the words as a label, then the logos on
    white (paper) in one row that wraps, each 44 px tall. A sponsor without a logo shows their name. */
 .spn{margin-top:14px;padding-top:12px;box-shadow:inset 0 1px 0 0 var(--line)}
