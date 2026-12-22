@@ -138,7 +138,9 @@ step 23 made it, with no Waitlist group and no notes, and until 0016 is applied 
 - **Help** (`#help`, How do I… under More): every topic of the portal and of Editor Mode, grouped, with one search
   over them all (`SCHELP.search(q, 'all')`). `#help/<id>` opens one topic with its steps and "Take me there". Today,
   Events, Messages, an event, Photos and video, New event, Email, Team, Payments and How the site is set up each have
-  a "?" by their title that opens their topic. The topics: `public/admin/help.js` (`PORTAL` and `TOPICS`).
+  a "?" by their title that opens their topic. The topics: `public/admin/help.js` (`PORTAL` and `TOPICS`). From step 42
+  the topics whose title has every word typed come first, then those with every word in the title or the keywords, then
+  the rest; a curly apostrophe and a straight one are the same.
 
 ### Where the overview's numbers went
 

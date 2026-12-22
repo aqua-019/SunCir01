@@ -15,7 +15,7 @@ request each, on 0.6's look, which stays the approved one ([../0.6/README.md](..
 | 39 | The social links (Facebook, Meetup, Linktree, Instagram) in the footer and the phone menu, and sponsors by month in the old site's tiers | [step-39.md](step-39.md) |
 | 40 | Flyers: up to three on each event, with See, Download and Share | [step-40.md](step-40.md) |
 | 41 | The podcast: the winners' episode on each event, linked from the board and the winners' names, and a Podcast section | [step-41.md](step-41.md) |
-| 42 | The checks that close 0.7: the ASSERT lines on every view it added, the team's tasks on a phone, the links to other sites, and the speed | "What the checks measured", below; [../../testing.md](../../testing.md), "Step 42"; [../../perf.md](../../perf.md), "Step 42" |
+| 42 | The checks that close 0.7: the ASSERT lines on every view it added, the team's tasks on a phone, the links to other sites, and the speed | "What the checks measured", below; [../../testing.md](../../testing.md), "The links to other sites"; [../../perf.md](../../perf.md), "Step 42" |
 
 Each step keeps its notes in `step-NN.md` here: its decisions, "For the kit" (what it added to the kit) and "Left out"
 (and why).
