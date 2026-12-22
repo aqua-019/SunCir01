@@ -275,7 +275,8 @@ the version it belongs to or under "Not in a version yet".
 
 # After 0.7
 
-- **0.8**: further clean-up and tightening, and the team's comments. Then payments.
+- **0.8**: planned on December 22, 2026: [design/0.8/README.md](design/0.8/README.md) has its ten steps (43 to 52). The team's
+  comments and the merch shop moved to 0.9. What follows is the list 0.8 was planned from.
   - The clean-up holds two things moved from step 36, neither begun there:
     - the kit's folds: what steps 29 to 35 each built in their own blocks and wrote under "For the kit" in their
       applied files, 77 items in seven files ([step-29.md](design/0.6/applied/step-29.md) 7,
