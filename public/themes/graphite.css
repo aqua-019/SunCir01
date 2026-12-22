@@ -41,4 +41,4 @@
  /* type, size and the layouts High contrast changes */
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
  --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--focus-w:3px;--link-deco:none;
- --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}
+ --foot-narrow:1fr 1fr;}

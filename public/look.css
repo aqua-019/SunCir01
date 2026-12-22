@@ -88,18 +88,14 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
 .lk-kicker{display:flex;align-items:center;gap:10px;font:700 var(--fs-kicker)/1.2 var(--font-d);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
 .lk-kicker::before{content:"";flex:none;width:22px;height:3px;border-radius:2px;background:var(--coral)}
 .lk-display{font:800 var(--fs-hero)/.9 var(--font-d);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
-.lk-display .lk-hl,.lk-hl{color:var(--hl)}
 .lk-h2{font:800 var(--fs-h2)/.9 var(--font-d);text-transform:uppercase;color:var(--ink)}
-.lk-title{font:800 var(--fs-title)/.95 var(--font-d);text-transform:uppercase;color:var(--ink)}
 .lk-label{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
-.lk-body{font:400 var(--fs-body)/1.55 var(--font-b);color:var(--ink-2)}
-.lk-small{font:400 var(--fs-small)/1.45 var(--font-b)}
 .lk-num{font-family:var(--font-d);font-weight:800;font-variant-numeric:tabular-nums;color:var(--num)}
 /* ── end: type ── */
 
 /* ── part: buttons (step 28) ── */
 /* Four ranks and Ink: Sun (the one accent fill), Ink, Clear glass, Start-line cut, Ledge. 44 px tall on the public
-   pages; lk-32, lk-40, lk-48 and lk-64 for the others. A button under 44 px still takes a 44 px touch. */
+   pages; lk-32, lk-40 and lk-48 for the others. A button under 44 px still takes a 44 px touch. */
 .lk-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;
  border:0;border-radius:var(--r-pill);font:700 .9375rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;
  color:var(--ink);background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;
@@ -108,7 +104,6 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
 .lk-btn.lk-32{min-height:32px;padding:0 12px;font-size:.8125rem}
 .lk-btn.lk-40{min-height:40px;padding:0 16px;font-size:.875rem}
 .lk-btn.lk-48{min-height:48px}
-.lk-btn.lk-64{min-height:64px;padding:0 30px;font-size:1.125rem}
 .lk-btn:active{transform:scale(.96);transition-duration:0ms,var(--spring-fx-t),var(--spring-fx-t),var(--spring-fx-t)}
 .lk-btn:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 /* Sun: the accent fill, depth 3, a squircle; a light band crosses it every 5 s. Its glow, like the knobs' drops below,
@@ -206,14 +201,13 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 /* ── end: badges ── */
 
 /* ── part: tabs (step 28) ── */
-/* Glass segmented (28, 32 or 40 px; the chosen one ink at 92% with ground words; SCLOOK slides it), underline tabs (a
+/* Glass segmented (32 or 40 px; the chosen one ink at 92% with ground words; SCLOOK slides it), underline tabs (a
    2 px sun line under the current one), filter chips (with counts). */
 .lk-seg{display:inline-flex;gap:2px;padding:4px;border-radius:var(--r-pill);isolation:isolate}
 .lk-seg>*{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 14px;border:0;border-radius:var(--r-pill);
  font:700 .8125rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:transparent;cursor:pointer;
  transition:transform var(--spring-t) var(--spring),color var(--spring-fx-t) var(--spring-fx)}
 .lk-seg>*::before{content:"";position:absolute;inset:calc((100% - 44px) / 2) 0}
-.lk-seg.lk-28>*{min-height:28px;padding:0 12px;font-size:.75rem}
 .lk-seg.lk-40>*{min-height:40px;padding:0 18px;font-size:.875rem}
 .lk-seg>[aria-selected=true],.lk-seg>[aria-pressed=true],.lk-seg>[aria-current]:not([aria-current=false]),.lk-seg>:has(>input:checked){
  color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow)}
@@ -244,13 +238,11 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 /* ── end: tabs ── */
 
 /* ── part: switches (step 28) ── */
-/* An input type=checkbox role=switch: 22, 28 or 36 px; the track neutral at 45%, tide when on; a white knob that grows
+/* An input type=checkbox role=switch: 28 px; the track neutral at 45%, tide when on; a white knob that grows
    1.55 times while pressed. */
 .lk-switch{-webkit-appearance:none;appearance:none;position:relative;flex:none;--h:28px;width:calc(var(--h) * 1.72);height:var(--h);margin:0;
  border-radius:var(--r-pill);background:color-mix(in oklab,var(--neutral) 45%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),inset 0 0 0 1px var(--neutral);cursor:pointer;
  transition:background-color var(--spring-fx-t) var(--spring-fx)}
-.lk-switch.lk-22{--h:22px}
-.lk-switch.lk-36{--h:36px}
 .lk-switch::before{content:"";position:absolute;left:0;right:0;top:calc((var(--h) - 44px) / 2);bottom:calc((var(--h) - 44px) / 2)}
 .lk-switch::after{content:"";position:absolute;top:2px;left:2px;width:calc(var(--h) - 4px);height:calc(var(--h) - 4px);border-radius:50%;
  background:#FFFFFF;box-shadow:0 calc(2px * var(--glass-fx)) calc(6px * var(--glass-fx)) rgba(0,0,0,.35);transition:transform var(--spring-t) var(--spring)}
@@ -360,11 +352,10 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 /* ── end: bars ── */
 
 /* ── part: messages (step 28) ── */
-/* Toast (glass, 20 px, an icon in a circle, a title, a line, Undo), alert (glass, 14 px blur, 24 px), sheet (glass
+/* Toast (glass, 20 px, an icon in a circle, a line, Undo), alert (glass, 14 px blur, 24 px), sheet (glass
    chrome over opaque content). Each arrives or rises once. */
 .lk-toast{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-toast);color:var(--ink);animation:lk-arrive var(--spring-t) var(--spring) both}
 .lk-toast-i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:color-mix(in oklab,var(--tide) 30%,transparent);color:var(--ink)}
-.lk-toast-t{font:700 .9375rem/1.2 var(--font-d);letter-spacing:.06em;text-transform:uppercase}
 .lk-toast-l{font-size:.8125rem;color:var(--ink-2)}
 .lk-alert{padding:16px;border-radius:var(--r-alert);color:var(--ink);text-align:center;animation:lk-arrive var(--spring-t) var(--spring) both}
 .lk-alert-acts{display:flex;gap:8px;margin-top:12px}

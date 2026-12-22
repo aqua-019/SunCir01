@@ -16,6 +16,14 @@ The pages are drawn by `api/page.js`, so `npx serve public` no longer shows them
 serves everything at https://localhost:3443 with no accounts: with no database it draws the default document (and logs
 `page: site_unreadable db_not_configured`), with the local stack whatever is published there.
 
+Vercel serves what the build makes of `public/`, in `dist/` (step 43; `vercel.json`'s build command). The local server
+serves `public/` as it is, so a change shows at once. To see what ships, build it and serve that:
+
+```bash
+npm run build
+SC_BUILT=1 node scripts/dev-server.mjs
+```
+
 Run the tests (no database needed):
 
 ```bash

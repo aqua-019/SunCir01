@@ -111,7 +111,7 @@ export function contrast(a, b) {
 // ---------------------------------------------------------------- the blocks and the files
 test('the four pages share one Dusk block of tokens', () => {
   const home = rootOf(homeStyle);
-  assert.equal(TOKENS.length, 59, 'Dusk names its colours, glass, sky, water, type and the layouts High contrast changes');
+  assert.equal(TOKENS.length, 57, 'Dusk names its colours, glass, sky, water, type and the layouts High contrast changes');
   for (const file of ['public/gallery/gallery.css', 'public/pay/pay.css']) {
     assert.deepEqual(rootOf(read(file)), home, `${file}'s :root is the page style's`);
   }
@@ -128,7 +128,8 @@ test('the four pages share one Dusk block of tokens', () => {
 // tokens that nothing read.
 const RETIRED = ['--sea', '--deep', '--navy', '--on-navy', '--tag-bg', '--tag-ink', '--ink-hi', '--coral-hi', '--cream', '--sea-1', '--sea-2',
   '--bar', '--top-bg', '--dock-bg', '--band-card', '--meter-bg', '--meter-line', '--shade', '--scrim', '--photo-fade', '--toast-bg', '--toast-line',
-  '--on-paper-2', '--sky-hold', '--sky-hold-from', '--sky-hold-to', '--sun-2', '--sun-3', '--sun-glow', '--r', '--r-btn'];
+  '--on-paper-2', '--sky-hold', '--sky-hold-from', '--sky-hold-to', '--sun-2', '--sun-3', '--sun-glow', '--r', '--r-btn',
+  '--seg-narrow-flow', '--seg-narrow-cols'];
 const STYLES = [['home', homeStyle], ...['public/ui.css', 'public/sections.css', 'public/look.css', 'public/gallery/gallery.css', 'public/pay/pay.css',
   'public/admin/admin.css', 'public/admin/editor.css', 'public/themes/graphite.css', 'public/themes/sunrise.css', 'public/themes/high-contrast.css'].map((f) => [f, read(f)])];
 

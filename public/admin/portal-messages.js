@@ -2,7 +2,7 @@
    (New, Talking, Booked with its day, time and price, Not booked), and Bookings (#bookings, under the events).
 
    Adds to SCPORTAL: decorateMessage (portal-team.js calls it on each message it draws), replyPanel and threadOf (the
-   Volunteers part uses them), loadBookings, applyMessage. Takes from SCPORTAL: what portal.js adds, as listed below;
+   Volunteers part uses them), loadBookings, VOL_WORD. Takes from SCPORTAL: what portal.js adds, as listed below;
    messageItem (portal-team.js).
 
    A classic script, after portal.js and before admin.js. Every call to the server goes through window.SCADMIN
@@ -63,13 +63,6 @@
       teamFor = me;
       return team;
     });
-  }
-
-  // A message's new state from the server, on every copy drawn of it, and the new-messages count.
-  var drawn = {};
-  function applyMessage(next) {
-    if (!next || !next.id) return;
-    (drawn[next.id] || []).forEach(function (item) { item.apply(next); });
   }
 
   // ---------------------------------------------------------------- the thread
@@ -297,7 +290,6 @@
       draw();
     }
 
-    (drawn[m.id] = drawn[m.id] || []).push({ apply: apply });
     draw();
   }
 
@@ -314,7 +306,6 @@
         return;
       }
       loaded();
-      drawn = {};
       var d = res.data;
       box.textContent = '';
       box.appendChild(h('h2', { class: 'sub', text: 'Coming up' }));
@@ -331,5 +322,5 @@
   }
 
   P.add({ decorateMessage: decorateMessage, replyPanel: replyPanel, threadOf: threadOf, loadBookings: loadBookings,
-    applyMessage: applyMessage, bookedLine: bookedLine, handedLine: handedLine, VOL_WORD: VOL_WORD });
+    VOL_WORD: VOL_WORD });
 })();

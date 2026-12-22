@@ -4,7 +4,7 @@
 // from 1 to 5 comes up through 6, and the five word changes come with it. Step 37 (schema 7): the words 0.6 left out.
 // Step 39 (schema 8): the social links and the sponsors (their own tests: site-social.test.js and site-sponsors.test.js).
 // Step 40 (schema 9): the flyers' six words (flyers.test.js).
-// Step 41 (schema 10): the podcast (site-podcast.test.js).
+// Step 41 (schema 10): the podcast (site-podcast.test.js). Step 43 (schema 11): the design notes go (site-notes.test.js).
 // Pure: no database, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -112,11 +112,11 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
   assert.deepEqual(THEMES, ['dusk', 'graphite', 'sunrise', 'high-contrast']);
   assert.deepEqual(SWITCHES.map((w) => w.id), ['motion', 'water', 'sound']);
   assert.deepEqual({ ...THEME_DEFAULT }, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.equal(SCHEMA, 10);
+  assert.equal(SCHEMA, 11);
   assert.deepEqual(defaultDocument().theme, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.equal(defaultDocument().schema, 10);
+  assert.equal(defaultDocument().schema, 11);
   const spec = specJson();
-  assert.equal(spec.schema, 10);
+  assert.equal(spec.schema, 11);
   assert.deepEqual(spec.themes.map((t) => t.name), ['Dusk', 'Graphite', 'Sunrise', 'High contrast']);
   assert.deepEqual(spec.themes.map((t) => t.id), THEMES);
   assert.ok(spec.themes.every((t) => t.name && t.line && t.swatches.length === 5));
@@ -130,7 +130,7 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
 test('a schema 2 document (any step 13 version) upgrades to Dusk with every switch on, and draws as the default', () => {
   const two = asSchema2(defaultDocument());
   const up = upgrade(two);
-  assert.equal(up.schema, 10);
+  assert.equal(up.schema, 11);
   assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(two.theme, 'start-line', 'the upgrade leaves its argument alone');
   assert.deepEqual(up, defaultDocument());
@@ -143,7 +143,7 @@ test('a schema 2 document (any step 13 version) upgrades to Dusk with every swit
 
 test('production\'s version 1 (schema 1) comes up through every step, in Dusk, and draws exactly as the default', () => {
   const up = upgrade(clone(V1));
-  assert.equal(up.schema, 10);
+  assert.equal(up.schema, 11);
   assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(up.words['hero.board.see'], 'See the board');
   assert.ok(!('hero.board.register' in up.words), 'the card\'s own Register words are gone');
@@ -165,7 +165,7 @@ test('every schema from 2 to 9 comes up to the default document, and draws as it
     assert.equal(old.schema, n);
     assert.equal(validate(old).ok, false, `schema ${n} is not the current schema`);
     const up = upgrade(old);
-    assert.equal(up.schema, 10, `schema ${n}`);
+    assert.equal(up.schema, 11, `schema ${n}`);
     assert.deepEqual(up, def, `schema ${n}`);
     assert.equal(validate(up).ok, true, `schema ${n}`);
     for (const page of PAGES) assert.equal(draw(old, page), draw(def, page), `schema ${n} ${page}`);
@@ -281,7 +281,7 @@ test('step 29 draws three of the four new words as controls, and step 30 the fou
   assert.match(html, /<a class="lk-btn lk-clear" href="#board">See the board<\/a>/);
   for (const text of ['Menu', 'Close the menu', 'See the board']) assert.doesNotMatch(html, new RegExp(`<span hidden>${text}</span>`), text);
   // One Register in the dock (the header's word) and one in the bar; the card has none.
-  assert.match(top, /<button class="lk-btn lk-sun lk-40 sc-reg" data-sc-open="reg" data-ev="dec19" data-sc-feat data-per="VLAW-154">Sign up<\/button>/);
+  assert.match(top, /<button class="lk-btn lk-sun lk-40 sc-reg" data-sc-open="reg" data-ev="dec19" data-sc-feat>Sign up<\/button>/);
   assert.equal(html.split('>Sign up</button>').length, 2, 'the header\'s Register once, in the dock');
   const foot = html.slice(html.indexOf('<footer class="foot">'), html.indexOf('</footer>'));
   // Back to the start line (step 30): a Start-line cut button to the top of the page, after the small print.

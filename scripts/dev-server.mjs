@@ -3,6 +3,9 @@
 //
 //   node scripts/dev-server.mjs              https://localhost:3443, settings from .env.test (or the environment)
 //   SC_FAKES=1 node scripts/dev-server.mjs   the same, with Resend, PayPal and Vercel Blob answered by fakes
+//   SC_BUILT=1 node scripts/dev-server.mjs   the same, with dist/ served in place of public/ (step 43): the files as
+//                                            Vercel serves them, after `npm run build`. The browser tests run so
+//                                            (scripts/in-image.mjs, which builds first)
 //
 // What it does, in Vercel's order:
 //   1. Headers: every rule in vercel.json's "headers" whose source matches the path the browser asked for, in order
@@ -10,8 +13,8 @@
 //      rewrite leads to never picks up headers of its own: / drawn by /api/page has /'s headers, not /api/(.*)'s.
 //   1b. Redirects: the first rule in vercel.json's "redirects" whose source matches answers 308 (permanent) or 307
 //      with the destination, and the request's query.
-//   2. The filesystem: a file under public/ (a folder answers its index.html), or /api/<name> when api/<name>.js
-//      exists. A function is called through the `fetch` handler it exports, with a Web Request.
+//   2. The filesystem: a file under public/, or dist/ (above; a folder answers its index.html), or /api/<name> when
+//      api/<name>.js exists. A function is called through the `fetch` handler it exports, with a Web Request.
 //   3. Otherwise vercel.json's "rewrites", in order: the first match is resolved against the filesystem again, its
 //      query merged with the request's.
 //   Before the filesystem, /_vercel/image (step 38, Vercel Image Optimization): an address vercel.json's "images"
@@ -54,7 +57,9 @@ import { loadEnvFile } from './env-file.mjs';
 import { sendBytes } from './serve-bytes.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PUBLIC = join(ROOT, 'public');
+// The folder the files come from: public/, as they are written, or dist/, as they are sent.
+export const servedFolder = (env = process.env) => join(ROOT, env.SC_BUILT === '1' ? 'dist' : 'public');
+const PUBLIC = servedFolder();
 const API = join(ROOT, 'api');
 
 // How long Node's client keeps an idle connection (https.globalAgent's timeout; undici, behind fetch, keeps one 4
@@ -361,6 +366,7 @@ function selfSignedCertificate() {
 }
 
 export async function startServer({ port = Number(process.env.SC_PORT || 3443), hosts = ['127.0.0.1', '::1'], fakes = process.env.SC_FAKES === '1', log = console } = {}) {
+  if (!existsSync(PUBLIC)) throw new Error('dev-server: SC_BUILT=1 serves dist/, and there is none: run `npm run build` first.');
   const config = loadVercelConfig();
   let control = null;
   if (fakes) {

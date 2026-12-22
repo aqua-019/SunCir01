@@ -235,7 +235,7 @@ test('@phone High contrast at 320 px: the footer\'s headings are not cut, and th
   await homeReady(page);
   const footer = page.getByRole('contentinfo');
   await footer.scrollIntoViewIfNeeded();
-  await expect(footer.getByRole('heading', { name: 'Walkthrough' })).toBeVisible();
+  await expect(footer.getByRole('heading', { name: 'More', exact: true })).toBeVisible();
   const cut = await page.evaluate(() => [...document.querySelectorAll('footer h3')]
     .filter((el) => el.scrollWidth > el.clientWidth + 0.5 || el.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
     .map((el) => el.textContent));

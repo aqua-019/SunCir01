@@ -39,7 +39,7 @@
  /* type, size and the layouts High contrast changes */
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
  --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--focus-w:3px;--link-deco:none;
- --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}
+ --foot-narrow:1fr 1fr;}
 /* Step 31: the pay page in the 0.6 look. One raised card centred on the ground and its pattern: the title, the event
    and its date, who is coming, the total as a big number in a well; then the state, a status chip (its tone's colour
    at 22% and its sign) with its line under it, and the one Sun, Pay with PayPal, at 48 px. The sandbox note is an

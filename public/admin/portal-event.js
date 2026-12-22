@@ -30,7 +30,7 @@
   var show = P.late('show'), drawDetails = P.late('drawDetails'), loadResults = P.late('loadResults'),
     drawResults = P.late('drawResults'), freshMail = P.late('freshMail'), picking = P.late('picking'),
     composeButton = P.late('composeButton'), toggleCompose = P.late('toggleCompose'), drawMail = P.late('drawMail'),
-    updateMail = P.late('updateMail'), openMedia = P.late('openMedia'), loadMedia = P.late('loadMedia'),
+    openMedia = P.late('openMedia'), loadMedia = P.late('loadMedia'),
     drawAlso = P.late('drawAlso'), pickBox = P.late('pickBox'), pickAllBox = P.late('pickAllBox'),
     allShowingPicked = P.late('allShowingPicked'), loadWaitlist = P.late('loadWaitlist'), drawWaitlist = P.late('drawWaitlist'),
     noteBox = P.late('noteBox'), noteTag = P.late('noteTag'), passBox = P.late('passBox');

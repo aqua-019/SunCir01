@@ -130,7 +130,7 @@
 
   // ---------------------------------------------------------------- a question's fields
   function questionBody(f, q, i, full, bodyId, li) {
-    var S = spec(), form = f.form, key = listKey(form), L = S.question_limits || {};
+    var S = spec(), form = f.form, L = S.question_limits || {};
     var qpath = f.path.concat([i]), qkey = C.ptr(qpath);
     var body = h('div', { class: 'ed-item-b ed-q-b', id: bodyId });
     var own = errorsAt(form, qkey, true).concat(errorsAt(form, qkey + '/id', true));

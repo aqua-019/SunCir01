@@ -1,6 +1,8 @@
 node_modules
 .vercel
 .env*
+# What the build writes and Vercel serves (scripts/build.mjs)
+dist/
 # Playwright output (CI uploads it on failure, after scripts/scrub-artifacts.mjs)
 test-results/
 playwright-report/

@@ -63,9 +63,9 @@
   function blank() {
     return {
       loaded: false, loading: false, spec: null, model: null, def: null, pub: null, pubVersion: null, versions: [],
-      publishHere: true, draft: null, doc: null, saved: null, savedAt: null, saving: null, again: false, stateText: '',
+      publishHere: true, draft: null, doc: null, saved: null, saving: null, again: false, stateText: '',
       stateKind: 'idle', timer: 0, saver: C.saver(), hist: C.history(), view: 'outline', group: null, q: '', errors: {},
-      sheet: null, keepMine: false, discardArmed: false, media: null, mediaLoading: false, fresh: {}, open: {},
+      sheet: null, keepMine: false, media: null, mediaLoading: false, fresh: {}, open: {},
       toastUndo: false, preview: false, pendingFocus: null,
       // step 16: what GET site/state last told (its signature), the line on show, a new draft to start at the next
       // save, a count that moves with every save, publish and reload (an answer from before is dropped), and how many
@@ -588,7 +588,6 @@
         var created = res.data.created;
         ed.draft = res.data.draft;
         ed.saved = sent;
-        ed.savedAt = at;
         ed.fresh = {};
         ed.errors = {};
         setState('saved', 'Saved ' + clock(ed.draft.updated_at));

@@ -6,7 +6,8 @@ It starts from "Start Line", the direction Sasha Hodder chose on December 8, 202
 scoreboard type, results up front. The first commit is the pitched mockup exactly as shown
 (`aqua-019/sunset2` at `eb43a1c`).
 
-There is no build step. The scripts, styles and photos are plain files in `public/`, which Vercel serves as the site
+The scripts, styles and photos are plain files in `public/`. The build (`npm run build`) copies them to `dist/`, one file
+in and one file out, without the comments and spaces of the scripts and stylesheets, and Vercel serves `dist/` as the site
 root. From step 11 the three public pages (`/`, `/gallery` and `/pay`) are drawn on the server by `api/page.js`, from
 the templates in `site/templates/` and the words in the published site document (see "The site document" in
 `docs/site-document.md`), and cached on Vercel's CDN. Beside them sits the rest of the back end: server functions in
@@ -29,9 +30,10 @@ draws whatever is published there.
 
 Or run the site and the functions together with `vercel dev` (see `docs/running.md`).
 
-On Vercel, the project uses the "Other" preset and no build command. `vercel.json` adds a no-index header so
-search engines leave the site alone until it launches (and a separate one that keeps `/admin`, `/api` and `/pay` out
-of search engines for good: see "Search engines" in `docs/site.md` for which rule goes at launch), sends every
+On Vercel, the project uses the "Other" preset; `vercel.json` gives the build command and `dist` as the output folder. It
+also adds a no-index header so search engines leave the site alone until it launches (and a separate one that keeps
+`/admin`, `/api` and `/pay` out of search engines for good: see "Search engines" in `docs/site.md` for which rule goes at
+launch), sends every
 `/api/admin/...` call to the one portal function and every `/api/pay/...` call to the one pay function, draws `/`,
 `/gallery` and `/pay` with `api/page.js` (and sends `/index.html` to `/`), bundles `site/templates/` with that
 function, and adds framing and referrer headers to the portal and the pay page.
@@ -449,12 +451,10 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 - The board has no divisions, times have no tenths, and there are four challenges only.
 - The waiver, the photography advisory, the message to parents and the privacy policy are bracketed
   placeholders. Sunset Circuit supplies the wording.
-- For 0.8 (see `docs/roadmap.md`): further clean-up and tightening (the kit's folds, and the removal of the rules no
-  view uses) and the team's comments. Then payments: PayPal's live credentials, Bitcoin invoicing, one record of
-  payments by Bitcoin, PayPal and card, and a merch shop through Printful.
+- For 0.8, under way (see `docs/design/0.8/README.md`): lighter files, one kit, colour depth and motion, the portal's Today
+  and Events, one record of payments, PayPal but for its keys, and Bitcoin invoices.
+- For 0.9: the merch shop, the team's comments, and PayPal's live keys.
 - For 1.0: the handover to Sasha's own accounts.
-- For 0.7, under way (see `docs/design/0.7/README.md`): photos in WebP and AVIF, the social links and sponsors by month,
-  flyers on each event, and the podcast.
 - In no version yet: the team's session in Editor Mode.
 
 ## Read this before sharing

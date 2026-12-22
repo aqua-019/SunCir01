@@ -1,4 +1,4 @@
-# Page speed (steps 17, 20, 23, 27, 28, 38 and 42)
+# Page speed (steps 17, 20, 23, 27, 28, 38, 42 and 43)
 
 Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, then the image formats
 report, Today in place of the overview (step 23), Numbers (step 27), 0.6's foundation (step 28), the photos in WebP
@@ -629,3 +629,55 @@ such copy, and the portal for one, once (Editor Mode's preview).
 
 What would win some of it back, for 0.8's clean-up: the rules no view uses, and the comments in the stylesheets, which are 9 of
 the 24 KB of `look.css` and `ui.css` compressed, and 20 of the portal's 61 (Vercel sends the files as they are written).
+
+## Step 43: lighter files
+
+What is sent, Brotli, in KB of 1,000 bytes, on `main` (`d706fef`) and on step 43's branch (`npm run build -- --sizes` gives
+the same in KB of 1,024, with `shared/` counted):
+
+| | Before | After |
+|---|---|---|
+| Home page, the document (the default one) | 26.0 KB | 15.3 KB |
+| Home page, stylesheets | 24.6 KB | 14.7 KB |
+| Home page, scripts | 59.4 KB | 40.8 KB |
+| Portal, stylesheets | 51.8 KB | 34.1 KB |
+| Portal, all scripts | 251.6 KB | 183.6 KB |
+
+The pages, as "Step 42" measured them: `main` from `public/` and the branch from `dist/`, side by side on one machine and
+one database, taking turns, as an iPhone 13, medians of five, on December 22, 2026. Before → after; "compressed" is what the
+same files weigh as Vercel sends them, photos included.
+
+| Page | Load | Requests | Bytes (compressed) | First paint | Largest paint |
+|---|---|---|---|---|---|
+| `/` | first | 32 → 32 | 914 → 755 KB (589 → 536) | 228 → 232 ms | 228 → 232 ms |
+| `/` | slow | | | 580 → 588 ms | 580 → 588 ms |
+| `/` | returning | 4 → 4 over the network | 116 → 80 KB (36 → 23) | 204 → 200 ms | 204 → 200 ms |
+| `/gallery` | first | 32 → 32 | 1,060 → 941 KB (821 → 781) | 108 → 104 ms | 168 → 152 ms (-10%) |
+| `/gallery` | slow | | | 432 → 424 ms | 1,192 → 1,184 ms |
+| `/gallery` | returning | 2 → 2 over the network | 11.8 → 11.6 KB (3.5 → 3.4) | 84 → 84 ms | 124 → 112 ms (-10%) |
+| `/pay` | first | 16 → 16 | 312 → 254 KB (192 → 171) | 96 → 92 ms | 96 → 92 ms |
+| `/pay` | slow | | | 428 → 424 ms | 564 → 560 ms |
+| `/pay` | returning | 1 → 1 over the network | 6.9 → 6.7 KB (3.0 → 2.9) | 60 → 64 ms | 60 → 64 ms |
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes (compressed) | Usable | Main thread busy |
+|---|---|---|---|---|
+| Sign-in, first | 28 → 28 | 641 → 491 KB (303 → 252) | 143 → 134 ms (-7%) | 133 → 125 ms |
+| Sign-in, returning | 2 → 2 over the network | 0.7 → 0.7 KB | 101 → 97 ms | 104 → 102 ms |
+| Signed in, first | 49 → 49 | 1,143 → 833 KB (486 → 396) | 163 → 156 ms | 191 → 169 ms (-12%) |
+| Signed in, returning | 3 → 3 over the network | 1.8 → 1.8 KB | 178 → 155 ms (-13%) | 142 → 142 ms |
+| Refresh | 1 → 1 | 1.0 → 1.0 KB | 52 → 48 ms | 18 → 18 ms |
+| An event's Sign-ups, opened | 2 → 2 | 11.9 → 11.9 KB | 59 → 62 ms | 61 → 63 ms |
+| Editor Mode, opened | 22 → 22 over the network | 860 → 622 KB (269 → 203) | 103 → 97 ms | 199 → 182 ms (-9%) |
+
+**The paint times did not move.** The slow first paint of `/` is 588 ms, under the 600 the step aimed for, but `main` is at
+580 on this machine: it is a faster one than step 42's (688), and 8 ms either way is within what single loads differ by
+(568 to 604). Comments cost a browser almost nothing to read; what holds the first paint of `/` is matching styles, laying
+out and painting ("Step 42"), and this step leaves every rule that is used as it was. The portal, with the most script to
+read, gains a little.
+
+What the table cannot show: "slow" slows the processor four times and adds 150 ms to each answer, but does not limit the
+download, so the bytes saved cost it no time. On a slow connection they do: before the first paint of `/`, its document and
+stylesheets are 20.6 KB less, which is about 0.1 s at 1.6 Mbit/s, and a returning visit downloads a third less.
+
+The first two rounds ran beside other work on the machine and spread more; the medians are the same without them, to
+within 10 ms on every slow first paint.

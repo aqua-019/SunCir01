@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { render, siteData, templateTags } from '../lib/site/render.js';
-import { loadTemplates } from '../lib/site/templates.js';
+import { loadTemplates, readTemplates } from '../lib/site/templates.js';
 import { defaultDocument } from '../lib/site/default.js';
 import { browserWords, browserLists, WORDS, LIBRARY } from '../lib/site/spec.js';
 
@@ -64,11 +64,9 @@ const STEP14_TOKENS = [
 ];
 
 // Step 16: below 360 px the footer's columns are a token (--foot-narrow), two as before in Start Line, one in High
-// contrast, whose larger type did not fit two at 320 px; and a row of choices (.seg in ui.css) follows two more
-// (--seg-narrow-flow, --seg-narrow-cols), one row as before in Start Line, wrapping in High contrast. Nothing changes
-// from 360 px up.
+// contrast, whose larger type did not fit two at 320 px. Nothing changes from 360 px up.
 const STEP16 = [
-  ['--focus-w:3px;--link-deco:none;--ease', '--focus-w:3px;--link-deco:none;--foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;--ease'],
+  ['--focus-w:3px;--link-deco:none;--ease', '--focus-w:3px;--link-deco:none;--foot-narrow:1fr 1fr;--ease'],
   ['@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n', '@media(max-width:760px){.foot-g{grid-template-columns:1fr 1fr}}\n@media(max-width:359px){.foot-g{grid-template-columns:var(--foot-narrow)}}\n'],
 ];
 
@@ -200,7 +198,7 @@ const STYLE_CHANGES = [
 // docs/look.md gives step 29, on 0.2's by the rules those blocks held at step 28 (STEP29_HEADS, each a rule's head).
 const STEP29_CUT = [/<header class="top">[\s\S]*?<\/header>\n?/, /<section class="hero"[\s\S]*?<\/section>/, /<section class="sec intro">[\s\S]*?<\/section>/,
   /<section (?:class="recs" )?aria-label="Records to beat">[\s\S]*?<\/section>/, /<section class="sec[^"]*" id="lanes">[\s\S]*?<\/section>/,
-  /<section class="sec band[^"]*" id="board">[\s\S]*?<\/section>/, /<div class="dock[^"]*" data-per="P0043"[\s\S]*?<\/button><\/div>/];
+  /<section class="sec band[^"]*" id="board">[\s\S]*?<\/section>/, /<div class="dock[^"]*"[^>]*>[\s\S]*?<\/button><\/div>/];
 const STEP29_HEADS = [
   '.top',
   '.top.stuck',
@@ -296,6 +294,8 @@ const cut30 = (html) => STEP30_CUT.reduce((h, re) => h.replace(re, ''), html);
 // Step 31 (0.6, the windows, the gallery and the pay page): the home page's signup block (docs/look.md) is cut out
 // with the rule it held at step 30 (STEP31_HEADS); the windows themselves are drawn by ui.js and styled in ui.css.
 const STEP31_HEADS = ['.dlg-h h2,.done h2'];
+// Step 43: the rules of 0.2's page that nothing draws any more.
+const STEP43_HEADS = ['.eyebrow', '.btn', '.btn.sm'];
 // The gallery's and the pay page's header and main are redrawn in the 0.6 look (their own files): cut from both.
 const STEP31_CUT = [/<header class="(?:gal|pay)-bar">[\s\S]*?<\/header>/, /<main id="main"[\s\S]*?<\/main>/];
 const cut31 = (html) => STEP31_CUT.reduce((h, re) => h.replace(re, ''), html);
@@ -320,7 +320,8 @@ function expected(page) {
 
 for (const page of ['home', 'gallery', 'pay']) {
   test(`the default document draws 0.2's ${page} page`, () => {
-    const html = render(defaultDocument(), page, { templates: T });
+    // The templates as written (step 43): the comments that mark each part's block say which rules a step redrew.
+    const html = render(defaultDocument(), page, { templates: readTemplates() });
     assert.match(html, DATA_BLOCK);
     assert.equal(html.split('name="sc-version"').length, 2, 'the version line, once');
     assert.match(html, VERSION_LINE);
@@ -340,7 +341,7 @@ for (const page of ['home', 'gallery', 'pay']) {
     if (page !== 'home') want.page = cut31(want.page);
     if (page === 'home') {
       want.page = cut30(cut29(want.page));
-      want.rules = want.rules.filter((r) => !STEP29_HEADS.concat(STEP30_HEADS, STEP31_HEADS).some((h) => r.startsWith(h + '{')));
+      want.rules = want.rules.filter((r) => !STEP29_HEADS.concat(STEP30_HEADS, STEP31_HEADS, STEP43_HEADS).some((h) => r.startsWith(h + '{')));
     }
     assert.equal(norm(got.page), norm(want.page));
     assert.deepEqual(got.rules, want.rules.sort(), 'the style holds the same rules');
@@ -435,9 +436,9 @@ test('nav and footer links: a link for a target, a button for a window, unsafe t
   doc.footer.columns = [{ id: 'x', title: 'Mine', links: [{ id: 'p', label: 'Pod <cast>', target: 'https://sunset-circuit.com/podcast' }] }];
   const html = render(doc, 'home', { templates: T });
   assert.ok(html.includes('<nav aria-label="Sections"><a href="/gallery">Photos</a><button type="button" data-sc-open="contact">Ask</button><a href="#">X</a></nav>'));
-  assert.ok(html.includes('data-per="VLAW-154">Sign up</button>'));
+  assert.ok(html.includes('data-sc-feat>Sign up</button>'));
   assert.ok(html.includes('<div><h3>Mine</h3><a href="https://sunset-circuit.com/podcast">Pod &lt;cast&gt;</a></div>'));
-  assert.ok(!html.includes('<h3>Walkthrough</h3>'));
+  assert.ok(!html.includes('<h3>More</h3>'));
 });
 
 test('words with placeholders show the starting values 0.2 showed before its script ran', () => {

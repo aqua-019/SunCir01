@@ -95,9 +95,8 @@ section.l-across .lanes{grid-template-columns:1fr}
 
 /* ── part: reel (step 30) ── */
 /* reel: the video above the player */
-#reel.l-above .watch-g{grid-template-columns:1fr}
+#reel.l-above .watch-g,.watch-g.one{grid-template-columns:1fr}
 /* reel with the Sound switch off (step 14): no player, the video and the drone line under it, in one column */
-.watch-g.one{grid-template-columns:1fr}
 .watch-v{display:grid;gap:1.25rem;min-width:0}
 /* ── end: reel ── */
 
@@ -109,7 +108,7 @@ section.l-across .lanes{grid-template-columns:1fr}
 /* ── part: library (step 30) ── */
 /* ---------------------------------------------------------------- library sections (step 30: the 0.6 look) */
 /* Every library section: the kit's kicker and h2, a rich body in ink 2. A word left empty is not drawn. */
-.lib .lk-kicker:empty,.lib h2:empty,.lib .lib-body:empty,.lib-q figcaption span:empty{display:none}
+.lib .lk-kicker:empty,.lib h2:empty,.lib .lib-body:empty,.lib-q figcaption span:empty,.lib-cap small:empty{display:none}
 .lib .lk-kicker{margin-bottom:12px}
 .lib h2+.lib-body{margin-top:16px}
 .lib-body{font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.55;color:var(--ink-2);max-width:62ch}
@@ -121,7 +120,7 @@ section.l-across .lanes{grid-template-columns:1fr}
 }
 /* Media cards in the library: 18 px, a well behind the photo while it loads; a tap opens the viewer. */
 .lib .ph.lk-media{border-radius:var(--r-media);background:var(--well)}
-.lib .ph.lk-media:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.lib .ph.lk-media:focus-visible,a.lib-logo:hover,a.lib-logo:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .lib .ph.lk-media img{transition:transform var(--spring-fx-t) var(--spring-fx)}
 .lib .ph.lk-media:hover img{transform:scale(1.03)}
 /* Every photo's caption pill is glass's tint, rim and highlight without a blur of its own: a grid shows up to eight at
@@ -130,7 +129,6 @@ section.l-across .lanes{grid-template-columns:1fr}
 .lib-cap{display:grid;gap:2px;max-width:calc(100% - 20px);min-height:28px;padding:6px 12px;line-height:1.15;border-radius:14px}
 .lib-cap b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lib-cap small{font:600 .7rem/1.1 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink-2)}
-.lib-cap small:empty{display:none}
 /* text: a narrow column, or centred */
 .lib-text .lib-col{max-width:46rem}
 .lib-text.l-centred .lib-col{margin-inline:auto;text-align:center}
@@ -139,7 +137,6 @@ section.l-across .lanes{grid-template-columns:1fr}
 /* text and image: the media card on the right, or the left; text only without its photo */
 .lib-photo{display:grid;gap:10px;min-width:0}
 .lib-photo .ph{aspect-ratio:4/3}
-.lib-photo figcaption{font-size:var(--fs-small);color:var(--ink-2)}
 .lib-ti.lib-solo .lib-cols{grid-template-columns:1fr}
 @media(min-width:901px){
 .lib-ti.l-left .lib-cols{grid-template-columns:1fr 1.1fr}
@@ -183,7 +180,6 @@ section.l-across .lanes{grid-template-columns:1fr}
 .lib-logo{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:7rem;padding:14px 16px;overflow:hidden;border-radius:var(--r-raised);background:var(--paper);box-shadow:var(--depth-panel);color:var(--on-paper);font-family:var(--font-d);font-weight:800;font-size:1.25rem;line-height:1.1;text-transform:uppercase;text-align:center;text-decoration:none;overflow-wrap:anywhere}
 .lib-logo span{display:block;width:100%;text-align:center}
 .lib-logo img{display:block;max-width:100%;max-height:4.5rem;width:auto;height:auto;object-fit:contain}
-a.lib-logo:hover,a.lib-logo:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 /* quote: large in Barlow 500 with its marks in --hl, who as a label; with photo, the photo a media card */
 .lib-q{display:grid;gap:20px;max-width:58rem}
 .lib-q blockquote{margin:0}
@@ -192,7 +188,7 @@ a.lib-logo:hover,a.lib-logo:focus-visible{outline:2px solid var(--focus);outline
 .lib-q blockquote p::after{content:"\201D";color:var(--hl)}
 .lib-q figcaption{display:grid;gap:4px;margin-top:16px}
 .lib-q figcaption b{color:var(--ink)}
-.lib-q figcaption span{font-size:var(--fs-small);color:var(--ink-2)}
+.lib-q figcaption span,.lib-photo figcaption{font-size:var(--fs-small);color:var(--ink-2)}
 .lib-quote.l-photo .lib-q{grid-template-columns:minmax(0,220px) 1fr;align-items:center;gap:clamp(1.2rem,3vw,2.6rem)}
 .lib-q-photo{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
 @media(max-width:700px){

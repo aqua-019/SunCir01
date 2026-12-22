@@ -14,13 +14,17 @@
 // @font-face and the other at-rules that hold no style rules are not counted either way.
 //
 // A stylesheet is matched to its file by the hash of its text: public/<path> for a file, and a page template's own
-// <style> for a page's (site/templates/). One that matches nothing on disk (the file changed since the run, or the
-// dev server made it, as it makes /__test/kit.css) is named and left out. It prints paths and counts, and reads no
-// environment file.
+// <style> for a page's (site/templates/). The views are given the text as it is sent (step 43: the comments and spaces
+// out, scripts/build.mjs and lib/site/templates.js), so each is matched as written and as sent. The build keeps every
+// rule in its order, so a rule's place in the text sent is its place in the file, whose line is listed. One that matches
+// nothing on disk (the file changed since the run, or the dev server made it, as it makes /__test/kit.css) is named and
+// left out. It prints paths and counts, and reads no environment file.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lighten } from './build.mjs';
+import { withoutComments } from '../lib/site/templates.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const FOLDER = 'test-results/look-coverage';
@@ -102,11 +106,15 @@ export function merge(recordings) {
   return { visits: recordings.length, sheets };
 }
 
-/** The rules of a text that no used range reaches: [{ line, selector }], and how many rules there are. */
-export function unusedOf(text, ranges) {
-  const rules = rulesOf(text);
+/**
+ * The rules of a text that no used range reaches: [{ line, selector }], and how many rules there are. The ranges are of
+ * `sent`, the text the views were given, when that is not the text as written.
+ */
+export function unusedOf(text, ranges, sent = text) {
+  const rules = rulesOf(text), given = sent === text ? rules : rulesOf(sent);
+  if (given.length !== rules.length) throw new Error(`look-coverage: ${rules.length} rules as written and ${given.length} as sent`);
   const used = (rule) => ranges.some(([start, end]) => start < rule.end && end > rule.start);
-  return { rules: rules.length, unused: rules.filter((r) => !used(r)).map((r) => ({ line: r.line, selector: r.selector })) };
+  return { rules: rules.length, unused: rules.filter((r, i) => !used(given[i])).map((r) => ({ line: r.line, selector: r.selector })) };
 }
 
 /** A page template's own <style> blocks: [{ text, line }], the line each text starts on. */
@@ -126,28 +134,32 @@ const walk = (dir, keep) => readdirSync(dir).flatMap((name) => {
  * The report: what each stylesheet on disk had used of it, and what could not be matched.
  * { visits, files: [{ file, rules, unused: [{ line, selector }], visits }], unmatched: [{ key, why, visits }], unseen: [file] }
  */
-export function report(merged, { root = ROOT } = {}) {
+export async function report(merged, { root = ROOT } = {}) {
   const rel = (p) => relative(root, p).split('\\').join('/');
-  // What is on disk, by the hash of its text: every stylesheet under public/, and every <style> of a page template.
+  // What is on disk, as written and as sent: every stylesheet under public/, and every <style> of a page template.
   const disk = new Map();
   for (const at of walk(join(root, 'public'), (p) => p.endsWith('.css'))) {
-    const text = readFileSync(at, 'utf8');
-    disk.set('/' + rel(at).replace(/^public\//, ''), { file: rel(at), text, hash: hashOf(text), line: 1 });
+    const text = readFileSync(at, 'utf8'), path = rel(at).replace(/^public\//, '');
+    disk.set('/' + path, { file: rel(at), text, line: 1, texts: new Map([text, await lighten(text, path)].map((t) => [hashOf(t), t])) });
   }
   const pages = new Map();
   for (const at of walk(join(root, 'site/templates'), (p) => p.endsWith('.html'))) {
-    stylesIn(readFileSync(at, 'utf8')).forEach((s, i) => pages.set(hashOf(s.text), { file: `${rel(at)} <style>${i ? ' ' + (i + 1) : ''}`, text: s.text, hash: hashOf(s.text), line: s.line }));
+    const html = readFileSync(at, 'utf8'), sent = stylesIn(withoutComments(html));
+    stylesIn(html).forEach((s, i) => {
+      const page = { file: `${rel(at)} <style>${i ? ' ' + (i + 1) : ''}`, text: s.text, line: s.line, texts: new Map([s.text, sent[i].text].map((t) => [hashOf(t), t])) };
+      for (const hash of page.texts.keys()) pages.set(hash, page);
+    });
   }
   const files = [], unmatched = [], seen = new Set();
   for (const [key, texts] of merged.sheets) {
     for (const sheet of texts.values()) {
       const on = sheet.file ? disk.get(sheet.path) : pages.get(sheet.hash);
-      if (!on || on.hash !== sheet.hash) {
+      if (!on || !on.texts.has(sheet.hash)) {
         unmatched.push({ key, visits: sheet.visits.size, why: sheet.file ? (on ? 'the file is not the text the views were given: run them again' : 'no such file under public/') : 'no page template has this <style>' });
         continue;
       }
       seen.add(on.file);
-      const { rules, unused } = unusedOf(on.text, sheet.ranges);
+      const { rules, unused } = unusedOf(on.text, sheet.ranges, on.texts.get(sheet.hash));
       files.push({ file: on.file, rules, unused: unused.map((u) => ({ line: u.line + on.line - 1, selector: u.selector })), visits: sheet.visits.size });
     }
   }
@@ -177,7 +189,7 @@ export function parseArgs(argv) {
   return { folder: rest[0] || FOLDER, json: argv.includes('--json') };
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.error) { console.error(args.error); process.exit(2); }
   const folder = resolve(args.folder);
@@ -187,8 +199,8 @@ function main() {
   }
   const recordings = readdirSync(folder).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(readFileSync(join(folder, f), 'utf8'))).filter((r) => Array.isArray(r.sheets));
   if (!recordings.length) { console.error(`look-coverage: no recording in ${args.folder}.`); process.exit(1); }
-  const r = report(merge(recordings));
+  const r = await report(merge(recordings));
   console.log(args.json ? JSON.stringify(r, null, 1) : format(r).join('\n'));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

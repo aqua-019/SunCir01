@@ -120,8 +120,8 @@ async function drawsOnceStill(page) {
 const PRESSES = [
   ['Sun button', '.lk-btn.lk-sun.lk-48'], ['Ink button', '.lk-btn.lk-ink.lk-48'], ['Clear glass button', '.lk-btn.lk-clear.lk-48'],
   ['Start-line cut button', '.lk-btn.lk-cut.lk-48'], ['Ledge button', '.lk-btn.lk-ledge.lk-48'], ['icon button', '.lk-icon'],
-  ['switch', '.lk-switch:not(.lk-22):not(.lk-36):not(:disabled)'], ['field', '#k-f2'], ['slider', '#k-sl'],
-  ['segment', '.lk-seg:not(.lk-28):not(.lk-40) > :not(.lk-seg-i):not([aria-selected="true"]):not([aria-pressed="true"])'],
+  ['switch', '.lk-switch:not(:disabled)'], ['field', '#k-f2'], ['slider', '#k-sl'],
+  ['segment', '.lk-seg:not(.lk-40) > :not(.lk-seg-i):not([aria-selected="true"]):not([aria-pressed="true"])'],
   ['underline tab', '.lk-tabs > :not([aria-current]):not([aria-selected="true"])'], ['filter chip', '.lk-filters > :not([aria-pressed="true"]):not(:disabled)'],
   ['checkbox', '.lk-check:not(:checked):not(:disabled)'], ['radio', '.lk-radio:not(:checked):not(:disabled)'], ['confirm knob', '.lk-confirm-knob'],
 ];

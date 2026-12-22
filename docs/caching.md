@@ -2,7 +2,8 @@
 
 What each address is cached as, why, and what Vercel's documentation says about it. The rules are in `vercel.json`
 (files) and `lib/site/page.js` (the three pages and, from step 20, the portal's page); `scripts/dev-server.mjs` applies
-the same `vercel.json` rules locally and `test/dev-server.test.js` holds them.
+the same `vercel.json` rules locally and `test/dev-server.test.js` holds them. From step 43 the files are the build's, from
+`dist/`, under the same names and in the same folders, so every rule below holds as it was.
 
 ## The rules
 

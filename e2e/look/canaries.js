@@ -75,8 +75,13 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
   test('canary: ASSERT 6 passes three glass layers and finds a fourth; the glass a layer holds is not one more, and the water\'s meter is the page\'s own', async ({ page }) => {
     await kit(page);
     // Three bars to come, each holding a glass button of its own; one more glass thing of the page's own; and a pill
-    // that carries the dock's class as the water's meter does (.shore-meta), which is no bar.
+    // that carries the dock's class as the water's meter does (.shore-meta), which is no bar. An empty block a screen
+    // tall goes in first, at the top of the body: the kit's own glass is then below the first screen, however long the
+    // page is.
     await page.evaluate(() => {
+      const clear = document.createElement('div');
+      clear.style.setProperty('height', '100vh');
+      document.body.prepend(clear);
       [['canary-bar-1', 'lk-dock'], ['canary-bar-2', 'lk-dock'], ['canary-bar-3', 'lk-dock'], ['canary-own', ''], ['canary-meter', 'shore-meta lk-dock']].forEach(([id, classes], n) => {
         const el = document.createElement('div');
         el.id = id;

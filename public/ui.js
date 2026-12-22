@@ -1,7 +1,7 @@
 /* SCUI v2 — the working parts shared by the three Sunset Circuit mockups:
    sign-up (family, waiver, per-event price, pass), one page per event (results, points, photos, video),
    unclaimed-result fix, quote request with a live estimate, volunteer roles per event, FAQ,
-   real photos and reel, generated event art, an opt-in generated sound set, design notes.
+   real photos and reel, generated event art, an opt-in generated sound set.
    Events, headcounts, volunteer counts and sign-up are live: the list comes from GET /api/events and the last sign-up
    step posts to POST /api/register. The booking request, the volunteer board, the contact dialog and a claim on an
    unclaimed result post to POST /api/message. Every call goes through window.SCAPI (api.js). Until /api/events
@@ -243,7 +243,7 @@
       host.innerHTML = (LIVE.state === 'down' ? '<p class="hint ev-down" role="status">' + esc(T('signup.unavailable')) + '</p>' : wait ? '<p class="sr" role="status">' + esc(T('events.loading')) + '</p>' : '') + buckets.map(function (b) {
         return '<div class="evb"' + (wait ? ' aria-hidden="true"' : '') + '><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
           var fly = wait ? '' : flyerBox(e), thanks = sponsorsRow(e, 4, wait), p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted', left = Math.max(0, e.cap - going(e));
-          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '" data-per="D3754"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
+          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
             '<div class="ev-m"><h4>' + esc(e.name) + '</h4><p class="ev-w">' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') +
             (e.start ? (wait ? ' · ' + ld(T('events.card.starts', { time: e.start })) : ' · <span>' + esc(T('events.card.starts', { time: e.start })) + '</span>') : '') + '</p>' +
             (wait ? (spots ? '<p class="ev-s"><span class="ld ev-bar" aria-hidden="true"></span>' + ld(T('events.card.spots_left', { n: '00', total: e.cap }), 'num') + '</p>' : '') +
@@ -462,21 +462,17 @@
   function field(id, label, attrs, hint, val) {
     return '<div class="fld"><label for="' + id + '">' + label + '</label><input class="lk-field" id="' + id + '" ' + attrs + ' value="' + esc(val || '') + '">' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</div>';
   }
-  /* The sign-up's division: glass segmented, the chosen one in ink (step 31). The same radios as seg() draws. */
-  function kseg(name, opts, cur, labelId, vals) {
-    return '<div class="lk-seg div-seg" role="radiogroup" aria-labelledby="' + labelId + '">' + opts.map(function (o, i) { var v = vals ? vals[i] : o;
+  /* A row of choices: the kit's glass segmented row of radios, the chosen one in ink. cls is the row's own class. */
+  function seg(cls, name, opts, cur, labelId, vals) {
+    return '<div class="lk-seg ' + cls + '" role="radiogroup" aria-labelledby="' + labelId + '">' + opts.map(function (o, i) { var v = vals ? vals[i] : o;
       return '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (v === cur ? ' checked' : '') + '>' + esc(o) + '</label>'; }).join('') + '</div>';
   }
   /* The progress row's four segments: done, now or next, from the step on (0 to 3). Pure, for the unit tests. */
   function railSteps(step, total) { var out = []; for (var i = 0; i < total; i++) out.push(i < step ? 'done' : i === step ? 'now' : 'next'); return out; }
   function railHtml(s) {
-    return '<div class="rail" data-per="LAW-21"><ol class="rail-s" aria-hidden="true">' + railSteps(s, 4).map(function (st, i) {
+    return '<div class="rail"><ol class="rail-s" aria-hidden="true">' + railSteps(s, 4).map(function (st, i) {
       return '<li class="' + st + '"><b class="num">' + (st === 'done' ? I.check : i + 1) + '</b><span>' + esc(stepTitle(i)) + '</span></li>'; }).join('') +
       '</ol><p class="rail-n num">' + esc(T('signup.rail', { n: s + 1, total: 4 })) + '</p></div>';
-  }
-  function seg(name, opts, cur, labelId, vals) {
-    return '<div class="seg" role="radiogroup" aria-labelledby="' + labelId + '">' + opts.map(function (o, i) { var v = vals ? vals[i] : o;
-      return '<label><input type="radio" name="' + name + '" value="' + esc(v) + '"' + (v === cur ? ' checked' : '') + '>' + esc(o) + '</label>'; }).join('') + '</div>';
   }
   /* A person's own questions, under their division. Nothing at all when their division is asked none. */
   function personQsHtml(p, i) { var qs = personQs(p); return qs.length ? '<div class="pp-q">' + qDraw(qs, personPrefix(i), p.answers) + '</div>' : ''; }
@@ -486,16 +482,16 @@
     if (s === 0) {
       b = '<p class="note">' + esc(T('signup.step1.note')) + (paid ? ' ' + esc(T('signup.step1.fees', { adult: '$' + ev.fee.Adult, youth: '$' + ev.fee.Youth })) : '') + '</p><div class="ppl">' + R.people.map(function (p, i) {
         return '<div class="pp lk-panel"><div class="fld"><label for="pn' + i + '">' + esc(i ? T('signup.step1.person', { n: i + 1 }) : T('signup.step1.you')) + '</label><input class="lk-field" id="pn' + i + '" type="text" maxlength="80" autocomplete="' + (i ? 'off' : 'name') + '" value="' + esc(p.name) + '"></div>' +
-          '<div class="fld"><span class="lbl" id="pd' + i + '">' + esc(T('signup.step1.division')) + '</span>' + kseg('div' + i, [divName('Adult'), divName('Youth')], p.div, 'pd' + i, ['Adult', 'Youth']) + '</div>' +
+          '<div class="fld"><span class="lbl" id="pd' + i + '">' + esc(T('signup.step1.division')) + '</span>' + seg('div-seg', 'div' + i, [divName('Adult'), divName('Youth')], p.div, 'pd' + i, ['Adult', 'Youth']) + '</div>' +
           personQsHtml(p, i) +
           (i ? '<button type="button" class="lnk" data-rm="' + i + '">' + esc(T('signup.step1.remove')) + '</button>' : '') + '</div>'; }).join('') +
         '</div><button type="button" class="lk-btn lk-cut add" data-add>' + I.plus + ' ' + esc(T('signup.step1.add')) + '</button>';
     } else if (s === 1) {
       b = field('rg-em', esc(T('signup.step2.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email" enterkeyhint="next"', esc(T('signup.step2.email.hint')), R.email) +
         field('rg-ph', esc(T('signup.step2.phone')) + ' ' + OPT(), 'type="tel" maxlength="30" autocomplete="tel" inputmode="tel"', esc(T('signup.step2.phone.hint')), R.phone) +
-        '<label class="chk" data-per="D3819"><input type="checkbox" class="lk-check" id="rg-news"' + (R.news ? ' checked' : '') + '><span><b>' + esc(T('signup.step2.news')) + '</b><small>' + esc(T('signup.step2.news.hint')) + '</small></span></label>' +
+        '<label class="chk"><input type="checkbox" class="lk-check" id="rg-news"' + (R.news ? ' checked' : '') + '><span><b>' + esc(T('signup.step2.news')) + '</b><small>' + esc(T('signup.step2.news.hint')) + '</small></span></label>' +
         qDraw(regQs(), 'rq-', R.answers) +
-        '<p class="safe" data-per="PASSERT-15">' + I.lock + ' ' + esc(T('signup.step2.safe')) + ' <button type="button" class="lnk in" data-sc-open="privacy">' + esc(T('signup.step2.privacy')) + '</button></p>';
+        '<p class="safe">' + I.lock + ' ' + esc(T('signup.step2.safe')) + ' <button type="button" class="lnk in" data-sc-open="privacy">' + esc(T('signup.step2.privacy')) + '</button></p>';
     } else if (s === 2) {
       var ys = youth(), ms = minors(), oa = otherAdults();
       b = '<div class="waiver lk-well" tabindex="0" role="group" aria-labelledby="rg-wt"><h3 id="rg-wt">' + esc(T('signup.step3.waiver.title', { event: ev.name })) + '</h3><p>' + esc(T('signup.step3.waiver.text')) + '</p><details><summary>' + esc(T('signup.step3.waiver.more')) + '</summary><p>' + esc(T('signup.step3.waiver.full')) + '</p></details></div>' +
@@ -510,7 +506,7 @@
     } else if (s === 3) {
       var lines = (nA ? '<p class="ln"><span>' + esc(T('signup.step4.adults', { n: nA, price: usd(cents(ev.fee.Adult)) })) + '</span><b class="num">' + usd(nA * cents(ev.fee.Adult)) + '</b></p>' : '') +
         (nY ? '<p class="ln"><span>' + esc(T('signup.step4.youth', { n: nY, price: usd(cents(ev.fee.Youth)) })) + '</span><b class="num">' + usd(nY * cents(ev.fee.Youth)) + '</b></p>' : '');
-      b = '<dl class="rev lk-panel" data-per="D0348">' +
+      b = '<dl class="rev lk-panel">' +
         '<div><dt>' + esc(T('signup.step4.event')) + '</dt><dd>' + esc(ev.name) + ' · ' + esc(dateText(ev)) + (ev.start ? ' · ' + esc(ev.start) : '') + '<br>' + esc(ev.place) + (ev.city ? ', ' + esc(ev.city) : '') + '</dd></div>' +
         '<div><dt>' + esc(T('signup.step4.coming')) + '</dt>' + changeable(R.people.map(function (p) { var pq = personQs(p);
           return esc(p.name) + ' <small>' + esc(divName(p.div)) + '</small>' + (pq.length ? '<br><small>' + qReview(pq, p.answers) + '</small>' : ''); }).join('<br>'), 0, 'signup.step4.change.coming') + '</div>' +
@@ -518,7 +514,7 @@
         (regQs().length ? '<div><dt>' + esc(T('signup.step4.answers')) + '</dt>' + changeable(qReview(regQs(), R.answers), 1, 'signup.step4.change.answers') + '</div>' : '') +
         '<div><dt>' + esc(T('signup.step4.waiver')) + '</dt>' + changeable(esc(T('signup.step4.signed', { name: R.sig })) + (youth().length ? '<br><small>' + esc(T('signup.step4.also_for', { names: names(youth()) })) + '</small>' : ''), 2, 'signup.step4.change.waiver') + '</div>' +
         '<div><dt>' + esc(T('signup.step4.photos')) + '</dt>' + changeable(esc(R.photo ? T('signup.step4.photo.yes') : T('signup.step4.photo.no')) + (!R.photo && R.photoNote ? '<br><small>' + esc(T('signup.step4.photo.note')) + '</small>' : ''), 2, 'signup.step4.change.photo') + '</div></dl>' +
-        (paid ? '<div class="paybox" data-per="D3815">' + lines + '<p class="tot lk-well"><span>' + esc(T('signup.step4.total')) + '</span><b class="lk-num">' + usd(total) + '</b></p><p class="hint">' + esc(T('signup.step4.no_fees')) + '</p>' +
+        (paid ? '<div class="paybox">' + lines + '<p class="tot lk-well"><span>' + esc(T('signup.step4.total')) + '</span><b class="lk-num">' + usd(total) + '</b></p><p class="hint">' + esc(T('signup.step4.no_fees')) + '</p>' +
           '<p class="lbl">' + esc(T('signup.step4.pay_at', { total: usd(total) })) + '</p></div>'
           : '<div class="paybox free"><p class="tot lk-well"><span>' + esc(T('signup.step4.total')) + '</span><b class="lk-num">' + esc(T('signup.step4.free')) + '</b></p><p class="hint">' + esc(ev.kind === 'hosted' ? T('signup.step4.hosted') : T('signup.step4.free_note')) + '</p></div>') +
         /* Hidden from people and screen readers. Only a bot fills it, and the server then drops the sign-up. */
@@ -626,9 +622,9 @@
     var ev = R.ev, reg = res.registration, n = reg.people, code = reg.pass_code;
     if (res.event && typeof res.event.going === 'number') { ev.going = res.event.going; if (res.event.capacity != null) ev.cap = res.event.capacity; }
     S.reg = { code: code, n: n, label: (R.people[0].name || T('signup.done.you')) + (n > 1 ? ' + ' + (n - 1) : ''), ev: ev.id };
-    d.innerHTML = '<div class="dlg-b done" data-per="D3792"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('signup.done.title')) + '</h2>' +
+    d.innerHTML = '<div class="dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('signup.done.title')) + '</h2>' +
       '<p class="lead">' + esc(T('signup.done.lead', { n: n, event: ev.name, date: dateText(ev) })) + '</p>' +
-      '<div class="pass lk-panel" data-per="D0962"><canvas width="168" height="168" role="img" aria-label="' + esc(T('signup.done.code', { code: code })) + '"></canvas><div><p class="pk">' + esc(T('signup.done.pass')) + '</p><p class="pc lk-well num">' + esc(code) + '</p>' +
+      '<div class="pass lk-panel"><canvas width="168" height="168" role="img" aria-label="' + esc(T('signup.done.code', { code: code })) + '"></canvas><div><p class="pk">' + esc(T('signup.done.pass')) + '</p><p class="pc lk-well num">' + esc(code) + '</p>' +
       '<p class="pw">' + esc(names(R.people)) + '</p><p>' + esc(ev.place) + '<br>' + esc(ev.city) + (ev.checkin ? '<br>' + esc(T('signup.done.checkin', { time: ev.checkin })) : '') + '</p></div></div>' +
       /* Only when the pass email went out. Skipped or failed: no claim, the pass on this screen is the one to keep. */
       (reg.email === 'sent' ? '<p class="lead sent">' + esc(T('signup.done.sent', { email: R.email })) + '</p>' : '') +
@@ -868,7 +864,7 @@
           (f === 'unknown' ? unclaimedTag : f === 'claimed' ? ' <span class="lk-status lk-ok">' + esc(T('results.claimed')) + '</span>' : '') +
           '</th><td class="barc"><span class="bar" aria-hidden="true"><i data-w="' + Math.round(w * 100) + '"></i></span><b class="num">' + esc(r[1]) + '</b></td><td class="num r">' + RULES.points(pl[i]) + '</td></tr>';
         /* A claim goes to the team, who assign it or not. Nothing changes for anyone else, and there is no undo. */
-        if (f === 'unknown') tr += '<tr class="unk-x"><td colspan="4"><div class="claim" data-per="D0867 D2132"><p><b>' + esc(T('results.claim.none')) + '</b> ' +
+        if (f === 'unknown') tr += '<tr class="unk-x"><td colspan="4"><div class="claim"><p><b>' + esc(T('results.claim.none')) + '</b> ' +
           esc(cand.length === 1 ? T('results.claim.likely', { name: cand[0], challenge: c.name }) : T('results.claim.or')) + '</p>' +
           (claimOpen === i ? '<form class="volf" data-claim-form="' + i + '">' + field('claim-n', esc(T('results.claim.name')), 'type="text" maxlength="40" autocomplete="name"', '', '') + trap('claim-hp') + '<button class="lk-btn lk-ink lk-40">' + esc(T('results.claim.button')) + '</button></form>'
             : '<div class="claim-a">' + (cand.length === 1 ? '<button type="button" class="lk-btn lk-clear lk-32" data-claim="' + esc(cand[0]) + '" data-claim-i="' + i + '">' + esc(T('results.claim.assign', { name: cand[0] })) + '</button>' : '') +
@@ -1008,7 +1004,7 @@
         : (ev.video ? [videoOf(ev.video)] : []).concat((ev.photos || []).map(photoOf));
       list = list.filter(function (m) { return m; });
       var n = list.length, ghosts = '';
-      for (var i = n; i < Math.max(3, n + 1) && i < 4; i++) ghosts += '<div class="ph ghost" data-per="D0374"><span><b>' + esc(n ? T('board.media.more') : i === 0 ? T('board.media.none') : i === 1 ? T('board.media.no_video') : T('board.media.add')) + '</b><small>' + esc(T('board.media.later')) + '</small></span></div>';
+      for (var i = n; i < Math.max(3, n + 1) && i < 4; i++) ghosts += '<div class="ph ghost"><span><b>' + esc(n ? T('board.media.more') : i === 0 ? T('board.media.none') : i === 1 ? T('board.media.no_video') : T('board.media.add')) + '</b><small>' + esc(T('board.media.later')) + '</small></span></div>';
       host.innerHTML = tiles(list) + ghosts;
       kitMedia(host);
     });
@@ -1250,7 +1246,7 @@
           att.busy = false; btn.disabled = false; btn.removeAttribute('aria-busy');
           var how = API.outcome(res, 'message'), x = API.errorOf(res);
           if (how === 'done') {
-            host.innerHTML = '<div class="q-done" data-per="LAW-20"><div class="pop">' + I.check + '</div><h3 tabindex="-1">' + esc(T('book.done.title')) + '</h3><p>' + esc(s) + '</p><p class="hint sent">' + esc(T('book.done.reply', { email: to })) + '</p><button type="button" class="lk-btn lk-ledge lk-40" data-again>' + esc(T('book.done.again')) + '</button></div>';
+            host.innerHTML = '<div class="q-done"><div class="pop">' + I.check + '</div><h3 tabindex="-1">' + esc(T('book.done.title')) + '</h3><p>' + esc(s) + '</p><p class="hint sent">' + esc(T('book.done.reply', { email: to })) + '</p><button type="button" class="lk-btn lk-ledge lk-40" data-again>' + esc(T('book.done.again')) + '</button></div>';
             $('h3', host).focus(); $('[data-again]', host).addEventListener('click', renderQuote); return;
           }
           if (how === 'dropped') trapClear(p + 'hp', att);
@@ -1271,7 +1267,7 @@
       /* Waiting: grey blocks, no numbers. Counts unavailable: how many each role needs. */
       /* Step 30: the events as glass segmented (radios), the roles in a panel, each row its name, what it is, a bar in
          --tide with "2 of 4 filled" beside it and Take a spot as a Ledge button; a full role's button is Full, disabled. */
-      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">' + esc(T('crew.board.event')) + '</span>' + seg('vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })).replace('<div class="seg"', '<div class="lk-seg vol-seg"') +
+      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">' + esc(T('crew.board.event')) + '</span>' + seg('vol-seg', 'vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })) +
         '<p class="num vol-n">' + (wait ? ld(T('crew.board.filled', { have: '00', need: vc[1], event: ev.name })) : v ? TR('crew.board.filled', { need: vc[1], event: ev.name }, { have: '<b>' + vc[0] + '</b>' })
           : TR('crew.board.to_fill', { event: ev.name }, { need: '<b>' + vc[1] + '</b>' })) + '</p></div><ul class="roles lk-panel">' + L('roles').map(function (r, i) {
           var have = v ? Math.min(v[r.id] || 0, r.need) : 0, full = !!v && have >= r.need, bar = '<meter class="lk-meter lk-tide" min="0" max="' + r.need + '" value="' + have + '" aria-hidden="true"></meter>';
@@ -1348,27 +1344,7 @@
     });
   }
 
-  /* ---------- design notes: what was fixed, which catalogue records are applied, what is real ---------- */
-  function notesOpen() {
-    var d = dlg('sc-notes', T('notes.window.label')), rec = L('catalogue') || [], by = { D: [], V: [], P: [] }, cnt = SCShoreCount(), pg = L('design'), st = L('stats'), fixes = L('fixes');
-    rec.forEach(function (r) { var k = /^V/.test(r.id) ? 'V' : /^P/.test(r.id) ? 'P' : 'D'; by[k].push(r); });
-    function list(k) { return '<ul class="reclist">' + by[k].map(function (r) { return '<li><code>' + esc(r.id) + '</code> <b>' + esc(r.name) + '</b><span>' + esc(r.where) + '</span></li>'; }).join('') + '</ul>'; }
-    function li(key, vars) { return '<li>' + esc(T(key, vars)) + '</li>'; }
-    function lr(key, vars) { return '<li>' + TR(key, vars) + '</li>'; }
-    d.innerHTML = head(esc(T('notes.kicker', { no: pg.number, name: pg.name })), esc(T('notes.title')), esc(T('notes.close'))) + '</header><div class="dlg-b notes">' +
-      '<p>' + TR('notes.feeling', { word: pg.word, line: pg.line }) + '</p>' +
-      '<details class="fq" open><summary>' + esc(T('notes.changed.title')) + '</summary><div class="fq-a"><ul class="dots-l">' + li('notes.changed.1') + li('notes.changed.2', { count: cnt }) +
-      li('notes.changed.3') + li('notes.changed.4') + li('notes.changed.5') + li('notes.changed.6') + '</ul></div></details>' +
-      '<details class="fq"><summary>' + esc(T('notes.fixed', { n: fixes.length })) + '</summary><div class="fq-a"><ol class="fixl">' + fixes.map(function (f) { return '<li><span class="was">' + esc(f.was) + '</span><span class="now">' + esc(f.now) + '</span></li>'; }).join('') + '</ol></div></details>' +
-      '<details class="fq"><summary>' + esc(T('notes.catalogue', { n: rec.length })) + '</summary><div class="fq-a"><p class="hint">' + esc(T('notes.catalogue.hint')) + '</p>' +
-      '<h4>' + esc(T('notes.catalogue.d')) + ' · ' + by.D.length + '</h4>' + list('D') + '<h4>' + esc(T('notes.catalogue.v')) + ' · ' + by.V.length + '</h4>' + list('V') + '<h4>' + esc(T('notes.catalogue.p')) + ' · ' + by.P.length + '</h4>' + list('P') + '</div></details>' +
-      '<details class="fq"><summary>' + esc(T('notes.real_or_sample')) + '</summary><div class="fq-a"><ul class="dots-l">' + lr('notes.real', { races: st.races, athletes: st.athletes }) +
-      lr('notes.sample') + lr('notes.standin') + lr('notes.live') + lr('notes.not_live') + lr('notes.team') + '</ul></div></details></div>';
-    d.showModal();
-  }
-  /* The particle counts the water is mounted with (index.html): 3,000,000, and 750,000 on phones. */
-  var PARTICLES = [3e6, 75e4];
-  function SCShoreCount() { return T('notes.particles', { desktop: PARTICLES[0].toLocaleString('en-US'), phone: PARTICLES[1].toLocaleString('en-US') }); }
+  /* ---------- the privacy window ---------- */
   function privacyOpen() {
     var d = dlg('sc-priv', T('privacy.window.label'));
     d.innerHTML = head(esc(T('privacy.kicker')), esc(T('privacy.title')), esc(T('privacy.close'))) + '</header><div class="dlg-b notes"><p>' + esc(T('privacy.intro')) + '</p>' +
@@ -1505,7 +1481,7 @@
 
   document.addEventListener('click', function (e) {
     var o = e.target.closest('[data-sc-open]');
-    if (o) { var w = o.getAttribute('data-sc-open'); if (w === 'reg') regOpen(o.getAttribute('data-ev')); else if (w === 'notes') notesOpen(); else if (w === 'privacy') privacyOpen(); else if (w === 'contact') contactOpen();
+    if (o) { var w = o.getAttribute('data-sc-open'); if (w === 'reg') regOpen(o.getAttribute('data-ev')); else if (w === 'privacy') privacyOpen(); else if (w === 'contact') contactOpen();
       else { var d = document.getElementById(w); if (d && d.showModal) d.showModal(); } }
     var lt = e.target.closest('[data-light]'); if (lt) lightOpen(lt.parentElement, lt.getAttribute('data-light'));
     var fl = e.target.closest('[data-flyer]'); if (fl) flyersOpen(fl.getAttribute('data-flyer'));

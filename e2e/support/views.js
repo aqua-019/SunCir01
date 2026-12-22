@@ -1420,7 +1420,7 @@ owns(30, ['sound-off-reel', 'layout-events-left', 'layout-reel-above', 'layout-b
 
 // ── views: step 31 (the windows, the gallery, the pay page, previews) ──
 // signup-done: sign-up finished, its pass code pinned (the server's own code is random; the sign-up is removed again).
-// privacy-window and notes-window: the footer's two windows; photo-privacy-window: step 3 left without the photo box
+// privacy-window: the footer's window; photo-privacy-window: step 3 left without the photo box
 // ticked. pay-pending, pay-declined and pay-not-found: the pay page's other states, through the PayPal fake (and a
 // token no sign-up has). preview-banner: a draft shared with "Copy a preview link", its bar over the page as the screen
 // shows it (its set views are step 36's); preview-ended: a preview address that has ended (its page has no document, so
@@ -1468,14 +1468,6 @@ const STEP31 = [
     await expect(d).toBeVisible();
     await settle(page);
     return { target: d, scope: '#sc-photo' };
-  } },
-  { name: 'notes-window', kind: 'public', open: async ({ page }) => {
-    await home(page);
-    await page.getByRole('contentinfo').getByRole('button', { name: 'Design notes', exact: true }).click();
-    const d = page.getByRole('dialog', { name: 'Design notes' });
-    await expect(d.getByRole('heading', { name: 'Design notes' })).toBeVisible();
-    await settle(page);
-    return { target: d, scope: '#sc-notes' };
   } },
   { name: 'pay-pending', kind: 'public', open: async ({ page, request }) => {
     const shown = await payState(page, request, 'pending');

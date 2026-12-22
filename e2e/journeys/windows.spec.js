@@ -97,7 +97,6 @@ const WINDOWS = [
   { name: 'Waitlist', open: (page) => eventCard(page, 'Sprint Heat').getByRole('button', { name: 'Register' }) },
   { name: 'Message the team', open: (page) => page.getByRole('button', { name: 'Message the team' }) },
   { name: 'Privacy', open: (page) => page.getByRole('contentinfo').getByRole('button', { name: 'Privacy', exact: true }) },
-  { name: 'Design notes', open: (page) => page.getByRole('contentinfo').getByRole('button', { name: 'Design notes', exact: true }) },
 ];
 for (const w of WINDOWS) {
   test(`@phone ${w.name}: Escape closes the window and focus goes back to its button`, async ({ page }) => {
