@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { render, lookOf, switchBlocks } from '../lib/site/render.js';
 import { loadTemplates } from '../lib/site/templates.js';
 import { defaultDocument } from '../lib/site/default.js';
-import { upgrade, WORDS_15, WORDS_25, WORDS_28, WORDS_28_GONE, WORDS_37, WORDS_37_GONE, SPOTS_BEFORE_37, WORDS_39, THEME_TO_SET } from '../lib/site/upgrade.js';
+import { upgrade, WORDS_15, WORDS_25, WORDS_28, WORDS_28_GONE, WORDS_37, WORDS_37_GONE, SPOTS_BEFORE_37, WORDS_39, THEME_TO_SET, OLD_SPONSORS_PAGE } from '../lib/site/upgrade.js';
 import { validate } from '../lib/site/schema.js';
 import { THEMES, SWITCHES, THEME_DEFAULT, SCHEMA, WORDS, specJson } from '../lib/site/spec.js';
 import { DEFAULT_WORDS } from '../lib/site/default.js';
@@ -38,6 +38,13 @@ function asSchema7(doc) {
   const out = { ...clone(doc), schema: 7 };
   for (const k of WORDS_39) delete out.words[k];
   delete out.lists.social;
+  // each Sponsors section held its own list, and the footer's link went to the old site's page
+  for (const s of out.sections.filter((x) => x.type === 'sponsors')) {
+    const { which, ...content } = s.content;
+    s.content = { ...content, sponsors: out.lists.sponsors.map(({ tier, from, to, ...sp }) => sp) };
+  }
+  delete out.lists.sponsors;
+  for (const l of out.footer.columns.flatMap((c) => c.links)) if (l.id === 'sponsors') l.target = OLD_SPONSORS_PAGE;
   return out;
 }
 // A version saved under step 28 to 36: schema 6, without step 37's five words, with the New tag's word and 0.6's words

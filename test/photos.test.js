@@ -181,7 +181,8 @@ test('the library\'s photos, logos and videos: the original in src or data-poste
   media.clip = { ...item('clip', 'video'), url: '/media/clip.mp4', thumb_url: '/media/clip.jpg' };
   const add = (type, layout, content) => doc.sections.push({ id: 'x' + type, type, layout, show: 'all', content });
   add('photos', 'three', { heading: 'P', photos: ['one'], captions: false });
-  add('sponsors', 'row', { heading: 'S', sponsors: [{ name: 'Acme', logo: 'logo', link: '' }] });
+  add('sponsors', 'row', { heading: 'S', which: 'current' });
+  doc.lists.sponsors = [{ id: 'acme', name: 'Acme', logo: 'logo', link: '', tier: '', from: null, to: null }];
   add('quote', 'photo', { quote: 'Q', who: 'W', photo: 'face' });
   add('video', 'wide', { heading: 'V', video: 'clip' });
   const html = render(doc, 'home', { templates: loadTemplates(), media, shareImage: 'https://sunset-circuit.test/media/one.jpg' });

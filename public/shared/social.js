@@ -1,4 +1,4 @@
-// The social links' rules (step 39): the networks the site can link to, each one's own hosts, and the check on a link's
+// The rules for links to other sites (step 39). The social links: the networks the site can link to, each one's own hosts, and the check on a link's
 // address. The one copy: the server imports it by path (lib/site/spec.js, lib/site/schema.js) and Editor Mode loads it
 // as it is, with <script type="module">, before the classic scripts that read window.SCSOCIAL. The public pages do not
 // load it: their links are drawn on the server.
@@ -61,4 +61,16 @@ export function cleanSocial(text) {
   return at < 0 ? { url: s, removed: false } : { url: s.slice(0, at), removed: true };
 }
 
-if (typeof window !== 'undefined') window.SCSOCIAL = { NETWORKS, NETWORK_IDS, SOCIAL_MAX, networkOf, socialProblem, cleanSocial };
+// A sponsor's own address (any https site), without the spaces around it and without the parts that only say who sent the
+// visitor and from where; the rest of a query string stays, since a page may need it. { url, removed }.
+const TRACKING = /^(utm_[a-z0-9_]*|fbclid|gclid|gbraid|wbraid|dclid|msclkid|ttclid|twclid|li_fat_id|igsh|igshid|mc_cid|mc_eid|_hsenc|_hsmi|mkt_tok|yclid)$/i;
+export function cleanLink(text) {
+  const s = String(text == null ? '' : text).trim();
+  const hash = s.indexOf('#'), end = hash < 0 ? s.length : hash, q = s.indexOf('?');
+  if (q < 0 || q > end) return { url: s, removed: false };
+  const all = s.slice(q + 1, end).split('&'), kept = all.filter((p) => !TRACKING.test(p.split('=')[0]));
+  if (kept.length === all.length) return { url: s, removed: false };
+  return { url: s.slice(0, q) + (kept.length ? '?' + kept.join('&') : '') + s.slice(end), removed: true };
+}
+
+if (typeof window !== 'undefined') window.SCSOCIAL = { NETWORKS, NETWORK_IDS, SOCIAL_MAX, networkOf, socialProblem, cleanSocial, cleanLink };

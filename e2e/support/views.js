@@ -253,16 +253,19 @@ const LIB = {
   photos: (m) => ({ kicker: 'Last month', heading: 'On the sand', photos: ['a01.jpg', 'a13.jpg', 'a20.jpg', 'c29.jpg', 'b03.jpg', 's7-ocean.jpg'].map((f) => m.photo(f)), captions: true }),
   video: (m) => ({ kicker: 'Watch', heading: 'Start line to sprint', video: m.video, words: 'Ninety seconds of the September Circuit, from the start line to the last plank.' }),
   cta: () => ({ heading: 'Race the next sunset', words: 'Sign up in a minute. Pay at check-in, or **online**.', button: 'Register', target: 'window:signup' }),
-  sponsors: (m) => ({ kicker: 'With thanks', heading: 'The people who make it happen', sponsors: [
-    { id: 'shoreline', name: 'Shoreline Running Co.', logo: m.photo('c42.jpg'), link: 'https://example.com/shoreline' },
-    { id: 'pier', name: 'Pier Street Coffee', logo: null, link: '' },
-    { id: 'dune', name: 'Dune Physio', logo: m.photo('s7-sasha.jpg'), link: '' },
-    { id: 'tide', name: 'Tide Table Kitchen', logo: null, link: 'https://example.com/tide' }] }),
+  sponsors: () => ({ kicker: 'With thanks', heading: 'The people who make it happen', which: 'current' }),
   quote: (m) => ({ quote: 'My daughter beat my plank time in March. I have not lived it down, and I am back every month to try.', who: 'Jordan Reyes', role: 'Runs the 400m every month', photo: m ? m.photo('s7-groupbeach.jpg') : null }),
   numbers: () => ({ kicker: 'So far', heading: 'The Circuit in numbers', numbers: [
     { id: 'events', value: '14', label: 'Circuits run on the beach' }, { id: 'people', value: '412', label: 'People on the board' },
     { id: 'kids', value: '96', label: 'Kids who raced' }, { id: 'best', value: '0:58', label: 'The fastest 400m' }] }),
 };
+// The site's sponsors (step 39: one list for the site), with no tiers and no months.
+const SPONSORS = (m) => [
+  { id: 'shoreline', name: 'Shoreline Running Co.', logo: m.photo('c42.jpg'), link: 'https://example.com/shoreline' },
+  { id: 'pier', name: 'Pier Street Coffee', logo: null, link: '' },
+  { id: 'dune', name: 'Dune Physio', logo: m.photo('s7-sasha.jpg'), link: '' },
+  { id: 'tide', name: 'Tide Table Kitchen', logo: null, link: 'https://example.com/tide' },
+].map((s) => ({ ...s, tier: '', from: null, to: null }));
 const BANNER = { on: true, words: '**Sign-up for the February Circuit is open.** [See the dates](#events)', tone: 'gold', starts: null, ends: null };
 // The 0.2 sections' layouts other than their first, and where each sits on the page.
 const LAYOUTS_02 = [['hero', 'centred', '#top'], ['intro', 'centred', 'section.intro'], ['records', 'grid', 'section:has(#marks)'],
@@ -291,7 +294,10 @@ const STEP13 = [
     cta: ['band', 'quiet'], sponsors: ['row', 'grid'], quote: ['large', 'photo'], numbers: ['row', 'two'] }).flatMap(([type, layouts]) => layouts.map((layout) => ({
     name: `library-${type.replace(/_/g, '-')}-${layout}`, kind: 'public', only: 'screens', open: async ({ page }) => {
       const id = `${type.replace(/_/g, '-')}-1`;
-      await homeWith(page, (doc, media) => { doc.sections.splice(2, 0, libSection(type, layout, LIB[type](media))); });
+      await homeWith(page, (doc, media) => {
+        doc.sections.splice(2, 0, libSection(type, layout, LIB[type](media)));
+        if (type === 'sponsors') doc.lists.sponsors = SPONSORS(media);
+      });
       const section = page.locator(`#${id}`);
       await expect(section).toBeVisible();
       await section.scrollIntoViewIfNeeded();
@@ -308,6 +314,7 @@ const STEP13 = [
   { name: 'home-everything', kind: 'public', only: 'a11y', known: 'home', open: async ({ page }) => {
     await homeWith(page, (doc, media) => {
       doc.nav.banner = { ...BANNER };
+      doc.lists.sponsors = SPONSORS(media);
       for (const [type, layout] of LAYOUTS_02) if (!(type === 'records' && layout === 'carousel')) doc.sections.find((x) => x.type === type).layout = layout;
       const more = [['text', 'narrow'], ['text', 'centred'], ['text_image', 'right'], ['text_image', 'left'], ['photos', 'three'], ['photos', 'two'],
         ['photos', 'four'], ['video', 'wide'], ['video', 'beside'], ['cta', 'band'], ['cta', 'quiet'], ['sponsors', 'row'], ['sponsors', 'grid'],
@@ -2440,7 +2447,48 @@ owns(37, [...ALERTS_37, ...THEMES_14.flatMap((id) => ALERTS_37.map((v) => inPort
 
 // ── views: step 39 (the social links and the sponsors) ──
 // New, at 390 and 1440 in Dusk, and in the other sets for axe and the ASSERT checks: editor-social (the Social links
-// group, one link open with an address its network does not take, so its error shows).
+// group, one link open with an address its network does not take, so its error shows); editor-sponsors (the Sponsors
+// group, one sponsor open with a tier and months, and the line naming the events it will show on); home-sponsors (a
+// Sponsors section by tier); event-card-sponsors (the June Circuit's card, with more sponsors than its row holds); and
+// board-sponsors (the October Circuit's, under its results).
+const SPONSORS_39 = (m) => [
+  { id: 'tide', name: 'Tide Table Kitchen', tier: 'bronze', from: '2030-06', to: '2030-07' },
+  { id: 'shoreline', name: 'Shoreline Running Co.', logo: m.photo('c42.jpg'), link: 'https://example.com/shoreline', tier: 'founding' },
+  { id: 'pier', name: 'Pier Street Coffee', tier: 'gold', from: '2030-06', to: '2030-06', link: 'https://example.com/pier' },
+  { id: 'dune', name: 'Dune Physio', logo: m.photo('s7-sasha.jpg'), tier: 'gold', from: '2026-10', to: '2030-06', link: 'https://example.com/dune' },
+  { id: 'salt', name: 'Salt Marsh Kayaks', tier: 'silver', from: '2026-09', to: '2030-08' },
+  { id: 'boards', name: 'First Light Boards', logo: m.photo('b03.jpg'), tier: 'silver', from: '2030-06', to: '2030-06' },
+  { id: 'water', name: 'Cold Spring Water', tier: 'in_kind', from: '2026-10', to: '2026-10' },
+  { id: 'friends', name: 'Friends of the Pier' },
+].map((s) => ({ logo: null, link: '', tier: '', from: null, to: null, ...s }));
+const withSponsors = (page) => homeWith(page, (doc, media) => {
+  doc.lists.sponsors = SPONSORS_39(media);
+  doc.sections.splice(-1, 0, libSection('sponsors', 'row', { ...LIB.sponsors(), which: 'all' }));
+});
+const STEP39_PUBLIC = [
+  { name: 'home-sponsors', kind: 'public', open: async ({ page }) => {
+    await withSponsors(page);
+    const section = page.locator('#sponsors-1');
+    await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Founding partners', 'Gold partners', 'Silver partners', 'Bronze partners', 'In-kind support']);
+    await section.scrollIntoViewIfNeeded();
+    return { target: section, scope: '#sponsors-1', done: clearSite };
+  } },
+  { name: 'event-card-sponsors', kind: 'public', open: async ({ page }) => {
+    await withSponsors(page);
+    const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'June Circuit', exact: true }) });
+    await expect(card.getByText('With thanks to')).toBeVisible();
+    await expect(card.getByRole('link', { name: 'and 1 more' })).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    return { target: card, scope: '.ev:has(.spn)', done: clearSite };
+  } },
+  { name: 'board-sponsors', kind: 'public', open: async ({ page }) => {
+    await withSponsors(page);
+    const results = page.locator('[data-sc="results"]');
+    await expect(results.getByText('With thanks to')).toBeVisible();
+    await results.scrollIntoViewIfNeeded();
+    return { target: results, scope: '[data-sc="results"]', done: clearSite };
+  } },
+];
 const STEP39_EDITOR = [
   { name: 'editor-social', kind: 'editor', open: async ({ page }) => {
     await editor(page, '#editor/list-social', async () => {
@@ -2454,8 +2502,20 @@ const STEP39_EDITOR = [
     await blankFrame(page);
     return { screen: true, exclude: 'iframe', done: clearSite };
   } },
+  { name: 'editor-sponsors', kind: 'editor', open: async ({ page }) => {
+    await editor(page, '#editor/list-sponsors', async () => {
+      await siteDoc(page, (doc, media) => { doc.lists.sponsors = SPONSORS_39(media).slice(0, 4); });
+    });
+    await page.getByRole('button', { name: 'Dune Physio', exact: true }).click();
+    await expect(page.locator('.ed-logo-m img')).toBeVisible();
+    const line = page.getByText(/^Shows on .*June Circuit \(June 15\)/);
+    await expect(line).toBeVisible();
+    await line.evaluate((el) => { document.activeElement?.blur(); el.scrollIntoView({ block: 'center', behavior: 'instant' }); });
+    await blankFrame(page);
+    return { screen: true, exclude: 'iframe', done: clearSite };
+  } },
 ];
-owns(39, [...STEP39_EDITOR, ...THEMES_14.flatMap((id) => STEP39_EDITOR.map((v) => inPortalSet(v, id)))]);
+owns(39, [...STEP39_PUBLIC, ...THEMES_14.flatMap((id) => STEP39_PUBLIC.map((v) => themed(v, id))), ...STEP39_EDITOR, ...THEMES_14.flatMap((id) => STEP39_EDITOR.map((v) => inPortalSet(v, id)))]);
 // ── end: step 39 ──
 
 {

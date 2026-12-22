@@ -446,6 +446,7 @@
     if (g.library) kids = kids.concat(L.groupExtras(g));
     else if (g.part === 'sections') kids.push(h('p', { class: 'ed-links' }, [h('a', { href: '#editor/arrange', text: 'Arrange the home page' }), ': where it shows, its layout and its place']));
     if (g.id === 'banner') kids = kids.concat(L.bannerExtras());
+    if (g.id === 'list-sponsors') kids = kids.concat(L.sponsorsExtras());
     var fields = C.fieldsIn(ed.model, g.id);
     var box = h('div', { class: 'ed-fields' });
     fields.forEach(function (f) {
@@ -768,6 +769,8 @@
     if (/^\/(nav|footer)\//.test(f.id)) return f.id;
     if (f.id.indexOf('/lists/prize') === 0) return '/lists/prize';
     var at = /^home\/([a-z]+)$/.exec(f.at || '');
+    // the sponsors: the first Sponsors section the page has
+    if (at && at[1] === 'sponsors') { var ss = (ed.doc.sections || []).filter(function (s) { return s && s.type === 'sponsors' && s.show !== 'none'; })[0]; return ss ? ss.id : null; }
     return at ? at[1] : null;
   }
   function onFocusField(f, path) {

@@ -75,6 +75,16 @@
         'The words over the icons are in Header and footer. It all goes live when you publish.'
       ],
       keywords: ['social', 'facebook', 'meetup', 'instagram', 'linktree', 'youtube', 'group', 'icon', 'follow', 'find us', 'footer', 'link', 'profile', 'community'] },
+    { id: 'sponsors', title: 'How do I add a sponsor, or show one on an event?', go: '#editor/list-sponsors',
+      steps: [
+        'Open Sponsors, under Lists, and press Add a sponsor. Write their name, choose their logo and paste their site\'s address.',
+        'Choose their tier, or No tier. Sort by tier puts the whole list in order.',
+        'To show them on events, choose the first and the last month they support. The line under the months names the events they will show on: an upcoming one\'s card, and the board once it has results.',
+        'With no months they are on no event, only in the Sponsors section.',
+        'The Sponsors section is added in Arrange the home page. Who it shows is there: the current sponsors, or all of them.',
+        'It all goes live when you publish.'
+      ],
+      keywords: ['sponsor', 'sponsors', 'partner', 'founding', 'gold', 'silver', 'bronze', 'in kind', 'tier', 'logo', 'month', 'season', 'thanks', 'support', 'event card'] },
     { id: 'look', title: 'How do I change the look?', go: '#editor/look',
       steps: [
         'Open Look.',
@@ -366,7 +376,7 @@
   var ALL = PORTAL.concat(TOPICS);
 
   // Which topic a group's "?" opens. Anything not listed opens the words topic.
-  var GROUPS = { search: 'find', arrange: 'arrange', history: 'undo', banner: 'banner', look: 'look', media: 'places', 'list-social': 'social', 'window-signup': 'waiver' };
+  var GROUPS = { search: 'find', arrange: 'arrange', history: 'undo', banner: 'banner', look: 'look', media: 'places', 'list-social': 'social', 'list-sponsors': 'sponsors', 'window-signup': 'waiver' };
   // The topics a newcomer's card offers.
   var FIRST = ['words', 'phone', 'publish'];
 

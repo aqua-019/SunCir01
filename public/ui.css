@@ -336,6 +336,16 @@ dialog.sc-dlg .sc-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px));back
 .ev-down{margin-bottom:14px}
 /* A card's New badge: glass's tint, rim and highlight without a blur of its own, since several cards may say New. */
 .ev .lk-word{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Step 39: an event's sponsors, on its card and under its results on the board: the words as a label, then the logos on
+   white (paper) in one row that wraps, each 44 px tall. A sponsor without a logo shows their name. */
+.spn{margin-top:14px;padding-top:12px;box-shadow:inset 0 1px 0 0 var(--line)}
+.spn-h{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.spn-l{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;padding:0;list-style:none}
+.spn-i{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:4rem;max-width:8.5rem;height:44px;padding:5px 12px;overflow:hidden;border-radius:10px;background:var(--paper);box-shadow:var(--depth-panel);color:var(--on-paper);font:800 1rem/1 var(--font-d);text-transform:uppercase;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.spn-i img{display:block;max-width:7rem;max-height:2rem;width:auto;height:auto;object-fit:contain}
+a.spn-i:hover,a.spn-i:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.spn-m{margin-top:8px;font-size:var(--fs-small);color:var(--ink-2)}
+[data-sc="results"]>.spn{margin-top:18px}
 .ev .ld{background:color-mix(in oklab,var(--neutral) 35%,transparent);box-shadow:none}
 @media(max-width:720px){
 .ev{grid-template-columns:58px minmax(0,1fr);padding:12px;gap:12px}

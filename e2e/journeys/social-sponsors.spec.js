@@ -1,5 +1,6 @@
 // Step 39: the social links in the footer and at the foot of the phone menu, with their names, tooltips and addresses;
-// and Editor Mode's Social links group, where a pasted address loses its tracking part.
+// Editor Mode's Social links group, where a pasted address loses its tracking part; and its Sponsors group, where a
+// sponsor given an event's month shows on that event's card in the preview, and on no other month's.
 // Nothing here leaves the site: a link's address is read, never followed.
 import { test, expect, sql, signIn, homeReady } from '../support/fixtures.js';
 
@@ -111,4 +112,45 @@ test('Editor Mode: a link is added, its pasted address loses its tracking part, 
   await expect(links.nth(3)).toHaveAccessibleName('Sunset Circuit on YouTube');
   await page.getByRole('button', { name: 'Remove Sunset Circuit on YouTube' }).click();
   await expect(links).toHaveCount(4);
+});
+
+test('Editor Mode: a sponsor with an event\'s month shows on its card in the preview, and not on another month\'s', async ({ page }) => {
+  // two events ahead: one in this month at the venue (or the next, when the month is about to end), one two months on
+  const day = (n) => { const d = new Date(Date.now() + n * 864e5); return d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); };
+  const events = [{ slug: 'j39-near', name: 'Near Circuit', date: day(2) }, { slug: 'j39-far', name: 'Far Circuit', date: day(70) }];
+  sql.run(events.map((e) => `insert into public.events (slug, name, event_date, start_time, status, kind, capacity) values (${sql.literal(e.slug)}, ${sql.literal(e.name)}, '${e.date}', '18:00', 'open', 'free', 50);`).join('\n'));
+  const month = events[0].date.slice(0, 7);
+  try {
+    await signIn(page, 'staff');
+    await openEditor(page, 'list-sponsors');
+    await page.getByRole('button', { name: 'Add a sponsor', exact: true }).click();
+    const row = page.getByRole('listitem').filter({ has: page.getByRole('textbox', { name: /^Their site/ }) });
+    await row.getByRole('textbox', { name: /^The sponsor's name/ }).fill('Dune Physio');
+    await row.getByRole('textbox', { name: /^Their site/ }).fill('https://example.com/dune?utm_source=chat&page=2');
+    await row.getByRole('textbox', { name: /^Their site/ }).blur();
+    await expect(row.getByRole('textbox', { name: /^Their site/ })).toHaveValue('https://example.com/dune?page=2');
+    await row.getByRole('combobox', { name: 'Their tier' }).selectOption({ label: 'Gold' });
+    await expect(row.getByText(/^No months: in the Sponsors section/)).toBeVisible();
+    // one month chosen fills in the other, and the line names the event
+    await row.getByRole('combobox', { name: 'First month' }).selectOption(month);
+    await expect(row.getByRole('combobox', { name: 'Last month' })).toHaveValue(month);
+    await expect(row.getByText(/^Shows on .*Near Circuit/)).toBeVisible();
+    await expect(row.getByText(/^Shows on .*Far Circuit/)).toHaveCount(0);
+
+    await expect(bar(page).getByRole('status')).toHaveText(/^Saved \d/);
+    const card = (name) => preview(page).getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) });
+    const near = card('Near Circuit');
+    await expect(near.getByText('With thanks to')).toBeVisible();
+    await expect(near.getByRole('link', { name: 'Dune Physio' })).toHaveAttribute('href', 'https://example.com/dune?page=2');
+    await expect(card('Far Circuit')).toBeVisible();
+    await expect(card('Far Circuit').getByText('With thanks to')).toHaveCount(0);
+    // the last month before the first says so; "No month" clears both, and the sponsor is on no event
+    await row.getByRole('combobox', { name: 'Last month' }).selectOption(`${+month.slice(0, 4) - 1}-01`);
+    await expect(row.getByText('The last month cannot be before the first.')).toBeVisible();
+    await row.getByRole('combobox', { name: 'Last month' }).selectOption('');
+    await expect(row.getByRole('combobox', { name: 'First month' })).toHaveValue('');
+    await expect(near.getByText('With thanks to')).toHaveCount(0);
+  } finally {
+    sql.run(`delete from public.events where slug in ('j39-near', 'j39-far');`);
+  }
 });
