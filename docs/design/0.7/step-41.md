@@ -48,6 +48,26 @@ plays on the site, and nothing from another site loads before a link is pressed.
   old site's, as the prompt gives them.
 - **Spotify's and Apple's own rules for their marks** were not read.
 
+## Speed
+
+`/` as an iPhone 13, on the local server, with an episode on three past events: before (`24f574b`, `main` when the step
+began) and after, the two servers taking turns, the median of 11 loads each (the lowest and highest in brackets). First
+paint and the largest paint are the same moment here. KB leaves out `a13.jpg`, for the reason under the table.
+
+| Load | Requests | KB | First paint | Main thread busy |
+|---|---|---|---|---|
+| First visit | 32 → 32 | 880 → 892 (+1.4%) | 224 → 204 ms (176 to 272, 184 to 280) | 2,346 → 2,371 ms (+1.1%) |
+| Slow phone (CPU 4x, +150 ms) | 32 → 32 | 880 → 892 (+1.4%) | 644 → 660 ms (592 to 716, 584 to 788) | 3,805 → 3,817 ms (+0.3%) |
+| Returning | 32 → 32 | 116 → 118 (+1.9%) | 208 → 160 ms (144 to 276, 144 to 268) | 2,299 → 2,389 ms (+3.9%) |
+
+- **What the step adds is 12 KB uncompressed, 6 KB compressed**: `ui.js`, `ui.css`, `look.css`, three glyphs in `icons.svg`,
+  the section in the page, and the episodes in `/api/results`. There is no request more, and none goes to another site.
+- **`a13.jpg` (134 KB) is left out of the table.** It is the Events section's lazy photo, below the fold, which loads or not from
+  run to run on both sides ([../../perf.md](../../perf.md)). On the first visit it came in 5 loads of 11 before and 7 of 11
+  after; on the returning visit in 4 and 6; on the slow phone in none. With it, the first visit's medians read 880 → 1,026
+  KB, which is the photo and not the step.
+- First paint moves by more from run to run on this machine than between the two versions.
+
 ## Pictures
 
 [Dusk, a phone](step-41-dusk.jpg): the section, the board and the portal. The episodes are made up.
