@@ -200,6 +200,7 @@ body{--sc-bh:0px}
 .b-wells .lk-well{display:grid;place-items:center;padding:8px 0;border-radius:12px}
 .b-wells .num{font:800 1.875rem/1 var(--font-d);color:var(--ink);transition:opacity var(--spring-fx-t) var(--spring-fx)}
 .b-wells .num.dip{opacity:.3;transition:none}
+.b-wells small{margin-top:4px;font:700 .625rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
 .b-days{display:block;margin-top:6px;font:700 .75rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .b-go{display:flex;align-items:center;gap:8px;margin-top:12px}
 .b-go .lk-clear{flex:1}
@@ -324,7 +325,8 @@ body{--sc-bh:0px}
 /* The reel and the set (step 30): the video beside the player on a computer (1.35 : 1), one column on a phone; the
    above layout puts the video over the player (sections.css). The player is a panel: its title, its line, the wave bars,
    Play the set in Clear glass with the volume beside it (the kit's slider, its value written after it), and the drone
-   line in a well, with Watch in Clear glass once a recap is chosen. With Sound off there is no player (the template). */
+   line in a well: "Soon" as a glass word beside its title (step 37), or Watch in Clear glass once a recap is chosen.
+   With Sound off there is no player (the template). */
 .watch-g{display:grid;grid-template-columns:1.35fr 1fr;gap:24px;align-items:start}
 .player{display:grid;gap:16px;align-content:start;padding:20px}
 .player h3{font:800 1.5rem/1 var(--font-d)}
@@ -336,6 +338,7 @@ body{--sc-bh:0px}
 .pl-vol output{text-align:right}
 .slot{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:14px 16px;font-size:var(--fs-small);line-height:1.45;color:var(--ink-2)}
 .slot b{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.slot-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .slot.has{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
 @media(max-width:860px){
 .watch-g{grid-template-columns:1fr}
@@ -367,7 +370,7 @@ footer.foot{padding:56px 0 7rem}
 .foot-tag{margin-top:10px;font-size:var(--fs-small);line-height:1.55;color:var(--ink-2)}
 .foot-tag::first-line{font:700 .9375rem/1.6 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .foot h3{margin-bottom:6px;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;color:var(--ink-3)}
-.foot-g a,.foot-g button{display:flex;align-items:center;min-height:40px;padding:0;border:0;background:none;text-align:left;font-size:.9375rem;font-weight:500;color:var(--ink-2);text-decoration:var(--link-deco);text-underline-offset:3px}
+.foot-g a,.foot-g button{display:flex;align-items:center;min-height:44px;padding:0;border:0;background:none;text-align:left;font-size:.9375rem;font-weight:500;color:var(--ink-2);text-decoration:var(--link-deco);text-underline-offset:3px}
 .foot-g a:hover,.foot-g button:hover,.foot-g a:focus-visible,.foot-g button:focus-visible{color:var(--ink);text-decoration:underline}
 .foot-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
 .foot small{display:block;flex:1 1 320px;max-width:80ch;font-size:var(--fs-small);line-height:1.5;color:var(--ink-3)}

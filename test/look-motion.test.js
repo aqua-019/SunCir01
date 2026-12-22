@@ -102,7 +102,10 @@ const PRESSES = [
   ['.lk-btn:active', 'transform:scale(.96)'], // Sun, Clear glass and the Start-line cut
   ['.lk-ink:active', 'transform:translateY(3px)'], ['.lk-ledge:active', 'transform:translateY(3px)'],
   ['.lk-switch:active::after', 'transform:scale(1.55)'],
-  ['.lk-icon:active', 'transform:scale(.96)'], // an icon button is a button: it presses as the ranks do
+  // Step 37: every other control presses as the ranks do, the knob where it stands on its track.
+  ...['.lk-icon:active', '.lk-seg>:active', '.lk-tabs>:active', '.lk-filters>:active', '.lk-check:active', '.lk-radio:active',
+    '.lk-slider:not(:disabled):active::-webkit-slider-thumb', '.lk-slider:not(:disabled):active::-moz-range-thumb'].map((sel) => [sel, 'transform:scale(.96)']),
+  ['.lk-confirm-knob:not(:disabled):active', 'transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px))) scale(.96)'],
 ];
 test('ASSERT 9, the cause: each pressing kind has an :active rule, at once, and no transition in the kit waits', () => {
   const file = 'public/look.css', found = [];
@@ -113,9 +116,13 @@ test('ASSERT 9, the cause: each pressing kind has an :active rule, at once, and 
     if (!body(sel)) finding(sel, `no rule for it: nothing changes its shape while it is held (the press is ${press})`);
     else if (!body(sel).includes(press)) finding(sel, `{ ${body(sel)} }: not the press (${press})`);
   }
-  // .lk-btn's transition lists the transform first, and :active sets that item's duration to 0.
-  if (!/transition:transform var\(--spring-t\) var\(--spring\),/.test(body('.lk-btn'))) finding('.lk-btn', 'the transform is not its first transition');
-  if (!/transition-duration:0ms,/.test(body('.lk-btn:active'))) finding('.lk-btn:active', 'the transform is eased in: its duration is not 0 while pressed');
+  // Each one's transition lists the transform first, and :active sets that item's duration to 0. (The knob's own
+  // transition is not there while it is held: SCLOOK says it moves.)
+  for (const sel of ['.lk-btn', '.lk-icon', '.lk-seg>*', '.lk-tabs>*', '.lk-filters>*', '.lk-check', '.lk-radio', '.lk-slider::-webkit-slider-thumb', '.lk-slider::-moz-range-thumb']) {
+    const held = /^\.lk-slider::/.test(sel) ? sel.replace('.lk-slider', '.lk-slider:not(:disabled):active') : sel.replace(/\*?$/, ':active');
+    if (!/transition:transform var\(--spring-t\) var\(--spring\)(,|;|$)/.test(body(sel))) finding(sel, 'the transform is not its first transition');
+    if (!/transition-duration:0ms(,|;|$)/.test(body(held))) finding(held, 'the transform is eased in: its duration is not 0 while pressed');
+  }
   const TIME = /var\(--spring(-fx)?-t\)|(?<![\w.-])[\d.]+m?s\b/g;
   for (const r of all) {
     for (const d of decls(r.body)) {

@@ -18,7 +18,7 @@ const ANSWERS = {
   'public/look.css': ['.lk-clear', '.lk-search', '.lk-word', '.lk-seg', '.lk-caption', '.lk-dock', '.lk-tabbar', '.lk-toast',
     '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon'],
   'public/ui.css': ['dialog.sc-dlg'],
-  'public/admin/admin.css': ['.help-q', '.h-acts>.btn.alt', '.h-acts>.btn.alt.sm', '.status', '.pt-toast', '.adm-dlg-h', '.door-toast'],
+  'public/admin/admin.css': ['.help-q', '.status', '.pt-toast', '.adm-dlg-h', '.door-toast'],
   'public/admin/editor.css': ['.ed-bar', '.ed-hp-top'],
   'public/gallery/gallery.css': ['.gal .ph-c'],
   'site/templates/home.html': ['.board', '.sc-menu::backdrop'],

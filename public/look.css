@@ -148,7 +148,8 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
  box-shadow:inset 0 1px 0 color-mix(in oklab,var(--ink) 14%,transparent),0 3px 0 color-mix(in oklab,var(--surface-2) 55%,black),0 0 0 1px var(--glass-edge)}
 .lk-ledge:hover{background-color:color-mix(in oklab,var(--surface-2) 90%,var(--ink))}
 /* an icon in a round glass button (a menu, a close) */
-.lk-icon{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;color:var(--ink);cursor:pointer}
+.lk-icon{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;color:var(--ink);cursor:pointer;
+ transition:transform var(--spring-t) var(--spring)}
 .lk-icon::before{content:"";position:absolute;inset:-2px}
 /* ── end: buttons ── */
 
@@ -178,7 +179,7 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-field:focus-visible,.lk-search:focus-visible,.lk-line:focus-visible{outline:var(--focus-w) solid var(--focus)}
 .lk-check,.lk-radio{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:22px;height:22px;margin:0;
  background:var(--field);box-shadow:inset 0 0 0 1.5px var(--neutral);cursor:pointer;
- transition:background-color var(--spring-fx-t) var(--spring-fx),box-shadow var(--spring-fx-t) var(--spring-fx)}
+ transition:transform var(--spring-t) var(--spring),background-color var(--spring-fx-t) var(--spring-fx),box-shadow var(--spring-fx-t) var(--spring-fx)}
 .lk-check{border-radius:6px}
 .lk-radio{border-radius:50%}
 .lk-check::before,.lk-radio::before{content:"";position:absolute;inset:-11px}
@@ -210,7 +211,7 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-seg{display:inline-flex;gap:2px;padding:4px;border-radius:var(--r-pill);isolation:isolate}
 .lk-seg>*{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 14px;border:0;border-radius:var(--r-pill);
  font:700 .8125rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:transparent;cursor:pointer;
- transition:color var(--spring-fx-t) var(--spring-fx)}
+ transition:transform var(--spring-t) var(--spring),color var(--spring-fx-t) var(--spring-fx)}
 .lk-seg>*::before{content:"";position:absolute;inset:calc((100% - 44px) / 2) 0}
 .lk-seg.lk-28>*{min-height:28px;padding:0 12px;font-size:.75rem}
 .lk-seg.lk-40>*{min-height:40px;padding:0 18px;font-size:.875rem}
@@ -226,14 +227,16 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-seg[data-lk-slide]>.lk-seg-i::before{content:none}
 .lk-tabs{display:flex;gap:18px;border:0}
 .lk-tabs>*{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;
- font:700 .875rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-decoration:none;cursor:pointer}
+ font:700 .875rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-decoration:none;cursor:pointer;
+ transition:transform var(--spring-t) var(--spring)}
 /* A tab narrower than 44 px takes a 44 px touch, out of the gap at each side. */
 .lk-tabs>*::before{content:"";position:absolute;inset:0 min(0px,calc((100% - 44px) / 2))}
 .lk-tabs>[aria-selected=true],.lk-tabs>[aria-current]:not([aria-current=false]){color:var(--ink);box-shadow:inset 0 -2px 0 var(--coral-text)}
 .lk-filters{display:flex;flex-wrap:wrap;gap:8px}
 .lk-filters>*{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);
  font:700 .8125rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:var(--surface-2);
- box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;position:relative}
+ box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;position:relative;
+ transition:transform var(--spring-t) var(--spring)}
 .lk-filters>*::before{content:"";position:absolute;inset:-4px 0}
 .lk-filters>* b{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
 .lk-filters>[aria-pressed=true],.lk-filters>[aria-selected=true]{color:var(--bg);background:var(--ink);box-shadow:none}
@@ -267,9 +270,11 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-slider::-moz-range-track{height:6px;border-radius:9px;background:color-mix(in oklab,var(--neutral) 45%,transparent)}
 .lk-slider::-moz-range-progress{height:6px;border-radius:9px;background:var(--tide)}
 .lk-slider::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:24px;margin-top:-9px;border-radius:var(--r-pill);
- background:var(--glass-solid);box-shadow:inset 0 1px 0 var(--glass-rim),0 4px 12px -4px var(--shadow),0 0 0 1px var(--neutral)}
+ background:var(--glass-solid);box-shadow:inset 0 1px 0 var(--glass-rim),0 4px 12px -4px var(--shadow),0 0 0 1px var(--neutral);
+ transition:transform var(--spring-t) var(--spring)}
 .lk-slider::-moz-range-thumb{width:36px;height:24px;border:0;border-radius:var(--r-pill);
- background:var(--glass-solid);box-shadow:inset 0 1px 0 var(--glass-rim),0 4px 12px -4px var(--shadow),0 0 0 1px var(--neutral)}
+ background:var(--glass-solid);box-shadow:inset 0 1px 0 var(--glass-rim),0 4px 12px -4px var(--shadow),0 0 0 1px var(--neutral);
+ transition:transform var(--spring-t) var(--spring)}
 .lk-slider:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 .lk-slider+output,.lk-value{font:800 1rem/1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
 /* ── end: slider ── */
@@ -291,6 +296,16 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-confirm[data-lk-done] .lk-confirm-label{color:var(--ink)}
 /* ── end: confirm ── */
 
+/* ── part: press (step 37) ── */
+/* Every control answers a press as the ranks do (.lk-btn:active, above): to 96% at once, and back on the spring. Here
+   are the ones that are no button: the icon button, a segment, an underline tab, a filter chip, a checkbox, a radio,
+   the slider's thumb, and slide to confirm's knob, which keeps its place on the track. A switch's knob grows. */
+.lk-icon:active,.lk-seg>:active,.lk-tabs>:active,.lk-filters>:active,.lk-check:active,.lk-radio:active{transform:scale(.96);transition-duration:0ms,var(--spring-fx-t),var(--spring-fx-t)}
+.lk-slider:not(:disabled):active::-webkit-slider-thumb{transform:scale(.96);transition-duration:0ms}
+.lk-slider:not(:disabled):active::-moz-range-thumb{transform:scale(.96);transition-duration:0ms}
+.lk-confirm-knob:not(:disabled):active{transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px))) scale(.96)}
+/* ── end: press ── */
+
 /* ── part: bars (step 28) ── */
 /* The floating glass dock (the public header), the glass bottom bar (the portal on a phone, the public Register bar),
    the solid top bar (the portal's header, Editor Mode). */
@@ -299,6 +314,12 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-tabbar>*{display:grid;justify-items:center;gap:2px;min-height:48px;align-content:center;font:700 .72rem/1 var(--font-d);letter-spacing:.1em;
  text-transform:uppercase;color:var(--ink-2);text-decoration:none}
 .lk-tabbar>[aria-current]:not([aria-current=false]){color:var(--ink)}
+/* The chosen place in a bar or a dock is told without colour too (step 37): the underline tabs' sun line, short, under
+   its word. */
+.lk-dock [aria-current]:not([aria-current=false]),.lk-tabbar [aria-current]:not([aria-current=false]){position:relative}
+.lk-dock [aria-current]:not([aria-current=false])::after,.lk-tabbar [aria-current]:not([aria-current=false])::after{content:"";position:absolute;
+ left:calc(50% - 11px);bottom:8px;width:22px;height:2px;border-radius:2px;pointer-events:none;background:var(--coral-text)}
+.lk-tabbar [aria-current]:not([aria-current=false])::after{bottom:1px}
 .lk-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 14px;background:var(--surface);box-shadow:var(--depth-panel)}
 /* ── end: bars ── */
 
@@ -349,7 +370,8 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-btn:disabled,.lk-btn[aria-disabled=true],.lk-seg>:disabled,.lk-filters>:disabled,.lk-switch:disabled,.lk-check:disabled,.lk-radio:disabled,
 .lk-field:disabled,.lk-search:disabled,.lk-line:disabled,.lk-slider:disabled{cursor:not-allowed;filter:saturate(.2);color:color-mix(in oklab,var(--ink) 55%,var(--bg))}
 .lk-sun:disabled,.lk-sun[aria-disabled=true]{color:color-mix(in oklab,var(--on-coral) 70%,var(--coral))}
-.lk-btn:disabled:active,.lk-btn[aria-disabled=true]:active{transform:none}
+.lk-btn:disabled:active,.lk-btn[aria-disabled=true]:active,.lk-icon:disabled:active,.lk-seg>:disabled:active,.lk-seg>:has(>input:disabled):active,
+.lk-filters>:disabled:active,.lk-check:disabled:active,.lk-radio:disabled:active{transform:none}
 .lk-sun:disabled::after,.lk-sun[aria-disabled=true]::after{animation:none;content:none}
 .lk-btn[aria-busy=true]{cursor:progress}
 .lk-btn[aria-busy=true]::after{content:"";position:static;width:14px;height:14px;border-radius:50%;background:none;transform:none;

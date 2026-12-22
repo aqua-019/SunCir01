@@ -2,7 +2,7 @@
 // add a person, reset their password, deactivate them, and their session ends at once.
 import { randomBytes } from 'node:crypto';
 import { test, expect, unique, signIn, adminCall, secret, BASE } from '../support/fixtures.js';
-import { signInOnPage } from '../support/portal.js';
+import { signInOnPage, cancelThenDo } from '../support/portal.js';
 
 const newPassword = () => secret(`tide ${randomBytes(9).toString('base64url')} pier`);
 // These two show a temporary password on the screen, and a picture cannot be scrubbed: on CI their traces keep the
@@ -42,7 +42,6 @@ test('a first sign-in with a temporary password must choose a new one before any
 });
 
 test('team: add a person, reset their password, deactivate them; each ends their session at once', async ({ page, browser }) => {
-  page.on('dialog', (d) => d.accept());
   await signIn(page, 'owner');
   await page.goto('/admin/#team');
   const u = unique();
@@ -71,7 +70,8 @@ test('team: add a person, reset their password, deactivate them; each ends their
 
   // A reset signs them out everywhere at once.
   await page.getByRole('button', { name: 'Refresh' }).click();
-  await person.getByRole('button', { name: 'Reset password' }).click();
+  await cancelThenDo(page, person.getByRole('button', { name: 'Reset password' }), { title: `Give ${name} a new temporary password?`,
+    line: 'Their current password stops working and every device they are signed in on is signed out.', yes: 'Reset password' });
   await expect(page.getByRole('heading', { name: `Temporary password for ${name}` })).toBeVisible();
   const temp2 = secret((await page.getByRole('code').textContent()).trim());
   expect(temp2).not.toBe(temp);
@@ -83,7 +83,8 @@ test('team: add a person, reset their password, deactivate them; each ends their
   // Signed in again with the new temporary password; then deactivated, which also ends the session at once.
   await signInOnPage(them, { email, password: temp2 });
   await expect(them.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
-  await person.getByRole('button', { name: 'Deactivate' }).click();
+  await cancelThenDo(page, person.getByRole('button', { name: 'Deactivate' }), { title: `Deactivate ${name}?`,
+    line: 'They are signed out everywhere at once and cannot sign in until an owner re-activates them.', yes: 'Deactivate' });
   await expect(person).toContainText('Deactivated');
   const after = await them.request.get('/api/admin/me');
   expect(after.status()).toBe(401);

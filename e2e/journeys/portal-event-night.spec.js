@@ -1,14 +1,13 @@
 // Portal journey 3, on the night: find sign-ups by name and by pass code, check in one person and then the whole
 // sign-up, "Paid, check in" by cash, and undo. Staff do the day-of work, so staff sign in.
 import { test, expect, unique, signIn, registerByApi, sql } from '../support/fixtures.js';
-import { openSignUp } from '../support/portal.js';
+import { openSignUp, cancelThenDo } from '../support/portal.js';
 
 const checkedIn = (code) => sql.rows(`
   select e.full_name, (e.checked_in_at is not null)::text from public.entrants e
     join public.registrations g on g.id = e.registration_id where g.pass_code = ${sql.literal(code)} order by e.seq`);
 
 test('event night: search, check in one then all, paid by cash and checked in, undo', { tag: '@phone' }, async ({ page, request }) => {
-  page.on('dialog', (d) => d.accept());
   const u = unique();
   const family = await registerByApi(request, {
     event: 'jun15', email: `lark.${u}@example.com`,
@@ -29,8 +28,9 @@ test('event night: search, check in one then all, paid by cash and checked in, u
   await page.getByRole('button', { name: 'Check in the rest, still owes' }).click();
   await expect(people.getByRole('button', { name: /^Undo check-in for / })).toHaveCount(3);
   expect(checkedIn(family.pass_code).map((r) => r[1])).toEqual(['true', 'true', 'true']);
-  // Undo all clears everyone.
-  await page.getByRole('button', { name: 'Undo all' }).click();
+  // Undo all asks (step 37: in the kit's alert), and clears everyone.
+  await cancelThenDo(page, page.getByRole('button', { name: 'Undo all' }), { title: 'Undo check-in for everyone on this sign-up?',
+    line: 'Their check-in times are cleared.', yes: 'Undo all' });
   await expect(people.getByRole('button', { name: /^Undo check-in for / })).toHaveCount(0);
   expect(checkedIn(family.pass_code).map((r) => r[1])).toEqual(['false', 'false', 'false']);
 

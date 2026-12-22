@@ -490,6 +490,18 @@ export async function look(cfg) {
       }
       return false;
     };
+    // A bar that stays put (fixed or sticky) over a place the touch could reach, up, down or to a side of (cx, cy):
+    // it would cut the touch short though the control is whole. No bar is less than 22 px high, so every 22 px is asked.
+    const barNear = (part, cx, cy) => {
+      for (const [, dx, dy] of SIDES) {
+        for (const far of [22, 44, cfg.cap + 2]) {
+          for (let up = at(cx + dx * far, cy + dy * far); up && !up.contains(part); up = up.parentElement) {
+            if (/^(fixed|sticky)$/.test(getComputedStyle(up).position)) return true;
+          }
+        }
+      }
+      return false;
+    };
     const measure = (el) => {
       measured.add(el);
       if (el.matches(':disabled, [aria-disabled="true"], [inert], [inert] *')) { targets.skipped.off++; return; }
@@ -502,10 +514,10 @@ export async function look(cfg) {
         let r = part.getBoundingClientRect();
         if (!(r.width > 0 && r.height > 0)) continue;
         let cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        // Measured with room around it: where the screen, or a part of the page that scrolls, would cut the touch
-        // short, it is brought to the middle first, as a person would scroll to it.
+        // Measured with room around it: where the screen, a part of the page that scrolls, or a bar that stays put
+        // would cut the touch short, it is brought to the middle first, as a person would scroll to it.
         const [x0, y0, x1, y1] = roomOf(part);
-        if (cy - y0 < cfg.cap + 2 || y1 - cy < cfg.cap + 2 || cx - x0 < Math.min(cfg.cap + 2, r.width / 2) || x1 - cx < Math.min(cfg.cap + 2, r.width / 2)) {
+        if (cy - y0 < cfg.cap + 2 || y1 - cy < cfg.cap + 2 || cx - x0 < Math.min(cfg.cap + 2, r.width / 2) || x1 - cx < Math.min(cfg.cap + 2, r.width / 2) || barNear(part, cx, cy)) {
           remember(part);
           part.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
           r = part.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
@@ -539,7 +551,7 @@ export async function look(cfg) {
         const edge = from + way * (lo - (beneath ? tie[name] : mineOff[name]));
         const ownEdge = own.map((r) => r[name === 'up' ? 'top' : name === 'down' ? 'bottom' : name]).find((e) => (edge - e) * way >= -0.53 && (edge - e) * way <= (beneath ? 1.03 : 0.03));
         loose[name] = ownEdge === undefined && !clipped;
-        reach[name] = Math.max(0, Math.abs((loose[name] ? edge : ownEdge) - from));
+        reach[name] = Math.max(0, Math.abs((ownEdge === undefined ? edge : ownEdge) - from));
       }
       const { left, right, up, down } = reach;
       const w = r2(left + right), h = r2(up + down);
@@ -705,12 +717,16 @@ export async function look(cfg) {
     // A chosen state beside one that is not: what tells them apart besides the colour of their words.
     const CARRIERS = ['background-color', 'background-image', 'box-shadow', 'border-top-width', 'border-bottom-width', 'border-left-width', 'border-top-style', 'border-bottom-style',
       'outline-style', 'outline-width', 'font-weight', 'text-decoration-line', 'font-style', 'opacity'];
+    // A ::before or ::after that draws nothing (a touch area, sized by the link's own width) is no mark: it counts where
+    // it has words, a fill, a picture, a border or a shadow.
+    const draws = (ps) => (ps.content !== '""' && ps.content !== '"" / ""') || !/^transparent$|,\s*0\)$|\/\s*0\)$/.test(ps.backgroundColor) || ps.backgroundImage !== 'none' || ps.boxShadow !== 'none'
+      || ['top', 'right', 'bottom', 'left'].some((k) => parseFloat(ps.getPropertyValue(`border-${k}-width`)) > 0);
     const carried = (el) => {
       const s = getComputedStyle(el), v = {};
       for (const k of CARRIERS) v[k] = s.getPropertyValue(k);
       for (const p of ['::before', '::after']) {
         const ps = getComputedStyle(el, p);
-        const there = ps.content !== 'none' && ps.content !== 'normal';
+        const there = ps.content !== 'none' && ps.content !== 'normal' && draws(ps);
         v[p] = there ? [ps.content, ps.backgroundColor, ps.width, ps.height].join(' ') : '';
       }
       v.marks = [...el.children].filter((c) => !/^(input|span|b|strong|em|small)$/i.test(c.tagName) && drawn(c)).length;

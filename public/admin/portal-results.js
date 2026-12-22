@@ -13,7 +13,7 @@
   var A = window.SCADMIN, R = window.SCRULES;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, fmtClock = D.fmtClock, keepPlace = D.keepPlace,
-    putBack = D.putBack, oneLine = D.oneLine, stop = D.stop;
+    putBack = D.putBack, oneLine = D.oneLine, stop = D.stop, ask = D.ask;
   var state = P.state, bound = P.bound, status = P.status, note = P.note, loading = P.loading, loaded = P.loaded,
     handled = P.handled, failed = P.failed, isOwner = P.isOwner;
   // Shared with other files (see portal.js): this file's copy follows every P.share.
@@ -120,8 +120,9 @@
         h('p', { class: 'res-pub-h' }, [h('span', { class: 'lk-status lk-ok', text: 'Live on the site' }), ' ' + plural(n, 'result', 'results')]),
         h('p', { class: 'hint', text: 'Published ' + when(e.published_at) + (e.published_by ? ' by ' + e.published_by : '') + '. Every change you save here shows on the site at its next load.' }),
         owner ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Take results down', disabled: !!ev.rbusy.pub, onclick: function () {
-          if (!window.confirm('Take the results of ' + e.name + ' off the site? They stay saved here.')) return;
-          rrun('pub', function () { return A.publishResults(ev.slug, false); }, function () { return 'Taken off the site.'; });
+          ask({ title: 'Take the results of ' + e.name + ' off the site?', text: 'They stay saved here.', yes: 'Take them down', from: this }, function () {
+            rrun('pub', function () { return A.publishResults(ev.slug, false); }, function () { return 'Taken off the site.'; });
+          });
         } }) : null,
         ev.rerr.pub ? h('p', { class: 'msg-err', role: 'alert', text: ev.rerr.pub }) : null
       ]);
@@ -131,8 +132,10 @@
       h('p', { class: 'res-pub-h' }, [h('b', { text: 'Not on the site yet.' }), ' ' + plural(n, 'result', 'results') + ' saved.']),
       why ? h('p', { class: 'hint', text: why }) : h('p', { class: 'hint', text: 'Results show on the site only once published.' }),
       h('button', { type: 'button', class: 'lk-btn lk-sun lk-48', text: 'Publish results (' + n + ')', disabled: !!why || !!ev.rbusy.pub, onclick: function () {
-        if (!window.confirm('Put ' + plural(n, 'result', 'results') + ' of ' + e.name + ' on the site?')) return;
-        rrun('pub', function () { return A.publishResults(ev.slug, true); }, function () { return 'Published: live on the site.'; });
+        ask({ title: 'Put ' + plural(n, 'result', 'results') + ' of ' + e.name + ' on the site?',
+          text: (n === 1 ? 'It shows' : 'They show') + ' on the site at its next load, and so does every change you save here after that.', yes: 'Publish', from: this }, function () {
+          rrun('pub', function () { return A.publishResults(ev.slug, true); }, function () { return 'Published: live on the site.'; });
+        });
       } }),
       ev.rerr.pub ? h('p', { class: 'msg-err', role: 'alert', text: ev.rerr.pub }) : null
     ]);
@@ -360,11 +363,12 @@
           h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', text: 'Save', disabled: busyNow }),
           h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', disabled: busyNow, onclick: function () { delete ev.rdrafts[dk]; ev.ropen = null; delete ev.rerr[key]; drawResults(); } }),
           h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Remove', disabled: busyNow, onclick: function () {
-            if (!window.confirm('Remove ' + nameOf(r) + ' · ' + r.shown + ' from ' + c.name + '?')) return;
-            rrun(key, function () { return A.removeResult(r.id); }, function (mine, data) {
-              delete mine.rdrafts[dk];
-              mine.ropen = null;
-              return 'Removed.' + (data.claims_closed ? ' ' + plural(data.claims_closed, 'claim', 'claims') + ' on it closed.' : '');
+            ask({ title: 'Remove ' + nameOf(r) + ' · ' + r.shown + ' from ' + c.name + '?', text: 'The result is deleted, and any claim on it is closed.', yes: 'Remove', from: this }, function () {
+              rrun(key, function () { return A.removeResult(r.id); }, function (mine, data) {
+                delete mine.rdrafts[dk];
+                mine.ropen = null;
+                return 'Removed.' + (data.claims_closed ? ' ' + plural(data.claims_closed, 'claim', 'claims') + ' on it closed.' : '');
+              });
             });
           } })
         ])
@@ -392,13 +396,15 @@
         if (!name) { ev.rerr[k] = 'Give the name the record is under.'; return drawResults(); }
         if (!p.ok) { ev.rerr[k] = p.message; return drawResults(); }
         if (!/^\d{4}-\d{2}-\d{2}$/.test(dr.date)) { ev.rerr[k] = 'Give the date the record was set.'; return drawResults(); }
-        if (!window.confirm('Make ' + name + ' · ' + R.formatValue(c.unit, p.value) + ' the ' + c.name + ' record?')) return;
-        rrun(k, function () { return A.setRecord({ challenge: c.id, name: name, value: p.value, date: dr.date }); }, function (mine, data) {
-          if (data.records && mine.res) mine.res.records = data.records;
-          delete mine.rdrafts[k];
-          mine.rpanels[k] = false;
-          mine.ragain = true;
-          return stop('The ' + c.name + ' record is now ' + R.formatValue(c.unit, p.value) + ', ' + name);
+        var date = dr.date;
+        ask({ title: 'Make ' + name + ' · ' + R.formatValue(c.unit, p.value) + ' the ' + c.name + ' record?', text: 'It shows on the site as the record.', yes: 'Set the record', from: e.submitter }, function () {
+          rrun(k, function () { return A.setRecord({ challenge: c.id, name: name, value: p.value, date: date }); }, function (mine, data) {
+            if (data.records && mine.res) mine.res.records = data.records;
+            delete mine.rdrafts[k];
+            mine.rpanels[k] = false;
+            mine.ragain = true;
+            return stop('The ' + c.name + ' record is now ' + R.formatValue(c.unit, p.value) + ', ' + name);
+          });
         });
       } }, [
         h('p', { class: 'hint', text: 'For a record set somewhere this portal did not see. A record from a result here is set with "Make it the record" under that result.' }),

@@ -21,7 +21,7 @@
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars,
-    plural = D.plural, fmtClock = D.fmtClock, mailto = D.mailto, row = D.row, place = D.place;
+    plural = D.plural, fmtClock = D.fmtClock, mailto = D.mailto, row = D.row, place = D.place, ask = D.ask;
   var state = P.state, bound = P.bound, setText = P.setText, setHidden = P.setHidden, status = P.status,
     note = P.note, loading = P.loading, loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy,
     STATUS_LABEL = P.STATUS_LABEL, flagText = P.flagText, captureLine = P.captureLine, REFRESH_MS = P.REFRESH_MS,
@@ -521,7 +521,8 @@
     }
     if (r.people.length > 1 && n) {
       top.push(button('Undo all', 'lk-btn lk-clear lk-40', r.id + ':all-out', function () {
-        if (window.confirm('Undo check-in for everyone on this sign-up? Their check-in times are cleared.')) checkin(r, null, false, r.id + ':all-out');
+        ask({ title: 'Undo check-in for everyone on this sign-up?', text: 'Their check-in times are cleared.', yes: 'Undo all', from: this },
+          function () { checkin(r, null, false, r.id + ':all-out'); });
       }));
     }
     return h('section', { class: 'reg-people', 'aria-label': 'People' }, [
@@ -572,10 +573,11 @@
         h('p', { class: 'flag-h' }, [chip('lk-status lk-err', '!', 'PayPal flag'), h('span', { text: flagText(f) })]),
         captureLine(f) ? h('p', { class: 'hint flag-cap', text: captureLine(f) }) : null,
         owner ? button('Mark as dealt with', 'lk-btn lk-ledge lk-40', k, function () {
-          if (!window.confirm('Mark this PayPal payment as dealt with? Nothing changes in PayPal or on the sign-up.')) return;
-          run(r, k, function () { return A.resolvePayment(f.payment_id); }, function (mine, d) {
-            mine.again = true;
-            return d.changed ? 'Marked as dealt with.' : 'Already dealt with.';
+          ask({ title: 'Mark this PayPal payment as dealt with?', text: 'Nothing changes in PayPal or on the sign-up.', yes: 'Mark as dealt with', from: this }, function () {
+            run(r, k, function () { return A.resolvePayment(f.payment_id); }, function (mine, d) {
+              mine.again = true;
+              return d.changed ? 'Marked as dealt with.' : 'Already dealt with.';
+            });
           });
         }) : null
       ]));
@@ -621,12 +623,15 @@
       var note = to === 'unpaid' ? null : String(draft(r.id + ':pay-note', r.payment_note || '')).trim();
       if (to === 'paid' && !method) return rowError(r, 'Choose how they paid.');
       if (note && note.length > 200) return rowError(r, 'The note is over 200 characters. Shorten it.');
-      if (online && !window.confirm('This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money, ' +
-        'and a refund happens in PayPal. Save the change anyway?')) return;
-      if (to === 'unpaid' && s !== 'unpaid' && !window.confirm('Mark this sign-up unpaid? How it was paid, the note and the time are cleared.')) return;
-      if (to === 'refunded' && s !== 'refunded' && !window.confirm('Mark ' + dollars(r.total_cents) + ' as refunded? Do this once the money is back with them.')) return;
-      if (to === 'comp' && s !== 'comp' && !window.confirm('Mark this sign-up comp? They owe nothing.')) return;
-      setPayment(r, to, method, note, r.id + ':pay-save');
+      // What each change asks first; a sign-up paid online asks about PayPal before it.
+      var from = $('[data-k="' + r.id + ':pay-save"]', form), save = function () { setPayment(r, to, method, note, r.id + ':pay-save'); };
+      var q = to === s ? null : to === 'unpaid' ? { title: 'Mark this sign-up unpaid?', text: 'How it was paid, the note and the time are cleared.', yes: 'Mark unpaid', from: from }
+        : to === 'refunded' ? { title: 'Mark ' + dollars(r.total_cents) + ' as refunded?', text: 'Do this once the money is back with them.', yes: 'Mark refunded', from: from }
+        : to === 'comp' ? { title: 'Mark this sign-up comp?', text: 'They owe nothing.', yes: 'Mark comp', from: from } : null;
+      var next = q ? function () { ask(q, save); } : save;
+      if (!online) return next();
+      ask({ title: 'Save the change anyway?', text: 'This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money, ' +
+        'and a refund happens in PayPal.', yes: 'Save it anyway', from: from }, next);
     } }, [online ? h('p', { class: 'warn-box', text: 'Paid online with PayPal. The money is in PayPal: changing this here does not refund it. Refund in PayPal first; a full refund there marks this sign-up refunded by itself.' }) : null,
       statusBox, methodBox, noteBox, h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', 'data-k': r.id + ':pay-save', text: 'Save payment' })]);
     return h('section', { class: 'reg-paybox' }, head.concat(panel(r, 'pay', s === 'unpaid' ? 'Other payment changes' : 'Change payment', [form])));

@@ -1,14 +1,15 @@
 // Step 14: the look. Schema 3's theme ({ id, motion, water, sound }), its upgrade from schemas 1 and 2 and its checks;
 // then what the renderer draws for each set and each switch. From step 28 (schema 6) the id is one of the four colour
 // sets, Dusk first and the default: step 14's three Start Line themes become Dusk and High contrast stays, every schema
-// from 1 to 5 comes up to 6, and the five word changes come with it. Pure: no database, no network.
+// from 1 to 5 comes up through 6, and the five word changes come with it. Step 37 (schema 7): the words 0.6 left out.
+// Pure: no database, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { render, lookOf, switchBlocks } from '../lib/site/render.js';
 import { loadTemplates } from '../lib/site/templates.js';
 import { defaultDocument } from '../lib/site/default.js';
-import { upgrade, WORDS_15, WORDS_25, WORDS_28, WORDS_28_GONE, THEME_TO_SET } from '../lib/site/upgrade.js';
+import { upgrade, WORDS_15, WORDS_25, WORDS_28, WORDS_28_GONE, WORDS_37, WORDS_37_GONE, SPOTS_BEFORE_37, THEME_TO_SET } from '../lib/site/upgrade.js';
 import { validate } from '../lib/site/schema.js';
 import { THEMES, SWITCHES, THEME_DEFAULT, SCHEMA, WORDS, specJson } from '../lib/site/spec.js';
 import { DEFAULT_WORDS } from '../lib/site/default.js';
@@ -31,10 +32,19 @@ function look(change) {
 }
 // Dusk's theme-color, the ground of the default page.
 const DUSK_GROUND = '#0F1423';
+// A version saved under step 28 to 36: schema 6, without step 37's five words, with the New tag's word and 0.6's words
+// for the spots on an event card.
+function asSchema6(doc) {
+  const out = { ...clone(doc), schema: 6 };
+  for (const k of WORDS_37) delete out.words[k];
+  out.words['events.card.new'] = 'New';
+  out.words['events.card.spots_left'] = SPOTS_BEFORE_37;
+  return out;
+}
 // A version saved under step 25 to 27: schema 5, a step 14 theme, the hero card's own Register words and none of step
 // 28's four.
 function asSchema5(doc, id = 'start-line') {
-  const out = { ...clone(doc), schema: 5, theme: { ...doc.theme, id } };
+  const out = { ...asSchema6(doc), schema: 5, theme: { ...doc.theme, id } };
   for (const k of WORDS_28) delete out.words[k];
   out.words['hero.board.register'] = 'Register now';
   return out;
@@ -69,11 +79,11 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
   assert.deepEqual(THEMES, ['dusk', 'graphite', 'sunrise', 'high-contrast']);
   assert.deepEqual(SWITCHES.map((w) => w.id), ['motion', 'water', 'sound']);
   assert.deepEqual({ ...THEME_DEFAULT }, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.equal(SCHEMA, 6);
+  assert.equal(SCHEMA, 7);
   assert.deepEqual(defaultDocument().theme, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.equal(defaultDocument().schema, 6);
+  assert.equal(defaultDocument().schema, 7);
   const spec = specJson();
-  assert.equal(spec.schema, 6);
+  assert.equal(spec.schema, 7);
   assert.deepEqual(spec.themes.map((t) => t.name), ['Dusk', 'Graphite', 'Sunrise', 'High contrast']);
   assert.deepEqual(spec.themes.map((t) => t.id), THEMES);
   assert.ok(spec.themes.every((t) => t.name && t.line && t.swatches.length === 5));
@@ -87,7 +97,7 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
 test('a schema 2 document (any step 13 version) upgrades to Dusk with every switch on, and draws as the default', () => {
   const two = asSchema2(defaultDocument());
   const up = upgrade(two);
-  assert.equal(up.schema, 6);
+  assert.equal(up.schema, 7);
   assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(two.theme, 'start-line', 'the upgrade leaves its argument alone');
   assert.deepEqual(up, defaultDocument());
@@ -100,7 +110,7 @@ test('a schema 2 document (any step 13 version) upgrades to Dusk with every swit
 
 test('production\'s version 1 (schema 1) comes up through every step, in Dusk, and draws exactly as the default', () => {
   const up = upgrade(clone(V1));
-  assert.equal(up.schema, 6);
+  assert.equal(up.schema, 7);
   assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(up.words['hero.board.see'], 'See the board');
   assert.ok(!('hero.board.register' in up.words), 'the card\'s own Register words are gone');
@@ -115,14 +125,14 @@ test('production\'s version 1 (schema 1) comes up through every step, in Dusk, a
 
 /* ---------- schema 6 (step 28) ---------- */
 
-test('schema 6: every schema from 2 to 5 comes up to the default document, and draws as it', () => {
+test('every schema from 2 to 6 comes up to the default document, and draws as it', () => {
   const def = defaultDocument();
-  for (const [n, down] of [[2, asSchema2], [3, asSchema3], [4, asSchema4], [5, asSchema5]]) {
+  for (const [n, down] of [[2, asSchema2], [3, asSchema3], [4, asSchema4], [5, asSchema5], [6, asSchema6]]) {
     const old = down(def);
     assert.equal(old.schema, n);
     assert.equal(validate(old).ok, false, `schema ${n} is not the current schema`);
     const up = upgrade(old);
-    assert.equal(up.schema, 6, `schema ${n}`);
+    assert.equal(up.schema, 7, `schema ${n}`);
     assert.deepEqual(up, def, `schema ${n}`);
     assert.equal(validate(up).ok, true, `schema ${n}`);
     for (const page of PAGES) assert.equal(draw(old, page), draw(def, page), `schema ${n} ${page}`);
@@ -146,7 +156,7 @@ test('schema 6: Start Line, Blue Hour and Low Tide become Dusk, High contrast st
   assert.equal(upgrade(odd).theme.id, 'neon');
   assert.deepEqual(codes(upgrade(odd)), ['/theme/id bad_theme']);
   // a schema 6 document keeps its set
-  for (const id of THEMES) assert.equal(upgrade(look({ id })).theme.id, id);
+  for (const id of THEMES) assert.equal(upgrade(asSchema6(look({ id }))).theme.id, id);
 });
 
 test('schema 6: the five word changes, and a schema 5 document\'s own words are kept', () => {
@@ -164,8 +174,6 @@ test('schema 6: the five word changes, and a schema 5 document\'s own words are 
   assert.equal(WORDS['footer.top'].at, 'home/footer');
   assert.ok(!('hero.board.register' in WORDS), 'the card\'s own Register is gone from the spec');
   assert.ok(!('hero.board.register' in DEFAULT_WORDS));
-  assert.equal(Object.keys(WORDS).length, 517);
-  assert.equal(Object.keys(DEFAULT_WORDS).length, 517);
   // a schema 5 document's edited words stay; a word it already has under a step 28 key is not replaced
   const five = asSchema5(defaultDocument());
   five.words['hero.board.register'] = 'Sign up now';
@@ -177,9 +185,55 @@ test('schema 6: the five word changes, and a schema 5 document\'s own words are 
   assert.equal(up.words['header.menu'], 'Menu');
   assert.ok(!('hero.board.register' in up.words));
   assert.equal(validate(up).ok, true);
-  // a schema 6 document that still names the removed word is refused
+  // a current document that still names the removed word is refused
   const stale = defaultDocument(); stale.words['hero.board.register'] = 'Register now';
   assert.ok(codes(stale).some((c) => c.startsWith('/words/hero.board.register ')), 'the removed word is not a word');
+});
+
+/* ---------- schema 7 (step 37) ---------- */
+
+test('schema 7: the words 0.6 left out are added at their defaults, the New tag\'s word goes, and the team\'s own are kept', () => {
+  assert.deepEqual(WORDS_37, ['hero.board.days', 'hero.board.hours', 'hero.board.minutes', 'hero.board.seconds', 'reel.drone.soon']);
+  assert.deepEqual(WORDS_37_GONE, ['events.card.new']);
+  assert.deepEqual(WORDS_37.map((k) => DEFAULT_WORDS[k]), ['days', 'hrs', 'min', 'sec', 'Soon']);
+  assert.equal(DEFAULT_WORDS['events.card.spots_left'], '{n} of {total} left');
+  for (const k of WORDS_37) assert.ok(WORDS[k], `${k} is in the spec`);
+  assert.ok(!('events.card.new' in WORDS) && !('events.card.new' in DEFAULT_WORDS), 'the New tag\'s word is gone');
+  assert.equal(Object.keys(WORDS).length, 521);
+  // a schema 6 document as step 28 to 36 saved it: 0.6's own default for the spots becomes the new one
+  const six = asSchema6(defaultDocument());
+  const up = upgrade(six);
+  for (const k of WORDS_37) assert.equal(up.words[k], DEFAULT_WORDS[k], k);
+  assert.equal(up.words['events.card.spots_left'], '{n} of {total} left');
+  assert.ok(!('events.card.new' in up.words));
+  assert.equal(validate(up).ok, true);
+  assert.equal(six.schema, 6, 'the upgrade leaves its argument alone');
+  // the team's own words stay, for the spots too, whether or not they name the total
+  const own = asSchema6(defaultDocument());
+  Object.assign(own.words, { 'hero.title': 'Our own title', 'events.card.spots_left': 'Only {n} left', 'events.card.new': 'Fresh', 'reel.drone.soon': 'Coming' });
+  const kept = upgrade(own);
+  assert.equal(kept.words['hero.title'], 'Our own title');
+  assert.equal(kept.words['events.card.spots_left'], 'Only {n} left');
+  assert.equal(kept.words['reel.drone.soon'], 'Coming');
+  assert.ok(!('events.card.new' in kept.words));
+  assert.equal(validate(kept).ok, true);
+  // once saved as schema 7, the old words are the team's to type again
+  const back = defaultDocument(); back.words['events.card.spots_left'] = SPOTS_BEFORE_37;
+  assert.equal(upgrade(back).words['events.card.spots_left'], SPOTS_BEFORE_37);
+  assert.equal(validate(back).ok, true);
+  const stale = defaultDocument(); stale.words['events.card.new'] = 'New';
+  assert.ok(codes(stale).some((c) => c.startsWith('/words/events.card.new ')), 'the removed word is not a word');
+});
+
+test('schema 7: the units stand under the countdown\'s wells, hidden from screen readers with them, and Soon beside the drone line\'s title', () => {
+  const doc = defaultDocument();
+  Object.assign(doc.words, { 'hero.board.days': 'd', 'reel.drone.soon': 'Next month' });
+  const html = draw(doc);
+  const wells = html.slice(html.indexOf('<span class="b-wells"'), html.indexOf('<span class="b-days"'));
+  assert.match(wells, /^<span class="b-wells" data-sc-count aria-hidden="true">/);
+  assert.deepEqual([...wells.matchAll(/<b class="num">–<\/b><small>([^<]*)<\/small>/g)].map((m) => m[1]), ['d', 'hrs', 'min', 'sec']);
+  for (const page of [html, draw(look({ sound: false }))]) assert.equal(page.split('<p class="slot lk-well" data-sc="drone"><span class="slot-h"><b>Drone footage slot</b><span class="lk-word">').length, 2);
+  assert.ok(html.includes('<span class="lk-word">Next month</span></span>'));
 });
 
 test('step 29 draws three of the four new words as controls, and step 30 the fourth, Back to the start line', () => {
@@ -304,7 +358,7 @@ test('Sound off: the reel\'s sound player is not drawn; the drone line stays, un
     assert.ok(doc.words[key], key + ' stays in the document');
   }
   const reel = html.slice(html.indexOf('id="reel"'), html.indexOf('</section>', html.indexOf('id="reel"')));
-  assert.match(reel, /<div class="watch-g one">\n   <div class="watch-v"><div data-sc="reel" data-rv><\/div>\n    <p class="slot lk-well" data-sc="drone"><b>/);
+  assert.match(reel, /<div class="watch-g one">\n   <div class="watch-v"><div data-sc="reel" data-rv><\/div>\n    <p class="slot lk-well" data-sc="drone"><span class="slot-h"><b>/);
   assert.match(html, /<link rel="stylesheet" href="sections.css">/, 'its one column is in sections.css');
   assert.equal(validate(doc).ok, true);
   for (const page of ['gallery', 'pay']) assert.equal(draw(doc, page), draw(defaultDocument(), page), page);

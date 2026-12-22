@@ -94,7 +94,7 @@ a.tile:hover{border-color:var(--line-strong)}
 /* ── part: frame (step 32) ── */
 /* Step 32: the 0.6 frame (docs/portal.md, "Step 32: the frame and the quick places in the 0.6 look"). The solid top
    bar (the kit's lk-topbar: --surface, a hairline under it): "Sunset Team" in Condensed 800, TEAM in the sun as text,
-   who is signed in under it in ink 3, and on a computer the search as a glass field (a pill, 40 px). */
+   who is signed in under it in ink 3, and on a computer the search as a glass field (a pill, 44 px). */
 .ad-bar{position:relative;z-index:20;padding:0;box-shadow:inset 0 -1px 0 var(--line)}
 .ad-bar-in{display:flex;align-items:center;justify-content:space-between;gap:.5rem 1.5rem;min-height:64px;padding-top:max(.6rem,env(safe-area-inset-top));padding-bottom:.6rem}
 .ad-id{display:grid;gap:2px;min-width:0}
@@ -106,7 +106,8 @@ a.tile:hover{border-color:var(--line-strong)}
 .who-name{color:var(--ink-3);font-size:.8125rem;line-height:1.3;overflow-wrap:anywhere}
 /* The five places. A phone (under 1000 px): the kit's glass bottom bar (lk-tabbar), 64 px tall, 12 px from the sides
    and 14 px above the phone's home bar, 30 px round; an icon over a word, Condensed 700 10.5 px in capitals, ink 3; the
-   current one in ink with its icon in the sun as text, and aria-current. Messages' count is a count chip on its icon. */
+   current one in ink with its icon in the sun as text, the kit's short sun line under its word, and aria-current.
+   Messages' count is a count chip on its icon. */
 .ad-tabs[hidden]{display:none}
 .ad-tabs-in{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;width:100%;height:100%}
 .ad-tabs a{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:48px;padding:0 2px;
@@ -144,11 +145,13 @@ body[data-now="editor"] .ad-tabs{display:none}
 .ad-tabs a:hover{color:var(--ink)}
 .ad-tabs a[aria-current="page"]{color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow)}
 .ad-tabs a[aria-current="page"] .ic{color:currentColor}
+/* on a computer the chosen place is told by its fill: no line under its word */
+.ad-tabs.lk-tabbar a[aria-current="page"]::after{content:none}
 .ad-tabs a:focus-visible{outline-offset:2px}
 main{padding-bottom:5rem}
 }
 /* Screen titles: Condensed 800 at 40 px, the date or a line beside them in ink 3, and the "?" as a 32 px Clear glass
-   circle (a 44 px touch) that opens the screen's help; Refresh in Clear glass beside it. */
+   circle (a 44 px touch) that opens the screen's help; Refresh, the kit's Clear glass button, beside it. */
 .screen{padding-top:1.5rem}
 .screen h1,.screen-h h1{font:800 var(--fs-title)/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
 .screen>h1{margin:0 0 1.1rem}
@@ -163,14 +166,6 @@ main{padding-bottom:5rem}
 .help-q:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
 .help-q:active{transform:scale(.96);transition-duration:0ms}
 .help-q:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
-.h-acts>.btn.alt,.h-acts>.btn.alt.sm{position:relative;min-height:40px;padding:0 16px;border:0;border-radius:var(--r-pill);font:700 .875rem/1 var(--font-d);letter-spacing:.08em;
- color:var(--ink);background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth);
- transition:transform var(--spring-t) var(--spring),background-color var(--spring-fx-t) var(--spring-fx)}
-.h-acts>.btn.alt::before{content:"";position:absolute;inset:-2px 0}
-.h-acts>.btn.alt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
-.h-acts>.btn.alt:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
-.h-acts>.btn.alt:active{transform:scale(.96);transition-duration:0ms}
-.h-acts>.btn.alt:disabled,.h-acts>.btn.alt[aria-busy="true"]{opacity:1;filter:saturate(.2);color:color-mix(in oklab,var(--ink) 55%,var(--bg))}
 /* the way back ("← Events", "← More"), in ink 2; positioned, so the heading under it, whose line reaches 2 px over the
    link, does not take that much of its 44 px touch */
 .ev-back{margin:0 0 .4rem}
@@ -207,12 +202,12 @@ main{padding-bottom:5rem}
  background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg);box-shadow:var(--glass-depth)}
 /* No backdrop-filter, or reduced transparency: the glass goes to 92% and the blur goes (the kit's fallback). The answer
    comes after every rule it answers and names each of their selectors, so that it wins (step 36: before, it lost to
-   the status line, the Undo toast and the window's header, which came after it, and to the small header buttons). */
+   the status line, the Undo toast and the window's header, which came after it). */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-.help-q,.h-acts>.btn.alt,.h-acts>.btn.alt.sm,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid)}
+.help-q,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid)}
 }
 @media (prefers-reduced-transparency:reduce){
-.help-q,.h-acts>.btn.alt,.h-acts>.btn.alt.sm,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+.help-q,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 .adm-dlg-h h2{font:800 1.5rem/1 var(--font-d);margin:0}
 .adm-dlg-h .kicker{margin:0 0 .3rem;color:var(--ink-3);font:700 .75rem/1.2 var(--font-d);letter-spacing:.14em;text-transform:uppercase}
@@ -434,7 +429,7 @@ main{padding-bottom:5rem}
 .ev-tiles .tile{display:flex;flex-direction:column;gap:4px;padding:10px 12px;background:var(--well);border:0;border-radius:var(--r-well);box-shadow:var(--depth-well)}
 .ev-tiles .tile b{font:800 2.125rem/.9 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
 .ev-tiles .tile span{font:700 .625rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.ev-tiles .tile.owes{box-shadow:var(--depth-well),inset 0 0 0 2px var(--gold)}
+.ev-tiles .tile.owes{margin:0;box-shadow:var(--depth-well),inset 0 0 0 2px var(--gold)}
 .ev-tiles .tile.owes b{color:var(--hl)}
 .ev-tiles .door-link{grid-column:1/-1;margin:0}
 .ev-tiles .door-link .lk-btn{width:100%;text-decoration:none}
@@ -1093,13 +1088,13 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .td-find,.ed-portal{display:none}
 }
 /* Step 32: the search as the kit's glass field (lk-search) with its icon at its start: in the header on a computer (a
-   40 px pill), at the top of Today on a phone (48 px). */
+   44 px pill), at the top of Today on a phone (48 px). */
 .find{position:relative}
 .find .find-ic{position:absolute;left:16px;top:50%;width:20px;height:20px;transform:translateY(-50%);fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round;pointer-events:none;z-index:1}
 .find input.lk-search{min-height:48px;padding:0 16px 0 46px;font-size:.90625rem}
 .find input.lk-search::-webkit-search-cancel-button{cursor:pointer}
 .ad-find{flex:0 1 26rem;min-width:14rem}
-.ad-find input.lk-search{min-height:40px}
+.ad-find input.lk-search{min-height:44px}
 .td-find{margin:0 0 1.1rem}
 /* The results: one group each (people, the waitlist, messages, events), each a panel of rows; tags as outline tags. */
 .found{margin:0 0 1.5rem}
@@ -1168,7 +1163,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .next-name{min-width:0}
 .next-ev h3{font:800 1.3125rem/1 var(--font-d);text-transform:uppercase;overflow-wrap:anywhere}
 .next-ev .ev-when{margin-top:4px;color:var(--ink-2);font-size:.8125rem;font-weight:400}
-.next-ev .far{color:var(--ink-2)}
+.next-ev .far{color:var(--ink-2);white-space:nowrap}
 .next-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
 .next-stat{display:flex;flex-direction:column-reverse;justify-content:center;align-items:center;gap:4px;min-height:64px;padding:9px 4px;border-radius:16px;
  background:var(--well);box-shadow:var(--depth-well);text-align:center}
@@ -1632,6 +1627,35 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb-tables{grid-template-columns:1fr 1fr;align-items:start}
 .nb-paid{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
 .nb-paid>h2,.nb-paid>.hint{grid-column:1/-1}
+}
+/* Step 37: on a phone, as calm as the mockup. The past events' chips on one line that scrolls sideways; the panels'
+   sides 12 px, so the chart has the width; the last tile, on its own, across both; each event's numbers a line of
+   words with its zeros left out; and each table's rows lines of words (data-w holds a number's words, .nb-more what a
+   phone leaves to a screen reader). */
+@media (max-width:699px){
+.nb-more,.nb-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.nb-vs{flex-wrap:nowrap;margin:0 -16px;padding:4px 16px;overflow-x:auto;scrollbar-width:none}
+.nb-vs::-webkit-scrollbar{display:none}
+.nb-vs>*{flex:none}
+.nb-chart,.nb-paid,.nb-back{padding:14px 12px}
+.nb-tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+.nb-events{padding:2px 12px}
+.nb-ev{padding:10px 0}
+.nb-ev-n{display:block;margin-top:0;line-height:1.45}
+.nb-ev-n b{font-size:inherit}
+.nb-ev-n>span{display:inline-block;margin-right:.3em}
+.nb-ev-n>span:not(.nb-0):has(~span:not(.nb-0))::after{content:" ·"}
+.nb-ev-n .nb-0{display:none}
+.nb-table,.nb-table tbody{display:block}
+.nb-table caption{display:block}
+.nb-table tbody tr{display:block;padding:7px 0;border-bottom:1px solid var(--line);font-size:.875rem;line-height:1.4;color:var(--ink-2)}
+.nb-table tbody tr:nth-child(even){background:none}
+.nb-table tbody tr:last-child{border-bottom:0}
+.nb-table th[scope=row]{display:block;padding:0;border:0}
+.nb-table td{display:inline;padding:0;border:0}
+.nb-table td[data-w]::after{content:" " attr(data-w)}
+.nb-table td+td::before{content:" · "}
+.nb-pay tbody td:nth-child(2){margin-left:22px}
 }
 /* ── end: numbers ── */
 

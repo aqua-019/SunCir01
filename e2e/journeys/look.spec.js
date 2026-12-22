@@ -210,7 +210,7 @@ test('reduced transparency: nothing blurs and glass goes to its 92% tint, on the
   }, STAND_INS);
   const portal = await blurring(page);
   for (const n of ['p.status', ...STAND_INS.map((c) => `div.${c}`)]) expect(portal, `${n} blurs when nothing is asked`).toContain(n);
-  expect(portal.some((n) => /^button\S*\.btn\.alt\.sm/.test(n)), 'a screen\'s small header button blurs when nothing is asked').toBe(true);
+  expect(portal.some((n) => /^button\S*\.lk-clear/.test(n)), 'Refresh, the kit\'s Clear glass, blurs when nothing is asked').toBe(true);
 
   await transparency(page, client, 'reduce');
   expect(await blurring(page), 'the portal under reduced transparency').toEqual([]);

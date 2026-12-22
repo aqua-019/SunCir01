@@ -2309,6 +2309,135 @@ owns(36, [...STEP36,
   ...SETS_36]);
 // ── end: step 36 ──
 
+// ── views: step 37 (0.6's follow-through) ──
+// The portal's questions, asked in the kit's alert in place of the browser's own box. Each is opened from its own
+// button and left open; nothing is ever pressed in it, so the seed stays as it is. Axe and the ASSERT checks see all of
+// them in the four sets at 390 and 1440. Three are photographed too, at 390: a refund (the second question of a
+// payment made online), deleting a photo and taking results off the site. Undo all, a second change of payment, Make
+// staff and Re-activate differ from one of these in their words alone, and the journeys press them
+// (portal-alerts.spec.js).
+/** The alert that pressing `button` opens, on its own. */
+async function alert37(page, button, title, done) {
+  await button.click();
+  const d = page.getByRole('alertdialog', { name: title });
+  await expect(d.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await settle(page);
+  return { target: d, scope: '#ask-dlg', done };
+}
+/** The seed's Delgado sign-up, paid online. Answers what puts it back to unpaid. */
+function paidOnline37() {
+  const where = `where contact_email = 'rosa.delgado@example.com' and event_id = (select id from public.events where slug = 'jun15')`;
+  const at = sql.literal(minutesFromNow(-120));
+  const done = () => sql.run(`delete from public.payments where order_id = 'VIEW37ORDER';
+    update public.registrations set payment_status = 'unpaid', payment_method = null, payment_ref = null, paid_at = null ${where}`);
+  done();
+  sql.run(`insert into public.payments (created_at, updated_at, registration_id, event_id, pass_code, environment, attempt, order_id, status,
+      amount_cents, capture_id, captured_cents, captured_currency, captured_at)
+    select ${at}, ${at}, id, event_id, pass_code, 'sandbox', 1, 'VIEW37ORDER', 'completed', total_cents, 'VIEW37CAPTURE', total_cents, 'USD', ${at}
+      from public.registrations ${where};
+    update public.registrations set payment_status = 'paid', payment_method = 'paypal', payment_ref = 'VIEW37CAPTURE', paid_at = ${at} ${where}`);
+  return done;
+}
+/** The first question of changing that payment to `status`. */
+async function payAsk37(page, status, done) {
+  await delgadoOpen(page);
+  if (!(await page.locator('form.pay-form').isVisible())) await page.getByText('Change payment', { exact: true }).click();
+  await page.getByRole('group', { name: 'Status' }).getByRole('radio', { name: status, exact: true }).check();
+  return alert37(page, page.getByRole('button', { name: 'Save payment' }), 'Save the change anyway?', done);
+}
+/** A view whose rows are its own: put in by `make`, which answers what takes them out, on success or not. */
+const with37 = (make, open) => async ({ page }) => {
+  const done = make();
+  try { return await open(page, done); } catch (err) { done(); throw err; }
+};
+const teamRow37 = (page) => page.getByRole('listitem').filter({ hasText: 'staff@example.com' });
+const ALERTS_37 = [
+  { name: 'portal-alert-refund', known: 'portal-event-signups', open: with37(paidOnline37, async (page, done) => {
+    await payAsk37(page, 'Refunded');
+    await page.getByRole('button', { name: 'Save it anyway' }).click();
+    const d = page.getByRole('alertdialog', { name: 'Mark $40.00 as refunded?' });
+    await expect(d.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.mouse.move(0, 0); // off the button it pressed, which stood where this one's action does
+    await settle(page);
+    return { target: d, scope: '#ask-dlg', done };
+  }) },
+  { name: 'portal-alert-delete-photo', known: 'portal-media', open: async ({ page }) => {
+    await places(page, '#media');
+    const card = page.getByRole('listitem').filter({ has: page.getByRole('textbox', { name: 'Alt text' }) }).last();
+    return alert37(page, card.getByRole('button', { name: 'Delete' }), 'Delete this photo?');
+  } },
+  { name: 'portal-alert-results-down', known: 'portal-event-results', open: async ({ page }) => {
+    await places(page, '#event/oct14/results');
+    return alert37(page, page.getByRole('button', { name: 'Take results down' }), /^Take the results of .+ off the site\?$/);
+  } },
+  // Axe and the ASSERT checks only.
+  { name: 'portal-alert-paid-online', known: 'portal-event-signups', open: with37(paidOnline37, (page, done) => payAsk37(page, 'Unpaid', done)) },
+  { name: 'portal-alert-dealt-with', known: 'portal-payments', open: with37(flag36, async (page, done) => {
+    await places(page, '#payments');
+    return alert37(page, page.getByRole('button', { name: 'Mark as dealt with' }), 'Mark this PayPal payment as dealt with?', done);
+  }) },
+  { name: 'portal-alert-passes', known: 'portal-today', open: async ({ page }) => {
+    await today36(page, (body) => { body.rows = structuredClone(ROWS_36); });
+    return alert37(page, page.getByRole('button', { name: 'Send the waiting pass emails' }), 'Email 3 waiting passes now?');
+  } },
+  { name: 'portal-alert-uploads', known: 'portal-media', open: with37(() => {
+    const done = () => sql.run("delete from public.media where alt = 'E2E upload alert view'");
+    const path = sql.literal('media/e2e-alert-view.jpg');
+    done();
+    sql.run(`insert into public.media (created_at, kind, status, storage, file_pathname, file_type, file_bytes, thumb_pathname, thumb_bytes, width, height, alt)
+      values (now() - interval '2 days', 'photo', 'uploading', 'blob', ${path}, 'image/jpeg', 2000000, ${path}, 1, 1600, 1200, 'E2E upload alert view')`);
+    return done;
+  }, async (page, done) => {
+    await places(page, '#media');
+    return alert37(page, page.getByRole('button', { name: 'Clear unfinished uploads' }), 'Delete every unfinished upload?', done);
+  }) },
+  { name: 'portal-alert-publish', known: 'portal-event-results', open: with37(() => {
+    // November Circuit is not published and has no result in the seed: one of its own.
+    const done = () => sql.run("delete from public.results where name = 'Quinn Harborlight'");
+    done();
+    sql.run(`insert into public.results (event_id, challenge, name, value)
+      select id, 'run', 'Quinn Harborlight', 95 from public.events where slug = 'nov08'`);
+    return done;
+  }, async (page, done) => {
+    await places(page, '#event/nov08/results');
+    return alert37(page, page.getByRole('button', { name: 'Publish results (1)' }), 'Put 1 result of November Circuit on the site?', done);
+  }) },
+  { name: 'portal-alert-result', known: 'portal-event-results', open: async ({ page }) => {
+    await places(page, '#event/oct14/results');
+    await page.locator('.res-row > .res-top').first().click();
+    return alert37(page, page.locator('.res-row.open').getByRole('button', { name: 'Remove', exact: true }), /^Remove .+\?$/);
+  } },
+  { name: 'portal-alert-record', known: 'portal-event-results', open: async ({ page }) => {
+    await places(page, '#event/oct14/results');
+    await page.getByText(/^Set the .+ record by hand$/).click();
+    const form = page.locator('form', { has: page.getByRole('button', { name: 'Set the record' }) });
+    await form.getByRole('textbox', { name: 'Name' }).fill('Quinn Harborlight');
+    await form.getByRole('textbox', { name: /^(Time|Reps)$/ }).fill('61');
+    await form.getByLabel('Date').fill('2026-10-14');
+    return alert37(page, form.getByRole('button', { name: 'Set the record' }), /^Make Quinn Harborlight · .+ record\?$/);
+  } },
+  { name: 'portal-alert-password', known: 'portal-team', open: async ({ page }) => {
+    await places(page, '#team');
+    return alert37(page, teamRow37(page).getByRole('button', { name: 'Reset password' }), 'Give Jordan Saltmarsh a new temporary password?');
+  } },
+  { name: 'portal-alert-owner', known: 'portal-team', open: async ({ page }) => {
+    await places(page, '#team');
+    return alert37(page, teamRow37(page).getByRole('button', { name: 'Make owner' }), 'Make Jordan Saltmarsh an owner?');
+  } },
+  { name: 'portal-alert-deactivate', known: 'portal-team', open: async ({ page }) => {
+    await places(page, '#team');
+    return alert37(page, teamRow37(page).getByRole('button', { name: 'Deactivate' }), 'Deactivate Jordan Saltmarsh?');
+  } },
+  { name: 'portal-alert-offer', known: 'portal-event-signups', open: with37(() => { waitlistEntries(); return clearWaitlist; }, async (page, done) => {
+    await places(page, '#event/jun29/waitlist');
+    await page.getByRole('checkbox', { name: 'Pick Ellis Brightwater to offer a spot' }).check();
+    return alert37(page, page.getByRole('button', { name: 'Offer a spot to 1 person' }), /^Email 1 person a link to sign up for .+\?$/, done);
+  }) },
+].map((v) => ({ ...v, kind: 'portal-places', only: 'a11y' }));
+owns(37, [...ALERTS_37, ...THEMES_14.flatMap((id) => ALERTS_37.map((v) => inPortalSet(v, id))),
+  ...ALERTS_37.slice(0, 3).map((v) => ({ ...v, kind: 'portal', only: 'screens' }))]);
+// ── end: step 37 ──
+
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);
   const ordered = [];

@@ -27,10 +27,13 @@ const field = (m, id) => m.fields[id];
 test('the fields come from the spec: every word once, the lists, the header and footer, sharing and search', () => {
   const m = model();
   assert.equal(m.groups.length, 44, "38, from step 13 the announcement banner, from step 14 the look, and from step 15 the four forms");
-  assert.equal(m.order.length, 553, "500, from step 13 the banner's five, from step 15 the forms' fifteen words and four question lists, from step 25 the waitlist's twenty-six words, and from step 28 four words more and one less");
+  assert.equal(m.order.length, 557, "500, from step 13 the banner's five, from step 15 the forms' fifteen words and four question lists, from step 25 the waitlist's twenty-six words, and from step 28 four words more and one less, and from step 37 five more and one less");
   for (const k of ['header.menu', 'header.menu.close', 'footer.top']) assert.equal(m.fields[k].group, 'header-footer', k);
   assert.equal(m.fields['hero.board.see'].group, 'section-hero');
   assert.ok(!m.fields['hero.board.register'], 'the card\'s own Register is gone');
+  for (const k of ['hero.board.days', 'hero.board.hours', 'hero.board.minutes', 'hero.board.seconds']) assert.equal(m.fields[k].group, 'section-hero', k);
+  assert.equal(m.fields['reel.drone.soon'].group, 'section-reel');
+  assert.ok(!m.fields['events.card.new'], 'the New tag\'s word, which did nothing, is gone');
   const words = Object.keys(SPEC.words);
   for (const k of words) assert.ok(m.fields[k], k);
   assert.equal(new Set(m.order).size, m.order.length, 'no field twice');

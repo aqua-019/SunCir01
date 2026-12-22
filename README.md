@@ -453,7 +453,9 @@ above (a new address), sign in as them, and reset the first owner from the Team 
   view uses) and the team's comments. Then payments: PayPal's live credentials, Bitcoin invoicing, one record of
   payments by Bitcoin, PayPal and card, and a merch shop through Printful.
 - For 1.0: the handover to Sasha's own accounts.
-- In no version yet: the team's session in Editor Mode, and WebP images through Vercel Image Optimization.
+- For 0.7, under way (see `docs/design/0.7/README.md`): photos in WebP and AVIF, the social links and sponsors by month,
+  flyers on each event, and the podcast.
+- In no version yet: the team's session in Editor Mode.
 
 ## Read this before sharing
 

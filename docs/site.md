@@ -142,6 +142,15 @@ goes to 92% of the set's well, with no blur. On the gallery a photo's caption (`
 `backdrop-filter` that it lacked (`public/gallery/gallery.css`). Nothing looks different to anyone else, and no
 screenshot changed. What holds it, a unit test and one journey: [look.md](look.md), "Glass".
 
+**Step 37: the words 0.6 left out.** Under the hero card's four countdown wells are their units, "days", "hrs", "min" and
+"sec" (`hero.board.days` to `hero.board.seconds`); the wells stay hidden from screen readers, whose Countdown still reads
+the time left in words. An event with a capacity says "52 of 60 left" (`events.card.spots_left`, which now takes
+`{total}`); an event without one says nothing of its places, as before. While there is no drone video its line has "Soon" as
+a glass word beside its title (`reel.drone.soon`), and with one it is as step 30 made it. The New tag, which nothing ever set,
+is gone. The header's link for the section on screen has a short coral line under it, the footer's links and buttons are
+44 px tall, and the board's challenge tabs take a 44 px touch. The document goes to schema 7
+([site-document.md](site-document.md), "Schema 7").
+
 From step 2 the page reads its events list, headcounts and spots left from `GET /api/events`, and sign-up posts to
 `POST /api/register`. From step 3 the volunteer counts also come from `GET /api/events`, and the booking request,
 the volunteer board and the "Message the team" dialog post to `POST /api/message`. Until `/api/events` answers, the

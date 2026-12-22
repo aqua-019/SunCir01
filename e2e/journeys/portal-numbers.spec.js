@@ -2,7 +2,7 @@
 // known: the owner sees them as a chart and as a table and downloads them without a name in the file; staff see the
 // same counts with no money and no names; Activity shows an owner's own change in words, filtered to one kind.
 // Step 34: the chart and the payments bar in each portal colour set, their colours the set's tokens, drawn again when
-// the set changes with Numbers open; past events laid over as filter chips.
+// the set changes with Numbers open; past events laid over as filter chips. Step 37: Numbers on a phone.
 import { test, expect, unique, signIn, sql, adminCall } from '../support/fixtures.js';
 import { numbersSql, numbersGoneSql, slugs, FALL, SPRING, EXPECTED } from '../../test/fixtures/numbers.mjs';
 
@@ -85,6 +85,61 @@ test('the owner\'s Numbers: the chart, the same numbers as a table, and a downlo
     expect(text).not.toContain('@example.com');
     expect(Number(sql.value(`select count(*) from public.audit_log where action = 'numbers_export'`))).toBe(audits + 1);
     expect(sql.value(`select details ->> 'event' from public.audit_log where action = 'numbers_export' order by created_at desc limit 1`)).toBe(ev.fall);
+  } finally {
+    ev.gone();
+  }
+});
+
+// Step 37: on a phone Numbers is as calm as the design's: one column with nothing wider than the screen, the chart the
+// panel's width, the tiles two to a row, and each table's rows lines of words, which are still a table's rows by role.
+test('Numbers on a phone: one column, two tiles to a row, and the tables as lines of words', { tag: '@phone' }, async ({ page }) => {
+  const ev = withEvents();
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, 'owner');
+    await page.goto(`/admin/#numbers/${ev.fall}?compare=${ev.spring}`);
+    await expect(page.locator('.nb-plot svg')).toBeVisible();
+    const box = (sel) => page.locator(sel).evaluateAll((els) => els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
+    }));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    const [panel] = await box('.nb-chart');
+    const [chart] = await box('.nb-plot svg');
+    expect(panel.w - chart.w).toBeLessThanOrEqual(26); // its two sides of 12 px and its hairline
+    // Two to a row, each pair level; a last one on its own has the row.
+    const tiles = await box('.nb-tiles .tile');
+    for (let i = 0; i + 1 < tiles.length; i += 2) {
+      expect([tiles[i].y, tiles[i].h]).toEqual([tiles[i + 1].y, tiles[i + 1].h]);
+      expect(tiles[i + 1].x).toBeGreaterThan(tiles[i].x);
+    }
+    if (tiles.length % 2) expect(tiles.at(-1).w).toBe(panel.w);
+    // The past events' chips are one line, which scrolls sideways.
+    const chips = await box('.nb-vs > *');
+    expect(new Set(chips.map((c) => c.y)).size).toBe(1);
+
+    // A table's row: its name over its numbers, each number followed by its words; a row and its cells by role.
+    const cash = page.getByRole('table', { name: FALL.name, exact: true }).getByRole('row', { name: /^Paid at check-in: cash/ });
+    await expect(cash.getByRole('cell')).toHaveCount(3);
+    const said = await cash.getByRole('cell').evaluateAll((tds) => tds.map((td) => {
+      const word = getComputedStyle(td, '::after').content;
+      return td.textContent + (word.match(/"[^"]*"/g) || []).map((w) => w.slice(1, -1)).join(''); // WebKit lists each part
+    }));
+    expect(said[0]).toMatch(/^\d+ sign-ups?$/);
+    expect(said[2]).toMatch(/^\$\d+\.\d\d$/);
+    const [name] = await cash.getByRole('rowheader').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().bottom));
+    for (const y of await cash.getByRole('cell').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y))) expect(y).toBeGreaterThanOrEqual(name - 4);
+
+    // Each event's line leaves its zeros out; the days as a table say theirs in words too.
+    const spring = page.locator('.nb-ev').filter({ hasText: SPRING.name });
+    await expect(spring.locator('.nb-0')).not.toHaveCount(0);
+    for (const zero of await spring.locator('.nb-0').all()) await expect(zero).toBeHidden();
+    await page.getByRole('button', { name: 'Show as a table' }).click();
+    const days = page.getByRole('table', { name: `${FALL.name}: sign-ups per day` });
+    await expect(days).toBeVisible();
+    await expect(days.getByRole('row')).toHaveCount(EXPECTED.fall.days.length + 1); // the headings, for a screen reader
+    await expect(days.locator('tbody tr').first().getByRole('cell').last()).toHaveAttribute('data-w', 'so far');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   } finally {
     ev.gone();
   }

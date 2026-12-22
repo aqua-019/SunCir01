@@ -21,3 +21,35 @@ export async function signInOnPage(page, { email, password }) {
   await page.getByRole('textbox', { name: 'Password' }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
+
+/**
+ * One of the portal's alerts (step 37: the kit's, in place of the browser's own box), cancelled and then done: `open`
+ * is pressed, the alert asks `title` with `line` under it, Cancel first and with the focus; Cancel (or Escape) closes
+ * it, sends nothing to the server and gives the focus back; then `open` again, and the action, `yes`, last.
+ */
+export async function cancelThenDo(page, open, { title, line, yes, by = 'Cancel' }) {
+  const posts = [];
+  const watch = (r) => { if (r.method() === 'POST') posts.push(new URL(r.url()).pathname); };
+  const alert = await asked(page, open, { title, line, yes });
+  page.on('request', watch);
+  if (by === 'Escape') await page.keyboard.press('Escape');
+  else await alert.getByRole('button', { name: 'Cancel' }).click();
+  await expect(alert).toBeHidden();
+  await expect(open).toBeFocused();
+  page.off('request', watch);
+  expect(posts, `Cancel on "${title}" sends nothing`).toEqual([]);
+  await asked(page, open, { title, line, yes });
+  await alert.getByRole('button', { name: yes, exact: true }).click();
+  await expect(alert).toBeHidden();
+}
+
+/** Presses `open` and checks the alert it opens (see cancelThenDo). Answers the alert. */
+export async function asked(page, open, { title, line, yes }) {
+  if (open) await open.click();
+  const alert = page.getByRole('alertdialog', { name: title, exact: typeof title === 'string' });
+  await expect(alert).toBeVisible();
+  if (line) await expect(alert).toHaveAccessibleDescription(line);
+  await expect(alert.getByRole('button')).toHaveText(['Cancel', yes]);
+  await expect(alert.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  return alert;
+}

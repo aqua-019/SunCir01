@@ -12,7 +12,7 @@
   'use strict';
   var A = window.SCADMIN, E = window.SCENTRANTS;
   var D = window.SCDOM, P = window.SCPORTAL;
-  var h = D.h, when = D.when, day = D.day, plural = D.plural, place = D.place;
+  var h = D.h, when = D.when, day = D.day, plural = D.plural, place = D.place, ask = D.ask;
   var state = P.state, bound = P.bound, note = P.note, loading = P.loading, loaded = P.loaded, failed = P.failed,
     busy = P.busy, setEmailNotice = P.setEmailNotice, setNewCount = P.setNewCount, flagText = P.flagText,
     captureLine = P.captureLine, partHref = P.partHref, REFRESH_MS = P.REFRESH_MS;
@@ -173,7 +173,10 @@
   }
 
   function resolveFlag(f, btn) {
-    if (!window.confirm('Mark this PayPal payment as dealt with? It leaves this list. Nothing changes in PayPal or on the sign-up.')) return;
+    ask({ title: 'Mark this PayPal payment as dealt with?', text: 'It leaves this list. Nothing changes in PayPal or on the sign-up.',
+      yes: 'Mark as dealt with', from: btn }, function () { reallyResolve(f, btn); });
+  }
+  function reallyResolve(f, btn) {
     busy(btn, true);
     A.resolvePayment(f.id).then(function (res) {
       busy(btn, false);

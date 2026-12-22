@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Writes the ASSERT checks' known list (e2e/look/known.json) from the logs of the jobs that ran the checks (step 36).
+// Writes the ASSERT checks' known list (e2e/look/known.json) from the logs of the jobs that ran the checks (step 36; from
+// step 37 from a run of the tree as it stands, whose findings are all there is to list).
 //
 //   node scripts/look-known.mjs <first run's logs> [<later run's logs>...] [--dry]
 //
 // Each argument is a folder of job logs (every *.log in it) or one log: what
 //   gh api repos/<owner>/<repo>/actions/jobs/<job id>/logs
 // answers for each "ASSERT checks" job of a CI run, or a local run's output (`npm run test:look > look.log`). The
-// first is the first full run (step 36's: run 50940021230, at 6f8a7a1). Each later one is a run of the tree as it then
-// stood, and speaks for the view-widths it visited: the last to visit one wins.
+// first is a full run of the checks (step 37's list: its own CI run; the pull request names it). Each later one is a run
+// of the tree as it then stood, and speaks for the view-widths it visited: the last to visit one wins.
 //
 // It reads three kinds of line: a finding in a failed test's error
 //   ASSERT <n> · <view> · <set> · <width> · <element> · <measured>
@@ -15,15 +16,12 @@
 // every view's test prints, so a view that was read and found clean counts as visited.
 //
 // What it writes: one entry for each ASSERT and item, with a view of "*", the worst value read, how many findings the
-// first full run had of it, and one reason. An item is the element a finding names, without its words and without the
+// full run had of it, and one reason. An item is the element a finding names, without its words and without the
 // part of an id that is a row's own number; for ASSERT 9 it is the control's kind. ASSERT 6 counts layers, so its
 // findings are one item for the site (the most layers read on a view) and one for the kit's page, which shows every
 // component at once and is no view of the site. An item the first run found on view-widths a later run visited again,
-// and that no later run finds anywhere, is left out as fixed. ASSERT 4's items are the exception, and are never left
-// out: its reading of a chosen link takes the size of a `::before` for a mark, so a touch area that draws nothing
-// (step 36's fixes added several) lets a chosen link through where its neighbour is of another width, and a later run
-// that does not find one has not shown it fixed (docs/testing.md, "The ASSERT checks"). The entries that name a file
-// (the unit tests' own, for the stylesheets) are kept as they stand, and so is the list's `about`.
+// and that no later run finds anywhere, is left out as fixed. The entries that name a file (the unit tests' own, for the
+// stylesheets) are kept as they stand, and so is the list's `about`.
 //
 // It then judges the list with the checks' own excuse() and says what it covers: "NOT COVERED" should be empty.
 // --dry prints that and writes nothing.
@@ -34,14 +32,11 @@ import { excuse, SETS } from '../e2e/look/verdicts.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIST = path.join(ROOT, 'e2e/look/known.json');
-const FIRST = 'Found by step 36\'s first full run. Step 37 fixes the common causes.';
-const LATER = 'Found by step 36\'s full run after its fixes, not by its first. Step 37 fixes the common causes.';
+const FIRST = 'Found by step 36\'s checks. Step 37 fixed seven common causes and left the rest as it is.';
+const LATER = 'Found by a later run and not by the full one.';
 // The ASSERTs whose finding is a count, and the one whose findings are taken whole, whatever the things counted.
 const COUNTS = [2, 6];
 const WHOLE = [6];
-// The ASSERTs whose items a later run cannot show fixed (the header says why).
-const KEEP = [4];
-const UNSHOWN = 'not found by the run after the fixes, whose reading takes a touch area\'s size for a mark';
 
 const argv = process.argv.slice(2);
 const dry = argv.includes('--dry');
@@ -168,7 +163,7 @@ for (const key of new Set([...inFirst.keys(), ...inNow.keys()])) {
   const stillOn = revisited.filter((p) => still.has(p));
   // Fixed: the first run found it on views a later run visited again, and no later run finds it on any view at all.
   const gone = was.length && revisited.length && !seenAgain.length;
-  if (gone && !KEEP.includes(assert)) { fixed.push({ key, findings: was.length, revisited: revisited.length, pairs: wasOn.size }); continue; }
+  if (gone) { fixed.push({ key, findings: was.length, revisited: revisited.length, pairs: wasOn.size }); continue; }
   // Where a later run found it gone from some views and not from others, what is left is what that run read.
   const partly = revisited.length > stillOn.length;
   const from = !is.length ? was : partly || !was.length ? seenAgain : is;
@@ -177,9 +172,8 @@ for (const key of new Set([...inFirst.keys(), ...inNow.keys()])) {
   if (pattern !== undefined) entry.element = pattern;
   if (COUNTS.includes(assert)) entry.most = Math.max(...from.map((f) => f.count));
   entry.measured = measuredOf(assert, from)
-    + (was.length ? `; ${tally(was)} in the first full run` : '')
-    + (later.length && seenAgain.length ? `${was.length ? ',' : ';'} ${tally(seenAgain)} in the run after the fixes` : '')
-    + (gone ? `; ${UNSHOWN}` : '');
+    + (was.length ? `; ${tally(was)} in the full run` : '')
+    + (later.length && seenAgain.length ? `${was.length ? ',' : ';'} ${tally(seenAgain)} in the run after the fixes` : '');
   entry.reason = was.length ? FIRST : LATER;
   entries.push({ entry, was: was.length, partly, revisited: revisited.length, stillOn: stillOn.length });
   if (!was.length) added.push({ key, findings: is.length, on: [...new Set(is.map(pairOf))].slice(0, 4), measured: entry.measured });

@@ -175,7 +175,6 @@ function confirmedAddresses(slug) {
 }
 
 test('a volunteer confirmed, then Email the volunteers goes to the confirmed only', async ({ page, request, fakes }) => {
-  page.on('dialog', (d) => d.accept());
   const u = unique();
   const yes = { name: `Tess Wake ${u}`, email: `tess.${u}@${FAKE_DOMAIN}` };
   const no = { name: `Rory Wake ${u}`, email: `rory.${u}@${FAKE_DOMAIN}` };

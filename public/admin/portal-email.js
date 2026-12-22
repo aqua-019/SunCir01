@@ -15,7 +15,7 @@
   'use strict';
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
-  var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, plural = D.plural, lower = D.lower, row = D.row;
+  var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, plural = D.plural, lower = D.lower, row = D.row, ask = D.ask;
   var state = P.state, bound = P.bound, messageFor = P.messageFor, status = P.status, note = P.note,
     loading = P.loading, loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy,
     setEmailNotice = P.setEmailNotice, reasonText = P.reasonText, IDLE_MAX = P.IDLE_MAX, resumeText = P.resumeText,
@@ -109,26 +109,7 @@
   // Step 34: Stop asks in the kit's alert (step 33's), Cancel first and Stop last.
   function stopMessage(id, btn) {
     ask({ id: 'stop-dlg', kicker: 'Email', title: 'Stop this message?', text: 'Everyone it has not gone to yet is marked not sent. This cannot be undone.',
-      no: 'Cancel', yes: 'Stop', from: btn }, function () { reallyStop(id, btn); });
-  }
-  function ask(o, yes) {
-    var dlg = document.getElementById(o.id);
-    if (dlg) dlg.remove();
-    var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: o.no, onclick: function () { dlg.close(); } });
-    dlg = h('dialog', { id: o.id, class: 'adm-dlg rm-dlg', role: 'alertdialog', 'aria-labelledby': o.id + '-h', 'aria-describedby': o.id + '-s' }, [
-      h('div', { class: 'adm-dlg-in' }, [
-        h('header', { class: 'adm-dlg-h' }, [h('div', null, [h('p', { class: 'kicker', text: o.kicker }), h('h2', { id: o.id + '-h', text: o.title })])]),
-        h('div', { class: 'adm-dlg-b' }, [
-          h('p', { id: o.id + '-s', text: o.text }),
-          h('div', { class: 'lk-alert-acts rm-acts' }, [cancel,
-            h('button', { type: 'button', class: 'lk-btn lk-ink lk-48', text: o.yes, onclick: function () { dlg.close(); yes(); } })])
-        ])
-      ])
-    ]);
-    dlg.addEventListener('close', function () { if (o.from && document.body.contains(o.from) && !o.from.disabled) o.from.focus(); });
-    document.body.appendChild(dlg);
-    dlg.showModal();
-    cancel.focus();
+      yes: 'Stop', from: btn }, function () { reallyStop(id, btn); });
   }
   function reallyStop(id, btn) {
     busy(btn, true);

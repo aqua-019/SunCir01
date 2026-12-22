@@ -89,7 +89,7 @@
   }
 
   // ---------------------------------------------------------------- slide to confirm
-  function confirm(track) {
+  function slideConfirm(track) {
     if (track.__lk) return;
     track.__lk = true;
     var knob = track.querySelector('.lk-confirm-knob');
@@ -157,7 +157,7 @@
     if (!root.querySelectorAll) return;
     Array.prototype.forEach.call(root.querySelectorAll('.lk-seg'), seg);
     Array.prototype.forEach.call(root.querySelectorAll('input.lk-slider'), slider);
-    Array.prototype.forEach.call(root.querySelectorAll('.lk-confirm'), confirm);
+    Array.prototype.forEach.call(root.querySelectorAll('.lk-confirm'), slideConfirm);
   }
 
   var api = { init: init, place: place, pure: { indicator: indicator, progress: progress, confirms: confirms, share: share, CONFIRM_AT: CONFIRM_AT } };

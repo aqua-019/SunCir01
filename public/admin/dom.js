@@ -2,7 +2,8 @@
    a tag, attributes and children; strings become text), the New York time and date formats (when, day, clock,
    fmtClock), dollars and plural, and for the screens row (a dt and dd pair), oneLine, lower, stop, mailto,
    keepPlace and putBack (a redraw that moves neither the scroll place nor the focus), and place (step 20: puts a
-   list of nodes in a box in order, leaving in place the ones already there).
+   list of nodes in a box in order, leaving in place the ones already there), and ask (step 37: the kit's alert, for
+   every question the portal asks before it does something).
 
    Pure DOM and words: no state, no calls to the server. A classic script, loaded before every other portal file.
    Times are shown in America/New_York, where the events are. */
@@ -108,7 +109,40 @@
     while (at) { var next = at.nextSibling; box.removeChild(at); at = next; }
   }
 
+  // The kit's alert (step 37; before it, the browser's own box in 16 places): the question as its title, what will
+  // happen in a line under it, Cancel first and the action last, in Ink (never a second Sun). yes() runs only when the
+  // action is pressed; Cancel, Escape and leaving the screen change nothing. The focus starts on Cancel and goes back to
+  // what was pressed (o.from, or what has the focus), as it is drawn by then.
+  //   o: { title, text, yes, no: 'Cancel', kicker: a small line over the title, from, id: 'ask-dlg' }
+  function ask(o, yes) {
+    var id = o.id || 'ask-dlg', from = o.from || document.activeElement, k = from && from.getAttribute && from.getAttribute('data-k');
+    var old = document.getElementById(id);
+    if (old) old.remove();
+    var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: o.no || 'Cancel', onclick: function () { dlg.close(); } });
+    var dlg = h('dialog', { id: id, class: 'adm-dlg rm-dlg', role: 'alertdialog', 'aria-labelledby': id + '-h', 'aria-describedby': id + '-s' }, [
+      h('div', { class: 'adm-dlg-in' }, [
+        h('header', { class: 'adm-dlg-h' }, [h('div', null, [o.kicker ? h('p', { class: 'kicker', text: o.kicker }) : null, h('h2', { id: id + '-h', text: o.title })])]),
+        h('div', { class: 'adm-dlg-b' }, [
+          h('p', { id: id + '-s', text: o.text }),
+          h('div', { class: 'lk-alert-acts rm-acts' }, [cancel,
+            h('button', { type: 'button', class: 'lk-btn lk-ink lk-48', text: o.yes, onclick: function () { dlg.close(); yes(); } })])
+        ])
+      ])
+    ]);
+    function leave() { dlg.close(); }
+    window.addEventListener('hashchange', leave);
+    dlg.addEventListener('close', function () {
+      window.removeEventListener('hashchange', leave);
+      if ($('dialog[open]')) return; // the action asked again
+      var back = from && document.body.contains(from) ? from : k ? $('[data-k="' + k + '"]') : null;
+      if (back && !back.disabled && (!document.activeElement || document.activeElement === document.body)) back.focus();
+    });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    cancel.focus();
+  }
+
   window.SCDOM = { $: $, $all: $all, h: h, when: when, day: day, clock: clock, dollars: dollars, plural: plural,
     fmtClock: fmtClock, keepPlace: keepPlace, putBack: putBack, oneLine: oneLine, stop: stop, lower: lower,
-    mailto: mailto, row: row, place: place };
+    mailto: mailto, row: row, place: place, ask: ask };
 })();

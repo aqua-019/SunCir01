@@ -140,6 +140,13 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   rest not sent; and the history's counts as chips. The photo store's meter in its three states (room, "Nearly full",
   "Full: uploads stop") as `{ media_storage_mb }` changes under one upload still under way; and hiding a photo the site
   uses answering the kit's alert (Keep it shown first and focused, then Hide it anyway).
+- **The portal's alerts, and Numbers on a phone** (`e2e/journeys/portal-alerts.spec.js` and `portal-numbers.spec.js`,
+  step 37): each question cancelled first, by Cancel or Escape (nothing is sent to the server, nothing changes, and focus
+  goes back to its button), then answered, which does what the browser's box did. `cancelThenDo` in
+  `e2e/support/portal.js` is that check; the journeys that meet an alert on their way (event night, a photo deleted,
+  results published, a spot offered, a password reset, someone deactivated) use it there. Numbers at 390 (`@phone`, also
+  in WebKit): nothing wider than the screen, the chart as wide as its panel, the tiles in level pairs, and a table's row
+  as a line of words that is still a row by role.
 - **Editor Mode in the 0.6 look** (`e2e/journeys/portal-editor.spec.js` and `portal-look.spec.js`, step 35): `@phone`
   (also in WebKit), "← Portal" on a phone and the portal's places on a computer, every control of the bottom bar on
   the screen without overlapping, the save state in both bars ("Changes not saved yet", then "Saved …"), and "← Portal"
@@ -679,14 +686,13 @@ A finding the list covers is not skipped. It is still read, recorded in `look.js
 and printed as its `look-known` line; only a finding the list does not cover fails. `test/look-asserts.test.js` holds
 the list's shape, so an entry that names no view, or has no measured value or no reason, fails the unit tests.
 
-Step 36 fixed a part of what its first full run on CI found (run 50940021230, at `6f8a7a1`): the portal's other error
-lines, and the touch of the controls its second pull request names. Everything else that run found is on the list,
-target sizes too: one entry for each ASSERT and item (the element a finding names, without its words), with a view of
-`*`, the worst value read, how many findings the run had of it, and one reason for all. `scripts/look-known.mjs` wrote
-them from the ten jobs' logs, and left out an item that CI's run of the fixed tree no longer found (it takes a later
-run's logs beside the first's, and writes the list again the same way: its header says how).
-The entries with a `file` are the unit tests' own, each with its reason. Step 37 fixes the common causes and works the
-list down: an entry goes when its finding is fixed. No check is changed to make a view pass.
+Step 36 made the list from its first full runs on CI. Step 37 fixed seven common causes of what was on it
+([design/0.7/step-37.md](design/0.7/step-37.md)) and made it again from its own CI run; what is left stays there, and an
+entry goes when its finding is fixed. It has one entry for each ASSERT and item (the element a finding names, without
+its words), with a view of `*`, the worst value read, how many findings the run had of it, and one reason for all.
+`scripts/look-known.mjs` writes them from the ten jobs' logs (and takes a later run's logs beside the first's, to leave
+out what is fixed since: its header says how). The entries with a `file` are the unit tests' own, each with its reason.
+A view a later step adds passes with nothing added to the list, and no check is changed to make a view pass.
 
 **How three of them measure**, where the number may surprise:
 
@@ -701,19 +707,14 @@ list down: an entry goes when its finding is fixed. No check is changed to make 
   the control's `::before` and `::after` add, and its label, count as the control. So a small icon with a 44 px touch
   around it passes, and a 44 px box that something else covers in part does not. A `clip-path` cuts the touch with the
   paint. Half a pixel is allowed where the touch ends anywhere but the control's own edge or its label's, since the
-  browser snaps a clip, and a rounded shape, to whole pixels. Two of its readings are wrong and not yet corrected
-  (step 37). A control with a `clip-path` whose touch ends anywhere but at its own edge reads as `NaN` px high: 33
-  findings of the first full run, all on cut buttons, and 637 of the second, every cut button under 44 px, whose path
-  step 36 ran past the box: so the checks do not show whether that fix holds, and those buttons stay on the list. And
-  193 findings of the first run read a touch shorter than the control's own box where that box is 44 px or more, most
-  with nothing named in its way: the likely cause is a control standing partly under a fixed or sticky bar when it is
-  measured, which was not confirmed. The known list carries both as they were printed.
-- **ASSERT 4's reading of a chosen link is wrong in one way** (step 37). Among what could tell a chosen link from its
-  neighbour it counts the size of a `::before`, whether or not that draws anything. The touch areas step 36 added are
-  such a `::before`, sized by the link's own width, so a chosen link whose neighbour is of another width now passes:
-  the portal's phone bar is found on 84 view-widths where the first full run found it on 180, and the public nav's
-  chosen link on none of its 4, with no look changed. `scripts/look-known.mjs` therefore never leaves an ASSERT 4 entry
-  out as fixed.
+  browser snaps a clip, and a rounded shape, to whole pixels. Step 37 corrected two of its readings. A control with a
+  `clip-path` whose touch ended anywhere but at its own edge read as `NaN` px high (every cut button under 44 px): it
+  now reads the edge where the touch ends, and those buttons take their 44 px. And a control that stood partly under a
+  bar that stays put (fixed or sticky) read shorter than its own box: a control with such a bar inside the touch's
+  reach is now brought to the middle of the screen first, as one near the screen's edge always was. A canary holds each.
+- **ASSERT 4 and what draws nothing.** Among what can tell a chosen link from its neighbour is a `::before` or an
+  `::after`, and from step 37 only one that draws something: words, a fill, a picture, a border or a shadow. Before, the
+  size of a touch area counted, so a chosen link passed where its neighbour was of another width. A canary holds it.
 - **ASSERT 14's home page** is opened by its address, at 390, with the page's own clock, and not as its view. The view
   fixes the clock, and under a fixed clock a page is given a frame every 16 ms whether or not its last one was drawn:
   the image's software WebGL cannot keep up with the water at that pace. The check counts what each canvas draws: the

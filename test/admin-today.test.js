@@ -2,10 +2,11 @@
 // reader and GET search (lengths, pass codes, accents, the answer's shape, never logged), and GET messages' filters.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { todayOf, nextEventOf, daysBetween, addDays, ROW_KINDS, UNPAID_DAYS } from '../lib/admin/today.js';
+import { todayOf, nextEventOf, crewNeeded, daysBetween, addDays, ROW_KINDS, UNPAID_DAYS } from '../lib/admin/today.js';
 import { today, search, readSearch, searchAnswerOf, SEARCH_HEADER, SEARCH_NOT_READY } from '../lib/admin/handlers/today.js';
 import { listMessages, readMessageFilters, messageCountsOf, FILTERS_NOT_READY, MESSAGES_PAGE } from '../lib/admin/handlers/team.js';
 import { missingFunction } from '../lib/admin/handlers/shared.js';
+import { defaultDocument } from '../lib/site/default.js';
 
 const TODAY = '2026-12-09';
 const ev = (slug, over = {}) => ({
@@ -135,7 +136,7 @@ test('nextEventOf: the event the home page leads with, how far off, spots left o
   ];
   assert.deepEqual(nextEventOf(events, TODAY), {
     slug: 'open-later', name: 'Event open-later', event_date: '2026-12-19', start_time: '16:00', status: 'open', days: 10,
-    going: 78, capacity: 80, spots_left: 2, volunteers: 3,
+    going: 78, capacity: 80, spots_left: 2, volunteers: 3, venue: null, city: null, crew: null,
   });
   assert.equal(nextEventOf([ev('a', { going: 90, capacity: 80 })], TODAY).spots_left, 0);
   assert.equal(nextEventOf([ev('a', { capacity: null })], TODAY).spots_left, null);
@@ -144,6 +145,20 @@ test('nextEventOf: the event the home page leads with, how far off, spots left o
   assert.equal(nextEventOf([ev('t', { event_date: TODAY })], TODAY).days, 0);
   assert.equal(daysBetween('2026-12-31', '2027-01-01'), 1);
   assert.equal(addDays('2026-12-25', 14), '2027-01-08');
+});
+
+test('nextEventOf (step 37): its place, and its crew only with both numbers', () => {
+  const at = (extra, over = {}) => nextEventOf([ev('dec19', { city: 'Jacksonville Beach, FL', ...over })], TODAY, extra);
+  const place = { venue: ' Oceanfront Park ', city: 'Jacksonville Beach, FL' };
+  assert.deepEqual([at({ place }).venue, at({ place }).city], ['Oceanfront Park', 'Jacksonville Beach, FL']);
+  assert.deepEqual([at({ place: { venue: null, city: null } }).venue, at({ place: { venue: '', city: null } }).city], [null, 'Jacksonville Beach, FL'], 'no venue yet: the overview\'s city');
+  assert.equal(at({ place: null }).venue, null, 'could not be read');
+  assert.equal(at({}, { city: null }).city, null);
+  assert.deepEqual(at({ crew: { confirmed: 3, needed: 17 } }).crew, { confirmed: 3, needed: 17 });
+  assert.deepEqual(at({ crew: { confirmed: 0, needed: 17 } }).crew, { confirmed: 0, needed: 17 }, 'nobody confirmed yet is a number');
+  for (const crew of [null, { confirmed: 3, needed: null }, { confirmed: 3, needed: 0 }, { confirmed: null, needed: 17 }]) assert.equal(at({ crew }).crew, null, JSON.stringify(crew));
+  assert.equal(crewNeeded([{ id: 'timers', need: 4 }, { id: 'reps', need: 6 }, { id: 'dj' }]), 10);
+  for (const roles of [null, [], [{ id: 'dj' }], [{ id: 'dj', need: 0 }]]) assert.equal(crewNeeded(roles), null);
 });
 
 // ---------------------------------------------------------------- GET today
@@ -223,6 +238,46 @@ test('GET today: a source that fails is left out and logged as a code; a databas
   assert.equal(d2.new_messages, null);
   assert.deepEqual(d2.unchecked, ['events']);
   assert.equal(d2.today, TODAY, 'the day in New York from the clock');
+});
+
+test('GET today (step 37): the next event\'s place and crew, read beside the overview; what is missing is left out, quietly for the page', async () => {
+  const roles = [{ id: 'timers', name: 'Timers', need: 4 }, { id: 'dj', name: 'DJ', need: 1 }];
+  const events = busy().events;
+  const asked = [];
+  const over = {
+    overview: async () => ({ today: TODAY, events, new_messages: 0 }),
+    upcoming: async (day) => {
+      asked.push(day);
+      return [{ slug: 'jan9', venue: 'Elsewhere', city: null, confirmed: 9 }, { slug: 'dec19', venue: 'Oceanfront Park', city: 'Jacksonville Beach, FL', confirmed: 3 }];
+    },
+    publicSite: async () => ({ number: 4, doc: { ...defaultDocument(), lists: { ...defaultDocument().lists, roles } } }),
+  };
+  const get = async (o, role = 'staff') => {
+    const { ctx, lines } = ctxFor(role, todayStore(o));
+    return { d: await (await today(ctx)).json(), lines };
+  };
+  const { d } = await get(over);
+  assert.deepEqual(asked, [TODAY], 'one read, of the events from today on');
+  assert.deepEqual([d.next.venue, d.next.city, d.next.crew], ['Oceanfront Park', 'Jacksonville Beach, FL', { confirmed: 3, needed: 5 }]);
+
+  // an event with no venue yet
+  const bare = await get({ ...over, upcoming: async () => [{ slug: 'dec19', venue: null, city: null, confirmed: 0 }] });
+  assert.deepEqual([bare.d.next.venue, bare.d.next.city, bare.d.next.crew.confirmed], [null, null, 0]);
+
+  // the published site unread: the default document's roles (17 spots)
+  assert.equal((await get({ ...over, publicSite: async () => null })).d.next.crew.needed, 17);
+
+  // unread: the line goes without it, nothing else changes, and the log carries a code only
+  const boom = async () => { throw Object.assign(new Error('Oceanfront jo@example.com'), { code: 'ECONNRESET' }); };
+  const { d: d2, lines } = await get({ ...over, upcoming: boom });
+  assert.deepEqual([d2.next.slug, d2.next.venue, d2.next.crew], ['dec19', null, null]);
+  assert.deepEqual(d2.unchecked, []);
+  assert.equal(lines.filter((l) => l.includes('ECONNRESET')).length, 1);
+  assert.ok(!lines.join('').includes('@') && !lines.join('').includes('Oceanfront'));
+
+  // no event ahead, or not among those read
+  assert.equal((await get({ ...over, overview: async () => ({ today: TODAY, events: [], new_messages: 0 }) })).d.next, null);
+  assert.deepEqual((({ venue, crew }) => [venue, crew])((await get({ ...over, upcoming: async () => [] })).d.next), [null, null]);
 });
 
 // ---------------------------------------------------------------- the search reader

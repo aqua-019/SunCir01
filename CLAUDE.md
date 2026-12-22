@@ -26,6 +26,7 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
     view (`npm run test:look`), each colour token's role and `oklch()` twin in a comment, Start Line's aliases gone,
     and fixes for contrast and target size only. What the checks still find is in `e2e/look/known.json`, for step
     37, and the speed table is still to make. The kit's folds and the rules no view uses are 0.8's.
+- 0.7 under way (steps 37 to 42): [docs/design/0.7/README.md](docs/design/0.7/README.md).
 - Migrations 0012 to 0017 are applied to production (0012 and 0016 on December 15, 2026). What each adds, when Aqua
   applied it, and what the code answers where one is not in: [docs/database.md](docs/database.md).
 - The plan, step by step, and what comes next: [docs/roadmap.md](docs/roadmap.md).

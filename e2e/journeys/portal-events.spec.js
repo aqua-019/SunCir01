@@ -35,7 +35,7 @@ test('create a draft, open it, see it on the public page; a second tab is told i
   expect(sql.value(`select status from public.events where slug = ${sql.literal(slug)}`)).toBe('open');
   await visitor.reload();
   await homeReady(visitor);
-  await expect(eventCard(visitor, name)).toContainText('30 spots left');
+  await expect(eventCard(visitor, name)).toContainText('30 of 30 left');
   await expect(eventCard(visitor, name).getByRole('button', { name: 'Register' })).toBeVisible();
 
   // Two tabs on the same event's Details: the first save wins, the second is told and saves nothing.

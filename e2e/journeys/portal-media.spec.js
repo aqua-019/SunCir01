@@ -3,6 +3,7 @@
 // off the portal says uploading is off.
 import { readFileSync } from 'node:fs';
 import { test, expect, unique, signIn, sql, routeBlob, homeReady } from '../support/fixtures.js';
+import { cancelThenDo } from '../support/portal.js';
 
 const ORIGINAL = readFileSync(new URL('../../public/media/c31.jpg', import.meta.url));
 const PLANTED = 'E2E-CAMERA-GPS-TRACE';
@@ -50,7 +51,6 @@ test.afterEach(() => {
 });
 
 test('a phone uploads a photo, it goes on the site and the home strip without EXIF, and is deleted @phone', async ({ page, fakes }) => {
-  page.on('dialog', (d) => d.accept());
   const u = unique();
   const name = `beach-${u}.jpg`;
   const alt = `E2E upload ${u}: three runners at the start line`;
@@ -110,7 +110,8 @@ test('a phone uploads a photo, it goes on the site and the home strip without EX
   await page.goto('/admin/#media');
   const again = page.getByRole('listitem').filter({ has: page.getByRole('textbox', { name: 'Alt text' }) }).first();
   await expect(again.getByRole('textbox', { name: 'Alt text' })).toHaveValue(alt);
-  await again.getByRole('button', { name: 'Delete' }).click();
+  const del = again.getByRole('button', { name: 'Delete' });
+  await cancelThenDo(page, del, { title: 'Delete this photo?', line: 'Its files are deleted from the photo store for good.', yes: 'Delete' });
   await expect(page.getByText('Deleted.', { exact: true }).first()).toBeVisible();
   expect(sql.value(`select count(*) from public.media where id = ${sql.literal(id)}`)).toBe('0');
   expect(await fakes.blobFile(filePath)).toBeNull();

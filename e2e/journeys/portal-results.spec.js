@@ -1,6 +1,7 @@
 // Portal journey 4: results typed as `1:18` and `78`, reps, publishing and seeing them on the public board, "Make it
 // the record", and staff cannot take results down. Staff enter results on the night, so staff sign in.
 import { test, expect, unique, signIn, sql, homeReady } from '../support/fixtures.js';
+import { cancelThenDo } from '../support/portal.js';
 
 const mss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -12,7 +13,6 @@ async function addResult(page, name, value) {
 }
 
 test('results: times as 1:18 and 78, reps, publish to the board, make a record; staff cannot take them down', async ({ page, browser }) => {
-  page.on('dialog', (d) => d.accept());
   // Not published yet, so the journey publishes (an earlier run may have).
   sql.run(`update public.events set results_published_at = null, results_published_by = null where slug = 'nov08';`);
   const record = Number(sql.value(`select value from public.records where challenge = 'run'`));
@@ -43,7 +43,8 @@ test('results: times as 1:18 and 78, reps, publish to the board, make a record; 
   await expect(page.getByRole('button', { name: new RegExp(`^\\d+ ${dee} 40$`) })).toBeVisible();
 
   // Publish: on the public board at once, which opens on this event now it is the newest published.
-  await page.getByRole('button', { name: /^Publish results \(\d+\)$/ }).click();
+  await cancelThenDo(page, page.getByRole('button', { name: /^Publish results \(\d+\)$/ }), { title: /^Put \d+ results of .+ on the site\?$/,
+    line: 'They show on the site at its next load, and so does every change you save here after that.', yes: 'Publish' });
   await expect(page.getByText('Live on the site', { exact: true })).toBeVisible();
   // Staff have no way to take them down.
   await expect(page.getByRole('button', { name: 'Take results down' })).toHaveCount(0);

@@ -37,7 +37,6 @@ export const GLASS = [
   { sel: '.adm-dlg-h', kind: 'window', layer: 'sheet', why: 'a portal window\'s header bar' },
   { sel: '.ed-hp.full > .ed-hp-top', kind: 'window', layer: 'sheet', why: 'the header bar of Editor Mode\'s help, where the help is a full sheet (a phone)' },
   { sel: '.help-q', kind: 'control', layer: 'control', why: 'the portal\'s "?", a round glass button' },
-  { sel: '.h-acts > .btn.alt', kind: 'control', layer: 'control', why: 'Refresh, a glass button' },
   { sel: '.gal .ph-c', kind: 'control', layer: 'control', why: 'the gallery\'s caption pill on a photo' },
   { sel: '.status', kind: 'control', layer: 'toast', why: 'the portal\'s status line, a toast' },
   { sel: '.pt-toast', kind: 'control', layer: 'toast', why: 'the portal\'s Undo toast' },

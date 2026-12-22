@@ -109,7 +109,7 @@ test('with no event ahead there is no Register anywhere, and the card says Comin
   await page.goto('/');
   await homeReady(page);
   await expect(page.locator('.board').getByText('Coming soon')).toBeVisible();
-  await expect(page.locator('.board').locator('.b-wells')).toHaveText('––––');
+  await expect(page.locator('.board').locator('.b-wells')).toHaveText('–days–hrs–min–sec'); // the wells are empty, their units stay (step 37)
   await expect(page.getByRole('banner').getByRole('button', { name: 'Register' })).toHaveCount(0);
   await expect(page.locator('.dock').getByRole('button')).toHaveCount(0);
   await expect(page.locator('.board').getByRole('button')).toHaveCount(0);

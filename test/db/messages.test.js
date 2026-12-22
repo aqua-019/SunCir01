@@ -191,6 +191,11 @@ test('volunteers: Offered, Confirmed and Not needed; the list by event; the emai
   const c = message({ kind: 'volunteer', event: ev, email: `dbt.c.${uid()}@e2e.sunset-circuit.local`, details: { role: 'timers' } });
   assert.equal((await store.volunteerMessage(staff, { id: a, state: 'confirmed' })).message.volunteer_state, 'confirmed');
   await store.volunteerMessage(staff, { id: c, state: 'not_needed' });
+  // Today's next event (step 37): how many are confirmed, and where it is
+  run(`update public.events set venue = 'Oceanfront Park', city = 'Jacksonville Beach, FL' where slug = ${lit(ev.slug)}`);
+  const aheadOf = async (day) => (await store.upcoming(day)).find((e) => e.slug === ev.slug);
+  assert.deepEqual(await aheadOf(ev.event_date), { slug: ev.slug, venue: 'Oceanfront Park', city: 'Jacksonville Beach, FL', confirmed: 1 });
+  assert.equal(await aheadOf('2999-01-01'), undefined, 'a day after it');
   assert.deepEqual(rows(`select volunteer_state from public.messages where id in (${lit(a)}, ${lit(b)}, ${lit(c)}) order by created_at`), [['confirmed'], [''], ['not_needed']]);
   // back to Offered is no state at all
   await store.volunteerMessage(staff, { id: c, state: 'offered' });

@@ -23,7 +23,7 @@
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $all = D.$all, h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars, plural = D.plural,
-    place = D.place;
+    place = D.place, ask = D.ask;
   var state = P.state, bound = P.bound, setHidden = P.setHidden, setText = P.setText, messageFor = P.messageFor, loading = P.loading,
     loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy, setEmailNotice = P.setEmailNotice,
     setNewCount = P.setNewCount, partHref = P.partHref, REFRESH_MS = P.REFRESH_MS, IDLE_MAX = P.IDLE_MAX,
@@ -199,13 +199,15 @@
         dateTile(e.event_date),
         h('div', { class: 'next-name' }, [
           h('h3', { text: e.name }),
-          h('p', { class: 'ev-when' }, [[day(e.event_date), clock(e.start_time)].filter(Boolean).join(' · '), far(e.days) ? ' · ' : '', h('span', { class: 'far', text: far(e.days) })])
+          h('p', { class: 'ev-when' }, [[day(e.event_date), clock(e.start_time), e.venue || e.city].filter(Boolean).join(' · '), far(e.days) ? ' · ' : '', h('span', { class: 'far', text: far(e.days) })])
         ])
       ]),
       h('dl', { class: 'nums next-nums' }, [
         stat('Going', e.going),
         e.capacity == null ? stat('Spots left', 'No limit') : stat('Spots left', e.spots_left, 'of ' + e.capacity),
-        stat('Volunteers', e.volunteers)
+        // Step 37: the crew spots with a confirmed volunteer, of how many the site's roles offer; without both numbers,
+        // the volunteers who offered, as before.
+        e.crew ? stat('Crew', e.crew.confirmed, 'of ' + e.crew.needed) : stat('Volunteers', e.volunteers)
       ]),
       h('div', { class: 'next-acts' }, [
         // Check-in opens the event's door screen (step 24), its find box ready: Today's one Sun.
@@ -449,17 +451,20 @@
 
   function startPasses() {
     var p = state.passes;
-    if (!p || (passRun && passRun.state === 'sending')) return;
+    if (!p || sending()) return;
     if (passRun && (passRun.state === 'quota' || passRun.state === 'error')) {
       passRun.state = 'sending';
       passRun.error = null;
       passRun.idle = 0;
-    } else {
-      if (!window.confirm('Email ' + plural(p.waiting, 'waiting pass', 'waiting passes') + ' now?')) return;
-      P.share('passRun', { state: 'sending', total: p.waiting, left: p.waiting, sent: 0, failed: 0, notSent: 0, after: null, error: null, quota: null, resumeAt: null, idle: 0 });
+      drawPasses();
+      return passStep(passRun);
     }
-    drawPasses();
-    passStep(passRun);
+    ask({ title: 'Email ' + plural(p.waiting, 'waiting pass', 'waiting passes') + ' now?', text: 'They go out a few at a time while this page is open.',
+      yes: 'Email now', from: this }, function () {
+      P.share('passRun', { state: 'sending', total: p.waiting, left: p.waiting, sent: 0, failed: 0, notSent: 0, after: null, error: null, quota: null, resumeAt: null, idle: 0 });
+      drawPasses();
+      passStep(passRun);
+    });
   }
 
   function redrawPasses() { if (state.screen === 'today') drawPasses(); }

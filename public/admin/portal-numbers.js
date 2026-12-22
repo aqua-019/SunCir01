@@ -140,7 +140,7 @@
       } });
     return h('section', { class: 'lk-panel nb-chart', 'aria-labelledby': 'nb-chart-h' }, [
       h('h2', { id: 'nb-chart-h', text: 'Sign-ups over time' }),
-      h('p', { class: 'hint', text: opened + 'People signed up each day, in New York time, and the total so far. Walk-ups are counted apart.' }),
+      h('p', { class: 'hint' }, [opened, h('span', { class: opened ? 'nb-more' : null, text: 'People signed up each day, in New York time, and the total so far. Walk-ups are counted apart.' })]),
       h('ul', { class: 'nb-legend', 'data-bind': 'nb-legend', hidden: true }),
       h('div', { class: 'nb-plot', 'data-bind': 'nb-plot' }),
       h('p', { class: 'nb-read', 'data-bind': 'nb-read', 'aria-hidden': 'true', text: 'Tap or point at a day to see its numbers.' }),
@@ -247,18 +247,32 @@
     m.tables.forEach(function (t) { box.appendChild(dayTable(t)); });
   }
 
-  function dayTable(t) {
-    var body = h('tbody');
-    t.rows.forEach(function (r) {
-      body.appendChild(h('tr', null, [h('th', { scope: 'row', text: day(r.day) }), h('td', { class: 'lk-n', text: String(r.days_before) }),
-        h('td', { class: 'lk-n', text: String(r.people) }), h('td', { class: 'lk-n', text: String(r.total) })]));
+  // A table whose rows a phone shows as lines of words (step 37; admin.css): words is what follows the number there. The
+  // roles are written out, since a row laid out as a line is no longer a table's row to every browser. rows: each a
+  // heading (words, or what to draw) and its cells, [text, words].
+  function wordsTable(attrs, caption, heads, rows) {
+    var body = h('tbody', { role: 'rowgroup' });
+    rows.forEach(function (r) {
+      body.appendChild(h('tr', { role: 'row' }, [h('th', { scope: 'row', role: 'rowheader' }, [r[0]])].concat(r.slice(1).map(function (c) {
+        return h('td', { class: 'lk-n', role: 'cell', 'data-w': c[1] || null, text: c[0] });
+      }))));
     });
-    if (!t.rows.length) body.appendChild(h('tr', null, [h('td', { colspan: '4', text: 'No sign-ups yet.' })]));
-    return h('table', { class: 'lk-table nb-table' }, [
-      h('caption', { text: t.name + ': sign-ups per day' }),
-      h('thead', null, [h('tr', null, ['Day', 'Days before the event', 'People signed up', 'Total so far'].map(function (c, i) { return h('th', { scope: 'col', class: i ? 'lk-n' : null, text: c }); }))]),
+    if (!rows.length) body.appendChild(h('tr', { role: 'row' }, [h('td', { colspan: String(heads.length), role: 'cell', text: 'No sign-ups yet.' })]));
+    attrs.role = 'table';
+    return h('table', attrs, [
+      caption ? h('caption', { text: caption }) : null,
+      h('thead', { role: 'rowgroup' }, [h('tr', { role: 'row' }, heads.map(function (c, i) { return h('th', { scope: 'col', role: 'columnheader', class: i ? 'lk-n' : null, text: c }); }))]),
       body
     ]);
+  }
+  function wordFor(n, one, many) { return n === 1 ? one : many; }
+
+  function dayTable(t) {
+    return wordsTable({ class: 'lk-table nb-table' }, t.name + ': sign-ups per day', ['Day', 'Days before the event', 'People signed up', 'Total so far'],
+      t.rows.map(function (r) {
+        return [day(r.day), [String(r.days_before), wordFor(r.days_before, 'day before', 'days before')],
+          [String(r.people), wordFor(r.people, 'person', 'people')], [String(r.total), 'so far']];
+      }));
   }
 
   // Past events to lay over the chosen one, as filter chips: up to three. The chosen event's own chip comes first.
@@ -280,13 +294,14 @@
     return h('div', { class: 'nb-compare' }, [
       h('p', { id: 'nb-vs-h', class: 'nb-vs-h', text: 'Compare with past events' + (nb.compare.length ? ' (' + nb.compare.length + ')' : '') }),
       h('div', { class: 'lk-filters nb-vs', role: 'group', 'aria-labelledby': 'nb-vs-h', 'aria-describedby': 'nb-vs-hint' }, chips),
-      h('p', { id: 'nb-vs-hint', class: 'hint', text: 'Their totals are laid over this one by days before each event. Up to three.' })
+      h('p', { id: 'nb-vs-hint', class: 'hint nb-more', text: 'Their totals are laid over this one by days before each event. Up to three.' })
     ]);
   }
 
   // ---------------------------------------------------------------- each event
   // One short row per event, read at a glance: the numbers in words, the big ones first.
-  function bit(n, words, more) { return h('span', null, [h('b', { text: String(n) }), ' ' + words + (more ? ' ' + more : '')]); }
+  // A zero is left out of a phone's line (nb-0, step 37), but for the people going.
+  function bit(n, words, more) { return h('span', { class: n || words === 'going' ? null : 'nb-0' }, [h('b', { text: String(n) }), ' ' + words + (more ? ' ' : ''), more || null]); }
   function eventsList(d) {
     var list = h('ul', { class: 'nb-events lk-panel' });
     d.events.forEach(function (e) {
@@ -296,7 +311,7 @@
           h('span', { class: 'nb-ev-at', text: day(e.event_date) + (e.upcoming ? '' : ' · past') })
         ]),
         h('p', { class: 'nb-ev-n' }, [
-          bit(e.people, 'going', '(' + plural(e.adults, 'adult', 'adults') + ', ' + e.youth + ' youth)'),
+          bit(e.people, 'going', h('span', { class: e.people ? null : 'nb-0', text: '(' + plural(e.adults, 'adult', 'adults') + ', ' + e.youth + ' youth)' })),
           bit(e.registrations, e.registrations === 1 ? 'sign-up' : 'sign-ups'),
           e.walk_ups ? bit(e.walk_ups, e.walk_ups === 1 ? 'walk-up' : 'walk-ups') : null,
           bit(e.checked_in, 'checked in'),
@@ -352,22 +367,13 @@
   }
   // The table is named by the heading above its bar (caption), so the bar sits between its name and its rows.
   function payTable(rows, n) {
-    var body = h('tbody');
-    rows.forEach(function (r, i) {
-      var how = KIND_WORD[r.kind] || r.kind;
-      if (r.method) how += ': ' + (METHOD_WORD[r.method] || r.method);
-      body.appendChild(h('tr', null, [
-        h('th', { scope: 'row' }, [h('span', { class: 'nb-how' }, [h('span', { class: 'nb-sw-at', 'data-bind': 'nb-sw', 'data-kind': r.kind, 'data-id': n + '-' + i }), how])]),
-        h('td', { class: 'lk-n', text: String(r.count) }),
-        h('td', { class: 'lk-n', text: r.share != null ? r.share + '%' : '' }),
-        h('td', { class: 'lk-n', text: dollars(r.cents) })
-      ]));
-    });
-    if (!rows.length) body.appendChild(h('tr', null, [h('td', { colspan: '4', text: 'No sign-ups yet.' })]));
-    return h('table', { class: 'lk-table nb-table nb-pay', 'aria-labelledby': 'nb-pay-h-' + n }, [
-      h('thead', null, [h('tr', null, ['How', 'Sign-ups', 'Share', 'Dollars'].map(function (c, i) { return h('th', { scope: 'col', class: i ? 'lk-n' : null, text: c }); }))]),
-      body
-    ]);
+    return wordsTable({ class: 'lk-table nb-table nb-pay', 'aria-labelledby': 'nb-pay-h-' + n }, null, ['How', 'Sign-ups', 'Share', 'Dollars'],
+      rows.map(function (r, i) {
+        var how = KIND_WORD[r.kind] || r.kind;
+        if (r.method) how += ': ' + (METHOD_WORD[r.method] || r.method);
+        return [h('span', { class: 'nb-how' }, [h('span', { class: 'nb-sw-at', 'data-bind': 'nb-sw', 'data-kind': r.kind, 'data-id': n + '-' + i }), how]),
+          [String(r.count), wordFor(r.count, 'sign-up', 'sign-ups')], [r.share != null ? r.share + '%' : ''], [dollars(r.cents)]];
+      }));
   }
   function paymentsCard(d, chosen) {
     var own = d.payments.events.filter(function (e) { return e.slug === chosen.slug; })[0];
