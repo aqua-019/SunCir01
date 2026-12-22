@@ -45,7 +45,8 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
   library reaches `public/`.
 - Server functions in /api are the only code that talks to Supabase, Resend
   or PayPal. Secret keys never appear in browser code.
-- Plain JavaScript, ES modules. No framework, no bundler, no TypeScript.
+- Plain JavaScript, ES modules. No framework, no bundler, no TypeScript. A build step strips comments and spaces,
+  one file in and one file out.
 - Database: the Supabase project "Sunset Circuit Supabase". Row Level Security
   is on for every table, with no policies for anon or authenticated. All
   access goes through /api using the secret key.

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { request as httpsRequest, Agent, globalAgent } from 'node:https';
 import { loadVercelConfig, imageFor, headersFor, route, resolvePath, sourceToRegExp, redirectFor, startServer, CLIENT_IDLE_MS, KEEP_ALIVE_MS, HEADERS_TIMEOUT_MS } from '../scripts/dev-server.mjs';
+import { loadTemplates } from '../lib/site/templates.js';
 
 const RAW = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
 const config = loadVercelConfig();
@@ -174,7 +175,7 @@ test('the server applies headers by the browser\'s path, redirects /index.html, 
       const portal = await get(port, path);
       assert.equal(portal.status, 200, path);
       assert.equal(portal.headers['content-type'], 'text/html; charset=utf-8');
-      assert.equal(portal.body, readFileSync(new URL('../site/templates/admin.html', import.meta.url), 'utf8'), 'untagged without Skew Protection');
+      assert.equal(portal.body, loadTemplates().admin, 'untagged without Skew Protection');
       assert.equal(portal.headers['vercel-cache-tag'], 'admin');
       for (const { key, value } of RAW.headers.find((x) => x.source === (path === '/admin' ? '/admin' : '/admin/(.*)')).headers) {
         assert.equal(portal.headers[key.toLowerCase()], value, `${path} ${key}`);

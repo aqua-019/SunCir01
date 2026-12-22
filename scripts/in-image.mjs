@@ -21,6 +21,8 @@
 //     localhost, as they do without the image. Docker Desktop (macOS, Windows) needs host networking turned on.
 //   - The repository is mounted at its own path, so .env.test, node_modules, the baselines and the reports are the same
 //     files inside and out, and the paths in a report are the ones on the host.
+//   - From step 43 it builds first (scripts/build.mjs, on the host: esbuild's program is the host's own) and the dev
+//     server serves dist/ (SC_BUILT=1), so what is tested is what Vercel serves. SC_BUILT=0 tests public/ as written.
 //   - It runs as the user who started it (--user), so what it writes belongs to them, not root.
 //   - Only CI's variables, the tests' own (SC_...), Playwright's (PW_...) and the step summary go in; nothing else from
 //     the host's environment.
@@ -116,6 +118,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   } else {
     const tag = prepare();
     if (args[0] !== '--prepare') {
+      process.env.SC_BUILT ??= '1';
+      if (process.env.SC_BUILT === '1') {
+        const r = spawnSync(process.execPath, [join(ROOT, 'scripts/build.mjs')], { cwd: ROOT, stdio: 'inherit' });
+        if (r.status !== 0) process.exit(r.status || 1);
+      }
       const r = spawnSync('docker', runArgs({ tag, args, tty: !!process.stdout.isTTY }), { stdio: 'inherit' });
       process.exit(r.status ?? 1);
     }

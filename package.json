@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"test/*.test.js\" \"test/db/*.test.js\"",
+    "build": "node scripts/build.mjs",
     "dev:local": "node scripts/dev-local.mjs",
     "test:db": "node --env-file-if-exists=.env.test --test --test-concurrency=1 \"test/db/*.test.js\"",
     "test:e2e": "node scripts/in-image.mjs --project=chromium --project=webkit",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.63.0"
+    "@playwright/test": "1.63.0",
+    "esbuild": "0.28.2"
   }
 }

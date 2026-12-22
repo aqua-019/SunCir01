@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { render, siteData, templateTags } from '../lib/site/render.js';
-import { loadTemplates } from '../lib/site/templates.js';
+import { loadTemplates, readTemplates } from '../lib/site/templates.js';
 import { defaultDocument } from '../lib/site/default.js';
 import { browserWords, browserLists, WORDS, LIBRARY } from '../lib/site/spec.js';
 
@@ -320,7 +320,8 @@ function expected(page) {
 
 for (const page of ['home', 'gallery', 'pay']) {
   test(`the default document draws 0.2's ${page} page`, () => {
-    const html = render(defaultDocument(), page, { templates: T });
+    // The templates as written (step 43): the comments that mark each part's block say which rules a step redrew.
+    const html = render(defaultDocument(), page, { templates: readTemplates() });
     assert.match(html, DATA_BLOCK);
     assert.equal(html.split('name="sc-version"').length, 2, 'the version line, once');
     assert.match(html, VERSION_LINE);

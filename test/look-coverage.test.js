@@ -9,6 +9,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FOLDER, hashOf, rulesOf, union, merge, unusedOf, stylesIn, report, format, parseArgs } from '../scripts/look-coverage.mjs';
+import { lighten } from '../scripts/build.mjs';
+import { withoutComments } from '../lib/site/templates.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
@@ -74,7 +76,7 @@ test('a rule is used when a used range reaches into it, and unused rules are lis
   assert.deepEqual(unusedOf(css, [[0, css.length]]).unused, []);
 });
 
-test('the report: each recording matched to its file by its text, what no view used, and what could not be matched', () => {
+test('the report: each recording matched to its file by its text, what no view used, and what could not be matched', async () => {
   const root = mkdtempSync(join(tmpdir(), 'sc-look-coverage-'));
   try {
     mkdirSync(join(root, 'public/admin'), { recursive: true });
@@ -87,7 +89,7 @@ test('the report: each recording matched to its file by its text, what no view u
     writeFileSync(join(root, 'site/templates/home.html'), `<!doctype html>\n<html>\n<head>\n<style>${style}</style>\n</head>\n</html>\n`);
     assert.deepEqual(stylesIn(readFileSync(join(root, 'site/templates/home.html'), 'utf8')), [{ text: style, line: 4 }]);
     const sheet = (key, text, ranges) => ({ key, path: key.split(' ')[0], file: !key.includes('<style>'), length: text.length, hash: hashOf(text), ranges });
-    const r = report(merge([
+    const r = await report(merge([
       { view: 'home', width: 390, sheets: [sheet('/look.css', look, [[0, 13]]), sheet('/ <style> 1', style, [[15, 30]]), sheet('/__test/kit.css', '.k{}', [])] },
       { view: 'portal-today', width: 1440, sheets: [sheet('/look.css', look, []), sheet('/admin/admin.css', admin + '.y{}', [[0, 5]]), sheet('/pay <style> 1', '.p{}', [])] },
     ]), { root });
@@ -112,6 +114,31 @@ test('the report: each recording matched to its file by its text, what no view u
       'Left out: /pay <style> 1 (1 recording): no page template has this <style>.',
       'No view loaded public/admin/admin.css.', 'No view loaded public/never.css.',
     ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('step 43: a recording of the text as it is sent is matched to the file as it is written, with the file\'s own lines', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'sc-look-coverage-'));
+  try {
+    mkdirSync(join(root, 'public'), { recursive: true });
+    mkdirSync(join(root, 'site/templates'), { recursive: true });
+    const css = '/* the kit */\n.a { color: red }\n\n/* a part */\n@media print {\n  .b { color: blue }\n}\n.c{}\n';
+    const page = `<html>\n<style>\n/* a rule {of} no use */\n.h{color:red}\n.i{color:blue}\n</style>\n</html>\n`;
+    writeFileSync(join(root, 'public/look.css'), css);
+    writeFileSync(join(root, 'site/templates/home.html'), page);
+    const sent = await lighten(css, 'look.css'), style = stylesIn(withoutComments(page))[0].text;
+    assert.ok(sent.length < css.length && !sent.includes('/*') && !style.includes('/*'));
+    const at = (text, part) => { const start = text.indexOf(part); return [[start, start + part.length]]; };
+    const sheet = (key, text, ranges) => ({ key, path: key.split(' ')[0], file: !key.includes('<style>'), length: text.length, hash: hashOf(text), ranges });
+    const r = await report(merge([{ view: 'home', width: 390, sheets: [sheet('/look.css', sent, at(sent, '.b{')), sheet('/ <style> 1', style, at(style, '.i{color:blue}'))] }]), { root });
+    assert.deepEqual(r.unmatched, []);
+    assert.deepEqual(r.files.map((f) => [f.file, f.rules, f.unused]), [
+      ['public/look.css', 3, [{ line: 2, selector: '.a' }, { line: 8, selector: '.c' }]],
+      ['site/templates/home.html <style>', 2, [{ line: 4, selector: '.h' }]],
+    ]);
+    assert.throws(() => unusedOf('.a{}\n.b{}', [], '.a{}'), /2 rules as written and 1 as sent/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
