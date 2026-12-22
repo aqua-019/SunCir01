@@ -626,7 +626,8 @@
         send(null, 'Episode removed.');
       });
     } });
-    // What cleanEpisode takes off a pasted link, taken off in the box too, and said.
+    // What cleanEpisode takes off a link, taken off in the box too, and said: as it is pasted, and as it is sent. Not as
+    // the box is left, when the line would push Save away from under the press that left it.
     function clean() {
       var c = POD.cleanEpisode(url.value), apple = c.removed && POD.serviceOf(c.url) === 'apple' && /[?&]i=/.test(url.value);
       url.value = c.url;
@@ -640,7 +641,7 @@
     function send(episode, said) {
       err.hidden = true;
       rrun('episode', function () { return A.saveEpisode(mine.slug, episode); }, function (m, data) {
-        off.hidden = true;
+        if (!episode) off.hidden = true;
         var e = data.results ? data.results.event.episode : episode;
         box.fill(e);
         return said;
@@ -664,8 +665,12 @@
       if (mine.rerr.episode) { err.textContent = mine.rerr.episode; err.hidden = false; }
     };
     title.addEventListener('input', function () { err.hidden = true; delete mine.rerr.episode; });
-    url.addEventListener('input', function () { err.hidden = true; off.hidden = true; delete mine.rerr.episode; });
-    url.addEventListener('change', clean);
+    url.addEventListener('input', function (e) {
+      err.hidden = true;
+      off.hidden = true;
+      delete mine.rerr.episode;
+      if (/^insertFrom(Paste|Drop)/.test(e.inputType || '')) clean();
+    });
     box.el = h('form', { class: 'lk-panel res-episode', novalidate: true, 'aria-labelledby': 'epi-h' }, [
       h('h2', { class: 'sub', id: 'epi-h', text: 'The winners’ episode' }),
       where,
