@@ -11,7 +11,7 @@ import {
   readUpload, readUpdate, readPlace, readFeature, readMediaQuery, checkUploaded, filesOf, storageOf, mediaItemOf,
   publicMediaOf, megabytesText, PHOTO_MAX_SIDE, THUMB_MAX_SIDE,
 } from '../lib/media.js';
-import { blobConfig, mediaHealth, blobErrorCode, vercelBlob, PUT_TTL_MS, MB } from '../lib/blob.js';
+import { blobConfig, publicUrls, mediaHealth, blobErrorCode, vercelBlob, PUT_TTL_MS, MB } from '../lib/blob.js';
 import { handleMedia } from '../api/media.js';
 import { loadSiteData, planMedia, mediaItemsOf, mediaFilesOf, mediaSql, thumbsPlan, thumbsSql, HOME_ORDER, MEDIA_CREDIT } from '../lib/seed.js';
 import { siteWindow, renderedPage } from './site-window.js';
@@ -674,6 +674,13 @@ test('blobConfig and mediaHealth: the settings, and never the token in an answer
   assert.deepEqual(mediaHealth({ BLOB_READ_WRITE_TOKEN: token }), { configured: true });
   assert.deepEqual(mediaHealth({}), { configured: false });
   assert.ok(!JSON.stringify(mediaHealth({ BLOB_READ_WRITE_TOKEN: token })).includes('Secret'));
+});
+
+test('publicUrls: a stored file\'s public address, from the token\'s name or the store\'s id; none when uploading is off', () => {
+  const want = ['https://abc123.public.blob.vercel-storage.com/media/site/x.jpg'];
+  assert.deepEqual(publicUrls(['media/site/x.jpg'], { BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_ABC123_SecretPart0123' }), want);
+  assert.deepEqual(publicUrls(['media/site/x.jpg'], { BLOB_STORE_ID: 'store_ABC123' }), want);
+  assert.deepEqual(publicUrls(['media/site/x.jpg'], {}), []);
 });
 
 test('vercelBlob: the SDK is asked for one pathname, one type, at most one size, PUT only; errors become codes', async () => {
