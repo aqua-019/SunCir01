@@ -388,3 +388,28 @@ test('help: the portal\'s topics, and one search over them and Editor Mode\'s', 
   assert.ok(H.search('check in').every((t) => H.topics.includes(t)), 'Editor Mode\'s panel: its own topics only');
   assert.ok(!H.search('check in').some((t) => t.id === 'checkin'));
 });
+
+// Step 42: what somebody on the team would type for each of 0.7's tasks, and for each question the portal asks before
+// it does something. staff-tasks.spec.js does the tasks themselves, on a phone.
+test('help: the words the team would type find the topic that says how', () => {
+  const first = (q) => H.search(q, 'all')[0]?.id;
+  for (const [id, asked] of Object.entries({
+    flyer: ['add a flyer', 'How do I add a flyer?', 'upload a flyer', 'delete flyer', 'remove a flyer', 'poster'],
+    episode: ['add the winners\u2019 episode', "add the winners' episode", "winners' podcast", 'podcast episode', 'remove the episode'],
+    sponsors: ['add a sponsor', 'give a sponsor months', 'sponsor months', 'sponsor dates', 'sponsor draft', 'remove a sponsor'],
+    social: ['change a social link', 'remove a social link', 'facebook group', 'instagram'],
+    // the questions: staff's, then the owners'
+    checkin: ['undo check in', 'undo all'],
+    paid: ['mark unpaid', 'paid by mistake'],
+    waitlist: ['offer a spot'],
+    results: ['publish results', 'delete a result', 'wrong result', 'take results down', 'set a record', 'record by hand'],
+    photos: ['photo', 'delete a photo', 'hide a photo', 'remove a photo', 'unfinished uploads'],
+    'event-status': ['delete a draft event'],
+    'email-entrants': ['stop a message', 'stop an email'],
+    'pass-again': ['waiting passes'],
+    payments: ['refund', 'dealt with'],
+    teammate: ['deactivate', 'reset password'],
+    elsewhere: ['what can\u2019t I change'],
+  })) for (const q of asked) assert.equal(first(q), id, q);
+  assert.equal(H.fold('Winners\u2019 \u201cshow\u201d'), 'winners\' "show"');
+});
