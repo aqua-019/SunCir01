@@ -198,7 +198,8 @@ for (const theme of THEME_LIST.filter((t) => t.stylesheet)) {
 for (const theme of THEME_LIST) {
   test(`${theme.id}: each oklch() is its hex, and themes.js's swatches and theme-color are its stylesheet's`, () => {
     const file = theme.id === 'dusk' ? homeStyle : read(`public/themes/${theme.id}.css`);
-    const pairs = [...file.matchAll(/(--[\w-]+):(oklch\([^)]*\))\/\* (#[0-9A-F]{6}) \*\//g)];
+    // The comment after a colour is its role, then its hex (test/look-tokens.test.js holds the role).
+    const pairs = [...file.matchAll(/(--[\w-]+):(oklch\([^)]*\))\/\* [^*]*? · (#[0-9A-F]{6}) \*\//g)];
     assert.ok(pairs.length >= 34, 'its colours are written as oklch() with their hex');
     for (const [, k, ok, hex] of pairs) assert.equal(hexOf(parseColor(ok)), hex, `${k}: ${ok} is ${hex}`);
     const tokens = tokensOf(theme.id);
