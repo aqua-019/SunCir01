@@ -5,10 +5,9 @@
 
 /* ── part: tokens (step 28) ── */
 /* Dusk, the default colour set: docs/design/0.6/tokens.md's values as oklch(), the hex in a comment. Graphite, Sunrise
-   and High contrast (a file each) set every token here and nothing else. Names kept from Start Line for the code
-   that reads them (--navy, --sea, --cream and the rest), the springs, radii and type sizes are public/look.css's :root.
-   This block is the same in site/templates/home.html, public/gallery/gallery.css, public/pay/pay.css and
-   public/admin/admin.css (test/site-themes.test.js). */
+   and High contrast (a file each) set every token here and nothing else. The springs, radii, depths and type sizes
+   are public/look.css's :root. This block is the same in site/templates/home.html, public/gallery/gallery.css,
+   public/pay/pay.css and public/admin/admin.css (test/site-themes.test.js). */
 :where(:root){color-scheme:var(--scheme);
  /* grounds and surfaces */
  --bg:oklch(.194 .031 269.3)/* #0F1423 */;--bg-alt:oklch(.219 .033 265.7)/* #131A2A */;
@@ -28,24 +27,22 @@
  --err:oklch(.8 .1 14.9)/* #F7A3A9 */;--focus:oklch(.8 .099 254.9)/* #92C1FD */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
  --paper:oklch(.939 .014 78.3)/* #F0EAE1 */;--on-paper:oklch(.234 .016 53.8)/* #241C17 */;
- --on-paper-2:oklch(.42 .022 53.5)/* #574A42 */;
  /* glass, shadow and the pattern */
  --glass:rgba(30,38,58,.46);--glass-p:rgba(30,38,58,.50);--glass-solid:rgba(30,38,58,.92);
  --glass-rim:rgba(255,255,255,.30);--glass-hi:.34;--glass-fx:1;--glass-edge:transparent;--shadow:rgba(0,0,0,.55);
  --pat:rgba(240,234,225,.075);
  /* the sky, the sun and the water */
  --sky-1:oklch(.228 .064 266)/* #0E1A3A */;--sky-2:oklch(.364 .082 254)/* #1C3F68 */;
- --sky-3:oklch(.511 .061 328.5)/* #7A5A78 */;--sky-hold:oklch(.552 .066 356.6)/* #926273 */;--sky-hold-from:48%;
- --sky-hold-to:52.5%;--sky-4:oklch(.696 .144 38.5)/* #E77A57 */;--sky-5:oklch(.8131 .1295 71.31)/* #F6B35C */;
+ --sky-3:oklch(.511 .061 328.5)/* #7A5A78 */;--sky-4:oklch(.696 .144 38.5)/* #E77A57 */;
+ --sky-5:oklch(.8131 .1295 71.31)/* #F6B35C */;
  --water-1:oklch(.315 .076 254.1)/* #123257 */;--water-2:oklch(.239 .064 259.7)/* #0B1E3D */;
- --sun-1:oklch(.962 .062 95.4)/* #FFF3C4 */;--sun-2:oklch(.89 .099 82.5)/* #FBD58E */;
- --sun-3:oklch(.8131 .1295 71.31)/* #F6B35C */;--sun-glow:rgba(246,179,92,.35);
+ --sun-1:oklch(.962 .062 95.4)/* #FFF3C4 */;
  /* the particle water's seven colours (hex: the water reads them) */
  --water-deep:#0B1E3D;--water-sea:#123257;--water-coral:#F28058;--water-gold:#F6C65B;--water-foam:#F0EAE1;
  --water-sand:#CEBEA9;--water-wet:#969FAE;
  /* type, size and the layouts High contrast changes */
  --scheme:dark;--font-d:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;
- --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--r:0;--r-btn:0;--focus-w:3px;--link-deco:none;
+ --font-b:"Barlow","Segoe UI",system-ui,sans-serif;--text-size:100%;--focus-w:3px;--link-deco:none;
  --foot-narrow:1fr 1fr;--seg-narrow-flow:column;--seg-narrow-cols:none;}
 /* ── end: tokens ── */
 
@@ -82,7 +79,7 @@ a.tile:hover{border-color:var(--line-strong)}
 .tile span{color:var(--ink-2);font-size:.92rem;font-weight:600;line-height:1.3}
 .ev-when{margin-top:.3rem;color:var(--ink-2);font-weight:600}
 .tag.st-open{background:var(--coral);color:var(--on-coral)}
-.tag.st-closed{background:var(--gold);color:var(--on-navy)}
+.tag.st-closed{background:var(--gold);color:var(--on-gold)}
 .tag.st-draft{background:transparent;color:var(--ink);border:1.5px dashed var(--line-strong)}
 .tag.st-past{background:var(--surface-2);color:var(--ink-2)}
 .nums{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1rem;margin-top:1rem}
@@ -320,7 +317,7 @@ main{padding-bottom:5rem}
 .msg-acts{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:14px}
 .msg-acts:empty{display:none}
 .tag.k-volunteer{background:var(--coral);color:var(--on-coral)}
-.tag.k-contact{background:var(--sea);color:var(--ink)}
+.tag.k-contact{background:color-mix(in oklab,var(--tide) 34%,var(--surface));color:var(--ink)}
 .tag.k-privacy{background:transparent;color:var(--ink);border:1.5px solid var(--line-strong)}
 .ms-older{display:flex;width:100%;margin-top:12px}
 .ms-older[hidden]{display:none}
@@ -349,7 +346,7 @@ main{padding-bottom:5rem}
 .msg-panel .hint,.stage-box .hint{color:var(--ink-3);font-size:.8125rem}
 .msg.vol{padding:.9rem 1rem 1rem;border-left:4px solid var(--coral)}
 .msg.vol.st-offered{border-left-color:var(--gold)}
-.msg.vol.st-confirmed{border-left-color:var(--sea)}
+.msg.vol.st-confirmed{border-left-color:color-mix(in oklab,var(--tide) 34%,var(--surface))}
 .msg.vol.st-not_needed{border-left-color:var(--line)}
 .reply>.hint+.fld{margin-top:.9rem}
 /* ── end: messages ── */
@@ -769,10 +766,10 @@ section.mail::before{content:none}
 .rcpt-why{color:var(--ink-2)}
 /* A reply's email state in a message's thread (Messages, step 26) is a tag with these classes: they stay as they were
    before step 34, which drew no part of Messages. */
-.tag.rs-sent{background:var(--sea);color:var(--ink)}
+.tag.rs-sent{background:color-mix(in oklab,var(--tide) 34%,var(--surface));color:var(--ink)}
 .tag.rs-failed{background:transparent;color:var(--err);border:1.5px solid var(--err)}
 .tag.rs-skipped{background:var(--surface-2);color:var(--ink-2)}
-.tag.rs-queued{background:var(--gold);color:var(--on-navy)}
+.tag.rs-queued{background:var(--gold);color:var(--on-gold)}
 /* ── end: email ── */
 
 /* ── part: payments (step 32) ── */
@@ -1485,8 +1482,8 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 /* A booking request's stage: glass segmented tabs (they wrap on a narrow phone) over the booked form; Bookings (under
    Events): the rows by stage, each stage a status chip with its word (messages' block), past ones folded. The volunteer
    states' plain tags stay for an event's Volunteers (step 33). */
-.tag.sg-new{background:var(--gold);color:var(--on-navy)}
-.tag.sg-talking{background:var(--sea);color:var(--ink)}
+.tag.sg-new{background:var(--gold);color:var(--on-gold)}
+.tag.sg-talking{background:color-mix(in oklab,var(--tide) 34%,var(--surface));color:var(--ink)}
 .tag.sg-booked{background:var(--coral);color:var(--on-coral)}
 .tag.sg-not_booked,.tag.vs-not_needed{background:var(--surface-2);color:var(--ink-2)}
 .stage-box{margin-top:14px;border:0;padding:0;min-width:0}

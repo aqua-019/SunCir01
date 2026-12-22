@@ -1,8 +1,8 @@
 /* The 0.6 look's kit (step 28): one set of components for both layers, from docs/design/0.6/ (README.md's table,
    tokens.md's values, mockup-system.html's drawing). Linked after the fonts and before ui.css on /, /gallery, /pay and
    /admin. Every class starts lk-, so nothing here touches a page until a step puts a class on it. The colours are the
-   set's (the :root block of each page, and public/themes/<set>.css after it); this file adds the names kept from Start
-   Line, the springs, the radii, the type sizes and the depths, the same in every set. docs/look.md shows each class.
+   set's (the :root block of each page, and public/themes/<set>.css after it); this file adds the springs, the radii, the
+   depths, the type sizes and the glass, the same in every set. docs/look.md shows each class.
 
    Rules CSS cannot hold, which every step keeps by hand (docs/look.md, "Rules the kit cannot hold"):
    - Glass is for controls only. Panels, cards, tables, lists and text blocks are opaque (lk-panel, lk-raised, lk-well,
@@ -21,15 +21,6 @@
 
 /* ── part: kit tokens (step 28) ── */
 :root{
- /* Start Line's names, kept for the code that reads them until step 36, each the set's role that took its place */
- --coral-hi:var(--coral-text);--navy:var(--gold);--on-navy:var(--on-gold);--tag-bg:var(--gold);--tag-ink:var(--on-gold);
- --ink-hi:var(--ink);--deep:var(--well);--sea:color-mix(in oklab,var(--tide) 34%,var(--surface));--cream:var(--water-foam);
- --sea-1:var(--water-1);--sea-2:var(--water-2);--bar:color-mix(in oklab,var(--coral) 42%,transparent);
- --top-bg:color-mix(in oklab,var(--bg) 94%,transparent);--dock-bg:color-mix(in oklab,var(--bg) 96%,transparent);
- --band-card:color-mix(in oklab,var(--bg) 55%,transparent);--meter-bg:color-mix(in oklab,var(--well) 82%,transparent);
- --meter-line:color-mix(in oklab,var(--ink) 55%,transparent);--shade:var(--shadow);
- --scrim:color-mix(in oklab,var(--well) 72%,transparent);--photo-fade:color-mix(in oklab,var(--well) 88%,transparent);
- --toast-bg:var(--surface-2);--toast-line:color-mix(in oklab,var(--ink) 16%,transparent);
  /* motion: one voice (tokens.md). --spring for what moves or scales, --spring-fx for colour and opacity */
  --spring-t:226ms;--spring-fx-t:231ms;
  --spring:linear(0,.0267,.0922,.1793,.2757,.3733,.4668,.5531,.6304,.6982,.7565,.8058,.847,.8809,.9085,.9307,.9483,.9621,.9728,.981,.9872,.9918,.9951,.9975,.9991,1);
