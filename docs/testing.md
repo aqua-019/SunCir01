@@ -667,9 +667,15 @@ its reason. It is the look's own list: axe's (`e2e/a11y/known.json`, "Accessibil
 
 A finding the list covers is not skipped. It is still read, recorded in `look.json`, said in an annotation on the test
 and printed as its `look-known` line; only a finding the list does not cover fails. `test/look-asserts.test.js` holds
-the list's shape, so an entry that names no view, or has no measured value or no reason, fails the unit tests. Step 36
-fixed what the checks found in contrast, target size and reduced motion, and listed the rest. Step 37 works the list
-down: an entry goes when its finding is fixed. No check is changed to make a view pass.
+the list's shape, so an entry that names no view, or has no measured value or no reason, fails the unit tests.
+
+Step 36 fixed a part of what its first full run on CI found (run 50940021230, at `6f8a7a1`): the portal's other error
+lines, and the touch of the controls its second pull request names. Everything else that run found is on the list,
+target sizes too: one entry for each ASSERT and item (the element a finding names, without its words), with a view of
+`*`, the worst value read, how many findings the run had of it, and one reason for all. A script wrote them from the
+ten jobs' logs, and left out an item that a run of the fixed tree no longer found on the views it had been found on.
+The entries with a `file` are the unit tests' own, each with its reason. Step 37 fixes the common causes and works the
+list down: an entry goes when its finding is fixed. No check is changed to make a view pass.
 
 **How three of them measure**, where the number may surprise:
 
@@ -684,7 +690,12 @@ down: an entry goes when its finding is fixed. No check is changed to make a vie
   the control's `::before` and `::after` add, and its label, count as the control. So a small icon with a 44 px touch
   around it passes, and a 44 px box that something else covers in part does not. A `clip-path` cuts the touch with the
   paint. Half a pixel is allowed where the touch ends anywhere but the control's own edge or its label's, since the
-  browser snaps a clip, and a rounded shape, to whole pixels.
+  browser snaps a clip, and a rounded shape, to whole pixels. Two of its readings are wrong and not yet corrected
+  (step 37). A control with a `clip-path` whose touch ends anywhere but at its own edge reads as `NaN` px high: 33
+  findings of the first full run, all on cut buttons. And 193 findings of that run read a touch shorter than the
+  control's own box where that box is 44 px or more, most with nothing named in its way: the likely cause is a control
+  standing partly under a fixed or sticky bar when it is measured, which was not confirmed. The known list carries
+  both as they were printed.
 - **ASSERT 14's home page** is opened by its address, at 390, with the page's own clock, and not as its view. The view
   fixes the clock, and under a fixed clock a page is given a frame every 16 ms whether or not its last one was drawn:
   the image's software WebGL cannot keep up with the water at that pace. The check counts what each canvas draws: the
@@ -699,7 +710,8 @@ down: an entry goes when its finding is fixed. No check is changed to make a vie
 | `SC_LOOK_GREY` | The greyscale pictures, for a person to judge ASSERT 4 by eye: an event's sign-ups, the door, Numbers and the results board, each in the four sets, drawn without colour. ASSERT 4's verdict stays the loop's: these fail only when a picture cannot be taken or is not grey | `test-results/look-grey/` |
 
 CI's job sets `SC_LOOK_RECORD` and `SC_LOOK_COVERAGE`, so the artifact of a shard that failed holds each view's
-reading and recording by the view's name.
+reading and recording by the view's name. It sets `SC_LOOK_GREY` too, and the greyscale pictures go up as an artifact
+of their own on every run, passed or failed.
 
 **The canaries.** A check that cannot fail shows nothing, so each ASSERT a browser reads has a canary
 (`e2e/look/canaries.js`), run with the rest. On the kit page it marks the elements it will change, reads them, makes
@@ -719,7 +731,7 @@ screenshot and diff are in them, and, for WebKit, its trace (the `webkit` projec
 on CI, `retain-on-first-failure`: 14 tests, so it costs little). Nothing is written when no test was flaky. A flaky
 test is fixed at its cause, not with a longer timeout or a looser comparison.
 
-The flaky tests from step 17 to step 21 (every first attempt and re-run read) and the one step 36 found, and what
+The flaky tests from step 17 to step 21 (every first attempt and re-run read) and the two step 36 found, and what
 became of each:
 
 | Test | How often | Cause | Fix |
@@ -730,6 +742,7 @@ became of each:
 | `portal-layout.spec.js:190` (WebKit) | Once, passed on its retry (step 20) | Not found. `page.goto('/')` fails with "WebKit encountered an internal error". In Playwright's image it failed in 2 of the first 10 runs, then in none of 103 more: with traces on, under CPU load, and with a preview-frame navigation, a frame reload and a fetch forced to overlap the `goto` | Not fixed. The flaky table names it, and the reports go up with the failed attempt's WebKit trace, to start from next time |
 | `graphite-`, `sunrise-` and `high-contrast-home-everything` at 390 (visual) | Passed only on its retry on `main` at 8a9caec (high contrast); in step 30's runs, about half the time (graphite and sunrise) | One tile, the photo sets' a20 thumbnail, came out one of two ways, every pixel a little off (decoding, a mean of 0.4 in 255); no other tile did. Laying the page out again, `decode()` on every image, a second pass through the page and synchronous decoding did not change it | Step 30: home-everything's photo sets show c31 where they showed a20; the same in ten runs out of ten, then 24 out of 24 |
 | Whole-page pictures with rounded corners (visual): `high-contrast-home-everything` at 390, `high-contrast-home` and `portal-event-photos` at 1440 (each failed both attempts), `portal-numbers`, `portal-signup-note` and `volunteer-window` at 1440 (each passed on its retry), `portal-team` at 390 | The Screenshots job failed on `main` at f17a967 and c3480b9, on code that had passed on its pull request. In the image on unchanged `main` at 6528adb, 1 of 336 (`portal-team` at 390, 7 pixels on two boxes' left corners); with four busy processes beside it, that view failed 4 times in 30 | Chromium's partial raster. While it takes a full-page picture Chromium lays the page out at another size and back, then paints the words again; with partial raster it redraws only the box around them in each tile, unless a frame was painted in between (a busy machine), when it redraws the tile whole. A rounded corner cut by that box's edge comes out a few levels apart from one drawn whole, so a picture depended on timing, and a baseline could hold either | Step 36: the `visual` project starts Chromium with `--disable-partial-raster` (`playwright.config.js`), so a tile is always drawn whole, and the 32 baselines that then differed were remade in the image. With it off, the same view under the same load passed 30 times in 30. One picture, `portal-events` at 1440, differed once (558 pixels) in the one whole pass made with it off; that was not looked into. And `volunteer-window` at 1440 needed its retry again at `5bd0994` (128 pixels on its first attempt, as at `f17a967`), with partial raster already off: partial raster was not the whole of its cause. It is noted and not chased, by Aqua's word |
+| `portal-editor.spec.js:329`, "@phone the top bar and the bar at the bottom" (WebKit) | Failed its first attempt and passed its retry in four runs in a row: `00abee4`, `6528adb`, `5bd0994` and `6f8a7a1` | The test's wait, not Editor Mode. `openEditor` waited for the outline's search box, and below 1024 px `editor.css` hides the outline as soon as a group is drawn, which is when the site's words arrive: the box could be found only in the 0.1 to 0.25 s between the two. Unchanged, the test passed 6 times in 6 in the image; with the look made 400 ms later, or Editor Mode's files 300 to 750 ms late, the box was missed 9 times in 10, with Editor Mode open and the group's fields drawn each time. CI's own trace could not be read | Step 36: `openEditor` waits for the bar's Publish button, which every view keeps on the screen, as the layout, look and forms journeys do. No timeout and no product code changed |
 
 **Keep-alive (step 25).** Step 24's local run saw a request from a journey reset: `scripts/dev-server.mjs` closed an idle
 connection after Node's default 5 seconds, the same time Node's own client (`https.globalAgent`, which Playwright's

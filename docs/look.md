@@ -175,7 +175,10 @@ Every component of README's table, in `public/look.css` (linked after the fonts 
 `/pay` and `/admin`) and `public/look.js` (deferred, before the page's own script). Every class starts `lk-`, so the kit
 touches nothing until a step puts a class on it. Sizes: `lk-32`, `lk-40`, `lk-48`, `lk-64` (buttons; 44 px is the
 public default), `lk-28`, `lk-40` (segmented rows; 32 is the default), `lk-22`, `lk-36` (switches; 28 is the default).
-Anything under 44 px still takes a 44 px touch.
+Anything under 44 px still takes a 44 px touch: a pseudo-element on the control, never a bigger box. A cut button's
+`clip-path` cuts the touch with the paint, so under 44 px its path runs past the top and the bottom by what the touch
+hangs there, short of the chevron, and a tab narrower than 44 px takes its touch from the gap at each side (step 36).
+The controls that still fall short are on the checks' known list ("The ASSERT checks" in [testing.md](testing.md)).
 
 | Component | Class, one example |
 |---|---|

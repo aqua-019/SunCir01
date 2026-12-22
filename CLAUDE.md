@@ -24,8 +24,8 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
     with partial raster off, axe in six CI shards, the portal's form error line at 4.5:1 or more in Sunrise, and every
     rule that blurs answered for reduced transparency. The second: the design pack's ASSERT lines as checks on every
     view (`npm run test:look`), each colour token's role and `oklch()` twin in a comment, Start Line's aliases gone,
-    fixes for contrast, target size and reduced motion only, and the speed table. What the checks still find is in
-    `e2e/look/known.json`, for step 37. The kit's folds and the rules no view uses are 0.8's.
+    and fixes for contrast and target size only. What the checks still find is in `e2e/look/known.json`, for step
+    37, and the speed table is still to make. The kit's folds and the rules no view uses are 0.8's.
 - Migrations 0012 to 0017 are applied to production (0012 and 0016 on December 15, 2026). What each adds, when Aqua
   applied it, and what the code answers where one is not in: [docs/database.md](docs/database.md).
 - The plan, step by step, and what comes next: [docs/roadmap.md](docs/roadmap.md).
