@@ -16,7 +16,7 @@ import * as inPage from '../e2e/look/in-page.js';
 import {
   SETS, GLASS, OPAQUE, RANKS, TARGET, GAP, LAYERS, CHROMA, PRESS_MS, FROM_FILES, ON_VIEWS, setOf, namesOf, cfgFor, colourOf, contrastOf, messageOf, knownLine, readingLine,
   glassOnControls, oneSun, stateBeyondColour, glassAtOnce, springsOnly, nothingMoves, stillWater, pressedInTime, navStaysNeutral, targets44, shapeByRank,
-  glassApart, nothingEndless, onlyTheWater, sharedSets, findingsOf, maximaOf, excuse, knownProblems, layersOf,
+  glassApart, nothingEndless, onlyTheWater, sharedSets, findingsOf, maximaOf, excuse, knownProblems, layersOf, PASSING,
 } from '../e2e/look/verdicts.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -62,10 +62,8 @@ test('one soft expectation an ASSERT, each failure a line that names the view, t
   assert.deepEqual(loop, [1, 2, 4, 6, 7, 8, 10, 11, 12, 13, 14], 'the ASSERTs each visit reads');
   assert.match(SPEC, /const byAssert = LOOP\.map\(\(n\) => failing\.filter\(\(f\) => f\.assert === n\)\.map\(\(f\) => messageOf\(f, view, width\)\)\);/);
   assert.match(SPEC, /LOOP\.forEach\(\(n, i\) => expect\.soft\(byAssert\[i\], `ASSERT \$\{n\}`\)\.toEqual\(\[\]\)\);/);
-  // A retry gives the first attempt's findings again, without reading the page a second time: only where that
-  // attempt read the page whole, and only where the project retries at all.
-  assert.match(SPEC, /if \(info\.retry && existsSync\(first\)\) \{[\s\S]*?LOOP\.forEach\(\(n, i\) => expect\.soft\(was\[i\], `ASSERT \$\{n\}`\)\.toEqual\(\[\]\)\);\n\s+return;/);
-  assert.match(SPEC, /if \(info\.project\.retries && failing\.length && found\.still\.scopeFound > 0 && found\.still\.framesMissed === 0\) \{/);
+  // A retry opens the page and reads it again (step 39): nothing of the first attempt's is kept for it.
+  assert.doesNotMatch(SPEC, /info\.retry|look-first|info\.project\.retries/);
   // The other five: 9 is a test a kind of control, beside the loop; 3, 5, 15 and 16 are read from files, and the
   // spec's header says which test holds each.
   assert.match(SPEC, /test\(`ASSERT 9: a press shows within \$\{PRESS_MS\} ms: the \$\{kind\}`/);
@@ -114,6 +112,22 @@ test('what runs in the page names nothing outside itself', () => {
   for (const f of ['in-page.js', 'canaries.js', 'asserts.spec.js']) {
     assert.doesNotMatch(read('e2e/look/' + f), /setAttribute\('style'|\.cssText|createElement\('style'\)|innerHTML/, f);
   }
+});
+
+test('every reading waits for what is passing, and an element is named without it (step 39)', () => {
+  const text = read('e2e/look/in-page.js');
+  const look = text.slice(text.indexOf('export async function look('));
+  // Two drawn frames, then half a second at most, by the document's own clock: a view may have fixed the page's.
+  assert.match(look, /const settled = async \(\) => \{\n\s+const until = doc\.timeline\.currentTime \+ 500;\n\s+await frame\(\);\n\s+await frame\(\);\n\s+while \(running\(\) && doc\.timeline\.currentTime < until\) await frame\(\);/);
+  assert.match(look, /if \(cfg\.part === 'motion'\) \{\n\s+await settled\(\);/);
+  assert.match(look, /await settled\(\);\n\s+const x0 = window\.scrollX/, 'the page as it opened');
+  assert.equal((look.match(/window\.scrollTo\(\{ left: x0, top: (?:y|y0), behavior: 'instant' \}\);\s+await settled\(\);/g) || []).length, 3, 'each stop, a stop put back, and the way back');
+  // ASSERT 8 is read first: under reduced motion a transition that runs is the fault, not something to wait out.
+  assert.ok(look.indexOf('out.animations = doc.getAnimations()') < look.indexOf('const x0 = window.scrollX'));
+  assert.deepEqual(cfgFor().passing, PASSING);
+  assert.match(look, /\[\.\.\.el\.classList\]\.filter\(\(c\) => !cfg\.passing\.includes\(c\)\)\.slice\(0, 4\)/);
+  assert.match(read('public/home.js'), /classList\.toggle\('stuck', /);
+  for (const k of JSON.parse(read('e2e/look/known.json')).known) for (const c of PASSING) assert.doesNotMatch(String(k.element || ''), new RegExp(`\\.${c}\\b`), 'no entry names an element by a passing class');
 });
 
 test('what a view asks of the reading: its own part of the page, less what it leaves out, and how far to walk', () => {

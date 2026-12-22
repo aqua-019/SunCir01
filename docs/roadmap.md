@@ -298,6 +298,9 @@ notes in `docs/design/0.7/step-NN.md`.
   - `https://sunset-circuit.com/sponsors`: the footer's "Sponsors" (`footer.columns`, More, link `sponsors`, in
     `lib/site/default.js`). Step 39 gives Sponsors theirs.
 
+  When the photo store moves to Sasha ([media.md](media.md), "Moving the store"), allow only her store's host in
+  `vercel.json`'s `images.remotePatterns`. Until then it takes any Vercel Blob store.
+
   The seeds (`scripts/seed-*.mjs`, `public/data.js`, the test seed) have no link to the old site. A document the team
   has published holds its own copy of the footer's links: they are changed in Editor Mode, or by the step's schema.
   `https://sunset-circuit.com` alone, which the emails end with (`SITE_URL` in `lib/email-templates.js`), is the

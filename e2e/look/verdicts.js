@@ -68,6 +68,10 @@ export const BARS = 'meter, progress, .barc .bar, .md-q-bar, .nb-pay-bar';
 export const CHOSEN = '[aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"], label:has(> input:checked)';
 /** What is a window when it is drawn (ASSERT 2 counts inside each on its own). */
 export const WINDOWS = 'dialog[open], [role="dialog"], [role="alertdialog"], .door-scan, .ed-hp.full, .ed-sheet, section.mail';
+/** Classes that say how the page stands at this moment, not what an element is: the header once the page has scrolled,
+ *  a row of tabs with more to one side, a dip and a highlight that pass by themselves. A finding's element is named
+ *  without them, so that it has one name, and its entry in the known list goes on matching it. */
+export const PASSING = ['stuck', 'ev-more-start', 'ev-more-end', 'dip', 'ed-hit'];
 export const RANKS = ['lk-sun', 'lk-ink', 'lk-clear', 'lk-cut', 'lk-ledge'];
 /** The one listed exception to "every curve is a spring" and to "nothing runs for ever": the Sun button's sheen. */
 export const SHEEN = { name: 'lk-sheen', timing: 'linear' };
@@ -94,7 +98,7 @@ export function cfgFor(shown = {}, part = 'still') {
     walk: shown.target ? 'target' : shown.scope || shown.screen ? 'stay' : 'page',
     glass: GLASS.map(({ sel, pseudo, layer }) => ({ sel, pseudo: pseudo || '', layer })), opaque: OPAQUE.map(({ sel }) => ({ sel })),
     controls: CONTROLS, interactive: INTERACTIVE, pressable: PRESSABLE, nav: NAV, chips: CHIPS, bars: BARS, chosen: CHOSEN, windows: WINDOWS,
-    ranks: RANKS, cap: TARGET,
+    passing: PASSING, ranks: RANKS, cap: TARGET,
   };
 }
 

@@ -167,7 +167,7 @@ export function pressSeen() {
  * 11, 12 and 13) or 'motion' (after the test has put motion back: ASSERT 7 and the endless animations of ASSERT 14).
  *
  * cfg: { part, scope, exclude, walk: 'page' | 'target' | 'stay', target (an element, for walk 'target'), glass,
- *        opaque, controls, interactive, pressable, nav, chips, bars, chosen, windows, ranks, cap }.
+ *        opaque, controls, interactive, pressable, nav, chips, bars, chosen, windows, passing, ranks, cap }.
  */
 export async function look(cfg) {
   const doc = document, html = doc.documentElement;
@@ -188,7 +188,9 @@ export async function look(cfg) {
     }
     return [...new Set(list)].filter((el) => !excluded(el));
   };
-  const one = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + [...el.classList].slice(0, 4).map((c) => '.' + c).join('');
+  /** An element's own name: its tag, its id and its classes, less the ones a scroll or a moment puts on it (cfg.passing),
+   *  so that a finding has one name wherever the page stands when it is read. */
+  const one = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + [...el.classList].filter((c) => !cfg.passing.includes(c)).slice(0, 4).map((c) => '.' + c).join('');
   /** A control's own words, for a person to find it by: its label or what it says, never what was typed into it. */
   const said = (el) => {
     const typed = /^(input|select|textarea)$/i.test(el.tagName);
@@ -205,6 +207,16 @@ export async function look(cfg) {
     io = new IntersectionObserver(() => { clearTimeout(guard); io.disconnect(); done(); });
     io.observe(html);
   });
+  // What a move sets off is over before anything is read: two frames, for a scroll's own listeners and observers to run
+  // (the header's look, the phone's Register bar), then frame by frame while a transition is running, for at most half
+  // a second. The time is the document's own, which goes on where a view fixes the page's clock.
+  const running = () => doc.getAnimations().some((a) => a instanceof CSSTransition && a.playState === 'running');
+  const settled = async () => {
+    const until = doc.timeline.currentTime + 500;
+    await frame();
+    await frame();
+    while (running() && doc.timeline.currentTime < until) await frame();
+  };
   const drawn = (el) => {
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true })) return false;
     const r = el.getBoundingClientRect();
@@ -270,6 +282,7 @@ export async function look(cfg) {
 
     // ================================================================ motion: ASSERT 7, and ASSERT 14's endless ones
     if (cfg.part === 'motion') {
+      await settled();
       out.probe = { spring: computes('transition-timing-function', 'var(--spring)'), springFx: computes('transition-timing-function', 'var(--spring-fx)'),
         reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, motionOff: html.getAttribute('data-motion') === 'off' };
       const secs = (v) => (/ms$/.test(v) ? parseFloat(v) / 1000 : parseFloat(v) || 0);
@@ -328,6 +341,7 @@ export async function look(cfg) {
     };
 
     // ---------------------------------------------------------------- ASSERT 8, as configured: nothing runs, no sheen
+    // The one thing read before the page is given its half second: here a transition that runs is itself the fault.
     out.animations = doc.getAnimations().map((a) => ({
       name: a.animationName || a.transitionProperty || a.id || a.constructor.name,
       el: a.effect && a.effect.target ? tell(a.effect.target, a.effect.pseudoElement || '') : '', state: a.playState }));
@@ -596,6 +610,7 @@ export async function look(cfg) {
     };
 
     // ---------------------------------------------------------------- the first pass, where the view left the page
+    await settled();
     const x0 = window.scrollX, y0 = window.scrollY;
     for (const el of pressable) if (drawn(el)) measure(el);
     putBack();
@@ -618,15 +633,12 @@ export async function look(cfg) {
     }
     out.walk = { how: cfg.walk, from: r2(y0), height: doc.scrollingElement.scrollHeight, stops: [] };
     for (const y of stops) {
-      if (Math.abs(window.scrollY - y) > 0.5) {
-        window.scrollTo({ left: x0, top: y, behavior: 'instant' });
-        await frame();
-        await frame();
-      }
+      if (Math.abs(window.scrollY - y) > 0.5) window.scrollTo({ left: x0, top: y, behavior: 'instant' });
+      await settled();
       // What only shows here (a bar that comes once the top has gone) is measured and shaped here.
       let late = false;
       for (const el of pressable) if (!measured.has(el) && drawn(el)) { measure(el); late = true; }
-      if (late) { putBack(); window.scrollTo({ left: x0, top: y, behavior: 'instant' }); }
+      if (late) { putBack(); window.scrollTo({ left: x0, top: y, behavior: 'instant' }); await settled(); }
       for (const el of buttons) if (!shaped.has(el) && drawn(el)) shape(el);
       const stop = { y: r2(window.scrollY), glass: [], there: [], suns: [] };
       glass.forEach((row, i) => {
@@ -653,8 +665,7 @@ export async function look(cfg) {
     }
     if (Math.abs(window.scrollY - y0) > 0.5) {
       window.scrollTo({ left: x0, top: y0, behavior: 'instant' });
-      await frame();
-      await frame();
+      await settled();
     }
     out.glass = glass;
     out.targets = targets;
