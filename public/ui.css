@@ -345,6 +345,7 @@ dialog.sc-dlg .sc-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px));back
 .spn-i img{display:block;max-width:7rem;max-height:2rem;width:auto;height:auto;object-fit:contain}
 a.spn-i:hover,a.spn-i:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .spn-m{margin-top:8px;font-size:var(--fs-small);color:var(--ink-2)}
+.spn-m .lnk{display:inline-flex;align-items:center;margin-top:-6px}
 [data-sc="results"]>.spn{margin-top:18px}
 .ev .ld{background:color-mix(in oklab,var(--neutral) 35%,transparent);box-shadow:none}
 @media(max-width:720px){
