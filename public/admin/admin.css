@@ -66,15 +66,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .notice{margin-bottom:1rem;padding:.75rem 1rem;border-left:4px solid var(--gold);background:var(--surface)}
 /* tiles: an event's numbers */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1.25rem}
-.tile{display:grid;align-content:start;gap:.2rem;padding:1rem;background:var(--surface);border:1px solid var(--line);text-decoration:none}
-a.tile:hover{border-color:var(--line-strong)}
-.tile b{font-family:var(--font-d);font-size:2.4rem;font-weight:800;line-height:1;color:var(--num)}
-.tile span{color:var(--ink-2);font-size:.92rem;font-weight:600;line-height:1.3}
 .ev-when{margin-top:.3rem;color:var(--ink-2);font-weight:600}
-.nums{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1rem;margin-top:1rem}
-.nums dt{font-family:var(--font-d);font-size:.88rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
-.nums dd{font-family:var(--font-d);font-size:1.9rem;font-weight:800;line-height:1.05}
-.nums dd small{display:block;font-family:var(--font-b);font-size:.82rem;font-weight:500;color:var(--ink-2);line-height:1.3;margin-top:.15rem}
 /* ── end: shared ── */
 
 /* ── part: frame (step 32) ── */
@@ -374,11 +366,6 @@ main{padding-bottom:5rem}
 [data-screen="event"] .ev-also a.lk-tag:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink-2)}
 [data-screen="event"] .ev-also a.lk-tag:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .ev-tiles{margin:16px 0}
-.ev-tiles .tile{display:flex;flex-direction:column;gap:4px;padding:10px 12px;background:var(--well);border:0;border-radius:var(--r-well);box-shadow:var(--depth-well)}
-.ev-tiles .tile b{font:800 2.125rem/.9 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
-.ev-tiles .tile span{font:700 .625rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.ev-tiles .tile.owes{margin:0;box-shadow:var(--depth-well),inset 0 0 0 2px var(--gold)}
-.ev-tiles .tile.owes b{color:var(--hl)}
 .ev-tiles .door-link{grid-column:1/-1;margin:0}
 .ev-tiles .door-link .lk-btn{width:100%;text-decoration:none}
 @media (min-width:1000px){
@@ -518,7 +505,6 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .kv dt:first-child{margin-top:0}
 }
 @media (min-width:700px){
-.nums{grid-template-columns:repeat(3,1fr)}
 .tiles{grid-template-columns:repeat(4,1fr)}
 .ev-tools{margin:0;padding:8px 0}
 .ev-tools .lk-find>svg{left:16px}
@@ -699,7 +685,6 @@ section.mail::before{content:none}
 .flag .hint{color:var(--ink-3);font-size:.8125rem}
 .flag .row{display:flex;flex-wrap:wrap;justify-content:flex-start;margin-top:12px;gap:8px}
 .flag-box p+p{margin-top:.3rem}
-.tile span+span{margin-top:.25rem;font-weight:500}
 /* ── end: payments ── */
 
 /* ── part: details (step 33) ── */
@@ -1069,11 +1054,11 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .next-ev .ev-when{margin-top:4px;color:var(--ink-2);font-size:.8125rem;font-weight:400}
 .next-ev .far{color:var(--ink-2);white-space:nowrap}
 .next-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
-.next-stat{display:flex;flex-direction:column-reverse;justify-content:center;align-items:center;gap:4px;min-height:64px;padding:9px 4px;border-radius:16px;
- background:var(--well);box-shadow:var(--depth-well);text-align:center}
-.next-stat dt{font:700 .625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.next-stat dd,.date-d{font:800 1.625rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
-.next-stat dd small{display:inline;margin-left:2px;font:800 1rem/1 var(--font-d);color:var(--ink-3)}
+.next-nums>.lk-stat{justify-content:center;align-items:center;min-height:64px;padding:9px 4px;border-radius:16px;text-align:center}
+.next-nums dt{line-height:1.1}
+.next-nums dd{font-size:1.625rem;line-height:.95;color:var(--ink)}
+.date-d{font:800 1.625rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
+.next-nums dd small{display:inline;margin-left:2px;font:800 1rem/1 var(--font-d);color:var(--ink-3)}
 .next-acts{display:flex;gap:8px;margin-top:12px}
 .next-acts>.lk-btn{flex:1}
 .next-none{padding:14px 16px;color:var(--ink-2);font-weight:500}
@@ -1217,10 +1202,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-net[hidden],.door-acts .lk-btn[hidden],.door-toast>.lk-btn[hidden]{display:none}
 .door-day{margin:0 0 12px;color:var(--ink-2);font-size:.8125rem}
 .door-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
-.door-tile{display:grid;align-content:start;gap:4px;margin:0;padding:10px 12px}
-.door-tile b{font:800 2.125rem/.9 var(--font-d);color:var(--num);font-variant-numeric:tabular-nums}
-.door-tile:first-child b{color:var(--ok)}
-.door-tile span{font:700 .625rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.door-tiles>:first-child b{color:var(--ok)}
 .door-wait{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px;padding:12px 14px;border-radius:var(--r-well);
  background:var(--surface);box-shadow:var(--depth-panel),inset 4px 0 0 var(--gold);font-size:.875rem}
 .door-wait p{flex:1 1 14rem;margin:0}
@@ -1303,8 +1285,8 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-note{margin:10px 0;padding:8px 12px;border-radius:var(--r-well);background:var(--well);box-shadow:inset 4px 0 0 var(--gold);overflow-wrap:anywhere;white-space:pre-line;font-size:.875rem}
 .door-note b{color:var(--hl)}
 @media (max-width:359px){
-.door-tile{padding:8px}
-.door-tile b{font-size:1.75rem}
+.door-tiles>.lk-stat{padding:8px}
+.door-tiles b{font-size:1.75rem}
 .door-in-btn{min-width:6.5rem}
 }
 /* the walk-up: a sheet, opaque and raised, rising from the foot of the door; adult or youth as glass segmented tabs */
@@ -1443,10 +1425,10 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb-table td[colspan]{text-align:left;color:var(--ink-3)}
 /* the event's numbers, in wells */
 .nb-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.nb-tiles .tile{display:grid;align-content:start;gap:4px;margin:0;padding:12px 14px;border:0;background:var(--well)}
-.nb-tiles .tile b{font:800 1.875rem/.95 var(--font-d);color:var(--num);font-variant-numeric:tabular-nums}
-.nb-tiles .tile span{font:700 .6875rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.nb-tiles .tile .nb-small{font:500 .8125rem/1.3 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink-3)}
+.nb-tiles>.lk-stat{padding:12px 14px}
+.nb-tiles b{font-size:1.875rem;line-height:.95}
+.nb-tiles span{font-size:.6875rem}
+.nb-tiles .nb-small{margin-top:4px;font:500 .8125rem/1.3 var(--font-b);letter-spacing:0;text-transform:none}
 /* each event */
 .nb-each{margin-top:20px}
 .nb-events{display:grid;margin:10px 0 0;padding:4px 16px;list-style:none}
@@ -1474,7 +1456,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb-sw-at{display:inline-flex;flex:none}
 .nb-sw{display:block}
 .nb-big{display:flex;align-items:center;gap:12px;margin-top:10px}
-.nb-big b{flex:none;min-width:64px;padding:10px 12px;text-align:center;font:800 2.125rem/.95 var(--font-d);color:var(--num);font-variant-numeric:tabular-nums}
 .nb-back summary{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .nb-who{margin:4px 0 0;padding-left:1.1rem}
 .nb-who li{margin:6px 0}
@@ -1492,7 +1473,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
    phone leaves to a screen reader). */
 @media (max-width:699px){
 .nb-chart,.nb-paid,.nb-back{padding:14px 12px}
-.nb-tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+.nb-tiles>:last-child:nth-child(odd){grid-column:1/-1}
 .nb-events{padding:2px 12px}
 .nb-ev{padding:10px 0}
 .nb-ev-n{display:block;margin-top:0;line-height:1.45}

@@ -209,6 +209,9 @@ export function kitPage(setId, { motion = true } = {}) {
 <fieldset class="kit-row"><legend class="kit-cap">Filter by radios</legend><span class="lk-filters"><label><input class="sr" type="radio" name="k-fr" checked>Everyone <b>48</b></label><label><input class="sr" type="radio" name="k-fr">Paid <b>40</b></label></span></fieldset>
 <table class="lk-table lk-lines kit-lines"><caption class="lk-off-phone">Going and paid, by event</caption><thead><tr><th scope="col">Event</th><th scope="col" class="lk-n">Going</th><th scope="col" class="lk-n">Paid</th></tr></thead><tbody><tr><th scope="row">Dec 19</th><td class="lk-n" data-w="going">48</td><td class="lk-n" data-w="paid">40</td></tr><tr><th scope="row">Jan 16</th><td class="lk-n" data-w="going">31</td><td class="lk-n" data-w="paid">28</td></tr></tbody></table>
 
+<h2 class="lk-h2">Stats in wells</h2>
+<div class="kit-grid"><div class="lk-well lk-stat"><b>48</b><span>Going</span></div><div class="lk-well lk-stat"><b>12</b><span>Spots left</span></div><div class="lk-well lk-stat lk-owes"><b>$75</b><span>Owes</span></div><div><span class="lk-well lk-figure">24</span></div></div>
+
 </main>
 </body>
 </html>

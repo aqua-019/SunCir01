@@ -215,6 +215,7 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Segmented links; wrapped, with long words, filling its row, or scrolling sideways (step 44) | `<nav class="lk-seg"><a aria-current="page" href="#">All</a>…</nav>`, with `lk-wrap`, `lk-long`, `lk-fill` or `lk-scroll`; `<div class="lk-fade"><nav class="lk-seg">…</nav></div>` scrolls on a phone and fades where there is more (`SCLOOK` keeps `lk-more-start` and `lk-more-end`; `SCLOOK.inView` brings the chosen one into view) |
 | Filter chips that are links or radios, a chosen chip nobody can press, and a row that slides on a phone (step 44) | `<nav class="lk-filters"><a aria-current="page" href="#">All</a>…</nav>`, `<label><input class="sr" type="radio">Paid</label>`, `<span class="lk-on">`, `lk-filters lk-scroll` |
 | A table whose rows are lines of words on a phone (step 44, from 37) | `<table class="lk-table lk-lines"><tr><th scope="row">Dec 19</th><td data-w="going">48</td></tr></table>`; `lk-off-phone` for what a phone leaves out |
+| A stat in a well, and a number alone in one (step 44) | `<div class="lk-well lk-stat"><b>48</b><span>Going</span></div>` (`lk-owes` rings it in gold), `<span class="lk-well lk-figure">24</span>` |
 | Tabular numbers | `<b class="lk-num">1:04.2</b>` |
 
 **Shape by rank.** Each rank of button has its shape, and ASSERT 12 holds it on every view (`shapeByRank` in

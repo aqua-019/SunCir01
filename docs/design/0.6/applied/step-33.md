@@ -90,6 +90,7 @@ What step 33 built in its own blocks because the kit has no such component, for 
   and a Clear glass close circle.
 - **A grid of Ledge buttons**: the payment methods, 3 across at the door, and in an open sign-up 3 across on a phone and 6 on a computer.
 - **A stat in a well** (step 32 listed it): the door's three, and an event's totals, with Owes ringed in gold.
+  **In the kit from step 44** (`docs/look.md`, "Stats in wells").
 - **A panel row**: Email entrants, a row of a panel that opens something (its words and its hint).
 - **A warning panel**: a panel with a gold rule at its start, "!" and words (Details, Remove's "marked paid").
 - **A media card with a switch**: the photo list's cards, with the words in a panel under the media and Show on the

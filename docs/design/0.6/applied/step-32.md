@@ -67,6 +67,7 @@ take in:
   no number). `lk-count` is gold only.
 - **The date tile**: the month in coral text over the day, on a field-toned tile, at two sizes (Today's next event, Events' rows).
 - **A stat in a well**: a number over its label (Today's going, spots left and volunteers).
+  **In the kit from step 44** (`docs/look.md`, "Stats in wells").
 - **A row with a chevron**: a link row of a panel (48 px at least, a hover tint, the chevron in ink 3), used by Today,
   the search, Events, Messages, More and the help.
 - **A folded group**: "Past events (N)" and "Past bookings (N)" as an accordion row with a chevron that turns.

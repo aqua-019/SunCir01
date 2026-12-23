@@ -791,11 +791,11 @@
     var host = document.getElementById('marks'); if (!host) return;
     var C = RULES.CHALLENGES;
     if (RES.state === 'pending') {
-      host.innerHTML = SC.records.map(function (r) { return '<div class="rec lk-well" aria-hidden="true"><span>' + C[r.c].name + '</span><b class="num">' + ld(r.v) + '</b><small>' + ld(r.who + ' · ' + r.when) + '</small></div>'; }).join('');
+      host.innerHTML = SC.records.map(function (r) { return '<div class="rec lk-well lk-stat" aria-hidden="true"><span>' + C[r.c].name + '</span><b class="num">' + ld(r.v) + '</b><small>' + ld(r.who + ' · ' + r.when) + '</small></div>'; }).join('');
       return;
     }
     host.innerHTML = S.records.map(function (r) { var num = /^\d+$/.test(r.v);
-      return '<div class="rec lk-well"><span>' + C[r.c].name + '</span><b class="num"' + (num ? ' data-roll="' + r.v + '"' : '') + '>' + esc(r.v) + '</b><small><b>' + esc(r.who) + '</b> · ' + esc(r.when) + '</small></div>'; }).join('');
+      return '<div class="rec lk-well lk-stat"><span>' + C[r.c].name + '</span><b class="num"' + (num ? ' data-roll="' + r.v + '"' : '') + '>' + esc(r.v) + '</b><small><b>' + esc(r.who) + '</b> · ' + esc(r.when) + '</small></div>'; }).join('');
   }
   /* "Mark" -> "Mark.", but "Zed Q." stays "Zed Q.": a sentence that ends on a name gets one full stop. */
   function stop(s) { return /[.!?]$/.test(s) ? s : s + '.'; }
@@ -1181,7 +1181,7 @@
       host.innerHTML = '<form class="q" novalidate><fieldset class="fld"><legend class="lbl">' + esc(T('book.form.what')) + '</legend><div class="picks">' + L('offers').map(function (o) {
           return '<label class="pick lk-raised"><input type="radio" name="' + p + 't" value="' + esc(o.id) + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">' + esc(T('book.form.offer_price', { price: money(o.base), n: o.incl })) + '</small></label>'; }).join('') + '</div><span class="hint">' + esc(T('book.form.circuit', { minutes: mins })) + '</span></fieldset>' +
         '<div class="two">' + field(p + 'date', esc(T('book.form.date')), 'type="date" min="' + venueToday() + '"', '', '') + field(p + 'city', esc(T('book.form.city')), 'type="text" maxlength="80" autocomplete="address-level2"', '', '') + '</div>' +
-        '<div class="fld q-n"><label for="' + p + 'n">' + esc(T('book.form.people')) + ' <output class="num lk-well" for="' + p + 'n">60</output></label><input id="' + p + 'n" class="lk-slider" type="range" min="10" max="300" step="10" value="60"></div>' +
+        '<div class="fld q-n"><label for="' + p + 'n">' + esc(T('book.form.people')) + ' <output class="lk-well lk-figure" for="' + p + 'n">60</output></label><input id="' + p + 'n" class="lk-slider" type="range" min="10" max="300" step="10" value="60"></div>' +
         '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.who_pays')) + '</legend><div class="lk-seg lk-long q-pay"><label><input type="radio" name="' + p + 'pay" value="host" checked>' + esc(T('book.form.host')) + '</label>' +
         '<label><input type="radio" name="' + p + 'pay" value="guest">' + esc(T('book.form.guest')) + '</label></div></fieldset>' +
         '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.extras')) + '</legend><div class="chips">' + L('extras').map(function (a) {

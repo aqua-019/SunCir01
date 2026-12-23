@@ -235,7 +235,7 @@
     var c = C.counts(d.registrations);
     ui.tiles.textContent = '';
     [[c.in, 'checked in'], [c.to_come, 'still to come'], [c.walk_ups, c.walk_ups === 1 ? 'walk-up' : 'walk-ups']].forEach(function (t) {
-      ui.tiles.appendChild(h('p', { class: 'door-tile lk-well' }, [h('b', { text: String(t[0]) }), h('span', { text: t[1] })]));
+      ui.tiles.appendChild(h('p', { class: 'lk-well lk-stat' }, [h('b', { text: String(t[0]) }), h('span', { text: t[1] })]));
     });
   }
 

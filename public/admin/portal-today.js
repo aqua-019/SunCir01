@@ -167,7 +167,7 @@
 
   // Step 32: a number in a well, its label under it (the dt follows the dd on screen; a screen reader reads label first).
   function stat(label, value, small) {
-    return h('div', { class: 'next-stat' }, [h('dt', { text: label }), h('dd', null, [String(value), small ? h('small', { text: small }) : null])]);
+    return h('div', { class: 'lk-well lk-stat' }, [h('dt', { text: label }), h('dd', null, [String(value), small ? h('small', { text: small }) : null])]);
   }
   var fmtToday = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
   var fmtMon = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
@@ -206,7 +206,7 @@
           h('p', { class: 'ev-when' }, [[day(e.event_date), clock(e.start_time), e.venue || e.city].filter(Boolean).join(' · '), far(e.days) ? ' · ' : '', h('span', { class: 'far', text: far(e.days) })])
         ])
       ]),
-      h('dl', { class: 'nums next-nums' }, [
+      h('dl', { class: 'next-nums' }, [
         stat('Going', e.going),
         e.capacity == null ? stat('Spots left', 'No limit') : stat('Spots left', e.spots_left, 'of ' + e.capacity),
         // Step 37: the crew spots with a confirmed volunteer, of how many the site's roles offer; without both numbers,

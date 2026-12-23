@@ -198,9 +198,9 @@ section.l-across .lanes{grid-template-columns:1fr}
 /* numbers: each in a well, the big number in --num and its label under it; in a row, or two by two */
 .lib-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin-top:24px}
 .lib-numbers.l-two .lib-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
-.lib-nums>div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:8px;padding:20px}
+.lib-nums>.lk-stat{gap:8px;padding:20px}
 .lib-nums dd{font-size:clamp(2.8rem,5.6vw,4.4rem);line-height:.9}
-.lib-nums dt{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.lib-nums dt{font-size:var(--fs-label);color:var(--ink-2)}
 @media(max-width:700px){
 .lib-nums{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 }

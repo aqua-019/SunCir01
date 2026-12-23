@@ -114,7 +114,7 @@
 
   // The event's numbers, each in a well: the number, its words, and a line under some.
   function tile(value, label, small) {
-    return h('div', { class: 'tile lk-well' }, [h('b', { text: String(value) }), h('span', { text: label }), small ? h('span', { class: 'nb-small', text: small }) : null]);
+    return h('div', { class: 'lk-well lk-stat' }, [h('b', { text: String(value) }), h('span', { text: label }), small ? h('span', { class: 'nb-small', text: small }) : null]);
   }
   function tiles(e) {
     var list = [
@@ -397,7 +397,7 @@
     });
     return h('section', { class: 'lk-panel nb-back', 'aria-labelledby': 'nb-back-h' }, [
       h('h2', { id: 'nb-back-h', text: 'Returning athletes' }),
-      h('p', { class: 'nb-big' }, [h('b', { class: 'lk-well', text: String(r.people) }), h('span', { text: (r.people === 1 ? 'person' : 'people') +
+      h('p', { class: 'nb-big' }, [h('b', { class: 'lk-well lk-figure', text: String(r.people) }), h('span', { text: (r.people === 1 ? 'person' : 'people') +
         ' checked in at more than one event, matched by email and name.' })]),
       r.list.length ? h('details', null, [h('summary', { text: 'Show who' }), list]) : null,
       h('p', { class: 'hint', text: 'Owners only. Never in the download.' })

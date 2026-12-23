@@ -108,6 +108,7 @@ What step 34 built in its own blocks because the kit has no such component, for 
   token colours, round at the ends; the kit has no bar of parts.
 - **A chart's key**: a line drawn with its colour and dash beside each name.
 - **A number in a well** (steps 32 and 33 listed it): the tiles and the returning athletes.
+  **In the kit from step 44** (`docs/look.md`, "Stats in wells").
 - **A numbered slot**: the home page's strip, four media cards each with its number.
 - **Slide to confirm and screen readers**: the kit sends on a click with no pointer (`detail` 0, Enter or Space). A
   screen reader's double tap on a phone may arrive as a pointer click, which only nudges: the knob's name says what it
