@@ -377,12 +377,12 @@ test('ASSERT 8: under reduced motion nothing runs, no sheen is built, and the wa
 
 // ---------------------------------------------------------------- ASSERT 9
 test(`ASSERT 9: the pressed look within ${PRESS_MS} ms; a slow frame alone is no finding, no look at all is one`, () => {
-  const press = (more) => ({ kind: 'Ink button', el: '.lk-btn.lk-ink.lk-48', ...more });
+  const press = (more) => ({ kind: 'Ledge button', el: '.lk-btn.lk-ledge.lk-48', ...more });
   assert.deepEqual(pressedInTime(press({ first: 16.7, frames: 1, on: 'transform', settled: 33 })), []);
   assert.deepEqual(pressedInTime(press({ first: 150, frames: 9, on: 'transform', settled: 300 })), [], 'at 150 ms');
   assert.deepEqual(pressedInTime(press({ first: 180, frames: 2, on: 'transform', settled: 400 })), [], 'late on the clock but there on the second frame: the machine, not the page');
   assert.deepEqual(pressedInTime(press({ first: 300.4, frames: 18, on: '::after transform', settled: 500 })),
-    [{ assert: 9, element: 'Ink button: .lk-btn.lk-ink.lk-48', measured: 'its pressed look came 300.4 ms after the press, on frame 18 (::after transform)' }]);
+    [{ assert: 9, element: 'Ledge button: .lk-btn.lk-ledge.lk-48', measured: 'its pressed look came 300.4 ms after the press, on frame 18 (::after transform)' }]);
   assert.deepEqual(said(pressedInTime(press({ first: 150.5, frames: 3, on: 'box-shadow' }))), ['its pressed look came 150.5 ms after the press, on frame 3 (box-shadow)']);
   assert.deepEqual(said(pressedInTime(press({ first: null, frames: 25 }))), ['no pressed look: nothing it draws changed while it was held']);
   assert.deepEqual(said(pressedInTime(press({ first: null, frames: 25, partRules: 4 }))),
@@ -444,18 +444,14 @@ test('ASSERT 12: each rank has its shape, as docs/design/0.6/tokens.md gives it'
   assert.deepEqual(verdict(btn(['lk-sun'], '21px', { corner: 'superellipse(2)' }), { cornerShape: true }), []);
   assert.deepEqual(verdict(btn(['lk-sun'], '21px', { corner: 'round' }), { cornerShape: true }), ['a Sun whose corner is not a squircle where the browser can draw one: radius 21px, corner round']);
   assert.deepEqual(verdict(btn(['lk-sun'], '21px', { corner: '' }), { cornerShape: false }), []);
-  for (const [rank, words] of [['lk-ink', 'an Ink'], ['lk-ledge', 'a Ledge']]) {
-    assert.deepEqual(verdict(btn([rank], '10px')), []);
-    assert.deepEqual(verdict(btn([rank], '12px')), [`${words} button that is not 10 px at the corners: radius 12px`]);
-  }
+  assert.deepEqual(verdict(btn(['lk-ledge'], '10px')), []);
+  assert.deepEqual(verdict(btn(['lk-ledge'], '12px')), ['a Ledge button that is not 10 px at the corners: radius 12px']);
   assert.deepEqual(verdict(btn(['lk-clear'], '999px')), []);
   assert.deepEqual(verdict(btn(['lk-clear'], '24px')), [], 'half its height is a pill');
   assert.deepEqual(verdict(btn(['lk-clear'], '4px', { n: 3 })), ['a Clear glass button that is not a pill: radius 4px (3 such)']);
-  assert.deepEqual(verdict(btn(['lk-cut'], '0px', { clip: POLY })), []);
-  assert.deepEqual(verdict(btn(['lk-cut'], '0px')), ['a Start-line cut without its chevron: radius 0px']);
-  assert.deepEqual(verdict(btn(['lk-cut'], '10px', { clip: POLY })), [`a Start-line cut without its chevron: radius 10px, clip-path ${POLY.slice(0, 43)}…`]);
-  assert.deepEqual(verdict(btn(['lk-cut'], '0px', { clip: 'inset(0px)' })), ['a Start-line cut without its chevron: radius 0px, clip-path inset(0px)']);
-  assert.deepEqual(verdict(btn(['lk-ink'], '10px', { clip: 'inset(0px)' })), ['an Ink button that is not 10 px at the corners: radius 10px, clip-path inset(0px)'], 'a clip is the cut\'s alone');
+  assert.deepEqual(verdict(btn(['lk-ledge'], '10px', { clip: POLY })), [`a Ledge button that is not 10 px at the corners: radius 10px, clip-path ${POLY.slice(0, 43)}…`], 'no button is cut to a path (step 47)');
+  // Step 47: Ink and the start-line cut are ranks no more, so either is a button of no rank.
+  assert.deepEqual(RANKS, ['lk-sun', 'lk-clear', 'lk-ledge']);
 });
 
 test('ASSERT 12: an icon button is round, and a button of no rank, of two, or of the old look is a finding', () => {
@@ -465,7 +461,7 @@ test('ASSERT 12: an icon button is round, and a button of no rank, of two, or of
   assert.deepEqual(verdict({ icon: true, radius: ['20px', '20px', '20px', '20px'] }), []);
   assert.deepEqual(verdict({ icon: true, radius: ['8px', '8px', '8px', '8px'] }), ['an icon button that is not round: radius 8px']);
   assert.deepEqual(verdict({ radius: ['10px', '10px', '10px', '10px'] }), ['a button of no rank: radius 10px']);
-  assert.deepEqual(verdict({ ranks: ['lk-sun', 'lk-ink'], radius: ['10px', '10px', '10px', '10px'] }), ['a button of 2 ranks (lk-sun and lk-ink): radius 10px']);
+  assert.deepEqual(verdict({ ranks: ['lk-sun', 'lk-ledge'], radius: ['10px', '10px', '10px', '10px'] }), ['a button of 2 ranks (lk-sun and lk-ledge): radius 10px']);
   assert.deepEqual(verdict({ legacy: true, radius: ['999px', '999px', '999px', '999px'], n: 12 }), ['a button of no rank (the old look\'s .btn): radius 999px (12 such)']);
   assert.deepEqual(shapeByRank({}), []);
   assert.deepEqual(maximaOf({ still: { shapes: [row({ icon: true, n: 4 }), row({ legacy: true, n: 12 })] } })[12], { buttons: 16 });
@@ -618,7 +614,7 @@ test('the known list: what it is, and every entry an ASSERT, a real view or a fi
   assert.deepEqual(problems({ ...inFile, widths: [390] }), ['entry 1: sets and widths are a view\'s, not a file\'s']);
   assert.deepEqual(problems({ ...inFile, measured: undefined }), unmeasured);
   assert.deepEqual(problems(inFile, { ...inFile, reason: 'The same thing, said again here.' }), ['entry 2: the same thing twice (16 | file public/look.css |  |  | .lk-sun:hover)']);
-  assert.deepEqual(problems(inFile, { ...inFile, file: 'public/themes/sunrise.css' }, { ...inFile, element: '.lk-ink:hover' }), [], 'another file, or another part of it, is another thing');
+  assert.deepEqual(problems(inFile, { ...inFile, file: 'public/themes/sunrise.css' }, { ...inFile, element: '.lk-ledge:hover' }), [], 'another file, or another part of it, is another thing');
   // No view is read for ASSERT 3 or 16, so an entry of theirs that names one would excuse nothing; and nothing
   // answers for 5 (axe's own list does, and it stays empty) or 15.
   assert.deepEqual(problems({ ...good, assert: 16 }), ['entry 1: no view is read for ASSERT 16: it is read from the stylesheets, so name a file']);

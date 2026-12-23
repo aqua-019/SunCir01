@@ -237,7 +237,7 @@ test('photos carry their alt text, open the viewer, and videos have a poster and
 test('the CTA\'s window:signup button opens sign-up and follows the featured event; nowhere else may use it', () => {
   const doc = arrangedDocument(IDS);
   const cta = sectionHtml(draw(doc, 'home', { media: MEDIA }), 'cta-1');
-  assert.match(cta, /<button type="button" class="lk-btn lk-ink lk-48" data-sc-open="reg" data-sc-feat>Register<\/button>/);
+  assert.match(cta, /<button type="button" class="lk-btn lk-ledge lk-48" data-sc-open="reg" data-sc-feat>Register<\/button>/);
   const bad = arrangedDocument(IDS);
   bad.nav.links[0].target = 'window:signup';
   assert.ok(validate(bad).errors.some((e) => e.path === '/nav/links/0/target'));
@@ -360,7 +360,7 @@ test('step 30: the library in the 0.6 kit: media cards with glass caption pills,
   assert.match(photos, /<p class="lk-kicker">Moments<\/p><h2 class="lk-h2">From the last Circuit<\/h2>/);
   assert.match(photos, /<button type="button" class="ph lk-media" data-light="m:[^"]+"><img [^>]+><span class="lk-caption lk-flat lib-cap"><b>Caption 0<\/b><small>Dec 19<\/small><\/span><\/button>/);
   assert.match(sectionHtml(html, 'video-1'), /<\/video><span class="lk-icon lk-flat reel-go" aria-hidden="true"><svg aria-hidden="true"[^>]*>[^]*?<\/svg><\/span>/);
-  assert.match(sectionHtml(html, 'cta-1'), /<button type="button" class="lk-btn lk-cut lk-48" data-sc-open="reg" data-sc-feat>/);
+  assert.match(sectionHtml(html, 'cta-1'), /<button type="button" class="lk-btn lk-ledge lk-48" data-sc-open="reg" data-sc-feat>/);
   assert.match(sectionHtml(html, 'numbers-1'), /<div class="lk-well lk-stat"><dt>Races held<\/dt><dd class="num lk-num">24<\/dd><\/div>/);
   assert.match(sectionHtml(html, 'quote-1'), /<figcaption><b class="lk-label">/);
 });

@@ -120,7 +120,7 @@
       return h('div', { class: 'lk-panel res-pub live' }, [
         h('p', { class: 'res-pub-h' }, [h('span', { class: 'lk-status lk-ok', text: 'Live on the site' }), ' ' + plural(n, 'result', 'results')]),
         h('p', { class: 'hint', text: 'Published ' + when(e.published_at) + (e.published_by ? ' by ' + e.published_by : '') + '. Every change you save here shows on the site at its next load.' }),
-        owner ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Take results down', disabled: !!ev.rbusy.pub, onclick: function () {
+        owner ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Take results down', disabled: !!ev.rbusy.pub, onclick: function () {
           ask({ title: 'Take the results of ' + e.name + ' off the site?', text: 'They stay saved here.', yes: 'Take them down', from: this }, function () {
             rrun('pub', function () { return A.publishResults(ev.slug, false); }, function () { return 'Taken off the site.'; });
           });
@@ -160,7 +160,7 @@
                 return stop('Assigned to ' + m.name) + (data.other_claims_closed ? ' ' + plural(data.other_claims_closed, 'other claim', 'other claims') + ' on it closed.' : '');
               });
             } }),
-            h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Dismiss', disabled: !!ev.rbusy[key], onclick: function () {
+            h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Dismiss', disabled: !!ev.rbusy[key], onclick: function () {
               rrun(key, function () { return A.dismissClaim(m.id); }, function (mine) {
                 mine.res.claims = mine.res.claims.filter(function (x) { return x.id !== m.id; });
                 mine.ragain = true;
@@ -363,7 +363,7 @@
         h('div', { class: 'row' }, [
           h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', text: 'Save', disabled: busyNow }),
           h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', disabled: busyNow, onclick: function () { delete ev.rdrafts[dk]; ev.ropen = null; delete ev.rerr[key]; drawResults(); } }),
-          h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Remove', disabled: busyNow, onclick: function () {
+          h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Remove', disabled: busyNow, onclick: function () {
             ask({ title: 'Remove ' + nameOf(r) + ' · ' + r.shown + ' from ' + c.name + '?', text: 'The result is deleted, and any claim on it is closed.', yes: 'Remove', from: this }, function () {
               rrun(key, function () { return A.removeResult(r.id); }, function (mine, data) {
                 delete mine.rdrafts[dk];
@@ -621,7 +621,7 @@
     var where = h('p', { class: 'hint' }), off = h('p', { class: 'hint', id: 'epi-off', 'aria-live': 'polite', hidden: true });
     var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
     var save = h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-48', text: 'Save episode' });
-    var remove = h('button', { type: 'button', class: 'lk-btn lk-cut lk-48', text: 'Remove', onclick: function () {
+    var remove = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: 'Remove', onclick: function () {
       ask({ title: 'Remove the winners’ episode?', text: 'Its link leaves the board and the Podcast section. The episode itself stays where it is.', yes: 'Remove', from: this }, function () {
         send(null, 'Episode removed.');
       });

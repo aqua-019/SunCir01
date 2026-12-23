@@ -167,10 +167,10 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
     expect(about(after, 11, 'canary-small')).toEqual([expect.stringMatching(/^40 × 40 px to the touch \(its box 40 × 40\)/)]);
   });
 
-  test('canary: ASSERT 11 reads a small cut button\'s touch, which runs past its box, and finds it once its path ends at the box', async ({ page }) => {
+  test('canary: ASSERT 11 reads a small button\'s touch, which runs past its box, and finds it once a path ends at the box', async ({ page }) => {
     await kit(page);
     const { before, after } = await withFault(page,
-      () => { const cut = document.querySelector('.lk-btn.lk-cut.lk-48'); cut.id = 'canary-cut'; cut.classList.replace('lk-48', 'lk-32'); },
+      () => { document.querySelector('.lk-btn.lk-ledge.lk-32').id = 'canary-cut'; },
       () => document.getElementById('canary-cut').style.setProperty('clip-path', 'polygon(0 0, 100% 0, 100% 100%, 0 100%)'));
     expect(about(before, 11, 'canary-cut')).toEqual([]);
     expect(about(after, 11, 'canary-cut')).toEqual([expect.stringMatching(/^[\d.]+ × 32 px to the touch \(its box [\d.]+ × 32\); it has a clip-path/)]);
@@ -245,9 +245,9 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
       await kit(page);
       await page.evaluate(() => {
         const sheet = new CSSStyleSheet();
-        // The Ink button's every change waits 200 ms; the Ledge button's pressed look is taken away; and the slider's
+        // The Clear button's every change waits 200 ms; the Ledge button's pressed look is taken away; and the slider's
         // thumb, a part only its rules can be read of, is given one.
-        sheet.replaceSync('.lk-btn.lk-ink.lk-48{transition:all 0s linear .2s!important}'
+        sheet.replaceSync('.lk-btn.lk-clear.lk-48{transition:all 0s linear .2s!important}'
           + '.lk-btn.lk-ledge.lk-48,.lk-btn.lk-ledge.lk-48:active{transition:none!important;transform:none!important;box-shadow:none!important}'
           + '.lk-slider:active::-webkit-slider-thumb{transform:scale(1.3)}');
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
@@ -255,7 +255,7 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
       const slider = await pressOnce(page, 'slider', '#k-sl');
       expect(pressedInTime(slider), 'a thumb with a pressed rule of its own').toEqual([]);
       expect(slider.on).toBe('the rules for its thumb and track');
-      const late = pressedInTime(await pressOnce(page, 'Ink button', '.lk-btn.lk-ink.lk-48')).map((f) => f.measured);
+      const late = pressedInTime(await pressOnce(page, 'Clear glass button', '.lk-btn.lk-clear.lk-48')).map((f) => f.measured);
       expect(late).toEqual([expect.stringMatching(/^its pressed look came [\d.]+ ms after the press, on frame \d+ \(transform\)$/)]);
       expect(Number(/came ([\d.]+) ms/.exec(late[0])[1]), 'the 200 ms it was made to wait').toBeGreaterThanOrEqual(195);
       const none = pressedInTime(await pressOnce(page, 'Ledge button', '.lk-btn.lk-ledge.lk-48'));

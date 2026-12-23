@@ -59,7 +59,7 @@
       drawFound();
       ui.q.focus();
     } }, [h('span', { 'aria-hidden': 'true', text: '✕' })]);
-    ui.scanBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', onclick: startScan }, [h('span', { class: 'door-ic', 'aria-hidden': 'true', text: '▣' }), 'Scan a pass']);
+    ui.scanBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', onclick: startScan }, [h('span', { class: 'door-ic', 'aria-hidden': 'true', text: '▣' }), 'Scan a pass']);
     ui.walkBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', onclick: openWalkUp }, [h('span', { class: 'door-ic', 'aria-hidden': 'true', text: '＋' }), 'Add a walk-up']);
     // What was just done, as the kit's toast; after a check-in it carries Undo for the people just checked in.
     ui.said = h('p', { class: 'door-said', role: 'status' });
@@ -416,7 +416,7 @@
       stateLine = h('span', { class: 'door-waiting', text: 'Waiting to send' });
     } else {
       stateLine = h('span', { class: 'door-out', text: owes ? 'Not in · still owes' : 'Not checked in' });
-      btn = h('button', { type: 'button', class: 'lk-btn lk-40 door-in-btn ' + (owes ? 'lk-cut' : 'lk-ledge'), 'data-k': 'in:' + p.id, disabled: busy, text: 'Check in',
+      btn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40 door-in-btn', 'data-k': 'in:' + p.id, disabled: busy, text: 'Check in',
         'aria-label': 'Check in ' + p.name + (owes ? ', still owes' : ''), onclick: function () { checkIn(r, [p.id]); } });
     }
     return h('li', { class: 'door-person' + (p.checked_in_at ? ' in' : '') + (waiting ? ' waiting' : '') }, [
@@ -436,7 +436,7 @@
         return h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', 'data-k': 'pay:' + m[0], disabled: busy, text: m[1], 'aria-label': lead + ', paid by ' + m[1],
           onclick: function () { payIn(r, m[0]); } });
       })),
-      out.length ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-48 still-owes', 'data-k': 'owes-in:' + r.id, disabled: busy,
+      out.length ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48 still-owes', 'data-k': 'owes-in:' + r.id, disabled: busy,
         text: out.length < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes',
         onclick: function () { checkIn(r, out.length === r.people.length ? null : ids(out)); } }) : null
     ]);

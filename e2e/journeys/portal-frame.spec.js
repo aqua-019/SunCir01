@@ -89,7 +89,7 @@ test('every screen opens from its place or from More, in the new look', async ({
   await expect(page.getByRole('heading', { name: 'Set a new password', level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save new password' })).toHaveClass(/lk-sun/);
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('button', { name: /^Sign out/ })).toHaveClass(/lk-cut/);
+  await expect(page.getByRole('button', { name: /^Sign out/ })).toHaveClass(/lk-ledge/);
 });
 
 test('Portal colours changes the frame at once', async ({ page }) => {

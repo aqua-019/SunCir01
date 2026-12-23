@@ -59,7 +59,7 @@
 /* Step 31: the pay page in the 0.6 look. One raised card centred on the ground and its pattern: the title, the event
    and its date, who is coming, the total as a big number in a well; then the state, a status chip (its tone's colour
    at 22% and its sign) with its line under it, and the one Sun, Pay with PayPal, at 48 px. The sandbox note is an
-   outline tag. Back to Sunset Circuit is a Start-line cut. The CSP has no 'unsafe-inline': classes only. */
+   outline tag. Back to Sunset Circuit is a link with its arrow. The CSP has no 'unsafe-inline': classes only. */
 .pay-bar-in{display:flex;align-items:center;justify-content:center;min-height:64px;padding:env(safe-area-inset-top) var(--s-4) 0}
 .logo{background:var(--quiet);display:inline-flex;align-items:center;gap:.55rem;min-height:44px;font:800 var(--fs-lead)/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
 .logo img{display:block;width:32px;height:32px;border-radius:var(--r-pill)}

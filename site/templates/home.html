@@ -281,8 +281,6 @@ body{--sc-bh:0px}
 .lk-media .lk-caption b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk-media .lk-caption small{display:none}
 .recs-more{margin-top:var(--s-3)}
-.recs-more a{display:inline-flex;align-items:center;min-height:44px;font:700 var(--fs-small)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-decoration-color:var(--coral-text);text-decoration-thickness:2px;text-underline-offset:6px}
-.recs-more a::after{content:"\2192"/"";margin-left:.4em}
 @media(min-width:821px){
 .marks,.strip{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
@@ -290,7 +288,7 @@ body{--sc-bh:0px}
 
 /* ── part: lanes (step 29) ── */
 /* Pick your lane (step 29): three raised cards, each a big number, its title in Condensed 800, its words, its button
-   (Clear glass, Start-line cut, Ledge; no Sun) and, from step 46, one thing of its own in a well: the next event, the
+   (a Ledge each; no Sun) and, from step 46, one thing of its own in a well: the next event, the
    four records, the prize and who leads. One under another on a computer, the well at the right; three across with the
    section's "across" layout (sections.css). On a phone the three are one row that slides sideways and stops at each
    card, the next one showing at the edge; Tab brings each card's button, and the card with it. */
@@ -410,8 +408,8 @@ body{--sc-bh:0px}
 /* ── part: footer (step 30) ── */
 /* The footer (step 30): on the ground. The logo and name; the tagline's first line in Condensed
    capitals and the address under it small; each column's heading a label in ink 3, its links in ink 2 (ink and an
-   underline on hover and focus). Under them a hairline, the small print, and Back to the start line, a Start-line cut
-   button to the top of the page. On a computer there is a column for each the team has, and no more (step 46).
+   underline on hover and focus). Under them a hairline, the small print, and Back to the start line, a link
+   with its arrow to the top of the page. On a computer there is a column for each the team has, and no more (step 46).
    Below 360 px the columns follow the set's --foot-narrow (step 16). */
 footer.foot{--sec-t:clamp(2.75rem,9vw,8rem);padding:var(--sec-t) 0 7rem}
 .foot-g{display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1.4fr);grid-auto-columns:minmax(0,1fr);gap:var(--s-7)}

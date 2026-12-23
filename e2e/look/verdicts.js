@@ -65,7 +65,7 @@ export const WINDOWS = 'dialog[open], [role="dialog"], [role="alertdialog"], .do
  *  a row of tabs with more to one side, a dip and a highlight that pass by themselves. A finding's element is named
  *  without them, so that it has one name, and its entry in the known list goes on matching it. */
 export const PASSING = ['stuck', 'lk-more-start', 'lk-more-end', 'dip', 'ed-hit'];
-export const RANKS = ['lk-sun', 'lk-ink', 'lk-clear', 'lk-cut', 'lk-ledge'];
+export const RANKS = ['lk-sun', 'lk-clear', 'lk-ledge'];
 /** The one listed exception to "every curve is a spring" and to "nothing runs for ever": the Sun button's sheen. */
 export const SHEEN = { name: 'lk-sheen', timing: 'linear' };
 /** Step 44, two more, by name. A busy button's ring turns at a constant rate until the answer comes: that is how
@@ -78,7 +78,7 @@ export const WAVES = { name: 'radioWave', timing: /^steps\(/ };
 export const SCROLLED = ['sunSets', 'pathFades', 'eveFills', 'stepRises'];
 const scrolled = (row) => row.kind === 'animation' && row.timing === 'linear' && !!row.timeline && row.timeline !== 'auto' && SCROLLED.includes(row.name);
 const constant = (row) => row.kind === 'animation' && [SHEEN, TURN, WAVES].some((x) => row.name === x.name && (x.timing instanceof RegExp ? x.timing.test(row.timing) : row.timing === x.timing));
-/** The kit page shows every variant at once, by design: the five ranks in their sizes, a bar, a window and a toast side
+/** The kit page shows every variant at once, by design: the three ranks in their sizes, a bar, a window and a toast side
  *  by side. So what counts how many stand on one screen (ASSERT 2 and 6) is not asked of it (step 44). */
 export const EVERY_VARIANT = /^kit-/;
 /** The two springs, as a reading names a curve that computes to one of them. */
@@ -379,12 +379,10 @@ export function shapeByRank(still) {
     if (rank === 'lk-sun') {
       if (!(same && noClip && r >= 20 && r <= 22)) fail('a Sun that is not 20 to 22 px at the corners');
       else if (squircle && row.corner && !/squircle|superellipse\(2\)/.test(row.corner)) fail('a Sun whose corner is not a squircle where the browser can draw one');
-    } else if (rank === 'lk-ink' || rank === 'lk-ledge') {
-      if (!(same && noClip && r === 10)) fail(`${rank === 'lk-ink' ? 'an Ink' : 'a Ledge'} button that is not 10 px at the corners`);
+    } else if (rank === 'lk-ledge') {
+      if (!(same && noClip && r === 10)) fail('a Ledge button that is not 10 px at the corners');
     } else if (rank === 'lk-clear') {
       if (!(same && noClip && r >= row.height / 2)) fail('a Clear glass button that is not a pill');
-    } else if (rank === 'lk-cut') {
-      if (!(same && r === 0 && /polygon\(/.test(row.clip || '') && /100% 50%/.test(row.clip))) fail('a Start-line cut without its chevron');
     }
   }
   return out;

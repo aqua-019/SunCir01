@@ -312,7 +312,7 @@
         return 'Deleted.';
       });
     };
-    return h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', disabled: busy, text: busy ? 'Deleting…' : 'Delete', onclick: function () {
+    return h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', disabled: busy, text: busy ? 'Deleting…' : 'Delete', onclick: function () {
       // Step 34: for a photo the site uses the alert says where too, and what Delete does there.
       if (usedOn(m)) { askUsed(m, 'del', this, del); return; }
       ask({ title: 'Delete ' + (isFlyer(m) ? 'this flyer' : m.kind === 'video' ? 'this video' : 'this photo') + '?', text: delWarn(m), yes: 'Delete', from: this }, del);
@@ -359,36 +359,36 @@
       acts.push(saveButton(m), visSwitch(m));
       if (md.scope && order.length > 1 && m.event === md.scope) {
         var ids = idsOf(order);
-        acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', disabled: i === 0 || isBusy('up'), 'aria-label': 'Move ' + itemName(m) + ' up', text: 'Up',
+        acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', disabled: i === 0 || isBusy('up'), 'aria-label': 'Move ' + itemName(m) + ' up', text: 'Up',
           onclick: function () { var to = moved(ids, m.id, -1); if (to) placePhotos(to, key('up'), 'Moved up.'); } }));
-        acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', disabled: i === ids.length - 1 || isBusy('down'), 'aria-label': 'Move ' + itemName(m) + ' down', text: 'Down',
+        acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', disabled: i === ids.length - 1 || isBusy('down'), 'aria-label': 'Move ' + itemName(m) + ' down', text: 'Down',
           onclick: function () { var to = moved(ids, m.id, 1); if (to) placePhotos(to, key('down'), 'Moved down.'); } }));
         if (m.kind === 'video' && i > 0) {
-          acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: isBusy('recap'), text: 'Use as the recap video', onclick: function () {
+          acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', disabled: isBusy('recap'), text: 'Use as the recap video', onclick: function () {
             placePhotos([m.id].concat(ids.filter(function (x) { return x !== m.id; })), key('recap'), 'It is the recap video now: first on the event\'s page.');
           } }));
         }
       }
       if (md.scope && m.kind === 'photo' && m.event === md.scope) {
         var fly = flyersOf(d), full = fly.length >= FLYERS_MAX;
-        acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: full || isBusy('fly'), text: full ? 'Three flyers already' : 'Use as a flyer', onclick: function () {
+        acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', disabled: full || isBusy('fly'), text: full ? 'Three flyers already' : 'Use as a flyer', onclick: function () {
           place('flyers', idsOf(fly).concat(m.id), key('fly'), m.visible ? 'It is a flyer now, on the site.' : 'It is a flyer now, hidden until you show it.');
         } }));
       }
       if (md.scope === null) {
         var home = d.places.home, gal = d.places.gallery;
         if (m.kind === 'photo' && home.indexOf(m.id) < 0) {
-          acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: home.length >= 4 || isBusy('home'),
+          acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', disabled: home.length >= 4 || isBusy('home'),
             text: home.length >= 4 ? 'Home strip is full' : 'Put on the home strip', onclick: function () { place('home', home.concat(m.id), key('home'), 'On the home strip.'); } }));
         }
         if (gal.indexOf(m.id) < 0 && !isFlyer(m)) {
-          acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: isBusy('gal'), text: 'Add to the gallery',
+          acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', disabled: isBusy('gal'), text: 'Add to the gallery',
             onclick: function () { place('gallery', gal.concat(m.id), key('gal'), 'Added to the end of the gallery.'); } }));
         }
         if (m.kind === 'video') {
           [['reel', 'Use as the reel'], ['drone', 'Use as the drone recap']].forEach(function (f) {
             if (m.feature === f[0]) return;
-            acts.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', disabled: isBusy('feat'), text: f[1], onclick: function () {
+            acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', disabled: isBusy('feat'), text: f[1], onclick: function () {
               mrun(key('feat'), function () { return A.mediaFeature(m.id, f[0]); }, function (r) { applyItem(r.media); applyPlaces(r.places); return f[0] === 'reel' ? 'It is the reel now.' : 'It is the drone recap now.'; });
             } }));
           });
@@ -610,7 +610,7 @@
     return h('section', { class: 'md-unf lk-panel' }, [
       h('h2', { text: 'Unfinished uploads' }),
       h('p', { text: plural(d.unfinished, 'upload was', 'uploads were') + ' started more than 24 hours ago and never finished. ' + (d.unfinished === 1 ? 'It is' : 'They are') + ' not on the site.' }),
-      isOwner() ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', disabled: !!md.busy.clear, text: 'Clear unfinished uploads', onclick: function () {
+      isOwner() ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', disabled: !!md.busy.clear, text: 'Clear unfinished uploads', onclick: function () {
         ask({ title: 'Delete every unfinished upload?', text: 'Its files in the photo store are deleted too.', yes: 'Delete', from: this }, function () {
           mrun('clear', function () { return A.mediaClear(); }, function (r) { return r.cleared ? plural(r.cleared, 'unfinished upload', 'unfinished uploads') + ' cleared.' : 'Nothing to clear.'; });
         });
@@ -835,7 +835,7 @@
       var acts = [];
       if (u.state === 'failed' && u.retry) acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Try again', onclick: function () { u.state = 'waiting'; drawUploads(); pump(); } }));
       if (u.state === 'failed' || u.state === 'waiting') {
-        acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Remove', onclick: function () {
+        acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Remove', onclick: function () {
           uploads = uploads.filter(function (x) { return x !== u; });
           if (u.preview && window.URL) URL.revokeObjectURL(u.preview);
           drawUploads();

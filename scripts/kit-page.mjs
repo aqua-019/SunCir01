@@ -72,7 +72,7 @@ export function kitCss() {
 }
 
 function buttons() {
-  const ranks = [['lk-sun', 'Register'], ['lk-ink', 'Book the Circuit'], ['lk-clear', 'See the board'], ['lk-cut', 'Last results'], ['lk-ledge', 'Take a spot']];
+  const ranks = [['lk-sun', 'Register'], ['lk-clear', 'See the board'], ['lk-ledge', 'Take a spot']];
   const sizes = [['lk-32', '32'], ['lk-40', '40'], ['', '44'], ['lk-48', '48']];
   let out = '';
   for (const [rank, word] of ranks) {
@@ -122,6 +122,7 @@ export function kitPage(setId, { motion = true } = {}) {
 <h2 class="lk-h2">Buttons</h2>
 <div class="kit-grid">${buttons()}</div>
 <div class="kit-row"><button type="button" class="lk-icon" aria-label="Menu">≡</button><button type="button" class="lk-icon" aria-label="Close">×</button></div>
+<div class="kit-row"><a class="lk-link" href="#k1">Every photo and video</a><a class="lk-link lk-back" href="#k2">Back to Sunset Circuit</a><a class="lk-link lk-up" href="#k3">Back to the start line</a></div>
 <ul class="lk-iconlinks kit-worded" role="list">${wordedLinks()}</ul>
 
 <h2 class="lk-h2">Surfaces</h2>
@@ -247,7 +248,7 @@ export function kitPage(setId, { motion = true } = {}) {
 <div class="kit-cell"><button type="button" class="lk-row lk-alone lk-go">Dec 19, 48 going</button><details class="lk-fold" open><summary>Past events (4)</summary><p class="kit-text kit-pad">Folded away until asked for.</p></details><p class="lk-said">No events yet.</p></div></div>
 
 <h2 class="lk-h2">Windows and bars</h2>
-<div class="kit-two"><dialog class="lk-window kit-still" open aria-labelledby="k-w1"><header class="lk-window-h"><div><p class="lk-kicker">Round 4</p><h2 id="k-w1">Sign up</h2></div><button type="button" class="lk-icon" aria-label="Close the window">×</button></header><div class="lk-window-b"><p class="kit-text">The opaque body of a window.</p></div><footer class="lk-window-f"><button type="button" class="lk-btn lk-clear">Back</button><button type="button" class="lk-btn lk-ink">Next</button></footer></dialog>
+<div class="kit-two"><dialog class="lk-window kit-still" open aria-labelledby="k-w1"><header class="lk-window-h"><div><p class="lk-kicker">Round 4</p><h2 id="k-w1">Sign up</h2></div><button type="button" class="lk-icon" aria-label="Close the window">×</button></header><div class="lk-window-b"><p class="kit-text">The opaque body of a window.</p></div><footer class="lk-window-f"><button type="button" class="lk-btn lk-clear">Back</button><button type="button" class="lk-btn lk-ledge">Next</button></footer></dialog>
 <dialog class="lk-window lk-solid kit-still" open aria-labelledby="k-w2"><div class="lk-head kit-pad"><p class="lk-label" id="k-w2">An opaque window</p></div><p class="kit-text kit-pad">Its header alone is glass.</p></dialog>
 <div class="lk-viewer kit-pad kit-dark"><button type="button" class="lk-icon" aria-label="Close the viewer">×</button> <span class="lk-viewer-l">Photo 2 of 8</span></div>
 <dialog class="lk-curtain kit-still" open aria-label="The phone menu"><div class="lk-curtain-in"><nav aria-label="Menu links"><a href="#m1">Results</a><a href="#m2">Events</a></nav></div></dialog>

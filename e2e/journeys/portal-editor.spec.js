@@ -400,7 +400,7 @@ test('the publish and discard sheets: Cancel first, the action last', async ({ p
   await page.getByRole('button', { name: 'Discard the draft' }).click();
   const discard = page.getByRole('dialog', { name: 'Discard the draft?' });
   expect((await names(discard)).slice(-2)).toEqual(['Cancel', 'Discard the draft']);
-  await expect(discard.getByRole('button', { name: 'Discard the draft' })).toHaveClass(/\blk-ink\b/);
+  await expect(discard.getByRole('button', { name: 'Discard the draft' })).toHaveClass(/\blk-ledge\b/);
   await discard.getByRole('button', { name: 'Cancel' }).click();
   await expect(discard).toBeHidden();
   expect((await adminCall(page, 'site')).data.draft.doc.words['hero.kicker']).toBe(line);

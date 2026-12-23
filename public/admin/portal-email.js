@@ -177,7 +177,7 @@
       acts.push(h('button', { type: 'button', class: 'lk-btn lk-sun lk-48', text: 'Continue', onclick: function () { drive(id, e); } }));
     }
     if (c.queued || st === 'sending') {
-      acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-48', text: 'Stop', onclick: function (x) { stopMessage(id, x.currentTarget); } }));
+      acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: 'Stop', onclick: function (x) { stopMessage(id, x.currentTarget); } }));
     }
     if (acts.length) kids.push(h('div', { class: 'mail-acts' }, acts));
     return h('div', { class: 'mail-prog st-' + st }, kids);

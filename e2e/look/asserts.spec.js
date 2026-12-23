@@ -125,8 +125,7 @@ function stillGround() {
 // with the pointer already over it (what its sheen or its busy ring moves all the while is left out). Each kind of
 // control the kit has, on the kit page, with motion on.
 const PRESSES = [
-  ['Sun button', '.lk-btn.lk-sun.lk-48'], ['Ink button', '.lk-btn.lk-ink.lk-48'], ['Clear glass button', '.lk-btn.lk-clear.lk-48'],
-  ['Start-line cut button', '.lk-btn.lk-cut.lk-48'], ['Ledge button', '.lk-btn.lk-ledge.lk-48'], ['icon button', '.lk-icon'],
+  ['Sun button', '.lk-btn.lk-sun.lk-48'], ['Clear glass button', '.lk-btn.lk-clear.lk-48'], ['Ledge button', '.lk-btn.lk-ledge.lk-48'], ['link with its arrow', '.lk-link'], ['icon button', '.lk-icon'],
   ['switch', '.lk-switch:not(:disabled)'], ['field', '#k-f2'], ['slider', '#k-sl'],
   ['segment', '.lk-seg:not(.lk-40) > :not(.lk-seg-i):not([aria-selected="true"]):not([aria-pressed="true"])'],
   ['underline tab', '.lk-tabs > :not([aria-current]):not([aria-selected="true"])'], ['filter chip', '.lk-filters > :not([aria-pressed="true"]):not(:disabled)'],

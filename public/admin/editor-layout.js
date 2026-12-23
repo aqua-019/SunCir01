@@ -91,16 +91,16 @@
     if (ctrls.firstChild) bits.push(ctrls);
     var acts = h('div', { class: 'ed-arr-a' });
     if (full && !hero) {
-      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Move up', 'aria-label': 'Move up: ' + name, disabled: i <= 1 || null, onclick: function () { move(i, i - 1); } }));
-      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Move down', 'aria-label': 'Move down: ' + name, disabled: i >= n - 1 || null, onclick: function () { move(i, i + 1); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Move up', 'aria-label': 'Move up: ' + name, disabled: i <= 1 || null, onclick: function () { move(i, i - 1); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Move down', 'aria-label': 'Move down: ' + name, disabled: i >= n - 1 || null, onclick: function () { move(i, i + 1); } }));
     }
     if (lib) {
-      acts.appendChild(h('a', { href: '#editor/lib-' + s.id, class: 'lk-btn lk-clear lk-32', text: 'Edit', 'aria-label': 'Edit: ' + name }));
-      if (full) acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Duplicate', 'aria-label': 'Duplicate: ' + name, onclick: function () { duplicate(i); } }));
-      if (full) acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Delete', 'aria-label': 'Delete: ' + name, onclick: function () { remove(i); } }));
+      acts.appendChild(h('a', { href: '#editor/lib-' + s.id, class: 'lk-btn lk-ledge lk-32', text: 'Edit', 'aria-label': 'Edit: ' + name }));
+      if (full) acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Duplicate', 'aria-label': 'Duplicate: ' + name, onclick: function () { duplicate(i); } }));
+      if (full) acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Delete', 'aria-label': 'Delete: ' + name, onclick: function () { remove(i); } }));
     } else {
       var g = ed().model.byGroup['section-' + s.type];
-      if (g) acts.appendChild(h('a', { href: '#editor/' + g.id, class: 'lk-btn lk-cut lk-32', text: 'Its words', 'aria-label': 'Its words: ' + name }));
+      if (g) acts.appendChild(h('a', { href: '#editor/' + g.id, class: 'lk-btn lk-ledge lk-32', text: 'Its words', 'aria-label': 'Its words: ' + name }));
     }
     if (acts.firstChild) bits.push(acts);
     if (lib && confirmDelete === s.id) bits.push(deleteConfirm(i, s));
@@ -182,7 +182,7 @@
       h('p', { text: (links.length === 1 ? '1 link points' : links.length + ' links point') + ' to this section: ' + links.map(function (l) { return l.where; }).join(', ') + '. Deleting the section deletes them too (links in words keep their words).' }),
       h('div', { class: 'ed-acts' }, [
         h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Keep it', onclick: function () { confirmDelete = null; api.redraw(); } }),
-        h('button', { type: 'button', class: 'lk-btn lk-ink lk-32', text: links.length === 1 ? 'Delete it and its link' : 'Delete it and its links', onclick: function () { remove(i); } })
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: links.length === 1 ? 'Delete it and its link' : 'Delete it and its links', onclick: function () { remove(i); } })
       ])
     ]);
   }
@@ -463,9 +463,9 @@
       var label = p ? itemName(p) : 'A photo that is not on the site now (it does not show)';
       ol.appendChild(h('li', { class: 'lk-panel' }, [p && p.thumb_url ? h('span', { class: 'ed-plist-m lk-media' }, [picture(p, 'portal_mini', { alt: '', width: 64, height: 48, loading: 'lazy' })]) : h('span', { class: 'ed-plist-m lk-well' }),
         h('span', { text: label }),
-        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Up', 'aria-label': 'Up: ' + label, disabled: i === 0 || null, onclick: function () { put(C.move(ids, i, i - 1), 'Moved up'); } }),
-        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Down', 'aria-label': 'Down: ' + label, disabled: i === ids.length - 1 || null, onclick: function () { put(C.move(ids, i, i + 1), 'Moved down'); } }),
-        h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Take out', 'aria-label': 'Take out: ' + label, onclick: function () { put(ids.filter(function (x, j) { return j !== i; }), 'Taken out'); } })
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Up', 'aria-label': 'Up: ' + label, disabled: i === 0 || null, onclick: function () { put(C.move(ids, i, i - 1), 'Moved up'); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Down', 'aria-label': 'Down: ' + label, disabled: i === ids.length - 1 || null, onclick: function () { put(C.move(ids, i, i + 1), 'Moved down'); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Take out', 'aria-label': 'Take out: ' + label, onclick: function () { put(ids.filter(function (x, j) { return j !== i; }), 'Taken out'); } })
       ]));
     });
     var out = [ol];

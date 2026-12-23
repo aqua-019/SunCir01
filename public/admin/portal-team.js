@@ -110,7 +110,7 @@
     function drawActions() {
       acts.textContent = '';
       if (m.claim && m.status !== 'done') {
-        acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Assign to ' + (m.name || 'them'), onclick: function (e) { claimAct(e.currentTarget, true); } }));
+        acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Assign to ' + (m.name || 'them'), onclick: function (e) { claimAct(e.currentTarget, true); } }));
         acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Dismiss', onclick: function (e) { claimAct(e.currentTarget, false); } }));
         return;
       }
@@ -315,13 +315,13 @@
           function () { return 'Temporary password for ' + p.name; });
       } }));
       var toRole = p.role === 'owner' ? 'staff' : 'owner';
-      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: p.role === 'owner' ? 'Make staff' : 'Make owner', onclick: function (e) {
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: p.role === 'owner' ? 'Make staff' : 'Make owner', onclick: function (e) {
         teamAction(e.currentTarget,
           toRole === 'owner' ? { title: 'Make ' + p.name + ' an owner?', text: 'Owners can change the team.', yes: 'Make owner' }
             : { title: 'Make ' + p.name + ' staff?', text: 'They will no longer be able to change the team.', yes: 'Make staff' },
           function () { return A.updateStaff({ id: p.id, name: p.name, role: toRole, active: true }); });
       } }));
-      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 p-off', text: 'Deactivate', onclick: function (e) {
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40 p-off', text: 'Deactivate', onclick: function (e) {
         teamAction(e.currentTarget,
           { title: 'Deactivate ' + p.name + '?', text: 'They are signed out everywhere at once and cannot sign in until an owner re-activates them.', yes: 'Deactivate' },
           function () { return A.updateStaff({ id: p.id, name: p.name, role: p.role, active: false }); });

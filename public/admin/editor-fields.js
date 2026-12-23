@@ -200,7 +200,7 @@
           drawMain();
         } })
       ]);
-      var btn = h('button', { type: 'button', class: 'lk-btn lk-cut lk-32 ed-orig-btn', 'aria-expanded': 'false', text: 'Back to the original', onclick: function () {
+      var btn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32 ed-orig-btn', 'aria-expanded': 'false', text: 'Back to the original', onclick: function () {
         shown.hidden = !shown.hidden;
         btn.setAttribute('aria-expanded', shown.hidden ? 'false' : 'true');
       } });
@@ -257,7 +257,7 @@
     var urlLabel = h('label', { for: id + '-u', text: 'The address', hidden: true });
     var why = h('p', { class: 'lk-error ed-err', role: 'alert', hidden: true });
     var hidden = h('p', { class: 'ed-note lk-note', hidden: true });
-    var go = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Add the link', disabled: true });
+    var go = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: 'Add the link', disabled: true });
     function target() { return choose.value === 'https' ? url.value.trim() : choose.value; }
     function check() {
       var isUrl = choose.value === 'https';
@@ -376,9 +376,9 @@
       var toggle = h('button', { type: 'button', class: 'ed-item-t', 'aria-expanded': openNow ? 'true' : 'false', 'aria-controls': bodyId, 'data-k': ikey + '#open',
         onclick: function () { ed.open[key + ':' + it.id] = !openNow; drawMain(); } }, [h('span', { text: nameText })]);
       var acts = h('span', { class: 'ed-item-acts' }, [
-        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Up', 'data-k': ikey + '#up', 'data-say': 'Move {name} up', disabled: i === 0, 'aria-label': 'Move ' + nameText + ' up', onclick: function () { moveItem(f, path, i, i - 1); } }),
-        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Down', 'data-k': ikey + '#down', 'data-say': 'Move {name} down', disabled: i === list.length - 1, 'aria-label': 'Move ' + nameText + ' down', onclick: function () { moveItem(f, path, i, i + 1); } }),
-        h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Remove', 'data-say': 'Remove {name}', 'aria-label': 'Remove ' + nameText, onclick: function () {
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Up', 'data-k': ikey + '#up', 'data-say': 'Move {name} up', disabled: i === 0, 'aria-label': 'Move ' + nameText + ' up', onclick: function () { moveItem(f, path, i, i - 1); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Down', 'data-k': ikey + '#down', 'data-say': 'Move {name} down', disabled: i === list.length - 1, 'aria-label': 'Move ' + nameText + ' down', onclick: function () { moveItem(f, path, i, i + 1); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Remove', 'data-say': 'Remove {name}', 'aria-label': 'Remove ' + nameText, onclick: function () {
           var now = (valueOf(f, path) || [])[i];
           removeItem(f, path, i, (now && nk && now[nk]) || nameText, noun[0]);
         } })

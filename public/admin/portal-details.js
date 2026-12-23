@@ -204,7 +204,7 @@
           h('input', { id: 'd-sn-' + i, type: 'text', maxlength: '40', autocomplete: 'off', value: l.title, 'data-k': 'd:sn:' + i, oninput: function (e) { set(i, 'title', e.target.value); } })]),
         h('div', { class: 'fld sched-note' }, [h('label', { for: 'd-so-' + i }, ['Note ', h('span', { class: 'opt', text: '(optional)' })]),
           h('input', { id: 'd-so-' + i, type: 'text', maxlength: '80', autocomplete: 'off', value: l.note, 'data-k': 'd:so:' + i, oninput: function (e) { set(i, 'note', e.target.value); } })]),
-        h('button', { type: 'button', class: 'lk-btn lk-cut lk-32 sched-rm', text: 'Remove line', 'aria-label': 'Remove line ' + (i + 1), onclick: function () {
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32 sched-rm', text: 'Remove line', 'aria-label': 'Remove line ' + (i + 1), onclick: function () {
           var copy = dget('schedule').slice();
           copy.splice(i, 1);
           ev.dd.schedule = copy;
@@ -351,7 +351,7 @@
       box.appendChild(h('details', { class: 'reg-panel danger-panel lk-panel' }, [
         h('summary', { text: 'Delete this draft' }),
         h('p', { class: 'hint', text: 'A draft nobody has signed up to, with no messages, emails or results, can be deleted. This cannot be undone.' }),
-        h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', text: 'Delete ' + e.name, onclick: function (x) { deleteDraft(x.currentTarget); } })
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Delete ' + e.name, onclick: function (x) { deleteDraft(x.currentTarget); } })
       ]));
     }
     detailNotes();

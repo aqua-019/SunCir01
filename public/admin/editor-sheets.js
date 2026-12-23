@@ -81,7 +81,7 @@
   function drawSheet() {
     var s = ed.sheet;
     if (!s) return closeSheet();
-    var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: closeSheet });
+    var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Cancel', onclick: closeSheet });
     if (s.kind === 'changes') {
       var since = ed.pubVersion ? 'Changes since version ' + ed.pubVersion.number + ' went live' : 'Changes from the original words';
       sheetFrame(since, [changesList(ed.pub, ed.doc, false), h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Close', onclick: closeSheet })])]);
@@ -92,7 +92,7 @@
     } else if (s.kind === 'theirs') {
       drawTheirs(s);
     } else if (s.kind === 'discard') {
-      var btn = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: s.armed ? 'Tap again to discard' : 'Discard the draft', onclick: function () {
+      var btn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: s.armed ? 'Tap again to discard' : 'Discard the draft', onclick: function () {
         if (!s.armed) { s.armed = true; drawSheet(); return; }
         discard(btn);
       } });
@@ -176,7 +176,7 @@
     noteIn.value = s.note || '';
     var noteCount = h('span', { class: 'ed-count', id: noteId + '-c', text: (s.note || '').length + ' of 120' });
     noteIn.addEventListener('input', function () { s.note = noteIn.value; noteCount.textContent = C.chars(noteIn.value) + ' of 120'; });
-    s.go = h('button', { type: 'button', class: 'lk-btn lk-sun lk-40', text: 'Publish now', onclick: function () {
+    s.go = h('button', { type: 'button', class: 'lk-btn lk-sun lk-48', text: 'Publish now', onclick: function () {
       var cl = s.cl;
       if (!cl || cl.nothing || (cl.counts.tick && !s.waiverRead)) return;
       publish(s.go, noteIn.value.trim());
@@ -251,7 +251,7 @@
       tick.addEventListener('change', function () { s.waiverRead = tick.checked; drawChecklist(s); });
       acts.push(h('label', { class: 'ed-check', for: wid }, [tick, ' I have read the new waiver']));
     }
-    if (x.fix) acts.push(h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Fix it', 'data-k': 'fix#' + x.key, 'aria-describedby': tid, onclick: function () { fixIt(x.fix); } }));
+    if (x.fix) acts.push(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Fix it', 'data-k': 'fix#' + x.key, 'aria-describedby': tid, onclick: function () { fixIt(x.fix); } }));
     if (acts.length) kids.push(h('div', { class: 'ed-cl-acts' }, acts));
     return h('li', { class: 'ed-cl-item k-' + x.kind }, kids);
   }
@@ -385,8 +385,8 @@
       ? who + ' saved the draft at ' + when(theirs.updated_at) + ', on another phone or tab, after you opened it.'
       : 'The draft you were editing was published or discarded on another phone or tab.';
     var mineList = changesList(theirs && theirs.doc ? theirs.doc : ed.pub, ed.doc, true);
-    var loadBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Load theirs', onclick: function () { loadTheirs(theirs); } });
-    var keepBtn = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: s.armed ? 'Tap again to save over ' + (theirs ? who + '\'s changes' : 'it') : 'Keep mine', onclick: function () {
+    var loadBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Load theirs', onclick: function () { loadTheirs(theirs); } });
+    var keepBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: s.armed ? 'Tap again to save over ' + (theirs ? who + '\'s changes' : 'it') : 'Keep mine', onclick: function () {
       if (!s.armed) { s.armed = true; drawSheet(); return; }
       keepMine(theirs);
     } });
@@ -510,15 +510,15 @@
       h('p', { text: (t.text || '') + ' These are their changes to the draft you had; your own unsaved changes are not in this list.' }),
       changesList(s.data.base, s.data.theirs.doc, false),
       h('div', { class: 'ed-acts' }, [
-        h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Keep mine for now', onclick: function () { closeSheet(); drawElsewhere(null); } }),
-        h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Load theirs', onclick: function () { closeSheet(); drawElsewhere(null); loadTheirs({}); } })
+        h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Keep mine for now', onclick: function () { closeSheet(); drawElsewhere(null); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: 'Load theirs', onclick: function () { closeSheet(); drawElsewhere(null); loadTheirs({}); } })
       ])
     ]);
   }
   // Before the first save after someone published or discarded the draft: the changes that will start a new draft.
   function drawRestart(s, cancel) {
     var base = ed.pubVersion ? 'version ' + ed.pubVersion.number : 'the original words';
-    var go = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Save as a new draft', onclick: function () {
+    var go = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: 'Save as a new draft', onclick: function () {
       closeSheet();
       ed.restart = null;
       drawStart();
@@ -545,9 +545,9 @@
         : v.published_at ? 'Published by ' + (v.published_by || 'someone') + ', ' + when(v.published_at) : 'Saved by ' + (v.updated_by || 'someone') + ', ' + when(v.updated_at) + ', never published';
       var count = v.status === 'draft' ? C.changeCount(C.changes(ed.model, ed.pub, ed.doc)) : v.changed_keys;
       var acts = [
-        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Preview', 'aria-label': 'Preview version ' + v.number, onclick: function () { previewVersion(v); } }),
-        v.status !== 'draft' ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Restore', 'aria-label': 'Restore version ' + v.number, onclick: function () { restore(v); } }) : null,
-        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Copy a preview link (24 hours)', 'aria-label': 'Copy a preview link to version ' + v.number + ' (24 hours)', onclick: function () { shareLink(v.id); } })
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Preview', 'aria-label': 'Preview version ' + v.number, onclick: function () { previewVersion(v); } }),
+        v.status !== 'draft' ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Restore', 'aria-label': 'Restore version ' + v.number, onclick: function () { restore(v); } }) : null,
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Copy a preview link (24 hours)', 'aria-label': 'Copy a preview link to version ' + v.number + ' (24 hours)', onclick: function () { shareLink(v.id); } })
       ];
       list.appendChild(h('li', { class: 'ed-hist-v lk-panel' + (ed.frame.mode === 'version' && ed.frame.versionId === v.id ? ' on' : '') }, [
         h('p', { class: 'ed-hist-h' }, [h('b', { text: 'Version ' + v.number }), ' ', tag]),
@@ -578,7 +578,7 @@
   }
   function drawRestore(s) {
     var v = s.data.version;
-    var btn = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: s.armed ? 'Tap again: discard it and restore version ' + v.number : 'Discard the draft and restore version ' + v.number, onclick: function () {
+    var btn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: s.armed ? 'Tap again: discard it and restore version ' + v.number : 'Discard the draft and restore version ' + v.number, onclick: function () {
       if (!s.armed) { s.armed = true; drawSheet(); return; }
       btn.disabled = true;
       var gone = ed.draft ? A.siteDiscard(ed.draft.id, ed.draft.updated_at) : Promise.resolve({ ok: true });
@@ -593,7 +593,7 @@
       h('p', { text: 'Restoring makes a new draft from version ' + v.number + '. There is a draft open, so it has to go first. These changes in it would be lost:' }),
       changesList(ed.pub, ed.doc, true),
       s.error ? h('p', { class: 'msg-err', role: 'alert', text: s.error }) : null,
-      h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: closeSheet }), btn])
+      h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Cancel', onclick: closeSheet }), btn])
     ].filter(Boolean));
   }
   function doRestore(v) {

@@ -107,8 +107,8 @@ test('ASSERT 16: hover and pressed colours in the kit are tokens mixed with colo
 // changes its shape, the change is not eased in (the transform's own duration is 0 while pressed, or the knob springs
 // from the first frame), and nothing in the kit waits before a transition.
 const PRESSES = [
-  ['.lk-btn:active', 'transform:scale(.96)'], // Sun, Clear glass and the Start-line cut
-  ['.lk-ink:active', 'transform:translateY(3px)'], ['.lk-ledge:active', 'transform:translateY(3px)'],
+  ['.lk-btn:active', 'transform:scale(.96)'], // Sun and Clear glass
+  ['.lk-ledge:active', 'transform:translateY(3px)'],
   ['.lk-switch:active::after', 'transform:scale(1.55)'],
   // Step 37: every other control presses as the ranks do, the knob where it stands on its track.
   ...['.lk-icon:active', '.lk-seg>:active', '.lk-tabs>:active', '.lk-filters>:active', '.lk-check:active', '.lk-radio:active',

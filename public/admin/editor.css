@@ -115,7 +115,7 @@ textarea.ed-box.lk-field{min-height:48px}
 .ed-tone-s.t-coral{background:var(--fill-sun);color:var(--on-coral)}
 .ed-tone-s.t-night{background:var(--fill-well);color:var(--ink);box-shadow:var(--depth-well)}
 
-/* lists: rows (a grip on a computer), Up and Down Clear glass, Remove a Start-line cut */
+/* lists: rows (a grip on a computer), Up, Down and Remove small Ledges */
 .ed-list-h{margin:0;font:800 var(--fs-name)/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
 .ed-items{list-style:none;margin:10px 0 var(--s-3);padding:0;display:grid;gap:var(--s-2)}
 .ed-item{border-radius:var(--r-field);background:var(--surface-2);box-shadow:var(--depth-panel)}

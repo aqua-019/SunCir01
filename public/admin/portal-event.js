@@ -507,7 +507,7 @@
         }, lead + ', paid by ' + m[1]);
       })),
       textBox(r, 'owes-note', { type: 'text', maxlength: '200' }, 'Note, optional', null),
-      notIn ? button(notIn < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes', 'lk-btn lk-cut lk-48 still-owes', r.id + ':still-owes', function () {
+      notIn ? button(notIn < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes', 'lk-btn lk-ledge lk-48 still-owes', r.id + ':still-owes', function () {
         checkin(r, null, true, r.id + ':still-owes');
       }) : null
     ]);
@@ -536,7 +536,7 @@
             : [h('span', { class: 'pp-sign', 'aria-hidden': 'true', text: '○' }), 'Not checked in']),
           p.checked_in_at
             ? button('Undo', 'lk-btn lk-clear lk-40', k, function () { checkin(r, [p.id], false, k); }, 'Undo check-in for ' + p.name)
-            : button('Check in', 'lk-btn lk-40 ' + (unpaid ? 'lk-cut' : 'lk-ledge'), k, function () { checkin(r, [p.id], true, k); }, 'Check in ' + p.name + (unpaid ? ', still owes' : ''))
+            : button('Check in', 'lk-btn lk-ledge lk-40', k, function () { checkin(r, [p.id], true, k); }, 'Check in ' + p.name + (unpaid ? ', still owes' : ''))
         ]);
       }))
     ]);
@@ -665,7 +665,7 @@
     var k = r.id + ':waiver';
     return h('span', { class: 'waiver-line' }, [
       h('span', { text: 'Accepted the waiver of version ' + r.waiver.version + (r.waiver.version === 0 ? ' (the original words)' : '') + ' ' }),
-      button('Read it', 'lk-btn lk-cut lk-32', k, function () { waiverOpen(r.waiver.id, r.waiver.version, k); }, 'Read it: the waiver this sign-up accepted')
+      button('Read it', 'lk-btn lk-ledge lk-32', k, function () { waiverOpen(r.waiver.id, r.waiver.version, k); }, 'Read it: the waiver this sign-up accepted')
     ]);
   }
 
@@ -757,7 +757,7 @@
   function remove(r) {
     var k = r.id + ':remove';
     return h('div', { class: 'rm-row' }, [
-      button('Remove this sign-up', 'lk-btn lk-cut lk-40', k, function () { P.removeAlert(r, k, removePaid(r)); })
+      button('Remove this sign-up', 'lk-btn lk-ledge lk-40', k, function () { P.removeAlert(r, k, removePaid(r)); })
     ]);
   }
 

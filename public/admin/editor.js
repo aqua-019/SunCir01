@@ -248,7 +248,7 @@
     ui.more = h('div', { id: 'ed-more', class: 'ed-more lk-menu', hidden: true }, [
       h('a', { href: '#editor/history', class: 'lk-btn lk-ledge lk-40', text: 'History', onclick: closeMore }),
       h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Copy a preview link (24 hours)', onclick: function () { closeMore(); shareLink(ed.draft ? ed.draft.id : (ed.pubVersion && ed.pubVersion.id)); } }),
-      h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', 'data-act': 'discard', text: 'Discard the draft', onclick: function () { closeMore(); openSheet('discard'); } })
+      h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-act': 'discard', text: 'Discard the draft', onclick: function () { closeMore(); openSheet('discard'); } })
     ]);
     ui.bar = h('div', { class: 'ed-bar lk-dock lk-bottom', role: 'region', 'aria-label': 'Save and publish' }, [
       h('div', { class: 'ed-bar-in' }, [

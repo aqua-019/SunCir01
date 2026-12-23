@@ -107,7 +107,7 @@ green, Today's numbers are ink) also takes `background:none;-webkit-text-fill-co
 tip, Editor Mode's items); a menu's rows (they lie on
 the menu's own fill); a table and its open rows; a photo, a video and the place one is loading into; the printed pass
 and the emails; a field, a checkbox, a radio and a switch (small controls whose colour changes on the spring, which a
-gradient cannot do); the Ink button and a chosen segment (ink is a word's colour and has no sides); an error's red, which
+gradient cannot do); a chosen segment (ink is a word's colour and has no sides); an error's red, which
 has none either; a rule, a dot or a dash under 5 px; the numbers screen's charts (SVG, whose bars are read against each
 other).
 
@@ -150,8 +150,8 @@ iPhone zooms the page in on what is being typed, and that field is typed into al
 **Depth.** Eleven: `--depth-panel`, `--depth-raised`, `--depth-well`, `--glass-depth`; `--depth-sun` and `--depth-ledge`,
 the two buttons' own, tokens from step 45 so that a hover adds its light (`--light`) to them and changes nothing else; and
 five that are a shape and take their colour after them: `--hair` (a 1 px line inside the edge), `--ring` (2 px: chosen,
-or wrong), `--edge` (a 4 px rule at the start, a note's), `--lift` (what a chosen segment stands on) and `--soft` (the edge of the quiet patch under words, step 45). An Ink button, a
-switch's knob and a window each have a shadow of their own, written once in the kit. A drop is `--shadow`: the ground's
+or wrong), `--edge` (a 4 px rule at the start, a note's), `--lift` (what a chosen segment stands on) and `--soft` (the edge of the quiet patch under words, step 45). A switch's
+knob and a window each have a shadow of their own, written once in the kit. A drop is `--shadow`: the ground's
 hue turned 20° at lightness .1 (step 45), never grey, and transparent in High contrast.
 
 **Spacing.** Tokens on a 4 px grid: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 20, `--s-6` 24, `--s-7` 28,
@@ -320,19 +320,17 @@ below) and `public/look.js` (deferred, before the page's own script). Every clas
 touches nothing until a step puts a class on it. Sizes: `lk-32`, `lk-40`, `lk-48` (buttons; 44 px is the public default)
 and `lk-40` (segmented rows; 32 is the default). A switch is 28 px. Step 43 took out what only the kit page showed: the
 64 px button, the 28 px row, the 22 and 36 px switches, a toast's title and four classes for text.
-Anything under 44 px still takes a 44 px touch: a pseudo-element on the control, never a bigger box. A cut button's
-`clip-path` cuts the touch with the paint, so under 44 px its path runs past the top and the bottom by what the touch
-hangs there, short of the chevron, and a tab narrower than 44 px takes its touch from the gap at each side (step 36).
+Anything under 44 px still takes a 44 px touch: a pseudo-element on the control, never a bigger box. A tab
+narrower than 44 px takes its touch from the gap at each side (step 36).
 A row of 32 px buttons that may wrap keeps 12 px between its lines, so each has its 44 px (step 44), and so do the
 lines of a segmented row that wraps; a dock's own links are 44 px tall and wide.
 
 | Component | Class, one example |
 |---|---|
 | Sun button (the one accent fill) | `<button class="lk-btn lk-sun">Register</button>` |
-| Ink button (a section's main action where the Sun is in view) | `<a class="lk-btn lk-ink" href="#book">Book the team</a>` |
-| Clear glass button | `<button class="lk-btn lk-clear lk-40">Filter</button>` |
-| Start-line cut | `<a class="lk-btn lk-cut" href="/gallery">See all photos</a>` |
-| Ledge button | `<button class="lk-btn lk-ledge lk-48">Export</button>` |
+| Clear glass button (over the sky, a photo or the particles; the lesser of two, as Cancel beside a Ledge) | `<button class="lk-btn lk-clear lk-40">Filter</button>` |
+| Ledge button (everything else; at 48 px a section's main action where the Sun is in view) | `<button class="lk-btn lk-ledge lk-48">Export</button>` |
+| A link with its arrow, for what only goes somewhere (step 47) | `<a class="lk-link" href="/gallery">Every photo and video</a>`; `lk-back` for the way back, `lk-up` for the top of the page |
 | Icon button | `<button class="lk-icon" aria-label="Menu">…</button>` |
 | Icon links and their tooltip (step 39) | `<ul class="lk-iconlinks" role="list"><li><a class="lk-icon lk-iconlink" href="https://…" rel="noopener noreferrer" aria-label="Our Facebook group"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/look/social/icons.svg#facebook"/></svg><span class="lk-tip" aria-hidden="true">Our Facebook group</span></a></li>…</ul>`. A 44 px icon button that goes to another site, 8 px from the next, with that site's own glyph at 29 px: white on the dark sets, black on Sunrise, never tinted. The label is its name and its tooltip: an opaque `lk-tip`, shown on hover (where there is a pointer that hovers) and on keyboard focus |
 | An icon link with its word (step 41) | `<li><a class="lk-icon lk-iconlink lk-worded" href="https://…" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/look/social/icons.svg#spotify"/></svg><span>Spotify</span></a></li>`, in the same `lk-iconlinks` list. The same 44 px control and the same glyph, wide enough for its word: the word is its name, so it takes no `aria-label` and no tooltip. The podcast's Listen on links |
@@ -375,9 +373,10 @@ lines of a segmented row that wraps; a dock's own links are 44 px tall and wide.
 | Tabular numbers | `<b class="lk-num">1:04.2</b>` |
 
 **Shape by rank.** Each rank of button has its shape, and ASSERT 12 holds it on every view (`shapeByRank` in
-`e2e/look/verdicts.js`): a Sun button 20 to 22 px at the corners, a squircle where the browser can draw one; Ink and
-Ledge 10 px; Clear glass a pill; the Start-line cut with its chevron; an icon button round. A button of no rank, the
-old look's `.btn` included, or of two ranks, is a finding.
+`e2e/look/verdicts.js`): a Sun button 20 to 22 px at the corners, a squircle where the browser can draw one; a
+Ledge 10 px; Clear glass a pill; an icon button round. A button of no rank, the old look's `.btn` included, or of two
+ranks, is a finding. There were five ranks until step 47: Ink and the start-line cut went into these three, and
+`test/look.test.js` holds that their names do not come back.
 
 **States.** Hover (each rank has its own); pressed (scale .96 within 150 ms, Ink and Ledge sink 3 px; from step 37 the
 icon button, a segment, an underline tab, a filter chip, a checkbox, a radio, the slider's thumb and the

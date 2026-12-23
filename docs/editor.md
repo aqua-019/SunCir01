@@ -392,14 +392,14 @@ Look, so with the portal in Sunrise and Graphite chosen, the frame is Graphite a
   opens the changes list; an outline tag at nothing), Undo and Redo as small Clear buttons, Save (Ledge), Publish (the
   Sun, the screen's one) and More (Clear). On a phone it is two rows: the state, the count, Undo and Redo, then Preview,
   Save, Publish and More, each a quarter. Below 1024 px Undo and Redo show their icons only and keep their names. More
-  opens a raised menu above the bar: History and Copy a preview link (Ledge), Discard the draft (a cut).
+  opens a raised menu above the bar: History, Copy a preview link and Discard the draft (Ledges).
 - **The outline**: rows with chevrons; the current one carries `aria-current="page"` and a coral rule 3 px wide at its
   left; a group's changes and problems are chips. Find any text is the kit's search field with its icon.
 - **Fields**: the kit's fields (filled, 48 px, round), their counts and variable tags under them, an error with its dot
   and the gold note for a word that changes the site at once. Rich text's marks are a segmented toolbar; "As it will
   look" is a well; the link picker is the kit's sheet under the toolbar, inline, so the words stay in view.
 - **Pickers** (the share picture, a photo): media cards; the chosen one ringed in coral with a tick. **Lists**: their
-  items as rows on the panel, Up and Down small Clear buttons and Remove a small cut. **Arrange**: each section a panel
+  items as rows on the panel, Up, Down and Remove small Ledges. **Arrange**: each section a panel
   row, "Add a section here" a dashed row, the library picker a sheet of raised cards with each section's drawing in a
   well; Delete asks with Keep it first.
 - **The announcement banner**: its colour is three radio cards (Gold, Coral, Night), each drawing its tone (it was a
@@ -411,8 +411,8 @@ Look, so with the portal in Sunrise and Graphite chosen, the frame is Graphite a
   media cards with Change, the note a panel with its sign.
 - **The sheets** (publish, the changes, discard, restore, conflict, start a new draft): the kit's sheet, rising from the
   bottom on a phone and a centred dialog from 700 px, over the set's well; actions at the end, Cancel first and the
-  action last (Publish now the Sun, Discard and Restore Ink). The publish checklist's kinds are headings with their
-  chips (Tick in the Sun's tone, Check in gold, Good to know quiet) and counts; Fix it is a small cut; "All clear" an ok
+  action last (Publish now the Sun, Discard and Restore a Ledge at 48 px). The publish checklist's kinds are headings with their
+  chips (Tick in the Sun's tone, Check in gold, Good to know quiet) and counts; Fix it is a small Ledge; "All clear" an ok
   chip. The conflict sheet keeps its two answers, Load theirs and Keep mine.
 - **History**: each version a panel row with its state: Live a tide chip, Draft a gold one, Earlier an outline tag.
   **Help**: a raised panel over the preview on a computer, a sheet on a phone, its top glass and sticky. **Someone

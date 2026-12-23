@@ -181,7 +181,7 @@ of rows (a small date tile, the state as a status chip with its word, the unpaid
 folded; Messages' filters as filter chips with their counts, a row's kind as an outline tag and its status as a dot with
 its word, an open message as a raised panel with its thread, Reply the Sun and a booking's stage as glass segmented
 tabs; More as a panel of rows with icons, Portal colours as four raised radio cards with their swatches and "On this
-browser", Change password and Sign out as Start-line cuts; How the site is set up, Payments, Team and How do I… as
+browser", Change password and Sign out as Ledges; How the site is set up, Payments, Team and How do I… as
 panels of rows, the temporary password in a well with Copy, a topic's steps in numbered wells. Nothing behaves
 differently: the same words, roles and names, the same addresses and the same calls. What was applied, left out or done
 differently: [design/0.6/applied/step-32.md](design/0.6/applied/step-32.md).
@@ -195,15 +195,15 @@ waitlist, Volunteers) are glass segmented tabs; on a phone the row scrolls sidew
 more, and the current part is always scrolled into view. Sign-ups: Email entrants as a panel row, Find as a sticky glass
 field, the filters as chips with their counts, and each row with its people and how they pay in ink 2, a status chip
 with its sign and word (✓ In, ◐ Owes in gold, ○ Paid) and a Note tag. A sign-up opens as a raised panel: its people
-with Check in, Owes as a gold chip over the methods as Ledge buttons and "Check in, still owes" as a Start-line cut, the
+with Check in, Owes as a gold chip over the methods as Ledge buttons and "Check in, still owes" as one more, the
 payment and its changes (glass segmented tabs, a filled note), PayPal's block with its flags as chips with words, the
 answers and the waiver (Read it opens it as a sheet), the team note, corrections (owners) and Email the pass again.
-Remove (owners) is a Start-line cut that opens an alert: what is lost and what was paid, the pass code's last four and
+Remove (owners) is a Ledge that opens an alert: what is lost and what was paid, the pass code's last four and
 the reason, Cancel first and Remove last; Delete on a draft's Details is the same kind of alert. The door screen:
 "‹ Sign-ups" and a chip that shows while the phone has no signal or check-ins wait ("Offline · 2 to send"), its three
-numbers in wells, Find as a glass field with a clear button, Scan a pass (Clear glass) and Add a walk-up (Ledge) side
+numbers in wells, Find as a glass field with a clear button, Scan a pass and Add a walk-up (Ledges) side
 by side, the found sign-up as a raised card with Owes as a gold chip, "Paid, check in" over the methods as a grid of
-Ledge buttons, "Check in, still owes" as a cut, and a toast that says what was done with Undo for it. Scan is full
+Ledge buttons, "Check in, still owes" as one more, and a toast that says what was done with Undo for it. Scan is full
 screen and dark in every set, with a glass frame and "Close the camera"; the walk-up rises as a sheet. Results has a
 claim to check at the top, the challenges as glass tabs, Save as Ledge, the heat's rows in wells and Publish as the
 Sun; Details its groups in panels, warnings with a gold rule, "Someone else saved this event" as an alert and Save
@@ -218,7 +218,7 @@ else behaves differently. What was applied, left out or done differently:
 Photos and video (`#media`): the photo store's meter is a panel with the kit's bar in `--tide` and its words ("412 MB of
 1,000 MB"); from 80% a gold "Nearly full" chip, from 95% an `--err` chip with its sign, "Full: uploads stop" (the
 server stops uploads there, as before). Uploads that never finished are a panel with Clear unfinished uploads as a
-Start-line cut (owners; staff read that an owner can clear them). The filter is filter chips with their counts
+Ledge (owners; staff read that an owner can clear them). The filter is filter chips with their counts
 (Everything, Hidden, Not on an event, each event); the home page's strip is four numbered slots; the gallery's order is
 rows with Up and Down; the reel's and the drone's slots are media cards. Hiding or deleting a photo or video the site
 uses asks first in the kit's alert, Cancel first: "Keep it shown" (or "Keep it") and then "Hide it anyway" (or "Delete
@@ -236,7 +236,7 @@ refused; changing the message or who gets it takes the slide away until the next
 for an event's entrants and for Email the volunteers (step 26's audiences go through the same composer); it replaces
 the browser's "Send N emails?" confirm. One email (Send a test to me, Email the pass again, a reply) stays a button,
 and so do Today's waiting passes, which are each one sign-up's own email. Sending: the head says how it stands
-("Sending: 2 of 5 emails sent."), the kit's bar in `--tide` with "2 of 5", Stop a Start-line cut that asks in the kit's
+("Sending: 2 of 5 emails sent."), the kit's bar in `--tide` with "2 of 5", Stop a Ledge that asks in the kit's
 alert (Cancel, Stop), Continue the Sun, and a paused message's limit as a panel with a gold rule. The history: the kinds
 as filter chips, the unfinished first as panels with Continue and Stop, then a panel of rows (the subject, the kind as
 an outline tag, who sent it, the counts as chips with their words, the time in ink 3), and one message open with "Try
@@ -276,7 +276,7 @@ button's, and so lost; it now comes after them and names each. Editor Mode's hel
 
 **Every question is the kit's alert.** The 16 questions the portal still asked in the browser's own box now ask in the
 kit's alert: the question as its title, what will happen in a line under it, Cancel first and with the focus, the action
-last in Ink, as Remove's and Stop's are (never a second Sun). Escape is Cancel, focus goes back to the button that
+last as a Ledge, as Remove's and Stop's are (never a second Sun). Escape is Cancel, focus goes back to the button that
 asked, and leaving the screen closes it. The words and what each does are the same. They are drawn once, by
 `SCDOM.ask(question, yes)` in `dom.js`, which Stop on an email, Delete on a draft and hiding or deleting a photo in use
 now go through too. `test/portal-files.test.js` fails on any `confirm(`, `alert(` or `prompt(` call in `public/`.

@@ -137,7 +137,7 @@
         h('div', { class: 'adm-dlg-b' }, [
           h('p', { id: id + '-s', text: o.text }),
           h('div', { class: 'lk-alert-acts rm-acts' }, [cancel,
-            h('button', { type: 'button', class: 'lk-btn lk-ink lk-48', text: o.yes, onclick: function () { dlg.close(); yes(); } })])
+            h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: o.yes, onclick: function () { dlg.close(); yes(); } })])
         ])
       ])
     ]);

@@ -13,7 +13,7 @@
    - At most three glass layers on screen at once: the bar or dock, one sheet, one toast.
    - 8 px at least between two glass controls; rows of controls are 40 or 48 px.
    - One accent-filled control per view: the Sun button. Where the Sun is already in view, a section's own main action
-     is the Ink button.
+     is a Ledge at 48 px. No two ranks of the same importance stand side by side.
    - Dialogs: Cancel first, the main action last and solid; one sentence says what happens. A red action only for a
      destruction the person did not choose.
    - Disabled is a state, not a fade: the disabled attribute, and a changed label where it helps ("Full").
@@ -165,8 +165,9 @@ body::before,.lk-ground::before{display:none}
 /* ── end: stats ── */
 
 /* ── part: buttons (step 28) ── */
-/* Four ranks and Ink: Sun (the one accent fill), Ink, Clear glass, Start-line cut, Ledge. 44 px tall on the public
-   pages; lk-32, lk-40 and lk-48 for the others. A button under 44 px still takes a 44 px touch. */
+/* Three ranks (step 47): Sun (the one accent fill), Clear glass (over the sky, a photo or the particles) and Ledge
+   (everything else; a section's main action at 48 px). 44 px tall on the public pages; lk-32, lk-40 and lk-48 for the
+   others. A button under 44 px still takes a 44 px touch. */
 .lk-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:0 22px;
  border:0;border-radius:var(--r-pill);font:700 var(--fs-body)/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;
  color:var(--ink);background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;
@@ -201,24 +202,20 @@ body::before,.lk-ground::before{display:none}
  background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:translateX(-120%);
  animation:lk-sheen 5s linear 1.2s infinite}
 @keyframes lk-sheen{0%{transform:translateX(-120%)}18%,100%{transform:translateX(330%)}}
-/* Ink: the ink fill, a 3 px ledge that sinks on press; a section's main action where the Sun is in view */
-.lk-ink{color:var(--bg);background:var(--ink);border-radius:var(--r-ledge);box-shadow:0 3px 0 color-mix(in oklab,var(--ink) 55%,black)}
-.lk-ink:hover{background-color:color-mix(in oklab,var(--ink) 90%,var(--bg))}
-.lk-ink:active,.lk-ledge:active{transform:translateY(3px);box-shadow:0 0 0 transparent}
 /* Clear glass: the tint, rim and fringe, a pill */
 .lk-clear{color:var(--ink)}
 .lk-clear:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
-/* Start-line cut: ink at 7%, a 1 px hairline at 26%, a chevron end. A path cuts the touch with the paint, so under
-   44 px the path runs past the top and the bottom by what the 44 px touch hangs there, short of the chevron; the fill
-   and the hairline end at the box, as they did. */
-.lk-cut{border-radius:0;padding-right:30px;background:color-mix(in oklab,var(--ink) 7%,transparent);
- box-shadow:var(--hair) color-mix(in oklab,var(--ink) 26%,transparent);clip-path:polygon(0 min(0px,calc(50% - 22px)),calc(100% - 14px) min(0px,calc(50% - 22px)),calc(100% - 14px) 0,100% 50%,
-  calc(100% - 14px) 100%,calc(100% - 14px) max(100%,calc(50% + 22px)),0 max(100%,calc(50% + 22px)))}
-.lk-cut:hover{background-color:color-mix(in oklab,var(--ink) 13%,transparent)}
-/* Ledge: opaque raised, a 3 px ledge that sinks on press */
+/* Ledge: opaque raised, a 3 px ledge that sinks on press; everything that is not the Sun and not on the sky or a photo */
 .lk-ledge{color:var(--ink);background:var(--fill-raised);border-radius:var(--r-ledge);
  --depth-ledge:inset 0 1px 0 color-mix(in oklab,var(--ink) 14%,transparent),0 3px 0 color-mix(in oklab,var(--surface-2) 55%,black),0 0 0 1px var(--glass-edge),var(--lamp) var(--light,transparent);box-shadow:var(--depth-ledge)}
 .lk-ledge:hover{--light:color-mix(in oklab,var(--ink) 10%,transparent)}
+.lk-ledge:active{transform:translateY(3px);box-shadow:0 0 0 transparent}
+/* lk-link: what only goes somewhere: its words and an arrow, on (lk-back: back, lk-up: to the top). */
+:is(.lk-link,.recs-more a){display:inline-flex;align-items:center;gap:.4em;min-height:44px;font:700 var(--fs-small)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);
+ text-decoration:underline;text-decoration-color:var(--coral-text);text-decoration-thickness:2px;text-underline-offset:6px}
+:is(.lk-link,.recs-more a):not(.lk-back)::after{content:"\2192"/""}
+.lk-back::before{content:"\2190"/""}
+.lk-link.lk-up::after{content:"\2191"/""}
 /* an icon in a round glass button (a menu, a close) */
 .lk-icon{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:var(--r-pill);color:var(--ink);cursor:pointer;
  transition:transform var(--spring-t) var(--spring)}

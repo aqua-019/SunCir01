@@ -140,7 +140,7 @@
         h('p', { class: 'hint', text: stateLine(e) }),
         offerMailLine(e),
         h('div', { class: 'row wl-row-acts' }, [
-          h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', 'data-k': 'wl:rm:' + e.id, disabled: w.saving, text: 'Remove',
+          h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', 'data-k': 'wl:rm:' + e.id, disabled: w.saving, text: 'Remove',
             'aria-label': 'Remove ' + e.name + ' from the waitlist', onclick: function () { removeEntry(e); } })
         ])
       ])
@@ -409,7 +409,7 @@
         h('p', { class: 'hint', id: 'rm-reason-h', text: 'Kept in the team log with the pass code and the numbers, without names or contact details.' })]),
       h('div', { class: 'lk-alert-acts rm-acts' }, [
         h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Cancel', onclick: function () { d.close(); } }),
-        h('button', { type: 'submit', class: 'lk-btn lk-ink lk-48', text: 'Remove' })
+        h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-48', text: 'Remove' })
       ])
     ]);
     d.textContent = '';

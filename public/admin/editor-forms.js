@@ -114,11 +114,11 @@
     ]);
     var acts = h('span', { class: 'ed-item-acts' });
     if (full) {
-      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Up', 'data-k': qkey + '#up', 'data-say': 'Move up: {name}', 'aria-label': 'Move up: ' + name, disabled: i === 0 || null, onclick: function () { move(form, i, i - 1); } }));
-      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Down', 'data-k': qkey + '#down', 'data-say': 'Move down: {name}', 'aria-label': 'Move down: ' + name, disabled: i === n - 1 || null, onclick: function () { move(form, i, i + 1); } }));
-      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Duplicate', 'data-say': 'Duplicate: {name}', 'aria-label': 'Duplicate: ' + name,
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Up', 'data-k': qkey + '#up', 'data-say': 'Move up: {name}', 'aria-label': 'Move up: ' + name, disabled: i === 0 || null, onclick: function () { move(form, i, i - 1); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Down', 'data-k': qkey + '#down', 'data-say': 'Move down: {name}', 'aria-label': 'Move down: ' + name, disabled: i === n - 1 || null, onclick: function () { move(form, i, i + 1); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Duplicate', 'data-say': 'Duplicate: {name}', 'aria-label': 'Duplicate: ' + name,
         disabled: n >= (S.questions_max || 10) || null, onclick: function () { duplicate(form, i); } }));
-      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Delete', 'data-say': 'Delete: {name}', 'aria-label': 'Delete: ' + name, onclick: function () { remove(form, i); } }));
+      acts.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Delete', 'data-say': 'Delete: {name}', 'aria-label': 'Delete: ' + name, onclick: function () { remove(form, i); } }));
     }
     var fine = full && window.matchMedia && window.matchMedia('(pointer: fine)').matches;
     var li = h('li', { class: 'ed-item ed-q' + (openNow ? ' open' : ''), 'data-item': q && q.id, 'data-k': qkey }, [h('div', { class: 'ed-item-h' }, [
@@ -241,9 +241,9 @@
       input.addEventListener('blur', function () { api.closeHist(); });
       var name = String(o && o.label || '').trim() || 'option ' + (j + 1);
       var acts = full ? h('span', { class: 'ed-item-acts' }, [
-        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Up', 'aria-label': 'Move up: ' + name, 'data-k': okey + '#up', disabled: j === 0 || null, onclick: function () { moveOption(form, i, j, j - 1); } }),
-        h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Down', 'aria-label': 'Move down: ' + name, 'data-k': okey + '#down', disabled: j === opts.length - 1 || null, onclick: function () { moveOption(form, i, j, j + 1); } }),
-        h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Remove', 'aria-label': 'Remove: ' + name, disabled: opts.length <= min || null, onclick: function () { removeOption(form, i, j); } })
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Up', 'aria-label': 'Move up: ' + name, 'data-k': okey + '#up', disabled: j === 0 || null, onclick: function () { moveOption(form, i, j, j - 1); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Down', 'aria-label': 'Move down: ' + name, 'data-k': okey + '#down', disabled: j === opts.length - 1 || null, onclick: function () { moveOption(form, i, j, j + 1); } }),
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Remove', 'aria-label': 'Remove: ' + name, disabled: opts.length <= min || null, onclick: function () { removeOption(form, i, j); } })
       ]) : null;
       ol.appendChild(h('li', { class: 'ed-q-opt' }, [h('label', { class: 'sr', for: oid, text: 'Option ' + (j + 1) }), input, acts, msg]));
     });

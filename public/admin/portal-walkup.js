@@ -167,7 +167,7 @@
       fld('wu-n-' + i, 'Name', h('input', { id: 'wu-n-' + i, class: 'lk-field', type: 'text', maxlength: '80', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', value: p.name })),
       h('fieldset', { class: 'fld wu-div' }, [h('legend', { class: 'lbl', text: 'Adult or youth' }), div]),
       h('div', { class: 'wu-qs' }, personQs(p).map(function (q) { return qField(q, 'wu-p' + i + '-', p.answers[q.id]); })),
-      i > 0 ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Remove ' + (p.name.trim() || 'this person'), onclick: function () {
+      i > 0 ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Remove ' + (p.name.trim() || 'this person'), onclick: function () {
         readWho(wu.host.querySelector('form'));
         wu.people.splice(i, 1);
         draw();
@@ -340,7 +340,7 @@
           return h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', id: 'wu-pay-' + m[0], disabled: wu.busy, text: m[1], 'aria-label': 'Paid by ' + m[1] + ': add the walk-up',
             onclick: function () { send(m[0]); } });
         })),
-        h('button', { type: 'button', class: 'lk-btn lk-cut lk-48 still-owes', id: 'wu-later', disabled: wu.busy, text: 'Pays later: add the walk-up', onclick: function () { send(null); } })
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48 still-owes', id: 'wu-later', disabled: wu.busy, text: 'Pays later: add the walk-up', onclick: function () { send(null); } })
       ]));
     } else {
       kids.push(h('button', { type: 'button', class: 'lk-btn lk-sun lk-48 wu-add-now', id: 'wu-add', disabled: wu.busy, text: 'Add the walk-up', onclick: function () { send(null); } }));

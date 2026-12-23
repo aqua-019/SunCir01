@@ -487,7 +487,7 @@
           '<div class="fld"><span class="lbl" id="pd' + i + '">' + esc(T('signup.step1.division')) + '</span>' + seg('div-seg', 'div' + i, [divName('Adult'), divName('Youth')], p.div, 'pd' + i, ['Adult', 'Youth']) + '</div>' +
           personQsHtml(p, i) +
           (i ? '<button type="button" class="lnk" data-rm="' + i + '">' + esc(T('signup.step1.remove')) + '</button>' : '') + '</div>'; }).join('') +
-        '</div><button type="button" class="lk-btn lk-cut add" data-add>' + I.plus + ' ' + esc(T('signup.step1.add')) + '</button>';
+        '</div><button type="button" class="lk-btn lk-ledge add" data-add>' + I.plus + ' ' + esc(T('signup.step1.add')) + '</button>';
     } else if (s === 1) {
       b = field('rg-em', esc(T('signup.step2.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email" enterkeyhint="next"', esc(T('signup.step2.email.hint')), R.email) +
         field('rg-ph', esc(T('signup.step2.phone')) + ' ' + OPT(), 'type="tel" maxlength="30" autocomplete="tel" inputmode="tel"', esc(T('signup.step2.phone.hint')), R.phone) +
@@ -529,7 +529,7 @@
     if (err) errAt(d, at, err);
   }
   /* A Change button on the review step: "Change", and for a screen reader what it changes. */
-  function change(step, key) { return '<button type="button" class="lk-btn lk-cut lk-32" data-go="' + step + '">' + esc(T('signup.step4.change')) + '<span class="sr"> ' + esc(T(key)) + '</span></button>'; }
+  function change(step, key) { return '<button type="button" class="lk-btn lk-ledge lk-32" data-go="' + step + '">' + esc(T('signup.step4.change')) + '<span class="sr"> ' + esc(T(key)) + '</span></button>'; }
   /* A review line's dd with its Change button inside it (step 21: a dl holds only dt and dd), the words and the button
      on the row's own columns (.rev dd.ch in ui.css), where the button stood when it followed the dd. */
   function changeable(html, step, key) { return '<dd class="ch"><div>' + html + '</div>' + change(step, key) + '</dd>'; }
@@ -891,7 +891,7 @@
         /* A claim goes to the team, who assign it or not. Nothing changes for anyone else, and there is no undo. */
         if (f === 'unknown') tr += '<tr class="unk-x"><td colspan="4"><div class="claim"><p><b>' + esc(T('results.claim.none')) + '</b> ' +
           esc(cand.length === 1 ? T('results.claim.likely', { name: cand[0], challenge: c.name }) : T('results.claim.or')) + '</p>' +
-          (claimOpen === i ? '<form class="volf" data-claim-form="' + i + '">' + field('claim-n', esc(T('results.claim.name')), 'type="text" maxlength="40" autocomplete="name"', '', '') + trap('claim-hp') + '<button class="lk-btn lk-ink lk-40">' + esc(T('results.claim.button')) + '</button></form>'
+          (claimOpen === i ? '<form class="volf" data-claim-form="' + i + '">' + field('claim-n', esc(T('results.claim.name')), 'type="text" maxlength="40" autocomplete="name"', '', '') + trap('claim-hp') + '<button class="lk-btn lk-ledge lk-48">' + esc(T('results.claim.button')) + '</button></form>'
             : '<div class="claim-a">' + (cand.length === 1 ? '<button type="button" class="lk-btn lk-clear lk-32" data-claim="' + esc(cand[0]) + '" data-claim-i="' + i + '">' + esc(T('results.claim.assign', { name: cand[0] })) + '</button>' : '') +
               '<button type="button" class="lk-btn lk-clear lk-32" data-claim-other="' + i + '">' + esc(cand.length === 1 ? T('results.claim.else') : T('results.claim.this')) + '</button></div>') + '</div></td></tr>';
         if (f === 'claimed') tr += '<tr class="unk-x ok"><td colspan="4"><div class="claim"><p>' + esc(T('results.claim.sent', { name: stop(r[0]) })) + '</p></div></td></tr>';
@@ -1220,7 +1220,7 @@
         '<div class="two">' + field(p + 'name', esc(T('book.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') + field(p + 'em', esc(T('book.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + '</div>' +
         qDraw(bq, p + 'a-') +
         '<p class="err lk-error" role="alert" hidden></p>' + trap(p + 'hp') +
-        '<div class="row"><button class="lk-btn lk-ink lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
+        '<div class="row"><button class="lk-btn lk-ledge lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
       var f = $('form', host), last = null, att = { rid: newId(), trapOff: false, busy: false };
       /* Step 30: the kit's filled fields, and its slider's fill. */
       $$('input[type=text],input[type=email],input[type=date],select,textarea', f).forEach(function (n) { if (!n.closest('.trap, [aria-hidden="true"]')) n.classList.add('lk-field'); });
@@ -1335,7 +1335,7 @@
     var li = b.closest('.role'), i = +b.getAttribute('data-vol');
     VOL[i] = { rid: newId(), trapOff: false, busy: false };
     b.outerHTML = '<form class="volf" data-vol-form="' + i + '" novalidate>' + field('v-' + i, esc(T('crew.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') +
-      field('v-em-' + i, esc(T('crew.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + volQs(i) + trap('v-hp-' + i) + '<button class="lk-btn lk-ink lk-48" data-vol-ok>' + esc(T('crew.form.confirm')) + '</button></form>';
+      field('v-em-' + i, esc(T('crew.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + volQs(i) + trap('v-hp-' + i) + '<button class="lk-btn lk-ledge lk-48" data-vol-ok>' + esc(T('crew.form.confirm')) + '</button></form>';
     $$('.volf .fld input', li).forEach(function (n) { n.classList.add('lk-field'); });
     var inp = $('input', li); if (inp) inp.focus();
   });

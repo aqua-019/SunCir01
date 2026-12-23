@@ -116,7 +116,7 @@ test('look.css: the ground is the drift\'s still picture, as a mask, behind ever
   assert.match(blend[1], /,var\(--eve\) 90%$/, 'and is its own before the words begin');
   assert.doesNotMatch(css, /lk-alt/);
   assert.match(css, /\.lk-btn:active\{transform:scale\(\.96\)/);
-  assert.match(css, /\.lk-ink:active,\.lk-ledge:active\{transform:translateY\(3px\)/);
+  assert.match(css, /\.lk-ledge:active\{transform:translateY\(3px\)/);
 });
 
 test('drift.webp: 512 px, see-through, at most 20 KB; the tide tile it replaced is gone (step 45)', () => {
@@ -265,7 +265,7 @@ test('portal colours: nothing stored, an unknown value or a refusing browser is 
 test('every kit part docs/look.md names is drawn by the kit\'s CSS and shown on the kit page', () => {
   const doc = read('docs/look.md'), page = read('scripts/kit-page.mjs');
   const rows = doc.slice(doc.indexOf('\n## The kit\n'), doc.indexOf('\n## SCLOOK')).split('\n').filter((l) => /^\| .*\| `/.test(l));
-  assert.ok(rows.length >= 45, `${rows.length} rows`);
+  assert.ok(rows.length >= 44, `${rows.length} rows`);
   // Not on the page as they are written: what look.js or a screen's own state sets, and what is fixed to the screen's edges.
   const ELSEWHERE = ['lk-say', 'lk-done-words', 'lk-more-start', 'lk-more-end', 'lk-bad', 'lk-scrim', 'lk-bottom', 'lk-full'];
   for (const row of rows) {
@@ -281,6 +281,21 @@ test('SCLOOK: a row that scrolls sideways says at which edge there is more', () 
   assert.deepEqual(plain(L.pure.more(100, 500, 300)), { start: true, end: true });
   assert.deepEqual(plain(L.pure.more(200, 500, 300)), { start: true, end: false });
   assert.deepEqual(plain(L.pure.more(0, 300, 300)), { start: false, end: false }, 'the whole row is in view');
+});
+
+// Step 47, three ranks of button: Ink went into the Ledge and the start-line cut into the Ledge or a link with its arrow.
+test('three ranks of button: the names Ink and cut had may not come back', () => {
+  const files = [...readdirSync(new URL('../public', import.meta.url), { recursive: true }).map((f) => `public/${f}`), ...listed('site/templates'), ...listed('lib'),
+    'api/page.js', 'scripts/kit-page.mjs', 'docs/look.md', 'e2e/look/verdicts.js'].filter((f) => /\.(js|mjs|css|html|md)$/.test(f) && !f.includes('/vendor/'));
+  assert.ok(files.length > 100, `${files.length} files`);
+  assert.deepEqual(files.filter((f) => /\blk-(ink|cut)(?![\w-])/.test(read(f))), []);
+  // A button names one rank, whole: a rank picked at the moment it is drawn is still one of the three.
+  for (const f of files.filter((x) => /\.(js|html)$/.test(x))) {
+    for (const [, cls] of read(f).matchAll(/["'](lk-btn [^"']*)["']/g)) {
+      const ranks = cls.split(/\s+/).filter((c) => ['lk-sun', 'lk-clear', 'lk-ledge'].includes(c));
+      assert.ok(ranks.length === 1 || cls.endsWith(' '), `${f}: "${cls}" has ${ranks.length} ranks`);
+    }
+  }
 });
 
 // Step 45, the kit in two files: public/admin/kit.css holds the parts no public page draws. Decided by what the public
