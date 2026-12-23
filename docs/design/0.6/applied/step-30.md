@@ -33,6 +33,7 @@ take in:
   video has its own controls there. The reel (and every library video) lays the figure out as a grid: the video, the
   play pill (`lk-icon`, still, fading with `--spring-fx` when the video plays) and the caption pill at the top left all
   in the first cell, and the line under it in ink 2. A kit class (`lk-media lk-video`?) would carry it.
+  **Step 44**: the reel's own: one place lays a player, its play pill and two captions in one cell, and a kit class would be that rule under another name.
 - **The timeline in a well**: "{date}, minute by minute", a dot and a hairline per item, the time as a Condensed number,
   a highlighted item (the sunset) in `--hl`. Step 33's event day may want it.
   **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").

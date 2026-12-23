@@ -103,6 +103,7 @@ in:
   **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **A count that is a button**: the changes count opens the changes list; a gold count chip with changes, an outline
   tag at none.
+  **Step 44**: `lk-count` on a button, with the editor's own 44 px to the touch.
 - **A floating action bar**: the kit has the tab bar; the editor's bar is glass with the state, the count and six
   buttons, two rows on a phone, a centred pill from 700 px.
   **In the kit from step 44** (`docs/look.md`, "Windows and bars").
@@ -112,6 +113,7 @@ in:
 - **A media card that is picked**: the coral ring and the tick in a circle.
   **In the kit from step 44** (`docs/look.md`, "Choices").
 - **A dashed "add here" row**: Arrange's "Add a section here".
+  **In the kit from step 44** (`docs/look.md`, "The small ones").
 - **A note with its sign**: a panel with an icon at its start (Photos and video's note, Arrange on a phone, the forms'
   privacy line).
   **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
@@ -123,6 +125,7 @@ in:
 - **A menu above its button**: More, a raised list of actions over the bar.
   **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A sticky glass header inside a panel**: the help's top.
+  **Step 44**: the help's head is opaque from this step (section 3): no glass header is left inside a panel.
 - **The kit's field inside `.fld`**: ui.css's shared `.fld input`, `.fld select` (32's shared block) square off
   `lk-field`; the editor block sets them back for Editor Mode's fields, as `ui.css` does for the dialogs. The kit
   should win over `.fld` by itself.

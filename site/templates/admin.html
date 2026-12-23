@@ -65,9 +65,9 @@
     </div>
     <div class="fld">
      <label for="si-password">Password</label>
-     <div class="pw">
+     <div class="pw lk-reveal">
       <input id="si-password" class="lk-field" name="password" type="password" autocomplete="current-password" required>
-      <button type="button" class="pw-show lk-btn lk-clear lk-40" data-show="si-password" aria-pressed="false">Show</button>
+      <button type="button" class="pw-show lk-reveal-b lk-btn lk-clear lk-40" data-show="si-password" aria-pressed="false">Show</button>
      </div>
     </div>
     <button class="lk-btn lk-sun lk-48 pt-go" type="submit">Sign in</button>
@@ -410,17 +410,17 @@
   <p class="lk-form-error" role="alert" data-bind="password-error" hidden></p>
   <div class="fld">
    <label for="pw-current">Current password</label>
-   <div class="pw">
+   <div class="pw lk-reveal">
     <input id="pw-current" class="lk-field" name="current" type="password" autocomplete="current-password" required>
-    <button type="button" class="pw-show lk-btn lk-clear lk-40" data-show="pw-current" aria-pressed="false">Show</button>
+    <button type="button" class="pw-show lk-reveal-b lk-btn lk-clear lk-40" data-show="pw-current" aria-pressed="false">Show</button>
    </div>
    <p class="hint" data-bind="current-hint">The temporary one, if that is what you signed in with.</p>
   </div>
   <div class="fld">
    <label for="pw-new">New password</label>
-   <div class="pw">
+   <div class="pw lk-reveal">
     <input id="pw-new" class="lk-field" name="new" type="password" autocomplete="new-password" minlength="12" maxlength="72" required aria-describedby="pw-rule">
-    <button type="button" class="pw-show lk-btn lk-clear lk-40" data-show="pw-new" aria-pressed="false">Show</button>
+    <button type="button" class="pw-show lk-reveal-b lk-btn lk-clear lk-40" data-show="pw-new" aria-pressed="false">Show</button>
    </div>
    <p class="hint" id="pw-rule">12 to 72 characters. Not your email address. A few words strung together works well.</p>
   </div>

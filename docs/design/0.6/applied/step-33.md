@@ -84,6 +84,7 @@ What step 33 built in its own blocks because the kit has no such component, for 
   **In the kit from step 44** (`docs/look.md`, "Search").
 - **An alert with a form in it**: Remove's alert holds two filled fields and an error line between its words and its
   buttons; `lk-alert` is words and buttons only.
+  **Step 44**: `lk-alert` holds it as it is, with `lk-field` and `lk-error` (group 6): Remove's own spacing is all that is left.
 - **A sheet that is part of the page**: the walk-up is a bottom sheet drawn in place (not a dialog), opaque, with the
   grabber and the rise.
   **In the kit from step 44** (`docs/look.md`, "Windows and bars").
@@ -91,6 +92,7 @@ What step 33 built in its own blocks because the kit has no such component, for 
   and a Clear glass close circle.
   **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A grid of Ledge buttons**: the payment methods, 3 across at the door, and in an open sign-up 3 across on a phone and 6 on a computer.
+  **Step 44**: a grid of `lk-ledge`: how many across is each screen's own.
 - **A stat in a well** (step 32 listed it): the door's three, and an event's totals, with Owes ringed in gold.
   **In the kit from step 44** (`docs/look.md`, "Stats in wells").
 - **A panel row**: Email entrants, a row of a panel that opens something (its words and its hint).
@@ -99,6 +101,7 @@ What step 33 built in its own blocks because the kit has no such component, for 
   **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **A media card with a switch**: the photo list's cards, with the words in a panel under the media and Show on the
   site as `lk-switch`.
+  **In the kit from step 44** (`docs/look.md`, "The small ones").
 - **A progress bar**: the upload queue's, in `--tide`; the kit has none.
   **In the kit from step 44** (`docs/look.md`, "Podium, bars and the rail").
 - **A choosable list row**: New event's earlier events, a row that is a button with two lines and a chevron.

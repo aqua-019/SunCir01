@@ -108,13 +108,17 @@ What step 34 built in its own blocks because the kit has no such component, for 
   **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A stacked bar with a striped part**: How people paid, drawn as SVG with a pattern for the stripes, its parts in
   token colours, round at the ends; the kit has no bar of parts.
+  **Step 44**: drawn as SVG by `portal-numbers.js`, in the set's tokens.
 - **A chart's key**: a line drawn with its colour and dash beside each name.
+  **Step 44**: drawn with its chart.
 - **A number in a well** (steps 32 and 33 listed it): the tiles and the returning athletes.
   **In the kit from step 44** (`docs/look.md`, "Stats in wells").
 - **A numbered slot**: the home page's strip, four media cards each with its number.
+  **In the kit from step 44** (`docs/look.md`, "The small ones").
 - **Slide to confirm and screen readers**: the kit sends on a click with no pointer (`detail` 0, Enter or Space). A
   screen reader's double tap on a phone may arrive as a pointer click, which only nudges: the knob's name says what it
   sends, and the kit should be checked with VoiceOver and TalkBack in step 36 (Playwright's keyboard path is tested).
+  **Step 44**: a check with a phone in the hand, which this session cannot make: still open.
 
 ## Left out
 

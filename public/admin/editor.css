@@ -311,7 +311,7 @@ body[data-now="editor"] main.wrap{padding-bottom:6.5rem}
 .ed-arr-c .fld{display:grid;gap:6px;min-width:12rem;flex:1 1 12rem;margin:0}
 .ed-arr-a{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ed-arr-add{display:flex;justify-content:center;align-items:center;padding:6px 0}
-.ed-arr-add-b{width:100%;min-height:44px;padding:0 14px;border:1.5px dashed var(--line-strong);border-radius:12px;background:transparent;
+.ed-arr-add-b{width:100%;min-height:44px;padding:0 14px;border-color:var(--line-strong);border-radius:12px;background:transparent;
  color:var(--ink-2);font:700 .8125rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;
  transition:background-color var(--spring-fx-t) var(--spring-fx),color var(--spring-fx-t) var(--spring-fx)}
 .ed-arr-add-b:hover{background:color-mix(in oklab,var(--ink) 5%,transparent);color:var(--ink)}

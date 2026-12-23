@@ -66,7 +66,8 @@ test('look.css: glass only on controls, never on a panel, a raised card, a well 
     // Step 44: a pill with no blur of its own, and the hero's card, the one card that is glass.
     '.lk-flat', '.lk-glass',
     // Step 44: the windows, the glass header of an opaque one, and a viewer's buttons and words, solid on black.
-    '.lk-window', '.lk-head', '.lk-viewer .lk-icon', '.lk-viewer-l'];
+    '.lk-window', '.lk-head', '.lk-viewer .lk-icon', '.lk-viewer-l',
+    '.lk-reveal-b[aria-pressed="true"]'];
   const glassy = rules(css).filter((r) => /backdrop-filter:\s*var|background-color:\s*var\(--glass(-solid)?\)|--glass-depth\)/.test(r.body));
   assert.ok(glassy.length >= 3, 'the recipe is there');
   for (const r of glassy) {
@@ -222,4 +223,26 @@ test('portal colours: nothing stored, an unknown value or a refusing browser is 
   assert.equal(S.read(null), 'dusk');
   assert.equal(S.read({ getItem: () => 'high-contrast' }), 'high-contrast');
   assert.equal(S.read({ getItem: () => { throw new Error('no'); } }), 'dusk');
+});
+
+// Step 44, one kit: what the table in docs/look.md names is in look.css, and on the kit page.
+test('every kit part docs/look.md names is drawn by look.css and shown on the kit page', () => {
+  const doc = read('docs/look.md'), page = read('scripts/kit-page.mjs');
+  const rows = doc.slice(doc.indexOf('\n## The kit\n'), doc.indexOf('\n## SCLOOK')).split('\n').filter((l) => /^\| .*\| `/.test(l));
+  assert.ok(rows.length >= 45, `${rows.length} rows`);
+  // Not on the page as they are written: what look.js or a screen's own state sets, and what is fixed to the screen's edges.
+  const ELSEWHERE = ['lk-say', 'lk-done-words', 'lk-more-start', 'lk-more-end', 'lk-bad', 'lk-scrim', 'lk-bottom', 'lk-full'];
+  for (const row of rows) {
+    for (const name of new Set([...row.matchAll(/\blk-[a-z0-9-]+/g)].map((m) => m[0]))) {
+      if (!['lk-say', 'lk-done-words'].includes(name)) assert.match(css, new RegExp(`\\.${name}(?![\\w-])`), `${name} is in look.css`);
+      if (!ELSEWHERE.includes(name)) assert.match(page, new RegExp(`\\b${name}(?![\\w-])`), `${name} is on the kit page`);
+    }
+  }
+});
+
+test('SCLOOK: a row that scrolls sideways says at which edge there is more', () => {
+  assert.deepEqual(plain(L.pure.more(0, 500, 300)), { start: false, end: true });
+  assert.deepEqual(plain(L.pure.more(100, 500, 300)), { start: true, end: true });
+  assert.deepEqual(plain(L.pure.more(200, 500, 300)), { start: true, end: false });
+  assert.deepEqual(plain(L.pure.more(0, 300, 300)), { start: false, end: false }, 'the whole row is in view');
 });

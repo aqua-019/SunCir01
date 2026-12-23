@@ -75,6 +75,7 @@ take in:
   **In the kit from step 44** (`docs/look.md`, "Segmented rows").
 - **The scrolling well**: the waiver's well scrolls on its own (focusable, as a group named by its heading), with a
   height that fits a phone.
+  **Step 44**: `lk-well` and one line, `overflow:auto` with its height: the waiver's own.
 - **The dock as a page's header**: the gallery's header is the dock's shape with the logo and Home, sticky, for pages
   that have no nav of their own.
   **In the kit from step 44** (`docs/look.md`, "Windows and bars").

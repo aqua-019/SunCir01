@@ -82,6 +82,7 @@ take in:
 - **An error at the top of a form**: `--err` at 14% with the "!" sign; too many tries as an alert line with a clock.
   **In the kit from step 44** (`docs/look.md`, "Errors").
 - **A password field with Show inside it**: a 40 px Clear glass button at the field's right end.
+  **In the kit from step 44** (`docs/look.md`, "The small ones").
 - **Numbered steps in wells**: a topic's steps, each a well with its number in a circle.
   **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 

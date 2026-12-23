@@ -52,8 +52,6 @@ body{--glass:var(--glass-p)}
 h1,h2,h3,h4{text-transform:uppercase;letter-spacing:.005em}
 h1{font-size:clamp(2.1rem,9vw,3.2rem);font-weight:800}
 h2{font-size:1.45rem;font-weight:800}
-.btn{text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-d);font-size:1.15rem;font-weight:700}
-.btn.sm{font-size:1rem}
 .wrap{width:min(62rem,100% - 2rem)}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .screen{padding-top:1.6rem}
@@ -172,11 +170,7 @@ main{padding-bottom:5rem}
 
 /* ── part: passwords (step 32) ── */
 /* A password field with its show/hide button: a 40 px Clear glass button inside the field's right end. */
-.pw{position:relative;display:flex}
-.pw input{flex:1;min-width:0}
-.pt-form .pw input{padding-right:92px}
-.pw-show.lk-btn{position:absolute;right:4px;top:4px;min-width:76px;min-height:40px}
-.pw-show[aria-pressed="true"]{color:var(--ink);box-shadow:var(--glass-depth),inset 0 0 0 1.5px var(--tide)}
+.pt-form .lk-reveal>input{padding-right:92px}
 /* ── end: passwords ── */
 
 /* ── part: messages (step 32) ── */
@@ -824,7 +818,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-flyers>.hint{margin:0 0 12px;color:var(--ink-3);font-size:.8125rem}
 .md-flyers>label.md-choose{width:100%;cursor:pointer}
 .md-flyers>label.md-choose.disabled{cursor:not-allowed;opacity:.6}
-.md-fly-none{margin:0 0 12px;padding:20px 16px;border:1.5px dashed var(--neutral);border-radius:var(--r-well);color:var(--ink-2);font-size:.875rem;text-align:center}
+.md-fly-none{margin:0 0 12px;padding:20px 16px;color:var(--ink-2);font-size:.875rem;text-align:center}
 .md-fly-list{list-style:none;margin:0;padding:0}
 .md-fly{display:grid;grid-template-columns:31% minmax(0,1fr);gap:0 14px;padding:14px 0 18px;border-top:1px solid var(--line)}
 .md-fly-m{align-self:start;aspect-ratio:4/5;background:var(--well)}
@@ -862,8 +856,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-meter-t,.md-unf p{margin:10px 0 0;font-size:.8125rem;color:var(--ink-2)}
 .md-places>.hint,.md-slots>.hint{margin:0 0 4px;color:var(--ink-3);font-size:.8125rem}
 .md-feats{display:grid;gap:12px;margin-top:10px}
-.md-feat,.md-strip-s{display:grid;align-content:start;border-radius:var(--r-raised);background:var(--surface-2);box-shadow:var(--depth-raised);overflow:hidden}
-.md-feat-m,.md-strip-m{position:relative;border-radius:0}
+.md-feat-m,.md-strip-m{position:relative}
 .md-feat-m{aspect-ratio:16/9}
 .md-strip-m{aspect-ratio:4/3}
 .md-feat-m>img,.md-feat-m>.md-ph,.md-strip-m>img,.md-strip-m>.md-ph{width:100%;height:100%;object-fit:cover}
@@ -871,12 +864,9 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-feat-b{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;min-height:64px}
 .md-feat-name,.md-strip-name{margin:0;font-weight:600;font-size:.875rem;overflow-wrap:anywhere}
 .md-feat-b>.hint{margin:0;color:var(--ink-3);font-size:.8125rem}
-.md-feat.md-empty,.md-strip-s.md-empty{background:transparent;box-shadow:none}
-.md-empty>.lk-well{border:1.5px dashed var(--neutral);border-radius:var(--r-well)}
 .md-feat.md-empty>.md-feat-b{padding:10px 2px 0;min-height:0}
 .md-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;list-style:none;margin:10px 0 0;padding:0}
 .md-strip-s.md-empty>.lk-well{display:grid;place-items:center}
-.md-n{position:absolute;left:8px;top:8px;justify-content:center;min-width:28px;height:24px;padding:0 8px;background:var(--surface-2);font-size:.75rem}
 .md-empty-w{color:var(--ink-3);font:700 .75rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
 .md-strip-b{display:grid;gap:8px;padding:10px 12px 12px}
 .md-strip-s.hidden-item .md-strip-img,.md-row.hidden-item .md-mini-img{opacity:.55}

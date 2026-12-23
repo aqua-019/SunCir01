@@ -258,6 +258,10 @@ export function kitPage(setId, { motion = true } = {}) {
 <ol class="lk-well lk-timeline"><li><time>5:00</time><b>Check-in opens</b><span>At the tent</span></li><li class="lk-now"><time>6:12</time><b>Sunset</b><span>The start</span></li></ol></div>
 <div class="kit-cell"><ol class="lk-steps"><li>Open the event.</li><li>Press Check in.</li></ol><ol class="lk-steps lk-bare"><li>Come 15 minutes early.</li><li>Show your pass.</li></ol><p class="lk-note">This event is hidden.</p><p class="lk-note lk-err">Two results are missing.</p><p class="lk-note lk-tide"><span class="lk-note-i" aria-hidden="true">!</span> Jordan is editing too.</p><p class="lk-tip-line">The change shows in a minute.</p></div></div>
 
+<h2 class="lk-h2">The small ones</h2>
+<div class="kit-two"><div class="kit-cell"><label class="kit-cap" for="k-pw">Password</label><div class="lk-reveal"><input id="k-pw" class="lk-field" type="password" value="sunset"><button type="button" class="lk-btn lk-clear lk-40 lk-reveal-b" aria-pressed="false">Show</button></div><div class="lk-dash kit-pad kit-text">No flyer yet.</div></div>
+<div class="lk-raised lk-card"><div class="lk-media kit-media"><img src="/media/s7-ocean.jpg" alt="The ocean, first on the strip"><span class="lk-tag lk-card-n" aria-hidden="true">1</span></div><p class="kit-text kit-pad">The ocean at the start line</p></div></div>
+
 </main>
 </body>
 </html>

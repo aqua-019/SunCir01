@@ -28,14 +28,6 @@ html{scroll-behavior:auto}
 html[data-motion=off],html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important}
 html[data-motion=off]{scroll-behavior:auto}
 /* buttons: colour-only hover, pressed state is instant */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.65rem 1.3rem;border-radius:0;border:2px solid transparent;font-weight:700;text-decoration:none;background:var(--coral);color:var(--on-coral);transition:background-color var(--spring-fx-t) var(--spring-fx),border-color var(--spring-fx-t) var(--spring-fx),color var(--spring-fx-t) var(--spring-fx);white-space:nowrap}
-.btn:hover{background:color-mix(in srgb,var(--coral) 92%,var(--ink))}
-.btn:active{background:color-mix(in srgb,var(--coral) 86%,var(--ink));transition:none}
-.btn.alt{background:transparent;color:var(--ink);border-color:var(--line-strong)}
-.btn.alt:hover{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.btn.alt:active{background:color-mix(in srgb,var(--ink) 14%,transparent)}
-.btn.sm{min-height:44px;padding:.4rem 1rem;font-size:.93rem}
-.btn[aria-busy="true"]{cursor:progress;opacity:.7}
 .lnk{background:none;border:0;padding:.55rem .2rem;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
 .tag{display:inline-flex;align-items:center;min-height:26px;padding:0 .6rem;border-radius:0;background:var(--gold);color:var(--on-gold);font-size:.8rem;font-weight:700}
 .hint{font-size:.86rem;color:var(--ink-2)}

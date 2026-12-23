@@ -56,7 +56,7 @@
     var lib = (doc.sections || []).filter(function (s) { return C.isLibrary(S, s); }).length;
     var full = lib >= (S.library_max || 20) || (doc.sections || []).length >= (S.sections_max || 30);
     return h('div', { class: 'ed-arr-add' }, [
-      h('button', { type: 'button', class: 'ed-arr-add-b', disabled: full || null, text: 'Add a section here',
+      h('button', { type: 'button', class: 'ed-arr-add-b lk-dash', disabled: full || null, text: 'Add a section here',
         'aria-label': 'Add a section here, below ' + C.sectionName(S, doc.sections[i - 1]),
         onclick: function () { openPicker(i); } }),
       full ? h('span', { class: 'hint', text: ' The page holds as many sections as it can.' }) : null
