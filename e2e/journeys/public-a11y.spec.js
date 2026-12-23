@@ -49,10 +49,10 @@ test('the results board scrolls sideways from the keyboard, each scroller named,
   expect(tabRing).toBe('solid 3px #92C1FD 2px'); // Dusk's focus colour (step 28; #9EC5FF before)
 
   // Where the standings are wider than their box, the arrow keys scroll them. From step 29 a name wraps on a phone, so
-  // whether they still are at 390 depends on the results shown (a journey before this one publishes nov08's): the box
-  // is made narrower than any phone here, so there is always room to scroll.
+  // whether they still are at 390 depends on the results shown (a journey before this one publishes nov08's), and from
+  // step 47 they fit at 360 and up: the box is made narrower than the table can be, so there is always room to scroll.
   const scroll = () => overall.evaluate((el) => ({ left: el.scrollLeft, room: el.scrollWidth - el.clientWidth }));
-  await overall.evaluate((el) => { el.style.maxWidth = '160px'; });
+  await overall.evaluate((el) => { el.style.maxWidth = '90px'; });
   expect((await scroll()).room).toBeGreaterThan(0);
   expect((await scroll()).left).toBe(0);
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');

@@ -6,9 +6,15 @@ import { test, expect, unique, signIn, registerByApi, sql } from '../support/fix
 import { openSignUp, holdOn, asked } from '../support/portal.js';
 
 const lit = sql.literal;
+// Every sign-up made here goes again once the journey ends: June Circuit has 60 places, and the journeys share them.
+const made = [];
+test.afterEach(() => {
+  for (const u of made.splice(0)) sql.run(`delete from public.registrations where position(${lit(u)} in contact_email) > 0`);
+});
 async function signUp(request) {
   const u = unique(), name = `Hollis Reed ${u}`;
   const reg = await registerByApi(request, { event: 'jun15', email: `hollis.${u}@example.com`, people: [{ name, division: 'adult' }] });
+  made.push(u);
   const row = () => sql.rows(`select payment_status, coalesce(payment_method, ''), (select count(*) from public.entrants p where p.registration_id = r.id and p.checked_in_at is not null)
     from public.registrations r where pass_code = ${lit(reg.pass_code)}`)[0];
   return { name, row };
@@ -115,13 +121,14 @@ async function watchStamps(page) {
 
 test('the stamp: In comes down on the row once the server has said yes, a screen reader hears it once, and Undo takes it off', { tag: '@phone' }, async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  for (const [where, find] of [['#event/jun15/door', 'Find someone'], ['#event/jun15', 'Find a sign-up']]) {
+  for (const where of ['#event/jun15/door', '#event/jun15']) {
     const { name } = await signUp(request);
     if (where.endsWith('door')) await signIn(page, 'staff');
     await page.unrouteAll();
     await page.goto('/admin/' + where);
     await page.reload();
-    await page.getByRole('searchbox', { name: find }).fill(name);
+    if (where.endsWith('door')) await page.getByRole('searchbox', { name: 'Find someone' }).fill(name);
+    else await openSignUp(page, name);
     const stamps = await watchStamps(page);
     const held = await heldCheckIns(page);
     const row = page.getByRole('listitem').filter({ hasText: name }).filter({ has: page.getByRole('button', { name: `Check in ${name}, still owes` }) });

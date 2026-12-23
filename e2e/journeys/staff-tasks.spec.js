@@ -131,7 +131,7 @@ test('@phone staff answer the alerts of a sign-up and of the waitlist', async ({
     insert into public.waitlist (event_id, request_id, name, email, adults, youth)
       select id, gen_random_uuid(), ${lit(wait)}, ${lit(`ellis.${u}@${FAKE_DOMAIN}`)}, 1, 0 from public.events where slug = 'jun29';`);
   try {
-    await askHelp(page, 'undo check in', 'How do I check someone in?', 'Undo puts it back.');
+    await askHelp(page, 'undo check in', 'How do I check someone in?', 'Undo takes the check-in off again.');
     await openEvent(page, 'June Circuit');
     await openSignUp(page, name);
     await cancelThenDo(page, page.getByRole('button', { name: 'Undo all' }), { title: 'Undo check-in for everyone on this sign-up?',
