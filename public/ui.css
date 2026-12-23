@@ -302,7 +302,7 @@ dialog.sc-dlg .sc-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px));back
 .ev-s{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:10px;font-size:var(--fs-small);color:var(--ink-2)}
 .ev-bar{display:block;height:8px;border-radius:9px}
 .ev-p{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
-.ev-p .lk-tag{white-space:normal;height:auto;min-height:28px;padding-block:5px;line-height:1.15}
+.ev-p .lk-wraps{line-height:1.15}
 .ev-art{display:block;width:112px;height:76px;border-radius:12px}
 .ev-down{margin-bottom:14px}
 /* Step 39: an event's sponsors, on its card and under its results on the board: the words as a label, then the logos on

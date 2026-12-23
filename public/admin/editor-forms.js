@@ -110,7 +110,7 @@
       onclick: function () { ed().open[key + ':' + q.id] = !openNow; api.redraw(); } }, [
       h('span', { class: 'ed-q-name', text: name }),
       h('span', { class: 'ed-q-meta', text: meta.join(' \u00b7 ') }),
-      bad ? h('span', { class: 'ed-badge lk-status lk-err', text: bad === 1 ? '1 problem' : bad + ' problems' }) : null
+      bad ? h('span', { class: 'ed-badge lk-status lk-err lk-22', text: bad === 1 ? '1 problem' : bad + ' problems' }) : null
     ]);
     var acts = h('span', { class: 'ed-item-acts' });
     if (full) {

@@ -47,6 +47,7 @@ export function kitCss() {
 .kit .lk-iconlinks{margin-top:56px}
 .kit .kit-worded{margin-top:12px}
 .kit-tip>.lk-tip{display:block;left:0;transform:none}
+.kit-narrow{max-width:260px;margin-top:12px}
 `;
 }
 
@@ -185,6 +186,12 @@ export function kitPage(setId, { motion = true } = {}) {
 <div class="kit-cell"><label class="kit-cap" for="k-q1">With its icon</label><span class="lk-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><input id="k-q1" class="lk-search" type="search" placeholder="Find any text"></span></div>
 <div class="kit-cell"><label class="kit-cap" for="k-q2">With a clear button</label><span class="lk-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><input id="k-q2" class="lk-search" type="search" value="Avery"><button type="button" class="lk-find-x" aria-label="Clear the search">✕</button></span></div>
 </div>
+
+<h2 class="lk-h2">Status chips</h2>
+<div class="kit-row">
+<span class="lk-status lk-gold">Owes $25</span><span class="lk-status lk-tide">Draft</span><span class="lk-status lk-ok"><span class="lk-sign" aria-hidden="true">✓</span>Paid</span><span class="lk-status lk-err"><span class="lk-sign" aria-hidden="true">!</span>Full: uploads stop</span><span class="lk-status lk-quiet lk-24">Closed 24</span><span class="lk-tag lk-22">Owner 22</span>
+</div>
+<div class="kit-narrow"><span class="lk-status lk-gold lk-wraps">Not saved: 2 things need fixing first, then save again</span></div>
 
 </main>
 </body>

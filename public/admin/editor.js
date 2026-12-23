@@ -235,7 +235,7 @@
       ui.frameBox
     ]);
     ui.panes = h('div', { class: 'ed-panes' }, [ui.outline, ui.main, ui.view]);
-    ui.state = h('p', { class: 'ed-state lk-status lk-quiet', role: 'status', 'aria-live': 'polite' });
+    ui.state = h('p', { class: 'ed-state lk-status lk-quiet lk-wraps', role: 'status', 'aria-live': 'polite' });
     // Step 35: the same state as a chip in the top bar, for the eye only (the bar's is the one read out)
     ui.headState = h('p', { class: 'ed-head-st lk-status lk-quiet', 'aria-hidden': 'true' });
     ui.count = h('button', { type: 'button', class: 'ed-count-btn lk-tag', onclick: function () { openSheet('changes'); } });
@@ -336,7 +336,7 @@
     var n = counts[g.id] || 0, bad = errorCount(g.id);
     return h('li', null, [h('a', { href: '#editor/' + g.id, 'aria-current': current === g.id ? 'page' : null }, [
       h('span', { text: g.linkLabel || g.label }),
-      bad ? h('span', { class: 'ed-badge lk-status lk-err', text: plural(bad, 'problem', 'problems') }) : n ? h('span', { class: 'ed-badge lk-count', text: plural(n, 'change', 'changes') }) : null
+      bad ? h('span', { class: 'ed-badge lk-status lk-err lk-22', text: plural(bad, 'problem', 'problems') }) : n ? h('span', { class: 'ed-badge lk-count lk-22', text: plural(n, 'change', 'changes') }) : null
     ])]);
   }
   function errorCount(groupId) {
@@ -353,7 +353,7 @@
     var homeLi = groupLink(home, cur, counts);
     var arrange = h('li', null, [h('a', { href: '#editor/arrange', 'aria-current': cur === 'arrange' ? 'page' : null }, [
       h('span', { text: 'Arrange the home page' }),
-      counts.arrange ? h('span', { class: 'ed-badge lk-count', text: plural(counts.arrange, 'change', 'changes') }) : null
+      counts.arrange ? h('span', { class: 'ed-badge lk-count lk-22', text: plural(counts.arrange, 'change', 'changes') }) : null
     ])]);
     homeLi.appendChild(h('ul', { class: 'ed-sub' }, [arrange].concat(by('sections').map(function (g) { return groupLink(g, cur, counts); }))));
     homeLi.appendChild(h('p', { class: 'ed-sub-h', text: 'Windows' }));
@@ -656,13 +656,13 @@
     ed.stateText = text;
     if (ui) {
       var tone = TONES[kind === 'idle' && !ed.draft ? 'none' : kind] || 'lk-quiet';
-      ui.state.textContent = text; ui.state.className = 'ed-state lk-status ' + tone + ' ' + kind;
+      ui.state.textContent = text; ui.state.className = 'ed-state lk-status lk-wraps ' + tone + ' ' + kind;
       ui.headState.textContent = text; ui.headState.className = 'ed-head-st lk-status ' + tone;
     }
   }
   // Step 35: each save state's chip: Saved in --ok, Saving… in the tide, changes not saved in gold, Not saved in --err,
   // nothing yet quiet.
-  var TONES = { none: 'lk-quiet', idle: 'lk-ok', saved: 'lk-ok', saving: 'ed-st-tide', dirty: 'ed-st-gold', error: 'lk-err' };
+  var TONES = { none: 'lk-quiet', idle: 'lk-ok', saved: 'lk-ok', saving: '', dirty: 'lk-gold', error: 'lk-err' };
   function drawBar() {
     if (!ui || !ed.loaded) return;
     var n = C.changeCount(C.changes(ed.model, ed.pub, ed.doc));

@@ -63,6 +63,7 @@ take in:
   rim and highlight on `--glass-solid` with no blur of their own. Step 30's `lk-flat?` would cover it.
 - **The status chip with a sign**: the pay page's chip, a round sign (✓, !, a clock, i) in the state's tone at 22%,
   with the state's title where it has one. `lk-status` has no place for a sign.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **Segmented tabs that wrap**: a question with up to six choices is an `lk-seg` that wraps on a phone; as in step 30,
   it is not initialised by `SCLOOK.init` (its indicator slides on one row only) and shows the chosen one with
   `:has(>input:checked)`.

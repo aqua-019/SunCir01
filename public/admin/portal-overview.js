@@ -59,13 +59,13 @@
       h('span', { class: 'ev-row-m' }, [
         h('span', { class: 'ev-row-h' }, [
           h('b', { class: 'ev-row-n', text: e.name }),
-          h('span', { class: (CHIP[e.status] || 'lk-tag') + ' st-' + e.status, text: STATUS[e.status] || e.status })
+          h('span', { class: (CHIP[e.status] || 'lk-tag') + ' lk-24', text: STATUS[e.status] || e.status })
         ]),
         h('span', { class: 'ev-row-d', text: day(e.event_date) + (e.date_passed ? ' · its day has passed' : '') }),
         h('span', { class: 'ev-row-nums' }, [
           h('span', { text: e.going + ' going' }),
           h('span', { text: spots }),
-          e.unpaid_registrations ? h('span', { class: 'lk-count ev-owe', text: e.unpaid_registrations + ' unpaid' }) : h('span', { text: '0 unpaid' })
+          e.unpaid_registrations ? h('span', { class: 'lk-count lk-22 ev-owe', text: e.unpaid_registrations + ' unpaid' }) : h('span', { text: '0 unpaid' })
         ])
       ]),
       h('span', { class: 'ev-row-go', 'aria-hidden': 'true', text: '\u203a' })
@@ -201,7 +201,7 @@
   function setting(name, on, words, more) {
     // Step 32: one row each, the state as a status chip with its word (On a tide dot, Off neutral).
     return [h('div', { class: 'su-row' }, [
-      h('dt', null, [h('b', { text: name }), h('span', { class: 'lk-status ' + (on ? 'on' : 'off lk-quiet'), text: words })]),
+      h('dt', null, [h('b', { text: name }), h('span', { class: 'lk-status lk-24' + (on ? '' : ' lk-quiet'), text: words })]),
       h('dd', { text: more })
     ])];
   }

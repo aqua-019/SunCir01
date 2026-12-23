@@ -229,7 +229,7 @@
   }
   // Step 33: a photo's marks as the kit's chips: on the site a green status chip, an upload not finished an error chip,
   // the rest outline tags.
-  function mtag(text, cls) { return h('span', { class: (cls === 'ok' ? 'lk-status lk-ok' : cls === 'warn' ? 'lk-status lk-err' : 'lk-tag') + (cls ? ' ' + cls : ''), text: text }); }
+  function mtag(text, cls) { return h('span', { class: (cls === 'ok' ? 'lk-status lk-ok' : cls === 'warn' ? 'lk-status lk-err' : 'lk-tag') + ' lk-24', text: text }); }
 
   function itemTags(m, d, first) {
     var t = [];
@@ -465,8 +465,8 @@
   function meterBox(s) {
     var share = s.share == null ? null : Math.max(0, Math.min(1, Number(s.share) || 0));
     var level = s.full ? ' md-full' : s.warn ? ' md-near' : '';
-    var word = s.full ? h('span', { class: 'lk-status lk-err md-meter-w' }, [h('span', { class: 'md-sign', 'aria-hidden': 'true', text: '!' }), 'Full: uploads stop'])
-      : s.warn ? h('span', { class: 'lk-status md-meter-w', text: 'Nearly full' }) : null;
+    var word = s.full ? h('span', { class: 'lk-status lk-err lk-24 md-meter-w' }, [h('span', { class: 'lk-sign md-sign', 'aria-hidden': 'true', text: '!' }), 'Full: uploads stop'])
+      : s.warn ? h('span', { class: 'lk-status lk-gold lk-24 md-meter-w', text: 'Nearly full' }) : null;
     return h('section', { class: 'md-meter lk-panel' + level, 'aria-labelledby': 'md-meter-h' }, [
       h('div', { class: 'md-meter-h' }, [h('h2', { id: 'md-meter-h', text: 'Photo store' }), word]),
       share == null ? null : h('div', { class: 'lk-meter-row' }, [

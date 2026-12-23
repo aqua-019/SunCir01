@@ -83,7 +83,7 @@
   }
 
   // Step 33: an offer's state as a chip: offered gold, confirmed green, not needed quiet.
-  var VOL_CHIP = { offered: 'lk-status vs-gold', confirmed: 'lk-status lk-ok', not_needed: 'lk-status lk-quiet' };
+  var VOL_CHIP = { offered: 'lk-status lk-gold', confirmed: 'lk-status lk-ok', not_needed: 'lk-status lk-quiet' };
 
   function offerItem(o) {
     var st = o.volunteer_state || 'offered';
@@ -122,7 +122,7 @@
     return h('li', { class: 'msg vol st-' + st, 'data-vol': o.id }, [
       h('div', { class: 'vol-h' }, [
         h('b', { class: 'msg-name', text: o.name || '(no name)' }),
-        h('span', { class: (VOL_CHIP[st] || 'lk-status') + ' vs-' + st, text: P.VOL_WORD[st] })
+        h('span', { class: (VOL_CHIP[st] || 'lk-status') + ' lk-24', text: P.VOL_WORD[st] })
       ]),
       thread || (o.text ? h('p', { class: 'msg-text', text: o.text }) : null),
       h('dl', { class: 'kv' }, kv),

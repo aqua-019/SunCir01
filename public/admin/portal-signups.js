@@ -120,7 +120,7 @@
   }
 
   // A waitlist entry's state as a chip (step 33): waiting is a quiet chip, offered gold, signed up green.
-  var WL_CHIP = { 'wl-waiting': 'lk-status lk-quiet', 'wl-offered': 'lk-status', 'wl-signed': 'lk-status lk-ok' };
+  var WL_CHIP = { 'wl-waiting': 'lk-status lk-quiet', 'wl-offered': 'lk-status lk-gold', 'wl-signed': 'lk-status lk-ok' };
 
   function entryRow(e, w) {
     var st = S.stateOf(e), can = S.canOffer(e), href = mailto(e.email, 'Sunset Circuit: ' + w.data.event.name);
@@ -133,7 +133,7 @@
         h('span', { class: 'sr', text: 'Pick ' + e.name + ' to offer a spot' })
       ]) : h('span', { class: 'wl-pick', 'aria-hidden': 'true' }),
       h('div', { class: 'wl-main' }, [
-        h('p', { class: 'wl-who' }, [h('b', { text: e.name }), ' ', h('span', { class: WL_CHIP[st.cls] + ' wl-st ' + st.cls, text: st.word }), ' ',
+        h('p', { class: 'wl-who' }, [h('b', { text: e.name }), ' ', h('span', { class: WL_CHIP[st.cls] + ' lk-24', text: st.word }), ' ',
           h('small', { text: S.peopleText(e.adults, e.youth) })]),
         h('p', { class: 'wl-contact' }, [href ? h('a', { href: href, text: e.email }) : e.email,
           e.phone ? ' · ' : null, e.phone ? h('a', { href: 'tel:' + e.phone.replace(/[^\d+]/g, ''), text: e.phone }) : null]),
@@ -317,7 +317,7 @@
   }
 
   // The mark on a sign-up's row in the list.
-  function noteTag(r) { return r.team_note ? h('span', { class: 'lk-tag has-note', text: 'Note' }) : null; }
+  function noteTag(r) { return r.team_note ? h('span', { class: 'lk-tag lk-24 has-note', text: 'Note' }) : null; }
 
   // ---------------------------------------------------------------- the pass email of one sign-up, and sending it again
   // (owners and staff): beside the team's note on the open sign-up (moved here from portal-event.js in step 25).

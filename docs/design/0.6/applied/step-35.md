@@ -97,8 +97,10 @@ in:
 
 - **A gold status chip and a tide one** (steps 33 and 34 listed the gold): `ed-st-gold` and `ed-st-tide` set `--tone`.
   The save state and the banner's state use them, and the checklist's Check.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **A status chip that wraps**: "Not saved: 2 things need fixing first" is longer than a chip's one line on a phone;
   `.ed-state` lets it wrap at its height.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **A count that is a button**: the changes count opens the changes list; a gold count chip with changes, an outline
   tag at none.
 - **A floating action bar**: the kit has the tab bar; the editor's bar is glass with the state, the count and six

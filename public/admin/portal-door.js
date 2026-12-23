@@ -47,7 +47,7 @@
     // Step 33: no signal, or check-ins waiting to send, as a chip beside the way back ("Offline · 2 to send"). The line
     // under the tiles still says it in full, with Send now; the chip is not a live region, the status line is.
     ui.netWords = h('span');
-    ui.net = h('span', { class: 'lk-status door-net', hidden: true }, [ui.netWords]);
+    ui.net = h('span', { class: 'lk-status lk-gold door-net', hidden: true }, [ui.netWords]);
     ui.name = h('h1', { id: 'door-h', text: 'Door' });
     ui.day = h('p', { class: 'door-day' });
     ui.tiles = h('div', { class: 'door-tiles' });

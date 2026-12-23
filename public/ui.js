@@ -247,9 +247,9 @@
             '<div class="ev-m"><h4>' + esc(e.name) + '</h4><p class="ev-w">' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') +
             (e.start ? (wait ? ' · ' + ld(T('events.card.starts', { time: e.start })) : ' · <span>' + esc(T('events.card.starts', { time: e.start })) + '</span>') : '') + '</p>' +
             (wait ? (spots ? '<p class="ev-s"><span class="ld ev-bar" aria-hidden="true"></span>' + ld(T('events.card.spots_left', { n: '00', total: e.cap }), 'num') + '</p>' : '') +
-                '<p class="ev-p">' + ld(priceText(e), 'lk-tag') + ld(T('events.card.register'), 'lk-btn lk-ledge lk-40') + '</p>'
+                '<p class="ev-p">' + ld(priceText(e), 'lk-tag lk-wraps') + ld(T('events.card.register'), 'lk-btn lk-ledge lk-40') + '</p>'
               : (showSpots(e) ? '<p class="ev-s"><meter class="lk-meter" min="0" max="' + e.cap + '" value="' + Math.min(e.cap, going(e)) + '" aria-hidden="true"></meter><span class="num">' + esc(T('events.card.spots_left', { n: left, total: e.cap })) + '</span></p>' : '') +
-                '<p class="ev-p"><span class="lk-tag">' + esc(priceText(e)) + '</span>' +
+                '<p class="ev-p"><span class="lk-tag lk-wraps">' + esc(priceText(e)) + '</span>' +
                 (e.status === 'closed' ? '<span class="lk-status lk-quiet">' + esc(T('events.card.soon')) + '</span>' : '<button class="lk-btn lk-ledge lk-40" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>') + '</p>') + (fly ? '' : thanks) + '</div>' +
             (fly ? fly + thanks : '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas>') + '</article>';
         }).join('') + '</div>';

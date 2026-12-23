@@ -296,9 +296,9 @@
       p.event ? h('span', { class: 'hit-s', text: eventLine(p.event) }) : null,
       h('span', { class: 'hit-tags' }, [
         p.pass_code ? h('code', { text: p.pass_code }) : null,
-        h('span', { class: 'tag pay-' + p.payment_status, text: PAY[p.payment_status] || p.payment_status }),
-        h('span', { class: 'tag ' + (p.checked_in ? 'in-all' : 'in-none'), text: p.checked_in ? '✓ Checked in' : 'Not checked in' }),
-        p.has_note ? h('span', { class: 'tag has-note', text: 'Note' }) : null
+        h('span', { class: 'lk-tag lk-24', text: PAY[p.payment_status] || p.payment_status }),
+        h('span', { class: 'lk-tag lk-24', text: p.checked_in ? '✓ Checked in' : 'Not checked in' }),
+        p.has_note ? h('span', { class: 'lk-tag lk-24', text: 'Note' }) : null
       ])
     ]);
   }
@@ -308,7 +308,7 @@
     return hit(w.open || '#events', [
       h('b', { class: 'hit-t', text: w.name }),
       w.event ? h('span', { class: 'hit-s', text: eventLine(w.event) }) : null,
-      h('span', { class: 'hit-tags' }, [h('span', { class: 'tag ' + st[1], text: st[0] })])
+      h('span', { class: 'hit-tags' }, [h('span', { class: 'lk-tag lk-24', text: st[0] })])
     ]);
   }
   function messageHit(m) {

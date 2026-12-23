@@ -69,11 +69,8 @@
 
 .pay-state{display:grid;gap:12px;margin-top:20px}
 .pay-state:empty{display:none}
-.pay-msg{--tone:var(--neutral);display:grid;gap:8px}
-.pay-msg.m-ok{--tone:var(--ok)}
-.pay-msg.m-bad{--tone:var(--err)}
-.pay-msg.m-wait{--tone:var(--coral)}
-.pay-chip{display:inline-flex;align-items:center;gap:8px;justify-self:start;min-height:32px;padding:0 14px 0 4px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--tone) 22%,transparent);color:var(--ink)}
+.pay-msg{display:grid;gap:8px}
+.pay-chip{justify-self:start;gap:8px;height:auto;min-height:32px;padding:0 14px 0 4px;white-space:normal;box-shadow:none;corner-shape:round}
 .pay-chip:not(:has(b)){padding-right:4px}
 .pay-chip b{font:800 1.125rem/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase}
 .pay-mark{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--tone);color:var(--bg)}

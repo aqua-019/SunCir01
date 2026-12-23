@@ -195,11 +195,12 @@
     ok: '<path d="M4 12.5l5 5L20 6.5"/>', bad: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
     wait: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/>'
   };
+  var TONES = { ok: 'lk-ok', bad: 'lk-err', wait: 'lk-sun' };
   function message(mark, tone, title, text, role) {
-    var sign = h('span', { class: 'pay-mark', 'aria-hidden': 'true' });
+    var sign = h('span', { class: 'lk-sign pay-mark', 'aria-hidden': 'true' });
     sign.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">' + (MARKS[mark] || MARKS.info) + '</svg>';
     return h('div', { class: 'pay-msg m-' + (mark || 'info') + (tone ? ' ' + tone : ''), role: role || null },
-      [h('p', { class: 'pay-chip' }, [sign, title ? h('b', { text: title }) : null]), h('p', { class: 'pay-line', text: text })]);
+      [h('p', { class: 'lk-status ' + (TONES[mark] || 'lk-quiet') + ' pay-chip' }, [sign, title ? h('b', { text: title }) : null]), h('p', { class: 'pay-line', text: text })]);
   }
   function payButton(b) {
     return h('button', { type: 'button', class: 'lk-btn lk-sun lk-48 pay-go', 'data-act': b.act, text: b.label, onclick: b.act === 'check' ? onCheck : onPay });

@@ -535,10 +535,10 @@
   // Step 34: a row of the history: the subject, the kind as an outline tag, who sent it, the counts as chips with their
   // words and the time in ink 3. A tap opens the message under it.
   function countChips(c) {
-    var chips = [h('span', { class: 'lk-status lk-ok', text: c.sent + ' sent' })];
-    if (c.failed) chips.push(h('span', { class: 'lk-status lk-err', text: c.failed + ' failed' }));
-    if (c.not_sent) chips.push(h('span', { class: 'lk-status lk-quiet', text: c.not_sent + ' not sent' }));
-    if (c.queued) chips.push(h('span', { class: 'lk-status', text: c.queued + ' still queued' }));
+    var chips = [h('span', { class: 'lk-status lk-ok lk-24', text: c.sent + ' sent' })];
+    if (c.failed) chips.push(h('span', { class: 'lk-status lk-err lk-24', text: c.failed + ' failed' }));
+    if (c.not_sent) chips.push(h('span', { class: 'lk-status lk-quiet lk-24', text: c.not_sent + ' not sent' }));
+    if (c.queued) chips.push(h('span', { class: 'lk-status lk-24', text: c.queued + ' still queued' }));
     var out = [];
     chips.forEach(function (x) { out.push(x, ' '); });
     out.push(h('span', { class: 'mail-total', text: '(' + plural(c.total, 'email', 'emails') + ')' }));
@@ -553,7 +553,7 @@
       h('summary', null, [
         h('span', { class: 'mail-sum' }, [
           h('b', { class: 'msg-name', text: e.subject || (e.erased ? '(removed with the sign-up)' : '(no subject)') }),
-          h('span', { class: 'mail-meta' }, [h('span', { class: 'lk-tag', text: volunteerAudience(e.audience) ? 'To volunteers' : KIND_WORD[e.kind] || e.kind }), ' ',
+          h('span', { class: 'mail-meta' }, [h('span', { class: 'lk-tag lk-24', text: volunteerAudience(e.audience) ? 'To volunteers' : KIND_WORD[e.kind] || e.kind }), ' ',
             h('span', { text: [e.event ? e.event.name : null, e.sent_by ? 'Sent by ' + e.sent_by : 'Automatic'].filter(Boolean).join(' · ') })]),
           h('span', { class: 'mail-counts' }, countChips(e.counts))
         ]),
@@ -607,7 +607,7 @@
         return h('tr', { class: 'rcpt rs-' + x.status }, [
           h('td', null, [h('span', { class: 'rcpt-to', text: x.erased ? 'Address removed with the sign-up' : x.email }),
             x.pass_codes && x.pass_codes.length ? h('span', { class: 'rcpt-codes', text: 'Pass ' + x.pass_codes.join(', ') }) : null]),
-          h('td', null, [h('span', { class: 'lk-status ' + (RCPT_TONE[x.status] || ''), text: RCPT_WORD[x.status] || x.status })]),
+          h('td', null, [h('span', { class: 'lk-status lk-24 ' + (RCPT_TONE[x.status] || ''), text: RCPT_WORD[x.status] || x.status })]),
           h('td', { class: 'rcpt-at' }, [x.at ? h('time', { datetime: x.at, text: when(x.at) }) : null]),
           h('td', { class: 'rcpt-why', text: why })
         ]);

@@ -36,6 +36,7 @@ take in:
 - **The Sun button's sheen on a status chip.** `.lk-sun::after` (the sweep) also draws on `lk-status lk-sun`, which is
   not positioned, so the sheen sweeps the whole page as a full-height band. Step 29 uses `lk-status lk-quiet` for
   Unclaimed instead; the kit should scope the sheen to `.lk-btn.lk-sun`.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **Glass in glass.** The kit's `lk-icon` keeps its own `backdrop-filter` inside an `lk-dock`, so the header's menu
   button was a fourth glass layer on a phone's first screen. Step 29 turns it off in its own block (the dock, the card
   and the meter are the three); the kit could do it for every control inside `lk-dock`.

@@ -317,7 +317,7 @@
         drawResults();
       } }, [
         h('span', { class: 'res-place', text: String(r.place) }),
-        h('span', { class: 'res-name' }, [nameOf(r), r.name == null ? h('span', { class: 'lk-tag unclaimed', text: 'Unclaimed' }) : null]),
+        h('span', { class: 'res-name' }, [nameOf(r), r.name == null ? h('span', { class: 'lk-tag lk-24 unclaimed', text: 'Unclaimed' }) : null]),
         h('span', { class: 'res-val', text: r.shown })
       ])
     ];

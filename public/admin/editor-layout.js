@@ -492,7 +492,7 @@
 
   // Step 35: the banner's state as a status chip: showing in --ok, waiting in gold, off or ended quiet
   function bannerClass(state) {
-    return 'ed-banner-st lk-status st-' + state + ' ' + (state === 'showing' ? 'lk-ok' : state === 'waiting' ? 'ed-st-gold' : 'lk-quiet');
+    return 'ed-banner-st lk-status lk-wraps ' + (state === 'showing' ? 'lk-ok' : state === 'waiting' ? 'lk-gold' : 'lk-quiet');
   }
 
   // ---------------------------------------------------------------- the look (step 14; colour sets from step 28)

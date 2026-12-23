@@ -22,6 +22,9 @@
   var STAGES = [['new', 'New'], ['talking', 'Talking'], ['booked', 'Booked'], ['not_booked', 'Not booked']];
   var STAGE_WORD = { 'new': 'New', talking: 'Talking', booked: 'Booked', not_booked: 'Not booked' };
   var VOL_WORD = { offered: 'Offered', confirmed: 'Confirmed', not_needed: 'Not needed' };
+  // The colour of each state's chip; one with none here is tide, the kit's own.
+  var STAGE_TONE = { 'new': ' lk-gold', booked: ' lk-ok', not_booked: ' lk-quiet' };
+  var VOL_TONE = { offered: ' lk-gold', confirmed: ' lk-ok', not_needed: ' lk-quiet' };
   var EMAIL_WORD = { sent: 'Sent', queued: 'Sending', skipped: 'Not sent', failed: 'Failed' };
   var NY = 'America/New_York';
   var fmtTime = D.fmtClock;
@@ -248,8 +251,8 @@
 
     function draw() {
       lines.textContent = '';
-      if (m.kind === 'booking') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'lk-status sg-' + (m.stage || 'new'), text: STAGE_WORD[m.stage || 'new'] }), m.booked ? ' ' + bookedLine(m.booked) : '']));
-      if (m.kind === 'volunteer') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'lk-status vs-' + (m.volunteer_state || 'offered'), text: VOL_WORD[m.volunteer_state || 'offered'] }), m.role && m.role.name ? ' ' + m.role.name : '']));
+      if (m.kind === 'booking') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'lk-status lk-22' + (STAGE_TONE[m.stage || 'new'] || ''), text: STAGE_WORD[m.stage || 'new'] }), m.booked ? ' ' + bookedLine(m.booked) : '']));
+      if (m.kind === 'volunteer') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'lk-status lk-22' + (VOL_TONE[m.volunteer_state || 'offered'] || ''), text: VOL_WORD[m.volunteer_state || 'offered'] }), m.role && m.role.name ? ' ' + m.role.name : '']));
       if (m.assigned) lines.appendChild(h('span', { class: 'msg-hand', text: handedLine(m.assigned) }));
       if (m.replies.length) lines.appendChild(h('span', { class: 'msg-hand', text: plural(m.replies.length, 'reply', 'replies') }));
       thread.textContent = '';

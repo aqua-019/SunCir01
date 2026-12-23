@@ -93,7 +93,9 @@ What step 34 built in its own blocks because the kit has no such component, for 
   states ("Nearly full" in gold, "! Full: uploads stop" in `--err` with a sign) are the media block's. The bar's colour
   follows the state through `currentColor`.
 - **A gold status chip** (step 33 listed it): "Nearly full" sets `--tone:var(--gold)`.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **A status chip with a sign instead of its dot** (step 33 listed it): "Full: uploads stop" draws "!" in a ring.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **Filter chips that are radios**: the Email kinds are a form (radios in labels, so the choice works without
   script); `lk-filters` styles `aria-pressed` and `aria-selected`, so the checked label is drawn with `:has(:checked)`.
 - **A pressed chip that is not a button**: Numbers' chosen event leads the comparison chips as a chip that only says

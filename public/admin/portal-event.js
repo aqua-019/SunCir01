@@ -184,7 +184,7 @@
   }
 
   // ---- drawing
-  var STATE_CHIP = { draft: 'lk-tag', open: 'lk-status', closed: 'lk-status lk-quiet', past: 'lk-tag' };
+  var STATE_CHIP = { open: 'lk-status', closed: 'lk-status lk-quiet' };
   function tile(big, small, cls) {
     return h('div', { class: 'tile' + (cls ? ' ' + cls : '') }, [h('b', { text: big }), h('span', { text: small })]);
   }
@@ -197,7 +197,7 @@
     // Step 33: the state as a chip with its word (as on Events), the line in ink 2 (the day, the sign-ups and what is
     // still to collect), and when and where under it in ink 3.
     var tag = bound('ev-status')[0];
-    tag.className = (STATE_CHIP[e.status] || 'lk-tag') + ' ev-st st-' + e.status;
+    tag.className = (STATE_CHIP[e.status] || 'lk-tag lk-24');
     tag.textContent = STATUS_LABEL[e.status] || e.status;
     tag.hidden = false;
     setText('ev-when', [day(e.event_date), plural(t.registrations, 'sign-up', 'sign-ups'),
@@ -329,25 +329,25 @@
   // Step 33: a sign-up's state as status chips, each a sign and a word, so no state is told by colour alone: ✓ in
   // (success), ◑ some in, ◐ owes (gold), ○ paid (quiet); free and comp as outline tags, refunded and no photos in red.
   function chip(cls, sign, words) {
-    return h('span', { class: cls + ' ev-chip' }, [h('span', { class: 'ev-sign', 'aria-hidden': 'true', text: sign }), words]);
+    return h('span', { class: cls + ' lk-24' }, [h('span', { class: 'lk-sign', 'aria-hidden': 'true', text: sign }), words]);
   }
   function payTag(r) {
     var s = r.payment_status;
-    if (s === 'unpaid') return chip('lk-status ch-owes pay-unpaid', '◐', 'Owes ' + dollars(r.total_cents));
-    if (s === 'paid' && paidOnline(r)) return chip('lk-tag pay-paid', '○', 'Paid · PayPal online');
-    if (s === 'paid') return chip('lk-tag pay-paid', '○', 'Paid' + (r.payment_method ? ' · ' + METHOD_WORD[r.payment_method] : ''));
-    if (s === 'refunded') return chip('lk-status lk-err pay-refunded', '↺', 'Refunded');
-    return h('span', { class: 'lk-tag pay-' + s, text: PAY_WORD[s] || s });
+    if (s === 'unpaid') return chip('lk-status lk-gold', '◐', 'Owes ' + dollars(r.total_cents));
+    if (s === 'paid' && paidOnline(r)) return chip('lk-tag', '○', 'Paid · PayPal online');
+    if (s === 'paid') return chip('lk-tag', '○', 'Paid' + (r.payment_method ? ' · ' + METHOD_WORD[r.payment_method] : ''));
+    if (s === 'refunded') return chip('lk-status lk-err', '↺', 'Refunded');
+    return h('span', { class: 'lk-tag lk-24', text: PAY_WORD[s] || s });
   }
 
   function inTag(r) {
     var n = E.inCount(r), all = r.people.length;
-    if (!n) return h('span', { class: 'lk-tag in-none', text: 'Not checked in' });
-    if (n < all) return chip('lk-status in-some', '◑', n + ' of ' + all + ' in');
-    return chip('lk-status lk-ok in-all', '✓', all === 1 ? 'In' : 'All ' + all + ' in');
+    if (!n) return h('span', { class: 'lk-tag lk-24', text: 'Not checked in' });
+    if (n < all) return chip('lk-status', '◑', n + ' of ' + all + ' in');
+    return chip('lk-status lk-ok', '✓', all === 1 ? 'In' : 'All ' + all + ' in');
   }
 
-  function photoTag(r) { return r.photo_permission ? null : chip('lk-status lk-err nophoto', '!', 'No photos'); }
+  function photoTag(r) { return r.photo_permission ? null : chip('lk-status lk-err', '!', 'No photos'); }
 
   // The line under the names: how many people, and how they paid.
   function regLine(r) {
@@ -422,8 +422,8 @@
       h('td', { class: 'g-phone', text: r.contact_phone || '' }),
       h('td', null, [payTag(r)]),
       h('td', { class: 'num', text: dollars(r.total_cents) }),
-      h('td', null, [n === r.people.length ? chip('lk-status lk-ok in-all', '✓', String(n)) : n ? chip('lk-status in-some', '◑', n + ' of ' + r.people.length) : h('span', { class: 'g-dim', text: 'No' })]),
-      h('td', null, [r.photo_permission ? h('span', { class: 'g-dim', text: 'Yes' }) : chip('lk-status lk-err nophoto', '!', 'No photos')]),
+      h('td', null, [n === r.people.length ? chip('lk-status lk-ok', '✓', String(n)) : n ? chip('lk-status', '◑', n + ' of ' + r.people.length) : h('span', { class: 'g-dim', text: 'No' })]),
+      h('td', null, [r.photo_permission ? h('span', { class: 'g-dim', text: 'Yes' }) : chip('lk-status lk-err', '!', 'No photos')]),
       h('td', { class: 'g-pass' }, [codeBreaks(r.pass_code)]),
       h('td', { class: 'g-when', text: when(r.signed_up_at) })
     ]);
@@ -570,7 +570,7 @@
     r.paypal.flags.forEach(function (f) {
       var k = r.id + ':flag:' + f.payment_id;
       out.push(h('div', { class: 'warn-box flag-box', role: 'note' }, [
-        h('p', { class: 'flag-h' }, [chip('lk-status lk-err', '!', 'PayPal flag'), h('span', { text: flagText(f) })]),
+        h('p', { class: 'flag-h' }, [h('span', { class: 'lk-status lk-err' }, [h('span', { class: 'lk-sign', 'aria-hidden': 'true', text: '!' }), 'PayPal flag']), h('span', { text: flagText(f) })]),
         captureLine(f) ? h('p', { class: 'hint flag-cap', text: captureLine(f) }) : null,
         owner ? button('Mark as dealt with', 'lk-btn lk-ledge lk-40', k, function () {
           ask({ title: 'Mark this PayPal payment as dealt with?', text: 'Nothing changes in PayPal or on the sign-up.', yes: 'Mark as dealt with', from: this }, function () {
@@ -600,7 +600,9 @@
       : s === 'comp' ? 'Comp · no charge (the fee would be ' + dollars(r.total_cents) + ')'
       : refundedOnline(r) ? 'Refunded ' + dollars(r.total_cents) + ' in PayPal · was paid online'
       : 'Refunded ' + dollars(r.total_cents) + (r.payment_method ? ' · was paid by ' + METHOD_WORD[r.payment_method] : '');
-    var head = [h('p', { class: 'reg-pay-h' }, [payTag(r)]), h('p', { class: 'reg-pay' }, [h('b', { text: 'Payment: ' }), line]),
+    var paid = payTag(r);
+    paid.classList.remove('lk-24');   // a phone shows it at its full size
+    var head = [h('p', { class: 'reg-pay-h' }, [paid]), h('p', { class: 'reg-pay' }, [h('b', { text: 'Payment: ' }), line]),
       r.payment_note ? h('p', { class: 'reg-note', text: 'Note: ' + r.payment_note }) : null];
     if (online && r.paypal.paid_online.capture_id) head.push(h('p', { class: 'reg-note reg-cap', text: 'PayPal capture ' + r.paypal.paid_online.capture_id }));
     if (!owner && (s === 'comp' || s === 'refunded')) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Only an owner can change a comp or refunded sign-up.' })));
