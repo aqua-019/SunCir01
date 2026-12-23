@@ -1331,7 +1331,7 @@
      and raised while open, with + and −; what the search finds marked in the question and the answer. */
   function renderFaq() {
     $$('[data-sc="faq"]').forEach(function (host, hi) {
-      host.innerHTML = '<div class="fld faq-s"><label for="fq' + hi + '">' + esc(T('faq.search')) + '</label><span class="faq-in">' + I.search + '<input id="fq' + hi + '" class="lk-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(T('faq.search.placeholder')) + '"></span></div><div class="faq-g"></div>' +
+      host.innerHTML = '<div class="fld faq-s"><label for="fq' + hi + '">' + esc(T('faq.search')) + '</label><span class="lk-find">' + I.search + '<input id="fq' + hi + '" class="lk-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(T('faq.search.placeholder')) + '"></span></div><div class="faq-g"></div>' +
         '<p class="hint smp">' + esc(T('faq.sample')) + '</p>';
       /* An answer may name the prize and how long a booked Circuit lasts: {prize} and {minutes}. */
       var vars = { prize: money(L('prize').amount), minutes: L('circuit').minutes };

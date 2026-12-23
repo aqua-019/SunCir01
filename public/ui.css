@@ -52,7 +52,6 @@ html[data-motion=off]{scroll-behavior:auto}
 .fld{display:grid;gap:6px;margin-top:18px}
 .fld>label,.fld>.lbl,legend.lbl{font-weight:700;font-size:.95rem;padding:0}
 legend.lbl{margin-bottom:8px}
-.fld input:not([type=checkbox]):not([type=radio]):not([type=range]),.fld select{min-height:48px;width:100%;padding:.55rem .8rem;border:1.5px solid var(--line-strong);border-radius:0;background:var(--field)}
 .fld input[type=range]{width:100%;min-height:44px;accent-color:var(--tide)}
 .fld output{float:right;font-weight:700}
 .chk{display:grid;grid-template-columns:26px 1fr;gap:.7rem;align-items:start;padding:.8rem .9rem;margin-top:10px;border:1.5px solid var(--line);border-radius:0;cursor:pointer}
@@ -71,7 +70,6 @@ legend.lbl{margin-bottom:8px}
 .pick:has(input:checked){border-color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
 .pick:has(input:checked) b::after{content:" ✓"}
 .pick:has(input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
-.fld textarea{width:100%;min-height:112px;padding:.6rem .8rem;border:1.5px solid var(--line-strong);border-radius:0;background:var(--field);resize:vertical}
 /* photos and video: real files from the current site, with empty slots drawn as slots */
 .media{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
 .ph{position:relative;display:block;min-width:0;width:100%;aspect-ratio:4/3;border:0;padding:0;overflow:hidden;border-radius:0;color:var(--ink);text-align:left;background:color-mix(in oklab,var(--tide) 34%,var(--surface))}
@@ -166,10 +164,6 @@ dialog.sc-dlg.mini{width:min(560px,100% - 2rem)}
 dialog.sc-dlg .err{position:relative;margin:8px 0 0;padding-left:26px;font-size:var(--fs-small);font-weight:600;line-height:1.4;color:var(--err)}
 dialog.sc-dlg .err svg{position:absolute;left:0;top:0}
 dialog.sc-dlg .err:not([hidden]):first-child{margin:0 0 14px}
-/* The filled fields: the kit's, over the shared field rule (which is more specific). */
-dialog.sc-dlg :is(input,select,textarea).lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral)}
-dialog.sc-dlg :is(input,select).lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){padding:0 16px}
-dialog.sc-dlg select.lk-field:not([multiple]){padding-right:44px}
 dialog.sc-dlg [aria-invalid=true].lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){box-shadow:inset 0 0 0 2px var(--err)}
 dialog.sc-dlg .fld .hint{font-size:var(--fs-small);color:var(--ink-3)}
 dialog.sc-dlg .fld>label,dialog.sc-dlg .fld>.lbl,dialog.sc-dlg legend.lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
@@ -179,7 +173,7 @@ dialog.sc-dlg .chk input.lk-check{width:22px;height:22px;margin:1px 0 0}
 dialog.sc-dlg .chk:has(input:checked){border:0;box-shadow:inset 0 0 0 1.5px var(--tide)}
 dialog.sc-dlg .chk small{color:var(--ink-3)}
 /* The underline field (the waiver's signature). */
-dialog.sc-dlg .fld input.lk-line:not([type=checkbox]){border:0;border-radius:0;background:transparent;box-shadow:inset 0 -2px 0 var(--neutral);padding:0 2px;font-size:1.0625rem}
+dialog.sc-dlg .fld input.lk-line{font-size:1.0625rem}
 dialog.sc-dlg .fld input.lk-line:focus-visible{box-shadow:inset 0 -2px 0 var(--focus)}
 /* The done screens (sign-up, waitlist, message): the tick in a tide circle, the title, the line. */
 .done{text-align:center}
@@ -433,9 +427,11 @@ table.res{font-size:.875rem}
    Ink. Sent: the done panel, and Start another request as a Ledge button. */
 #book .card>.q>.fld:first-child{margin-top:0}
 #book .q .fld{gap:8px;margin-top:20px}
+:is(#book .q,.role .volf) .fld:not(.qn) :is(input:not([type=checkbox],[type=radio]),select).lk-field{padding:.55rem .8rem}
+:is(#book .q,#sc-contact,#sc-photo) .fld textarea{min-height:112px;padding:.6rem .8rem}
+/* as it was; section 3 mends it */ .role .volf .fld .lk-check{border-radius:var(--r-field)}
 #book .q .fld>label,#book .q legend.lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 #book .q legend.lbl{margin-bottom:10px}
-#book .q .fld input.lk-field,#book .q .fld select.lk-field,#book .q .fld textarea.lk-field{border:0;border-radius:var(--r-field);background:var(--field)}
 #book .picks{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 #book .pick{gap:4px;padding:14px 16px;border:0;border-radius:var(--r-raised);background:var(--surface-2)}
 #book .pick b{font:800 1.25rem/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
@@ -493,7 +489,6 @@ table.res{font-size:.875rem}
 .volf{display:flex;gap:10px;align-items:end;grid-column:1/-1}
 .volf .fld{margin:0;flex:1}
 .volf .fld>label,.vol-h .lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.role .volf .fld input.lk-field{border:0;border-radius:var(--r-field);background:var(--field)}
 @media(max-width:640px){
 .role>.lk-btn,.role>.ld{grid-column:1/-1;grid-row:auto;justify-self:start}
 }
@@ -586,7 +581,6 @@ dialog.sc-dlg.wide .lk-icon{width:48px;height:48px;background-color:var(--glass-
 .claim-a{display:flex;flex-wrap:wrap;gap:.5rem}
 .claim .volf{max-width:420px}
 [data-sc=results] .claim .volf{max-width:440px}
-.claim .volf .fld input.lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);padding:0 16px}
 /* ── end: claim ── */
 
 /* ── part: faq (step 30) ── */
@@ -604,9 +598,8 @@ dialog.sc-dlg.wide .lk-icon{width:48px;height:48px;background-color:var(--glass-
    reduced motion or Motion off). What the search finds is marked in --hl with an underline. */
 .faq-s{gap:8px;margin:0 0 20px;max-width:520px}
 .faq-s>label{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.faq-in{position:relative;display:block}
-.faq-in svg{position:absolute;left:16px;top:50%;z-index:1;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
-.faq-s .faq-in input.lk-search:not([type=checkbox]):not([type=radio]){min-height:48px;padding-left:44px;border:0;border-radius:var(--r-pill);background-color:var(--glass)}
+.faq-s .lk-search{padding-left:44px}
+.faq-s .lk-find>svg{width:18px;height:18px;stroke-width:2.2}
 .faq-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px 28px;align-items:start}
 .faq-sec{display:grid;gap:8px}
 .faq-sec h3{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;color:var(--ink-3)}
@@ -659,9 +652,6 @@ dialog.sc-dlg.wide .lk-icon{width:48px;height:48px;background-color:var(--glass-
 .qn>legend+.hint{display:block;margin:-4px 0 4px}
 :is(dialog.sc-dlg,#book,#crew) .qn>legend+.hint{margin-bottom:6px}
 :is(dialog.sc-dlg,#book,#crew) .qn .hint{font-size:var(--fs-small);color:var(--ink-3)}
-.qn :is(input,select,textarea).lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral)}
-.qn :is(input,select).lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){padding:0 16px}
-.qn select.lk-field{padding-right:44px}
 .q-seg{display:flex;flex-wrap:wrap;width:100%;border-radius:24px}
 .q-seg>label{flex:1 1 auto;min-height:40px;padding:8px 16px;line-height:1.2;white-space:normal;text-align:center;border-radius:20px}
 .q-lim{float:right;margin-left:12px;font:600 var(--fs-small)/1.2 var(--font-b);letter-spacing:.02em;text-transform:none;color:var(--ink-3)}

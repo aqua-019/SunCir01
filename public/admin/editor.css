@@ -32,9 +32,6 @@ body[data-now="editor"] .status{bottom:calc(8.5rem + env(safe-area-inset-bottom)
 .ed-find label,.ed-part,.ed-sub-h,.ed-label,.ed-f>label,.ed-f>.ed-sub-l,.ed-f>legend,.ed-pair label,.ed-view-bar label,.ed-sheet-b .fld>label,
 .ed-arr-c label,.ed-q-range-r label,.ed-link-pick label,.ed-hp-find label,.ed-look-h,.ed-ch-where,.ed-share-h{
  font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
-.ed-find-f{position:relative}
-.ed-find-f .ed-ic{position:absolute;left:16px;top:50%;z-index:1;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
-.ed-find-f .lk-search{padding-left:46px}
 .ed-tree ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .ed-part{margin:20px 0 6px;color:var(--ink-3)}
 .ed-tree a{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 12px 8px 14px;border-radius:10px;
@@ -74,15 +71,9 @@ fieldset.ed-f{margin:0;min-width:0;border:0;border-bottom:1px solid var(--line)}
 .ed-where{margin:0 0 2px;font-size:.8125rem;line-height:1.35;color:var(--ink-3)}
 .ed-pair-one,.ed-pair-other{display:grid;gap:6px;align-content:start}
 .ed-pair label{color:var(--ink-3)}
-/* the kit's filled field wherever ui.css's older .fld rule would square it off (a sheet's fields, Arrange's, the page) */
-.ed :is(input,select,textarea).lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:48px;padding:0 16px;border:0;
- border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral)}
-.ed textarea.lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){padding:12px 16px}
-.ed select.lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){padding-right:44px}
-.ed .ed-page-fld select.lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){min-height:44px}
+.ed-page-fld select.lk-field{min-height:44px}
 .ed-box.lk-field{line-height:1.4}
-input.ed-box.lk-field{padding-block:10px}
-textarea.ed-box.lk-field{min-height:5.5rem}
+textarea.ed-box.lk-field{min-height:48px}
 .ed-box[aria-invalid="true"]{box-shadow:inset 0 0 0 2px var(--err)}
 .ed-box.num{max-width:12rem}
 .ed-sel{max-width:32rem}

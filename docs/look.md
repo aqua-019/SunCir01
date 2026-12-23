@@ -210,6 +210,7 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Table | `<table class="lk-table">…<td class="lk-n">$25.00</td>…</table>` |
 | Bars and meters | `<meter class="lk-meter" value=".6">`, `<progress class="lk-meter lk-tide">` in a `lk-meter-row` with the number in words |
 | Kicker with the sun dash, display headings | `<p class="lk-kicker">Round 4</p>`, `<h1 class="lk-display">Run the shore</h1>`, `lk-h2`, `lk-label` |
+| Search with its icon, and with a clear button (step 44) | `<span class="lk-find"><svg…/><input type="search" class="lk-search"><button class="lk-find-x" aria-label="Clear the search">✕</button></span>` |
 | Tabular numbers | `<b class="lk-num">1:04.2</b>` |
 
 **Shape by rank.** Each rank of button has its shape, and ASSERT 12 holds it on every view (`shapeByRank` in

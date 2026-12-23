@@ -54,7 +54,7 @@
     ui.wait = h('div', { class: 'door-wait', hidden: true });
     ui.q = h('input', { id: 'door-q', class: 'lk-search', type: 'search', placeholder: 'Name or last four', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false',
       enterkeyhint: 'search', 'aria-describedby': 'door-q-h' });
-    ui.clear = h('button', { type: 'button', class: 'door-clear', 'aria-label': 'Clear the box', hidden: true, onclick: function () {
+    ui.clear = h('button', { type: 'button', class: 'lk-find-x', 'aria-label': 'Clear the box', hidden: true, onclick: function () {
       clearBox();
       drawFound();
       ui.q.focus();
@@ -71,9 +71,7 @@
     ui.findPart = h('div', { class: 'door-find-part' }, [
       h('form', { class: 'door-find', role: 'search', novalidate: true, onsubmit: function (e) { e.preventDefault(); } }, [
         h('label', { for: 'door-q', class: 'sr', text: 'Find someone' }),
-        h('span', { class: 'door-find-ic', 'aria-hidden': 'true', text: '⌕' }),
-        ui.q,
-        ui.clear,
+        h('span', { class: 'lk-find' }, [h('span', { class: 'lk-find-i', 'aria-hidden': 'true', text: '⌕' }), ui.q, ui.clear]),
         h('p', { class: 'hint', id: 'door-q-h', text: 'A name, the pass code, or its last four.' })
       ]),
       h('div', { class: 'door-acts' }, [ui.scanBtn, ui.walkBtn]),

@@ -117,7 +117,9 @@ in:
 - **The kit's field inside `.fld`**: ui.css's shared `.fld input`, `.fld select` (32's shared block) square off
   `lk-field`; the editor block sets them back for Editor Mode's fields, as `ui.css` does for the dialogs. The kit
   should win over `.fld` by itself.
+  **In the kit from step 44** (`docs/look.md`, "Search").
 - **A search field with its icon** (steps 29, 30 and 32 listed it): Find any text.
+  **In the kit from step 44** (`docs/look.md`, "Search").
 
 ## Left out
 

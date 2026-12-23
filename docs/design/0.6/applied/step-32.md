@@ -60,6 +60,7 @@ take in:
 - **Filter chips that are links**: `lk-filters` draws the chosen chip for `aria-pressed` and `aria-selected`; Messages'
   filters are links with `aria-current`, drawn the same way in the messages block.
 - **A search field with its icon**: the magnifier inside `lk-search` (steps 29 and 30 asked for it too).
+  **In the kit from step 44** (`docs/look.md`, "Search").
 - **A count pill**: the outlined, coral and gold pills at the start of Today's rows (a number, or a sign for a row with
   no number). `lk-count` is gold only.
 - **The date tile**: the month in coral text over the day, on a field-toned tile, at two sizes (Today's next event, Events' rows).

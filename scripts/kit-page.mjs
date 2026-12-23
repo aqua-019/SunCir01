@@ -180,6 +180,12 @@ export function kitPage(setId, { motion = true } = {}) {
 
 <h2 class="lk-h2">Icon links and the tooltip</h2>
 <ul class="lk-iconlinks" role="list">${iconLinks()}</ul>
+<h2 class="lk-h2">Search</h2>
+<div class="kit-two">
+<div class="kit-cell"><label class="kit-cap" for="k-q1">With its icon</label><span class="lk-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><input id="k-q1" class="lk-search" type="search" placeholder="Find any text"></span></div>
+<div class="kit-cell"><label class="kit-cap" for="k-q2">With a clear button</label><span class="lk-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><input id="k-q2" class="lk-search" type="search" value="Avery"><button type="button" class="lk-find-x" aria-label="Clear the search">✕</button></span></div>
+</div>
+
 </main>
 </body>
 </html>

@@ -29,9 +29,9 @@
    <span class="who-name" data-bind="name" data-when="in" hidden></span>
   </div>
   <!-- Step 23: the search, in the header on a computer (Today has its own on a phone). What is typed stays in the page. -->
-  <form class="find ad-find" data-form="find" role="search" data-when="tabs" hidden novalidate>
+  <form class="lk-find ad-find" data-form="find" role="search" data-when="tabs" hidden novalidate>
    <label for="find-top" class="sr">Find a person, pass code or message</label>
-   <svg class="find-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
+   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
    <input id="find-top" class="lk-search" name="q" type="search" data-find autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="Find a person, pass code or message">
   </form>
  </div>
@@ -94,9 +94,9 @@
    <p class="screen-line" data-bind="td-date"></p>
    <span class="h-acts"><a class="help-q" href="#help/today" aria-label="Help: what Today shows">?</a><button type="button" class="lk-btn lk-clear lk-40" data-act="refresh">Refresh</button></span>
   </div>
-  <form class="find td-find" data-form="find" role="search" novalidate>
+  <form class="lk-find td-find" data-form="find" role="search" novalidate>
    <label for="find-today" class="sr">Find a person, pass code or message</label>
-   <svg class="find-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
+   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
    <input id="find-today" class="lk-search" name="q" type="search" data-find autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="Find a person, pass code or message">
   </form>
   <div class="found" data-bind="found" aria-live="polite" hidden></div>
@@ -183,10 +183,9 @@
    <span class="ev-mailrow-l" id="ev-mailrow-l">Write to the people signed up for this event.</span>
   </div>
   <div data-bind="ev-mail"></div>
-  <form class="ev-tools find lk-ground" data-form="ev-tools" role="search" novalidate>
+  <form class="ev-tools lk-ground" data-form="ev-tools" role="search" novalidate>
    <label for="ev-q" class="sr">Find a sign-up</label>
-   <svg class="find-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
-   <input id="ev-q" class="lk-search" name="q" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Find: name, email, phone or pass code">
+   <span class="lk-find"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><input id="ev-q" class="lk-search" name="q" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Find: name, email, phone or pass code"></span>
   </form>
   <!-- Step 33: the filters (show=) as filter chips, each with its count beside its word. -->
   <form class="ev-filter" data-form="ev-filter" novalidate>

@@ -211,7 +211,7 @@
       h('div', { class: 'ed-hp-row' }, [HP.button()]),
       HP.card(),
       h('form', { class: 'ed-find', role: 'search', onsubmit: function (e) { e.preventDefault(); onSearchInput(); } }, [
-        h('label', { for: 'ed-q', text: 'Find any text' }), h('div', { class: 'ed-find-f' }, [icon('find'), ui.search])
+        h('label', { for: 'ed-q', text: 'Find any text' }), h('div', { class: 'lk-find' }, [icon('find'), ui.search])
       ]),
       ui.outlineList
     ]);

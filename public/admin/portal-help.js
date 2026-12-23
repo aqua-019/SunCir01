@@ -43,7 +43,6 @@
   // The search field's magnifier (as the header's), drawn here: classic scripts build their own SVG.
   function findIcon() {
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'find-ic');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
@@ -62,10 +61,10 @@
     hp.input.addEventListener('input', function () { hp.q = hp.input.value; drawList(); });
     hp.count = h('p', { class: 'hint', role: 'status' });
     hp.list = h('div', { class: 'hp-found' });
-    hp.find = h('form', { class: 'find hp-find', role: 'search', novalidate: true, onsubmit: function (e) { e.preventDefault(); } }, [
+    hp.find = h('form', { class: 'hp-find', role: 'search', novalidate: true, onsubmit: function (e) { e.preventDefault(); } }, [
       h('label', { for: 'hp-q', text: 'Search the help' }),
       // Step 32: the kit's glass search field, its icon at its start.
-      h('span', { class: 'hp-in' }, [findIcon(), hp.input])
+      h('span', { class: 'lk-find' }, [findIcon(), hp.input])
     ]);
   }
 

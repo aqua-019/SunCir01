@@ -447,7 +447,7 @@
   function buildHeat(c) {
     var hs = heatOf(c), unit = c.unit === 'time' ? 'time' : 'reps';
     var list = h('ol', { class: 'heat-rows', 'aria-label': 'Rows of ' + c.name + ' results' });
-    var area = h('textarea', { id: 'heat-paste-' + c.id, rows: '6', spellcheck: 'false', 'aria-describedby': 'heat-paste-h-' + c.id });
+    var area = h('textarea', { id: 'heat-paste-' + c.id, class: 'lk-field', rows: '6', spellcheck: 'false', 'aria-describedby': 'heat-paste-h-' + c.id });
     var pasteErr = h('p', { class: 'msg-err', role: 'alert', hidden: true });
     var pasteBox = h('div', { class: 'heat-paste fld', hidden: !hs.paste }, [
       h('label', { for: 'heat-paste-' + c.id, text: 'Paste a list' }),
@@ -505,9 +505,9 @@
 
     function rowEl(row, i) {
       var nId = 'heat-n-' + row.rid, vId = 'heat-v-' + row.rid, locked = row.state === 'saving' || row.state === 'saved';
-      var nameIn = h('input', { id: nId, class: 'heat-n', type: 'text', list: 'res-names', maxlength: '40', autocomplete: 'off', autocapitalize: 'words',
+      var nameIn = h('input', { id: nId, class: 'lk-field heat-n', type: 'text', list: 'res-names', maxlength: '40', autocomplete: 'off', autocapitalize: 'words',
         autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', readonly: locked });
-      var valueIn = h('input', { id: vId, class: 'heat-v', type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next', readonly: locked });
+      var valueIn = h('input', { id: vId, class: 'lk-field heat-v', type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next', readonly: locked });
       nameIn.value = row.name;
       valueIn.value = row.text;
       var said = h('p', { class: 'heat-said', 'aria-live': 'polite' });

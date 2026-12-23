@@ -216,11 +216,6 @@ main{padding-bottom:5rem}
 .pt-form{margin-top:1.2rem}
 .pt-form .fld:first-of-type,.pt-form .msg-err+.fld{margin-top:0}
 .pt-form .fld>label{font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
-.pt-form .fld input:not([type=checkbox]):not([type=radio]):not([type=range]),.pt-form .fld select,.pt-form .fld textarea{
- min-height:48px;padding:0 16px;border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);
- font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
-.pt-form .fld textarea{padding:12px 16px}
-.pt-form .fld input:focus-visible,.pt-form .fld select:focus-visible,.pt-form .fld textarea:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .pt-form .fld .hint{margin:0;font-size:.8125rem;color:var(--ink-3)}
 .pt-form>.hint{margin:1rem 0 0;font-size:.8125rem;color:var(--ink-3)}
 .pt-go{width:100%;margin-top:1.4rem}
@@ -245,7 +240,7 @@ main{padding-bottom:5rem}
 /* A password field with its show/hide button: a 40 px Clear glass button inside the field's right end. */
 .pw{position:relative;display:flex}
 .pw input{flex:1;min-width:0}
-.pt-form .pw input:not([type=checkbox]):not([type=radio]):not([type=range]){padding-right:92px}
+.pt-form .pw input{padding-right:92px}
 .pw-show.lk-btn{position:absolute;right:4px;top:4px;min-width:76px;min-height:40px}
 .pw-show[aria-pressed="true"]{color:var(--ink);box-shadow:var(--glass-depth),inset 0 0 0 1.5px var(--tide)}
 /* ── end: passwords ── */
@@ -391,8 +386,7 @@ main{padding-bottom:5rem}
 /* a tag is 28 px tall with a 44 px touch: 8 px over and under it, of the 12 px above the row and the 16 px under it */
 [data-screen="event"] .ev-also a.lk-tag::before{content:"";position:absolute;inset:-8px 0}
 [data-screen="event"] .ev-also a.lk-tag:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink-2)}
-[data-screen="event"] .ev-also a.lk-tag:focus-visible,
-:is([data-screen="event"],[data-screen="door"],[data-screen="new-event"],.rm-dlg) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *) :is(input,select,textarea):focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+[data-screen="event"] .ev-also a.lk-tag:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .ev-tiles{margin:16px 0}
 .ev-tiles .tile{display:flex;flex-direction:column;gap:4px;padding:10px 12px;background:var(--well);border:0;border-radius:var(--r-well);box-shadow:var(--depth-well)}
 .ev-tiles .tile b{font:800 2.125rem/.9 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
@@ -409,10 +403,6 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
    the kit's, its label in Condensed caps; a checkbox or radio keeps its own look */
 :is([data-screen="event"],[data-screen="door"],[data-screen="new-event"],.rm-dlg) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *)>label,:is([data-screen="event"],[data-screen="door"],[data-screen="new-event"]) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *)>legend.lbl{
  font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
-:is([data-screen="event"],[data-screen="door"],[data-screen="new-event"],.rm-dlg) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){
- min-height:48px;padding:0 16px;border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);
- font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
-:is([data-screen="event"],[data-screen="door"],[data-screen="new-event"],.rm-dlg) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *) textarea{padding:12px 16px}
 :is([data-screen="event"],[data-screen="door"],[data-screen="new-event"],.rm-dlg) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *) .hint{font-size:.8125rem;color:var(--ink-3)}
 /* the parts: one glass bar of segmented tabs; on a phone it scrolls sideways and its edges fade where there is more */
 .ev-parts-box{margin:14px -16px 16px;padding:0 16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding:0 24px}
@@ -440,9 +430,8 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .ev-mailrow-b:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px;border-radius:8px}
 .ev-mailrow-l{flex:1 1 100%;margin:-8px 0 8px;color:var(--ink-3);font-size:.8125rem}
 /* Find: the kit's glass field; the strip it sits on is the patterned ground, so the glass bends over the pattern */
-.ev-tools.find{position:sticky;top:0;z-index:5;margin:0 -16px;padding:8px 16px}
-.ev-tools .find-ic{left:32px}
-.ev-tools input.lk-search{width:100%}
+.ev-tools{position:sticky;top:0;z-index:5;margin:0 -16px;padding:8px 16px}
+/* as it was; section 3 mends it */ .ev-tools .lk-find>svg{left:0}
 .ev-filter{margin-top:10px}
 .ev-filter fieldset{border:0;padding:0;margin:0;min-width:0}
 .ev-chips>label{position:relative;cursor:pointer;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--neutral)}
@@ -565,8 +554,8 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 @media (min-width:700px){
 .nums{grid-template-columns:repeat(3,1fr)}
 .tiles{grid-template-columns:repeat(4,1fr)}
-.ev-tools.find{margin:0;padding:8px 0}
-.ev-tools .find-ic{left:16px}
+.ev-tools{margin:0;padding:8px 0}
+.ev-tools .lk-find>svg{left:16px}
 .methods{grid-template-columns:repeat(6,auto);justify-content:start}
 .methods .lk-btn{padding:0 18px}
 .ev-seg.lk-seg{display:inline-flex;flex-wrap:nowrap}
@@ -597,7 +586,7 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 #waiver-dlg .adm-dlg-h .lk-clear,.rm-dlg .lk-clear{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* the team's note: a filled field, Save as a Ledge */
 .reg-teamnote{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.reg-teamnote textarea.lk-field{min-height:5.5rem}
+/* as it was; section 3 mends it */ .reg-teamnote textarea.lk-field{min-height:48px;padding-block:0}
 .reg-teamnote .hint{margin:4px 0;color:var(--ink-3)}
 .note-acts{justify-content:flex-start;align-items:center;gap:6px 12px;margin-top:8px}
 .g-names .has-note{margin-top:4px}
@@ -645,10 +634,8 @@ section.mail{margin:0 0 16px;padding:0 16px 20px}
 .mail-pk-n{font-weight:600;font-size:.9375rem;overflow-wrap:anywhere}
 .mail-pk-s{color:var(--ink-3);font-size:.8125rem}
 .mail .fld>label,.mail .mail-aud>legend.lbl{font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
-.mail .fld input:not([type=checkbox]):not([type=radio]):not([type=range]),.mail .fld textarea{min-height:48px;padding:0 16px;border:0;border-radius:var(--r-field);
- background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
-.mail .fld textarea{min-height:12rem;padding:12px 16px}
-.mail .fld :is(input,textarea):focus-visible,.mail-item summary:focus-visible,.rcpts:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.mail .fld textarea{min-height:12rem}
+.mail-item summary:focus-visible,.rcpts:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .mail .fld>.hint{margin-top:6px;color:var(--ink-3);font-size:.8125rem}
 .mail-pass>label{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:700;cursor:pointer}
 .mail-pass>.hint{margin:4px 0 0;color:var(--ink-3);font-size:.8125rem}
@@ -769,7 +756,6 @@ section.mail::before{content:none}
 .three{grid-template-columns:1fr 1fr 1fr}
 }
 .two>.fld,.three>.fld,.two input,.three input{min-width:0}
-[data-screen="event"] .three .fld input{padding-inline:10px}
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .checks .check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:2px;cursor:pointer}
 .details,.ne-form,.ne-from,.ne-earlier,.ne-from-box{padding:16px}
@@ -842,7 +828,7 @@ section.mail::before{content:none}
 .res-add{margin:0 0 12px;padding:16px}
 .res-add-row{display:grid;grid-template-columns:1fr 7rem;gap:0 10px}
 .res-add .fld{margin-top:10px}
-.res-add .res-v input,.res-edit .res-v input{font:800 1.375rem/1 var(--font-d);text-align:center;font-variant-numeric:tabular-nums}
+.res-add .res-v input,.res-edit .res-v input{text-align:center}
 .res-save{width:100%;margin-top:14px}
 .res-shown{margin:6px 0 0;font-weight:700;color:var(--ink)}
 .res-add>.msg-err,.res-failed{margin:10px 0 0}
@@ -887,8 +873,7 @@ section.mail::before{content:none}
 .heat-row{display:grid;grid-template-columns:minmax(0,1fr) 6.5rem;gap:4px 8px;align-items:end}
 li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well)}
 .heat-row .fld{margin:0}
-.res-heat .heat-row input{min-height:44px;width:100%;padding:0 12px;border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);color:var(--ink);font:500 .9375rem/1.3 var(--font-b)}
-.res-heat .heat-row .heat-v{font:800 1.25rem/1 var(--font-d);text-align:center;font-variant-numeric:tabular-nums}
+.res-heat .heat-row .heat-v{text-align:center}
 .heat-row .heat-said{grid-column:1/-1;margin:0;font-size:.8125rem;font-weight:600}
 .heat-row.saved .heat-said{color:var(--ink-2)}
 .heat-row.saved .heat-said::before{content:"✓ ";color:var(--ok)}
@@ -898,7 +883,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .heat-row .heat-said .lk-btn{margin-left:8px}
 .heat-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .heat-paste{margin-top:14px}
-.res-heat .heat-paste textarea{width:100%;min-height:8rem;padding:12px 16px;border:0;border-radius:var(--r-field);background:var(--field);box-shadow:inset 0 0 0 1px var(--neutral);color:var(--ink);font:500 .9375rem/1.4 var(--font-b)}
+/* as it was; section 3 mends it */ .res-heat .heat-paste textarea{display:inline-block;min-height:48px;padding-block:0;line-height:1.3}
 .heat-paste .lk-btn{margin-top:10px}
 /* Step 41: the winners' episode, under the results: a panel with its title, its link and where they show. */
 .res-episode{margin:16px 0 0;padding:16px}
@@ -946,6 +931,8 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-tags>.lk-tag,.md-tags>.lk-status{height:24px;padding:0 10px;font-size:.6875rem}
 .md-ev{font-size:.8125rem;color:var(--ink-2)}
 .md-fields .fld{margin-top:10px}
+/* as it was; section 3 mends it */ [data-screen="media"] .fld :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select){padding:.55rem .8rem;border:1.5px solid var(--line-strong);border-radius:0}
+/* as it was; section 3 mends it */ #md-target{box-shadow:none;font:inherit}
 .md-fields .hint,.md-fly-b .fld .hint{margin-top:2px;color:var(--ink-3);font-size:.8125rem}
 .md-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .md-vis{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-right:6px;font:700 .8125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
@@ -975,8 +962,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-fly-h{display:grid;gap:8px;align-content:start;justify-items:start}
 .md-fly-b{grid-column:1/-1}
 .md-fly-b .fld{margin-top:12px}
-/* As specific as step 33's rule for every field on these screens, which takes a text box's own padding away. */
-[data-screen="event"] .md-flyers .md-fly-list .md-fly-b .fld textarea.lk-field:not([type]){padding:12px 16px}
+.md-fly-b textarea.lk-field{min-height:48px}
 .md-fly-b>.msg-err{margin:12px 0 0}
 @media (min-width:720px){
 .md-flyers>label.md-choose{width:auto}
@@ -1060,12 +1046,9 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 }
 /* Step 32: the search as the kit's glass field (lk-search) with its icon at its start: in the header on a computer (a
    44 px pill), at the top of Today on a phone (48 px). */
-.find{position:relative}
-.find .find-ic{position:absolute;left:16px;top:50%;width:20px;height:20px;transform:translateY(-50%);fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round;pointer-events:none;z-index:1}
-.find input.lk-search{min-height:48px;padding:0 16px 0 46px;font-size:.90625rem}
-.find input.lk-search::-webkit-search-cancel-button{cursor:pointer}
+.lk-find:not(.ed-find *)>.lk-search{font-size:.90625rem}
 .ad-find{flex:0 1 26rem;min-width:14rem}
-.ad-find input.lk-search{min-height:44px}
+.ad-find>.lk-search{min-height:44px}
 .td-find{margin:0 0 1.1rem}
 /* The results: one group each (people, the waitlist, messages, events), each a panel of rows; tags as outline tags. */
 .found{margin:0 0 1.5rem}
@@ -1249,7 +1232,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 /* How do I…: the search as the kit's glass field; the topics grouped, each group a panel of rows with a chevron; a topic's
    steps in numbered wells; Take me there as Clear glass. */
 .hp-find label{display:block;margin-bottom:6px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
-.hp-in{position:relative;display:block}
 .hp-find+.hint{margin-top:8px;color:var(--ink-3);font-size:.8125rem}
 .hp-find+.hint:empty{display:none}
 .hp-found{margin-top:10px}
@@ -1286,7 +1268,7 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
 .door-top a.lk-btn{min-height:32px;color:var(--ink)}
 .door-net{--tone:var(--gold);height:28px;font-size:.6875rem}
-.door-net[hidden],.door-clear[hidden],.door-acts .lk-btn[hidden],.door-toast>.lk-btn[hidden]{display:none}
+.door-net[hidden],.door-acts .lk-btn[hidden],.door-toast>.lk-btn[hidden]{display:none}
 .door-day{margin:0 0 12px;color:var(--ink-2);font-size:.8125rem}
 .door-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
 .door-tile{display:grid;align-content:start;gap:4px;margin:0;padding:10px 12px}
@@ -1296,16 +1278,11 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .door-wait{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px;padding:12px 14px;border-radius:var(--r-well);
  background:var(--surface);box-shadow:var(--depth-panel),inset 4px 0 0 var(--gold);font-size:.875rem}
 .door-wait p{flex:1 1 14rem;margin:0}
-/* Find: the kit's glass field, its icon, and a clear button inside it */
-.door-find{position:relative;display:grid;gap:6px}
-.door-find-ic{position:absolute;left:15px;top:24px;z-index:1;transform:translateY(-52%);font-size:1.5rem;line-height:1;color:var(--ink-3);pointer-events:none}
-.door-find input.lk-search{min-height:48px;padding:0 52px 0 44px;font-size:1rem}
-.door-find input.lk-search::-webkit-search-cancel-button{display:none}
-.door-clear{position:absolute;right:4px;top:4px;z-index:1;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;
- background:none;color:var(--ink-3);font-size:1rem;cursor:pointer}
-.door-clear::before{content:"";position:absolute;inset:-2px}
-.door-clear:hover,.door-person.in .door-in{color:var(--ink)}
-.door-clear:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:0}
+/* Find: the kit's search with its clear button; its icon is a glyph */
+.door-find{display:grid;gap:6px}
+.door-find .lk-find-i{left:15px;transform:translateY(-52%);font-size:1.5rem;line-height:1}
+.door-find .lk-find>.lk-search{padding-left:44px;font-size:1rem}
+.door-person.in .door-in{color:var(--ink)}
 .door-find .hint{margin:0;font-size:.8125rem;color:var(--ink-3)}
 .door-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px}
 .door-acts .lk-btn{min-width:0;padding:0 12px;white-space:normal}
@@ -1506,9 +1483,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb .hint{color:var(--ink-3)}
 .nb-pick{margin-top:0;max-width:32rem}
 .nb .nb-pick>label,.nb-vs-h{margin:0;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
-.nb .nb-pick select.lk-field{min-height:48px;padding:0 44px 0 16px;border:0;border-radius:var(--r-field);background:var(--field);
- box-shadow:inset 0 0 0 1px var(--neutral);font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
-.nb .nb-pick select.lk-field:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .nb-compare{display:grid;gap:8px}
 .nb-compare .hint{margin:0;font-size:.8125rem}
 .nb-vs>.nb-vs-own{color:var(--bg);background:var(--ink);box-shadow:none;font-weight:800}
@@ -1613,9 +1587,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .ac-filter{display:grid;gap:12px;margin-bottom:8px}
 .ac-filter .fld{margin-top:0}
 .ac .ac-filter .fld>label{font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
-.ac .ac-filter select.lk-field{min-height:48px;padding:0 44px 0 16px;border:0;border-radius:var(--r-field);background:var(--field);
- box-shadow:inset 0 0 0 1px var(--neutral);font:500 .9375rem/1.3 var(--font-b);color:var(--ink)}
-.ac .ac-filter select.lk-field:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .ac-day h2{margin:20px 0 8px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
 .ac-rows{margin:0;padding:2px 16px;list-style:none}
 .ac-row{display:grid;gap:2px;padding:12px 0;border-bottom:1px solid var(--line);line-height:1.4}

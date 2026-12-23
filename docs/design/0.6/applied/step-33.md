@@ -77,6 +77,7 @@ What step 33 built in its own blocks because the kit has no such component, for 
   (`--tone:var(--gold)`), which the kit has no variant for.
 - **A gold status chip** (Owes, Offered): `lk-status` has ok, err, sun and quiet; gold is set with `--tone`.
 - **A search field with a clear button**: the door's Find has its icon and ✕ inside `lk-search`.
+  **In the kit from step 44** (`docs/look.md`, "Search").
 - **An alert with a form in it**: Remove's alert holds two filled fields and an error line between its words and its
   buttons; `lk-alert` is words and buttons only.
 - **A sheet that is part of the page**: the walk-up is a bottom sheet drawn in place (not a dialog), opaque, with the
