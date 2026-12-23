@@ -696,7 +696,8 @@ one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict 
 
 **The words over the particles** (step 45) are checked twice. The loop asks of every view, in the page
 (`e2e/look/words-over-field.js`), that a word on the bare ground has a quiet patch under it, that no part with a fill has
-one, and that a big number clipped to its digits has the fill. `e2e/look/field.spec.js` reads the drawn page: the home page,
+one or keeps its edge, that no patch's edge is painted over the words before it, and that a big number clipped to its digits
+has the fill and no colour of its own under it; a canary makes each fault on the home page. `e2e/look/field.spec.js` reads the drawn page: the home page,
 the gallery and the pay page in Dusk, Graphite and Sunrise, once with the ground's picture and once without, and fails where a
 word loses more than .3 of its contrast. The still picture is read at 390 and 1440, the moving field at 390 only: in software
 a window of 1440 draws too slowly to read.

@@ -566,7 +566,7 @@ section.mail{margin:0;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .mail-top{--quiet:transparent;--quiet-w:auto;position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)}
 }
 @media (min-width:1000px){
-section.mail{background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--depth-panel);clip-path:none}
+section.mail{--quiet:transparent;--quiet-w:auto;background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--depth-panel);clip-path:none}
 section.mail::before{content:none}
 .mail-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s-7);align-items:start}
 .mail-side{position:sticky;top:16px;margin-top:var(--s-4)}
@@ -958,6 +958,8 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .next-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:var(--s-3)}
 .next-nums>.lk-stat{justify-content:center;align-items:center;min-height:64px;padding:9px var(--s-1);border-radius:var(--r-box);text-align:center}
 .next-nums dt{line-height:1.1}
+/* A number with a colour of its own is drawn in that, not as the big number's fill (look.css, "stats"). */
+.next-nums dd,.door-tiles>:first-child b{background:none;-webkit-text-fill-color:currentColor}
 .next-nums dd{font-size:var(--fs-head);line-height:.95;color:var(--ink)}
 .next-nums dd small{display:inline;margin-left:2px;font:800 var(--fs-body)/1 var(--font-d);color:var(--ink-3)}
 .next-acts{display:flex;gap:var(--s-2);margin-top:var(--s-3)}
@@ -1013,7 +1015,7 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .more-set{margin-top:var(--s-part)}
 .set-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:10px;min-width:0;margin:0;padding:0;border:0}
 .set-pick-h{grid-column:1/-1;padding:0;font:700 var(--fs-small)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.set-pick-note{grid-column:1/-1;margin:-4px 0 2px;color:var(--ink-3);font-size:var(--fs-small)}
+.set-pick-note{clip-path:inset(4px -12px -12px)/* its patch stays off the title, which it stands 4 px into */;grid-column:1/-1;margin:-4px 0 2px;color:var(--ink-3);font-size:var(--fs-small)}
 .set-opt{grid-template-columns:auto 1fr auto;align-items:center;gap:6px var(--s-3);min-height:44px;padding:14px var(--s-4)}
 .set-opt:not(:has(:checked)):hover{box-shadow:var(--depth-raised),var(--hair) var(--neutral)}
 .set-n{font:800 var(--fs-lead)/1.1 var(--font-d);text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}

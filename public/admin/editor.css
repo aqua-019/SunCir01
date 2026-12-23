@@ -279,7 +279,7 @@ body[data-now="editor"] main.wrap{padding-bottom:6.5rem}
 .ed-panes{position:sticky;top:0;display:grid;grid-template-columns:17.5rem minmax(0,1fr) minmax(0,1.15fr);gap:var(--s-4);height:calc(100dvh - 5.75rem);padding-top:var(--s-1)}
 .ed-outline,.ed-main{overflow:auto}
 .ed-main{margin-top:0;padding:18px var(--s-5) var(--s-6)}
-.ed-view{display:flex;flex-direction:column;min-height:0;padding:var(--s-3);border-radius:var(--r-raised);background:var(--fill-raised);box-shadow:var(--depth-raised)}
+.ed-view{--quiet:transparent;--quiet-w:auto;display:flex;flex-direction:column;min-height:0;padding:var(--s-3);border-radius:var(--r-raised);background:var(--fill-raised);box-shadow:var(--depth-raised)}
 .ed-view{clip-path:none}
 .ed-view::before{content:none}
 .ed-frame-box{min-height:0}
@@ -396,6 +396,7 @@ body[data-now="editor"] main.wrap{padding-bottom:6.5rem}
 /* an opaque panel: its buttons and its search have nothing to blur (step 44) */
 .ed-hp :is(.lk-clear,.lk-icon,.lk-search){-webkit-backdrop-filter:none;backdrop-filter:none}
 .ed-hp:not(.full){clip-path:none}
+.ed-hp:not(.full){--quiet:transparent;--quiet-w:auto}
 .ed-hp:not(.full)::before{content:none}
 .ed-hp.full{position:fixed;z-index:60;padding:0 var(--s-4) calc(20px + env(safe-area-inset-bottom));border-radius:0;background:var(--bg);box-shadow:none}
 body.ed-hp-on{overflow:hidden}

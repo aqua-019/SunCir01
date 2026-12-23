@@ -270,6 +270,28 @@ function beside() {
 
   canaries({ test, expect, readLook, pressOnce, sized });
 
+  // Step 45: the same for the quiet patch: each fault made on purpose on the home page, and found.
+  test('the quiet patch: a bare word, a patch on a fill, an edge left on a fill, an edge over a word and a hidden colour are each found', async ({ page, request, settings }) => {
+    await sized(page, 390);
+    const shown = await viewOf('home').open({ page, request, settings });
+    try {
+      const patch = 'color-mix(in oklab,var(--bg) 91%,transparent)';
+      const broken = (css) => page.evaluate((text) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(text); document.adoptedStyleSheets = text ? [sheet] : []; }, css);
+      expect(await page.evaluate(quietGround)).toEqual({ bare: [], over: [], dimmed: [], unseen: [] });
+      for (const [fault, css] of [
+        ['bare', 'main h2{background:none!important}'],
+        ['over', `.lk-raised{--quiet:${patch}!important}`],
+        ['over', `.lk-raised{box-shadow:var(--soft) ${patch}!important}`],
+        ['dimmed', '.lk-podium>li>span{clip-path:none!important}'],
+        ['unseen', '.lk-stat>b{color:var(--ok)!important}'],
+      ]) {
+        await broken(css);
+        expect((await page.evaluate(quietGround))[fault], css).not.toEqual([]);
+        await broken('');
+      }
+    } finally { shown.done?.(); }
+  });
+
   // ---------------------------------------------------------------- ASSERT 4: the greyscale pictures, for a person
   // Only when asked (SC_LOOK_GREY=1): four views in the four sets, drawn without colour, to test-results/look-grey/.
   // The verdict of ASSERT 4 is the loop's; this fails only when a picture cannot be taken or is not grey.
@@ -350,7 +372,8 @@ for (const view of LIST) {
         // Step 45: no particle shows behind a word (docs/look.md, "The particles").
         if (!EVERY_VARIANT.test(view.name)) expect.soft(quiet.bare, 'words on the bare ground lay a quiet patch under themselves').toEqual([]);
         expect.soft(quiet.over, 'and nothing with a fill of its own has one laid on it').toEqual([]);
-        expect.soft(quiet.unseen, 'a number drawn as its fill has the fill').toEqual([]);
+        expect.soft(quiet.dimmed, 'and no patch\'s soft edge is painted over the words before it').toEqual([]);
+        expect.soft(quiet.unseen, 'a number drawn as its fill has the fill, and no colour of its own under it').toEqual([]);
       } finally {
         shown.done?.();
       }

@@ -32,6 +32,9 @@ particles and the fills took .7 of it back.
   patch is as wide as its words: as wide as the page, it showed on the gallery as a strip with no points.
 - **What has a fill says so** (`--quiet:transparent`). The ASSERT loop now asks every view for both faults: a bare word with
   no patch, and a patch on a fill.
+- **A patch must not touch its neighbour's words.** High contrast has no particles, so its pictures should have matched
+  `main`'s, and did not: a patch's soft edge lay over the podium's names and the title of the portal's colours, and stained the
+  segmented rows. The loop asks for that too now, and for a number whose own colour its fill hides.
 - **The alternate bands went under the field**, as an element of their own (`lk-band`), so the points run on over a band's
   edges. Before, each band cut its own window in the pattern.
 - **Both fields rest**, not only the drift: the hero's water now also stops after 20 seconds with nobody moving, and behind an

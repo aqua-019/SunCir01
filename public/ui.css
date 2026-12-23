@@ -377,7 +377,7 @@ table.res{font-size:var(--fs-label)}
 #book .pick:has(input:checked) b::after{content:" ✓";color:var(--coral-text)}
 #book .pick:has(input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 #book .q-n label{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
-#book .q-n output{float:none;height:40px;font-weight:800;padding:0 10px;border-radius:var(--r-field);font-size:var(--fs-part);line-height:1;letter-spacing:0;color:var(--ink)}
+#book .q-n output{float:none;height:40px;font-weight:800;padding:0 10px;border-radius:var(--r-field);font-size:var(--fs-part);line-height:1;letter-spacing:0;background:var(--fill-well);color:var(--ink);-webkit-text-fill-color:currentColor}
 #book .q-n input.lk-slider{min-height:44px}
 #book .q-pay>label{flex-basis:220px;padding-inline:14px;font-size:var(--fs-label);letter-spacing:.02em;text-transform:none}
 #book .chips{gap:var(--s-2)}

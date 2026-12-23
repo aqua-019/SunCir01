@@ -9,7 +9,7 @@
 .lk-ground{background:var(--bg);isolation:isolate;clip-path:inset(0)}
 :where(.lk-ground){position:relative}
 /* These have a fill of their own: no quiet patch under the words in them (look.css, "ground"). */
-.lk-rows,.lk-note,.lk-topbar,.lk-page-sheet{--quiet:transparent;--quiet-w:auto}
+.lk-rows,.lk-note,.lk-topbar,.lk-page-sheet,.lk-form-error{--quiet:transparent;--quiet-w:auto}
 /* ── end: ground ── */
 
 /* ── part: stats (step 44) ── */

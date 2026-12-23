@@ -90,7 +90,7 @@ body,.lk-ground{--quiet:color-mix(in oklab,var(--bg) 91%,transparent);--quiet-w:
 :where(h1,h2,h3,h4,p,dt,dd,label,legend,summary,figcaption,table,.hint,.lbl,.lk-tabs,.lk-podium>li>:not(.lk-step),.lk-steps.lk-bare,.lk-rail,.ghost>span,.foot-g>div,.foot-end){background:var(--quiet);box-shadow:var(--soft) var(--quiet)}
 /* A heading's patch is as wide as its words, not as its column: wider, it is a strip with no points in it. */
 :where(h2,h3,h4,.lk-kicker){width:var(--quiet-w)}
-dialog,.lk-panel,.lk-raised,.lk-well,.lk-tip,.lk-media:not(.ghost),.lk-glass,.lk-dock,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-window-b{--quiet:transparent;--quiet-w:auto}
+dialog,.lk-panel,.lk-raised,.lk-well,.lk-tip,.lk-media:not(.ghost),.lk-glass,.lk-seg,.lk-dock,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-window-b{--quiet:transparent;--quiet-w:auto}
 /* Particle water off (Editor Mode, Look): no particle and no still picture. */
 html[data-water=off] body::before{display:none}
 @media print{
@@ -147,7 +147,8 @@ body::before,.lk-ground::before{display:none}
 .lk-stat>:is(span,dt){font:700 var(--fs-micro)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .lk-figure{flex:none;display:inline-grid;place-items:center;min-width:64px;padding:10px var(--s-3);font:800 var(--fs-figure)/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
 /* A big number lies between its two sides, clipped to its digits (step 45). Its colour stays --num, which is what shows
-   where text cannot clip a fill, in forced colours and on paper. A figure in a well clips the first of its two fills. */
+   where text cannot clip a fill, in forced colours and on paper. A figure in a well clips the first of its two fills. A
+   number that takes another colour (checked in is green) turns the fill off beside it, or the fill hides the colour. */
 @supports ((background-clip:text) or (-webkit-background-clip:text)){
 @media screen and (forced-colors:none){
 .lk-num,.lk-stat>:is(b,dd){background:var(--fill-num);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
@@ -338,7 +339,7 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-seg.lk-scroll{max-width:100%;padding-block:6px;overflow-x:auto}
 .lk-seg.lk-scroll[data-lk-slide]>.lk-seg-i{top:6px;bottom:6px}
 .lk-tabs{display:flex;gap:18px;border:0}
-.lk-tabs>*{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;
+.lk-tabs>*{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;box-shadow:none;
  font:700 var(--fs-label)/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-decoration:none;cursor:pointer;
  transition:transform var(--spring-t) var(--spring)}
 /* A tab narrower than 44 px takes a 44 px touch, out of the gap at each side. */
@@ -568,7 +569,8 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-podium>:nth-child(2){order:1}
 .lk-podium>li>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 var(--fs-small)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .lk-podium>:first-child>b{color:var(--hl)}
-.lk-podium>li>span{font-size:var(--fs-kicker);color:var(--ink-3)}
+/* The name stands 2 px over the points: their patch's soft edge would be painted over it. */
+.lk-podium>li>span{clip-path:inset(0 -12px -12px);font-size:var(--fs-kicker);color:var(--ink-3)}
 .lk-podium .lk-step{display:grid;place-items:center;width:100%;height:58px;margin-top:var(--s-2);border-radius:var(--r-box) var(--r-box) var(--r-tick) var(--r-tick);font:800 var(--fs-num)/.9 var(--font-d);color:var(--ink-3)}
 .lk-podium>:nth-child(2)>.lk-step{height:74px;font-size:var(--fs-figure)}
 .lk-podium>:first-child>.lk-step{height:104px;border-radius:var(--r-box) var(--r-box) var(--r-tick) var(--r-tick);background:var(--fill-sun);font-size:2.875rem;color:var(--on-coral)}

@@ -100,7 +100,8 @@ in `--depth-raised` (gold at 34% on top, mauve at 21% at the left, tide at 24% a
 shadow, tide at 33% at the foot), 1 px each, and none in High contrast (`--lit-edge`), where a well keeps its hairline. The
 Sun has a cream line on top and a 5 px lip in its shaded side's colour, darker by .2; in the 40 px size the lip is 3 px,
 inside the fill. A big number is clipped only where the browser clips a fill to text, on a screen, with no forced
-colours; its `color` stays `--num`, which is what shows everywhere else.
+colours; its `color` stays `--num`, which is what shows everywhere else. A number that takes another colour (checked in is
+green, Today's numbers are ink) also takes `background:none;-webkit-text-fill-color:currentColor`, or the fill hides it.
 
 **What stays flat, and why**: a panel (it is the ground the raised parts stand on), and what is drawn as one (a note, a
 tip, Editor Mode's items); a menu's rows (they lie on
@@ -218,9 +219,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
   own sets `--quiet:transparent;--quiet-w:auto`** beside its fill, or the patch would lie on it as a stain: the kit's parts do in
   `look.css` and `admin/kit.css`, the rest in their own stylesheets. depth.md allows a word to lose .3 of its contrast to
   the field; `e2e/look/field.spec.js` measures it on the drawn pages (the most any word loses is about .2), and the ASSERT
-  loop finds a bare word with no patch, and a patch on a fill, on every view. A heading's patch is as wide as its words
-  (`--quiet-w`): as wide as its column it was a strip with no points in it. A part with a rule or a fill as wide as its
-  column keeps its width.
+  loop finds a bare word with no patch, and a patch on a fill, on every view. A pane that is the ground on a phone and a
+  panel on a computer (`lk-ground`: the preview, the help, the email composer) turns the patch off where it is a panel.
+  A heading's patch is as wide as its words (`--quiet-w`): as wide as its column it was a strip with no points in it. A
+  part with a rule or a fill as wide as its column keeps its width. **A patch's edge reaches 12 px**: in running text it lies
+  under every word, but an item of a grid or a row is painted whole, after the item before it. Where two stand closer,
+  the second cuts its edge off at the top (`clip-path:inset(0 -12px -12px)`: the podium's points, the portal colours' note).
 - **An alternate band lies under the field.** A section on `--bg-alt` (the home page's lanes, events, book and FAQ) carries
   `lk-alt`, and its colour is its first child, `<i class="lk-band" aria-hidden="true"></i>`, one layer below: the points
   run on over its edges. (A pseudo-element would do the same and take the contrast reading from axe, which gives up on

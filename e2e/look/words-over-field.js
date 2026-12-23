@@ -79,35 +79,64 @@ export async function wordsOverField(page) {
 /**
  * In the page: where the quiet patch (--quiet, public/look.css "ground") is missing or in the wrong place.
  *   bare  words on the bare ground with no patch under them
- *   over  a patch laid on something with a fill of its own, where it would show as a stain
- * and `unseen`: a big number drawn as its fill (lk-num and the like) that has lost the fill, so nothing is drawn at all.
+ *   over  a patch laid on something with a fill of its own, where it would show as a stain, or a patch's soft edge left on a
+ *         part that drew its own fill
+ *   dimmed  words under the soft edge of the patch after them. In running text the browser paints every edge before the
+ *         words; an item of a grid or a row is painted whole, after the item before it.
+ * and `unseen`: a big number drawn as its fill (lk-num and the like) that has lost the fill, so nothing is drawn at all, or
+ * that has a colour of its own (checked in is green), which the fill hides.
  * A class or two names each, once.
  */
 export function quietGround() {
   const probe = document.createElement('i'); probe.style.background = 'var(--quiet)'; document.body.append(probe);
-  const quiet = getComputedStyle(probe).backgroundColor; probe.remove();
+  const quiet = getComputedStyle(probe).backgroundColor; probe.style.color = 'var(--num)';
+  const number = getComputedStyle(probe).color; probe.remove();
   const alpha = (/\/ ([\d.]+)\)$/.exec(quiet) || [])[1];
-  if (!alpha) return { bare: ['--quiet is not set'], over: [], unseen: [] };
+  if (!alpha) return { bare: ['--quiet is not set'], over: [], dimmed: [], unseen: [] };
   const name = (el) => el.tagName.toLowerCase() + [...el.classList].slice(0, 3).map((c) => '.' + c).join('');
   const path = (el) => { const out = []; for (; el && el !== document.body && out.length < 3; el = el.parentElement) out.unshift(name(el)); return out.join(' > '); };
-  const patched = (s) => s.backgroundColor.endsWith(`/ ${alpha})`);
+  const patched = (s) => s.backgroundColor.endsWith(`/ ${alpha})`), edged = (s) => s.boxShadow.includes(`/ ${alpha})`);
+  // A pane that covers a phone's screen draws the ground itself (its ::before), and is a filled panel on a computer: the
+  // preview, the help and the email composer.
+  const ground = (s, e) => e.matches('.lk-ground') && getComputedStyle(e, '::before').content !== 'none';
   const filled = (s) => (s.backgroundImage !== 'none' && s.webkitBackgroundClip !== 'text') || (!!s.backdropFilter && s.backdropFilter !== 'none')
     || (!patched(s) && !/^(transparent|rgba\(0, 0, 0, 0\)|.*\/ 0\))$/.test(s.backgroundColor));
   const up = (el, what) => { for (; el && el !== document.body; el = el.parentElement) { const found = what(getComputedStyle(el), el); if (found) return found; } return null; };
-  const bare = new Set(), over = new Set(), unseen = new Set();
+  const bare = new Set(), over = new Set(), dimmed = new Set(), unseen = new Set(), words = [];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     const el = node.parentElement;
     // A window's words are on the window or its curtain, and a field's mark is on the field beside it.
     if (!node.textContent.trim() || el.closest('.sr,option,svg,script,style,noscript,dialog,.lk-find') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const line = document.createRange(); line.selectNodeContents(node); words.push([el, line.getBoundingClientRect()]);
     const ink = getComputedStyle(el), clear = /^(transparent|rgba\(0, 0, 0, 0\))$/;
-    if (clear.test(ink.webkitTextFillColor) && !up(el, (s) => s.webkitBackgroundClip.split(', ').includes('text') && (s.backgroundImage !== 'none' || !clear.test(s.backgroundColor)))) unseen.add(path(el));
-    if (!up(el, (s, e) => (e.matches('.lk-ground') ? null : filled(s) || patched(s)))) bare.add(path(el));
+    if (clear.test(ink.webkitTextFillColor)) {
+      const fill = up(el, (t) => t.webkitBackgroundClip.split(', ').includes('text') && (t.backgroundImage !== 'none' || !clear.test(t.backgroundColor)));
+      if (!fill || ink.color !== number) unseen.add(path(el));
+    }
+    if (!up(el, (s, e) => (ground(s, e) ? null : filled(s) || patched(s)))) bare.add(path(el));
   }
+  // How a part is painted, up to the ancestor it shares with the words: whole and after them, or over everything.
+  const chain = (el, top) => { const out = []; for (; el && el !== top; el = el.parentElement) out.push(el); return out; };
+  const lifted = (el) => getComputedStyle(el).position !== 'static';
+  const opaque = (el) => { const s = getComputedStyle(el); return ground(s, el) || filled(s); };
+  const whole = (el) => lifted(el) || /flex|grid/.test(getComputedStyle(el.parentElement).display) || getComputedStyle(el).display.startsWith('inline-');
   for (const el of document.body.querySelectorAll('*')) {
-    if (el.closest('.sr') || !patched(getComputedStyle(el)) || !el.checkVisibility()) continue;
-    const on = up(el.parentElement, (s, e) => (e.matches('.lk-ground') ? 'ground' : filled(s) ? name(e) : null));
+    const s = getComputedStyle(el);
+    if (el.closest('.sr') || !(patched(s) || edged(s)) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const on = patched(s) ? up(el.parentElement, (t, e) => (ground(t, e) ? 'ground' : filled(t) ? name(e) : null)) : 'its own fill';
     if (on && on !== 'ground') over.add(`${path(el)} on ${on}`);
+    if (!edged(s) || s.clipPath !== 'none') continue;
+    const box = el.getBoundingClientRect();
+    for (const [word, at] of words) {
+      if (at.right <= box.left - 6 || at.left >= box.right + 6 || at.bottom - at.height * .15 <= box.top - 6 || at.top + at.height * .15 >= box.bottom + 6) continue;
+      if (el.contains(word) || !(word.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      let top = el.parentElement; while (!top.contains(word)) top = top.parentElement;
+      const own = chain(el, top);
+      // Words behind a layer laid over the page are out of sight, and those of a bar fixed to the screen are over it all.
+      if (own.some(opaque) || chain(word, top).some((e) => /fixed|sticky/.test(getComputedStyle(e).position))) continue;
+      if (own.some(whole) && (own.some(lifted) || !chain(word, top).some(lifted))) dimmed.add(`${path(word)} under ${path(el)}`);
+    }
   }
-  return { bare: [...bare], over: [...over], unseen: [...unseen] };
+  return { bare: [...bare], over: [...over], dimmed: [...dimmed], unseen: [...unseen] };
 }
