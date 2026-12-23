@@ -167,6 +167,24 @@
 .lk-confirm[data-lk-done] .lk-confirm-label{color:var(--ink)}
 /* ── end: confirm ── */
 
+/* ── part: hold (step 47) ── */
+/* Press and hold: the fill crosses the button in 0.9 s (SCLOOK.hold: --lk-p), and goes back on the spring when it is let
+   go early. The fill carries the button's words over again in the dark of a gold fill (data-lk-words), so that they read
+   on both sides of its edge; they are no part of the button's name. */
+.lk-hold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lk-hold:not([aria-busy=true])::after{content:attr(data-lk-words);content:attr(data-lk-words)/"";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;
+ color:var(--on-gold);background:var(--fill-gold);clip-path:inset(0 calc(100% - 100% * var(--lk-p,0)) 0 0);transition:clip-path var(--spring-t) var(--spring)}
+.lk-hold[data-lk-held]::after{transition:none}
+/* ── end: hold ── */
+
+/* ── part: stamp (step 47) ── */
+/* "In", stamped on a person's row: it comes down once, on the spring, when the server has said they are in. */
+.lk-stamp{display:inline-block;margin-right:4px;padding:2px 6px;border:2px solid;border-radius:var(--r-tick);color:var(--ok);font:800 var(--fs-label)/1 var(--font-d);
+ letter-spacing:.08em;text-transform:uppercase;transform:rotate(-4deg)}
+.lk-stamp.lk-hit{animation:lk-hit .34s var(--spring) var(--at,0ms) backwards}
+@keyframes lk-hit{from{opacity:0;transform:scale(2.6) rotate(-4deg)}}
+/* ── end: stamp ── */
+
 /* ── part: press (step 37) ── */
 /* Slide to confirm's knob answers a press too, and keeps its place on the track. */
 .lk-confirm-knob.lk-down{transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px))) scale(.96)}

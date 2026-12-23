@@ -124,7 +124,7 @@
   }
 
   // The kit's alert (step 37; before it, the browser's own box in 16 places): the question as its title, what will
-  // happen in a line under it, Cancel first and the action last, in Ink (never a second Sun). yes() runs only when the
+  // happen in a line under it, Cancel first and the action last, a Ledge (never a second Sun). yes() runs only when the
   // action is pressed; Cancel, Escape and leaving the screen change nothing. The focus starts on Cancel and goes back to
   // what was pressed (o.from, or what has the focus), as it is drawn by then.
   //   o: { title, text, yes, no: 'Cancel', kicker: a small line over the title, from, id: 'ask-dlg' }
@@ -156,7 +156,41 @@
     cancel.focus();
   }
 
+  /** What moves money by hand (step 47): the button is held for 0.9 seconds (SCLOOK.hold), and then yes() runs. words()
+   *  answers the alert that asks the same where nothing can be held (a screen reader's click), or null when something is
+   *  missing, which it has then said. */
+  function hold(b, words, yes) {
+    var asked = function () { var q = words(); if (q) { q.from = b; ask(q, yes); } };
+    b.classList.add('lk-hold');
+    b.setAttribute('data-lk-words', b.textContent);
+    if (window.SCLOOK) window.SCLOOK.hold(b, function () { if (words()) yes(); }, asked);
+    else b.addEventListener('click', asked);
+    return b;
+  }
+
+  // The In stamp (step 47). It comes down once, for the people the server has just said are in: a row drawn again within
+  // that third of a second goes on from where the stamp is, and every later one shows it standing.
+  var STAMP_MS = 340, cameIn = {};
+  /** The people the server's answer has in who were not before. was: the sign-up as it stood, or null for a new one. */
+  function markIn(was, is) {
+    var before = {};
+    (was ? was.people : []).forEach(function (p) { before[p.id] = p.checked_in_at; });
+    is.people.forEach(function (p) { if (p.checked_in_at && !before[p.id]) cameIn[p.id] = Date.now(); });
+  }
+  /** "In", stamped, and when and by whom: what a checked-in person's row says. */
+  function inLine(p) {
+    var gone = Date.now() - (cameIn[p.id] || 0), s = h('span', { class: 'lk-stamp' + (gone < STAMP_MS ? ' lk-hit' : ''), text: 'In' });
+    if (gone < STAMP_MS) s.style.setProperty('--at', -gone + 'ms');
+    return [s, ' ' + when(p.checked_in_at) + (p.checked_in_by ? ' · ' + p.checked_in_by : '')];
+  }
+
+  function held() { return !!$('[data-lk-held]'); }
+  /** The alert's words for money taken by hand. */
+  function paidWords(cents, method, also) {
+    return { title: 'Mark ' + dollars(cents) + ' paid by ' + method + '?', text: 'Do this once you have the money.' + (also ? ' ' + also : ''), yes: 'Mark paid' };
+  }
+
   window.SCDOM = { $: $, $all: $all, h: h, when: when, day: day, clock: clock, dollars: dollars, plural: plural,
     fmtClock: fmtClock, keepPlace: keepPlace, putBack: putBack, oneLine: oneLine, stop: stop, lower: lower,
-    mailto: mailto, num: num, row: row, place: place, ask: ask, photo: photo };
+    mailto: mailto, num: num, row: row, place: place, ask: ask, hold: hold, held: held, paidWords: paidWords, markIn: markIn, inLine: inLine, photo: photo };
 })();

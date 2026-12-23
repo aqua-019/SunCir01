@@ -9,6 +9,8 @@
    - a press (step 47): one listener for the page puts lk-down on the control under the finger, the pointer or the key
      while it is down, with the point touched (--x, --y); look.css does the rest;
    - a number that changes rolls its digits: SCLOOK.roll(el, text, name);
+   - a hold: SCLOOK.hold(button, done, asked). What moves money by hand takes 0.9 seconds of pressing, the fill crossing
+     the button; let go early and nothing happens. A click that nobody held (a screen reader's) calls asked instead;
    - a slider (.lk-slider) keeps its tide fill (--lk-v) with its value;
    - slide to confirm (.lk-confirm): dragging the knob past 90% of the track confirms; Enter or Space on the knob
      confirms; a click only nudges the knob, to show it slides. Confirming fires "lk-confirm" on the track and says
@@ -254,13 +256,14 @@
   var PRESSED = 'a[href],button,summary,select,textarea,input,label,[role="button"]';
   var SHOWN = 90, SLOP = 6;
   var down = null;
+  function off(el) { return el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true' || el.getAttribute('aria-busy') === 'true'; }
   function parts(t) {
     var el = t && t.closest && t.closest(PRESSED);
     if (!el) return null;
     var label = el.tagName === 'LABEL' ? el : /^(radio|checkbox)$/.test(el.type) ? el.closest('label') : null;
     var of = label ? label.control : el;
     if (!of || (label && !/^(radio|checkbox)$/.test(of.type))) return null;
-    if (of.matches(':disabled') || of.getAttribute('aria-disabled') === 'true' || of.getAttribute('aria-busy') === 'true') return null;
+    if (off(of)) return null;
     return label ? [of, label] : [of];
   }
   function press(t, x, y) {
@@ -282,15 +285,18 @@
     var up = function () { was.els.forEach(function (el) { if (!down || down.els.indexOf(el) < 0) el.classList.remove('lk-down'); }); };
     if (now === true || left <= 0) up(); else setTimeout(up, left);
   }
+  /** Whether a pointer has left a control. */
+  function away(el, e) {
+    var r = el.getBoundingClientRect();
+    return e.clientX < r.left - SLOP || e.clientX > r.right + SLOP || e.clientY < r.top - SLOP || e.clientY > r.bottom + SLOP;
+  }
   function presses() {
     var on = function (type, fn) { document.addEventListener(type, fn, { capture: true, passive: true }); };
     on('pointerdown', function (e) { if (e.isPrimary !== false && !(e.button > 0)) press(e.target, e.clientX, e.clientY); });
     on('pointerup', lift);
     on('pointercancel', function () { lift(true); });
     on('pointermove', function (e) {
-      if (!down || down.els[0].type === 'range') return;
-      var r = down.els[down.els.length - 1].getBoundingClientRect();
-      if (e.clientX < r.left - SLOP || e.clientX > r.right + SLOP || e.clientY < r.top - SLOP || e.clientY > r.bottom + SLOP) lift(true);
+      if (down && down.els[0].type !== 'range' && away(down.els[down.els.length - 1], e)) lift(true);
     });
     on('keydown', function (e) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -303,6 +309,69 @@
     on('click', function (e) { if (e.isTrusted && e.target.closest && e.target.closest('.lk-btn.lk-sun')) buzz(8); });
   }
   function buzz(ms) { try { if (navigator.vibrate && !still()) navigator.vibrate(ms); } catch (e) { /* no tick */ } }
+
+  // ---------------------------------------------------------------- a hold (step 47)
+  var HOLD_MS = 900;
+  /** How far a hold has gone after `ms`, 0 to 1; in `steps` equal steps where nothing may move smoothly. */
+  function heldFor(ms, steps) {
+    var p = Math.max(0, Math.min(1, ms / HOLD_MS));
+    return steps ? Math.floor(p * steps) / steps : p;
+  }
+  // A finger, a mouse, a pen, Enter and Space all hold. Letting go, leaving the button, a scroll and losing the window
+  // each end it. The button may be drawn afresh under the finger: a button that has left the page holds nothing.
+  /** Whether a press is a hand's. Before their click VoiceOver sends one of no size, TalkBack one of no pressure. */
+  function byHand(e) { return !!(e.width || e.height) && !(e.pointerType === 'mouse' && !e.pressure); }
+  function hold(el, done, asked) {
+    var from = null, hand = false, letGo = -1e4;
+    function end() {
+      if (from === null) return;
+      from = null;
+      el.removeAttribute('data-lk-held');
+      el.style.setProperty('--lk-p', '0');
+    }
+    function step() {
+      if (from === null) return;
+      if (!el.isConnected || off(el)) return end();
+      var ms = performance.now() - from;
+      el.style.setProperty('--lk-p', String(heldFor(ms, still() ? 4 : 0)));
+      if (ms < HOLD_MS) { requestAnimationFrame(step); return; }
+      end(); lift(true); buzz(8);
+      done();
+    }
+    function start() {
+      if (from !== null || off(el)) return;
+      from = performance.now();
+      el.setAttribute('data-lk-held', '');
+      requestAnimationFrame(step);
+    }
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button > 0 || e.isPrimary === false) return;
+      hand = byHand(e);
+      if (hand) start();
+    });
+    el.addEventListener('pointermove', function (e) { if (from !== null && away(el, e)) end(); });
+    el.addEventListener('pointerup', function () { if (hand) letGo = performance.now(); end(); });
+    ['pointerleave', 'pointercancel', 'blur'].forEach(function (t) { el.addEventListener(t, end); });
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (e.repeat) return;
+      start();
+      // The key is still down when the hold is over and the screen is drawn afresh: it presses nothing there.
+      var quiet = function (x) {
+        if (x.type === 'keydown' ? x.repeat : true) { x.preventDefault(); x.stopPropagation(); }
+        if (x.type === 'keyup') { end(); lift(true); document.removeEventListener('keydown', quiet, true); document.removeEventListener('keyup', quiet, true); }
+      };
+      document.addEventListener('keydown', quiet, true);
+      document.addEventListener('keyup', quiet, true);
+    });
+    // The click a hold leaves behind it says nothing. Any other is a screen reader's, which cannot hold: it asks.
+    el.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (performance.now() - letGo > 700 && !off(el)) asked();
+    });
+  }
 
   // ---------------------------------------------------------------- a number that changes (step 47)
   /** The digits of a number, before and after, from the right: [[was, is], …], `was` empty for what is new. */
@@ -343,7 +412,7 @@
     Array.prototype.forEach.call(root.querySelectorAll('.lk-confirm'), slideConfirm);
   }
 
-  var api = { init: init, place: place, inView: inView, roll: roll, pure: { indicator: indicator, digits: digits, more: more, progress: progress, confirms: confirms, share: share, tipShift: tipShift, CONFIRM_AT: CONFIRM_AT } };
+  var api = { init: init, place: place, inView: inView, roll: roll, hold: hold, pure: { indicator: indicator, digits: digits, heldFor: heldFor, HOLD_MS: HOLD_MS, more: more, progress: progress, confirms: confirms, share: share, tipShift: tipShift, CONFIRM_AT: CONFIRM_AT } };
   window.SCLOOK = api;
   if (typeof document !== 'undefined' && document.readyState) {
     tips();

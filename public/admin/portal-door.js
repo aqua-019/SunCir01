@@ -154,7 +154,7 @@
   }
 
   function tick() {
-    if (state.screen !== 'door' || document.hidden) return;
+    if (state.screen !== 'door' || document.hidden || D.held()) return;
     flush();
     if (dr.view === 'find' && !dr.sending && !dr.flushing) load(false);
   }
@@ -168,7 +168,7 @@
     var gen = ++mine.gen;
     if (manual) loading();
     A.eventDetail(mine.slug).then(function (res) {
-      if (dr !== mine || mine.gen !== gen || state.screen !== 'door') return;
+      if (dr !== mine || mine.gen !== gen || state.screen !== 'door' || (!manual && mine.data && D.held())) return;
       if (!res.ok || !res.data) {
         if (handled(res)) return;
         if (manual || !mine.data) failed(res);
@@ -202,11 +202,12 @@
       mine.data.registrations = mine.data.registrations.map(function (x) {
         if (x.id !== d.registration.id) return x;
         found = true;
+        D.markIn(x, d.registration);
         if (!('pass_email' in d.registration) && 'pass_email' in x) d.registration.pass_email = x.pass_email;
         if (!('paypal' in d.registration) && 'paypal' in x) d.registration.paypal = x.paypal;
         return d.registration;
       });
-      if (!found) mine.data.registrations.push(d.registration);
+      if (!found) { D.markIn(null, d.registration); mine.data.registrations.push(d.registration); }
     }
     if (d.totals) mine.data.totals = d.totals;
     mine.sig = null;
@@ -409,7 +410,7 @@
   function personRow(r, p, busy, waiting, owes) {
     var stateLine, btn = null;
     if (p.checked_in_at) {
-      stateLine = h('span', { class: 'door-in', text: '✓ In ' + when(p.checked_in_at) + (p.checked_in_by ? ' · ' + p.checked_in_by : '') });
+      stateLine = h('span', { class: 'door-in' }, D.inLine(p));
       btn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', 'data-k': 'undo:' + p.id, disabled: busy, text: 'Undo', 'aria-label': 'Undo check-in for ' + p.name,
         onclick: function () { undo(r, [p]); } });
     } else if (waiting) {
@@ -426,15 +427,17 @@
     ]);
   }
 
-  // An unpaid sign-up: what it owes, "Paid, check in" with the method in one tap (cash first), and "Check in, still owes".
+  // An unpaid sign-up: what it owes, "Paid, check in" with the method in one tap (cash first: a
+  // queue is waiting, and Undo is beside it), and "Check in, still owes". With everyone in, marking it paid is held.
   function owesBox(r, busy, out) {
     var lead = out.length ? 'Paid, check in' : 'Mark paid';
     return h('div', { class: 'owes door-owes', role: 'group', 'aria-label': 'Owes ' + dollars(r.total_cents) }, [
       h('p', { class: 'owes-h' }, [h('b', { class: 'lk-count owes-n', text: 'Owes ' + dollars(r.total_cents) }), h('span', { text: 'not paid yet' })]),
-      h('p', { class: 'owes-lbl', text: lead + ': how did they pay?' }),
+      h('p', { class: 'owes-lbl', text: lead + (out.length ? ': how did they pay?' : ': press and hold how they paid') }),
       h('div', { class: 'methods door-methods' }, METHODS.map(function (m) {
-        return h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', 'data-k': 'pay:' + m[0], disabled: busy, text: m[1], 'aria-label': lead + ', paid by ' + m[1],
-          onclick: function () { payIn(r, m[0]); } });
+        var b = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', 'data-k': 'pay:' + m[0], disabled: busy, text: m[1], 'aria-label': lead + ', paid by ' + m[1],
+          onclick: out.length ? function () { payIn(r, m[0]); } : null });
+        return out.length ? b : D.hold(b, function () { return D.paidWords(r.total_cents, m[1]); }, function () { payIn(r, m[0]); });
       })),
       out.length ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48 still-owes', 'data-k': 'owes-in:' + r.id, disabled: busy,
         text: out.length < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes',

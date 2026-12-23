@@ -1,7 +1,7 @@
 // Portal journey 3, on the night: find sign-ups by name and by pass code, check in one person and then the whole
 // sign-up, "Paid, check in" by cash, and undo. Staff do the day-of work, so staff sign in.
 import { test, expect, unique, signIn, registerByApi, sql } from '../support/fixtures.js';
-import { openSignUp, cancelThenDo } from '../support/portal.js';
+import { openSignUp, cancelThenDo, holdOn } from '../support/portal.js';
 
 const checkedIn = (code) => sql.rows(`
   select e.full_name, (e.checked_in_at is not null)::text from public.entrants e
@@ -36,7 +36,7 @@ test('event night: search, check in one then all, paid by cash and checked in, u
 
   // By pass code: "Paid, check in" with cash in one tap.
   await openSignUp(page, solo.pass_code, { firstName: `Finch Abbott ${u}` });
-  await page.getByRole('button', { name: 'Paid, check in, paid by Cash' }).click();
+  await holdOn(page, page.getByRole('button', { name: 'Paid, check in, paid by Cash' }));
   await expect(page.getByRole('region', { name: 'People' }).getByRole('button', { name: `Undo check-in for Finch Abbott ${u}` })).toBeVisible();
   expect(sql.rows(`select payment_status, payment_method from public.registrations where pass_code = ${sql.literal(solo.pass_code)}`)).toEqual([['paid', 'cash']]);
   expect(checkedIn(solo.pass_code)).toEqual([[`Finch Abbott ${u}`, 'true']]);

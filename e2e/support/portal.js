@@ -14,6 +14,34 @@ export async function openSignUp(page, text, { firstName = text } = {}) {
   return toggle;
 }
 
+/**
+ * Presses and holds a button (step 47: SCLOOK.hold, 0.9 seconds) with a finger where the browser has touch, else the
+ * mouse, and lets go after `ms`. `slideOff`: the pointer leaves the button on the way.
+ */
+export async function holdOn(page, button, { ms = 1100, slideOff = false } = {}) {
+  await button.scrollIntoViewIfNeeded();
+  await expect(button).toBeEnabled();
+  const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  if (!touch) {
+    await button.hover();
+    await page.mouse.down();
+    if (slideOff) { await page.waitForTimeout(200); await page.mouse.move(2, 2, { steps: 4 }); }
+    await page.waitForTimeout(ms);
+    return page.mouse.up();
+  }
+  // Playwright has a tap and no long press, so the finger's own events are made in the page.
+  await button.evaluate(async (b, [wait, off]) => {
+    const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const at = (type, cx, cy) => new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 7, pointerType: 'touch', isPrimary: true, width: 40, height: 40, pressure: type === 'pointerup' ? 0 : 0.5, clientX: cx, clientY: cy });
+    b.dispatchEvent(at('pointerdown', x, y));
+    if (off) { await new Promise((ok) => setTimeout(ok, 200)); b.dispatchEvent(at('pointermove', x, y + 200)); }
+    await new Promise((ok) => setTimeout(ok, wait));
+    if (!b.isConnected) return;
+    b.dispatchEvent(at('pointerup', x, off ? y + 200 : y));
+    if (!off) b.click();
+  }, [ms, slideOff]);
+}
+
 /** Signs in on the sign-in screen, as a person does. */
 export async function signInOnPage(page, { email, password }) {
   await page.goto('/admin/');

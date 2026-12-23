@@ -6,7 +6,7 @@
      2. the waiver (the person, holding the phone): the live version's waiver word for word, the guardian box when a
         youth is on it, photo permission, and their typed name. The words are the public sign-up's, from GET walkup;
      3. paying (the team member): the price comes from the event (the server works it out: nothing typed here sets it),
-        paid now with one tap per method or Pays later, and Check them in now, on unless it is turned off. A free or
+        paid now (press and hold the method) or Pays later, and Check them in now, on unless it is turned off. A free or
         hosted event skips paying.
    One request id per walk-up, so pressing again after no answer never adds it twice.
 
@@ -335,10 +335,10 @@
     if (wu.busy) kids.push(h('p', { class: 'reg-saving', role: 'status', text: 'Saving the walk-up…' }));
     if (total > 0) {
       kids.push(h('div', { class: 'owes wu-pay', role: 'group', 'aria-label': 'Paid now' }, [
-        h('p', { class: 'owes-lbl', text: 'Paid now? One tap saves the walk-up:' }),
+        h('p', { class: 'owes-lbl', text: 'Paid now? Press and hold how they paid, and the walk-up is saved:' }),
         h('div', { class: 'methods door-methods' }, METHODS.map(function (m) {
-          return h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', id: 'wu-pay-' + m[0], disabled: wu.busy, text: m[1], 'aria-label': 'Paid by ' + m[1] + ': add the walk-up',
-            onclick: function () { send(m[0]); } });
+          return D.hold(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', id: 'wu-pay-' + m[0], 'data-k': 'wu-pay-' + m[0], disabled: wu.busy, text: m[1], 'aria-label': 'Paid by ' + m[1] + ': add the walk-up' }),
+            function () { return D.paidWords(total, m[1], 'The walk-up is saved with it.'); }, function () { send(m[0]); });
         })),
         h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48 still-owes', id: 'wu-later', disabled: wu.busy, text: 'Pays later: add the walk-up', onclick: function () { send(null); } })
       ]));

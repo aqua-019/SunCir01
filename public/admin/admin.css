@@ -400,7 +400,6 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .pp .pp-state{grid-column:1;display:flex;align-items:center;gap:6px;font-size:var(--fs-small);color:var(--ink-2)}
 .pp-sign{font-weight:800;color:var(--ink-3)}
 .pp.in .pp-state,.th-sort:hover,th[aria-sort] .th-sort{color:var(--ink)}
-.pp.in .pp-sign{color:var(--ok)}
 .pp .lk-btn{grid-column:2;grid-row:1/span 2;min-width:6.5rem}
 /* payment, details, corrections and removal */
 .reg-paybox{margin-top:14px}
@@ -1132,7 +1131,6 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .door-who b{font-size:var(--fs-body);font-weight:600;overflow-wrap:anywhere}
 .door-who small{font:700 var(--fs-micro)/1 var(--font-d);color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
 .door-person>span:nth-child(2){grid-column:1;color:var(--ink-2);font-size:var(--fs-label)}
-.door-in::first-letter{color:var(--ok)}
 .door-waiting,.door-updated.stale{color:var(--hl);font-weight:700}
 .door-person>.lk-btn{grid-column:2;grid-row:1/span 2}
 .door-in-btn{min-width:7.5rem}

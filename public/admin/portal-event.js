@@ -21,10 +21,10 @@
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars,
-    plural = D.plural, fmtClock = D.fmtClock, mailto = D.mailto, row = D.row, place = D.place, ask = D.ask;
+    plural = D.plural, fmtClock = D.fmtClock, mailto = D.mailto, row = D.row, place = D.place, ask = D.ask, hold = D.hold;
   var state = P.state, bound = P.bound, setText = P.setText, setHidden = P.setHidden, status = P.status,
     note = P.note, loading = P.loading, loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy,
-    STATUS_LABEL = P.STATUS_LABEL, flagText = P.flagText, captureLine = P.captureLine, REFRESH_MS = P.REFRESH_MS,
+    STATUS_LABEL = P.STATUS_LABEL, REFRESH_MS = P.REFRESH_MS,
     typing = P.typing, answerRows = P.answerRows, partHref = P.partHref;
   // From the other files, found in SCPORTAL when called (a file may load after this one).
   var show = P.late('show'), drawDetails = P.late('drawDetails'), loadResults = P.late('loadResults'),
@@ -33,7 +33,7 @@
     openMedia = P.late('openMedia'), loadMedia = P.late('loadMedia'),
     drawAlso = P.late('drawAlso'), pickBox = P.late('pickBox'), pickAllBox = P.late('pickAllBox'),
     allShowingPicked = P.late('allShowingPicked'), loadWaitlist = P.late('loadWaitlist'), drawWaitlist = P.late('drawWaitlist'),
-    noteBox = P.late('noteBox'), noteTag = P.late('noteTag'), passBox = P.late('passBox');
+    noteBox = P.late('noteBox'), noteTag = P.late('noteTag'), passBox = P.late('passBox'), regFlags = P.late('regFlags');
   // Shared with other files (see portal.js): this file's copy follows every P.share.
   var md;
   P.watch('md', function (v) { md = v; });
@@ -140,7 +140,7 @@
   }
 
   function autoRefresh() {
-    if (state.screen !== 'event' || document.hidden || typing()) return;
+    if (state.screen !== 'event' || document.hidden || typing() || D.held()) return;
     if (ev.part === 'results') { if (!ev.rsaving) loadResults(false); return; }
     if (ev.part === 'photos') { if (!md.saving) loadMedia(false); return; }
     if (ev.part === 'waitlist') { if (!ev.wl || !ev.wl.saving) loadWaitlist(false); return; }
@@ -158,7 +158,7 @@
     var gen = ++mine.gen;
     if (manual) loading();
     A.eventDetail(mine.slug).then(function (res) {
-      if (ev !== mine || mine.gen !== gen || state.screen !== 'event') return;
+      if (ev !== mine || mine.gen !== gen || state.screen !== 'event' || (!manual && mine.data && D.held())) return;
       if (!res.ok || !res.data) {
         if (handled(res)) return;
         if (manual || !mine.data) failed(res);
@@ -490,21 +490,23 @@
     return wrap;
   }
 
-  // An unpaid sign-up: what is owed, "Paid, check in" with the method in one tap, and "Check in, still owes".
+  // An unpaid sign-up: what is owed, "Paid, check in" with each method held (step 47: it marks money taken), and "Check
+  // in, still owes".
   function owes(r) {
     var notIn = r.people.length - E.inCount(r);
     var lead = notIn ? 'Paid, check in' + (notIn < r.people.length ? ' the rest' : '') : 'Mark paid';
     var noteK = r.id + ':owes-note';
     return h('div', { class: 'owes', role: 'group', 'aria-label': 'Owes ' + dollars(r.total_cents) }, [
       h('p', { class: 'owes-h' }, [h('b', { class: 'lk-count owes-n', text: 'Owes ' + dollars(r.total_cents) }), h('span', { text: 'Not paid yet · ' + plural(r.people.length, 'person', 'people') })]),
-      h('p', { class: 'owes-lbl', text: lead + ': how did they pay?' }),
+      h('p', { class: 'owes-lbl', text: lead + ': press and hold how they paid' }),
       h('div', { class: 'methods' }, METHODS.map(function (m) {
-        return button(m[1], 'lk-btn lk-ledge lk-48', r.id + ':owes:' + m[0], function () {
-          var note = String(draft(noteK, '')).trim();
-          if (note.length > 200) return rowError(r, 'The note is over 200 characters. Shorten it.');
-          if (notIn) payAndCheckIn(r, m[0], note, r.id + ':owes:' + m[0]);
-          else setPayment(r, 'paid', m[0], note, r.id + ':owes:' + m[0]);
-        }, lead + ', paid by ' + m[1]);
+        var note = function () { return String(draft(noteK, '')).trim(); };
+        return hold(button(m[1], 'lk-btn lk-ledge lk-48', r.id + ':owes:' + m[0], null, lead + ', paid by ' + m[1]), function () {
+          if (note().length > 200) return rowError(r, 'The note is over 200 characters. Shorten it.');
+          return D.paidWords(r.total_cents, m[1], notIn ? 'Everyone not in yet is checked in.' : null);
+        }, function () {
+          (notIn ? payAndCheckIn : markPaid)(r, m[0], note(), r.id + ':owes:' + m[0]);
+        });
       })),
       textBox(r, 'owes-note', { type: 'text', maxlength: '200' }, 'Note, optional', null),
       notIn ? button(notIn < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes', 'lk-btn lk-ledge lk-48 still-owes', r.id + ':still-owes', function () {
@@ -532,7 +534,7 @@
         return h('li', { class: 'pp' + (p.checked_in_at ? ' in' : '') }, [
           h('span', { class: 'pp-who' }, [h('b', { text: p.name }), h('small', { text: DIV_WORD[p.division] || p.division })]),
           h('span', { class: 'pp-state' }, p.checked_in_at
-            ? [h('span', { class: 'pp-sign', 'aria-hidden': 'true', text: '✓' }), 'In ' + when(p.checked_in_at) + (p.checked_in_by ? ' · ' + p.checked_in_by : '')]
+            ? D.inLine(p)
             : [h('span', { class: 'pp-sign', 'aria-hidden': 'true', text: '○' }), 'Not checked in']),
           p.checked_in_at
             ? button('Undo', 'lk-btn lk-clear lk-40', k, function () { checkin(r, [p.id], false, k); }, 'Undo check-in for ' + p.name)
@@ -563,33 +565,6 @@
     return r.payment_status === 'refunded' && r.paypal && r.paypal.payments.some(function (p) { return p.status === 'refunded'; });
   }
 
-  // The sign-up's PayPal flags in plain words, and a payment still clearing. Owners can mark a flag dealt with.
-  function regFlags(r, owner) {
-    var out = [];
-    if (!r.paypal) return out;
-    r.paypal.flags.forEach(function (f) {
-      var k = r.id + ':flag:' + f.payment_id;
-      out.push(h('div', { class: 'lk-note flag-box', role: 'note' }, [
-        h('p', { class: 'flag-h' }, [h('span', { class: 'lk-status lk-err' }, [h('span', { class: 'lk-sign', 'aria-hidden': 'true', text: '!' }), 'PayPal flag']), h('span', { text: flagText(f) })]),
-        captureLine(f) ? h('p', { class: 'hint flag-cap', text: captureLine(f) }) : null,
-        owner ? button('Mark as dealt with', 'lk-btn lk-ledge lk-40', k, function () {
-          ask({ title: 'Mark this PayPal payment as dealt with?', text: 'Nothing changes in PayPal or on the sign-up.', yes: 'Mark as dealt with', from: this }, function () {
-            run(r, k, function () { return A.resolvePayment(f.payment_id); }, function (mine, d) {
-              mine.again = true;
-              return d.changed ? 'Marked as dealt with.' : 'Already dealt with.';
-            });
-          });
-        }) : null
-      ]));
-    });
-    var clearing = r.paypal.payments.filter(function (p) { return p.status === 'pending'; });
-    if (clearing.length && r.payment_status === 'unpaid') {
-      out.push(h('p', { class: 'lk-note', text: 'A PayPal payment of ' + dollars(clearing[0].amount_cents) +
-        ' is still clearing in PayPal. The sign-up is marked paid by itself once PayPal completes it: do not take money for it at check-in meanwhile.' }));
-    }
-    return out;
-  }
-
   function payment(r, owner) {
     var s = r.payment_status;
     if (s === 'free') return h('p', { class: 'reg-pay hint', text: 'No fee for this sign-up: nothing to pay.' });
@@ -615,27 +590,53 @@
     var picked = draft(r.id + ':pay-status', s);
     var methodBox = choice(r, 'pay-method', METHODS, r.payment_method, 'How they paid');
     var noteBox = textBox(r, 'pay-note', { type: 'text', maxlength: '200', value: r.payment_note || '' }, 'Note, optional', null);
-    function shape(to) { methodBox.hidden = to !== 'paid'; noteBox.hidden = to === 'unpaid'; }
-    var statusBox = choice(r, 'pay-status', options, s, 'Status', shape);
-    shape(picked);
-    var form = h('form', { class: 'pay-form', novalidate: true, onsubmit: function (e) {
-      e.preventDefault();
+    // Marking money taken or given back by hand is held (step 47); the rest is pressed.
+    var holds = function (to) { return to !== s && (to === 'paid' || to === 'refunded'); };
+    var saveBtn = h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', 'data-k': r.id + ':pay-save', text: 'Save payment' });
+    var holdBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-k': r.id + ':pay-hold' });
+    function shape(to) {
+      methodBox.hidden = to !== 'paid'; noteBox.hidden = to === 'unpaid';
+      saveBtn.hidden = holds(to); holdBtn.hidden = !holds(to);
+      holdBtn.textContent = to === 'refunded' ? 'Hold to mark refunded' : 'Hold to mark paid';
+      holdBtn.setAttribute('data-lk-words', holdBtn.textContent);
+    }
+    // What is to be saved, or null when something is missing (said on the row).
+    function change() {
       var to = draft(r.id + ':pay-status', s);
       var method = to === 'paid' ? draft(r.id + ':pay-method', r.payment_method) : null;
       var note = to === 'unpaid' ? null : String(draft(r.id + ':pay-note', r.payment_note || '')).trim();
       if (to === 'paid' && !method) return rowError(r, 'Choose how they paid.');
       if (note && note.length > 200) return rowError(r, 'The note is over 200 characters. Shorten it.');
-      // What each change asks first; a sign-up paid online asks about PayPal before it.
-      var from = $('[data-k="' + r.id + ':pay-save"]', form), save = function () { setPayment(r, to, method, note, r.id + ':pay-save'); };
-      var q = to === s ? null : to === 'unpaid' ? { title: 'Mark this sign-up unpaid?', text: 'How it was paid, the note and the time are cleared.', yes: 'Mark unpaid', from: from }
-        : to === 'refunded' ? { title: 'Mark ' + dollars(r.total_cents) + ' as refunded?', text: 'Do this once the money is back with them.', yes: 'Mark refunded', from: from }
-        : to === 'comp' ? { title: 'Mark this sign-up comp?', text: 'They owe nothing.', yes: 'Mark comp', from: from } : null;
-      var next = q ? function () { ask(q, save); } : save;
+      return { to: to, method: method, note: note };
+    }
+    // What each change asks first. A hold is its own answer, and a screen reader's click asks the same words.
+    function words(c) {
+      return c.to === 'unpaid' ? { title: 'Mark this sign-up unpaid?', text: 'How it was paid, the note and the time are cleared.', yes: 'Mark unpaid' }
+        : c.to === 'refunded' ? { title: 'Mark ' + dollars(r.total_cents) + ' as refunded?', text: 'Do this once the money is back with them.', yes: 'Mark refunded' }
+        : c.to === 'comp' ? { title: 'Mark this sign-up comp?', text: 'They owe nothing.', yes: 'Mark comp' }
+        : D.paidWords(r.total_cents, METHOD_WORD[c.method]);
+    }
+    function save(c, b) { setPayment(r, c.to, c.method, c.note, b.getAttribute('data-k')); }
+    // A sign-up paid online asks about PayPal too.
+    function payPalToo(b, next) {
       if (!online) return next();
       ask({ title: 'Save the change anyway?', text: 'This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money, ' +
-        'and a refund happens in PayPal.', yes: 'Save it anyway', from: from }, next);
+        'and a refund happens in PayPal.', yes: 'Save it anyway', from: b }, next);
+    }
+    hold(holdBtn, function () { var c = change(); return c && words(c); }, function () { var c = change(); payPalToo(holdBtn, function () { save(c, holdBtn); }); });
+    var statusBox = choice(r, 'pay-status', options, s, 'Status', shape);
+    shape(picked);
+    var form = h('form', { class: 'pay-form', novalidate: true, onsubmit: function (e) {
+      e.preventDefault();
+      var c = change();
+      if (!c) return;
+      if (holds(c.to)) return holdBtn.click();   // Enter in the note: the alert asks
+      payPalToo(saveBtn, function () {
+        if (c.to === s) return save(c, saveBtn);
+        ask(Object.assign(words(c), { from: saveBtn }), function () { save(c, saveBtn); });
+      });
     } }, [online ? h('p', { class: 'lk-note', text: 'Paid online with PayPal. The money is in PayPal: changing this here does not refund it. Refund in PayPal first; a full refund there marks this sign-up refunded by itself.' }) : null,
-      statusBox, methodBox, noteBox, h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', 'data-k': r.id + ':pay-save', text: 'Save payment' })]);
+      statusBox, methodBox, noteBox, saveBtn, holdBtn]);
     return h('section', { class: 'reg-paybox' }, head.concat(panel(r, 'pay', s === 'unpaid' ? 'Other payment changes' : 'Change payment', [form])));
   }
 
@@ -822,6 +823,7 @@
     if (d.registration) {
       mine.data.registrations = mine.data.registrations.map(function (x) {
         if (x.id !== d.registration.id) return x;
+        D.markIn(x, d.registration);
         // A change answers the sign-up without its pass email line: keep the one on screen until the next reload.
         if (!('pass_email' in d.registration) && 'pass_email' in x) d.registration.pass_email = x.pass_email;
         // Only a payment change answers its PayPal payments: keep the ones on screen otherwise.
@@ -847,6 +849,7 @@
     return 'Marked ' + PAY_WORD[to].toLowerCase() + '.';
   }
 
+  function markPaid(r, method, note, key) { setPayment(r, 'paid', method, note, key); }
   function setPayment(r, to, method, note, key) {
     run(r, key, function () { return A.setPayment(r.id, to, method, note); }, function (mine, d) {
       dropDrafts(r.id + ':pay-');

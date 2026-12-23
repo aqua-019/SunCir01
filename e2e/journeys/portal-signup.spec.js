@@ -2,7 +2,7 @@
 // note saved; Remove (owners) asks first in an alert, Cancel first, wants the last four of the pass code and a reason,
 // and only then removes it; and the event's parts, tabs that scroll sideways on a phone, keep the current one in view.
 import { test, expect, unique, signIn, registerByApi, sql } from '../support/fixtures.js';
-import { openSignUp } from '../support/portal.js';
+import { openSignUp, holdOn } from '../support/portal.js';
 
 // Every sign-up made here goes again once the journey ends, as on the door screen's journeys.
 const made = [];
@@ -28,7 +28,7 @@ test('a sign-up opened: its payment changed, a note saved, and Remove asks first
   await page.getByText('Other payment changes', { exact: true }).click();
   await page.getByRole('group', { name: 'Status' }).getByRole('radio', { name: 'Paid', exact: true }).check();
   await page.getByRole('group', { name: 'How they paid' }).getByRole('radio', { name: 'Venmo' }).check();
-  await page.getByRole('button', { name: 'Save payment' }).click();
+  await holdOn(page, page.getByRole('button', { name: 'Hold to mark paid' }));
   await expect(said(page, 'Marked paid by Venmo.')).toBeVisible();
   expect(payment()).toEqual(['paid', 'venmo']);
 

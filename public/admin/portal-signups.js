@@ -1,10 +1,10 @@
 /* Step 25 on the event screen: the Waitlist part (#event/<slug>/waitlist: who is waiting, offering a spot, removing
    with Undo, and for owners the waitlist's own CSV) and a sign-up's team note (the open sign-up's "Team note" box, and
    the mark on its row). Also the open sign-up's pass email line and its button to send the pass again, moved here from
-   portal-event.js in step 25 to keep that file under 1,000 lines, and from step 33 Remove's alert (removeAlert), for the
-   same reason.
+   portal-event.js in step 25 to keep that file under 1,000 lines, and from step 33 Remove's alert (removeAlert) and from
+   step 47 its PayPal lines (regFlags), for the same reason.
 
-   Adds to SCPORTAL: loadWaitlist, drawWaitlist, noteBox, noteTag, passBox, removeAlert. Takes from SCPORTAL: what portal.js adds, as
+   Adds to SCPORTAL: loadWaitlist, drawWaitlist, noteBox, noteTag, passBox, removeAlert, regFlags. Takes from SCPORTAL: what portal.js adds, as
    listed below; from portal-event.js, runReg and renderList. Shares: ev (portal-event.js; the Waitlist part keeps its own
    state in ev.wl, made here, and a note being typed in ev.drafts, as every box on the open sign-up does).
 
@@ -16,10 +16,10 @@
   var A = window.SCADMIN, S = window.SCSIGNUPS;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, h = D.h, when = D.when, plural = D.plural, mailto = D.mailto, lower = D.lower, keepPlace = D.keepPlace,
-    putBack = D.putBack, ask = D.ask;
+    putBack = D.putBack, ask = D.ask, dollars = D.dollars;
   var state = P.state, bound = P.bound, status = P.status, note = P.note, loading = P.loading, loaded = P.loaded,
     handled = P.handled, failed = P.failed, busy = P.busy, isOwner = P.isOwner, reasonText = P.reasonText,
-    resumeText = P.resumeText;
+    resumeText = P.resumeText, flagText = P.flagText, captureLine = P.captureLine;
   // From the other files, found in SCPORTAL when called.
   var runReg = P.late('runReg'), renderList = P.late('renderList');
   var ev;
@@ -428,6 +428,34 @@
     code.focus();
   }
 
+  // ---------------------------------------------------------------- the open sign-up's PayPal lines
+  // The sign-up's PayPal flags in plain words (owners mark one dealt with), and a payment still clearing.
+  function regFlags(r, owner) {
+    var out = [];
+    if (!r.paypal) return out;
+    r.paypal.flags.forEach(function (f) {
+      var k = r.id + ':flag:' + f.payment_id;
+      out.push(h('div', { class: 'lk-note flag-box', role: 'note' }, [
+        h('p', { class: 'flag-h' }, [h('span', { class: 'lk-status lk-err' }, [h('span', { class: 'lk-sign', 'aria-hidden': 'true', text: '!' }), 'PayPal flag']), h('span', { text: flagText(f) })]),
+        captureLine(f) ? h('p', { class: 'hint flag-cap', text: captureLine(f) }) : null,
+        owner ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-k': k, text: 'Mark as dealt with', onclick: function () {
+          ask({ title: 'Mark this PayPal payment as dealt with?', text: 'Nothing changes in PayPal or on the sign-up.', yes: 'Mark as dealt with', from: this }, function () {
+            runReg(r, k, function () { return A.resolvePayment(f.payment_id); }, function (mine, d) {
+              mine.again = true;
+              return d.changed ? 'Marked as dealt with.' : 'Already dealt with.';
+            });
+          });
+        } }) : null
+      ]));
+    });
+    var clearing = r.paypal.payments.filter(function (p) { return p.status === 'pending'; });
+    if (clearing.length && r.payment_status === 'unpaid') {
+      out.push(h('p', { class: 'lk-note', text: 'A PayPal payment of ' + dollars(clearing[0].amount_cents) +
+        ' is still clearing in PayPal. The sign-up is marked paid by itself once PayPal completes it: do not take money for it at check-in meanwhile.' }));
+    }
+    return out;
+  }
+
   P.add({ loadWaitlist: loadWaitlist, drawWaitlist: drawWaitlist, noteBox: noteBox, noteTag: noteTag, passBox: passBox,
-    removeAlert: removeAlert });
+    removeAlert: removeAlert, regFlags: regFlags });
 })();
