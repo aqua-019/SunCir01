@@ -103,12 +103,23 @@ export function quietGround() {
     || (!patched(s) && !/^(transparent|rgba\(0, 0, 0, 0\)|.*\/ 0\))$/.test(s.backgroundColor));
   const up = (el, what) => { for (; el && el !== document.body; el = el.parentElement) { const found = what(getComputedStyle(el), el); if (found) return found; } return null; };
   const bare = new Set(), over = new Set(), dimmed = new Set(), unseen = new Set(), words = [];
+  // Where a word is seen: a name cut short with "…" is as long as before to a Range, and would reach the part beside it.
+  const shown = (node) => {
+    const range = document.createRange(); range.selectNodeContents(node);
+    let { left, top, right, bottom } = range.getBoundingClientRect();
+    for (let el = node.parentElement; el && el !== document.body; el = el.parentElement) {
+      if (getComputedStyle(el).overflowX === 'visible') continue;
+      const box = el.getBoundingClientRect();
+      left = Math.max(left, box.left); top = Math.max(top, box.top); right = Math.min(right, box.right); bottom = Math.min(bottom, box.bottom);
+    }
+    return { left, top, right, bottom, height: bottom - top };
+  };
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     const el = node.parentElement;
     // A window's words are on the window or its curtain, and a field's mark is on the field beside it.
     if (!node.textContent.trim() || el.closest('.sr,option,svg,script,style,noscript,dialog,.lk-find') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-    const line = document.createRange(); line.selectNodeContents(node); words.push([el, line.getBoundingClientRect()]);
+    words.push([el, shown(node)]);
     const ink = getComputedStyle(el), clear = /^(transparent|rgba\(0, 0, 0, 0\))$/;
     if (clear.test(ink.webkitTextFillColor)) {
       const fill = up(el, (t) => t.webkitBackgroundClip.split(', ').includes('text') && (t.backgroundImage !== 'none' || !clear.test(t.backgroundColor)));
@@ -129,6 +140,7 @@ export function quietGround() {
     if (!edged(s) || s.clipPath !== 'none') continue;
     const box = el.getBoundingClientRect();
     for (const [word, at] of words) {
+      if (at.right <= at.left || at.height <= 0) continue;
       if (at.right <= box.left - 6 || at.left >= box.right + 6 || at.bottom - at.height * .15 <= box.top - 6 || at.top + at.height * .15 >= box.bottom + 6) continue;
       if (el.contains(word) || !(word.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
       let top = el.parentElement; while (!top.contains(word)) top = top.parentElement;
