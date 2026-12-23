@@ -1,4 +1,4 @@
-# Page speed (steps 17, 20, 23, 27, 28, 38, 42, 43 to 47)
+# Page speed (steps 17, 20, 23, 27, 28, 38, 42, 43 to 48)
 
 Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, then the image formats
 report, Today in place of the overview (step 23), Numbers (step 27), 0.6's foundation (step 28), the photos in WebP
@@ -844,3 +844,40 @@ the browser takes a picture of the screen first. The slow page's paint is inside
 **A change of place in the portal**, on the slow profile (CPU 4 times slower), from the press to the first frame: 91 to 122 ms
 from place to place (56 to 119 as a cut), 133 and 148 between an event's parts (110 and 149). The longest task is 0 to 56 ms (0 to
 82 as a cut). What was over 150 ms was left out: [design/0.8/step-47.md](design/0.8/step-47.md) has the numbers.
+
+## Step 48: the portal follows the sun
+
+What the step added, as sent (Brotli, `npm run build -- --sizes`), against `main` at `595c3f7`:
+
+| | Before | After |
+|---|---|---|
+| Home page: document, stylesheets, scripts | 15.5 + 14.6 + 50.9 KB | the same |
+| The portal: stylesheets, scripts | 36.6 + 189.4 KB | 38.1 + 199.3 KB (+11.4) |
+
+About 5 KB of it is the sun: `portal-sky.js` 2.1, `shared/sun.js` 1.6 and `shared/sunset.js` 1.1, which the home page had. The band
+and the next job are 1.9 in `portal-today.js`, the line of events 1.2 in `portal-overview.js`. **Steps 44 to 48 have added 17.1 of
+the portal's 20 KB**, so steps 49 to 51 have 2.9 left between them.
+
+Before and after, two rounds of three loads each, turn about on the same machine (both on `dist/`; medians of each round):
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes (compressed) | Usable |
+|---|---|---|---|
+| Sign-in, first | 29 → 32 | 510 → 537 KB (272 → 282) | 101, 97 → 99, 101 ms |
+| Signed in, first (Today) | 50 → 53 | 838 → 873 KB (412 → 425) | 128, 120 → 123, 126 ms |
+| Signed in, returning | 49 → 52 (8 from the cache) | 13 → 14 KB | 143, 140 → 131, 131 ms |
+| An event's Sign-ups, opened | 2 → 2 | 12 → 12 KB | 50, 50 → 49, 63 ms |
+| Editor Mode, opened | 39 → 39 | 620 → 619 KB | 71, 81 → 84, 68 ms |
+
+Each place opened from Today, on an iPhone 13 with the CPU 4 times slower, until its rows are drawn (medians of 8): **Events 66 →
+103 ms**, Messages 65 → 64 ms. Events reads two answers at the same time in place of one, and draws the next event's sunset.
+
+What the server answers in, on the local stack (the seed's 12 events):
+
+| | Before | After |
+|---|---|---|
+| `GET today` (medians of 150, twice) | 16.7, 16.1 ms | 18.6, 17.4 ms |
+| `GET overview` (median of 25) | 13 ms | 12.8 ms |
+| `GET timeline` (median of 25) | | 11 ms |
+
+`GET today` makes one read more, at the same time as its other reads: 1 to 2 ms here, where the database and the server share the
+machine's processors.
