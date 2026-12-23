@@ -1465,7 +1465,7 @@ html[data-lk-go=part]::view-transition-new(lk-part){animation:lk-part-in .12s va
 .ms-two>.msgs{padding-right:calc(100% - 28rem);background:none;box-shadow:none}
 .ms-two .msg{position:static;margin:0}
 .ms-two>.msgs>*{background:var(--surface)}
-.ms-two .msg:has(>details[open]){margin:0;border-radius:var(--r-box);background:var(--row);box-shadow:none}
+.ms-two .msg:has(>details[open]){margin:0;border-radius:var(--r-box);background:var(--surface-2);box-shadow:none}
 .ms-two .msg details[open]>summary::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--coral)}
 .ms-two .msg details[open]>summary{border-bottom:0;border-radius:inherit}
 .ms-two .msg details[open] .msg-line{display:block}
