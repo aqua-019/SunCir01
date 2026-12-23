@@ -332,6 +332,7 @@ table.res{font-size:var(--fs-label)}
 .res-by{flex-wrap:wrap;gap:2px var(--s-2);margin-top:3px;font-weight:400;font-size:var(--fs-small);color:var(--ink-3)}
 .res-by b{font-weight:700;color:var(--ink-2)}
 .res-x:has(>.res-o){container-type:inline-size}
+.res-o tbody th{white-space:normal}
 @container (max-width:420px){.res-o .barc{min-width:0}.res-o .lk-bar{display:none}}
 @container (max-width:555px){.res-o .ch{display:none}.res-by{display:flex}}
 @container (max-width:680px){.res-4 .ch{display:none}.res-4 .res-by{display:flex}}

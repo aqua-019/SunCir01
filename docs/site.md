@@ -210,6 +210,8 @@ before someone presses a link, which opens in the same tab with `rel="noopener n
   beside each challenge's winner, named "Listen to {name} on the podcast". The winner is the first place in a challenge's
   table, or each of them on a tie. An "Unknown Athlete", or a result this visitor has just claimed, has none. The board has
   no table by division, so there is none for a division's winner; the overall standings have none either.
+- **The overall standings** show rank, athlete and points without sliding from 360 px up (step 47). The table measures its own
+  card: where the challenges' columns do not fit, they are a second line under the name.
 - **The Podcast section** (`#podcast`), after the board: the old site's words, **Listen on** with the show's links (drawn on
   the server from the document, each the kit's icon link with its word), and **The latest episodes**, up to six, newest event
   first, each with its event, its day, its title and Listen. With no episode, only the show's links. With no link either, the
@@ -257,6 +259,11 @@ out any event dated before today itself, whatever `/api/events` answers.
 Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEvents`, `getResults`, `getMedia`,
 `register`, `sendMessage`, `payInfo`, `payStart`, `payCapture`, `newId`, `outcome`, `errorOf`). New markup should call those
 rather than `fetch` directly.
+
+**Step 47: what has no number is not drawn.** "{date} spots" in "Race day runs on one scan" is there only when the featured event
+has a number of spots left: not for a hosted event, nor before sign-up opens. The bar at a phone's foot says the date (`featmd`)
+over the price or "Hosted · guests register free". With no event open for sign-up, Register says "Sign-up opens soon." and
+takes the visitor to the event's card (`data-ev-card`), which takes the focus; with no event at all, to the events.
 
 **Step 46: the page is one evening.** The ground goes from the afterglow under the hero, through the night, to first light at the
 foot, one flat colour a section, and changes only in the space between two of them ([look.md](look.md), "The evening"). What

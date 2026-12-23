@@ -182,7 +182,7 @@ export function kitPage(setId, { motion = true } = {}) {
 <label class="kit-row"><input class="lk-switch" type="checkbox" role="switch" disabled> Closed</label>
 </div>
 <div class="kit-slide"><label class="sr" for="k-sl">Spots</label><input id="k-sl" class="lk-slider" type="range" min="0" max="120" value="70"><output class="lk-value" for="k-sl">70 spots</output></div>
-<div class="lk-confirm kit-sheet" data-lk-done-words="Sent to 212 people"><span class="lk-confirm-fill"></span><button type="button" class="lk-confirm-knob" aria-label="Slide, or press, to send to 212 people">›</button><span class="lk-confirm-label" aria-hidden="true">Slide to send to 212</span></div>
+<div class="lk-confirm kit-sheet" data-lk-done-words="Sent to 212 people"><span class="lk-confirm-fill"></span><button type="button" class="lk-confirm-knob" aria-label="Slide, or press, to send to 212 people">›</button><span class="lk-confirm-label" aria-hidden="true">Slide to send to 212</span><span class="sr" data-lk-say="" aria-live="polite"></span></div>
 
 <h2 class="lk-h2">Bars and meters</h2>
 <div class="kit-two">
