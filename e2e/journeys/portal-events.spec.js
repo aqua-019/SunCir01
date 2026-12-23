@@ -1,7 +1,11 @@
 // Portal journey 5: a new event starts as a draft, is opened, and shows on the public page; two tabs saving the same
 // event: the second is told it changed elsewhere, and nothing of it is saved.
-import { test, expect, unique, signIn, sql, homeReady, BASE } from '../support/fixtures.js';
+import { test, expect, unique, signIn, sql, homeReady, dropEvent, BASE } from '../support/fixtures.js';
 import { eventCard } from '../support/site.js';
+
+// A draft left behind would be on every later journey's Events.
+const made = [];
+test.afterEach(() => { for (const slug of made.splice(0)) dropEvent(slug); });
 
 test('create a draft, open it, see it on the public page; a second tab is told it changed elsewhere', async ({ page, browser }) => {
   const u = unique();
@@ -57,6 +61,7 @@ test('create a draft, open it, see it on the public page; a second tab is told i
 // Step 48: an empty Sunset time offers the one worked out for the date and the city, and never fills itself in.
 test('an empty Sunset time offers the one worked out for the date, on New event and on Details @phone', async ({ page }) => {
   const u = unique(), slug = `e2e-${u}`;
+  made.push(slug);
   // (a screen that is left stays in the page, hidden, with its own Sunset field)
   const sunset = page.locator('[data-screen]:visible').getByLabel('Sunset', { exact: true }), offer = page.getByRole('button', { name: /worked out for this date$/ });
   await signIn(page, 'owner');

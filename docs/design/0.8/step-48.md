@@ -10,7 +10,7 @@ parts in [../../look.md](../../look.md), the weights in [../../perf.md](../../pe
   names; any other city gets Jacksonville Beach's, and the offer says so.
 - **The published table was not checked.** Neither the Naval Observatory's site nor NOAA's could be reached from where this was
   built. The ten dates in the tests come from PyEphem, which works another way, and 2,192 days of both places agree with it to
-  the minute. Worth one look at a table: Jacksonville Beach on June 21, December 21 and an event's own day.
+  the minute. Aqua then checked two years of dates for both places against another program: every one is within a minute.
 - **It is offered, never filled in**, and an event's own `sunset_time` always comes first.
 
 ## Today
@@ -18,7 +18,7 @@ parts in [../../look.md](../../look.md), the weights in [../../perf.md](../../pe
 | Question | Answer | Why |
 |---|---|---|
 | Where the band stands | Under the search, over What needs you | On a phone the search stays where it was |
-| "A prize place" | One of a challenge's first three places | The site's one prize is for the points of the whole night, and names none for a challenge; a challenge's podium is what a tie changes. A tie for ninth needs nobody |
+| "A prize place" | One of a challenge's first three places (Aqua's word too) | The site's one prize is for the points of the whole night, and names none for a challenge; a challenge's podium is what a tie changes. A tie for ninth needs nobody |
 | A tie that is a true one | "Put the results on the site" is there as a quiet link | The job would never end otherwise |
 | Some challenges with results | The same quiet link beside "Enter results" | A challenge may not have been run |
 | How long a job lasts | The door's two on the day; the results' for seven days | Results are often entered the next morning |
