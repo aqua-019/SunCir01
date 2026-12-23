@@ -49,6 +49,8 @@ sky is flat.
   reader or a phone. Opening one closes the other, on a computer only.
 - **The event's screen** goes from 1536 to 1280 px at most, as the prompt asks of all four. Its table fits.
 - From 1000 to 1099 px everything is as it was, the places' bar at the top included.
+- **Editor Mode** keeps its panes and its lines. Only the top bar over it is wider, as it is over every place, so that it does not move
+  from one to the next.
 
 ## Seen in the audit
 
