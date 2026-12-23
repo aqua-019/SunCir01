@@ -3,7 +3,7 @@
    on markup it has drawn:
    - a glass segmented row (.lk-seg) gets one chip that slides to the chosen segment (aria-selected, aria-pressed,
      aria-current, or a checked radio inside); without this file the chosen segment carries its own chip, so nothing
-     is lost;
+     is lost. A row that may take a second line (lk-wrap, lk-long, step 44) keeps that chip: a slide is one line's;
    - a box whose row of links scrolls sideways (.lk-fade, step 44) keeps the current one in view and says at which edge
      there is more (lk-more-start, lk-more-end);
    - a slider (.lk-slider) keeps its tide fill (--lk-v) with its value;
@@ -65,6 +65,7 @@
     row.style.setProperty('--lk-w', at.w + 'px');
   }
   function seg(row) {
+    if (row.classList.contains('lk-wrap') || row.classList.contains('lk-long')) return;
     if (row.hasAttribute('data-lk-slide')) { place(row); return; }
     var chip = document.createElement('span');
     chip.className = 'lk-seg-i';
@@ -79,6 +80,8 @@
         .observe(row, { subtree: true, attributes: true, attributeFilter: ['aria-selected', 'aria-pressed', 'aria-current', 'checked'] });
     }
     if (window.ResizeObserver) new ResizeObserver(function () { place(row); }).observe(row);
+    // A font that comes late moves the segments and not the row (step 44).
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(function () { place(row); });
   }
 
   // ---------------------------------------------------------------- a row that scrolls sideways in its box (step 44)

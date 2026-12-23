@@ -420,6 +420,7 @@ table.res{font-size:.875rem}
 /* volunteers per event */
 .vol-h{display:grid;gap:10px;justify-items:start;margin-bottom:16px}
 .vol-h>.lk-wrap>*{flex:0 1 auto}
+/* as it was; section 3 mends it */ .vol-h>.lk-seg{border-radius:var(--r-pill)}
 .role .volf{flex-wrap:wrap}
 .vol-n{color:var(--ink-2);font-size:var(--fs-small)}
 .vol-n b{font:800 1.25rem/1 var(--font-d);color:var(--ink)}
@@ -516,8 +517,9 @@ table.res{font-size:.875rem}
    reduced motion or Motion off). What the search finds is marked in --hl with an underline. */
 .faq-s{gap:8px;margin:0 0 20px;max-width:520px}
 .faq-s>label{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.faq-s .lk-search{padding-left:44px}
+.faq-s .lk-search{padding-left:44px;padding-right:.8rem}
 .faq-s .lk-find>svg{width:18px;height:18px;stroke-width:2.2}
+/* as it was; section 3 mends it */ .faq-s .lk-find>svg{stroke-linecap:square}
 .faq-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px 28px;align-items:start}
 .faq-sec{display:grid;gap:8px}
 .faq-sec h3{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;color:var(--ink-3)}

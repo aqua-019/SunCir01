@@ -223,7 +223,7 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Window, opaque window with a glass header, and the scrim behind them (step 44) | `<dialog class="lk-window"><header class="lk-window-h">…</header><div class="lk-window-b">…</div><footer class="lk-window-f">…</footer></dialog>`; `lk-window lk-solid` with `lk-head`; `lk-scrim` under a sheet that is no dialog |
 | Viewer, dark in every set, and the phone menu's curtain (step 44) | `<div class="lk-viewer">` or `<dialog class="lk-window lk-viewer">` with `lk-viewer-l`; `<dialog class="lk-curtain"><div class="lk-curtain-in"><nav>…</nav></div></dialog>` |
 | What floats at a screen's foot, an app's places, a menu above its button, a sheet in its page, a panel that fills a phone (step 44) | `lk-dock lk-bottom` or `lk-toast lk-bottom` (`--side`, `--foot`), `<nav class="lk-tabbar lk-places"><div class="lk-places-in">…</div></nav>`, `lk-menu`, `lk-page-sheet`, `lk-full` |
-| Podium, a bar beside its number, a form's rail, a meter with its state (step 44) | `<ol class="lk-podium"><li><b>Avery</b><span>398</span><span class="lk-step">1</span></li>…</ol>` (first, second, third), `<span class="lk-bar"><i></i></span>` (`lk-tide`), `<ol class="lk-rail"><li class="done">…<li class="now">…</ol><p class="lk-rail-n">`, `<meter class="lk-meter lk-gold">` (`lk-err`) |
+| Podium, a bar beside its number, a form's rail, a meter with its state (step 44) | `<ol class="lk-podium"><li><b>Avery</b><span>398</span><span class="lk-step">1</span></li>…</ol>` (first, second, third; `lk-raised` on the second's step and the third's), `<span class="lk-bar"><i></i></span>` (`lk-tide`), `<ol class="lk-rail"><li class="done">…<li class="now">…</ol><p class="lk-rail-n">`, `<meter class="lk-meter lk-gold">` (`lk-err`) |
 | Date tile, count pills, an evening's times, numbered steps (step 44) | `<div class="lk-date"><span>Dec</span><b>19</b></div>` (`lk-small`), `<span class="lk-tally lk-coral">3</span>`, `<span class="lk-count lk-20">`, `<ol class="lk-well lk-timeline"><li><time>…</time><b>…</b><span>…</span></li></ol>` (`lk-now`), `<ol class="lk-steps">` (`lk-bare`) |
 | A note with a rule at its start, and a line with its icon (step 44) | `<p class="lk-note">…</p>` (`lk-err`, `lk-tide`), `lk-note-i` for its sign, `<p class="lk-tip-line"><svg…/>…</p>` |
 | A password with Show inside, a media card with its words under it and its number, an empty place (step 44) | `<div class="lk-reveal"><input type="password" class="lk-field"><button class="lk-btn lk-clear lk-40 lk-reveal-b" aria-pressed="false">Show</button></div>`, `<div class="lk-raised lk-card"><div class="lk-media">…<span class="lk-tag lk-card-n">1</span></div>…</div>`, `lk-dash` |
@@ -254,7 +254,7 @@ it has drawn.
 - `init(root)`: wires every `.lk-seg`, `.lk-slider` and `.lk-confirm` under `root` (the document by default), once each.
 - `place(row)`: moves a segmented row's chip to its chosen segment now (after the page changes the choice in code).
 - A segmented row gets one chip (`.lk-seg-i`) that slides to the chosen segment; without `look.js` the chosen segment
-  carries its own chip, so nothing is lost.
+  carries its own chip, so nothing is lost. A row that may take a second line (`lk-wrap`, `lk-long`) keeps that chip.
 - A slider keeps its tide fill (`--lk-v`) with its value.
 - Slide to confirm: a drag of the knob past 90% of the track confirms; Enter or Space on the knob confirms; a click
   only nudges the knob, to show that it slides. Confirming fires `lk-confirm` on the track and says the track's

@@ -472,7 +472,7 @@
   function railHtml(s) {
     return '<div class="rail"><ol class="rail-s lk-rail" aria-hidden="true">' + railSteps(s, 4).map(function (st, i) {
       return '<li class="' + st + '"><b class="num">' + (st === 'done' ? I.check : i + 1) + '</b><span>' + esc(stepTitle(i)) + '</span></li>'; }).join('') +
-      '</ol><p class="lk-rail-n num">' + esc(T('signup.rail', { n: s + 1, total: 4 })) + '</p></div>';
+      '</ol><p class="lk-rail-n">' + esc(T('signup.rail', { n: s + 1, total: 4 })) + '</p></div>';
   }
   /* A person's own questions, under their division. Nothing at all when their division is asked none. */
   function personQsHtml(p, i) { var qs = personQs(p); return qs.length ? '<div class="pp-q">' + qDraw(qs, personPrefix(i), p.answers) + '</div>' : ''; }

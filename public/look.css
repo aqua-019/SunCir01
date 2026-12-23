@@ -690,6 +690,7 @@ button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:le
 .lk-steps.lk-bare>li{display:grid;grid-template-columns:28px 1fr;gap:10px;min-height:0;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--ink-2)}
 .lk-steps.lk-bare>li::before{position:static;width:26px;height:26px;background:var(--surface);box-shadow:var(--depth-panel);font-size:.85rem;color:var(--ink)}
 .lk-note{margin:4px 0 12px;padding:12px 14px;border-radius:var(--r-well);background:var(--surface-2);box-shadow:inset 4px 0 0 var(--rule,var(--gold));font-size:.875rem;font-weight:600}
+.lk-note:has(>.lk-note-i){display:flex;align-items:flex-start;gap:10px}
 .lk-note.lk-err{--rule:var(--err)}
 .lk-note.lk-tide{--rule:var(--tide)}
 .lk-note-i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--on-gold);font:800 .8125rem/1 var(--font-d)}

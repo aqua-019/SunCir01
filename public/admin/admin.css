@@ -1262,7 +1262,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .nb-tiles>.lk-stat{padding:12px 14px}
 .nb-tiles b{font-size:1.875rem;line-height:.95}
 .nb-tiles span{font-size:.6875rem}
-.nb-tiles .nb-small{margin-top:4px;font:500 .8125rem/1.3 var(--font-b);letter-spacing:0;text-transform:none}
+.nb-tiles .nb-small{margin-top:.25rem;font:500 .8125rem/1.3 var(--font-b);letter-spacing:0;text-transform:none}
 /* each event */
 .nb-each{margin-top:20px}
 .nb-events{display:grid;margin:10px 0 0;padding:4px 16px;list-style:none}

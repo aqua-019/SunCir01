@@ -52,6 +52,9 @@ export function kitCss() {
 .kit .kit-still{position:relative;inset:auto;z-index:auto;width:100%;min-width:0;height:auto;max-height:none;margin:0;animation:none}
 .kit-still>.lk-curtain-in{min-height:0;padding:20px;animation:none}
 .kit .kit-dark{border-radius:var(--r-panel)}
+.kit-gaps{display:grid;gap:12px;margin:12px 0}
+.kit-gaps>.kit-row,.kit-gaps>.kit-grid{margin:0}
+.kit-gaps>legend,.kit-row>legend{margin-bottom:8px}
 .kit .lk-page-sheet{animation:none}
 .kit .lk-places{margin-top:14px;width:max-content;max-width:100%}
 @media (max-width:999px){
@@ -217,9 +220,10 @@ export function kitPage(setId, { motion = true } = {}) {
 <div class="kit-cell kit-narrow"><div class="lk-fade"><nav class="lk-seg" aria-label="An event's parts"><a href="#s0">Sign-ups</a><a href="#s1">Email</a><a href="#s2" aria-current="page">Results</a><a href="#s3">Photos</a><a href="#s4">Details</a></nav></div></div>
 
 <h2 class="lk-h2">Filters and a table of lines</h2>
-<nav class="lk-filters" aria-label="Filter by links"><a href="#f1" aria-current="page">All <b>48</b></a><a href="#f2">New <b>6</b></a><a href="#f3">Mine <b>3</b></a></nav>
+<div class="kit-gaps"><nav class="lk-filters" aria-label="Filter by links"><a href="#f1" aria-current="page">All <b>48</b></a><a href="#f2">New <b>6</b></a><a href="#f3">Mine <b>3</b></a></nav>
 <div class="lk-filters lk-scroll" role="group" aria-label="Compare"><span class="lk-on">Dec 19</span><button type="button" aria-pressed="false">Nov 21</button><button type="button" aria-pressed="false">Oct 17</button></div>
 <fieldset class="kit-row"><legend class="kit-cap">Filter by radios</legend><span class="lk-filters"><label><input class="sr" type="radio" name="k-fr" checked>Everyone <b>48</b></label><label><input class="sr" type="radio" name="k-fr">Paid <b>40</b></label></span></fieldset>
+</div>
 <table class="lk-table lk-lines kit-lines"><caption class="lk-off-phone">Going and paid, by event</caption><thead><tr><th scope="col">Event</th><th scope="col" class="lk-n">Going</th><th scope="col" class="lk-n">Paid</th></tr></thead><tbody><tr><th scope="row">Dec 19</th><td class="lk-n" data-w="going">48</td><td class="lk-n" data-w="paid">40</td></tr><tr><th scope="row">Jan 16</th><td class="lk-n" data-w="going">31</td><td class="lk-n" data-w="paid">28</td></tr></tbody></table>
 
 <h2 class="lk-h2">Stats in wells</h2>
@@ -230,8 +234,8 @@ export function kitPage(setId, { motion = true } = {}) {
 <div class="kit-cell"><p class="lk-form-error">That email and password do not match.</p><p class="lk-form-error lk-wait">Too many tries. Wait 10 minutes.</p></div></div>
 
 <h2 class="lk-h2">Choices</h2>
-<fieldset><legend class="kit-cap">A raised card each</legend><div class="kit-grid"><label class="lk-raised lk-choice kit-card"><input class="lk-radio" type="radio" name="k-c" checked><span>Dusk</span></label><label class="lk-raised lk-choice kit-card"><input class="lk-radio" type="radio" name="k-c"><span>Sunrise</span></label></div></fieldset>
-<fieldset><legend class="kit-cap">A photo each</legend><div class="lk-picks"><label class="lk-pick"><input type="radio" name="k-p" checked><span class="lk-media"><img src="/media/s7-ocean.jpg" alt=""></span><span class="lk-pick-ck" aria-hidden="true">✓</span><span>The ocean</span></label><label class="lk-pick"><input type="radio" name="k-p"><span class="lk-well">None</span><span>No photo</span></label></div></fieldset>
+<fieldset class="kit-gaps"><legend class="kit-cap">A raised card each</legend><div class="kit-grid"><label class="lk-raised lk-choice kit-card"><input class="lk-radio" type="radio" name="k-c" checked><span>Dusk</span></label><label class="lk-raised lk-choice kit-card"><input class="lk-radio" type="radio" name="k-c"><span>Sunrise</span></label></div></fieldset>
+<fieldset class="kit-gaps"><legend class="kit-cap">A photo each</legend><div class="lk-picks"><label class="lk-pick"><input type="radio" name="k-p" checked><span class="lk-media"><img src="/media/s7-ocean.jpg" alt=""></span><span class="lk-pick-ck" aria-hidden="true">✓</span><span>The ocean</span></label><label class="lk-pick"><input type="radio" name="k-p"><span class="lk-well">None</span><span>No photo</span></label></div></fieldset>
 
 <h2 class="lk-h2">Glass in glass</h2>
 <div class="kit-photo"><img src="/media/s7-groupbeach.jpg" alt=""><div class="kit-two"><div class="lk-glass kit-card kit-glass"><p class="lk-label">A glass card</p><p class="kit-text">The next event, on the sky.</p><button type="button" class="lk-btn lk-clear">See the board</button></div><div><span class="lk-caption lk-flat kit-cap-in">Heat 2, no blur</span></div></div></div>
@@ -250,7 +254,7 @@ export function kitPage(setId, { motion = true } = {}) {
 <nav class="lk-tabbar lk-places kit-still" aria-label="Places"><div class="lk-places-in"><a href="#p1" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg><span>Today</span></a><a href="#p2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v13H4zM4 10h16"/></svg><span>Events</span></a><a href="#p3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M5 7h14M5 17h14"/></svg><span>More</span></a></div></nav>
 
 <h2 class="lk-h2">Podium, bars and the rail</h2>
-<div class="kit-two"><ol class="lk-podium" aria-label="The first three"><li><b>Avery</b><span>398</span><span class="lk-step">1</span></li><li><b>Jordan</b><span>371</span><span class="lk-step">2</span></li><li><b>Sam</b><span>355</span><span class="lk-step">3</span></li></ol>
+<div class="kit-two"><ol class="lk-podium" aria-label="The first three"><li><b>Avery</b><span>398</span><span class="lk-step">1</span></li><li><b>Jordan</b><span>371</span><span class="lk-step lk-raised">2</span></li><li><b>Sam</b><span>355</span><span class="lk-step lk-raised">3</span></li></ol>
 <div class="kit-cell"><span class="lk-bar kit-70" aria-hidden="true"><i></i></span><span class="lk-bar lk-tide kit-40" aria-hidden="true"><i></i></span><meter class="lk-meter lk-gold" min="0" max="100" value="86" aria-label="Storage, nearly full">86%</meter><meter class="lk-meter lk-err" min="0" max="100" value="100" aria-label="Storage, full">100%</meter><ol class="lk-rail"><li class="done"><b>✓</b><span>You</span></li><li class="now"><b>2</b><span>Challenges</span></li><li><b>3</b><span>Waiver</span></li><li><b>4</b><span>Pay</span></li></ol><p class="lk-rail-n">Step 2 of 4</p></div></div>
 
 <h2 class="lk-h2">Dates, counts, steps and notes</h2>
