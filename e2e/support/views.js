@@ -800,7 +800,7 @@ const STEP23 = [
   } },
   { name: 'portal-events', kind: 'portal-places', open: async ({ page }) => {
     await places(page, '#events');
-    await expect(page.getByText(/^Past events \(\d+\)$/)).toBeVisible();
+    await expect(page.getByText(/^Earlier events \(\d+\)$/)).toBeVisible();
     return {};
   } },
   { name: 'portal-messages-volunteers', kind: 'portal-places', open: async ({ page }) => {

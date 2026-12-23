@@ -226,7 +226,7 @@
       keywords: ['pass', 'resend', 'again', 'lost', 'qr', 'code', 'email', 'ticket', 'did not get', 'waiting passes'] },
     { id: 'results', title: 'How do I enter results and publish them?', go: '#events',
       steps: [
-        'Open the event in Events (a past one is under Past events, at the end) and choose Results.',
+        'Open the event in Events (a past one is above today’s sun, the older ones folded in Earlier events) and choose Results.',
         'Under each challenge, press Add a result, type the name and the result, and press Save result.',
         'A result with no name shows as Unknown Athlete until someone claims it.',
         'Press Publish results to put them on the site. An owner can take them down again.',
@@ -359,7 +359,7 @@
     // step 41: the winners' episode
     { id: 'episode', title: 'How do I add the winners’ podcast episode?', go: '#events',
       steps: [
-        'Open the event in Events (a past one is under Past events, at the end), then Results. The winners’ episode is under the results.',
+        'Open the event in Events (a past one is above today’s sun, the older ones folded in Earlier events), then Results. The winners’ episode is under the results.',
         'Type the episode’s title and paste its link from YouTube, Spotify, Apple Podcasts or Buzzsprout. Press Save episode.',
         'On an Apple Podcasts link the part that names the episode is taken off, so it opens the show. The other three open the episode.',
         'Once the event’s results are published, the board has Listen to the winners and a mark beside each winner’s name, and the home page’s Podcast section lists the episode.',

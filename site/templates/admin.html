@@ -110,7 +110,7 @@
   <p class="hint unchecked" data-bind="unchecked" hidden>Some things couldn't be checked. Refresh to try again.</p>
  </section>
 
- <!-- Events (step 23): one row per event, upcoming, then drafts, then the past ones folded. From GET overview. -->
+ <!-- Events (step 23): one row per event, from step 48 along a line in time. From GET overview and GET timeline. -->
  <section class="screen" data-screen="events" hidden aria-labelledby="es-h">
   <div class="screen-h">
    <h1 id="es-h">Events</h1>
@@ -122,7 +122,7 @@
    <!-- Step 26: the booked requests, owners and staff. -->
    <p class="ev-new ev-bk"><a class="lk-btn lk-clear lk-40" href="#bookings">Bookings</a> <span class="hint">Booked requests, soonest first.</span></p>
   </div>
-  <div class="ev-rows" data-bind="events"></div>
+  <div class="ev-rows lk-along" data-bind="events"></div>
  </section>
 
  <!-- Messages -->

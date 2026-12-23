@@ -33,16 +33,10 @@ async function askHelp(page, typed, title, says) {
   for (const s of [].concat(says)) await expect(topic).toContainText(s);
   await topic.getByRole('link', { name: 'Take me there' }).click();
 }
-/** From Events, the event (a past one is in the fold at the end) and one of its parts, tapped. */
-async function openEvent(page, name, part, { past = false } = {}) {
+/** From Events, the event and one of its parts, tapped. */
+async function openEvent(page, name, part) {
   await expect(page).toHaveURL(/#events$/);
   const link = page.locator('[data-screen="events"]').getByRole('link', { name: new RegExp(name) }).first();
-  if (past) {
-    // The fold stays as it was left, so it is looked at once the screen is drawn.
-    const fold = page.locator('details', { has: page.getByText(/^Past events \(\d+\)$/) });
-    await expect(fold).toBeVisible();
-    if (!(await fold.evaluate((el) => el.open))) await fold.getByText(/^Past events/).click();
-  }
   await link.click();
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
   if (part) await page.getByRole('navigation', { name: 'This event' }).getByRole('link', { name: part }).click();
@@ -75,8 +69,8 @@ test('@phone staff add the winners’ episode', async ({ page }) => {
   const title = `The October winners ${unique()}`, url = 'https://open.spotify.com/episode/e2eStaff42';
   dropEpisodes();
   try {
-    await askHelp(page, "add the winners' episode", 'How do I add the winners’ podcast episode?', ['a past one is under Past events', 'Press Save episode']);
-    await openEvent(page, 'October Circuit', 'Results', { past: true });
+    await askHelp(page, "add the winners' episode", 'How do I add the winners’ podcast episode?', ['a past one is above today’s sun', 'Press Save episode']);
+    await openEvent(page, 'October Circuit', 'Results');
     const box = page.getByRole('form', { name: 'The winners’ episode' });
     await box.getByRole('textbox', { name: 'Episode title' }).fill(title);
     await box.getByRole('textbox', { name: 'Link to the episode' }).fill(`${url}?si=Ab12Cd34`);
@@ -167,12 +161,12 @@ test('@phone staff answer the alerts of an event’s results', async ({ page }) 
   try {
     expect((await adminCall(page, 'results/save', { event: 'nov08', challenge: 'pushups', name, value: 3, request_id: crypto.randomUUID() })).status).toBe(200);
     await askHelp(page, 'publish results', 'How do I enter results and publish them?', ['Press Publish results', 'Remove takes it out']);
-    await openEvent(page, 'November Circuit', 'Results', { past: true });
+    await openEvent(page, 'November Circuit', 'Results');
     await cancelThenDo(page, page.getByRole('button', { name: /^Publish results \(\d+\)$/ }), { title: /^Put \d+ results? of November Circuit on the site\?$/, yes: 'Publish' });
     await expect.poll(live).toBe('true');
 
     await askHelp(page, 'delete a wrong result', 'How do I enter results and publish them?', 'closes any claim on it');
-    await openEvent(page, 'November Circuit', 'Results', { past: true });
+    await openEvent(page, 'November Circuit', 'Results');
     await page.getByRole('group', { name: 'Challenge' }).getByRole('radio', { name: /^Pushups/ }).check();
     await page.getByRole('button', { name: new RegExp(`^\\d+ ${name} `) }).click();
     await cancelThenDo(page, page.locator('.res-row.open').getByRole('button', { name: 'Remove', exact: true }), { title: `Remove ${name} · 3 from Pushups?`,
@@ -180,7 +174,7 @@ test('@phone staff answer the alerts of an event’s results', async ({ page }) 
     await expect.poll(mine).toBe('0');
 
     await askHelp(page, 'remove the winners’ episode', 'How do I add the winners’ podcast episode?', 'Remove takes it off the site');
-    await openEvent(page, 'November Circuit', 'Results', { past: true });
+    await openEvent(page, 'November Circuit', 'Results');
     await cancelThenDo(page, page.getByRole('form', { name: 'The winners’ episode' }).getByRole('button', { name: 'Remove', exact: true }), { title: 'Remove the winners’ episode?',
       line: 'Its link leaves the board and the Podcast section. The episode itself stays where it is.', yes: 'Remove' });
     await expect.poll(episode).toBe('none');

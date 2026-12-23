@@ -71,6 +71,8 @@
   /* GET today (step 23): { today, rows: [{ id, kind, ... }], next, unchecked: [codes], new_messages, email_on (owners) }.
      lib/admin/today.js says what each row holds. */
   function today() { return request('GET', 'today'); }
+  /* GET timeline (owners, staff; step 48): { next, past }, what Events shows beside GET overview's rows. */
+  function timeline() { return request('GET', 'timeline'); }
   /* GET search (step 23): { people, messages, events }, each { total, more, items }. The words go in the x-search
      header, never in the address, so no log keeps them. 503 search_not_ready before migration 0013. */
   function search(q) { return request('GET', 'search', null, false, null, { 'x-search': encodeURIComponent(q) }); }
@@ -306,7 +308,7 @@
 
   window.SCADMIN = {
     request: request, login: login, logout: logout, me: me, changePassword: changePassword, overview: overview,
-    messages: messages, today: today, search: search, setMessageStatus: setMessageStatus, staff: staff, addStaff: addStaff, resetStaff: resetStaff,
+    messages: messages, today: today, timeline: timeline, search: search, setMessageStatus: setMessageStatus, staff: staff, addStaff: addStaff, resetStaff: resetStaff,
     updateStaff: updateStaff, eventDetail: eventDetail, checkin: checkin, setPayment: setPayment,
     updateRegistration: updateRegistration, removeRegistration: removeRegistration, exportCsv: exportCsv, waiver: waiver,
     emails: emails, email: email, emailPreview: emailPreview, emailTest: emailTest, emailSend: emailSend,

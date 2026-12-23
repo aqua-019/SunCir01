@@ -1018,9 +1018,10 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 /* ── end: today ── */
 
 /* ── part: portal-events (step 32) ── */
-/* Events: New event (owners, the Sun) and Bookings (Clear glass) at the top; coming up, the drafts and the folded past
-   events, each a panel of rows: a small date tile, the name with its state as a chip with its word, the date, going,
-   spots and the unpaid (a gold count chip), and a chevron. */
+/* Events: New event (owners, the Sun) and Bookings (Clear glass) at the top; then (step 48) a line in time (lk-along):
+   what is over, today with the sun, the next event raised, the later ones and the drafts. A row is a small date tile,
+   the name with its state as a chip with its word, the date, going, spots and the unpaid (a gold count chip), and a
+   chevron. The next event (ev-next) has its own sunset, and four links that say what is ready. */
 .ev-acts{display:flex;flex-wrap:wrap;gap:var(--s-2) 18px;margin:0 0 1.2rem}
 .ev-new{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0}
 .ev-new[hidden]{display:none}
@@ -1036,8 +1037,32 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .ev-row-d{color:var(--ink-2);font-size:var(--fs-small)}
 .ev-row-nums{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) 14px;font-size:var(--fs-small);font-weight:600;color:var(--ink-2)}
 /* The past events: an accordion row that folds them away. */
-.ev-past{margin-top:1.375rem}
+.ev-past{margin-bottom:var(--s-2)}
 .ev-past>div{margin-top:var(--s-2)}
+:is(.is-past,.is-fold) .ev-row{padding-block:10px}
+:is(.is-past,.is-fold) .ev-row-m{gap:2px}
+.ev-won{margin-left:var(--s-2);color:var(--hl)}
+.ev-next{overflow:visible}
+.ev-next-a{display:block;border-radius:var(--r-raised);color:var(--ink);text-decoration:none}
+.ev-next-a:hover .ev-row-n{text-decoration:underline;text-underline-offset:3px}
+.ev-next-a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.ev-next .lk-media{display:block;height:132px;border-radius:var(--r-raised) var(--r-raised) 0 0}
+.ev-next canvas{display:block;width:100%;height:100%;object-fit:cover}
+.ev-next-w{display:grid;gap:var(--s-1);padding:var(--s-3) 14px}
+.ev-next .ev-row-n{font-size:var(--fs-head)}
+.ev-far{font:800 var(--fs-part)/1 var(--font-d);text-transform:uppercase}
+.ev-ready{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2);margin:0;padding:0 14px 14px}
+.ev-ready a{display:flex;align-items:center;gap:var(--s-2);min-height:48px;padding:6px 10px;border-radius:var(--r-well);background:var(--fill-well);box-shadow:var(--depth-well);color:var(--ink);text-decoration:none}
+.ev-ready a:hover b{text-decoration:underline;text-underline-offset:3px}
+.ev-ready i{flex:none;display:grid;place-items:center;width:22px;height:22px;border:2px dashed var(--ink-3);border-radius:var(--r-pill);font:800 var(--fs-small)/1 var(--font-b)}
+.ev-ready .is-ok i{border:0;background:var(--ok);color:var(--on-ok,var(--bg))}
+.ev-ready span{display:grid;gap:2px;min-width:0}
+.ev-ready b{font-size:var(--fs-label);line-height:1.1}
+.ev-ready small{color:var(--ink-2);font-size:var(--fs-small);line-height:1.2}
+@media (min-width:640px){
+.ev-next .lk-media{height:196px}
+.ev-ready{grid-template-columns:repeat(4,1fr)}
+}
 .ev-also{margin:-.375rem 0 1rem;color:var(--ink-2);font-weight:600}
 .ev-also a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink-2);text-underline-offset:3px}
 /* ── end: portal-events ── */
