@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   var P = window.SCPORTAL, NS = 'http://www.w3.org/2000/svg';
-  var ARC = 0.52, LINE = 0.76, SUN = 19, WORDS = 78; // the arc's height over the horizon, the horizon, the sun, the room the words take
+  var ARC = 0.52, LINE = 0.76, SUN = 19, WORDS = 78; // the arc's height over the horizon at most, the horizon, the sun, the room the words take
 
   function put(at, tag, attrs, text) {
     var el = document.createElementNS(NS, tag);
@@ -44,6 +44,7 @@
     var W = box.clientWidth, H = box.clientHeight, old = box.querySelector('svg');
     if (!W || !H) return;
     var c = colours(o.now, o.sun), line = Math.round(H * LINE), rise = o.sun.rise, down = o.sun.set;
+    var arc = Math.min(line * ARC, line - WORDS - SUN); // the sun passes under the words, however long a name is
     var marks = o.marks.concat([{ at: down, name: 'Sunset' }]).sort(function (a, b) { return a.at - b.at; });
     var first = marks[0].at, last = marks[marks.length - 1].at;
     // The hours up to the first mark take a third of the width and the marks the rest, so that they stand apart.
@@ -53,7 +54,7 @@
       return Math.round(W * Math.max(0.03, Math.min(0.96, a[1] + (b[1] - a[1]) * (m - a[0]) / (b[0] - a[0]))));
     }
     var left = x(rise), right = x(down), sx = x(Math.max(o.now, rise)), up = (sx - left) / (right - left || 1);
-    var under = Math.max(o.now - down, rise - o.now), sy = Math.round(under > 0 ? line + Math.min(60, under * 1.2) : line - line * ARC * 4 * up * (1 - up));
+    var under = Math.max(o.now - down, rise - o.now), sy = Math.round(under > 0 ? line + Math.min(60, under * 1.2) : line - arc * 4 * up * (1 - up));
 
     var svg = document.createElementNS(NS, 'svg');
     [['viewBox', '0 0 ' + W + ' ' + H], ['aria-hidden', 'true'], ['focusable', 'false']].forEach(function (a) { svg.setAttribute(a[0], a[1]); });
@@ -73,7 +74,7 @@
         }
       }
     }
-    put(svg, 'path', { 'class': 'lk-sky-arc', d: 'M' + left + ' ' + line + 'Q' + (left + right) / 2 + ' ' + Math.round(line - 2 * line * ARC) + ' ' + right + ' ' + line });
+    put(svg, 'path', { 'class': 'lk-sky-arc', d: 'M' + left + ' ' + line + 'Q' + (left + right) / 2 + ' ' + Math.round(line - 2 * arc) + ' ' + right + ' ' + line });
     // Nothing bright passes behind the words: high in the sky the sun's glow is no wider than the room it has.
     if (!c.flat && under < 60) put(svg, 'circle', { cx: sx, cy: sy, r: Math.max(SUN + 4, Math.min(64, sy - WORDS)), fill: 'url(#sky-s)' });
     if (under < 60) put(svg, 'circle', { 'class': 'lk-sky-sun', cx: sx, cy: sy, r: SUN });
