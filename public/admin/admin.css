@@ -1348,3 +1348,19 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .ac-filter{grid-template-columns:repeat(3,1fr)}
 }
 /* ── end: activity ── */
+
+/* ── part: change (step 47) ── */
+/* The portal's changes of place: a chevron edge between its five places, in the direction of the bar, and a fade through
+   between the parts of an event. */
+html[data-lk-go=next]::view-transition-new(root){animation:lk-next .46s var(--spring) both}
+html[data-lk-go=back]::view-transition-new(root){animation:lk-back .46s var(--spring) both}
+@keyframes lk-next{from{clip-path:polygon(114% 0,140% 0,140% 100%,114% 100%,100% 50%)}to{clip-path:polygon(-16% 0,140% 0,140% 100%,-16% 100%,-30% 50%)}}
+@keyframes lk-back{from{clip-path:polygon(-14% 0,-40% 0,-40% 100%,-14% 100%,0 50%)}to{clip-path:polygon(116% 0,-40% 0,-40% 100%,116% 100%,130% 50%)}}
+html[data-lk-go=part] [data-ev-view]:not([hidden]){view-transition-name:lk-part}
+html[data-lk-go=part]::view-transition-old(root){display:none}
+html[data-lk-go=part]::view-transition-group(lk-part){animation:none}
+html[data-lk-go=part]::view-transition-old(lk-part){animation:lk-part-out .12s var(--spring) both;mix-blend-mode:normal}
+html[data-lk-go=part]::view-transition-new(lk-part){animation:lk-part-in .12s var(--spring) both;mix-blend-mode:normal}
+@keyframes lk-part-out{50%,to{opacity:0}}
+@keyframes lk-part-in{from,50%{opacity:0}}
+/* ── end: change ── */

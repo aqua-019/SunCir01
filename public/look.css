@@ -619,6 +619,14 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 @keyframes lk-turn{to{transform:rotate(1turn)}}
 /* ── end: states ── */
 
+/* ── part: change (step 47) ── */
+/* A change of place, drawn by the browser's own view transitions (SCLOOK.change). What is under the picture answers at
+   once, and any press ends it. html[data-lk-go] says which change it is; the portal's are drawn in admin/admin.css. The
+   public pages have none: theirs came later than 150 ms after the press on a slow phone (docs/design/0.8/step-47.md). */
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+/* ── end: change ── */
+
 /* ── part: still (step 28) ── */
 /* Reduced motion and Motion off build no sheen and no springs: the still first frame is what ships. ui.css already
    stops every animation and transition; the sheen layer is not drawn at all. */

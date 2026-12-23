@@ -47,6 +47,8 @@
   // Shared with other files (see portal.js): this file's copy follows every P.share.
   var mailList;
   P.watch('mailList', function (v) { mailList = v; });
+  var evNow;
+  P.watch('ev', function (v) { evNow = v; });
 
   // ---------------------------------------------------------------- screens
   // The place each screen is in: the one marked in the bar.
@@ -83,6 +85,16 @@
     $all('[data-act="change-password"]').forEach(function (b) { b.hidden = state.forced; });
     status('');
     window.scrollTo(0, 0);
+  }
+
+  // Step 47: how the change to the address's place is drawn (SCLOOK.change): between the five places in the direction of
+  // the bar, and between the parts of an event. Any other change is a cut, as it was.
+  var PLACES = ['today', 'events', 'messages', 'editor', 'more'];
+  function way() {
+    var tab = location.hash.slice(1) || 'today', to = screenOf(tab), from = PLACES.indexOf(PLACE[state.screen]), by = PLACES.indexOf(PLACE[to]) - from;
+    if (from < 0) return null;
+    if (by) return by > 0 ? 'next' : 'back';
+    return state.screen === 'event' && to === 'event' && evNow && tab.split(/[/?]/)[1] === evNow.slug ? 'part' : null;
   }
 
   function route() {
@@ -518,7 +530,7 @@
       input.focus();
     });
     window.addEventListener('hashchange', function () {
-      if (state.me && !state.forced) route();
+      if (state.me && !state.forced) window.SCLOOK.change(way(), route);
     });
     A.onSignedOut(signedOut);
     A.onPasswordChange(function () {

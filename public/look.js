@@ -9,6 +9,7 @@
    - a press (step 47): one listener for the page puts lk-down on the control under the finger, the pointer or the key
      while it is down, with the point touched (--x, --y); look.css does the rest;
    - a number that changes rolls its digits: SCLOOK.roll(el, text, name);
+   - a change of place: SCLOOK.change(kind, update), with the browser's own view transitions;
    - a hold: SCLOOK.hold(button, done, asked). What moves money by hand takes 0.9 seconds of pressing, the fill crossing
      the button; let go early and nothing happens. A click that nobody held (a screen reader's) calls asked instead;
    - a slider (.lk-slider) keeps its tide fill (--lk-v) with its value;
@@ -292,13 +293,27 @@
   }
   function presses() {
     var on = function (type, fn) { document.addEventListener(type, fn, { capture: true, passive: true }); };
-    on('pointerdown', function (e) { if (e.isPrimary !== false && !(e.button > 0)) press(e.target, e.clientX, e.clientY); });
+    on('pointerdown', function (e) {
+      if (e.isPrimary === false || e.button > 0) return;
+      // During a change of place the browser gives a press to the picture (<html>), not to what stands under it: the
+      // press ends the change, and is passed on.
+      var at = e.target;
+      through = null;
+      if (settle() && at === document.documentElement) at = through = document.elementFromPoint(e.clientX, e.clientY);
+      press(at, e.clientX, e.clientY);
+    });
+    on('click', function (e) {
+      var el = through && through.closest(PRESSED);
+      through = null;
+      if (el && e.target === document.documentElement && el.contains(document.elementFromPoint(e.clientX, e.clientY))) el.click();
+    });
     on('pointerup', lift);
     on('pointercancel', function () { lift(true); });
     on('pointermove', function (e) {
       if (down && down.els[0].type !== 'range' && away(down.els[down.els.length - 1], e)) lift(true);
     });
     on('keydown', function (e) {
+      settle();
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       var el = e.target, choice = /^(radio|checkbox)$/.test(el.type);
       if (e.key === ' ' ? choice || (el.matches && el.matches('button,summary,[role="button"]')) : e.key === 'Enter' && !choice && el.matches && el.matches('a[href],button,summary,[role="button"]')) press(el);
@@ -403,6 +418,24 @@
     setTimeout(function () { if (copy.parentNode !== el) return; el.removeChild(copy); el.classList.remove('lk-rolls'); }, 300);
   }
 
+  // ---------------------------------------------------------------- a change of place (step 47)
+  // The browser's own view transitions, where it has them: `kind` goes on <html> as data-lk-go, and the CSS draws it
+  // (look.css and admin/admin.css, "part: change"). update() changes the page, focus and all, before the picture moves.
+  // Nothing where nothing may move, or where the browser has drawn the change itself (a swipe back); and never two: a
+  // second change, or any press, ends the one under way.
+  var under = null, drawn = false, through = null;
+  function settle() { if (under) under.skipTransition(); return !!under; }
+  function change(kind, update) {
+    var root = document.documentElement, own = drawn;
+    drawn = false;
+    settle();
+    if (!kind || own || !document.startViewTransition || still() || document.hidden) { update(); return; }
+    root.setAttribute('data-lk-go', kind);
+    var t = under = document.startViewTransition(update);
+    function over() { if (under === t) { under = null; root.removeAttribute('data-lk-go'); } }
+    t.ready.catch(function () { /* ended before it began */ });
+    t.finished.then(over, over);
+  }
   function init(root) {
     root = root || document;
     if (!root.querySelectorAll) return;
@@ -412,11 +445,12 @@
     Array.prototype.forEach.call(root.querySelectorAll('.lk-confirm'), slideConfirm);
   }
 
-  var api = { init: init, place: place, inView: inView, roll: roll, hold: hold, pure: { indicator: indicator, digits: digits, heldFor: heldFor, HOLD_MS: HOLD_MS, more: more, progress: progress, confirms: confirms, share: share, tipShift: tipShift, CONFIRM_AT: CONFIRM_AT } };
+  var api = { init: init, place: place, inView: inView, roll: roll, hold: hold, change: change, pure: { indicator: indicator, digits: digits, heldFor: heldFor, HOLD_MS: HOLD_MS, more: more, progress: progress, confirms: confirms, share: share, tipShift: tipShift, CONFIRM_AT: CONFIRM_AT } };
   window.SCLOOK = api;
   if (typeof document !== 'undefined' && document.readyState) {
     tips();
     presses();
+    if (window.addEventListener) window.addEventListener('popstate', function (e) { drawn = !!e.hasUAVisualTransition; });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { init(document); });
     else init(document);
   }
