@@ -184,7 +184,7 @@
     if (!e) {
       if (unread) return; // could not be read: the line at the bottom says so
       box.appendChild(h('div', { class: 'next-none lk-panel' }, [
-        h('p', { text: 'No event coming up.' }),
+        h('p', { text: 'No event coming up.' + (owner ? ' The next one shows here, with its sign-ups and its crew.' : ' It shows here once an owner opens one.') }),
         // With no event there is no Check-in: New event is the screen's one Sun (owners).
         owner ? h('p', { class: 'next-new' }, [h('a', { class: 'lk-btn lk-sun lk-40', href: '#new-event', text: 'New event' })]) : null
       ]));

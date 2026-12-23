@@ -206,5 +206,19 @@
     return best;
   }
 
-  window.SCCHARTS = { signupChart: signupChart, nearest: nearest, shortDay: shortDay, niceMax: niceMax, palette: palette, payBar: payBar };
+  // Step 48: the number of an event that changed most since the last event before it: { key, by, last }. Before its day an
+  // event is compared by what it has by then (people, sign-ups, volunteers); after it, by who came as well. By how many,
+  // not by percent: one person more than one is not news. Even, or with no event before it, how many are going leads.
+  function leading(e, events) {
+    var last = (events || []).filter(function (o) { return o.slug !== e.slug && !o.upcoming && o.event_date < e.event_date; })
+      .sort(function (a, b) { return a.event_date < b.event_date ? 1 : -1; })[0] || null;
+    var best = { key: 'people', by: 0, last: last };
+    if (last) ['people', 'registrations', 'volunteers'].concat(e.upcoming ? [] : ['checked_in', 'no_shows', 'walk_ups']).forEach(function (k) {
+      if (e[k] == null || last[k] == null) return;
+      if (Math.abs(e[k] - last[k]) > Math.abs(best.by)) { best.key = k; best.by = e[k] - last[k]; }
+    });
+    return best;
+  }
+
+  window.SCCHARTS = { leading: leading, signupChart: signupChart, nearest: nearest, shortDay: shortDay, niceMax: niceMax, palette: palette, payBar: payBar };
 })();

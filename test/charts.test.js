@@ -186,3 +186,17 @@ test('how people paid as one bar: each share placed from the left, rows with non
   assert.deepEqual(bar.map((s) => [s.kind, s.x, s.w]), [['at_checkin', 0, 40], ['online', 40, 20], ['unpaid', 60, 40]]);
   assert.deepEqual(plain(window.SCCHARTS.payBar([])), []);
 });
+
+// ---------------------------------------------------------------- step 48: the number that leads
+const evt = (slug, event_date, over = {}) => ({ slug, name: slug, event_date, upcoming: false, people: 40, registrations: 30, volunteers: 10, checked_in: 35, no_shows: 5, walk_ups: 4, ...over });
+
+test('one number leads: the one that changed most since the last event, by how many and not by percent', () => {
+  const lead = (e, list) => plain(window.SCCHARTS.leading(e, list));
+  const nov = evt('nov', '2026-11-08'), oct = evt('oct', '2026-10-14', { people: 10 });
+  const jan = evt('jan', '2027-01-16', { upcoming: true, people: 46, registrations: 30, volunteers: 2, checked_in: 0, no_shows: null });
+  assert.deepEqual([lead(jan, [jan, oct, nov]).key, lead(jan, [jan, oct, nov]).by, lead(jan, [jan, oct, nov]).last.slug], ['volunteers', -8, 'nov'], 'nobody is in before the day: not compared');
+  assert.deepEqual([lead(nov, [jan, oct, nov]).key, lead(nov, [jan, oct, nov]).by], ['people', 30]);
+  assert.equal(lead(evt('dec', '2026-12-12', { walk_ups: 20 }), [oct, nov]).key, 'walk_ups', 'after its day, who came counts');
+  assert.deepEqual(lead(oct, [oct, nov, jan]), { key: 'people', by: 0, last: null }, 'no event before it');
+  assert.equal(lead(evt('dec', '2026-12-12'), [nov]).by, 0, 'the same as the last one');
+});

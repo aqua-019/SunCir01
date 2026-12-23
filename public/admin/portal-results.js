@@ -742,7 +742,7 @@
     if (c) {
       pendingLines(c).forEach(function (el) { b.pending.appendChild(el); });
       b.list.appendChild(recordLine(c));
-      if (!c.results.length) b.list.appendChild(h('p', { class: 'hint', text: 'No ' + c.name + ' results yet.' }));
+      if (!c.results.length) b.list.appendChild(h('p', { class: 'lk-empty lk-dash', text: 'No ' + c.name + ' results yet. They show here, best first.' }));
       else b.list.appendChild(h('ol', { class: 'res-list lk-rows', 'aria-label': c.name + ', best first' }, c.results.map(function (r) { return resultRow(c, r); })));
       if (isOwner()) b.list.appendChild(handRecord(c));
     }

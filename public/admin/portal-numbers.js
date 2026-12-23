@@ -75,14 +75,14 @@
     var chosen = d.signups && d.signups.chosen;
     host.textContent = '';
     if (!chosen) {
-      host.appendChild(h('p', { class: 'hint', text: 'No events yet. Numbers start once an event is on the site.' }));
+      host.appendChild(D.empty('No events yet. Numbers start once an event is on the site.', ['See Events', '#events']));
       return;
     }
     var ev = d.events.filter(function (e) { return e.slug === chosen.slug; })[0];
     host.appendChild(picker(d, chosen));
     host.appendChild(compareBox(d, chosen));
     host.appendChild(chartCard(d, chosen));
-    if (ev) host.appendChild(tiles(ev));
+    if (ev) host.appendChild(tiles(ev, d.events));
     host.appendChild(eventsList(d));
     if (d.owner && d.payments) host.appendChild(paymentsCard(d, chosen));
     if (d.owner && d.returning) host.appendChild(returningCard(d.returning));
@@ -112,21 +112,29 @@
     return h('div', { class: 'fld nb-pick' }, [h('label', { for: 'nb-event', text: 'Event' }), h('span', { class: 'lk-select' }, [sel])]);
   }
 
-  // The event's numbers, each in a well: the number, its words, and a line under some.
-  function tile(value, label, small) {
-    return h('div', { class: 'lk-well lk-stat' }, [h('b', { text: String(value) }), h('span', { text: label }), small ? h('span', { class: 'nb-small', text: small }) : null]);
+  // The event's numbers, each in a well: the number, its words, and a line under some. Step 48: one leads, the number that
+  // changed most since the last event (charts.js), and says by how much; the others are quieter.
+  function tile(value, label, small, lead) {
+    return h('div', { class: 'lk-well lk-stat' + (lead ? ' nb-lead' : '') }, [h('b', { text: String(value) }), h('span', { text: label }), small ? h('span', { class: 'nb-small', text: small }) : null]);
   }
-  function tiles(e) {
+  function tiles(e, events) {
+    var lead = C.leading(e, events), n = lead.by, was = lead.last ? 'at ' + lead.last.name : '';
     var list = [
-      tile(e.people, 'people going', plural(e.adults, 'adult', 'adults') + ' · ' + e.youth + ' youth'),
-      tile(e.registrations, e.registrations === 1 ? 'sign-up' : 'sign-ups'),
-      tile(e.walk_ups, e.walk_ups === 1 ? 'walk-up' : 'walk-ups'),
-      tile(e.checked_in, 'checked in'),
-      e.no_shows != null ? tile(e.no_shows, e.no_shows === 1 ? 'no-show' : 'no-shows') : null,
-      tile(e.volunteers, e.volunteers === 1 ? 'volunteer confirmed' : 'volunteers confirmed'),
-      e.upcoming || e.waitlist ? tile(e.waitlist, 'on the waitlist', e.waitlist ? plural(e.waitlist_people, 'person', 'people') : null) : null
-    ];
-    return h('div', { class: 'nb-tiles', 'aria-label': 'This event', role: 'group' }, list);
+      ['people', 'person going', 'people going', plural(e.adults, 'adult', 'adults') + ' · ' + e.youth + ' youth'],
+      ['registrations', 'sign-up', 'sign-ups'],
+      ['walk_ups', 'walk-up', 'walk-ups'],
+      ['checked_in', 'checked in', 'checked in'],
+      e.no_shows != null ? ['no_shows', 'no-show', 'no-shows'] : null,
+      ['volunteers', 'volunteer confirmed', 'volunteers confirmed'],
+      e.upcoming || e.waitlist ? ['waitlist', 'on the waitlist', 'on the waitlist', e.waitlist ? plural(e.waitlist_people, 'person', 'people') : null] : null
+    ].filter(Boolean).map(function (t) {
+      var first = t[0] === lead.key;
+      var says = first && lead.last ? (n ? Math.abs(n) + (n > 0 ? ' more than ' : ' fewer than ') : 'The same as ') + was : null;
+      var el = tile(e[t[0]], e[t[0]] === 1 ? t[1] : t[2], [says, t[3]].filter(Boolean).join('. '), first);
+      return { first: first, el: el };
+    });
+    list.sort(function (a, b) { return b.first - a.first; });
+    return h('div', { class: 'nb-tiles', 'aria-label': 'This event', role: 'group' }, list.map(function (t) { return t.el; }));
   }
 
   // ---------------------------------------------------------------- the chart

@@ -135,7 +135,11 @@
   <!-- Step 23: the filters, each with its count: #messages/new, /bookings, /volunteers, /claims, /contact and /all. -->
   <nav class="lk-filters ms-filters" aria-label="Show messages" data-bind="ms-filters" hidden></nav>
   <p class="hint" data-bind="ms-not-ready" hidden>Filters aren't ready yet.</p>
-  <ul class="msgs lk-rows lk-opens" data-bind="messages"></ul>
+  <!-- Step 48: from 1100 px the open message stands beside the list; until one is, the line says so. -->
+  <div class="ms-two">
+   <ul class="msgs lk-rows lk-opens" data-bind="messages"></ul>
+   <p class="ms-none">Choose a message to read it here, with its answers and its replies.</p>
+  </div>
   <button type="button" class="lk-btn lk-clear lk-48 ms-older" data-act="more-messages" hidden>Show older messages</button>
  </section>
 

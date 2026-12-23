@@ -64,11 +64,13 @@
  background:var(--fill-sun);color:var(--on-coral);box-shadow:var(--depth-raised)}
 .lk-pick:has(>input:checked)>.lk-pick-ck{display:grid}
 /* lk-card, on lk-raised: a media card with its words under the picture (lk-media in it goes square, to the card's edge).
-   lk-card-n: its number in a row of places. lk-dash: an empty place, or where one more can go, in a dashed line. */
+   lk-card-n: its number in a row of places. lk-dash: an empty place, or where one more can go, in a dashed line.
+   lk-empty (step 48): what will be there, and the one thing to do. */
 .lk-card{display:grid;align-content:start;border-radius:var(--r-raised);overflow:hidden}
 .lk-card>.lk-media{border-radius:0}
 .lk-tag.lk-card-n{position:absolute;left:8px;top:8px;justify-content:center;min-width:28px;height:24px;padding:0 var(--s-2);background:var(--fill-raised);font-size:var(--fs-kicker)}
 .lk-dash{border:1.5px dashed var(--neutral);border-radius:var(--r-well)}
+.lk-empty{display:grid;justify-items:start;gap:var(--s-2);margin:0;padding:14px var(--s-4);background:var(--quiet);color:var(--ink-2)}
 /* ── end: choices ── */
 
 /* ── part: search (step 44) ── */

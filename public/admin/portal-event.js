@@ -238,7 +238,8 @@
     else {
       ev.list = null;
       box.textContent = '';
-      box.appendChild(h('p', { class: 'hint', text: all ? 'No sign-up matches. Check the spelling, or try the last four characters of the pass code.' : 'No sign-ups yet.' }));
+      box.appendChild(all ? h('p', { class: 'hint', text: 'No sign-up matches. Check the spelling, or try the last four characters of the pass code.' })
+        : D.empty('No sign-ups yet. Each one shows here with its people, its pass and what it owes.', ['Check its Details', partHref(ev.slug, 'details')]));
     }
     restore(box, keep);
     if (ev.reveal) reveal(box);

@@ -142,7 +142,7 @@
     var next = window.SCRULES.featured(events, today), later = of(function (e) { return ahead(e) && !e.date_passed && e !== next; });
     var drafts = of(function (e) { return e.status === 'draft'; });
     var fold = over.length > PAST_SHOWN ? over.slice(0, -PAST_SHOWN) : [], want = [];
-    if (!events.length) want.push(rows.heads.none || (rows.heads.none = h('p', { class: 'hint lk-said', text: 'No events yet.' })));
+    if (!events.length) want.push(rows.heads.none || (rows.heads.none = D.empty('No events yet. Each one stands on this line, from its first draft to its results.', state.me && state.me.role === 'owner' ? ['Make the first one', '#new-event'] : null)));
     if (fold.length) {
       var f = rows.heads.past || (rows.heads.past = h('details', { class: 'ev-past lk-fold' }, [h('summary'), h('div')]));
       f.firstChild.textContent = 'Earlier events (' + fold.length + ')';
@@ -202,7 +202,7 @@
       return;
     }
     if (!list.length) {
-      box.appendChild(h('p', { class: 'hint lk-said', text: 'No PayPal payments to check.' }));
+      box.appendChild(D.empty('No PayPal payments to check. One that does not match a sign-up shows here.', ['See the numbers', '#numbers']));
       return;
     }
     var items = list.map(function (f) {

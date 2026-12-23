@@ -68,7 +68,7 @@
       tiles.appendChild(tile(g.counts.confirmed + (g.need ? ' / ' + g.need : ''), g.name + ' confirmed' + (g.counts.offers ? ' · ' + plural(g.counts.offers, 'offer', 'offers') : '')));
     });
     if (!d.counts.offers) {
-      box.appendChild(h('p', { class: 'hint', text: 'Nobody has offered to volunteer at this event yet. Offers come from the volunteer form on the site.' }));
+      box.appendChild(D.empty('Nobody has offered to volunteer at this event yet. Offers come from the volunteer form on the site.', ['See every volunteer', '#messages/volunteers']));
       return;
     }
     box.appendChild(h('p', { class: 'hint', text: plural(d.counts.offers, 'offer', 'offers') + ', ' + d.counts.confirmed + ' confirmed. ' +

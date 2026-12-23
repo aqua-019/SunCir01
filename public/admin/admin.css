@@ -322,8 +322,8 @@ main{padding-bottom:5rem}
 .ev-tiles .door-link{grid-column:1/-1;margin:0}
 .ev-tiles .door-link .lk-btn{width:100%;text-decoration:none}
 @media (min-width:1000px){
-/* wide: the event screen spreads out to fit the grid */
-body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
+/* wide: the event screen spreads out to fit the grid, from 1100 px as wide as every place ("widths") */
+body[data-now="event"] main.wrap{width:min(80rem,100% - 3rem)}
 }
 /* Step 33's screens and windows (an event and its parts, the door, a new event, Remove's alert): every field filled, as
    the kit's, its label in Condensed caps; a checkbox or radio keeps its own look */
@@ -827,7 +827,7 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .md-flyers{margin:0 0 var(--s-3);padding:var(--s-4)}
 .md-flyers>.hint{margin:0 0 var(--s-3);color:var(--ink-3);font-size:var(--fs-small)}
 .md-flyers>label.md-choose.disabled{cursor:not-allowed;opacity:.6}
-.md-fly-none{margin:0 0 var(--s-3);padding:var(--s-5) var(--s-4);color:var(--ink-2);font-size:var(--fs-label);text-align:center}
+.md-flyers>.lk-empty{margin-bottom:var(--s-3)}
 .md-fly-list{list-style:none;margin:0;padding:0}
 .md-fly{display:grid;grid-template-columns:31% minmax(0,1fr);gap:0 14px;padding:14px 0 18px;border-top:1px solid var(--line)}
 .md-fly-m{align-self:start;aspect-ratio:4/5;background:var(--well)}
@@ -1336,6 +1336,11 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .nb-tiles>.lk-stat{padding:var(--s-3) 14px}
 .nb-tiles b{font-size:var(--fs-num);line-height:.95}
 .nb-tiles span{font-size:var(--fs-micro)}
+/* step 48: the number that changed most since the last event leads; the others are quieter */
+.nb-tiles .nb-lead{grid-column:1/-1}
+.nb-tiles .nb-lead b{font-size:var(--fs-figure)}
+.nb-tiles .nb-lead .nb-small{color:var(--ink);font-size:var(--fs-label)}
+.nb-tiles>:not(.nb-lead) b{background:none;-webkit-text-fill-color:currentColor;color:var(--ink);font-size:var(--fs-part)}
 .nb-tiles .nb-small{margin-top:.25rem;font:500 var(--fs-small)/1.3 var(--font-b);letter-spacing:0;text-transform:none}
 /* each event */
 .nb-each{margin-top:var(--s-5)}
@@ -1370,7 +1375,9 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .nb-csv{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2) var(--s-4);margin-top:var(--s-5)}
 .nb-csv .hint{font-size:var(--fs-label)}
 @media (min-width:700px){
-.nb-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+.nb-tiles{display:flex;flex-wrap:wrap}
+.nb-tiles>*{flex:1 1 9rem}
+.nb-tiles>.nb-lead{flex-basis:100%}
 .nb-tables{grid-template-columns:1fr 1fr;align-items:start}
 .nb-paid{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--s-6)}
 .nb-paid>h2,.nb-paid>.hint{grid-column:1/-1}
@@ -1381,7 +1388,7 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
    phone leaves to a screen reader). */
 @media (max-width:699px){
 .nb-chart,.nb-paid,.nb-back{padding:14px var(--s-3)}
-.nb-tiles>:last-child:nth-child(odd){grid-column:1/-1}
+.nb-tiles>:last-child:nth-child(even){grid-column:1/-1}
 .nb-events{padding:2px var(--s-3)}
 .nb-ev{padding:10px 0}
 .nb-ev-n{display:block;margin-top:0;line-height:1.45}
@@ -1430,3 +1437,39 @@ html[data-lk-go=part]::view-transition-new(lk-part){animation:lk-part-in .12s va
 @keyframes lk-part-out{50%,to{opacity:0}}
 @keyframes lk-part-in{from,50%{opacity:0}}
 /* ── end: change ── */
+
+/* ── part: widths (step 48) ── */
+/* A computer's width: from 1100 px the places take up to 1280 px. Today: the band across, then what needs you beside the
+   next event. Events: the line, with the next event's card beside it, which stays in view. Messages: the list beside the
+   open message, which stays in the page where it was (inside its row, which a coral edge marks), so the reading order is the same; its pane scrolls
+   by itself when it is longer than the window. No line of words is over 75 characters. */
+.ms-none{display:none}
+@media (min-width:1100px){
+.wrap{width:min(80rem,100% - 4rem)}
+.screen :is(p:not([class]),.hint:not([class*="lk-"]),.msg-text,.need-s,dd){max-width:62ch}
+[data-screen="today"]:not([hidden]){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:var(--s-6);align-items:start}
+[data-screen="today"]>*{grid-column:1/-1}
+[data-screen="today"]>:is(#needs-h,.needs){grid-column:1}
+[data-screen="today"]>:is(#next-h,.next){grid-column:2}
+[data-screen="today"]>:is(#needs-h,#next-h){grid-row:5}
+[data-screen="today"]>:is(.needs,.next){grid-row:6}
+.next-acts>.lk-btn{flex:1}
+.ev-rows:has(>.ev-next){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,28rem);column-gap:var(--s-6)}
+.ev-rows>*{grid-column:1}
+.ev-rows>.ev-next{grid-column:2;grid-row:1/span 12;align-self:start;position:sticky;top:16px}
+.ev-rows>.ev-next::before{content:none}
+.ev-next .ev-ready{grid-template-columns:1fr 1fr}
+.ms-two{position:relative;isolation:isolate}
+.ms-two::before{content:"";position:absolute;z-index:-1;inset:0 calc(100% - 28rem) 0 0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel)}
+.ms-two>.msgs{padding-right:calc(100% - 28rem);background:none;box-shadow:none}
+.ms-two .msg{position:static;margin:0}
+.ms-two .msg:has(>details[open]){margin:0;border-radius:var(--r-box);background:var(--row);box-shadow:none}
+.ms-two .msg details[open]>summary::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--coral)}
+.ms-two .msg details[open]>summary{border-bottom:0;border-radius:inherit}
+.ms-two .msg details[open] .msg-line{display:block}
+.ms-two .msg details[open]>summary::after{transform:rotate(-45deg)}
+.ms-two .msg-side{position:absolute;inset:0 0 0 calc(28rem + var(--s-6));pointer-events:none}
+.ms-two .msg-body{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding:var(--s-2) var(--s-5) var(--s-5);border-radius:var(--r-raised);background:var(--fill-raised);box-shadow:var(--depth-raised);pointer-events:auto}
+.ms-two:has(>.msgs>.msg):not(:has(details[open]))>.ms-none{display:block;position:absolute;top:0;left:calc(28rem + var(--s-6));right:0;max-width:none;padding:var(--s-5);border:1px dashed var(--neutral);border-radius:var(--r-raised);color:var(--ink-2)}
+}
+/* ── end: widths ── */
