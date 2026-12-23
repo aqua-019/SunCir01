@@ -1443,11 +1443,12 @@ html[data-lk-go=part]::view-transition-new(lk-part){animation:lk-part-in .12s va
 /* A computer's width: from 1100 px the places take up to 1280 px. Today: the band across, then what needs you beside the
    next event. Events: the line, with the next event's card beside it, which stays in view. Messages: the list beside the
    open message, which stays in the page where it was (inside its row, which a coral edge marks), so the reading order is the same; its pane scrolls
-   by itself when it is longer than the window. No line of words is over 75 characters. */
+   by itself when it is longer than the window. No line of words is over 75 characters; Editor Mode
+   has panes of its own width, and keeps them. */
 .ms-none{display:none}
 @media (min-width:1100px){
 .wrap{width:min(80rem,100% - 4rem)}
-.screen :is(p:not([class]),.hint:not([class*="lk-"]),.msg-text,.need-s,dd){max-width:62ch}
+.screen:where(:not([data-screen="editor"])) :is(p:not([class]),.hint:not([class*="lk-"]),.msg-text,.need-s,dd){max-width:62ch}
 [data-screen="today"]:not([hidden]){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:var(--s-6);align-items:start}
 [data-screen="today"]>*{grid-column:1/-1}
 [data-screen="today"]>:is(#needs-h,.needs){grid-column:1}
