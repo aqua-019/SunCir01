@@ -148,9 +148,9 @@ test('@phone Events is a line in time: past, today, the next one with what is re
       const [a, b] = [await now.boundingBox(), await card.boundingBox()];
       expect(b.x).toBeGreaterThan(a.x + 600);
     }
-    // later and drafts open as before
-    await expect(line.getByRole('link', { name: /June Circuit/ })).toBeVisible();
-    await expect(line.locator('.is-drafts').getByRole('link')).toHaveAttribute('href', '#event/sep14');
+    // Later and drafts open as before. By address: other journeys leave drafts of their own, one of them named after June's.
+    await expect(line.locator('.is-later a[href="#event/jun15"]')).toBeVisible();
+    await expect(line.locator('.is-drafts a[href="#event/sep14"]')).toBeVisible();
     await card.getByRole('link', { name: /Low Tide Circuit/ }).click();
     await expect(page.getByRole('heading', { name: new RegExp(`Low Tide Circuit ${u}`), level: 1 })).toBeVisible();
   } finally {
