@@ -130,7 +130,7 @@ const RETIRED = ['--sea', '--deep', '--navy', '--on-navy', '--tag-bg', '--tag-in
   '--bar', '--top-bg', '--dock-bg', '--band-card', '--meter-bg', '--meter-line', '--shade', '--scrim', '--photo-fade', '--toast-bg', '--toast-line',
   '--on-paper-2', '--sky-hold', '--sky-hold-from', '--sky-hold-to', '--sun-2', '--sun-3', '--sun-glow', '--r', '--r-btn',
   '--seg-narrow-flow', '--seg-narrow-cols'];
-const STYLES = [['home', homeStyle], ...['public/ui.css', 'public/sections.css', 'public/look.css', 'public/gallery/gallery.css', 'public/pay/pay.css',
+const STYLES = [['home', homeStyle], ...['public/ui.css', 'public/sections.css', 'public/look.css', 'public/admin/kit.css', 'public/gallery/gallery.css', 'public/pay/pay.css',
   'public/admin/admin.css', 'public/admin/editor.css', 'public/themes/graphite.css', 'public/themes/sunrise.css', 'public/themes/high-contrast.css'].map((f) => [f, read(f)])];
 
 test('look.css\'s :root holds the springs, radii, depths and type, and no set token; no name kept from Start Line is left', () => {

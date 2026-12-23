@@ -228,7 +228,8 @@ motion or Motion off, and the water drawing its still frame and no frame after i
 ## The kit
 
 Every component of README's table, in `public/look.css` (linked after the fonts and before `ui.css` on `/`, `/gallery`,
-`/pay` and `/admin`) and `public/look.js` (deferred, before the page's own script). Every class starts `lk-`, so the kit
+`/pay` and `/admin`), `public/admin/kit.css` (the portal alone, straight after `look.css`: "The kit's two files",
+below) and `public/look.js` (deferred, before the page's own script). Every class starts `lk-`, so the kit
 touches nothing until a step puts a class on it. Sizes: `lk-32`, `lk-40`, `lk-48` (buttons; 44 px is the public default)
 and `lk-40` (segmented rows; 32 is the default). A switch is 28 px. Step 43 took out what only the kit page showed: the
 64 px button, the 28 px row, the 22 and 36 px switches, a toast's title and four classes for text.
@@ -322,6 +323,35 @@ it has drawn.
   `tipShift(left, width, view)` and `CONFIRM_AT`, numbers in and numbers out, run by `test/look.test.js`.
 
 Nothing in `look.js` animates by itself: the springs are CSS, so reduced motion and Motion off stop them there.
+
+## The kit's two files
+
+From step 45 the home page does not carry the parts only the portal draws. A part is in `public/admin/kit.css` when no
+public page writes its class, in a template (`site/templates/`) or in a script (`public/`, `public/admin/` apart); every
+other part, and everything both layers share, is in `public/look.css`. What the pages write decides, never the name.
+
+| Part | In `look.css` | In `admin/kit.css` |
+|---|---|---|
+| The tokens, the scales, the springs, the glass recipe, the scrim, the press, focus and disabled | All of it | |
+| The ground | The page's, `lk-alt` | `lk-ground` |
+| Buttons, kickers, display type, segmented rows, media and captions, toasts, panels, the podium, steps | All of it | |
+| Wells and stats | `lk-well`, `lk-stat`, `lk-figure` | `lk-owes` |
+| Fields and errors | `lk-field`, `lk-line`, `lk-search`, `lk-find`, `lk-select`, `lk-check`, `lk-error` | `lk-radio`, `lk-find-x`, `lk-reveal`, `lk-form-error` |
+| Choices | `lk-choice` | `lk-picks`, `lk-pick`, `lk-card`, `lk-dash` |
+| Chips and counts | `lk-word`, `lk-status`, `lk-count`, `lk-tag` | `lk-gold`, `lk-22`, `lk-24`, `lk-20`, `lk-tally`, `lk-filters` |
+| Segments that fill or fade, underline tabs | `lk-scroll`, `lk-wrap`, `lk-long`, `lk-tabs` | `lk-fill`, `lk-fade` |
+| Switch, slide to confirm | | `lk-switch`, `lk-confirm` |
+| Bars | `lk-dock` | `lk-tabbar`, `lk-places`, `lk-topbar` |
+| Windows | `lk-window`, `lk-viewer`, `lk-curtain` | `lk-solid` and `lk-head`, `lk-menu`, `lk-page-sheet`, `lk-full`, `lk-alert`, `lk-sheet` |
+| Rows, dates, notes | `lk-date`, `lk-timeline` | `lk-rows`, `lk-row`, `lk-fold`, `lk-said`, `lk-small`, `lk-note`, `lk-tip-line` |
+| Tables and meters | `lk-table`, `lk-meter`, `lk-bar` | `lk-n`, `lk-lines`, `lk-off-phone`, `lk-meter-row` |
+
+A list of selectors that shares one recipe (the glass, its two fallbacks, the press) stays whole in `look.css`, so a
+portal control named there costs its name and no second copy. The order of the rules is what it was: `kit.css` follows
+`look.css` directly, and a rule there that `look.css` could answer later (a disabled chip) says so itself.
+
+`test/look.test.js` holds both ways: a public page that writes a class only `kit.css` styles fails, by name (move the
+part's rules to `look.css`), and so does a part of `look.css` that no public page writes. The kit page loads both.
 
 ## Rules the kit cannot hold
 
@@ -456,7 +486,7 @@ The parts and their owners, from coverage.md:
 | 36 | No part of its own: it changed a few rules inside other steps' blocks. In `public/admin/admin.css`: the form error line's words (sign-in, "Contrast" above); and the frame's answer for reduced transparency and for no `backdrop-filter`, which now comes after the rules it answers and names the small header buttons too. Before, it lost to the status line and the Undo toast (`.status`, `.pt-toast`) and to a window's header (`.adm-dlg-h`), which came after it, and to a screen's small header buttons (`.h-acts>.btn.alt.sm`), whose rule is more exact. In `public/admin/editor.css`: an answer for Editor Mode's help bar (`.ed-hp-top`), which had none. In `site/templates/home.html`: answers for the hero's card (`.board`) and the phone menu's curtain (`.sc-menu::backdrop`), which had none, both in the hero's block, after the two rules. In `public/gallery/gallery.css`: the `@supports` answer the caption (`.gal .ph-c`) lacked. And where the aliases went ("The tokens", above), each use of one was written out where it stood, in `public/ui.css`, `public/admin/admin.css`, the home page's style and the event art in `public/ui.js`, and nine tokens left Dusk's four blocks and the three set files |
 | 37 | press, in `public/look.css` (the pressed look of the controls that are no button). It also changed a few rules inside other steps' blocks: the chosen place's line (bars, in the kit), 44 px for the footer's links and buttons, the board's challenge tabs, the header's search field and Editor Mode's page list, and Refresh is the kit's Clear glass button, so the frame's small header button rules are gone |
 | 41 | podcast (the home page's section, in `public/ui.css`). The icon links gain `lk-worded`, the board the winners' headphones and Listen to the winners, and results the winners' episode, each in its own part's block |
-| 44 | No part of its own. In `public/look.css`: the kit's new classes, each in the block of the kind it belongs to and marked "step 44". In every other file: the parts' own copies of them went, and with them the rules that only answered those copies |
+| 44 | No part of its own. In `public/look.css` (some of them in `public/admin/kit.css` since step 45): the kit's new classes, each in the block of the kind it belongs to and marked "step 44". In every other file: the parts' own copies of them went, and with them the rules that only answered those copies |
 
 A part with no rules of its own yet (new-event leans on shared rules; sign-in got its block in step 32) gets its block when its step first
 needs one, in the file where its rules go.

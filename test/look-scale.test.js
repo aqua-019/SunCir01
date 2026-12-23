@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const FILES = ['public/look.css', 'public/ui.css', 'public/sections.css', 'public/admin/admin.css', 'public/admin/editor.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'site/templates/home.html'];
+const FILES = ['public/look.css', 'public/admin/kit.css', 'public/ui.css', 'public/sections.css', 'public/admin/admin.css', 'public/admin/editor.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'site/templates/home.html'];
 const css = (f) => { const t = read(f); return (f.endsWith('.html') ? [...t.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n') : t).replace(/\/\*[\s\S]*?\*\//g, ''); };
 
 /** Splits at a separator outside brackets. */
@@ -47,7 +47,8 @@ function countIn(file) {
 
 // What each stylesheet writes, at most: [text sizes in px, fluid sizes, radii, shadow shapes, spacings].
 const MOST = {
-  'public/look.css': [12, 2, 10, 21, 28],
+  'public/look.css': [10, 2, 10, 15, 23],
+  'public/admin/kit.css': [8, 0, 8, 14, 17], // step 45: the portal's part of the kit, out of look.css
   'public/ui.css': [13, 2, 7, 10, 24],
   'public/sections.css': [5, 3, 3, 3, 11],
   'public/admin/admin.css': [13, 2, 8, 9, 28],

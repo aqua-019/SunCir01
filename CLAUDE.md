@@ -30,7 +30,8 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 part of the CSS each rule belongs to: [docs/look.md](docs/look.md). A change stays inside its own part's block.
 
 - **Four colour sets**: Dusk (the default, the pages' own `:root`), Graphite, Sunrise and High contrast (`public/themes/`).
-- **The kit**: `public/look.css` and `public/look.js` (`window.SCLOOK`), for both layers, every class `lk-`. Glass is for
+- **The kit**: `public/look.css` and `public/look.js` (`window.SCLOOK`), for both layers, every class `lk-`; the parts only
+  the portal draws are in `public/admin/kit.css`. Glass is for
   controls only; what may be glass is listed in `e2e/look/verdicts.js`.
 - **The tide pattern** on every ground, never in High contrast; **two springs** for every motion, none under reduced
   motion or Motion off.

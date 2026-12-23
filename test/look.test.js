@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { THEME_LIST } from '../lib/site/themes.js';
 
@@ -58,7 +58,10 @@ test('SCLOOK: a tooltip centred on its control is moved only as far as keeps it 
 });
 
 // ---------------------------------------------------------------- look.css
-const css = read('public/look.css');
+// The kit is two files from step 45: the parts a public page draws, and public/admin/kit.css, the portal's own. What is
+// asked of the kit is asked of both, in the order the portal links them.
+const KIT = ['public/look.css', 'public/admin/kit.css'];
+const css = KIT.map(read).join('\n');
 const rules = (text) => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
 
 test('look.css: glass only on controls, never on a panel, a raised card, a well or a photo', () => {
@@ -230,7 +233,7 @@ test('portal colours: nothing stored, an unknown value or a refusing browser is 
 });
 
 // Step 44, one kit: what the table in docs/look.md names is in look.css, and on the kit page.
-test('every kit part docs/look.md names is drawn by look.css and shown on the kit page', () => {
+test('every kit part docs/look.md names is drawn by the kit\'s CSS and shown on the kit page', () => {
   const doc = read('docs/look.md'), page = read('scripts/kit-page.mjs');
   const rows = doc.slice(doc.indexOf('\n## The kit\n'), doc.indexOf('\n## SCLOOK')).split('\n').filter((l) => /^\| .*\| `/.test(l));
   assert.ok(rows.length >= 45, `${rows.length} rows`);
@@ -238,7 +241,7 @@ test('every kit part docs/look.md names is drawn by look.css and shown on the ki
   const ELSEWHERE = ['lk-say', 'lk-done-words', 'lk-more-start', 'lk-more-end', 'lk-bad', 'lk-scrim', 'lk-bottom', 'lk-full'];
   for (const row of rows) {
     for (const name of new Set([...row.matchAll(/\blk-[a-z0-9-]+/g)].map((m) => m[0]))) {
-      if (!['lk-say', 'lk-done-words'].includes(name)) assert.match(css, new RegExp(`\\.${name}(?![\\w-])`), `${name} is in look.css`);
+      if (!['lk-say', 'lk-done-words'].includes(name)) assert.match(css, new RegExp(`\\.${name}(?![\\w-])`), `${name} is in the kit's CSS`);
       if (!ELSEWHERE.includes(name)) assert.match(page, new RegExp(`\\b${name}(?![\\w-])`), `${name} is on the kit page`);
     }
   }
@@ -249,4 +252,53 @@ test('SCLOOK: a row that scrolls sideways says at which edge there is more', () 
   assert.deepEqual(plain(L.pure.more(100, 500, 300)), { start: true, end: true });
   assert.deepEqual(plain(L.pure.more(200, 500, 300)), { start: true, end: false });
   assert.deepEqual(plain(L.pure.more(0, 300, 300)), { start: false, end: false }, 'the whole row is in view');
+});
+
+// Step 45, the kit in two files: public/admin/kit.css holds the parts no public page draws. Decided by what the public
+// side writes (its templates, its scripts, and the server's renderer), never by a part's name.
+const listed = (dir) => readdirSync(new URL('../' + dir, import.meta.url), { recursive: true }).map((f) => `${dir}/${String(f).replaceAll('\\', '/')}`);
+const PUBLIC_SIDE = [...listed('site/templates').filter((f) => f.endsWith('.html') && !f.endsWith('/admin.html')),
+  ...listed('public').filter((f) => f.endsWith('.js') && !f.startsWith('public/admin/')), ...listed('lib/site').filter((f) => f.endsWith('.js')), 'api/page.js'];
+// Comments out, but not the renderer's own marks (<!--sc:...-->), which hold nothing of the kit's.
+const written = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*\/\/.*$/gm, '');
+// SCLOOK (public/look.js) serves both layers: the classes it only looks for are written by whoever draws them.
+const FOUND_BY_SCLOOK = new Set(['lk-fade', 'lk-more-start', 'lk-more-end', 'lk-confirm', 'lk-confirm-knob']);
+const PUBLIC_CLASSES = new Set(PUBLIC_SIDE.flatMap((f) => [...written(f).matchAll(/(?<![\w-])lk-[a-z0-9-]*/g)].map((m) => [f, m[0]]))
+  .filter(([f, c]) => !(f === 'public/look.js' && FOUND_BY_SCLOOK.has(c))).map(([, c]) => c));
+
+/** What a selector asks for, one list of classes for each way :is() and :where() can go; :not() asks for nothing. */
+function asks(selector) {
+  const sel = selector.replace(/:not\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '');
+  const at = /:(is|where|has)\(/.exec(sel);
+  if (!at) return [[...sel.matchAll(/\.([\w-]+)/g)].map((m) => m[1])];
+  let depth = 0, end = at.index + at[0].length - 1;
+  const from = end;
+  for (; end < sel.length; end++) { if (sel[end] === '(') depth++; if (sel[end] === ')' && --depth === 0) break; }
+  return splitList(sel.slice(from + 1, end)).flatMap((one) => asks(`${sel.slice(0, at.index)} ${one} ${sel.slice(end + 1)}`));
+}
+function splitList(text) {
+  const out = [];
+  let depth = 0, cur = '';
+  for (const ch of text) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && !depth) { out.push(cur); cur = ''; } else cur += ch; }
+  return [...out, cur];
+}
+/** The kit's classes in each way a rule can match, that no public page writes. */
+const missing = (sel) => splitList(sel).flatMap(asks).map((c) => c.filter((x) => x.startsWith('lk-') && !PUBLIC_CLASSES.has(x)));
+
+test('the kit in two files: a public page writes no class that only the portal\'s kit.css draws', () => {
+  assert.ok(PUBLIC_SIDE.length >= 40 && PUBLIC_CLASSES.has('lk-raised'), 'the public side is read');
+  const reached = rules(read('public/admin/kit.css')).filter((r) => !/^(from|to|[\d.]+%)$/.test(r.sel) && missing(r.sel).some((m) => m.length === 0)).map((r) => r.sel);
+  assert.deepEqual(reached, [], 'these rules would draw something on a public page, which never loads kit.css: move them to look.css');
+  // A name joined from parts would pass unseen: every lk- the public side writes is a whole class of the kit's.
+  const known = new Set([...css.matchAll(/\.(lk-[a-z0-9-]+)/g)].map((m) => m[1]));
+  // An event's name and the tokens SCLOOK sets (--lk-x) are no classes; the word before "lk-" tells the last.
+  assert.deepEqual([...PUBLIC_CLASSES].filter((c) => !known.has(c)), []);
+});
+
+test('the kit in two files: look.css keeps no part that no public page draws', () => {
+  const idle = rules(read('public/look.css')).filter((r) => r.sel.includes('.lk-') && missing(r.sel).every((m) => m.length > 0)).map((r) => r.sel);
+  assert.deepEqual(idle, ['.lk-alert,.lk-sheet'], 'only the blur of 14 px, which stays with the one recipe of the glass');
+  for (const page of ['home', 'gallery', 'pay']) assert.doesNotMatch(read(`site/templates/${page}.html`), /kit\.css/, `${page} loads look.css alone`);
+  const links = [...read('site/templates/admin.html').matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
+  assert.equal(links[links.indexOf('/look.css') + 1], '/admin/kit.css', 'the portal links it straight after look.css');
 });

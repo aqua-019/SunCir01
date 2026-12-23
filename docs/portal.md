@@ -352,7 +352,7 @@ else works. Aqua applied it before step 41 merged.
 - **The look (step 28).** First in `<head>`, before the stylesheets, `/admin/set.js` (classic and synchronous): it reads
   the person's portal colours from the browser and, for any set but Dusk, writes the set's stylesheet with
   `document.write`, so the first paint is in that set. Then the fonts, `/look.css` (the 0.6 kit, [look.md](look.md)),
-  `/ui.css`, `admin.css` and `editor.css`; `/look.js` (`window.SCLOOK`) is deferred, before `admin.js`. `admin.css`
+  `/admin/kit.css` (from step 45, the kit's parts only the portal draws), `/ui.css`, `admin.css` and `editor.css`; `/look.js` (`window.SCLOOK`) is deferred, before `admin.js`. `admin.css`
   opens with Dusk's tokens as `:where(:root)`, so a set's file wins in any order, and sets the portal's stronger glass
   tint (`--glass-p`). **Portal colours** (More, owners and staff): the four sets as one radio group with their swatches
   and lines, "This changes how the portal looks on this browser only. The site keeps its own colours." The choice is
