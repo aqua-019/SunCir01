@@ -319,6 +319,7 @@ table.res{font-size:var(--fs-label)}
 .res tr.pod th{font-weight:700}
 .res tr.pod .rk,.ev-tabs>label:hover,.res-ep:hover{color:var(--ink)}
 .barc{min-width:120px;text-align:right}
+.res-by{display:none}
 .barc .lk-bar{display:inline-block;vertical-align:middle;width:calc(100% - 3.4em)}
 .barc .lk-bar i{width:0}
 .barc b{display:inline-block;vertical-align:middle;min-width:2.8em;text-align:right;font:800 var(--fs-lead)/1 var(--font-d)}
@@ -326,6 +327,14 @@ table.res{font-size:var(--fs-label)}
 /* On a phone a name may wrap, its status chip goes under it (and wraps too), and the bar is shorter: rank, name, bar
    and score fit at 320 and 390. */
 @media(max-width:560px){.res tbody th{white-space:normal}.res tbody th .lk-status{display:flex;width:auto;max-width:100%;height:auto;min-height:24px;margin:.375rem 0 0;padding-block:var(--s-1);line-height:1.25;white-space:normal}.barc{min-width:92px}}
+/* The overall standings (step 47): where the columns do not fit the card, rank, athlete and points stay, and the
+   challenges are a second line under the name. Four challenges need more room than three. */
+.res-by{flex-wrap:wrap;gap:2px var(--s-2);margin-top:3px;font-weight:400;font-size:var(--fs-small);color:var(--ink-3)}
+.res-by b{font-weight:700;color:var(--ink-2)}
+.res-x:has(>.res-o){container-type:inline-size}
+@container (max-width:420px){.res-o .barc{min-width:0}.res-o .lk-bar{display:none}}
+@container (max-width:555px){.res-o .ch{display:none}.res-by{display:flex}}
+@container (max-width:680px){.res-4 .ch{display:none}.res-4 .res-by{display:flex}}
 @media(max-width:400px){.barc{min-width:64px}.res tbody th{padding:10px 6px}.res th,.res td{padding-inline:6px}}
 /* unclaimed result */
 .res-flag{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .375rem;margin:-.2rem 0 1rem;padding:.625rem .875rem;border-radius:var(--r-field);background:var(--surface-2);box-shadow:var(--edge) var(--coral);font-weight:600;font-size:var(--fs-label)}
@@ -348,7 +357,6 @@ table.res{font-size:var(--fs-label)}
    words at the left, where to listen at the right (step 46). */
 .pcast{display:grid;gap:clamp(1.8rem,4vw,3rem)}
 .pcast-a{display:grid;align-content:start;gap:var(--s-part)}
-.pcast-a .lk-h2{margin-top:10px}
 .pcast-w{max-width:46ch;margin-top:1rem;font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.55;color:var(--ink-2);text-wrap:pretty}
 .pcast-h{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .pcast-on{margin-top:10px}

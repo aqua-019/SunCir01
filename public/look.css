@@ -139,6 +139,8 @@ body::before,.lk-ground::before{display:none}
 /* ── part: type (step 28) ── */
 .lk-kicker{display:flex;align-items:center;gap:10px;font:700 var(--fs-kicker)/1.2 var(--font-d);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
 .lk-kicker::before{content:"";flex:none;width:22px;height:3px;border-radius:var(--r-tick);background:var(--coral)}
+/* One distance from a kicker to its heading, in every section (step 47). */
+.lk-kicker:not(:empty)+.lk-h2{margin-top:var(--s-3)}
 .lk-display{font:800 var(--fs-hero)/.9 var(--font-d);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
 .lk-h2{font:800 var(--fs-h2)/.9 var(--font-d);text-transform:uppercase;color:var(--ink)}
 .lk-label{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
@@ -488,6 +490,8 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-window-f{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);padding:var(--s-3) 14px calc(12px + env(safe-area-inset-bottom,0px))}
 .lk-window-f>:last-child{flex:1;max-width:330px;margin-left:auto}
 .lk-window-f>span:first-child:empty{display:none}
+/* Alone, it is as wide as the footer (step 47). */
+.lk-window-f>:only-child,.lk-window-f>span:first-child:empty+:last-child{max-width:none}
 .lk-window.lk-viewer::after{content:none}
 /* lk-viewer: the whole screen, dark in every set (black at 92%), for a photo or the camera: a window, or a panel over
    the page. Its buttons and the pills with its words (lk-viewer-l) are solid: on black a see-through tint loses them. */

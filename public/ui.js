@@ -182,6 +182,7 @@
       var k = n.getAttribute('data-sc-bind'), v = null;
       if (!feat && (k === 'price' || k === 'start')) v = '–';
       else if (k === 'featdate') v = feat ? dateText(feat) : T('hero.coming_soon');
+      else if (k === 'featmd') v = feat ? feat.md : '';
       else if (k === 'featspots') v = feat ? T('events.side.spots', { date: feat.md }) : '';
       else if (k === 'featsched') v = feat ? T('events.schedule.title', { date: dateText(feat) }) : '';
       else if (k === 'where') v = feat ? whereText(feat) : whereText(clone(SC.events[0]));
@@ -197,7 +198,8 @@
       else if (k === 'daysnum') { var dn = daysTo(ev); v = dn != null && dn > 1 ? String(dn) : '0'; }
       else if (k === 'videosrc') v = SC.videos[S.video].title;
       else if (k === 'regstate') v = S.reg ? T('intro.registered', { code: S.reg.code }) : '';
-      else if (k === 'spots') v = LIVE.state === 'pending' ? null : showSpots(ev) ? T('events.side.spots_left', { left: Math.max(0, ev.cap - going(ev)), cap: ev.cap }) : '–';
+      /* Step 47: drawn only when there is a number to give: not for a hosted event, or a list that cannot be read. */
+      else if (k === 'spots') { v = LIVE.state === 'pending' ? null : showSpots(ev) ? T('events.side.spots_left', { left: Math.max(0, ev.cap - going(ev)), cap: ev.cap }) : ''; n.parentNode.hidden = !feat || v === '' || ev.kind === 'hosted'; }
       else if (k === 'going') v = String(going(ev));
       else if (k === 'prize') v = money(L('prize').amount);
       else if (k === 'start') v = ev.start;
@@ -243,7 +245,7 @@
       host.innerHTML = (LIVE.state === 'down' ? '<p class="hint ev-down" role="status">' + esc(T('signup.unavailable')) + '</p>' : wait ? '<p class="sr" role="status">' + esc(T('events.loading')) + '</p>' : '') + buckets.map(function (b) {
         return '<div class="evb"' + (wait ? ' aria-hidden="true"' : '') + '><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
           var fly = wait ? '' : flyerBox(e), thanks = sponsorsRow(e, 4, wait), p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted', left = Math.max(0, e.cap - going(e));
-          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '"><div class="ev-d lk-date"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
+          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '" data-ev-card="' + esc(e.id) + '"><div class="ev-d lk-date"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
             '<div class="ev-m"><h4>' + esc(e.name) + '</h4><p class="ev-w">' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') +
             (e.start ? (wait ? ' · ' + ld(T('events.card.starts', { time: e.start })) : ' · <span>' + esc(T('events.card.starts', { time: e.start })) + '</span>') : '') + '</p>' +
             (wait ? (spots ? '<p class="ev-s"><span class="ld ev-bar" aria-hidden="true"></span>' + ld(T('events.card.spots_left', { n: '00', total: e.cap }), 'num') + '</p>' : '') +
@@ -409,12 +411,19 @@
   function stepTitle(s) { return T(['signup.step1.title', 'signup.step2.title', 'signup.step3.title', 'signup.step4.title'][s]); }
   /* The division a person is in, as the page shows it. 'Adult' and 'Youth' are the ids the server and the fees use. */
   function divName(d) { return d === 'Youth' ? T('signup.division.youth') : T('signup.division.adult'); }
+  /* Step 47: a press on Register that cannot open the sheet goes to the event's card, or to the events. */
+  function toCard(id) {
+    var card = $$('[data-ev-card]').filter(function (n) { return n.getAttribute('data-ev-card') === id; })[0] || $('#events');
+    if (!card) return;
+    $$('dialog[open]').forEach(function (d) { d.close(); });
+    card.setAttribute('tabindex', '-1'); card.focus({ preventScroll: true }); card.scrollIntoView({ block: card.id ? 'start' : 'center' });
+  }
   function regOpen(id) {
     if (LIVE.state === 'down') { toast(T('signup.unavailable')); if (Date.now() - LIVE.last > 10000) loadEvents(); return; }
-    if (!id && !FEAT) { toast(T('signup.toast.coming_soon')); return; }
+    if (!id && !FEAT) { toast(T('signup.toast.coming_soon')); toCard(); return; }
     var ev = evById(id || FEAT);
     if (ev.iso && ev.iso < venueToday()) { toast(T('signup.toast.past')); return; }
-    if (ev.status === 'closed') { toast(T('signup.toast.soon')); return; }
+    if (ev.status === 'closed') { toast(T('signup.toast.soon')); toCard(ev.id); return; }
     if (isFull(ev)) { wlOpen(ev); return; }
     R = { ev: ev, step: 0, people: [{ name: '', div: 'Adult', answers: {} }], email: '', phone: '', news: false, photo: false, photoAsked: false, photoNote: '', agree: false, guardian: false, sig: '',
       answers: {}, rid: newId(), trapOff: false, busy: false, done: null };
@@ -848,12 +857,12 @@
   var CLAIM = {};       /* the attempt behind each claim, by result id: { rid, trapOff, busy } */
   /* While /api/results has not answered: the board, the podium and the event line as grey blocks of their size. */
   function renderResultsWaiting() {
-    var row = function (n) { var t = ''; for (var i = 0; i < n; i++) t += '<tr><td class="num rk">' + ld('0') + '</td><th scope="row">' + ld(T('results.ghost.name')) + '</th><td class="num r">' + ld('00') + '</td><td class="num r">' + ld('00') + '</td></tr>'; return t; };
+    var row = function (n, by) { var t = ''; for (var i = 0; i < n; i++) t += '<tr><td class="num rk">' + ld('0') + '</td><th scope="row">' + ld(T('results.ghost.name')) + (by ? '<small class="res-by">' + ld('000 000 000') + '</small>' : '') + '</th><td class="num r">' + ld('00') + '</td><td class="num r">' + ld('00') + '</td></tr>'; return t; };
     /* the grey tabs are the fallback events' own, so they take the space the live ones will */
     var ghostTabs = Object.keys(SC.past).map(function (k) { return SC.past[k].tab; });
     var html = '<p class="sr" role="status">' + esc(T('results.loading')) + '</p><div aria-hidden="true"><div class="res-h"><div class="lk-tabs ev-tabs">' + ghostTabs.map(function (t) { return '<label>' + ld(t) + '</label>'; }).join('') + '</div>' +
       '<p class="hint">' + esc(T('results.hint')) + '</p></div><div class="res-grid">' +
-      '<section class="res-card lk-panel"><h3>' + esc(T('results.overall')) + '</h3><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section>' +
+      '<section class="res-card lk-panel"><h3>' + esc(T('results.overall')) + '</h3><div class="res-x"><table class="res lk-table res-o"><tbody>' + row(8, true) + '</tbody></table></div></section>' +
       '<section class="res-card lk-panel"><div class="lk-seg lk-scroll ch-tabs">' + ld(RULES.CHALLENGES.squats.name) + '</div><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section></div></div>';
     $$('[data-sc="results"]').forEach(function (h) { h.innerHTML = html; });
     $$('[data-sc="podium"]').forEach(function (h) {
@@ -875,10 +884,12 @@
     var html = '<div class="res-h"><div class="lk-tabs ev-tabs" role="radiogroup" aria-label="' + esc(T('results.event')) + '">' + keys.map(function (k) {
         return '<label><input type="radio" name="res-ev" value="' + k + '"' + (k === S.evKey ? ' checked' : '') + '>' + esc(S.past[k].tab) + '</label>'; }).join('') + '</div>' +
       '<p class="hint">' + esc(T('results.hint')) + '</p></div>' + flag + '<div class="res-grid">' +
-      '<section class="res-card lk-panel"><h3 id="res-o">' + esc(T('results.overall')) + '</h3><div class="res-x" role="region" tabindex="0" aria-labelledby="res-o"><table class="res lk-table"><thead><tr>' + rankCols +
-      ev.order.map(function (k) { return '<th scope="col" class="r">' + C[k].short + '</th>'; }).join('') + ptsCol + '</tr></thead><tbody>' +
-      all.map(function (a, i) { return '<tr class="' + (i < 3 ? 'pod' : '') + (a.flag ? ' unk' : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(a.name) + (a.flag ? unclaimedTag : '') + '</th>' +
-        ev.order.map(function (k) { return '<td class="num r">' + (a.by[k] || '<span aria-label="' + esc(T('results.dnp')) + '">–</span>') + '</td>'; }).join('') +
+      '<section class="res-card lk-panel"><h3 id="res-o">' + esc(T('results.overall')) + '</h3><div class="res-x" role="region" tabindex="0" aria-labelledby="res-o"><table class="res lk-table res-o' + (ev.order.length > 3 ? ' res-4' : '') + '"><thead><tr>' + rankCols +
+      ev.order.map(function (k) { return '<th scope="col" class="r ch">' + C[k].short + '</th>'; }).join('') + ptsCol + '</tr></thead><tbody>' +
+      all.map(function (a, i) { return '<tr class="' + (i < 3 ? 'pod' : '') + (a.flag ? ' unk' : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(a.name) + (a.flag ? unclaimedTag : '') +
+          /* Step 47: where the columns do not fit, the challenges are a second line under the name. */
+          '<small class="res-by">' + ev.order.map(function (k) { return '<span>' + C[k].short + ' <b class="num">' + (a.by[k] || '–') + '</b></span>'; }).join(' ') + '</small></th>' +
+        ev.order.map(function (k) { return '<td class="num r ch">' + (a.by[k] || '<span aria-label="' + esc(T('results.dnp')) + '">–</span>') + '</td>'; }).join('') +
         '<td class="barc"><span class="lk-bar" aria-hidden="true"><i data-w="' + Math.round(a.pts / top * 100) + '"></i></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
       '</tbody></table></div>' + sample('results.sample') + '</section>' +
       '<section class="res-card lk-panel" aria-label="' + esc(T('results.by_challenge')) + '"><div class="lk-seg lk-scroll ch-tabs" role="tablist" aria-label="' + esc(T('results.challenge')) + '">' + ev.order.map(function (k) {

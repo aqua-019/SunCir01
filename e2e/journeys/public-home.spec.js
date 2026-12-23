@@ -72,3 +72,54 @@ test('with /api unreachable the page lists data.js events with no headcounts and
   await page.getByRole('banner').getByRole('button', { name: 'Register', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Sign-up is unavailable right now.' }).last()).toBeVisible();
 });
+
+/** The live events as /api/events answers them, changed on the way to the page. */
+const withEvents = (page, change) => page.route('**/api/events', async (route) => {
+  const response = await route.fetch(), json = await response.json();
+  json.events.forEach(change);
+  await route.fulfill({ response, json });
+});
+
+test('with no event open for sign-up, Register says so and goes to the event\'s card (step 47)', { tag: '@phone' }, async ({ page }) => {
+  await withEvents(page, (e) => { e.status = 'closed'; });
+  await page.goto('/');
+  await homeReady(page);
+  await page.getByRole('button', { name: 'Register', exact: true }).first().click();
+  await expect(page.getByRole('status').filter({ hasText: 'Sign-up opens soon.' })).toBeVisible();
+  const card = eventCard(page, 'June Circuit');
+  await expect(card).toBeInViewport({ ratio: 0.9 });
+  await expect(card).toBeFocused();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a hosted event has no number of spots: none is drawn, and the bar at the foot says only its date (step 47)', { tag: '@phone' }, async ({ page }) => {
+  await withEvents(page, (e) => { e.kind = 'hosted'; });
+  await page.goto('/');
+  await homeReady(page);
+  await expect(page.getByText('Jun 15 spots')).toBeHidden();
+  await expect(page.getByRole('definition').filter({ hasText: '$100' }).first(), 'the prize beside it stays').toBeVisible();
+  await expect(page.locator('.dock')).toHaveText(/^Jun 15\s*Hosted · guests register free\s*Register$/);
+});
+
+test('the overall standings show rank, athlete and points without sliding, with three challenges and with four (step 47)', async ({ page }) => {
+  await page.route('**/api/results', async (route) => {
+    const response = await route.fetch(), json = await response.json(), first = json.events[0].challenges;
+    const missing = ['run', 'pushups', 'squats', 'plank'].find((k) => !first.some((c) => c.challenge === k));
+    if (missing) first.push({ ...first[0], challenge: missing });
+    await route.fulfill({ response, json });
+  });
+  await page.goto('/');
+  await homeReady(page);
+  const board = page.getByRole('region', { name: 'Overall standings' }), points = board.getByRole('columnheader', { name: 'Points' });
+  const slides = () => board.evaluate((el) => el.scrollWidth - el.clientWidth);
+  const pick = page.getByRole('radiogroup', { name: 'Event' }).first().getByRole('radio');
+  for (const event of [0, 1]) {
+    await pick.nth(event).check();
+    for (const width of [360, 390, 768, 1100, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await slides(), `event ${event} at ${width}`).toBe(0);
+      const [box, head] = [await board.boundingBox(), await points.boundingBox()];
+      expect(head.x + head.width, `the points at ${width}`).toBeLessThanOrEqual(box.x + box.width + 0.5);
+    }
+  }
+});
