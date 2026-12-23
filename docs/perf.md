@@ -778,3 +778,34 @@ The script is the same: a frame of the field is one draw call. The other 13 ms a
 the processor the profile slows; a phone's graphics chip does that part. Even so the field had to give up only its first two
 steps here (half the points, then a pixel ratio of 1) and not the third, the still picture. What a real phone does, and
 whether it warms, only a phone can say: that is on Aqua's list.
+
+## Step 46: the home page as one evening
+
+What the step added, as sent (Brotli, `npm run build -- --sizes`), against `main` at `87419e0`:
+
+| | Before | After |
+|---|---|---|
+| Home page: document, stylesheets, scripts | 14.8 + 13.8 + 47.1 = 75.7 KB | 15.7 + 14.0 + 48.8 = 78.5 KB (+2.8) |
+| The portal: stylesheets, scripts | 35.2 + 187.3 KB | 35.5 + 187.5 KB (+.5) |
+
+The document's part is the page's own style, the two stops of each section, and the notes that moved; the scripts' is
+`shared/sunset.js`, the countdown's flaps, the records' lines and the lanes. The budget for steps 44 to 51 is 12 KB and 20.
+
+Before and after, two rounds of three loads each, turn about on the same machine (both on `dist/`; medians of each round):
+
+| Page | Load | Requests | Bytes (compressed) | First paint and largest paint |
+|---|---|---|---|---|
+| `/` | first | 33 → 34 | 897 → 909 KB (679 → 683) | 180, 244 → 256, 176 ms |
+| `/` | slow | 32 → 33 | 763 → 774 KB (545 → 548) | 672, 692 → 656, 712 ms |
+| `/` | returning | 16 → 17 over the network | 80 → 85 KB (26 → 27) | 248, 136 → 224, 148 ms |
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes (compressed) | Usable |
+|---|---|---|---|
+| Sign-in, first | 29 → 29 | 494 → 496 KB (266 → 267) | 165 → 150 ms |
+| Signed in, first | 50 → 50 | 827 → 829 KB (408 → 408) | 195 → 200 ms |
+| Editor Mode, opened | 38 → 39 | 612 → 621 KB (202 → 205) | 100 → 117 ms |
+
+**The first paint did not move**: two rounds of the same code differ by more than the two versions do. The one more request
+is `shared/sunset.js`.
+
+**The page is shorter.** With the test data at 390 it is 13,421 px tall, from 15,703; at 1440, 10,114.
