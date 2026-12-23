@@ -27,7 +27,7 @@
  --spring-fx:linear(0,.0576,.1805,.3211,.4555,.5733,.6714,.7504,.8125,.8604,.8968,.9242,.9446,.9597,.9708,.979,.9849,.9892,.9922,.9945,.9961,.9972,.998,.9986,1);
  /* shape */
  --r-panel:20px;--r-raised:20px;--r-well:18px;--r-media:18px;--r-sun:22px;--r-ledge:10px;--r-pill:999px;--r-field:12px;
- --r-toast:20px;--r-alert:24px;
+ --r-toast:20px;--r-alert:24px;--r-tick:3px;--r-small:7px;--r-box:15px;
  /* depth */
  --depth-panel:inset 0 0 0 1px var(--line);
  --depth-raised:inset 0 1px 0 color-mix(in oklab,var(--ink) 10%,transparent),0 18px 34px -18px var(--shadow),0 2px 6px -2px var(--shadow);
@@ -35,6 +35,14 @@
  /* type: phone to computer (tokens.md, "Type"); rem, so High contrast's --text-size grows them */
  --fs-hero:clamp(3.75rem,1.5rem + 9.4vw,8.25rem);--fs-h2:clamp(2.625rem,1.8rem + 3.4vw,4.25rem);--fs-title:2.5rem;
  --fs-kicker:.75rem;--fs-label:.875rem;--fs-body:.9375rem;--fs-small:.8125rem;
+ /* step 44: the rest of the scale (docs/look.md, "The scales"). A page's plain text is 1rem, the browser's own. */
+ --fs-micro:.6875rem;--fs-lead:1.125rem;--fs-name:1.25rem;--fs-part:1.4375rem;--fs-head:1.6875rem;--fs-num:1.875rem;--fs-figure:2.0625rem;
+ /* a shadow's shape, its colour after it: a hairline, a ring, a rule at the start; and the small lift of a chosen segment */
+ --hair:inset 0 0 0 1px;--ring:inset 0 0 0 2px;--edge:inset 4px 0 0;--lift:0 4px 12px -4px var(--shadow);
+ /* spacing, on a 4 px grid */
+ --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;--s-7:28px;--s-8:32px;--s-10:40px;--s-12:48px;
+ /* and three the parts share: over a part of a screen, under the last thing on a page, an icon's room in a field */
+ --s-part:1.625rem;--s-foot:56px;--s-icon:44px;
  /* glass */
  --glass-blur:blur(calc(3px * var(--glass-fx))) saturate(calc(1 + .8 * var(--glass-fx)));
  --glass-blur-lg:blur(calc(14px * var(--glass-fx))) saturate(calc(1 + .8 * var(--glass-fx)));
@@ -99,7 +107,7 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
 
 /* ── part: type (step 28) ── */
 .lk-kicker{display:flex;align-items:center;gap:10px;font:700 var(--fs-kicker)/1.2 var(--font-d);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
-.lk-kicker::before{content:"";flex:none;width:22px;height:3px;border-radius:2px;background:var(--coral)}
+.lk-kicker::before{content:"";flex:none;width:22px;height:3px;border-radius:var(--r-tick);background:var(--coral)}
 .lk-display{font:800 var(--fs-hero)/.9 var(--font-d);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
 .lk-h2{font:800 var(--fs-h2)/.9 var(--font-d);text-transform:uppercase;color:var(--ink)}
 .lk-label{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
@@ -109,32 +117,32 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
 /* ── part: stats (step 44) ── */
 /* lk-stat, in an lk-well: a number (b, or a list's dd) with its label under it (span, or dt: the list says the label
    first and shows it last). lk-owes rings it in gold, for money still to come. lk-figure: a number alone in a well. */
-.lk-stat{display:grid;align-content:start;gap:4px;margin:0;padding:10px 12px}
+.lk-stat{display:grid;align-content:start;gap:var(--s-1);margin:0;padding:10px var(--s-3)}
 .lk-stat:has(>dt){display:flex;flex-direction:column-reverse;justify-content:flex-end}
-.lk-stat>:is(b,dd){margin:0;font:800 2.125rem/.9 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
-.lk-stat>:is(span,dt){font:700 .625rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.lk-stat.lk-owes{box-shadow:var(--depth-well),inset 0 0 0 2px var(--gold)}
+.lk-stat>:is(b,dd){margin:0;font:800 var(--fs-figure)/.9 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
+.lk-stat>:is(span,dt){font:700 var(--fs-micro)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.lk-stat.lk-owes{box-shadow:var(--depth-well),var(--ring) var(--gold)}
 .lk-stat.lk-owes>b{color:var(--hl)}
-.lk-figure{flex:none;display:inline-grid;place-items:center;min-width:64px;padding:10px 12px;font:800 2.125rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
+.lk-figure{flex:none;display:inline-grid;place-items:center;min-width:64px;padding:10px var(--s-3);font:800 var(--fs-figure)/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
 /* ── end: stats ── */
 
 /* ── part: buttons (step 28) ── */
 /* Four ranks and Ink: Sun (the one accent fill), Ink, Clear glass, Start-line cut, Ledge. 44 px tall on the public
    pages; lk-32, lk-40 and lk-48 for the others. A button under 44 px still takes a 44 px touch. */
-.lk-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;
- border:0;border-radius:var(--r-pill);font:700 .9375rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;
+.lk-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:0 22px;
+ border:0;border-radius:var(--r-pill);font:700 var(--fs-body)/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;
  color:var(--ink);background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;
  transition:transform var(--spring-t) var(--spring),background-color var(--spring-fx-t) var(--spring-fx),color var(--spring-fx-t) var(--spring-fx),box-shadow var(--spring-fx-t) var(--spring-fx)}
 .lk-btn::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0;min-width:44px}
-.lk-btn.lk-32{min-height:32px;padding:0 12px;font-size:.8125rem}
-.lk-btn.lk-40{min-height:40px;padding:0 16px;font-size:.875rem}
+.lk-btn.lk-32{min-height:32px;padding:0 var(--s-3);font-size:var(--fs-small)}
+.lk-btn.lk-40{min-height:40px;padding:0 var(--s-4);font-size:var(--fs-label)}
 .lk-btn.lk-48{min-height:48px}
 .lk-btn:active{transform:scale(.96);transition-duration:0ms,var(--spring-fx-t),var(--spring-fx-t),var(--spring-fx-t)}
 .lk-btn:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 /* Sun: the accent fill, depth 3, a squircle; a light band crosses it every 5 s. Its glow, like the knobs' drops below,
    is drawn at --glass-fx: 1 in every set but High contrast, which has no shadow (tokens.md), and there it is nothing. */
 .lk-sun{overflow:hidden;color:var(--on-coral);background:var(--coral);border-radius:var(--r-sun);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px var(--glass-edge),
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.14),var(--hair) var(--glass-edge),
   0 calc(10px * var(--glass-fx)) calc(24px * var(--glass-fx)) calc(-8px * var(--glass-fx)) color-mix(in oklab,var(--coral) 70%,transparent)}
 @supports (corner-shape:squircle){
 .lk-sun{corner-shape:squircle}
@@ -160,7 +168,7 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
    44 px the path runs past the top and the bottom by what the 44 px touch hangs there, short of the chevron; the fill
    and the hairline end at the box, as they did. */
 .lk-cut{border-radius:0;padding-right:30px;background:color-mix(in oklab,var(--ink) 7%,transparent);
- box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 26%,transparent);clip-path:polygon(0 min(0px,calc(50% - 22px)),calc(100% - 14px) min(0px,calc(50% - 22px)),calc(100% - 14px) 0,100% 50%,
+ box-shadow:var(--hair) color-mix(in oklab,var(--ink) 26%,transparent);clip-path:polygon(0 min(0px,calc(50% - 22px)),calc(100% - 14px) min(0px,calc(50% - 22px)),calc(100% - 14px) 0,100% 50%,
   calc(100% - 14px) 100%,calc(100% - 14px) max(100%,calc(50% + 22px)),0 max(100%,calc(50% + 22px)))}
 .lk-cut:hover{background-color:color-mix(in oklab,var(--ink) 13%,transparent)}
 /* Ledge: opaque raised, a 3 px ledge that sinks on press */
@@ -168,7 +176,7 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
  box-shadow:inset 0 1px 0 color-mix(in oklab,var(--ink) 14%,transparent),0 3px 0 color-mix(in oklab,var(--surface-2) 55%,black),0 0 0 1px var(--glass-edge)}
 .lk-ledge:hover{background-color:color-mix(in oklab,var(--surface-2) 90%,var(--ink))}
 /* an icon in a round glass button (a menu, a close) */
-.lk-icon{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;color:var(--ink);cursor:pointer;
+.lk-icon{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:var(--r-pill);color:var(--ink);cursor:pointer;
  transition:transform var(--spring-t) var(--spring)}
 .lk-icon::before{content:"";position:absolute;inset:-2px}
 /* ── end: buttons ── */
@@ -180,20 +188,20 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
 .lk-well{background:var(--well);border-radius:var(--r-well);box-shadow:var(--depth-well)}
 .lk-media{position:relative;overflow:hidden;border-radius:var(--r-media);background:var(--well)}
 .lk-media>img,.lk-media>video{display:block;width:100%;height:100%;object-fit:cover}
-.lk-caption{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:var(--r-pill);
- font:700 .78rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.lk-caption{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;min-height:28px;padding:0 var(--s-3);border-radius:var(--r-pill);
+ font:700 var(--fs-kicker)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 /* ── end: surfaces ── */
 
 /* ── part: fields (step 28) ── */
 /* Filled (surface 2, 12 px, hairline), glass (a pill, for search), underline (a 2 px neutral line). Selects, text
    areas, checkboxes and radios follow the filled field. */
 .lk-field,.lk-search,.lk-line,.fld :where(input:not([type=checkbox],[type=radio],[type=range],[type=file],.lk-line,.lk-search),select,textarea){
- display:block;width:100%;min-height:48px;padding:0 16px;font:500 .9375rem/1.3 var(--font-b);color:var(--ink);border:0;outline-offset:2px}
+ display:block;width:100%;min-height:48px;padding:0 var(--s-4);font:500 var(--fs-body)/1.3 var(--font-b);color:var(--ink);border:0;outline-offset:2px}
 .lk-field,.fld :where(input:not([type=checkbox],[type=radio],[type=range],[type=file],.lk-line,.lk-search),select,textarea){
- background:var(--field);border-radius:var(--r-field);box-shadow:inset 0 0 0 1px var(--neutral)}
-.fld :where(textarea){padding:12px 16px;resize:vertical}
-textarea.lk-field{min-height:7.5rem;padding:12px 16px;resize:vertical}
-select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
+ background:var(--field);border-radius:var(--r-field);box-shadow:var(--hair) var(--neutral)}
+.fld :where(textarea){padding:var(--s-3) var(--s-4);resize:vertical}
+textarea.lk-field{min-height:7.5rem;padding:var(--s-3) var(--s-4);resize:vertical}
+select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-icon)}
 .lk-select{position:relative;display:block}
 .lk-select::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .lk-search{border-radius:var(--r-pill);background-color:var(--glass)}
@@ -202,14 +210,14 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-field:focus-visible,.lk-search:focus-visible,.lk-line:focus-visible,
 .fld :where(input:not([type=checkbox],[type=radio],[type=range],[type=file],.lk-line,.lk-search),select,textarea):focus-visible{outline:var(--focus-w) solid var(--focus)}
 .lk-check,.lk-radio{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:22px;height:22px;margin:0;
- background:var(--field);box-shadow:inset 0 0 0 1.5px var(--neutral);cursor:pointer;
+ background:var(--field);box-shadow:var(--ring) var(--neutral);cursor:pointer;
  transition:transform var(--spring-t) var(--spring),background-color var(--spring-fx-t) var(--spring-fx),box-shadow var(--spring-fx-t) var(--spring-fx)}
-.lk-check{border-radius:6px}
-.lk-radio{border-radius:50%}
+.lk-check{border-radius:var(--r-small)}
+.lk-radio{border-radius:var(--r-pill)}
 .lk-check::before,.lk-radio::before{content:"";position:absolute;inset:-11px}
-.lk-check:checked{background:var(--tide);box-shadow:inset 0 0 0 1.5px var(--tide)}
+.lk-check:checked{background:var(--tide);box-shadow:var(--ring) var(--tide)}
 .lk-check:checked::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid var(--bg);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-.lk-radio:checked{background:var(--tide);box-shadow:inset 0 0 0 1.5px var(--tide),inset 0 0 0 6px var(--field)}
+.lk-radio:checked{background:var(--tide);box-shadow:var(--ring) var(--tide),inset 0 0 0 6px var(--field)}
 .lk-check:focus-visible,.lk-radio:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 /* ── end: fields ── */
 
@@ -218,23 +226,23 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
    chosen one. lk-picks: a grid of photos to pick from (lk-pick: its radio over it, lk-media or lk-well in it), the
    chosen one ringed in the sun with a tick (lk-pick-ck). */
 .lk-choice{position:relative;display:grid;cursor:pointer;transition:box-shadow var(--spring-fx-t) var(--spring-fx)}
-.lk-choice:has(>input:checked),.lk-choice:has(>* input:checked){box-shadow:var(--depth-raised),inset 0 0 0 2px var(--tide)}
-.lk-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:12px}
-.lk-pick{position:relative;display:grid;gap:8px;align-content:start;cursor:pointer;font-size:.875rem;line-height:1.3;color:var(--ink-2)}
+.lk-choice:has(>input:checked),.lk-choice:has(>* input:checked){box-shadow:var(--depth-raised),var(--ring) var(--tide)}
+.lk-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:var(--s-3)}
+.lk-pick{position:relative;display:grid;gap:var(--s-2);align-content:start;cursor:pointer;font-size:var(--fs-label);line-height:1.3;color:var(--ink-2)}
 .lk-pick>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .lk-pick>:is(.lk-media,.lk-well){display:block;aspect-ratio:4/3;transition:box-shadow var(--spring-fx-t) var(--spring-fx)}
-.lk-pick>.lk-well{display:grid;place-items:center;font:700 .875rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.lk-pick>.lk-well{display:grid;place-items:center;font:700 var(--fs-label)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
 .lk-pick:has(>input:checked){color:var(--ink);font-weight:600}
 .lk-pick:has(>input:checked)>:is(.lk-media,.lk-well){box-shadow:0 0 0 3px var(--coral)}
 .lk-pick:has(>input:focus-visible)>:is(.lk-media,.lk-well){outline:var(--focus-w) solid var(--focus);outline-offset:5px}
-.lk-pick-ck{position:absolute;z-index:1;top:8px;right:8px;display:none;place-items:center;width:26px;height:26px;border-radius:50%;
+.lk-pick-ck{position:absolute;z-index:1;top:8px;right:8px;display:none;place-items:center;width:26px;height:26px;border-radius:var(--r-pill);
  background:var(--coral);color:var(--on-coral);box-shadow:var(--depth-raised)}
 .lk-pick:has(>input:checked)>.lk-pick-ck{display:grid}
 /* lk-card, on lk-raised: a media card with its words under the picture (lk-media in it goes square, to the card's edge).
    lk-card-n: its number in a row of places. lk-dash: an empty place, or where one more can go, in a dashed line. */
 .lk-card{display:grid;align-content:start;border-radius:var(--r-raised);overflow:hidden}
 .lk-card>.lk-media{border-radius:0}
-.lk-tag.lk-card-n{position:absolute;left:8px;top:8px;justify-content:center;min-width:28px;height:24px;padding:0 8px;background:var(--surface-2);font-size:.75rem}
+.lk-tag.lk-card-n{position:absolute;left:8px;top:8px;justify-content:center;min-width:28px;height:24px;padding:0 var(--s-2);background:var(--surface-2);font-size:var(--fs-kicker)}
 .lk-dash{border:1.5px dashed var(--neutral);border-radius:var(--r-well)}
 /* ── end: choices ── */
 
@@ -248,8 +256,8 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-search::-webkit-search-cancel-button{cursor:pointer}
 .lk-find:has(>.lk-find-x)>.lk-search{padding-right:52px}
 .lk-find:has(>.lk-find-x)>.lk-search::-webkit-search-cancel-button{display:none}
-.lk-find-x{position:absolute;right:4px;top:4px;z-index:1;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;
- background:none;color:var(--ink-3);font-size:1rem;cursor:pointer}
+.lk-find-x{position:absolute;right:4px;top:4px;z-index:1;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:var(--r-pill);
+ background:none;color:var(--ink-3);font-size:var(--fs-body);cursor:pointer}
 .lk-find-x[hidden]{display:none}
 .lk-find-x::before{content:"";position:absolute;inset:-2px}
 .lk-find-x:hover{color:var(--ink)}
@@ -258,7 +266,7 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-reveal{position:relative;display:flex}
 .lk-reveal>input{flex:1;min-width:0;padding-right:92px}
 .lk-reveal-b.lk-btn{position:absolute;right:4px;top:4px;min-width:76px;min-height:40px}
-.lk-reveal-b[aria-pressed="true"]{color:var(--ink);box-shadow:var(--glass-depth),inset 0 0 0 1.5px var(--tide)}
+.lk-reveal-b[aria-pressed="true"]{color:var(--ink);box-shadow:var(--glass-depth),var(--ring) var(--tide)}
 /* ── end: search ── */
 
 /* ── part: errors (step 44) ── */
@@ -268,26 +276,26 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
    itself on its own 14% tint came to 4.26:1 on a raised card in Sunrise (the sign-in card), and axe failed it; leaned,
    4.99:1 there, 4.7:1 in a Sunrise well, which is the lowest, and 6:1 or more in the other three sets (arithmetic from
    the tokens). */
-.lk-error{position:relative;margin:8px 0 0;padding-left:26px;font-size:var(--fs-small);font-weight:600;line-height:1.4;color:var(--err)}
+.lk-error{position:relative;margin:var(--s-2) 0 0;padding-left:26px;font-size:var(--fs-small);font-weight:600;line-height:1.4;color:var(--err)}
 .lk-error>svg{position:absolute;left:0;top:0}
-.lk-field[aria-invalid=true],.lk-bad input,.lk-bad .lk-seg{box-shadow:inset 0 0 0 2px var(--err)}
-.lk-form-error{display:flex;gap:10px;align-items:flex-start;margin:0 0 1rem;padding:12px 14px;border-radius:var(--r-field);
- background:color-mix(in oklab,var(--err) 14%,transparent);color:color-mix(in oklab,var(--err) 85%,var(--ink));font-weight:600;font-size:.875rem}
-.lk-form-error::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
- background:var(--err);color:var(--bg);font:800 .75rem/1 var(--font-d)}
-.lk-form-error.lk-wait{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--neutral)}
+.lk-field[aria-invalid=true],.lk-bad input,.lk-bad .lk-seg{box-shadow:var(--ring) var(--err)}
+.lk-form-error{display:flex;gap:10px;align-items:flex-start;margin:0 0 1rem;padding:var(--s-3) 14px;border-radius:var(--r-field);
+ background:color-mix(in oklab,var(--err) 14%,transparent);color:color-mix(in oklab,var(--err) 85%,var(--ink));font-weight:600;font-size:var(--fs-label)}
+.lk-form-error::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:var(--r-pill);
+ background:var(--err);color:var(--bg);font:800 var(--fs-kicker)/1 var(--font-d)}
+.lk-form-error.lk-wait{background:var(--surface);color:var(--ink);box-shadow:var(--hair) var(--neutral)}
 .lk-form-error.lk-wait::before{content:"";background:linear-gradient(var(--hl),var(--hl)) 9px 4px/2px 6px no-repeat,linear-gradient(var(--hl),var(--hl)) 9px 9px/5px 2px no-repeat;
- box-shadow:inset 0 0 0 2px var(--hl)}
+ box-shadow:var(--ring) var(--hl)}
 /* ── end: errors ── */
 
 /* ── part: badges (step 28) ── */
 /* Glass word (one word, 64 × 22), status chip (the state's colour at 22% with a dot, and its word), count chip (gold),
    outline tag (1 px neutral). */
-.lk-word,.lk-status,.lk-count,.lk-tag{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:var(--r-pill);
- font:700 .78rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
-.lk-word{justify-content:center;min-width:64px;height:22px;padding:0 10px;font-size:.72rem;color:var(--ink)}
+.lk-word,.lk-status,.lk-count,.lk-tag{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 var(--s-3);border-radius:var(--r-pill);
+ font:700 var(--fs-kicker)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.lk-word{justify-content:center;min-width:64px;height:22px;padding:0 10px;font-size:var(--fs-kicker);color:var(--ink)}
 .lk-status{--tone:var(--tide);color:var(--ink);background:color-mix(in oklab,var(--tone) 22%,transparent)}
-.lk-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tone)}
+.lk-status::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--tone)}
 .lk-status.lk-ok{--tone:var(--ok)}
 .lk-status.lk-err{--tone:var(--err)}
 .lk-status.lk-sun{--tone:var(--coral)}
@@ -297,38 +305,38 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-status:has(>.lk-sign)::before{content:none}
 .lk-sign{font-weight:800;line-height:1}
 .lk-count{color:var(--on-gold);background:var(--gold)}
-.lk-tag{color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--neutral)}
+.lk-tag{color:var(--ink-2);box-shadow:var(--hair) var(--neutral)}
 /* The count's other sizes (step 44): lk-20, a small one on an icon. lk-tally: how many of a thing a row is about, or its
    sign, outlined; filled in the sun or the gold (lk-coral, lk-gold) where it cannot wait. */
-.lk-count.lk-20{justify-content:center;min-width:20px;height:20px;padding:0 6px;font:800 .6875rem/1 var(--font-b);letter-spacing:0;font-variant-numeric:tabular-nums}
-.lk-tally{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 9px;border-radius:var(--r-pill);
- font:700 .71875rem/1 var(--font-d);letter-spacing:.1em;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:inset 0 0 0 1px var(--neutral)}
+.lk-count.lk-20{justify-content:center;min-width:20px;height:20px;padding:0 6px;font:800 var(--fs-micro)/1 var(--font-b);letter-spacing:0;font-variant-numeric:tabular-nums}
+.lk-tally{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 var(--s-2);border-radius:var(--r-pill);
+ font:700 var(--fs-kicker)/1 var(--font-d);letter-spacing:.1em;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:var(--hair) var(--neutral)}
 .lk-tally.lk-coral{background:var(--coral);color:var(--on-coral);box-shadow:none}
 .lk-tally.lk-gold{background:var(--gold);color:var(--on-gold);box-shadow:none}
 .lk-tally.lk-ok{color:var(--ok)}
 /* The two small heights, for a chip in a row of a list, and a chip whose words may take a second line (step 44) */
-.lk-24{height:24px;padding:0 10px;font-size:.6875rem}
-.lk-22{height:22px;padding:0 9px;font-size:.6875rem}
+.lk-24{height:24px;padding:0 10px;font-size:var(--fs-micro)}
+.lk-22{height:22px;padding:0 var(--s-2);font-size:var(--fs-micro)}
 .lk-wraps{max-width:100%;height:auto;min-height:28px;padding-block:5px;line-height:1.2;white-space:normal}
 /* ── end: badges ── */
 
 /* ── part: tabs (step 28) ── */
 /* Glass segmented (32 or 40 px; the chosen one ink at 92% with ground words; SCLOOK slides it), underline tabs (a
    2 px sun line under the current one), filter chips (with counts). */
-.lk-seg{display:inline-flex;gap:2px;padding:4px;border-radius:var(--r-pill);isolation:isolate}
+.lk-seg{display:inline-flex;gap:2px;padding:var(--s-1);border-radius:var(--r-pill);isolation:isolate}
 .lk-seg>*{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 14px;border:0;border-radius:var(--r-pill);
- font:700 .8125rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:transparent;cursor:pointer;
+ font:700 var(--fs-small)/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:transparent;cursor:pointer;
  transition:transform var(--spring-t) var(--spring),color var(--spring-fx-t) var(--spring-fx)}
 .lk-seg>*::before{content:"";position:absolute;inset:calc((100% - 44px) / 2) 0}
-.lk-seg.lk-40>*{min-height:40px;padding:0 18px;font-size:.875rem}
+.lk-seg.lk-40>*{min-height:40px;padding:0 18px;font-size:var(--fs-label)}
 .lk-seg>[aria-selected=true],.lk-seg>[aria-pressed=true],.lk-seg>[aria-current]:not([aria-current=false]),.lk-seg>:has(>input:checked){
- color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow)}
+ color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:var(--lift)}
 .lk-seg>:has(>input) input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
 .lk-seg>:focus-visible,.lk-seg>:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 /* SCLOOK's indicator: one chip that slides to the chosen segment (--lk-x, --lk-w); the segments themselves go clear */
 .lk-seg[data-lk-slide]>*{background:transparent;box-shadow:none}
 .lk-seg[data-lk-slide]>.lk-seg-i{position:absolute;z-index:-1;top:4px;bottom:4px;left:0;min-height:0;padding:0;width:var(--lk-w,0);
- transform:translateX(var(--lk-x,0));background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow);
+ transform:translateX(var(--lk-x,0));background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:var(--lift);
  pointer-events:none;transition:transform var(--spring-t) var(--spring),width var(--spring-t) var(--spring)}
 .lk-seg[data-lk-slide]>.lk-seg-i::before{content:none}
 /* Step 44, more of the row. Links as segments. lk-wrap: the segments go to a second line where they do not fit;
@@ -337,10 +345,10 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
    under its 32 px tabs, 44 px in all. */
 .lk-seg>a{text-decoration:none}
 .lk-seg>[hidden]{display:none}
-.lk-seg.lk-wrap{display:flex;flex-wrap:wrap;max-width:100%;border-radius:22px}
+.lk-seg.lk-wrap{display:flex;flex-wrap:wrap;max-width:100%;border-radius:var(--r-sun)}
 .lk-wrap>*{flex:1 0 auto}
-.lk-seg.lk-long{display:flex;flex-wrap:wrap;width:100%;border-radius:24px}
-.lk-seg.lk-long>*{flex:1 1 auto;min-height:40px;padding:8px 16px;border-radius:20px;line-height:1.2;text-align:center;white-space:normal}
+.lk-seg.lk-long{display:flex;flex-wrap:wrap;width:100%;border-radius:var(--r-alert)}
+.lk-seg.lk-long>*{flex:1 1 auto;min-height:40px;padding:var(--s-2) var(--s-4);border-radius:var(--r-panel);line-height:1.2;text-align:center;white-space:normal}
 .lk-seg.lk-fill{display:flex}
 .lk-fill>*{flex:1}
 .lk-seg.lk-scroll{max-width:100%;padding-block:6px;overflow-x:auto}
@@ -360,15 +368,15 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 }
 .lk-tabs{display:flex;gap:18px;border:0}
 .lk-tabs>*{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;
- font:700 .875rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-decoration:none;cursor:pointer;
+ font:700 var(--fs-label)/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-decoration:none;cursor:pointer;
  transition:transform var(--spring-t) var(--spring)}
 /* A tab narrower than 44 px takes a 44 px touch, out of the gap at each side. */
 .lk-tabs>*::before{content:"";position:absolute;inset:0 min(0px,calc((100% - 44px) / 2))}
 .lk-tabs>[aria-selected=true],.lk-tabs>[aria-current]:not([aria-current=false]){color:var(--ink);box-shadow:inset 0 -2px 0 var(--coral-text)}
-.lk-filters{display:flex;flex-wrap:wrap;gap:8px}
-.lk-filters>*{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);
- font:700 .8125rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:var(--surface-2);
- box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;position:relative;
+.lk-filters{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.lk-filters>*{display:inline-flex;align-items:center;gap:var(--s-2);min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);
+ font:700 var(--fs-small)/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:var(--surface-2);
+ box-shadow:var(--hair) var(--line);cursor:pointer;position:relative;
  transition:transform var(--spring-t) var(--spring)}
 .lk-filters>*::before{content:"";position:absolute;inset:-4px 0}
 .lk-filters>* b{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -378,13 +386,13 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
    to come takes no room, lk-on is a chosen chip nobody can press, and lk-scroll, on a phone, puts them on one line
    that slides sideways to the screen's edges. */
 .lk-filters>a{text-decoration:none}
-.lk-filters>a:not([aria-current=true]):hover,.lk-filters>:has(>input:not(:checked)){box-shadow:inset 0 0 0 1px var(--neutral)}
+.lk-filters>a:not([aria-current=true]):hover,.lk-filters>:has(>input:not(:checked)){box-shadow:var(--hair) var(--neutral)}
 .lk-filters>*>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .lk-filters>a:focus-visible,.lk-filters>:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .lk-filters b:empty{display:none}
 .lk-filters>.lk-on{font-weight:800}
 @media (max-width:699px){
-.lk-filters.lk-scroll{flex-wrap:nowrap;margin-inline:-16px;padding:4px 16px;overflow-x:auto;scrollbar-width:none}
+.lk-filters.lk-scroll{flex-wrap:nowrap;margin-inline:-16px;padding:var(--s-1) var(--s-4);overflow-x:auto;scrollbar-width:none}
 .lk-filters.lk-scroll::-webkit-scrollbar{display:none}
 .lk-filters.lk-scroll>*{flex:none}
 }
@@ -394,10 +402,10 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 /* An input type=checkbox role=switch: 28 px; the track neutral at 45%, tide when on; a white knob that grows
    1.55 times while pressed. */
 .lk-switch{-webkit-appearance:none;appearance:none;position:relative;flex:none;--h:28px;width:calc(var(--h) * 1.72);height:var(--h);margin:0;
- border-radius:var(--r-pill);background:color-mix(in oklab,var(--neutral) 45%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),inset 0 0 0 1px var(--neutral);cursor:pointer;
+ border-radius:var(--r-pill);background:color-mix(in oklab,var(--neutral) 45%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),var(--hair) var(--neutral);cursor:pointer;
  transition:background-color var(--spring-fx-t) var(--spring-fx)}
 .lk-switch::before{content:"";position:absolute;left:0;right:0;top:calc((var(--h) - 44px) / 2);bottom:calc((var(--h) - 44px) / 2)}
-.lk-switch::after{content:"";position:absolute;top:2px;left:2px;width:calc(var(--h) - 4px);height:calc(var(--h) - 4px);border-radius:50%;
+.lk-switch::after{content:"";position:absolute;top:2px;left:2px;width:calc(var(--h) - 4px);height:calc(var(--h) - 4px);border-radius:var(--r-pill);
  background:#FFFFFF;box-shadow:0 calc(2px * var(--glass-fx)) calc(6px * var(--glass-fx)) rgba(0,0,0,.35);transition:transform var(--spring-t) var(--spring)}
 .lk-switch:checked{background:var(--tide);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
 .lk-switch:checked::after{transform:translateX(calc(var(--h) * .72))}
@@ -410,34 +418,34 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 /* An input type=range: a 6 px track, the tide fill (--lk-v, which SCLOOK keeps), a 36 × 24 glass thumb; its value is
    written beside it (an output). */
 .lk-slider{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
-.lk-slider::-webkit-slider-runnable-track{height:6px;border-radius:9px;
+.lk-slider::-webkit-slider-runnable-track{height:6px;border-radius:var(--r-ledge);
  background:linear-gradient(90deg,var(--tide) var(--lk-v,50%),color-mix(in oklab,var(--neutral) 45%,transparent) var(--lk-v,50%))}
-.lk-slider::-moz-range-track{height:6px;border-radius:9px;background:color-mix(in oklab,var(--neutral) 45%,transparent)}
-.lk-slider::-moz-range-progress{height:6px;border-radius:9px;background:var(--tide)}
+.lk-slider::-moz-range-track{height:6px;border-radius:var(--r-ledge);background:color-mix(in oklab,var(--neutral) 45%,transparent)}
+.lk-slider::-moz-range-progress{height:6px;border-radius:var(--r-ledge);background:var(--tide)}
 .lk-slider::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:24px;margin-top:-9px;border-radius:var(--r-pill);
- background:var(--glass-solid);box-shadow:inset 0 1px 0 var(--glass-rim),0 4px 12px -4px var(--shadow),0 0 0 1px var(--neutral);
+ background:var(--glass-solid);box-shadow:inset 0 1px 0 var(--glass-rim),var(--lift),0 0 0 1px var(--neutral);
  transition:transform var(--spring-t) var(--spring)}
 .lk-slider::-moz-range-thumb{width:36px;height:24px;border:0;border-radius:var(--r-pill);
- background:var(--glass-solid);box-shadow:inset 0 1px 0 var(--glass-rim),0 4px 12px -4px var(--shadow),0 0 0 1px var(--neutral);
+ background:var(--glass-solid);box-shadow:inset 0 1px 0 var(--glass-rim),var(--lift),0 0 0 1px var(--neutral);
  transition:transform var(--spring-t) var(--spring)}
 .lk-slider:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
-.lk-slider+output,.lk-value{font:800 1rem/1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
+.lk-slider+output,.lk-value{font:800 var(--fs-body)/1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
 /* ── end: slider ── */
 
 /* ── part: confirm (step 28) ── */
 /* Slide to confirm, only before one email goes to many people at once: a 56 px glass track, a 48 px white knob, a sun
    fill; past 90% it confirms. The knob is a button, so Enter or Space does the same from the keyboard. SCLOOK drives it. */
-.lk-confirm{display:flex;align-items:center;height:56px;padding:4px;border-radius:var(--r-pill);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.lk-confirm{display:flex;align-items:center;height:56px;padding:var(--s-1);border-radius:var(--r-pill);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .lk-confirm-fill{position:absolute;inset:0;width:calc(52px + var(--lk-p,0) * (100% - 56px));border-radius:var(--r-pill);pointer-events:none;
  background:linear-gradient(90deg,color-mix(in oklab,var(--coral) 15%,transparent),color-mix(in oklab,var(--coral) 55%,transparent))}
-.lk-confirm-knob{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;
- background:#FFFFFF;color:#22110B;font:800 1.4rem/1 var(--font-d);box-shadow:0 calc(4px * var(--glass-fx)) calc(14px * var(--glass-fx)) rgba(0,0,0,.35);
+.lk-confirm-knob{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:var(--r-pill);
+ background:#FFFFFF;color:#22110B;font:800 var(--fs-part)/1 var(--font-d);box-shadow:0 calc(4px * var(--glass-fx)) calc(14px * var(--glass-fx)) rgba(0,0,0,.35);
  cursor:grab;touch-action:none;
  transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px)))}
 .lk-confirm[data-lk-moving] .lk-confirm-knob{cursor:grabbing}
 .lk-confirm:not([data-lk-moving]) .lk-confirm-knob,.lk-confirm:not([data-lk-moving]) .lk-confirm-fill{transition:transform var(--spring-t) var(--spring),width var(--spring-t) var(--spring)}
 .lk-confirm-knob:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
-.lk-confirm-label{position:relative;flex:1;padding:0 12px;text-align:center;font:700 .9375rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.lk-confirm-label{position:relative;flex:1;padding:0 var(--s-3);text-align:center;font:700 var(--fs-body)/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
 .lk-confirm[data-lk-done] .lk-confirm-label{color:var(--ink)}
 /* ── end: confirm ── */
 
@@ -456,7 +464,7 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
    colour, white on the dark sets and black on Sunrise, whatever the set's ink is (docs/design/0.7/step-39.md has the
    owners' rules: 29 px of glyph, clear space round it, no colour of their own behind it). lk-iconlinks is the row, 8 px
    between two. The glyph sits over the glass's shine, so it stays one flat colour. */
-.lk-iconlinks{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.lk-iconlinks{display:flex;flex-wrap:wrap;gap:var(--s-2);margin:0;padding:0;list-style:none}
 .lk-iconlink{width:44px;height:44px;color:#FFFFFF;color:light-dark(#000000,#FFFFFF);text-decoration:none;
  transition:transform var(--spring-t) var(--spring),background-color var(--spring-fx-t) var(--spring-fx)}
 .lk-iconlink::before{inset:0}
@@ -464,8 +472,8 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-iconlink:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
 .lk-iconlink:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 /* lk-worded: the same link with its word beside the glyph (step 41), a pill. The word is its name, so it has no tooltip. */
-.lk-iconlink.lk-worded{display:inline-flex;align-items:center;gap:9px;width:auto;padding:0 18px 0 9px;border-radius:var(--r-pill);
- font:700 .9375rem/1 var(--font-d);letter-spacing:.04em;color:var(--ink)}
+.lk-iconlink.lk-worded{display:inline-flex;align-items:center;gap:9px;width:auto;padding:0 18px 0 var(--s-2);border-radius:var(--r-pill);
+ font:700 var(--fs-body)/1 var(--font-d);letter-spacing:.04em;color:var(--ink)}
 .lk-worded>svg{flex:none;color:#FFFFFF;color:light-dark(#000000,#FFFFFF)}
 .lk-worded>span{position:relative;z-index:1}
 /* The tooltip: a control's name in words, over it while it is pointed at or has the keyboard's focus. Opaque, never
@@ -490,16 +498,16 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 /* ── part: bars (step 28) ── */
 /* The floating glass dock (the public header), the glass bottom bar (the portal on a phone, the public Register bar),
    the solid top bar (the portal's header, Editor Mode). */
-.lk-dock{display:flex;align-items:center;gap:6px;min-height:52px;padding:0 6px 0 16px;border-radius:var(--r-pill)}
-.lk-tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;min-height:58px;border-radius:26px}
-.lk-tabbar>*{display:grid;justify-items:center;gap:2px;min-height:48px;align-content:center;font:700 .72rem/1 var(--font-d);letter-spacing:.1em;
+.lk-dock{display:flex;align-items:center;gap:6px;min-height:52px;padding:0 6px 0 var(--s-4);border-radius:var(--r-pill)}
+.lk-tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;min-height:58px;border-radius:var(--r-alert)}
+.lk-tabbar>*{display:grid;justify-items:center;gap:2px;min-height:48px;align-content:center;font:700 var(--fs-kicker)/1 var(--font-d);letter-spacing:.1em;
  text-transform:uppercase;color:var(--ink-2);text-decoration:none}
 .lk-tabbar>[aria-current]:not([aria-current=false]){color:var(--ink)}
 /* The chosen place in a bar or a dock is told without colour too (step 37): the underline tabs' sun line, short, under
    its word. */
 .lk-dock [aria-current]:not([aria-current=false]),.lk-tabbar [aria-current]:not([aria-current=false]){position:relative}
 .lk-dock [aria-current]:not([aria-current=false])::after,.lk-tabbar [aria-current]:not([aria-current=false])::after{content:"";position:absolute;
- left:calc(50% - 11px);bottom:8px;width:22px;height:2px;border-radius:2px;pointer-events:none;background:var(--coral-text)}
+ left:calc(50% - 11px);bottom:8px;width:22px;height:2px;border-radius:var(--r-tick);pointer-events:none;background:var(--coral-text)}
 .lk-tabbar [aria-current]:not([aria-current=false])::after{bottom:1px}
 /* lk-places (step 44): an app's places. A phone (under 1000 px): the bottom bar, 64 px tall, 12 px from the sides and
    14 px above the phone's own bar, an icon over a word in ink 3; the current one in ink with its icon in the sun as
@@ -507,7 +515,7 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
    under the top bar, the current one ink at 92% with ground words, told by its fill and not by a line. */
 .lk-places-in{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;width:100%;height:100%}
 .lk-places a{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:48px;padding:0 2px;
- font:700 .65625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink-3);border-radius:24px;
+ font:700 var(--fs-micro)/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink-3);border-radius:var(--r-alert);
  transition:color var(--spring-fx-t) var(--spring-fx)}
 .lk-places svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lk-places span{white-space:nowrap}
@@ -516,35 +524,35 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-places a[aria-current="page"] svg{color:var(--coral-text)}
 .lk-places a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
 @media (max-width:999px){
-.lk-places{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));height:64px;min-height:64px;border-radius:30px;padding:0 4px}
+.lk-places{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));height:64px;min-height:64px;border-radius:var(--r-pill);padding:0 var(--s-1)}
 .lk-places a::before{content:"";position:absolute;inset:0 min(0px,calc((100% - 44px) / 2))}
 }
 @media (min-width:1000px){
-.lk-places{display:flex;justify-content:center;width:max-content;max-width:calc(100% - 2rem);height:auto;min-height:48px;margin:20px auto 0;padding:4px;gap:2px;border-radius:var(--r-pill)}
+.lk-places{display:flex;justify-content:center;width:max-content;max-width:calc(100% - 2rem);height:auto;min-height:48px;margin:var(--s-5) auto 0;padding:var(--s-1);gap:2px;border-radius:var(--r-pill)}
 .lk-places-in{display:flex;align-items:center;gap:2px;height:auto}
-.lk-places a{display:inline-flex;align-items:center;gap:8px;height:40px;min-height:40px;padding:0 18px;border-radius:var(--r-pill);font-size:.875rem;letter-spacing:.08em;color:var(--ink-2)}
+.lk-places a{display:inline-flex;align-items:center;gap:var(--s-2);height:40px;min-height:40px;padding:0 18px;border-radius:var(--r-pill);font-size:var(--fs-label);letter-spacing:.08em;color:var(--ink-2)}
 .lk-places a::before{content:"";position:absolute;inset:-2px 0}
 .lk-places svg{width:18px;height:18px}
 .lk-places a:hover{color:var(--ink)}
-.lk-places a[aria-current="page"]{color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow)}
+.lk-places a[aria-current="page"]{color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:var(--lift)}
 .lk-places a[aria-current="page"] svg{color:currentColor}
 .lk-places.lk-tabbar a[aria-current="page"]::after{content:none}
 .lk-places a:focus-visible{outline-offset:2px}
 }
-.lk-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 14px;background:var(--surface);box-shadow:var(--depth-panel)}
+.lk-topbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:58px;padding:0 14px;background:var(--surface);box-shadow:var(--depth-panel)}
 /* ── end: bars ── */
 
 /* ── part: messages (step 28) ── */
 /* Toast (glass, 20 px, an icon in a circle, a line, Undo), alert (glass, 14 px blur, 24 px), sheet (glass
    chrome over opaque content). Each arrives or rises once. */
-.lk-toast{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-toast);color:var(--ink);animation:lk-arrive var(--spring-t) var(--spring) both}
-.lk-toast-i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:color-mix(in oklab,var(--tide) 30%,transparent);color:var(--ink)}
-.lk-toast-l{font-size:.8125rem;color:var(--ink-2)}
-.lk-alert{padding:16px;border-radius:var(--r-alert);color:var(--ink);text-align:center;animation:lk-arrive var(--spring-t) var(--spring) both}
-.lk-alert-acts{display:flex;gap:8px;margin-top:12px}
+.lk-toast{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) 14px;border-radius:var(--r-toast);color:var(--ink);animation:lk-arrive var(--spring-t) var(--spring) both}
+.lk-toast-i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--tide) 30%,transparent);color:var(--ink)}
+.lk-toast-l{font-size:var(--fs-small);color:var(--ink-2)}
+.lk-alert{padding:var(--s-4);border-radius:var(--r-alert);color:var(--ink);text-align:center;animation:lk-arrive var(--spring-t) var(--spring) both}
+.lk-alert-acts{display:flex;gap:var(--s-2);margin-top:var(--s-3)}
 .lk-alert-acts>*{flex:1}
 .lk-sheet{padding:10px;border-radius:var(--r-alert) var(--r-alert) 0 0;color:var(--ink);animation:lk-rise var(--spring-t) var(--spring) both}
-.lk-sheet-body{position:relative;z-index:1;padding:16px;border-radius:calc(var(--r-alert) - 8px);background:var(--surface);box-shadow:var(--depth-panel)}
+.lk-sheet-body{position:relative;z-index:1;padding:var(--s-4);border-radius:var(--r-box);background:var(--surface);box-shadow:var(--depth-panel)}
 @keyframes lk-arrive{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @keyframes lk-rise{from{transform:translateY(40px);opacity:0}}
 /* ── end: messages ── */
@@ -573,12 +581,12 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-window{margin:auto 0 0;width:100%;max-width:100%;height:calc(100dvh - 8px - env(safe-area-inset-top,0px));max-height:none;border-radius:var(--r-alert) var(--r-alert) 0 0}
 @keyframes lk-window-in{from{transform:translateY(100%)}to{transform:none}}
 }
-.lk-window-h{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px 12px;padding:16px 14px 14px 22px}
-.lk-window-h h2{font:800 1.75rem/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
-.lk-window-b{position:relative;z-index:1;margin:0 8px;padding:20px 18px 22px;border-radius:16px;background:var(--surface-2);box-shadow:var(--depth-raised);overflow:auto;overscroll-behavior:contain}
-.lk-window-b:first-child{margin-top:8px}
-.lk-window-b:last-child{margin-bottom:8px}
-.lk-window-f{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+.lk-window-h{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px var(--s-3);padding:var(--s-4) 14px 14px 22px}
+.lk-window-h h2{font:800 var(--fs-head)/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
+.lk-window-b{position:relative;z-index:1;margin:0 var(--s-2);padding:var(--s-5) 18px 22px;border-radius:var(--r-box);background:var(--surface-2);box-shadow:var(--depth-raised);overflow:auto;overscroll-behavior:contain}
+.lk-window-b:first-child{margin-top:var(--s-2)}
+.lk-window-b:last-child{margin-bottom:var(--s-2)}
+.lk-window-f{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);padding:var(--s-3) 14px calc(12px + env(safe-area-inset-bottom,0px))}
 .lk-window-f>:last-child{flex:1;max-width:330px;margin-left:auto}
 .lk-window-f>span:first-child:empty{display:none}
 .lk-window.lk-solid{width:min(40rem,100% - 1.5rem);height:fit-content;max-height:min(44rem,100% - 2rem);background-color:var(--surface-2);-webkit-backdrop-filter:none;backdrop-filter:none;
@@ -608,23 +616,23 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 @media (prefers-reduced-transparency:reduce){
 .lk-curtain::backdrop{background:color-mix(in oklab,var(--well) 92%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
-.lk-curtain-in{position:relative;min-height:100%;display:grid;align-content:center;padding:84px 28px 48px}
+.lk-curtain-in{position:relative;min-height:100%;display:grid;align-content:center;padding:84px var(--s-7) var(--s-12)}
 .lk-curtain[open]>.lk-curtain-in{animation:lk-curtain-in var(--spring-t) var(--spring) both}
 @keyframes lk-curtain-in{from{transform:translateY(28px)}}
-.lk-curtain nav{display:grid;gap:4px}
-.lk-curtain nav a{display:flex;align-items:center;min-height:56px;font:800 2rem/1 var(--font-d);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
+.lk-curtain nav{display:grid;gap:var(--s-1)}
+.lk-curtain nav a{display:flex;align-items:center;min-height:56px;font:800 var(--fs-figure)/1 var(--font-d);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
 .lk-curtain nav a:hover{color:var(--hl)}
 /* lk-bottom: a dock, a bar of actions or a toast that floats at the foot of the screen, above the phone's own bar:
    --side from the sides, --foot from the foot (12 px each, or as its page says). lk-menu: a short menu above the button
    that opens it. lk-page-sheet: a sheet that is part of its page, with a grip. lk-full: a panel that takes a phone's
    whole screen. */
 .lk-bottom{position:fixed;left:var(--side,12px);right:var(--side,12px);bottom:calc(var(--foot,12px) + env(safe-area-inset-bottom,0px))}
-.lk-menu{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;gap:8px;min-width:min(20rem,100%);padding:10px;border-radius:var(--r-raised);
+.lk-menu{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;gap:var(--s-2);min-width:min(20rem,100%);padding:10px;border-radius:var(--r-raised);
  background:var(--surface-2);box-shadow:var(--depth-raised)}
 .lk-menu .lk-btn{justify-content:flex-start;white-space:normal;text-align:left}
-.lk-page-sheet{position:relative;padding:22px 16px 24px;border-radius:var(--r-alert) var(--r-alert) 0 0;background:var(--surface-2);
- box-shadow:0 18px 34px -18px var(--shadow),0 2px 6px -2px var(--shadow),0 0 0 1px var(--glass-edge);animation:lk-rise var(--spring-t) var(--spring) both}
-.lk-page-sheet::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;border-radius:3px;background:var(--neutral);transform:translateX(-50%)}
+.lk-page-sheet{position:relative;padding:22px var(--s-4) var(--s-6);border-radius:var(--r-alert) var(--r-alert) 0 0;background:var(--surface-2);
+ box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge);animation:lk-rise var(--spring-t) var(--spring) both}
+.lk-page-sheet::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;border-radius:var(--r-tick);background:var(--neutral);transform:translateX(-50%)}
 @media (max-width:999px){
 .lk-full{position:fixed;inset:0;z-index:30;margin:0;overflow:auto;overscroll-behavior:contain}
 }
@@ -638,27 +646,27 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-rows{list-style:none;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);overflow:hidden}
 .lk-rows.lk-opens{overflow:visible}
 .lk-rows>:where(li:not([hidden]))~:where(li:not([hidden])){border-top:1px solid var(--line)}
-.lk-row{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 16px;color:inherit;text-decoration:none;
+.lk-row{position:relative;display:flex;align-items:center;gap:var(--s-3);min-height:48px;padding:var(--s-3) var(--s-4);color:inherit;text-decoration:none;
  transition:background-color var(--spring-fx-t) var(--spring-fx)}
 button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
 :is(a,button).lk-row:hover{background-color:color-mix(in oklab,var(--ink) 4%,transparent)}
 .lk-row:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px;border-radius:var(--r-panel)}
-.lk-row.lk-go{padding-right:40px}
-.lk-go::after{content:"›" / "";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.2rem;color:var(--ink-3)}
-.lk-row-go{flex:none;font-size:1.2rem;color:var(--ink-3)}
+.lk-row.lk-go{padding-right:var(--s-10)}
+.lk-go::after{content:"›" / "";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:var(--fs-name);color:var(--ink-3)}
+.lk-row-go{flex:none;font-size:var(--fs-name);color:var(--ink-3)}
 :where(.lk-alone){--row:var(--surface)}
-.lk-row.lk-alone{border-radius:12px;background:var(--row);box-shadow:var(--depth-panel)}
+.lk-row.lk-alone{border-radius:var(--r-field);background:var(--row);box-shadow:var(--depth-panel)}
 .lk-row.lk-alone:hover{background-color:color-mix(in oklab,var(--row) 92%,var(--ink))}
-.lk-row.lk-alone:focus-visible{border-radius:12px;outline-offset:2px}
+.lk-row.lk-alone:focus-visible{border-radius:var(--r-field);outline-offset:2px}
 .lk-alone.lk-go::after{content:"";right:18px;width:7px;height:7px;border:solid var(--ink-3);border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
-.lk-fold>summary{display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);
- font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;list-style:none}
+.lk-fold>summary{display:flex;align-items:center;min-height:48px;padding:0 var(--s-4);border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);
+ font:700 var(--fs-small)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;list-style:none}
 .lk-fold>summary::-webkit-details-marker{display:none}
 .lk-fold>summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--ink-3);border-width:0 2px 2px 0;transform:rotate(45deg);
  transition:transform var(--spring-t) var(--spring)}
 .lk-fold[open]>summary::after{transform:rotate(-135deg)}
 .lk-fold>summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
-.lk-said.lk-said{margin:0;padding:14px 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);color:var(--ink-3)}
+.lk-said.lk-said{margin:0;padding:14px var(--s-4);border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);color:var(--ink-3)}
 /* ── end: rows ── */
 
 /* ── part: dates and notes (step 44) ── */
@@ -667,42 +675,42 @@ button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:le
    lk-now marks one with the sun's light. lk-steps: what to do, in order, each in a well with its number; lk-bare: the
    numbers alone. lk-note: a line to notice, a rule in the gold at its start; lk-err and lk-tide give the rule their
    colour. lk-note-i: its sign, a filled disc with a "!". lk-tip-line: a line with an icon, as a panel. */
-.lk-date{flex:none;display:grid;place-content:center;justify-items:center;width:50px;height:54px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
-.lk-date>:first-child{font:700 .625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--coral-text)}
-.lk-date>:nth-child(2){font:800 1.625rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
-.lk-date>small{font:700 .6875rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.lk-date.lk-small{width:42px;height:46px;border-radius:10px}
-.lk-date.lk-small>:nth-child(2){font-size:1.15rem}
-.lk-timeline{list-style:none;margin:0;display:grid;gap:12px;padding:16px 16px 16px 18px}
-.lk-timeline li{position:relative;display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:2px 10px;padding-left:20px}
-.lk-timeline li::before{content:"";position:absolute;left:0;top:4px;width:10px;height:10px;border-radius:50%;background:var(--neutral)}
+.lk-date{flex:none;display:grid;place-content:center;justify-items:center;width:50px;height:54px;border-radius:var(--r-box);background:var(--field);box-shadow:var(--hair) var(--line)}
+.lk-date>:first-child{font:700 var(--fs-micro)/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--coral-text)}
+.lk-date>:nth-child(2){font:800 var(--fs-head)/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
+.lk-date>small{font:700 var(--fs-micro)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.lk-date.lk-small{width:42px;height:46px;border-radius:var(--r-ledge)}
+.lk-date.lk-small>:nth-child(2){font-size:var(--fs-lead)}
+.lk-timeline{list-style:none;margin:0;display:grid;gap:var(--s-3);padding:var(--s-4) var(--s-4) var(--s-4) 18px}
+.lk-timeline li{position:relative;display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:2px 10px;padding-left:var(--s-5)}
+.lk-timeline li::before{content:"";position:absolute;left:0;top:4px;width:10px;height:10px;border-radius:var(--r-pill);background:var(--neutral)}
 .lk-timeline li:not(:last-child)::after{content:"";position:absolute;left:4px;top:18px;bottom:-12px;width:2px;background:var(--line)}
-.lk-timeline time{grid-row:span 2;font:800 1.0625rem/1.1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
-.lk-timeline b{font-weight:600;font-size:.9375rem;line-height:1.3}
+.lk-timeline time{grid-row:span 2;font:800 var(--fs-lead)/1.1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
+.lk-timeline b{font-weight:600;font-size:var(--fs-body);line-height:1.3}
 .lk-timeline span{font-size:var(--fs-small);line-height:1.4;color:var(--ink-2)}
 .lk-timeline li.lk-now::before{background:var(--hl);box-shadow:0 0 0 4px color-mix(in oklab,var(--hl) 25%,transparent)}
 .lk-timeline li.lk-now time{color:var(--hl)}
-.lk-steps{display:grid;gap:8px;margin:0;padding:0;list-style:none;counter-reset:lk-steps}
+.lk-steps{display:grid;gap:var(--s-2);margin:0;padding:0;list-style:none;counter-reset:lk-steps}
 .lk-steps>li{position:relative;min-height:48px;padding:13px 14px 13px 56px;border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well);counter-increment:lk-steps}
 .lk-steps>li::before{content:counter(lk-steps);position:absolute;left:12px;top:11px;display:grid;place-items:center;width:28px;height:28px;
- border-radius:50%;background:var(--surface-2);color:var(--coral-text);font:800 .9375rem/1 var(--font-d)}
+ border-radius:var(--r-pill);background:var(--surface-2);color:var(--coral-text);font:800 var(--fs-body)/1 var(--font-d)}
 .lk-steps.lk-bare{gap:10px}
 .lk-steps.lk-bare>li{display:grid;grid-template-columns:28px 1fr;gap:10px;min-height:0;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--ink-2)}
-.lk-steps.lk-bare>li::before{position:static;width:26px;height:26px;background:var(--surface);box-shadow:var(--depth-panel);font-size:.85rem;color:var(--ink)}
-.lk-note{margin:4px 0 12px;padding:12px 14px;border-radius:var(--r-well);background:var(--surface-2);box-shadow:inset 4px 0 0 var(--rule,var(--gold));font-size:.875rem;font-weight:600}
+.lk-steps.lk-bare>li::before{position:static;width:26px;height:26px;background:var(--surface);box-shadow:var(--depth-panel);font-size:var(--fs-label);color:var(--ink)}
+.lk-note{margin:var(--s-1) 0 var(--s-3);padding:var(--s-3) 14px;border-radius:var(--r-well);background:var(--surface-2);box-shadow:var(--edge) var(--rule,var(--gold));font-size:var(--fs-label);font-weight:600}
 .lk-note:has(>.lk-note-i){display:flex;align-items:flex-start;gap:10px}
 .lk-note.lk-err{--rule:var(--err)}
 .lk-note.lk-tide{--rule:var(--tide)}
-.lk-note-i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--on-gold);font:800 .8125rem/1 var(--font-d)}
-.lk-tip-line{display:flex;align-items:flex-start;gap:10px;margin:12px 0;padding:12px 14px;border:0;border-radius:12px;background:var(--surface-2);box-shadow:var(--depth-panel);color:var(--ink);font-size:.9375rem;line-height:1.45}
+.lk-note-i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:var(--r-pill);background:var(--gold);color:var(--on-gold);font:800 var(--fs-small)/1 var(--font-d)}
+.lk-tip-line{display:flex;align-items:flex-start;gap:10px;margin:var(--s-3) 0;padding:var(--s-3) 14px;border:0;border-radius:var(--r-field);background:var(--surface-2);box-shadow:var(--depth-panel);color:var(--ink);font-size:var(--fs-body);line-height:1.45}
 /* ── end: dates and notes ── */
 
 /* ── part: tables (step 28) ── */
 /* Labels in condensed capitals in ink 3, rows striped at ink 4%, numbers tabular. */
 .lk-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.lk-table th{padding:10px 12px;text-align:left;font:700 .75rem/1.2 var(--font-d);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
+.lk-table th{padding:10px var(--s-3);text-align:left;font:700 var(--fs-kicker)/1.2 var(--font-d);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);
  border-bottom:1px solid var(--line)}
-.lk-table td{padding:10px 12px;border-bottom:1px solid var(--line)}
+.lk-table td{padding:10px var(--s-3);border-bottom:1px solid var(--line)}
 .lk-table tbody tr:nth-child(even){background:color-mix(in oklab,var(--ink) 4%,transparent)}
 .lk-table .lk-n{text-align:right}
 /* lk-lines (step 44): on a phone each row is a line of words, its heading over what each number means (data-w), so no
@@ -710,7 +718,7 @@ button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:le
 @media (max-width:699px){
 .lk-off-phone,.lk-lines thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .lk-lines,.lk-lines tbody,.lk-lines caption{display:block}
-.lk-lines tbody tr{display:block;padding:7px 0;border-bottom:1px solid var(--line);font-size:.875rem;line-height:1.4;color:var(--ink-2)}
+.lk-lines tbody tr{display:block;padding:7px 0;border-bottom:1px solid var(--line);font-size:var(--fs-label);line-height:1.4;color:var(--ink-2)}
 .lk-lines tbody tr:nth-child(even){background:none}
 .lk-lines tbody tr:last-child{border-bottom:0}
 .lk-lines.lk-table th[scope=row]{display:block;padding:0;border:0}
@@ -723,29 +731,29 @@ button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:le
 /* ── part: meters (step 28) ── */
 /* Bars and meters: an 8 px track, neutral at 35%, a sun or tide fill, the number beside it in words. A meter or a
    progress element. */
-.lk-meter{-webkit-appearance:none;appearance:none;display:block;width:100%;height:8px;border:0;border-radius:9px;overflow:hidden;
+.lk-meter{-webkit-appearance:none;appearance:none;display:block;width:100%;height:8px;border:0;border-radius:var(--r-pill);overflow:hidden;
  background:color-mix(in oklab,var(--neutral) 35%,transparent);color:var(--coral)}
-.lk-meter::-webkit-meter-bar{height:8px;border:0;border-radius:9px;background:color-mix(in oklab,var(--neutral) 35%,transparent)}
-.lk-meter::-webkit-meter-optimum-value,.lk-meter::-webkit-meter-suboptimum-value,.lk-meter::-webkit-meter-even-less-good-value{border-radius:9px;background:currentColor}
-.lk-meter::-moz-meter-bar{border-radius:9px;background:currentColor}
-.lk-meter::-webkit-progress-bar{border-radius:9px;background:color-mix(in oklab,var(--neutral) 35%,transparent)}
-.lk-meter::-webkit-progress-value{border-radius:9px;background:currentColor}
-.lk-meter::-moz-progress-bar{border-radius:9px;background:currentColor}
+.lk-meter::-webkit-meter-bar{height:8px;border:0;border-radius:var(--r-pill);background:color-mix(in oklab,var(--neutral) 35%,transparent)}
+.lk-meter::-webkit-meter-optimum-value,.lk-meter::-webkit-meter-suboptimum-value,.lk-meter::-webkit-meter-even-less-good-value{border-radius:var(--r-pill);background:currentColor}
+.lk-meter::-moz-meter-bar{border-radius:var(--r-pill);background:currentColor}
+.lk-meter::-webkit-progress-bar{border-radius:var(--r-pill);background:color-mix(in oklab,var(--neutral) 35%,transparent)}
+.lk-meter::-webkit-progress-value{border-radius:var(--r-pill);background:currentColor}
+.lk-meter::-moz-progress-bar{border-radius:var(--r-pill);background:currentColor}
 .lk-meter.lk-tide{color:var(--tide)}
 .lk-meter.lk-gold{color:var(--gold)}
 .lk-meter.lk-err{color:var(--err)}
-.lk-meter-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+.lk-meter-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--s-3)}
 /* lk-bar (step 44): the same bar for a number the words beside it say, hidden from a screen reader: what fills it is
    its one child. lk-rail: the steps of a form: numbered, the ones behind ticked, this one in the sun, its counter in
    words (lk-rail-n) beside it; on a phone the numbers alone. lk-podium: the first three on raised steps, the winner's in
    the sun, in the order 2, 1, 3. */
-.lk-bar{display:block;height:8px;border-radius:9px;overflow:hidden;background:color-mix(in oklab,var(--neutral) 35%,transparent)}
+.lk-bar{display:block;height:8px;border-radius:var(--r-pill);overflow:hidden;background:color-mix(in oklab,var(--neutral) 35%,transparent)}
 .lk-bar>*{display:block;height:100%;border-radius:inherit;background:var(--coral)}
 .lk-bar.lk-tide>*{background:var(--tide)}
 .lk-rail{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.lk-rail li{display:flex;align-items:center;gap:8px;min-width:0;padding-top:10px;position:relative;font:700 .75rem/1.15 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
-.lk-rail li::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:2px;background:color-mix(in oklab,var(--ink) 14%,transparent)}
-.lk-rail b{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:.75rem;letter-spacing:0;box-shadow:inset 0 0 0 1.5px var(--neutral);color:var(--ink-2)}
+.lk-rail li{display:flex;align-items:center;gap:var(--s-2);min-width:0;padding-top:10px;position:relative;font:700 var(--fs-kicker)/1.15 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.lk-rail li::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:var(--r-tick);background:color-mix(in oklab,var(--ink) 14%,transparent)}
+.lk-rail b{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:var(--r-pill);font-size:var(--fs-kicker);letter-spacing:0;box-shadow:var(--ring) var(--neutral);color:var(--ink-2)}
 .lk-rail b svg{width:13px;height:13px;stroke-width:3}
 .lk-rail span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .lk-rail .done::before{background:var(--ink-3)}
@@ -753,20 +761,20 @@ button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:le
 .lk-rail .now::before{background:var(--coral)}
 .lk-rail .now{color:var(--ink)}
 .lk-rail .now b{background:var(--coral);color:var(--on-coral);box-shadow:none}
-.lk-rail-n{font:700 .8125rem/1.2 var(--font-d);letter-spacing:.08em;color:var(--ink-2)}
+.lk-rail-n{font:700 var(--fs-small)/1.2 var(--font-d);letter-spacing:.08em;color:var(--ink-2)}
 @media (max-width:640px){
 .lk-rail span{display:none}
 }
-.lk-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;width:min(100%,520px)}
+.lk-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:var(--s-2);width:min(100%,520px)}
 .lk-podium>li{display:grid;justify-items:center;gap:2px;min-width:0;text-align:center;order:3}
 .lk-podium>:first-child{order:2}
 .lk-podium>:nth-child(2){order:1}
-.lk-podium>li>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 .8125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.lk-podium>li>b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 var(--fs-small)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .lk-podium>:first-child>b{color:var(--hl)}
-.lk-podium>li>span{font-size:.75rem;color:var(--ink-3)}
-.lk-podium .lk-step{display:grid;place-items:center;width:100%;height:58px;margin-top:8px;border-radius:14px 14px 4px 4px;font:800 1.875rem/.9 var(--font-d);color:var(--ink-3)}
-.lk-podium>:nth-child(2)>.lk-step{height:74px;font-size:2.125rem}
-.lk-podium>:first-child>.lk-step{height:104px;border-radius:16px 16px 4px 4px;background:var(--coral);font-size:2.875rem;color:var(--on-coral)}
+.lk-podium>li>span{font-size:var(--fs-kicker);color:var(--ink-3)}
+.lk-podium .lk-step{display:grid;place-items:center;width:100%;height:58px;margin-top:var(--s-2);border-radius:var(--r-box) var(--r-box) var(--r-tick) var(--r-tick);font:800 var(--fs-num)/.9 var(--font-d);color:var(--ink-3)}
+.lk-podium>:nth-child(2)>.lk-step{height:74px;font-size:var(--fs-figure)}
+.lk-podium>:first-child>.lk-step{height:104px;border-radius:var(--r-box) var(--r-box) var(--r-tick) var(--r-tick);background:var(--coral);font-size:2.875rem;color:var(--on-coral)}
 /* ── end: meters ── */
 
 /* ── part: states (step 28) ── */
@@ -779,7 +787,7 @@ button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:le
 .lk-filters>:disabled:active,.lk-check:disabled:active,.lk-radio:disabled:active{transform:none}
 .lk-sun:disabled::after,.lk-sun[aria-disabled=true]::after{animation:none;content:none}
 .lk-btn[aria-busy=true]{cursor:progress}
-.lk-btn[aria-busy=true]::after{content:"";position:static;width:14px;height:14px;border-radius:50%;background:none;transform:none;
+.lk-btn[aria-busy=true]::after{content:"";position:static;width:14px;height:14px;border-radius:var(--r-pill);background:none;transform:none;
  border:2px solid currentColor;border-right-color:transparent;animation:lk-turn .8s linear infinite}
 @keyframes lk-turn{to{transform:rotate(1turn)}}
 /* ── end: states ── */

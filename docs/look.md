@@ -76,12 +76,53 @@ it, the chosen tab's ink against the others' `--ink-3` is 2.79:1 in Sunrise, so 
 - **Motion**: `--spring` (what moves or scales, 226 ms) and `--spring-fx` (colour and opacity, 231 ms), as `linear()`
   curves, with `--spring-t` and `--spring-fx-t` for their lengths; under `@supports not` `linear()` both fall back to
   one plain curve. Start Line's `--ease` and `--dur-sheet` are gone: every transition uses a spring.
-- **Shape**: `--r-panel`, `--r-raised` (20), `--r-well`, `--r-media` (18), `--r-sun` (22), `--r-ledge` (10),
-  `--r-field` (12), `--r-toast` (20), `--r-alert` (24), `--r-pill`.
-- **Depth**: `--depth-panel`, `--depth-raised`, `--depth-well`.
-- **Type**: `--fs-hero`, `--fs-h2`, `--fs-title`, `--fs-kicker`, `--fs-label`, `--fs-body`, `--fs-small`, in rem, so
-  High contrast's larger type grows them.
+- **Shape, depth, type and spacing**: one scale each ("The scales", below).
 - **Glass**: `--glass-blur`, `--glass-blur-lg`, `--glass-depth`, `--glass-shine`, built from the set's glass tokens.
+
+### The scales
+
+One scale each, from step 44. A new rule takes a token; a new token needs a reason here and its number in
+`test/look-scale.test.js`, which counts what every stylesheet writes and fails when a count grows.
+
+**Text.** Twelve sizes in rem, so High contrast's larger type grows them, and two that follow the window, `--fs-hero`
+and `--fs-h2`. A page's own plain text is 1 rem, the browser's 16 px, and so is the door's search field: under 16 px an
+iPhone zooms the page in on what is being typed, and that field is typed into all evening.
+
+| Token | px | For |
+|---|---|---|
+| `--fs-micro` | 11 | the words in a small chip, a count, the bottom bar's places |
+| `--fs-kicker` | 12 | a kicker, a table's head |
+| `--fs-small` | 13 | a hint, what a list says under a name |
+| `--fs-label` | 14 | a label, a segment |
+| `--fs-body` | 15 | a button's words, a field's, a paragraph in a panel |
+| `--fs-lead` | 18 | a paragraph that opens a section, an alert's heading |
+| `--fs-name` | 20 | a name in a row: an event, a person, a screen in the bar |
+| `--fs-part` | 23 | a part's heading inside a panel or a window |
+| `--fs-head` | 27 | a window's heading, a panel's |
+| `--fs-num` | 30 | a number in a well |
+| `--fs-figure` | 33 | a result, an amount to pay |
+| `--fs-title` | 40 | a screen's title |
+
+**Corners.** Ten: `--r-tick` 3 (a short line, a chart's key), `--r-small` 7 (a checkbox, a thumbnail), `--r-ledge`
+10, `--r-field` 12, `--r-box` 15 (a box inside a panel: its corner follows the panel's), `--r-well` and `--r-media` 18,
+`--r-panel`, `--r-raised` and `--r-toast` 20, `--r-sun` 22, `--r-alert` 24 and `--r-pill`.
+
+**Depth.** Eight: `--depth-panel`, `--depth-raised`, `--depth-well`, `--glass-depth`, and four that are a shape and take
+their colour after them: `--hair` (a 1 px line inside the edge), `--ring` (2 px: chosen, or wrong), `--edge` (a 4 px
+rule at the start, a note's) and `--lift` (what a chosen segment stands on). A Sun, Ink and Ledge button, a switch's
+knob and a window each have a shadow of their own, written once in the kit.
+
+**Spacing.** Tokens on a 4 px grid: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 20, `--s-6` 24, `--s-7` 28,
+`--s-8` 32, `--s-10` 40 and `--s-12` 48. A gap in rem (`1rem`) is one that grows with High contrast's larger type, and
+stays in rem. Between the steps the half steps 2, 6, 10, 14, 18 and 22 px stay, written as they are, inside a control
+or between a label and what it names. A gap down the page that was more than half a pixel from
+the grid when step 44 came keeps its value (`.8rem`, `9px`), because such moves add up on a long page. A new gap takes a
+token. Three more are the parts' own: `--s-part` 26 (over a part of a screen), `--s-foot` 56 (under the last thing on a
+page) and `--s-icon` 44 (an icon's room inside a field).
+
+**What is not on them**: a number shown once at 36, 44, 46 or 64 px (the podium, the countdown, a total); a heading that
+follows the window with a `clamp()` of its own; the chart's words, in px in its SVG; and a photo's corner in the viewer,
+its own plus the room around it.
 
 **A role and a twin beside each colour.** After each colour token's value comes a comment, `/* <role> · <twin> */`.
 The role is the token's role name, the same in every set: the Role column of [tokens.md](design/0.6/tokens.md), or,

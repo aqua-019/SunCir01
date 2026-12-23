@@ -25,7 +25,7 @@
    Coral and Night (the well, its links in the highlight); links underlined. site.js keeps --sc-banner-h at its height;
    with it showing, the dock, the hero's words, the menu's close button and every section's scroll stop move down by
    that much (--sc-bh), so it covers nothing. The gallery's banner is the same. */
-.sc-banner{display:flex;align-items:center;min-height:36px;font:700 .8125rem/1.25 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
+.sc-banner{display:flex;align-items:center;min-height:36px;font:700 var(--fs-small)/1.25 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
 .sc-banner-in{width:min(1180px,100% - 2rem);margin-inline:auto;padding-block:.45rem;text-align:center}
 .sc-banner b{font-weight:800}
 .sc-banner a{color:inherit;text-decoration:underline;text-underline-offset:3px}
@@ -61,12 +61,12 @@ body:has(.top .sc-banner:not([hidden])) section{scroll-margin-top:calc(72px + va
 section.l-grid .strip{grid-template-columns:repeat(2,minmax(0,1fr))}
 section.l-grid .strip .ph{aspect-ratio:4/3}
 /* records: photos in a carousel, swiped on phones; ui.js adds the arrows (Clear glass, 8 px apart), shown on computers */
-section.l-carousel .strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+section.l-carousel .strip{display:flex;gap:var(--s-3);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 section.l-carousel .strip>*{flex:0 0 min(72%,300px);scroll-snap-align:start}
 @media(min-width:901px){
 section.l-carousel .strip>*{flex-basis:calc((100% - 24px)/2.5)}
 }
-.car-nav{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.car-nav{display:flex;gap:var(--s-2);justify-content:flex-end;margin-top:10px}
 .car-nav svg{width:20px;height:20px}
 @media(max-width:900px){
 .car-nav{display:none}
@@ -109,8 +109,8 @@ section.l-across .lanes{grid-template-columns:1fr}
 /* ---------------------------------------------------------------- library sections (step 30: the 0.6 look) */
 /* Every library section: the kit's kicker and h2, a rich body in ink 2. A word left empty is not drawn. */
 .lib .lk-kicker:empty,.lib h2:empty,.lib .lib-body:empty,.lib-q figcaption span:empty,.lib-cap small:empty{display:none}
-.lib .lk-kicker{margin-bottom:12px}
-.lib h2+.lib-body{margin-top:16px}
+.lib .lk-kicker{margin-bottom:var(--s-3)}
+.lib h2+.lib-body{margin-top:var(--s-4)}
 .lib-body{font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.55;color:var(--ink-2);max-width:62ch}
 .lib-body b{color:var(--ink)}
 .lib-body span:not([class]){color:var(--hl)}
@@ -123,9 +123,9 @@ section.l-across .lanes{grid-template-columns:1fr}
 .lib .ph.lk-media:focus-visible,a.lib-logo:hover,a.lib-logo:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .lib .ph.lk-media img{transition:transform var(--spring-fx-t) var(--spring-fx)}
 .lib .ph.lk-media:hover img{transform:scale(1.03)}
-.lib-cap{display:grid;gap:2px;max-width:calc(100% - 20px);min-height:28px;padding:6px 12px;line-height:1.15;border-radius:14px}
+.lib-cap{display:grid;gap:2px;max-width:calc(100% - 20px);min-height:28px;padding:6px var(--s-3);line-height:1.15;border-radius:var(--r-box)}
 .lib-cap b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lib-cap small{font:600 .7rem/1.1 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink-2)}
+.lib-cap small{font:600 var(--fs-micro)/1.1 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink-2)}
 /* text: a narrow column, or centred */
 .lib-text .lib-col{max-width:46rem}
 .lib-text.l-centred .lib-col{margin-inline:auto;text-align:center}
@@ -140,11 +140,11 @@ section.l-across .lanes{grid-template-columns:1fr}
 .lib-ti.l-left .lib-photo{order:-1}
 }
 /* photos: 3, 2 or 4 across (2 on phones), media cards with their captions in glass pills */
-.lib-grid{margin-top:24px;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.lib-grid{margin-top:var(--s-6);gap:var(--s-3);grid-template-columns:repeat(3,minmax(0,1fr))}
 .lib-photos.l-two .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lib-photos.l-four .lib-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:700px){
-.lib-grid{gap:8px}
+.lib-grid{gap:var(--s-2)}
 .lib-photos .lib-grid,.lib-photos.l-four .lib-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .lib-photos.l-two .lib-grid{grid-template-columns:1fr}
 }
@@ -155,15 +155,15 @@ section.l-across .lanes{grid-template-columns:1fr}
 }
 /* call to action: the band, raised and full width with the Ink button; quiet, a panel with the Start-line cut button */
 .lib-cta{padding:clamp(2.6rem,6vw,4.2rem) 0}
-.lib-cta .wrap{display:grid;justify-items:start;gap:16px;padding-block:clamp(1.8rem,4vw,3rem)}
+.lib-cta .wrap{display:grid;justify-items:start;gap:var(--s-4);padding-block:clamp(1.8rem,4vw,3rem)}
 .lib-cta:not(.l-quiet){background:var(--surface-2);box-shadow:var(--depth-raised)}
 .lib-cta:not(.l-quiet) .wrap{padding-block:0}
 .lib-cta .lib-body{margin-top:0}
 .lib-cta.l-quiet .wrap{background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--depth-panel);padding-inline:clamp(1.25rem,4vw,2.5rem)}
-.lib-cta .lk-btn{margin-top:8px}
+.lib-cta .lk-btn{margin-top:var(--s-2)}
 /* sponsors: logos on white tiles, in a row or a grid. Every tile is one size (step 16): in a row a fixed width, two
    across on phones; in a grid the column's width. Logos fit one greatest height, names are centred. */
-.lib-logos{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(1.6rem,3vw,2.6rem);list-style:none;padding:0}
+.lib-logos{display:flex;flex-wrap:wrap;gap:var(--s-3);margin-top:clamp(1.6rem,3vw,2.6rem);list-style:none;padding:0}
 .lib-logos>li{display:flex;flex:0 0 12.5rem;min-width:0}
 @media(max-width:700px){
 .lib-logos>li{flex-basis:calc(50% - 6px)}
@@ -171,19 +171,19 @@ section.l-across .lanes{grid-template-columns:1fr}
 .lib-sponsors.l-grid .lib-logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12.5rem),1fr))}
 /* step 39: by tier, each under its heading; those with no tier last, a rule above them */
 .lib-tier{margin-top:clamp(1.6rem,3vw,2.6rem)}
-.lib-tier-h{font:800 1.5rem/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
+.lib-tier-h{font:800 var(--fs-part)/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
 .lib-tier .lib-logos{margin-top:14px}
-.lib-rest{padding-top:clamp(1.6rem,3vw,2.6rem);box-shadow:inset 0 1px 0 0 var(--line)}
-.lib-logo{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:7rem;padding:14px 16px;overflow:hidden;border-radius:var(--r-raised);background:var(--paper);box-shadow:var(--depth-panel);color:var(--on-paper);font-family:var(--font-d);font-weight:800;font-size:1.25rem;line-height:1.1;text-transform:uppercase;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.lib-rest{padding-top:clamp(1.6rem,3vw,2.6rem);box-shadow:inset 0 1px 0 var(--line)}
+.lib-logo{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;height:7rem;padding:14px var(--s-4);overflow:hidden;border-radius:var(--r-raised);background:var(--paper);box-shadow:var(--depth-panel);color:var(--on-paper);font-family:var(--font-d);font-weight:800;font-size:var(--fs-name);line-height:1.1;text-transform:uppercase;text-align:center;text-decoration:none;overflow-wrap:anywhere}
 .lib-logo span{display:block;width:100%;text-align:center}
 .lib-logo img{display:block;max-width:100%;max-height:4.5rem;width:auto;height:auto;object-fit:contain}
 /* quote: large in Barlow 500 with its marks in --hl, who as a label; with photo, the photo a media card */
-.lib-q{display:grid;gap:20px;max-width:58rem}
+.lib-q{display:grid;gap:var(--s-5);max-width:58rem}
 .lib-q blockquote{margin:0}
 .lib-q blockquote p{font:500 clamp(1.6rem,3.4vw,2.5rem)/1.22 var(--font-b);color:var(--ink);text-wrap:balance}
 .lib-q blockquote p::before{content:"\201C";color:var(--hl)}
 .lib-q blockquote p::after{content:"\201D";color:var(--hl)}
-.lib-q figcaption{display:grid;gap:4px;margin-top:16px}
+.lib-q figcaption{display:grid;gap:var(--s-1);margin-top:var(--s-4)}
 .lib-q figcaption b{color:var(--ink)}
 .lib-q figcaption span,.lib-photo figcaption{font-size:var(--fs-small);color:var(--ink-2)}
 .lib-quote.l-photo .lib-q{grid-template-columns:minmax(0,220px) 1fr;align-items:center;gap:clamp(1.2rem,3vw,2.6rem)}
@@ -193,12 +193,12 @@ section.l-across .lanes{grid-template-columns:1fr}
 .lib-q-photo{max-width:180px}
 }
 /* numbers: each in a well, the big number in --num and its label under it; in a row, or two by two */
-.lib-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin-top:24px}
+.lib-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:var(--s-3);margin-top:var(--s-6)}
 .lib-numbers.l-two .lib-nums{grid-template-columns:repeat(2,minmax(0,1fr))}
-.lib-nums>.lk-stat{gap:8px;padding:20px}
+.lib-nums>.lk-stat{gap:var(--s-2);padding:var(--s-5)}
 .lib-nums dd{font-size:clamp(2.8rem,5.6vw,4.4rem);line-height:.9}
 .lib-nums dt{font-size:var(--fs-label);color:var(--ink-2)}
 @media(max-width:700px){
-.lib-nums{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lib-nums{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2)}
 }
 /* ── end: library ── */
