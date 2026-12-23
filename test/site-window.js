@@ -20,6 +20,7 @@ export async function sharedGlobals() {
     await import(new URL(`../public/shared/social.js?browser=${fresh}`, import.meta.url));
     await import(new URL(`../public/shared/podcast.js?browser=${fresh}`, import.meta.url));
     await import(new URL(`../public/shared/sunset.js?browser=${fresh}`, import.meta.url));
+    await import(new URL(`../public/shared/sun.js?browser=${fresh}`, import.meta.url));
     return globalThis.window;
   } finally {
     if (had) globalThis.window = saved; else delete globalThis.window;
@@ -29,7 +30,7 @@ export const SHARED = await sharedGlobals();
 
 // A window with the shared globals, as site.js and the page's other scripts find it.
 export function pageWindow(extra = {}) {
-  return { SCRULES: SHARED.SCRULES, SCRICH: SHARED.SCRICH, SCPHOTO: SHARED.SCPHOTO, SCSOCIAL: SHARED.SCSOCIAL, SCPODCAST: SHARED.SCPODCAST, SCSUNSET: SHARED.SCSUNSET, ...extra };
+  return { SCRULES: SHARED.SCRULES, SCRICH: SHARED.SCRICH, SCPHOTO: SHARED.SCPHOTO, SCSOCIAL: SHARED.SCSOCIAL, SCPODCAST: SHARED.SCPODCAST, SCSUNSET: SHARED.SCSUNSET, SCSUN: SHARED.SCSUN, ...extra };
 }
 
 export function siteWindow(page, doc = defaultDocument()) {

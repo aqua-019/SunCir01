@@ -114,6 +114,22 @@
     v.schedule = lines.map(function (l) { return { time: l.time, title: l.title, note: l.note }; });
     return { value: v };
   }
+  // Step 48: under an empty Sunset time, the one worked out for the date and the city (public/shared/sun.js), to take
+  // with a press; it never fills itself in. put(time) writes it. Nothing without a date, or once a time is there.
+  function offerSunset(name, date, city, time, put) {
+    var box = $('[data-bind="' + name + '"]'), s = !time && window.SCSUN.sunsetAt(date, city);
+    if (!box) return;
+    var key = s ? s.time + s.place + city : '';
+    if (box.getAttribute('data-of') === key) return; // the same offer stays the same button, with the focus on it
+    box.setAttribute('data-of', key);
+    box.textContent = '';
+    if (!s) return;
+    box.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-k': name, text: 'Use ' + clock(s.time).toLowerCase() + ', worked out for this date', onclick: function () { put(s.time); } }));
+    box.appendChild(h('p', { class: 'hint', text: s.known ? 'When the sun sets in ' + s.place + ' that day.'
+      : 'When the sun sets in ' + s.place + ' that day: ' + (oneLine(city) ? oneLine(city) + ' is not a place the portal knows.' : 'this event has no city yet.') }));
+  }
+  function sunsetSlot(name) { return h('div', { class: 'sun-offer', 'data-bind': name }); }
+
   function same(a, b) { return JSON.stringify(a == null ? null : a) === JSON.stringify(b == null ? null : b); }
   // The first of fields, in the order the server reads them (order), that is outside an event's limits, with the
   // server's words for it (public/shared/rules.js); null when none is.
@@ -225,6 +241,11 @@
     var box = $('[data-bind="d-notes"]');
     if (!box) return;
     box.textContent = '';
+    offerSunset('d-sunset', dget('event_date'), dget('city'), dget('sunset_time'), function (time) {
+      ev.dd.sunset_time = time;
+      drawDetails();
+      $('#d-sunset-time').focus();
+    });
     var c = detailChanges(), t = ev.data && ev.data.totals, regs = t ? t.registrations : 0;
     var save = $('[data-act="d-save"]');
     if (save) save.disabled = !!ev.dbusy || !dirty();
@@ -304,6 +325,7 @@
       dfield('start_time', 'Start', { type: 'time' }),
       dfield('sunset_time', 'Sunset', { type: 'time' })
     ]));
+    kids.push(sunsetSlot('d-sunset'));
     kids.push(dfield('venue', 'Venue', { type: 'text', maxlength: '80' }));
     kids.push(dfield('address', 'Address', { type: 'text', maxlength: '80' }));
     kids.push(dfield('city', 'City', { type: 'text', maxlength: '80' }));
@@ -451,7 +473,7 @@
   function startFrom(e) {
     var copied = window.SCSIGNUPS.copyEvent(e);
     P.share('nev', { dd: { name: copied.name || '', kind: copied.kind || 'free', fee_adult_cents: centsText(copied.fee_adult_cents),
-      fee_youth_cents: centsText(copied.fee_youth_cents), capacity: copied.capacity == null ? '' : String(copied.capacity), city: copied.city || '' },
+      fee_youth_cents: centsText(copied.fee_youth_cents), capacity: copied.capacity == null ? '' : String(copied.capacity), city: copied.city || '', sunset_time: copied.sunset_time || '' },
     slugTyped: false, busy: false, msg: null, field: null, from: { name: e.name, fields: copied }, focus: 'n-event-date' });
   }
 
@@ -508,7 +530,7 @@
   }
   // What the new event takes from the earlier one beyond the form's fields, said in a few lines.
   function fromBox() {
-    var c = nev.from.fields, times = [['Check-in', c.checkin_time], ['Start', c.start_time], ['Sunset', c.sunset_time]].filter(function (t) { return t[1]; });
+    var c = nev.from.fields, times = [['Check-in', c.checkin_time], ['Start', c.start_time]].filter(function (t) { return t[1]; });
     var names = (c.challenges || []).map(function (id) { return (CHALLENGE_LIST.filter(function (x) { return x[0] === id; })[0] || [id, id])[1]; });
     var kv = [];
     [['Times', times.map(function (t) { return t[0] + ' ' + clock(t[1]); }).join(' · ') || 'Not set'],
@@ -543,11 +565,22 @@
           nev.dd.slug = suggestSlug(e.target.value);
           if (s) s.value = nev.dd.slug;
         }
+        offer();
       } };
       Object.keys(attrs).forEach(function (x) { a[x] = attrs[x]; });
       var input = h('input', a);
       input.value = nget(name, '');
       return D.field(id, label, input, hint, nev.field === name);
+    }
+    function offer() {
+      // an earlier event's sunset is its own date's: until it is changed, the new date's is offered beside it
+      var time = nget('sunset_time', ''), copied = nev.from && time === nev.from.fields.sunset_time;
+      offerSunset('n-sunset', nget('event_date', ''), nget('city', ''), copied ? '' : time, function (to) {
+        nev.dd.sunset_time = to;
+        if (nev.from) nev.from.fields.sunset_time = null;
+        drawNewEvent();
+        $('#n-sunset-time').focus();
+      });
     }
     var kind = nget('kind', 'free');
     var kids = [
@@ -567,10 +600,13 @@
       ]) : null,
       field('capacity', 'Capacity', { type: 'text', inputmode: 'numeric' }, 'People. Empty for no limit.'),
       field('city', 'City', { type: 'text', maxlength: '80', placeholder: 'Jacksonville Beach, FL' }),
+      field('sunset_time', 'Sunset', { type: 'time' }, 'Optional.'),
+      sunsetSlot('n-sunset'),
       h('button', { type: 'submit', class: 'lk-btn lk-sun lk-48 ne-save', 'aria-busy': nev.busy ? 'true' : null, disabled: nev.busy, text: nev.busy ? 'Saving…' : 'Save the draft' })
     ];
     box.appendChild(h('form', { class: 'lk-panel ne-form', novalidate: true, onsubmit: function (e) { e.preventDefault(); createDraft(); } }, kids));
     if (!nev.from) { box.appendChild(earlierBox()); loadEarlier(); }
+    offer();
     putBack(box, 'data-none', keep);
     if (nev.focus) { var go = $('#' + nev.focus); nev.focus = null; if (go) go.focus(); }
   }
@@ -596,8 +632,10 @@
     if (cap != null) f.capacity = cap;
     var city = oneLine(nget('city', ''));
     if (city) f.city = city;
+    var sets = nget('sunset_time', '') || null;
+    if (sets) f.sunset_time = sets;
     // from an earlier event: its copy, with the form over it (a field emptied here stays empty)
-    if (nev.from) f = window.SCSIGNUPS.newEventFields(nev.from.fields, Object.assign({ capacity: cap, city: city || null }, f));
+    if (nev.from) f = window.SCSIGNUPS.newEventFields(nev.from.fields, Object.assign({ capacity: cap, city: city || null, sunset_time: null }, f));
     // A limit the server would refuse, in its words, in the order it reads a new event's fields.
     var over = overLimit(f, EVENT_FORM_FIELDS);
     if (over) return bad(over.error, over.field);
