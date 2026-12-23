@@ -248,8 +248,8 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
         // The Clear button's every change waits 200 ms; the Ledge button's pressed look is taken away; and the slider's
         // thumb, a part only its rules can be read of, is given one.
         sheet.replaceSync('.lk-btn.lk-clear.lk-48{transition:all 0s linear .2s!important}'
-          + '.lk-btn.lk-ledge.lk-48,.lk-btn.lk-ledge.lk-48:active{transition:none!important;transform:none!important;box-shadow:none!important}'
-          + '.lk-slider:active::-webkit-slider-thumb{transform:scale(1.3)}');
+          + '.lk-btn::before{opacity:0!important}.lk-btn.lk-ledge.lk-48,.lk-btn.lk-ledge.lk-48.lk-down{transition:none!important;transform:none!important;box-shadow:none!important}'
+          + '.lk-slider.lk-down::-webkit-slider-thumb{transform:scale(1.3)}');
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
       });
       const slider = await pressOnce(page, 'slider', '#k-sl');

@@ -125,7 +125,7 @@ main{padding-bottom:5rem}
 .help-q::before{content:"";position:absolute;inset:-6px;border-radius:var(--r-pill)}
 .help-q::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
 .help-q:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
-.help-q:active{transform:scale(.96);transition-duration:0ms}
+.help-q.lk-down{opacity:1;transform:scale(.96);transition-duration:0ms}
 /* the way back ("← Events", "← More"), in ink 2; positioned, so the heading under it, whose line reaches 2 px over the
    link, does not take that much of its 44 px touch */
 .ev-back{margin:0 0 .375rem}

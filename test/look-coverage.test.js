@@ -39,10 +39,10 @@ test('a stylesheet is read into its style rules, each with its line; what holds 
   assert.equal(css.slice(rules[4].start, rules[4].end), '.e{color:green;.f{color:red}}', 'what is nested in a rule is part of it');
   assert.deepEqual(rulesOf(''), []);
   assert.deepEqual(rulesOf('/* only a comment */'), []);
-  // The kit's own stylesheet: every rule but the steps of its @keyframes.
+  // The kit's own stylesheet: every rule but the steps of its @keyframes and its @property.
   const look = read('public/look.css');
   const steps = [...look.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/@keyframes[^{]+\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].flatMap((m) => m[1].match(/\{/g) || []).length;
-  const blocks = [...look.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/[^{}@;]+\{[^{}]*\}/g)].length;
+  const blocks = [...look.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@property[^}]*\}/g, '').matchAll(/[^{}@;]+\{[^{}]*\}/g)].length;
   assert.ok(steps > 0 && blocks > 100);
   assert.equal(rulesOf(look).length, blocks - steps);
   assert.ok(!rulesOf(look).some((r) => /^(@|from$|to$|\d)/.test(r.selector)));

@@ -96,7 +96,7 @@
     // beside the label would be read with a space before the comma). The space before the badge in the page keeps
     // the words seen, "Messages 3", inside that name.
     bound('new-count').forEach(function (el) {
-      el.textContent = state.newCount ? String(state.newCount) : '';
+      window.SCLOOK.roll(el, state.newCount || '', 'new');
       var link = el.closest('a');
       if (!link) return;
       if (state.newCount) link.setAttribute('aria-label', 'Messages, ' + state.newCount + ' new');

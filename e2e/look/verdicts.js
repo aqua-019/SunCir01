@@ -62,9 +62,9 @@ export const CHOSEN = '[aria-current]:not([aria-current="false"]), [aria-selecte
 /** What is a window when it is drawn (ASSERT 2 counts inside each on its own). */
 export const WINDOWS = 'dialog[open], [role="dialog"], [role="alertdialog"], .door-scan, .ed-hp.full, .ed-sheet, section.mail';
 /** Classes that say how the page stands at this moment, not what an element is: the header once the page has scrolled,
- *  a row of tabs with more to one side, a dip and a highlight that pass by themselves. A finding's element is named
+ *  a row of tabs with more to one side, a dip and a highlight that pass by themselves, a press and a number that turns. A finding's element is named
  *  without them, so that it has one name, and its entry in the known list goes on matching it. */
-export const PASSING = ['stuck', 'lk-more-start', 'lk-more-end', 'dip', 'ed-hit'];
+export const PASSING = ['stuck', 'lk-more-start', 'lk-more-end', 'dip', 'ed-hit', 'lk-down', 'lk-rolls'];
 export const RANKS = ['lk-sun', 'lk-clear', 'lk-ledge'];
 /** The one listed exception to "every curve is a spring" and to "nothing runs for ever": the Sun button's sheen. */
 export const SHEEN = { name: 'lk-sheen', timing: 'linear' };
@@ -445,17 +445,26 @@ export function sharedSets(sets) {
   return out;
 }
 
+// ---------------------------------------------------------------- ASSERT 17 (step 47)
+/** Every control of a view answers a press with something seen, comes back up, and does not go down when it is off. */
+export function everyPress(pressed) {
+  const tell = (list, measured) => (list || []).map((element) => ({ assert: 17, element, measured }));
+  return [...tell(pressed.still, 'nothing it draws changes while it is pressed'), ...tell(pressed.down, 'it is disabled or busy, and goes down when it is pressed'),
+    ...tell(pressed.left, 'it stays down after the press was lost to a scroll')];
+}
+
 // ---------------------------------------------------------------- a view's findings, its maxima, and the known list
 /** Every finding of one visit: `still` read as the test opened the page, `motion` read after motion was put back. */
-export function findingsOf({ still, motion }) {
+export function findingsOf({ still, motion, pressed }) {
   return [
     ...(still ? [...glassOnControls(still), ...oneSun(still), ...stateBeyondColour(still), ...glassAtOnce(still), ...nothingMoves(still), ...navStaysNeutral(still),
       ...targets44(still), ...shapeByRank(still), ...glassApart(still)] : []),
     ...(motion ? [...springsOnly(motion), ...nothingEndless(motion)] : []),
+    ...(pressed ? everyPress(pressed) : []),
   ].sort((a, b) => a.assert - b.assert);
 }
 /** What each ASSERT measured at most (or at least, for a size) on one visit: for SP-06's MEASURE lines. */
-export function maximaOf({ still, motion }) {
+export function maximaOf({ still, motion, pressed }) {
   const stops = (still && still.walk && still.walk.stops) || [];
   const glass = (still && still.glass) || [];
   const chroma = ((still && still.nav) || []).map((row) => colourOf(row.bg)).filter((c) => c && c.a > 0).map((c) => c.C);
@@ -472,6 +481,7 @@ export function maximaOf({ still, motion }) {
     12: { buttons: ((still && still.shapes) || []).reduce((n, r) => n + r.n, 0) },
     13: { glass: glass.filter((r) => r.rel).length },
     14: { endless: moves.filter((m) => m.kind === 'animation' && m.iterations === 'infinite').length },
+    17: { pressed: pressed ? pressed.pressed : 0 },
   };
 }
 
@@ -485,7 +495,7 @@ export const namesOf = (view) => {
  *  of one of these may name the file it is about, in place of a view. */
 export const FROM_FILES = [3, 7, 9, 16];
 /** The ASSERTs a browser reads on a view (9 on the kit page): a known entry of one of these may name a view. */
-export const ON_VIEWS = [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+export const ON_VIEWS = [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17];
 /**
  * Sorts a visit's findings by the known list: { failing, excused: [{ finding, entry }] }. An entry excuses a finding
  * of its ASSERT, on a view its `view` names (a name, or a pattern with *), in one of its `sets` and at one of its
@@ -522,7 +532,7 @@ export function knownProblems(list, views, isFile = () => false) {
   list.known.forEach((k, i) => {
     const at = `entry ${i + 1}`;
     for (const key of Object.keys(k)) if (!['assert', 'view', 'file', 'sets', 'widths', 'element', 'most', 'measured', 'reason'].includes(key)) out.push(`${at}: "${key}" is not a field`);
-    if (!Number.isInteger(k.assert) || k.assert < 1 || k.assert > 16) out.push(`${at}: an ASSERT from 1 to 16`);
+    if (!Number.isInteger(k.assert) || k.assert < 1 || k.assert > 17) out.push(`${at}: an ASSERT from 1 to 17`);
     if (k.view !== undefined && k.file !== undefined) out.push(`${at}: a view or a file, not both`);
     else if (k.file !== undefined) {
       // A unit test's entry: the file its finding is in, as the test names it.
@@ -532,7 +542,7 @@ export function knownProblems(list, views, isFile = () => false) {
     } else {
       if (typeof k.view !== 'string' || !k.view) out.push(`${at}: a view, by name or as a pattern with * (or, for ASSERT ${numbers(FROM_FILES)}, a file)`);
       else if (!names.some((n) => glob(k.view).test(n))) out.push(`${at}: "${k.view}" names no view`);
-      if (Number.isInteger(k.assert) && k.assert >= 1 && k.assert <= 16 && !ON_VIEWS.includes(k.assert)) {
+      if (Number.isInteger(k.assert) && k.assert >= 1 && k.assert <= 17 && !ON_VIEWS.includes(k.assert)) {
         out.push(`${at}: no view is read for ASSERT ${k.assert}${FROM_FILES.includes(k.assert) ? ': it is read from the stylesheets, so name a file' : ', and no known list answers for it'}`);
       }
       if (k.sets !== undefined && !(Array.isArray(k.sets) && k.sets.length && k.sets.every((s) => SETS.includes(s)))) out.push(`${at}: sets is a list of colour sets`);

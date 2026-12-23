@@ -101,7 +101,7 @@ test('look.css: every motion is a spring; reduced motion and Motion off build no
   assert.match(css, /animation:lk-sheen 5s linear 1\.2s infinite/, 'the sheen every 5 s, after 1.2 s');
 });
 
-test('look.css: the ground is the drift\'s still picture, as a mask, behind everything, never printed; the press is .96', () => {
+test('look.css: the ground is the drift\'s still picture, as a mask, behind everything, never printed', () => {
   assert.match(css, /body::before,\.lk-ground::before\{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var\(--drift\);/);
   assert.match(css, /background:linear-gradient\(142deg,var\(--water-coral\),var\(--tide\)\);/, 'the particles\' two colours');
   assert.match(css, /-webkit-mask:url\(\/look\/drift\.webp\) 0 0\/512px 512px repeat;mask:url\(\/look\/drift\.webp\) 0 0\/512px 512px repeat/);
@@ -115,8 +115,6 @@ test('look.css: the ground is the drift\'s still picture, as a mask, behind ever
   assert.match(blend[1], /^var\(--eve-up\),/, 'it starts on the stop above');
   assert.match(blend[1], /,var\(--eve\) 90%$/, 'and is its own before the words begin');
   assert.doesNotMatch(css, /lk-alt/);
-  assert.match(css, /\.lk-btn:active\{transform:scale\(\.96\)/);
-  assert.match(css, /\.lk-ledge:active\{transform:translateY\(3px\)/);
 });
 
 test('drift.webp: 512 px, see-through, at most 20 KB; the tide tile it replaced is gone (step 45)', () => {

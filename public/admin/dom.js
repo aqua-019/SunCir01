@@ -107,6 +107,8 @@
       '?subject=' + encodeURIComponent(subject || 'Re: your message to Sunset Circuit');
   }
 
+  /** A number that rolls its digits when it changes (step 47). name: whose number it is, for the next time it is drawn. */
+  function num(text, name) { var b = h('b', { text: text }); if (window.SCLOOK) window.SCLOOK.roll(b, text, name); return b; }
   function row(label, value) { return [h('dt', { text: label }), h('dd', null, [value])]; }
 
   // Step 20: makes the box's children the nodes given, in that order. A node already in its place is not touched (it
@@ -156,5 +158,5 @@
 
   window.SCDOM = { $: $, $all: $all, h: h, when: when, day: day, clock: clock, dollars: dollars, plural: plural,
     fmtClock: fmtClock, keepPlace: keepPlace, putBack: putBack, oneLine: oneLine, stop: stop, lower: lower,
-    mailto: mailto, row: row, place: place, ask: ask, photo: photo };
+    mailto: mailto, num: num, row: row, place: place, ask: ask, photo: photo };
 })();

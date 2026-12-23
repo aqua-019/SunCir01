@@ -666,7 +666,7 @@
   function drawBar() {
     if (!ui || !ed.loaded) return;
     var n = C.changeCount(C.changes(ed.model, ed.pub, ed.doc));
-    ui.count.textContent = n ? plural(n, 'change', 'changes') : 'No changes';
+    window.SCLOOK.roll(ui.count, n ? plural(n, 'change', 'changes') : 'No changes', 'changes');
     ui.count.className = 'ed-count-btn ' + (n ? 'lk-count' : 'lk-tag');
     ui.count.disabled = !n;
     ui.undo.disabled = !ed.hist.canUndo();

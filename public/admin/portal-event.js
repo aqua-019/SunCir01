@@ -186,7 +186,7 @@
   // ---- drawing
   var STATE_CHIP = { open: 'lk-status', closed: 'lk-status lk-quiet' };
   function tile(big, small, cls) {
-    return h('div', { class: 'lk-well lk-stat' + (cls ? ' ' + cls : '') }, [h('b', { text: big }), h('span', { text: small })]);
+    return h('div', { class: 'lk-well lk-stat' + (cls ? ' ' + cls : '') }, [D.num(big, ev.slug + ' ' + small.replace(/[^a-z].*/, '')), h('span', { text: small })]);
   }
 
   function renderEvent() {

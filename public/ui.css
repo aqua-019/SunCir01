@@ -336,7 +336,7 @@ table.res{font-size:var(--fs-label)}
    row made as tall, so two on a tie do not share one. Not glass, since it is inside a table. */
 .res-ep{display:inline-grid;place-items:center;width:44px;height:44px;margin:-10px 0;border-radius:var(--r-pill);vertical-align:middle;color:var(--ink-2);
  transition:transform var(--spring-t) var(--spring),color var(--spring-fx-t) var(--spring-fx)}
-.res-ep:active{transform:scale(.96);transition-duration:0ms,var(--spring-fx-t)}
+.res-ep.lk-down{opacity:1;transform:scale(.96);transition-duration:0ms,var(--spring-fx-t)}
 .res-ep:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-4px}
 .res-pod{margin-top:var(--s-4)}
 /* ── end: board ── */

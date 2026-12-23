@@ -163,6 +163,41 @@ export function pressSeen() {
 }
 
 /**
+ * ASSERT 17 (step 47): presses every control of the view's part of the page, one after another, with a pointer going
+ * down on its middle and lost again (as a scroll would take it), and reads what it draws at rest and while it is
+ * pressed: its own look and its ::before's and ::after's, its label's for a choice, and which rules a slider's parts
+ * have. Answers { pressed: how many, still: [the ones where nothing changed], down: [the disabled or busy ones that
+ * went down all the same], left: [the ones that did not come back up] }. Nothing is clicked.
+ */
+export function pressEach(cfg) {
+  const LOOK = ['transform', 'translate', 'scale', 'background-color', 'box-shadow', 'color', 'opacity', 'filter', 'outline-style', 'outline-color', 'text-decoration-color'];
+  const roots = cfg.scope ? [...document.querySelectorAll(cfg.scope)] : [document.documentElement];
+  const all = [...new Set(roots.flatMap((r) => [r, ...r.querySelectorAll('*')]))].filter((el) => el.matches(cfg.pressable) && !(cfg.exclude && el.closest(cfg.exclude)));
+  const name = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + [...el.classList].filter((c) => !cfg.passing.includes(c)).slice(0, 4).map((c) => '.' + c).join('')
+    + ` "${(el.getAttribute('aria-label') || (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? el.getAttribute('name') || el.type : el.innerText) || '').replace(/\s+/g, ' ').trim().slice(0, 28)}"`;
+  const thumbs = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } }).filter((r) => /::-webkit-slider-thumb/.test(r.selectorText || ''));
+  const out = { pressed: 0, still: [], down: [], left: [] };
+  for (const el of all) {
+    const label = /^(radio|checkbox)$/.test(el.type) ? el.closest('label') : null;
+    const seen = [el, label].filter((x) => x && x.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && x.getClientRects().length);
+    if (!seen.length) continue;
+    const read = () => seen.map((x) => ['', '::before', '::after'].map((p) => { const s = getComputedStyle(x, p || null); return LOOK.map((k) => s.getPropertyValue(k)).join('|'); }).join('||')).join('|||')
+      + (el.type === 'range' ? thumbs.filter((r) => el.matches(r.selectorText.replace(/::-webkit-slider-thumb/g, ''))).length : '');
+    const r = seen[0].getBoundingClientRect(), at = { bubbles: true, cancelable: true, composed: true, isPrimary: true, pointerId: 77, pointerType: 'touch', button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    const off = el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true' || el.getAttribute('aria-busy') === 'true';
+    const rest = read();
+    el.dispatchEvent(new PointerEvent('pointerdown', at));
+    const held = read();
+    el.dispatchEvent(new PointerEvent('pointercancel', at));
+    if (off) { if (held !== rest) out.down.push(name(el)); continue; }
+    out.pressed++;
+    if (held === rest) out.still.push(name(el));
+    else if (read() !== rest) out.left.push(name(el));
+  }
+  return out;
+}
+
+/**
  * The reading. cfg.part is 'still' (the page as the test opened it, under reduced motion: ASSERT 1, 2, 4, 6, 8, 10,
  * 11, 12 and 13) or 'motion' (after the test has put motion back: ASSERT 7 and the endless animations of ASSERT 14).
  *

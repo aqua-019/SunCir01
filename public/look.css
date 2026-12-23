@@ -167,21 +167,31 @@ body::before,.lk-ground::before{display:none}
 /* ── part: buttons (step 28) ── */
 /* Three ranks (step 47): Sun (the one accent fill), Clear glass (over the sky, a photo or the particles) and Ledge
    (everything else; a section's main action at 48 px). 44 px tall on the public pages; lk-32, lk-40 and lk-48 for the
-   others. A button under 44 px still takes a 44 px touch. */
-.lk-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:0 22px;
+   others. A button under 44 px still takes a 44 px touch.
+   The press (step 47, docs/design/0.8/motion.md): look.js puts lk-down on what is under the finger, the pointer or the
+   key, at once, and takes it off when the press ends or turns into a scroll. The Sun and the Ledge go down onto their
+   lips (--go), glass goes to .965, and all three come back on the spring. ::before is the touch, and under the words the
+   light, which spreads from the point touched (--x, --y; the middle from the keyboard); while a button is down it keeps
+   the touch where the button stood, or a press on its top edge would end beside it. */
+@property --lk-r{syntax:"<length>";inherits:false;initial-value:16px}
+.lk-btn{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:44px;padding:0 22px;
  border:0;border-radius:var(--r-pill);font:700 var(--fs-body)/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;
  color:var(--ink);background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;
  transition:transform var(--spring-t) var(--spring),background-color var(--spring-fx-t) var(--spring-fx),color var(--spring-fx-t) var(--spring-fx),box-shadow var(--spring-fx-t) var(--spring-fx)}
-.lk-btn::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0;min-width:44px}
-.lk-btn.lk-32{min-height:32px;padding:0 var(--s-3);font-size:var(--fs-small)}
-.lk-btn.lk-40{min-height:40px;padding:0 var(--s-4);font-size:var(--fs-label)}
+.lk-btn::before{content:"";position:absolute;z-index:-1;inset:calc(min(0px,(100% - 44px) / 2) - var(--go,0px)) 0 min(0px,calc((100% - 44px) / 2));min-width:44px;
+ padding:calc(var(--over,0px) + var(--go,0px)) 0 var(--over,0px);border-radius:inherit;corner-shape:inherit;opacity:0;
+ background:radial-gradient(circle at var(--x,50%) var(--y,50%),color-mix(in oklab,var(--glow,var(--tide)) var(--glow-w,44%),transparent),color-mix(in oklab,var(--glow-2,var(--tide)) 18%,transparent) calc(var(--lk-r) * .5),transparent var(--lk-r)) content-box;
+ transition:--lk-r var(--spring-t) var(--spring),opacity var(--spring-fx-t) var(--spring-fx)}
+.lk-btn.lk-32{min-height:32px;padding:0 var(--s-3);font-size:var(--fs-small);--over:6px}
+.lk-btn.lk-40{min-height:40px;padding:0 var(--s-4);font-size:var(--fs-label);--over:2px}
 .lk-btn.lk-48{min-height:48px}
-.lk-btn:active{transform:scale(.96);transition-duration:0ms,var(--spring-fx-t),var(--spring-fx-t),var(--spring-fx-t)}
+.lk-btn.lk-down{transform:scale(.965);transition-duration:0ms,var(--spring-fx-t),var(--spring-fx-t),0ms}
+.lk-btn.lk-down::before{--lk-r:150px;opacity:var(--glass-fx);transition-duration:var(--spring-t),0ms}
 .lk-btn:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 /* Sun: the accent fill between its two sides, a cream line on top, a lip under it in its shaded side's colour, darker by
    .2 (step 45), a squircle; a light band crosses it every 5 s. The line, the lip and the glow are drawn at --glass-fx: 1
    in every set but High contrast, which is flat and has no shadow (tokens.md), and there they are nothing. */
-.lk-sun{overflow:hidden;color:var(--on-coral);background:var(--fill-sun);border-radius:var(--r-sun);
+.lk-sun{overflow:hidden;color:var(--on-coral);background:var(--fill-sun);border-radius:var(--r-sun);--glow:var(--paper);--glow-w:80%;--glow-2:var(--sun-1);
  --depth-sun:inset 0 var(--lit-edge) 0 color-mix(in oklab,var(--paper) 75%,transparent),var(--hair) var(--glass-edge),
   0 calc(5px * var(--glass-fx)) 0 var(--lip),0 calc(18px * var(--glass-fx)) calc(28px * var(--glass-fx)) calc(-12px * var(--glass-fx)) color-mix(in oklab,var(--coral) 60%,transparent),var(--lamp) var(--light,transparent);
  --lip:color-mix(in oklab,var(--coral-shade) 71%,black);box-shadow:var(--depth-sun)}
@@ -198,18 +208,24 @@ body::before,.lk-ground::before{display:none}
 .lk-sun:is(.lk-40,.lk-32){--depth-sun:inset 0 var(--lit-edge) 0 color-mix(in oklab,var(--paper) 75%,transparent),var(--hair) var(--glass-edge),inset 0 calc(-3px * var(--glass-fx)) 0 var(--lip),var(--lamp) var(--light,transparent)}
 .lk-sun.lk-40{min-height:44px;border:2px solid transparent;background-clip:padding-box}
 .lk-sun.lk-32{min-height:44px;border:6px solid transparent;background-clip:padding-box}
+/* Down: the lip and the glow are under it and gone. It is not clipped now, so that ::before can keep the touch
+   above it; the sheen waits. */
+.lk-sun:where(.lk-btn).lk-down{--go:5px;overflow:visible;transform:translateY(var(--go));box-shadow:inset 0 var(--lit-edge) 0 color-mix(in oklab,var(--paper) 75%,transparent),var(--hair) var(--glass-edge)}
+.lk-sun:is(.lk-40,.lk-32).lk-down{--go:3px}
 .lk-sun:where(.lk-btn)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;
  background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:translateX(-120%);
  animation:lk-sheen 5s linear 1.2s infinite}
+.lk-sun:where(.lk-btn).lk-down::after{content:none}
 @keyframes lk-sheen{0%{transform:translateX(-120%)}18%,100%{transform:translateX(330%)}}
 /* Clear glass: the tint, rim and fringe, a pill */
 .lk-clear{color:var(--ink)}
 .lk-clear:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
-/* Ledge: opaque raised, a 3 px ledge that sinks on press; everything that is not the Sun and not on the sky or a photo */
+/* Ledge: opaque raised, on a lip of 4 px in the well's colour that it goes down onto; everything that is not the Sun and not on the sky or a photo */
 .lk-ledge{color:var(--ink);background:var(--fill-raised);border-radius:var(--r-ledge);
- --depth-ledge:inset 0 1px 0 color-mix(in oklab,var(--ink) 14%,transparent),0 3px 0 color-mix(in oklab,var(--surface-2) 55%,black),0 0 0 1px var(--glass-edge),var(--lamp) var(--light,transparent);box-shadow:var(--depth-ledge)}
+ --depth-ledge:inset 0 1px 0 color-mix(in oklab,var(--ink) 14%,transparent),0 0 0 1px var(--glass-edge),0 4px 0 color-mix(in oklab,var(--well-shade) 82%,black),var(--lamp) var(--light,transparent);box-shadow:var(--depth-ledge)}
+.lk-ledge::before{border-radius:var(--r-field)}
 .lk-ledge:hover{--light:color-mix(in oklab,var(--ink) 10%,transparent)}
-.lk-ledge:active{transform:translateY(3px);box-shadow:0 0 0 transparent}
+.lk-ledge.lk-down{--go:4px;transform:translateY(var(--go));box-shadow:var(--depth-well),0 0 0 1px var(--glass-edge)}
 /* lk-link: what only goes somewhere: its words and an arrow, on (lk-back: back, lk-up: to the top). */
 :is(.lk-link,.recs-more a){display:inline-flex;align-items:center;gap:.4em;min-height:44px;font:700 var(--fs-small)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);
  text-decoration:underline;text-decoration-color:var(--coral-text);text-decoration-thickness:2px;text-underline-offset:6px}
@@ -326,7 +342,7 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-seg[data-lk-slide]>*{background:transparent;box-shadow:none}
 .lk-seg[data-lk-slide]>.lk-seg-i{position:absolute;z-index:-1;top:4px;bottom:4px;left:0;min-height:0;padding:0;width:var(--lk-w,0);
  transform:translateX(var(--lk-x,0));background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:var(--lift);
- pointer-events:none;transition:transform var(--spring-t) var(--spring),width var(--spring-t) var(--spring)}
+ pointer-events:none}
 .lk-seg[data-lk-slide]>.lk-seg-i::before{content:none}
 /* Step 44, more of the row. Links as segments. lk-wrap: the segments go to a second line where they do not fit, with
    room between the lines for 44 px to the touch; lk-long: so do a segment's own words (a question's answers).
@@ -368,13 +384,22 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-slider+output,.lk-value{font:800 var(--fs-body)/1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
 /* ── end: slider ── */
 
-/* ── part: press (step 37) ── */
-/* Every control answers a press as the ranks do (.lk-btn:active, above): to 96% at once, and back on the spring. Here
-   are the ones that are no button: the icon button, a segment, an underline tab, a filter chip, a checkbox, a radio
-   and the slider's thumb. */
-.lk-icon:active,.lk-seg>:active,.lk-tabs>:active,.lk-filters>:active,.lk-check:active,.lk-radio:active{transform:scale(.96);transition-duration:0ms,var(--spring-fx-t),var(--spring-fx-t)}
-.lk-slider:not(:disabled):active::-webkit-slider-thumb{transform:scale(.96);transition-duration:0ms}
-.lk-slider:not(:disabled):active::-moz-range-thumb{transform:scale(.96);transition-duration:0ms}
+/* ── part: press (steps 37 and 47) ── */
+/* Every control answers a press (lk-down: "buttons", above). What keeps a shape of its own goes to 96% at once and back
+   on the spring: the icon button, a segment, an underline tab, a filter chip, a checkbox, a radio and the slider's
+   thumb. Any other link, button or choice, one of the kit's or a page's own, goes a little into the ground under it. */
+.lk-icon.lk-down,.lk-seg>.lk-down,.lk-tabs>.lk-down,.lk-filters>.lk-down,.lk-check.lk-down,.lk-radio.lk-down{transform:scale(.96);transition-duration:0ms,var(--spring-fx-t),var(--spring-fx-t)}
+.lk-slider.lk-down::-webkit-slider-thumb{transform:scale(.96);transition-duration:0ms}
+.lk-slider.lk-down::-moz-range-thumb{transform:scale(.96);transition-duration:0ms}
+:where(a,button,summary,label,input,select,textarea):where(:not(.lk-btn,.lk-icon,.lk-seg>*,.lk-tabs>*,.lk-filters>*,.lk-check,.lk-radio,.lk-switch,.lk-slider,.lk-confirm-knob)).lk-down{opacity:.7}
+:where(a,button,summary,label,input){-webkit-tap-highlight-color:transparent}
+/* A number that changes rolls its digits (SCLOOK.roll): the number itself is the text, once, and out of sight while a
+   copy of it, which a screen reader passes over, turns each digit that changed. */
+.lk-rolls{position:relative;-webkit-text-fill-color:transparent;background:none!important}
+.lk-roll{position:absolute;inset:0 auto auto 0;display:inline-flex;white-space:pre;font-variant-numeric:tabular-nums;-webkit-text-fill-color:currentColor;pointer-events:none}
+.lk-roll>i{display:block;height:1lh;overflow:hidden;font-style:normal}
+.lk-roll b{display:block;font:inherit;white-space:pre;animation:lk-roll var(--spring-t) var(--spring) both}
+@keyframes lk-roll{from{transform:none}to{transform:translateY(-1lh)}}
 /* ── end: press ── */
 
 /* ── part: icon links (step 39) ── */
@@ -587,8 +612,6 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-btn:disabled,.lk-btn[aria-disabled=true],.lk-seg>:disabled,.lk-filters>:disabled,.lk-switch:disabled,.lk-check:disabled,.lk-radio:disabled,
 .lk-field:disabled,.lk-search:disabled,.lk-line:disabled,.lk-slider:disabled{cursor:not-allowed;filter:saturate(.2);color:color-mix(in oklab,var(--ink) 55%,var(--bg))}
 .lk-sun:disabled,.lk-sun[aria-disabled=true]{color:color-mix(in oklab,var(--on-coral) 70%,var(--coral))}
-.lk-btn:disabled:active,.lk-btn[aria-disabled=true]:active,.lk-icon:disabled:active,.lk-seg>:disabled:active,.lk-seg>:has(>input:disabled):active,
-.lk-filters>:disabled:active,.lk-check:disabled:active,.lk-radio:disabled:active{transform:none}
 .lk-sun:disabled::after,.lk-sun[aria-disabled=true]::after{animation:none;content:none}
 .lk-btn[aria-busy=true]{cursor:progress}
 .lk-btn[aria-busy=true]::after{content:"";position:static;width:14px;height:14px;border-radius:var(--r-pill);background:none;transform:none;

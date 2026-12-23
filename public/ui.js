@@ -898,17 +898,11 @@
         return tr; }).join('') +
       '</tbody></table></div></section></div>' + (ev.episode ? '<p class="res-pod">' + listenTag(ev.episode, 'lk-btn lk-clear') + esc(T('board.listen')) + '</a></p>' : '') + sponsorsRow(ev);
     $$('[data-sc="results"]').forEach(function (h) {
-      /* Step 29: the challenge row is the kit's glass segmented row, its chip sliding from the challenge before. The
-         bars get their widths here (CSSOM, not a style attribute). */
-      var was = $('.ch-tabs', h), x = was && was.style.getPropertyValue('--lk-x'), wd = was && was.style.getPropertyValue('--lk-w');
+      /* Step 29: the challenge row is the kit's glass segmented row, its chip sliding from the challenge before (look.js).
+         The bars get their widths here (CSSOM, not a style attribute). */
       h.innerHTML = html;
       $$('.lk-bar i[data-w]', h).forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; });
-      if (!window.SCLOOK) return;
-      SCLOOK.init(h);
-      var row = $('.ch-tabs', h), chip = row && $('.lk-seg-i', row);
-      if (!chip || !x) return;
-      chip.style.transition = 'none'; row.style.setProperty('--lk-x', x); row.style.setProperty('--lk-w', wd);
-      getComputedStyle(chip).transform; chip.style.transition = ''; SCLOOK.place(row);
+      if (window.SCLOOK) SCLOOK.init(h);
     });
     $$('[data-sc="podium"]').forEach(function (h) {
       h.innerHTML = all.slice(0, 3).map(function (a, i) { return '<li><b>' + esc(a.name) + '</b><span class="num">' + esc(T('results.pts', { n: a.pts })) + '</span><span class="lk-step num' + (i ? ' lk-raised' : '') + '">' + (i + 1) + '</span></li>'; }).join('');
@@ -1240,6 +1234,7 @@
             '<p class="tot"><span>' + esc(pay === 'host' ? T('book.est.host') : T('book.est.guest')) + '</span><b class="num lk-num">' + money(tot) + '</b></p>' +
             '<p class="hint">' + esc((pay === 'guest' ? T('book.est.head', { price: money(Math.ceil(tot / n)), n: n }) + ' ' : '') + T('book.est.sample')) + '</p>'
           : '<p class="hint">' + esc(T('book.est.pick')) + '</p>';
+        if (o && window.SCLOOK) SCLOOK.roll($('.est .lk-num', f), money(tot), 'est');
         var what = o ? o.name : T('book.summary.event');
         if (city) what = T('book.summary.in', { what: what, city: city });
         return T('book.summary.main', { what: what, date: ds, n: n }) + ' ' + (pay === 'host' ? T('book.summary.host') : T('book.summary.guest')) +
