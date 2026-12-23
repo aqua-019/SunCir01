@@ -470,9 +470,9 @@
   /* The progress row's four segments: done, now or next, from the step on (0 to 3). Pure, for the unit tests. */
   function railSteps(step, total) { var out = []; for (var i = 0; i < total; i++) out.push(i < step ? 'done' : i === step ? 'now' : 'next'); return out; }
   function railHtml(s) {
-    return '<div class="rail"><ol class="rail-s" aria-hidden="true">' + railSteps(s, 4).map(function (st, i) {
+    return '<div class="rail"><ol class="rail-s lk-rail" aria-hidden="true">' + railSteps(s, 4).map(function (st, i) {
       return '<li class="' + st + '"><b class="num">' + (st === 'done' ? I.check : i + 1) + '</b><span>' + esc(stepTitle(i)) + '</span></li>'; }).join('') +
-      '</ol><p class="rail-n num">' + esc(T('signup.rail', { n: s + 1, total: 4 })) + '</p></div>';
+      '</ol><p class="lk-rail-n num">' + esc(T('signup.rail', { n: s + 1, total: 4 })) + '</p></div>';
   }
   /* A person's own questions, under their division. Nothing at all when their division is asked none. */
   function personQsHtml(p, i) { var qs = personQs(p); return qs.length ? '<div class="pp-q">' + qDraw(qs, personPrefix(i), p.answers) + '</div>' : ''; }
@@ -832,7 +832,7 @@
       '<section class="res-card lk-panel"><div class="lk-seg lk-scroll ch-tabs">' + ld(RULES.CHALLENGES.squats.name) + '</div><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section></div></div>';
     $$('[data-sc="results"]').forEach(function (h) { h.innerHTML = html; });
     $$('[data-sc="podium"]').forEach(function (h) {
-      h.innerHTML = [1, 2, 3].map(function (i) { return '<li class="pd p' + i + '" aria-hidden="true"><b>' + ld(T('results.ghost.athlete')) + '</b><span class="num pd-p">' + ld(T('results.pts', { n: '00' })) + '</span><span class="pd-s' + (i === 1 ? '' : ' lk-raised') + '"><span class="pd-r num">' + i + '</span></span></li>'; }).join('');
+      h.innerHTML = [1, 2, 3].map(function (i) { return '<li aria-hidden="true"><b>' + ld(T('results.ghost.athlete')) + '</b><span class="num">' + ld(T('results.pts', { n: '00' })) + '</span><span class="lk-step num' + (i === 1 ? '' : ' lk-raised') + '">' + i + '</span></li>'; }).join('');
     });
     $$('[data-sc="evmedia"]').forEach(function (h) { h.innerHTML = '<div class="ph ld lk-media" aria-hidden="true"></div><div class="ph ld lk-media" aria-hidden="true"></div><div class="ph ld lk-media" aria-hidden="true"></div>'; });
     refresh();
@@ -854,7 +854,7 @@
       ev.order.map(function (k) { return '<th scope="col" class="r">' + C[k].short + '</th>'; }).join('') + ptsCol + '</tr></thead><tbody>' +
       all.map(function (a, i) { return '<tr class="' + (i < 3 ? 'pod' : '') + (a.flag ? ' unk' : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(a.name) + (a.flag ? unclaimedTag : '') + '</th>' +
         ev.order.map(function (k) { return '<td class="num r">' + (a.by[k] || '<span aria-label="' + esc(T('results.dnp')) + '">–</span>') + '</td>'; }).join('') +
-        '<td class="barc"><span class="bar" aria-hidden="true"><i data-w="' + Math.round(a.pts / top * 100) + '"></i></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
+        '<td class="barc"><span class="lk-bar" aria-hidden="true"><i data-w="' + Math.round(a.pts / top * 100) + '"></i></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
       '</tbody></table></div><p class="hint smp">' + esc(T('results.sample')) + '</p></section>' +
       '<section class="res-card lk-panel" aria-label="' + esc(T('results.by_challenge')) + '"><div class="lk-seg lk-scroll ch-tabs" role="tablist" aria-label="' + esc(T('results.challenge')) + '">' + ev.order.map(function (k) {
         return '<button type="button" role="tab" aria-selected="' + (k === S.tab) + '" aria-controls="res-p" tabindex="' + (k === S.tab ? 0 : -1) + '" data-tab="' + k + '"' + (k === S.tab ? ' id="res-t"' : '') + '>' + C[k].name + '</button>'; }).join('') + '</div>' +
@@ -862,7 +862,7 @@
       rows.map(function (r, i) { var v = secs(r[1]), w = c.best === 'low' ? mn / v : v / mx, f = r[2];
         var tr = '<tr class="' + (pl[i] <= 3 ? 'pod' : '') + (f ? ' unk' + (f === 'claimed' ? ' ok' : '') : '') + '"><td class="num rk">' + pl[i] + '</td><th scope="row">' + esc(r[0]) + (pl[i] === 1 && !f ? winnerMark(ev, r[0]) : '') +
           (f === 'unknown' ? unclaimedTag : f === 'claimed' ? ' <span class="lk-status lk-ok">' + esc(T('results.claimed')) + '</span>' : '') +
-          '</th><td class="barc"><span class="bar" aria-hidden="true"><i data-w="' + Math.round(w * 100) + '"></i></span><b class="num">' + esc(r[1]) + '</b></td><td class="num r">' + RULES.points(pl[i]) + '</td></tr>';
+          '</th><td class="barc"><span class="lk-bar" aria-hidden="true"><i data-w="' + Math.round(w * 100) + '"></i></span><b class="num">' + esc(r[1]) + '</b></td><td class="num r">' + RULES.points(pl[i]) + '</td></tr>';
         /* A claim goes to the team, who assign it or not. Nothing changes for anyone else, and there is no undo. */
         if (f === 'unknown') tr += '<tr class="unk-x"><td colspan="4"><div class="claim"><p><b>' + esc(T('results.claim.none')) + '</b> ' +
           esc(cand.length === 1 ? T('results.claim.likely', { name: cand[0], challenge: c.name }) : T('results.claim.or')) + '</p>' +
@@ -877,7 +877,7 @@
          bars get their widths here (CSSOM, not a style attribute). */
       var was = $('.ch-tabs', h), x = was && was.style.getPropertyValue('--lk-x'), wd = was && was.style.getPropertyValue('--lk-w');
       h.innerHTML = html;
-      $$('.bar i[data-w]', h).forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; });
+      $$('.lk-bar i[data-w]', h).forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; });
       if (!window.SCLOOK) return;
       SCLOOK.init(h);
       var row = $('.ch-tabs', h), chip = row && $('.lk-seg-i', row);
@@ -886,7 +886,7 @@
       getComputedStyle(chip).transform; chip.style.transition = ''; SCLOOK.place(row);
     });
     $$('[data-sc="podium"]').forEach(function (h) {
-      h.innerHTML = all.slice(0, 3).map(function (a, i) { return '<li class="pd p' + (i + 1) + '"><b>' + esc(a.name) + '</b><span class="num pd-p">' + esc(T('results.pts', { n: a.pts })) + '</span><span class="pd-s' + (i ? ' lk-raised' : '') + '"><span class="pd-r num">' + (i + 1) + '</span></span></li>'; }).join('');
+      h.innerHTML = all.slice(0, 3).map(function (a, i) { return '<li><b>' + esc(a.name) + '</b><span class="num">' + esc(T('results.pts', { n: a.pts })) + '</span><span class="lk-step num' + (i ? ' lk-raised' : '') + '">' + (i + 1) + '</span></li>'; }).join('');
     });
     renderEvMedia(); refresh();
   }

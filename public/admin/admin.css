@@ -554,7 +554,7 @@ section.mail{margin:0 0 16px;padding:0 16px 20px}
 .mail-prog .msg-err{margin:12px 0 0}
 .mail-prog>.mail-acts{margin-top:14px}
 /* Today's waiting passes (step 32's row) share the progress rules below. */
-.passes-in progress{display:block;width:100%;height:12px;margin-top:.6rem;accent-color:var(--tide)}
+.passes-in progress{display:block;width:100%;height:12px;margin-top:.5rem;accent-color:var(--tide)}
 .passes-in .hint{margin-top:.5rem}
 .passes-in .warn-box,.passes-in .msg-err{margin:.7rem 0 0}
 /* Details' challenge boxes (step 33) still take these two from here. */
@@ -795,8 +795,8 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-q p{margin:0}
 .md-q .hint{color:var(--ink-2);font-size:.8125rem}
 .md-q-name{font-weight:600;font-size:.875rem;overflow-wrap:anywhere}
-.md-q .md-q-bar{height:8px;margin-top:8px;border-radius:9px;background:var(--well);box-shadow:var(--depth-well);overflow:hidden}
-.md-q .md-q-bar>span{display:block;height:100%;border-radius:inherit;background:var(--tide);transition:width var(--spring-fx-t) var(--spring-fx)}
+.md-q .md-q-bar{margin-top:8px;background:var(--well);box-shadow:var(--depth-well)}
+.md-q .md-q-bar>span{transition:width var(--spring-fx-t) var(--spring-fx)}
 .md-q .msg-err{margin:4px 0 0}
 .md-q .md-acts{margin-top:8px}
 .md-list{display:grid;gap:14px;list-style:none;margin:10px 0 0;padding:0}
@@ -860,8 +860,6 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-meter-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .md .md-meter-h h2{margin:0}
 .md-sign{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;color:var(--ink);box-shadow:inset 0 0 0 2px var(--err);font:800 .625rem/1 var(--font-d)}
-.md-near .md-meter-bar{color:var(--gold)}
-.md-full .md-meter-bar{color:var(--err)}
 .md-meter-n{margin:0;font-weight:700;font-size:.9375rem;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 /* An upload that never finished shows "Not finished" in the list's placeholder (the photos block's .md-ph, which both
    photo screens share): ink 3 on the well is under 4.5:1 for words this small, so they are ink 2, and a hidden item's
@@ -960,7 +958,6 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .need.k-mark_past .lk-btn{flex:0 0 auto;margin-left:46px}
 .passes-in{display:block;padding:14px}
 .passes-in>p+p{margin-top:.3rem}
-.passes-in progress{width:100%;margin-top:.5rem}
 .passes-in .row{justify-content:flex-start;margin-top:.8rem}
 .need-none{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 14px;color:var(--ink-2);font-weight:500}
 @media (min-width:640px){

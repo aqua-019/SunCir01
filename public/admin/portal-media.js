@@ -464,13 +464,13 @@
   // its sign and "Full: uploads stop" from 95% (the server refuses an upload that would pass it).
   function meterBox(s) {
     var share = s.share == null ? null : Math.max(0, Math.min(1, Number(s.share) || 0));
-    var level = s.full ? ' md-full' : s.warn ? ' md-near' : '';
+    var level = s.full ? 'lk-err' : s.warn ? 'lk-gold' : 'lk-tide';
     var word = s.full ? h('span', { class: 'lk-status lk-err lk-24 md-meter-w' }, [h('span', { class: 'lk-sign md-sign', 'aria-hidden': 'true', text: '!' }), 'Full: uploads stop'])
       : s.warn ? h('span', { class: 'lk-status lk-gold lk-24 md-meter-w', text: 'Nearly full' }) : null;
-    return h('section', { class: 'md-meter lk-panel' + level, 'aria-labelledby': 'md-meter-h' }, [
+    return h('section', { class: 'md-meter lk-panel', 'aria-labelledby': 'md-meter-h' }, [
       h('div', { class: 'md-meter-h' }, [h('h2', { id: 'md-meter-h', text: 'Photo store' }), word]),
       share == null ? null : h('div', { class: 'lk-meter-row' }, [
-        h('meter', { class: 'lk-meter lk-tide md-meter-bar', min: '0', max: '1', value: String(share), 'aria-labelledby': 'md-meter-h', 'aria-describedby': 'md-meter-n' }),
+        h('meter', { class: 'lk-meter ' + level, min: '0', max: '1', value: String(share), 'aria-labelledby': 'md-meter-h', 'aria-describedby': 'md-meter-n' }),
         h('span', { class: 'md-meter-n', id: 'md-meter-n', text: s.text })
       ]),
       share == null ? h('p', { class: 'md-meter-n', text: s.text }) : null,
@@ -849,7 +849,7 @@
             : h('p', { class: 'hint', text: STEP_WORD[u.state] + (u.state === 'sending' ? ' · ' + pct + '%' : '') + (u.scope ? '' : ' · not on an event') }),
           // a video that goes up with a plain dark poster says why
           u.prepared && u.prepared.note ? h('p', { class: 'hint', text: u.prepared.note }) : null,
-          u.state === 'sending' || u.state === 'checking' ? h('div', { class: 'md-bar md-q-bar', 'aria-hidden': 'true' }, [bar]) : null,
+          u.state === 'sending' || u.state === 'checking' ? h('div', { class: 'lk-bar lk-tide md-q-bar', 'aria-hidden': 'true' }, [bar]) : null,
           acts.length ? h('div', { class: 'md-acts' }, acts) : null
         ])
       ]));

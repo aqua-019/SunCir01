@@ -51,8 +51,10 @@ take in:
   **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **The podium**: three steps of a raised surface, the winner's coral with `--on-coral`, in the order 2, 1, 3. Step 33's
   event results may reuse it.
+  **In the kit from step 44** (`docs/look.md`, "Podium, bars and the rail").
 - **The score bar**: an 8 px track of `--neutral` at 35%, filled in coral to the score's share of the best. The kit has
   `lk-table` but no bar beside a number.
+  **In the kit from step 44** (`docs/look.md`, "Podium, bars and the rail").
 
 ## Left out
 

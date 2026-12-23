@@ -92,6 +92,7 @@ What step 34 built in its own blocks because the kit has no such component, for 
 - **A meter with its state**: `lk-meter` is the bar; the words beside it ("412 MB of 1,000 MB") and the chips for its
   states ("Nearly full" in gold, "! Full: uploads stop" in `--err` with a sign) are the media block's. The bar's colour
   follows the state through `currentColor`.
+  **In the kit from step 44** (`docs/look.md`, "Podium, bars and the rail").
 - **A gold status chip** (step 33 listed it): "Nearly full" sets `--tone:var(--gold)`.
   **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **A status chip with a sign instead of its dot** (step 33 listed it): "Full: uploads stop" draws "!" in a ring.

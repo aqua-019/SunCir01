@@ -60,7 +60,7 @@ export const CONTROLS = 'a[href], button, input, select, textarea, summary, labe
 export const NAV = '.lk-dock a[href], .sc-nav > *, .sc-menu nav > *, .pay-bar a[href], .ad-bar a.logo, .ad-tabs a, .lk-tabbar > a';
 /** What shows a state by its colour (ASSERT 4): dots and chips, bars and meters, and a chosen item of a row. */
 export const CHIPS = '.lk-status, .lk-count, .lk-tag, .lk-word, .count, .tag, .need-n, .pay-chip, .ed-badge, .set-on';
-export const BARS = 'meter, progress, .barc .bar, .md-q-bar, .nb-pay-bar';
+export const BARS = 'meter, progress, .lk-bar, .nb-pay-bar';
 export const CHOSEN = '[aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"], label:has(> input:checked)';
 /** What is a window when it is drawn (ASSERT 2 counts inside each on its own). */
 export const WINDOWS = 'dialog[open], [role="dialog"], [role="alertdialog"], .door-scan, .ed-hp.full, .ed-sheet, section.mail';

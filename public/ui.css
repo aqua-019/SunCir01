@@ -152,20 +152,6 @@ dialog.sc-dlg .fld input.lk-line:focus-visible{box-shadow:inset 0 -2px 0 var(--f
    Step 4: the answers in a panel, Change a small Start-line cut in place, the total a big number in a well. Done:
    the pass code large in a well. */
 .rail{grid-column:1/-1;display:grid;gap:8px;margin-top:6px}
-.rail-s{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.rail-s li{display:flex;align-items:center;gap:8px;min-width:0;padding-top:10px;position:relative;font:700 .75rem/1.15 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
-.rail-s li::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:2px;background:color-mix(in oklab,var(--ink) 14%,transparent)}
-.rail-s b{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:.75rem;letter-spacing:0;box-shadow:inset 0 0 0 1.5px var(--neutral);color:var(--ink-2)}
-.rail-s b svg{width:13px;height:13px;stroke-width:3}
-.rail-s span{min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.rail-s .done::before{background:var(--ink-3)}
-.rail-s .done b{background:var(--ink-3);color:var(--bg);box-shadow:none}
-.rail-s .now::before{background:var(--coral)}
-.rail-s .now b{background:var(--coral);color:var(--on-coral);box-shadow:none}
-.rail-n{font:700 .8125rem/1.2 var(--font-d);letter-spacing:.08em;color:var(--ink-2)}
-@media(max-width:640px){
-.rail-s span{display:none}
-}
 .ppl{display:grid;gap:12px}
 /* .pp, .waiver and .qn are also the portal's walk-up's names (public/admin/portal-walkup.js, portal-event.js): their
    rules before step 31 stay as they were for it, and the windows' own look is scoped to the windows. */
@@ -184,7 +170,7 @@ dialog.sc-dlg .pp>.lnk{margin-top:6px}
 .waiver summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
 dialog.sc-dlg .waiver{max-height:min(15rem,38dvh);overflow:auto;padding:16px 18px;margin-bottom:4px;border-radius:var(--r-well);background:var(--well);font-size:var(--fs-small);color:var(--ink-2)}
 dialog.sc-dlg .waiver h3{font:800 1.125rem/1.1 var(--font-d);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);margin-bottom:8px}
-dialog.sc-dlg .waiver summary,.rail-s .now{color:var(--ink)}
+dialog.sc-dlg .waiver summary{color:var(--ink)}
 /* photo permission: its own block under the waiver boxes, and the pop-up that follows when it is left unticked */
 .waiver.photo{margin-top:18px}
 dialog.sc-dlg .waiver.photo{max-height:none}
@@ -334,8 +320,8 @@ table.res{font-size:.875rem}
 .res tr.pod th{font-weight:700}
 .res tr.pod .rk,.ev-tabs>label:hover,.res-ep:hover{color:var(--ink)}
 .barc{min-width:120px;text-align:right}
-.barc .bar{display:inline-block;vertical-align:middle;width:calc(100% - 3.4em);height:8px;border-radius:9px;overflow:hidden;background:color-mix(in srgb,var(--neutral) 35%,transparent)}
-.barc .bar i{display:block;height:100%;width:0;border-radius:9px;background:var(--coral)}
+.barc .lk-bar{display:inline-block;vertical-align:middle;width:calc(100% - 3.4em)}
+.barc .lk-bar i{width:0}
 .barc b{display:inline-block;vertical-align:middle;min-width:2.8em;text-align:right;font:800 1.0625rem/1 var(--font-d)}
 .res .lk-status{margin-left:.4rem;vertical-align:middle}
 /* On a phone a name may wrap, its status chip goes under it (and wraps too), and the bar is shorter: rank, name, bar

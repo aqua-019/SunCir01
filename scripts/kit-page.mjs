@@ -47,6 +47,8 @@ export function kitCss() {
 .kit .lk-iconlinks{margin-top:56px}
 .kit .kit-worded{margin-top:12px}
 .kit-tip>.lk-tip{display:block;left:0;transform:none}
+.kit-70>i{width:70%}
+.kit-40>i{width:40%}
 .kit .kit-still{position:relative;inset:auto;z-index:auto;width:100%;min-width:0;height:auto;max-height:none;margin:0;animation:none}
 .kit-still>.lk-curtain-in{min-height:0;padding:20px;animation:none}
 .kit .kit-dark{border-radius:var(--r-panel)}
@@ -246,6 +248,10 @@ export function kitPage(setId, { motion = true } = {}) {
 <div class="lk-menu kit-still"><button type="button" class="lk-btn lk-clear">See the live site</button><button type="button" class="lk-btn lk-clear">Versions</button></div>
 <div class="lk-page-sheet"><p class="lk-label">A sheet in its page</p></div></div>
 <nav class="lk-tabbar lk-places kit-still" aria-label="Places"><div class="lk-places-in"><a href="#p1" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg><span>Today</span></a><a href="#p2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v13H4zM4 10h16"/></svg><span>Events</span></a><a href="#p3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M5 7h14M5 17h14"/></svg><span>More</span></a></div></nav>
+
+<h2 class="lk-h2">Podium, bars and the rail</h2>
+<div class="kit-two"><ol class="lk-podium" aria-label="The first three"><li><b>Avery</b><span>398</span><span class="lk-step">1</span></li><li><b>Jordan</b><span>371</span><span class="lk-step">2</span></li><li><b>Sam</b><span>355</span><span class="lk-step">3</span></li></ol>
+<div class="kit-cell"><span class="lk-bar kit-70" aria-hidden="true"><i></i></span><span class="lk-bar lk-tide kit-40" aria-hidden="true"><i></i></span><meter class="lk-meter lk-gold" min="0" max="100" value="86" aria-label="Storage, nearly full">86%</meter><meter class="lk-meter lk-err" min="0" max="100" value="100" aria-label="Storage, full">100%</meter><ol class="lk-rail"><li class="done"><b>✓</b><span>You</span></li><li class="now"><b>2</b><span>Challenges</span></li><li><b>3</b><span>Waiver</span></li><li><b>4</b><span>Pay</span></li></ol><p class="lk-rail-n">Step 2 of 4</p></div></div>
 
 </main>
 </body>

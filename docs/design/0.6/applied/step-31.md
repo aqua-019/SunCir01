@@ -59,6 +59,7 @@ take in:
   **In the kit from step 44** (`docs/look.md`, "Errors").
 - **The progress rail**: a numbered circle and a bar per step, done ticked, the current one in coral, the words beside
   the numbers only where there is room, and "Step n of 4" under it.
+  **In the kit from step 44** (`docs/look.md`, "Podium, bars and the rail").
 - **The toast's place**: `lk-toast` is the look; where it stands (bottom centre, one at a time, above the phone's dock
   and above a window's footer, inside an open window so the top layer does not hide it) is `.sc-toast`.
   **In the kit from step 44** (`docs/look.md`, "Windows and bars").

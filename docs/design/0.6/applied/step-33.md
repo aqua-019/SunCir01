@@ -99,6 +99,7 @@ What step 33 built in its own blocks because the kit has no such component, for 
 - **A media card with a switch**: the photo list's cards, with the words in a panel under the media and Show on the
   site as `lk-switch`.
 - **A progress bar**: the upload queue's, in `--tide`; the kit has none.
+  **In the kit from step 44** (`docs/look.md`, "Podium, bars and the rail").
 - **A choosable list row**: New event's earlier events, a row that is a button with two lines and a chevron.
   **In the kit from step 44** (`docs/look.md`, "Rows").
 
