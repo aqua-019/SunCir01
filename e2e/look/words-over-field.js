@@ -104,7 +104,8 @@ export function quietGround() {
   const ground = (s, e) => e.matches('.lk-ground') && getComputedStyle(e, '::before').content !== 'none';
   const filled = (s) => (s.backgroundImage !== 'none' && s.webkitBackgroundClip !== 'text') || (!!s.backdropFilter && s.backdropFilter !== 'none')
     || (!patched(s) && !/^(transparent|rgba\(0, 0, 0, 0\)|.*\/ 0\))$/.test(s.backgroundColor));
-  const up = (el, what) => { for (; el && el !== document.body; el = el.parentElement) { const found = what(getComputedStyle(el), el); if (found) return found; } return null; };
+  // An element with display:contents has no box, so it paints neither a patch nor a fill (the reel's figcaption, step 46).
+  const up = (el, what) => { for (; el && el !== document.body; el = el.parentElement) { const s = getComputedStyle(el), found = s.display === 'contents' ? null : what(s, el); if (found) return found; } return null; };
   const bare = new Set(), over = new Set(), dimmed = new Set(), unseen = new Set(), stained = new Set(), high = new Set(), words = [];
   // Where a word is seen: a name cut short with "…" is as long as before to a Range, and would reach the part beside it.
   const shown = (node) => {

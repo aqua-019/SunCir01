@@ -464,7 +464,8 @@ table.res{font-size:var(--fs-label)}
 .reel-ld{height:auto}
 .reel figcaption{display:contents}
 .reel .lk-caption{grid-area:1/1;align-self:start;justify-self:start;position:relative;left:auto;bottom:auto;margin:var(--s-3) 0 0 var(--s-3);max-width:calc(100% - 24px);pointer-events:none}
-.reel figcaption span{font-size:var(--fs-small);color:var(--ink-2)}
+/* The line is a .hint for its quiet patch, since a figcaption with no box paints none; the edge is cut off at the video's foot. */
+.reel figcaption span{justify-self:start;font-size:var(--fs-small);color:var(--ink-2);clip-path:inset(-10px -12px -12px)}
 .reel figcaption .ld{display:block;width:max-content;max-width:100%}
 .reel-go{grid-area:1/1;place-self:center;width:64px;height:64px;pointer-events:none;transition:opacity var(--spring-fx-t) var(--spring-fx)}
 .reel-go svg{position:relative;z-index:1;margin-left:2px}

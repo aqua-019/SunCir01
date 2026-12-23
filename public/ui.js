@@ -1045,8 +1045,8 @@
     $$('[data-sc="reel"]').forEach(function (host) {
       if (MEDIA.state === 'pending') { host.innerHTML = '<figure class="reel" aria-hidden="true"><div class="ld reel-ld"></div><figcaption>' + ld(SC.videos.reel.title) + ld(firstSentence(SC.videos.reel.note)) + '</figcaption></figure>'; return; }
       var v = MEDIA.state === 'live' && MEDIA.data.reel ? itemFromApi(MEDIA.data.reel) : videoOf(S.video), go = '<span class="lk-icon lk-flat reel-go" aria-hidden="true">' + I.play + '</span>';
-      host.innerHTML = v.src ? '<figure class="reel"><video data-src="' + esc(v.src) + '" poster="' + esc(PH.poster(v.thumb)) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video>' + go + '<figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>'
-        : '<figure class="reel"><canvas data-sc-art="drone-recap" width="928" height="604" role="img" aria-label="' + esc(T('reel.art')) + '"></canvas><figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>';
+      host.innerHTML = v.src ? '<figure class="reel"><video data-src="' + esc(v.src) + '" poster="' + esc(PH.poster(v.thumb)) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video>' + go + '<figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span class="hint">' + esc(v.line) + '</span></figcaption></figure>'
+        : '<figure class="reel"><canvas data-sc-art="drone-recap" width="928" height="604" role="img" aria-label="' + esc(T('reel.art')) + '"></canvas><figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span class="hint">' + esc(v.line) + '</span></figcaption></figure>';
       var vid = $('video', host);
       if (!vid) return;
       PH.watchPoster(vid, v.thumb, window.Image);
