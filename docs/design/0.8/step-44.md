@@ -53,6 +53,8 @@ each size and gap taken in px and a shadow by its shape:
   do not. Four sizes (36, 44, 46 and 64 px) are used once and are further than 1 px from a name; the spacings are above.
 - What still moves down a long page is the text itself: a size on the scale has its own line height, and a paragraph may
   take a line more or less. The largest move of every picture is in the pull request.
+- **An event's price chip and Register share a line** in the phone's pictures, where Register had one of its own: the chip
+  is a little narrower, and Playwright's image rounds the width of each letter. A phone already showed them on one line.
 - `test/look-scale.test.js` fails when a stylesheet writes more than it does now.
 
 ## The known faults
@@ -90,6 +92,6 @@ Mended with them, seen since:
 
 ## What it weighs
 
-The home page's stylesheets went up, 12.7 to 15.5 KB as sent, and the portal's down, 33.6 to 32.8 KB (`npm run build --
+The home page's stylesheets went up, 12.7 to 15.5 KB as sent, and the portal's down, 33.6 to 32.9 KB (`npm run build --
 --sizes`). The kit is one file for both layers, so the home page now carries the parts only the portal shows. That is
 2.8 of the 12 KB steps 44 to 51 may add to the home page together.
