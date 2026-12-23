@@ -60,5 +60,10 @@
     }
     host.innerHTML = html;
     if (window.SCUI.art) window.SCUI.art();
+    /* The particles behind the page (step 45) wait for the first photo: setting them up holds a slow phone for a moment. */
+    var first = host.querySelector('img');
+    if (first && !first.complete) ['load', 'error'].forEach(function (e) { first.addEventListener(e, drift, { once: true }); }); else drift();
   });
+  /* shore.js is the page's last file. */
+  function drift() { if (document.readyState !== 'complete') addEventListener('load', drift, { once: true }); else if (window.SCShore) window.SCShore.drift(); }
 })();

@@ -27,9 +27,21 @@ html{scroll-behavior:auto}
 /* The site's Motion switch off (step 14): the same as reduced motion, for every visitor. */
 html[data-motion=off],html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important}
 html[data-motion=off]{scroll-behavior:auto}
+/* ── part: drift (step 45) ── */
+/* The particles behind the page (public/shore.js, mode 3): one canvas fixed to the screen, over the ground and its bands
+   and under everything else, as tall as the screen without a phone's address bar, so a scroll never resizes it.
+   data-drift is on <html> from its first frame: the still picture (look.css, "ground") gives way to it. */
+#drift{position:fixed;inset:0;z-index:-1;width:100%;height:100vh;height:100lvh;pointer-events:none;opacity:0}
+body::before,#drift{transition:opacity var(--spring-fx-t) var(--spring-fx)}
+html[data-drift] #drift{opacity:1}
+html[data-drift] body::before{opacity:0}
+@media print{
+#drift{display:none}
+}
+/* ── end: drift ── */
 /* buttons: colour-only hover, pressed state is instant */
 .lnk{background:none;border:0;padding:.55rem .25rem;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
-.tag{display:inline-flex;align-items:center;min-height:26px;padding:0 .625rem;border-radius:0;background:var(--gold);color:var(--on-gold);font-size:var(--fs-small);font-weight:700}
+.tag{display:inline-flex;align-items:center;min-height:26px;padding:0 .625rem;border-radius:0;background:var(--fill-gold);color:var(--on-gold);font-size:var(--fs-small);font-weight:700}
 .hint{font-size:var(--fs-label);color:var(--ink-2)}
 .opt{font-weight:500;color:var(--ink-2);font-size:.85em}
 .err::before{content:"Fix this: "}
@@ -75,10 +87,10 @@ legend.lbl{margin-bottom:var(--s-2)}
 .rv [data-rv]{opacity:.35;transform:translateY(30px)}
 .rv [data-rv].in{opacity:1;transform:none;transition:opacity var(--spring-fx-t) var(--spring-fx),transform var(--spring-t) var(--spring);transition-delay:calc(var(--i,0)*.15s)}
 /* ---------- round 2 ---------- */
-.smp{margin-top:.8rem}
+.smp{width:var(--quiet-w);margin-top:.8rem}
 .smp::before{content:"Sample";display:inline-block;margin-right:.5rem;padding:0 .375rem;font-size:var(--fs-kicker);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);border:1.5px solid var(--line-strong)}
 .tag.src{min-height:22px;font-size:var(--fs-kicker);background:transparent;color:var(--ink-2);border:1.5px solid var(--line-strong);margin-top:.5rem}
-.tag.src.ask{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.tag.src.ask{background:var(--fill-gold);color:var(--on-gold);border-color:var(--gold)}
 .tag.src.sample{border-style:dashed}
 .lnk.in{position:relative;display:inline-block;min-height:44px;padding:.625rem .25rem;margin:-.625rem 0;font-size:inherit;line-height:1.3;vertical-align:baseline}
 .sq{display:inline-block;width:10px;height:10px;background:var(--gold);margin-right:.5rem;outline:2px solid var(--ink);outline-offset:-2px}
@@ -159,7 +171,7 @@ dialog.sc-dlg .pp>.lnk{margin-top:6px}
 .waiver{padding:1rem;border-radius:0;background:var(--surface-2);font-size:var(--fs-body);margin-bottom:.375rem}
 .waiver h3{font-size:1rem;margin-bottom:.375rem}
 .waiver summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer}
-dialog.sc-dlg .waiver{max-height:min(15rem,38dvh);overflow:auto;padding:var(--s-4) 18px;margin-bottom:var(--s-1);border-radius:var(--r-well);background:var(--well);font-size:var(--fs-small);color:var(--ink-2)}
+dialog.sc-dlg .waiver{max-height:min(15rem,38dvh);overflow:auto;padding:var(--s-4) 18px;margin-bottom:var(--s-1);border-radius:var(--r-well);background:var(--fill-well);font-size:var(--fs-small);color:var(--ink-2)}
 dialog.sc-dlg .waiver h3{font:800 var(--fs-lead)/1.1 var(--font-d);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);margin-bottom:var(--s-2)}
 dialog.sc-dlg .waiver summary{color:var(--ink)}
 /* photo permission: its own block under the waiver boxes, and the pop-up that follows when it is left unticked */
@@ -365,7 +377,7 @@ table.res{font-size:var(--fs-label)}
 #book .pick:has(input:checked) b::after{content:" ✓";color:var(--coral-text)}
 #book .pick:has(input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 #book .q-n label{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
-#book .q-n output{float:none;height:40px;font-weight:800;padding:0 10px;border-radius:var(--r-field);font-size:var(--fs-part);line-height:1;letter-spacing:0;color:var(--ink)}
+#book .q-n output{float:none;height:40px;font-weight:800;padding:0 10px;border-radius:var(--r-field);font-size:var(--fs-part);line-height:1;letter-spacing:0;background:var(--fill-well);color:var(--ink);-webkit-text-fill-color:currentColor}
 #book .q-n input.lk-slider{min-height:44px}
 #book .q-pay>label{flex-basis:220px;padding-inline:14px;font-size:var(--fs-label);letter-spacing:.02em;text-transform:none}
 #book .chips{gap:var(--s-2)}
@@ -519,8 +531,8 @@ table.res{font-size:var(--fs-label)}
 .faq-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--s-5) var(--s-7);align-items:start}
 .faq-sec{display:grid;gap:var(--s-2)}
 .faq-sec h3{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;color:var(--ink-3)}
-.faq-g .fq{border:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);transition:background-color var(--spring-fx-t) var(--spring-fx)}
-.faq-g .fq[open]{background:var(--surface-2);box-shadow:var(--depth-raised)}
+.faq-g .fq{--quiet:transparent;--quiet-w:auto;border:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);transition:background-color var(--spring-fx-t) var(--spring-fx)}
+.faq-g .fq[open]{background:var(--fill-raised);box-shadow:var(--depth-raised)}
 .faq-g .fq summary>span{min-width:0}
 .faq-g .fq summary{min-height:52px;padding:var(--s-3) var(--s-4);border-radius:inherit;font-weight:600;line-height:1.35}
 .faq-g .fq summary::after{width:28px;height:28px;border:0;border-radius:var(--r-pill);font:600 var(--fs-name)/1 var(--font-b);color:var(--ink);background:color-mix(in oklab,var(--ink) 8%,transparent)}
@@ -533,9 +545,9 @@ table.res{font-size:var(--fs-label)}
 .faq-g mark{background:color-mix(in oklab,var(--gold) 22%,transparent);color:var(--hl);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;border-radius:var(--r-tick)}
 /* The browser's own find-in-page matches in the answers, in the same mark (a browser without ::search-text drops it). */
 .faq-g ::search-text{background:color-mix(in oklab,var(--gold) 22%,transparent);color:var(--hl)}
-.faq-0{padding:var(--s-4);border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well);color:var(--ink-2)}
+.faq-0{padding:var(--s-4);border-radius:var(--r-well);background:var(--fill-well);box-shadow:var(--depth-well);color:var(--ink-2)}
 .faq-0 b{color:var(--ink)}
-.faq-ask{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:var(--s-5);font-size:var(--fs-body);color:var(--ink-2)}
+.faq-ask{width:var(--quiet-w);display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:var(--s-5);font-size:var(--fs-body);color:var(--ink-2)}
 /* ── end: faq ── */
 
 /* ── part: notes (step 31) ── */

@@ -41,12 +41,24 @@
  --num:oklch(.849 .135 84.9)/* big numbers · #F6C65B */;--tide:oklch(.641 .085 234.9)/* tide · #5595B9 */;
  --mauve:oklch(.66 .075 334.3)/* dusk · #AF81A5 */;--ok:oklch(.763 .09 161.5)/* success · #7CC4A0 */;
  --err:oklch(.8 .1 14.9)/* error · #F7A3A9 */;--focus:oklch(.8 .099 254.9)/* focus ring · #92C1FD */;
+ /* the lit side and the shaded side of each colour that has a surface (step 45): docs/design/0.8/depth.md */
+ --bg-lit:oklch(.229 .046 290.3)/* ground, lit side · #1D1831 */;--bg-shade:oklch(.169 .039 245.5)/* ground, shaded side · #01101F */;
+ --bg-alt-lit:oklch(.254 .048 286.7)/* ground, alternate sections, lit side · #211F38 */;--bg-alt-shade:oklch(.194 .041 241.9)/* ground, alternate sections, shaded side · #021625 */;
+ --surface-lit:oklch(.272 .045 288.3)/* surface, lit side · #26233C */;--surface-shade:oklch(.212 .038 243.5)/* surface, shaded side · #071A29 */;
+ --surface-2-lit:oklch(.313 .046 289.5)/* raised, lit side · #302D47 */;--surface-2-shade:oklch(.253 .039 244.7)/* raised, shaded side · #112434 */;
+ --well-lit:oklch(.18 .037 241.8)/* well, lit side · #021320 */;--well-shade:oklch(.156 .035 286.6)/* well, shaded side · #0B0A1A */;
+ --coral-lit:oklch(.762 .15 53.8)/* sun, lit side · #FA944C */;--coral-shade:oklch(.681 .15 25.8)/* sun, shaded side · #E66F67 */;
+ --gold-lit:oklch(.884 .135 93.3)/* gold, lit side · #F7D767 */;--gold-shade:oklch(.814 .135 69.5)/* gold, shaded side · #FAB158 */;
+ --ok-lit:oklch(.798 .09 143.3)/* success, lit side · #9BCD98 */;--ok-shade:oklch(.714 .09 181.1)/* success, shaded side · #5BB5A6 */;
+ --tide-lit:oklch(.683 .085 213.9)/* tide, lit side · #53A7B9 */;--tide-shade:oklch(.592 .085 254.5)/* tide, shaded side · #5A80B0 */;
+ --mauve-lit:oklch(.702 .075 353.9)/* dusk, lit side · #C58CA2 */;--mauve-shade:oklch(.611 .075 313.3)/* dusk, shaded side · #9476A4 */;
+ --num-lit:oklch(.884 .135 93.3)/* big numbers, lit side · #F7D767 */;--num-shade:oklch(.814 .135 69.5)/* big numbers, shaded side · #FAB158 */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
  --paper:oklch(.939 .014 78.3)/* paper · #F0EAE1 */;--on-paper:oklch(.234 .016 53.8)/* on paper · #241C17 */;
  /* glass, shadow and the pattern */
  --glass:rgba(30,38,58,.46)/* glass tint · oklch(.271 .039 267.1 / .46) */;--glass-p:rgba(30,38,58,.50)/* glass tint, portal · oklch(.271 .039 267.1 / .50) */;--glass-solid:rgba(30,38,58,.92)/* glass tint, solid · oklch(.271 .039 267.1 / .92) */;
- --glass-rim:rgba(255,255,255,.30)/* glass rim · oklch(1 0 0 / .30) */;--glass-hi:.34;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(0,0,0,.55)/* shadow · oklch(0 0 0 / .55) */;
- --pat:rgba(240,234,225,.075)/* pattern · oklch(.939 .014 78.3 / .075) */;
+ --glass-rim:rgba(255,255,255,.30)/* glass rim · oklch(1 0 0 / .30) */;--glass-hi:.34;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(4,1,18,.55)/* shadow · oklch(.1 .05 289.3 / .55) */;
+ --drift:.55;
  /* the sky, the sun and the water */
  --sky-1:oklch(.228 .064 266)/* sky 1 · #0E1A3A */;--sky-2:oklch(.364 .082 254)/* sky 2 · #1C3F68 */;
  --sky-3:oklch(.511 .061 328.5)/* sky 3 · #7A5A78 */;--sky-4:oklch(.696 .144 38.5)/* sky 4 · #E77A57 */;
@@ -135,7 +147,7 @@ figure.shot figcaption{font-size:var(--fs-label);color:var(--ink-2)}
    off the painted sea is what shows. High contrast: a plain dark sky, a gold sun, no blur. The words sit on the sky
    (test/site-themes.test.js holds the heading at 3:1 on every stop behind it); the next event's card is the one glass
    card, its tint strong enough that its words (all in --ink) pass on every sky stop, on the sun and on the sea. */
-.hero{position:relative;isolation:isolate;overflow:hidden;min-height:690px;display:flex;flex-direction:column;
+.hero{--quiet:transparent;--quiet-w:auto;position:relative;isolation:isolate;overflow:hidden;min-height:690px;display:flex;flex-direction:column;
  background:linear-gradient(180deg,var(--sky-1) 0%,var(--sky-2) 30%,var(--sky-3) 55%,var(--sky-4) 74%,var(--sky-5) 82%)}
 .sea-mask{position:absolute;left:0;right:0;top:56%;bottom:0;z-index:-3;
  background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--sun-1) 12%,transparent) 0 1px,transparent 1px 9px),linear-gradient(180deg,color-mix(in srgb,var(--sky-5) 50%,var(--water-1)) 0%,var(--water-1) 20%,var(--water-2) 100%);
@@ -155,7 +167,7 @@ body{--sc-bh:0px}
    and the spots as a count chip. Its glass is the kit's recipe on a stronger tint; the glass inside it does not blur
    again. */
 .board{margin-top:var(--s-7);max-width:560px;padding:14px;border-radius:var(--r-alert);color:var(--ink)}
-.b-tile{position:absolute;left:14px;top:14px;width:54px;height:58px;background:var(--coral);box-shadow:none;text-align:center}
+.b-tile{position:absolute;left:14px;top:14px;width:54px;height:58px;background:var(--fill-sun);box-shadow:none;text-align:center}
 .b-tile>:first-child{font-size:var(--fs-micro);line-height:1;color:inherit}
 .b-tile{color:var(--on-coral)}
 .b-tile>:nth-child(2){font-size:var(--fs-head);font-variant-numeric:normal;color:inherit}
@@ -241,7 +253,7 @@ body{--sc-bh:0px}
    Stacked on a phone; side by side when the section's layout is "across" (sections.css). */
 .lanes{display:grid;gap:14px}
 .lane{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-content:start;padding:18px}
-.lane .n{grid-row:1/4;font:800 4rem/.9 var(--font-d);color:var(--num)}
+.lane .n{grid-row:1/4;font-size:4rem;line-height:.9}
 .lane h3{font:800 var(--fs-head)/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
 .lane p{color:var(--ink-2);font-size:var(--fs-body);line-height:1.55}
 .lane .lk-btn{grid-column:2;justify-self:start;margin-top:10px}
@@ -274,7 +286,7 @@ body{--sc-bh:0px}
 .side p{font:400 var(--fs-body)/1.55 var(--font-b);color:var(--ink-2)}
 .side dl{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-3) var(--s-4);margin-top:var(--s-4);padding-top:14px;border-top:1px solid var(--line)}
 .side dt{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.side dd{margin-top:6px;font:800 var(--fs-head)/1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
+.side dd{margin-top:6px;font-size:var(--fs-head);line-height:1}
 .side figure.shot{margin-top:var(--s-4)}
 .side figure.shot figcaption{font-size:var(--fs-small);color:var(--ink-2)}
 @media(max-width:900px){
@@ -316,7 +328,7 @@ body{--sc-bh:0px}
 .offers li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:14px var(--s-4)}
 .offers b{font:800 var(--fs-name)/1 var(--font-d);text-transform:uppercase}
 .offers span{grid-column:1;font-size:var(--fs-small);line-height:1.45;color:var(--ink-2)}
-.offers em{grid-column:2;grid-row:1/3;font:800 var(--fs-part)/1 var(--font-d);font-style:normal;font-variant-numeric:tabular-nums;color:var(--num);white-space:nowrap}
+.offers em{grid-column:2;grid-row:1/3;font-size:var(--fs-part);line-height:1;font-style:normal;white-space:nowrap}
 .case{margin-top:18px;padding:14px var(--s-4)}
 .case h3{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;color:var(--ink)}
 .case p{margin-top:var(--s-1);font-size:var(--fs-small);line-height:1.5;color:var(--ink-2)}

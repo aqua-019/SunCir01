@@ -82,3 +82,55 @@ test('shore.js: reduced motion builds at once with one still frame; with motion 
   assert.doesNotMatch(SRC, /console\.(log|info|warn)\(/, 'nothing is logged');
   assert.doesNotMatch(SRC, /ema > 50/, 'the old safety valve is gone');
 });
+
+// ---------------------------------------------------------------- step 45: the drift, and the one rule for both fields
+const PAGE = { paused: false, hidden: false, open: false, still: 0, hero: false };
+
+test('one field at a time: the hero\'s while the hero is on the screen, the drift after it, never both', () => {
+  const { field } = shore();
+  assert.equal(field({ ...PAGE, hero: true }), 'hero');
+  assert.equal(field(PAGE), 'drift');
+});
+
+test('nothing is drawn while the visitor paused them, the tab is hidden, a window is open or the page has stood still for 20 seconds', () => {
+  const { field } = shore();
+  for (const hero of [true, false]) {
+    for (const why of [{ paused: true }, { hidden: true }, { open: true }, { still: 20000 }, { still: 3600000 }]) assert.equal(field({ ...PAGE, hero, ...why }), '', JSON.stringify({ hero, ...why }));
+    assert.notEqual(field({ ...PAGE, hero, still: 19999 }), '', 'not before 20 seconds; moving puts it back to 0');
+  }
+});
+
+test('the drift steps down as the hero does, then stops at the still picture; the hero\'s own two steps are as they were', () => {
+  const s = shore().stepper(['half', 'dpr', 'still']);
+  assert.deepEqual(feed(s, 40, 2000), ['half']);
+  assert.deepEqual(feed(s, 40, 2000), ['dpr']);
+  assert.deepEqual(feed(s, 40, 2000), ['still']);
+  assert.equal(s.done(), true);
+  assert.deepEqual(feed(shore().stepper(), 40, 20000), ['half', 'dpr']);
+  assert.match(SRC, /steps: STEPS\.concat\('still'\)/);
+  assert.match(SRC, /if \(step === 'still'\) \{ api\.pause\(\); o\.onLost\(\); return; \}/);
+});
+
+test('the drift\'s numbers are depth.md\'s, and the shader is written from them', () => {
+  const { DRIFT: D } = shore();
+  assert.deepEqual([D.COUNT, D.PHONE], [240000, 60000]);
+  assert.deepEqual([D.POWER, 1 + D.SIZE1], [2.6, 3.3], 'sizes 1 to 3.3 px, by a power of 2.6');
+  assert.deepEqual([D.ALPHA0, +(D.ALPHA0 + D.ALPHA1).toFixed(2)], [.1, .72], 'alpha by size');
+  assert.deepEqual([D.NEAR0, +(D.NEAR0 + D.NEAR1).toFixed(2)], [.22, 1.17], 'and by how near a tide line');
+  assert.ok(1 / (D.SPEED0 + D.SPEED1) >= 120, 'a point crosses the screen in two minutes or more');
+  const depth = readFileSync(new URL('../docs/design/0.8/depth.md', import.meta.url), 'utf8');
+  assert.match(depth, /240,000 on a computer, 60,000 on a phone/);
+  assert.match(depth, /alpha \.10 to \.72 by size, times \.22 to 1\.17 by how near a point is to a tide line, times \.55/);
+  for (const k of Object.keys(D)) if (!/^(COUNT|PHONE)$/.test(k)) assert.match(SRC, new RegExp(`'[^\\n]*\\b${k}\\b[^\\n]*',?`), `${k} is in the shader`);
+});
+
+test('the still picture is made from the same numbers, whole at its edges', async () => {
+  const { tile, alpha } = await import('../scripts/drift-tile.mjs');
+  const a = tile(), levels = new Set(alpha(a));
+  assert.equal(a.length, 512 * 512);
+  assert.equal(levels.size, 3, 'nothing, and two strengths');
+  const mean = (list) => list.reduce((s, v) => s + v, 0) / list.length;
+  const row = (y) => mean(a.slice(y * 512, y * 512 + 512)), all = mean(a);
+  assert.ok(all > .05 && all < .09, `how much is covered: ${all}`);
+  assert.ok(Math.abs(row(0) - row(511)) < .04, 'the last row meets the first');
+});

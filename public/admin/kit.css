@@ -1,0 +1,323 @@
+/* The kit's other file (step 45): the parts of the one kit that only the portal draws, in the order they had in
+   public/look.css. The portal links it straight after look.css and before ui.css; the public pages never load it, and a
+   test (test/look.test.js) fails when one writes a class only this file draws, or when look.css keeps a part no public
+   page uses. What these parts share with the others stays there: the tokens, the glass recipe, the scrim, a press, a
+   disabled control. docs/look.md says which part is in which file. */
+
+/* ── part: ground (step 28) ── */
+/* A pane that covers the page with the ground: its picture is its own layer (look.css, "ground"). */
+.lk-ground{background:var(--bg);isolation:isolate;clip-path:inset(0)}
+:where(.lk-ground){position:relative}
+/* These have a fill of their own: no quiet patch under the words in them (look.css, "ground"). */
+.lk-rows,.lk-note,.lk-topbar,.lk-page-sheet,.lk-form-error{--quiet:transparent;--quiet-w:auto}
+/* ── end: ground ── */
+
+/* ── part: stats (step 44) ── */
+/* lk-owes rings a stat in gold, for money still to come. */
+.lk-stat.lk-owes{box-shadow:var(--depth-well),var(--ring) var(--gold)}
+.lk-stat.lk-owes>b{background:none;-webkit-text-fill-color:currentColor;color:var(--hl)}
+/* ── end: stats ── */
+
+/* ── part: fields (step 28) ── */
+.lk-radio{border-radius:var(--r-pill)}
+.lk-radio:checked{background:var(--tide);box-shadow:var(--ring) var(--tide),inset 0 0 0 6px var(--field)}
+/* ── end: fields ── */
+
+/* ── part: choices (step 44) ── */
+/* lk-picks: a grid of photos to pick from (lk-pick: its radio over it, lk-media or lk-well in it), the chosen one ringed
+   in the sun with a tick (lk-pick-ck). */
+.lk-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:var(--s-3)}
+.lk-pick{position:relative;display:grid;gap:var(--s-2);align-content:start;cursor:pointer;font-size:var(--fs-label);line-height:1.3;color:var(--ink-2)}
+.lk-pick>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.lk-pick>:is(.lk-media,.lk-well){display:block;aspect-ratio:4/3;transition:box-shadow var(--spring-fx-t) var(--spring-fx)}
+.lk-pick>.lk-well{display:grid;place-items:center;font:700 var(--fs-label)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.lk-pick:has(>input:checked){color:var(--ink);font-weight:600}
+.lk-pick:has(>input:checked)>:is(.lk-media,.lk-well){box-shadow:0 0 0 3px var(--coral)}
+.lk-pick:has(>input:focus-visible)>:is(.lk-media,.lk-well){outline:var(--focus-w) solid var(--focus);outline-offset:5px}
+.lk-pick-ck{position:absolute;z-index:1;top:8px;right:8px;display:none;place-items:center;width:26px;height:26px;border-radius:var(--r-pill);
+ background:var(--fill-sun);color:var(--on-coral);box-shadow:var(--depth-raised)}
+.lk-pick:has(>input:checked)>.lk-pick-ck{display:grid}
+/* lk-card, on lk-raised: a media card with its words under the picture (lk-media in it goes square, to the card's edge).
+   lk-card-n: its number in a row of places. lk-dash: an empty place, or where one more can go, in a dashed line. */
+.lk-card{display:grid;align-content:start;border-radius:var(--r-raised);overflow:hidden}
+.lk-card>.lk-media{border-radius:0}
+.lk-tag.lk-card-n{position:absolute;left:8px;top:8px;justify-content:center;min-width:28px;height:24px;padding:0 var(--s-2);background:var(--fill-raised);font-size:var(--fs-kicker)}
+.lk-dash{border:1.5px dashed var(--neutral);border-radius:var(--r-well)}
+/* ── end: choices ── */
+
+/* ── part: search (step 44) ── */
+/* With lk-find-x, a round 40 px button at the search's end that empties it, in place of the browser's own. */
+.lk-find:has(>.lk-find-x)>.lk-search{padding-right:52px}
+.lk-find:has(>.lk-find-x)>.lk-search::-webkit-search-cancel-button{display:none}
+.lk-find-x{position:absolute;right:4px;top:4px;z-index:1;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:var(--r-pill);
+ background:none;color:var(--ink-3);font-size:var(--fs-body);cursor:pointer}
+.lk-find-x[hidden]{display:none}
+.lk-find-x::before{content:"";position:absolute;inset:-2px}
+.lk-find-x:hover{color:var(--ink)}
+.lk-find-x:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:0}
+/* lk-reveal (step 44): a password field with its Show button inside its end (lk-reveal-b, pressed while it shows). */
+.lk-reveal{position:relative;display:flex}
+.lk-reveal>input{flex:1;min-width:0;padding-right:92px}
+.lk-reveal-b.lk-btn{position:absolute;right:4px;top:4px;min-width:76px;min-height:40px}
+.lk-reveal-b[aria-pressed="true"]{color:var(--ink);box-shadow:var(--glass-depth),var(--ring) var(--tide)}
+/* ── end: search ── */
+
+/* ── part: errors (step 44) ── */
+/* lk-form-error: at the top of a form, on a tint of its own with a "!"; lk-wait: too many tries, a plain line with a
+   clock. The tinted line's words lean 15% toward the ink (step 36): --err itself on its own 14% tint came to 4.26:1 on a
+   raised card in Sunrise (the sign-in card), and axe failed it; leaned, 4.99:1 there, 4.7:1 in a Sunrise well, which is
+   the lowest, and 6:1 or more in the other three sets (arithmetic from the tokens). */
+.lk-form-error{display:flex;gap:10px;align-items:flex-start;margin:0 0 1rem;padding:var(--s-3) 14px;border-radius:var(--r-field);
+ background:color-mix(in oklab,var(--err) 14%,transparent);color:color-mix(in oklab,var(--err) 85%,var(--ink));font-weight:600;font-size:var(--fs-label)}
+.lk-form-error::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:var(--r-pill);
+ background:var(--err);color:var(--bg);font:800 var(--fs-kicker)/1 var(--font-d)}
+.lk-form-error.lk-wait{background:var(--surface);color:var(--ink);box-shadow:var(--hair) var(--neutral)}
+.lk-form-error.lk-wait::before{content:"";background:linear-gradient(var(--hl),var(--hl)) 9px 4px/2px 6px no-repeat,linear-gradient(var(--hl),var(--hl)) 9px 9px/5px 2px no-repeat;
+ box-shadow:var(--ring) var(--hl)}
+/* ── end: errors ── */
+
+/* ── part: badges (step 28) ── */
+.lk-status.lk-gold{--tone:var(--gold);--lit:var(--gold-lit);--dim:var(--gold-shade)}
+/* The count's other sizes (step 44): lk-20, a small one on an icon. lk-tally: how many of a thing a row is about, or its
+   sign, outlined; filled in the sun or the gold (lk-coral, lk-gold) where it cannot wait. */
+.lk-count.lk-20{justify-content:center;min-width:20px;height:20px;padding:0 6px;font:800 var(--fs-micro)/1 var(--font-b);letter-spacing:0;font-variant-numeric:tabular-nums}
+.lk-tally{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 var(--s-2);border-radius:var(--r-pill);
+ font:700 var(--fs-kicker)/1 var(--font-d);letter-spacing:.1em;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:var(--hair) var(--neutral)}
+.lk-tally.lk-coral{background:var(--fill-sun);color:var(--on-coral);box-shadow:none}
+.lk-tally.lk-gold{background:var(--fill-gold);color:var(--on-gold);box-shadow:none}
+.lk-tally.lk-ok{color:var(--ok)}
+/* The two small heights, for a chip in a row of a list */
+.lk-24{height:24px;padding:0 10px;font-size:var(--fs-micro)}
+.lk-22{height:22px;padding:0 var(--s-2);font-size:var(--fs-micro)}
+/* ── end: badges ── */
+
+/* ── part: tabs (step 28) ── */
+/* lk-fill: a segmented row that fills its box in equal parts. */
+.lk-seg.lk-fill{display:flex}
+.lk-fill>*{flex:1}
+/* lk-fade: on a phone, a box that scrolls a row of links sideways and fades at the edge with more beyond it
+   (lk-more-start, lk-more-end: SCLOOK). The box scrolls and not the row, so the sliding chip measures the segments
+   where they are; from 700 px the whole row is in view. */
+.lk-fade>.lk-seg{vertical-align:top}
+.lk-fade>.lk-seg>*{flex:1 0 auto;white-space:nowrap}
+@media (max-width:699px){
+.lk-fade{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding:0 24px;-webkit-mask-image:var(--lk-more,none);mask-image:var(--lk-more,none)}
+.lk-fade::-webkit-scrollbar{display:none}
+.lk-fade>.lk-seg{width:max-content;min-width:100%}
+.lk-more-end{--lk-more:linear-gradient(90deg,var(--ink) calc(100% - 32px),transparent)}
+.lk-more-start{--lk-more:linear-gradient(90deg,transparent,var(--ink) 32px)}
+.lk-more-start.lk-more-end{--lk-more:linear-gradient(90deg,transparent,var(--ink) 32px,var(--ink) calc(100% - 32px),transparent)}
+}
+/* Filter chips, with counts. */
+.lk-filters{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.lk-filters>*{display:inline-flex;align-items:center;gap:var(--s-2);min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);
+ font:700 var(--fs-small)/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:var(--fill-raised);
+ box-shadow:var(--hair) var(--line);cursor:pointer;position:relative;
+ transition:transform var(--spring-t) var(--spring)}
+.lk-filters>*::before{content:"";position:absolute;inset:-4px 0}
+.lk-filters>* b{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.lk-filters>:is([aria-pressed=true],[aria-selected=true],[aria-current]:not([aria-current=false]),:has(>input:checked),.lk-on){color:var(--bg);background:var(--ink);box-shadow:none}
+.lk-filters>:is([aria-pressed=true],[aria-selected=true],[aria-current]:not([aria-current=false]),:has(>input:checked)) b{color:var(--bg)}
+/* Step 44: chips that are links (a chosen one is aria-current) or radios (each a label round its input), a count still
+   to come takes no room, lk-on is a chosen chip nobody can press, and lk-scroll, on a phone, puts them on one line
+   that slides sideways to the screen's edges. */
+.lk-filters>a:not([aria-current=true]):hover,.lk-filters>:has(>input:not(:checked)){box-shadow:var(--hair) var(--neutral)}
+.lk-filters>*>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.lk-filters>.lk-on{font-weight:800}
+@media (max-width:699px){
+.lk-filters.lk-scroll{flex-wrap:nowrap;margin-inline:-16px;padding:var(--s-1) var(--s-4);overflow-x:auto;scrollbar-width:none}
+.lk-filters.lk-scroll::-webkit-scrollbar{display:none}
+.lk-filters.lk-scroll>*{flex:none}
+}
+/* ── end: tabs ── */
+
+/* ── part: switches (step 28) ── */
+/* An input type=checkbox role=switch: 28 px; the track neutral at 45%, tide when on; a white knob that grows
+   1.55 times while pressed. */
+.lk-switch{-webkit-appearance:none;appearance:none;position:relative;flex:none;--h:28px;width:calc(var(--h) * 1.72);height:var(--h);margin:0;
+ border-radius:var(--r-pill);background:color-mix(in oklab,var(--neutral) 45%,transparent);box-shadow:inset 0 1px 2px var(--shadow),var(--hair) var(--neutral);cursor:pointer;
+ transition:background-color var(--spring-fx-t) var(--spring-fx)}
+.lk-switch::before{content:"";position:absolute;left:0;right:0;top:calc((var(--h) - 44px) / 2);bottom:calc((var(--h) - 44px) / 2)}
+.lk-switch::after{content:"";position:absolute;top:2px;left:2px;width:calc(var(--h) - 4px);height:calc(var(--h) - 4px);border-radius:var(--r-pill);
+ background:#FFFFFF;box-shadow:0 2px 6px var(--shadow);transition:transform var(--spring-t) var(--spring)}
+.lk-switch:checked{background:var(--tide);box-shadow:inset 0 1px 2px var(--shadow)}
+.lk-switch:checked::after{transform:translateX(calc(var(--h) * .72))}
+.lk-switch:active::after{transform:scale(1.55)}
+.lk-switch:checked:active::after{transform:translateX(calc(var(--h) * .72)) scale(1.55)}
+.lk-switch:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+/* ── end: switches ── */
+
+/* ── part: confirm (step 28) ── */
+/* Slide to confirm, only before one email goes to many people at once: a 56 px glass track, a 48 px white knob, a sun
+   fill; past 90% it confirms. The knob is a button, so Enter or Space does the same from the keyboard. SCLOOK drives it. */
+.lk-confirm{display:flex;align-items:center;height:56px;padding:var(--s-1);border-radius:var(--r-pill);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.lk-confirm-fill{position:absolute;inset:0;width:calc(52px + var(--lk-p,0) * (100% - 56px));border-radius:var(--r-pill);pointer-events:none;
+ background:linear-gradient(90deg,color-mix(in oklab,var(--coral) 15%,transparent),color-mix(in oklab,var(--coral) 55%,transparent))}
+.lk-confirm-knob{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:var(--r-pill);
+ background:#FFFFFF;color:#22110B;font:800 var(--fs-part)/1 var(--font-d);box-shadow:0 4px 14px var(--shadow);
+ cursor:grab;touch-action:none;
+ transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px)))}
+.lk-confirm[data-lk-moving] .lk-confirm-knob{cursor:grabbing}
+.lk-confirm:not([data-lk-moving]) .lk-confirm-knob,.lk-confirm:not([data-lk-moving]) .lk-confirm-fill{transition:transform var(--spring-t) var(--spring),width var(--spring-t) var(--spring)}
+.lk-confirm-knob:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
+.lk-confirm-label{position:relative;flex:1;padding:0 var(--s-3);text-align:center;font:700 var(--fs-body)/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.lk-confirm[data-lk-done] .lk-confirm-label{color:var(--ink)}
+/* ── end: confirm ── */
+
+/* ── part: press (step 37) ── */
+/* Slide to confirm's knob answers a press too, and keeps its place on the track. */
+.lk-confirm-knob:not(:disabled):active{transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px))) scale(.96)}
+/* ── end: press ── */
+
+/* ── part: bars (step 28) ── */
+/* The glass bottom bar (the portal on a phone), and the solid top bar (the portal's header, Editor Mode). */
+.lk-tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;min-height:58px;border-radius:var(--r-alert)}
+.lk-tabbar>*{display:grid;justify-items:center;gap:2px;min-height:48px;align-content:center;font:700 var(--fs-kicker)/1 var(--font-d);letter-spacing:.1em;
+ text-transform:uppercase;color:var(--ink-2);text-decoration:none}
+.lk-tabbar [aria-current]:not([aria-current=false])::after{bottom:1px}
+/* lk-places (step 44): an app's places. A phone (under 1000 px): the bottom bar, 64 px tall, 12 px from the sides and
+   14 px above the phone's own bar, an icon over a word in ink 3; the current one in ink with its icon in the sun as
+   text, the short sun line under its word, and aria-current. A computer: glass segmented tabs of 40 px links, centred
+   under the top bar, the current one ink at 92% with ground words, told by its fill and not by a line. */
+.lk-places-in{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;width:100%;height:100%}
+.lk-places a{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:48px;padding:0 2px;
+ font:700 var(--fs-micro)/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink-3);border-radius:var(--r-alert);
+ transition:color var(--spring-fx-t) var(--spring-fx)}
+.lk-places svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lk-places span{white-space:nowrap}
+.lk-places a:hover{color:var(--ink-2)}
+.lk-tabbar>[aria-current]:not([aria-current=false]),.lk-places a[aria-current="page"]{color:var(--ink)}
+.lk-places a[aria-current="page"] svg{color:var(--coral-text)}
+.lk-places a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
+@media (max-width:999px){
+.lk-places{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));height:64px;min-height:64px;border-radius:var(--r-pill);padding:0 var(--s-1)}
+.lk-places a::before{content:"";position:absolute;inset:0 min(0px,calc((100% - 44px) / 2))}
+}
+@media (min-width:1000px){
+.lk-places{display:flex;justify-content:center;width:max-content;max-width:calc(100% - 2rem);height:auto;min-height:48px;margin:var(--s-5) auto 0;padding:var(--s-1);gap:2px;border-radius:var(--r-pill)}
+.lk-places-in{display:flex;align-items:center;gap:2px;height:auto}
+.lk-places a{display:inline-flex;align-items:center;gap:var(--s-2);height:40px;min-height:40px;padding:0 18px;border-radius:var(--r-pill);font-size:var(--fs-label);letter-spacing:.08em;color:var(--ink-2)}
+.lk-places a::before{content:"";position:absolute;inset:-2px 0}
+.lk-places svg{width:18px;height:18px}
+.lk-places a:hover{color:var(--ink)}
+.lk-places a[aria-current="page"]{color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:var(--lift)}
+.lk-places a[aria-current="page"] svg{color:currentColor}
+.lk-places.lk-tabbar a[aria-current="page"]::after{content:none}
+.lk-places a:focus-visible{outline-offset:2px}
+}
+.lk-topbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:58px;padding:0 14px;background:var(--surface);box-shadow:var(--depth-panel)}
+/* ── end: bars ── */
+
+/* ── part: messages (step 28) ── */
+/* Alert (glass, 14 px blur, 24 px), sheet (glass chrome over opaque content). Each arrives or rises once. */
+.lk-alert{padding:var(--s-4);border-radius:var(--r-alert);color:var(--ink);text-align:center;animation:lk-arrive var(--spring-t) var(--spring) both}
+.lk-alert-acts{display:flex;gap:var(--s-2);margin-top:var(--s-3)}
+.lk-alert-acts>*{flex:1}
+.lk-sheet{padding:10px;border-radius:var(--r-alert) var(--r-alert) 0 0;color:var(--ink);animation:lk-rise var(--spring-t) var(--spring) both}
+.lk-sheet-body{position:relative;z-index:1;padding:var(--s-4);border-radius:var(--r-box);background:var(--surface);box-shadow:var(--depth-panel)}
+@keyframes lk-rise{from{transform:translateY(40px);opacity:0}}
+/* ── end: messages ── */
+
+/* ── part: windows (step 44) ── */
+/* lk-solid: an opaque window, as tall as its words, with a glass header (lk-head). */
+.lk-head{background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg);box-shadow:var(--glass-depth)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.lk-head{background-color:var(--glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce){
+.lk-head{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+.lk-window.lk-solid{width:min(40rem,100% - 1.5rem);height:fit-content;max-height:min(44rem,100% - 2rem);background:var(--fill-raised);-webkit-backdrop-filter:none;backdrop-filter:none;
+ box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge)}
+.lk-window.lk-solid::after{content:none}
+.lk-window.lk-solid[open]{display:block;animation-name:lk-arrive}
+@media (max-width:640px){
+.lk-window.lk-solid{width:100%;max-height:calc(100% - 8px - env(safe-area-inset-top))}
+.lk-window.lk-solid[open]{animation-name:lk-rise}
+}
+/* lk-menu: a short menu above the button that opens it. lk-page-sheet: a sheet that is part of its page, with a grip.
+   lk-full: a panel that takes a phone's whole screen. */
+.lk-menu{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;gap:var(--s-2);min-width:min(20rem,100%);padding:10px;border-radius:var(--r-raised);
+ background:var(--fill-raised);box-shadow:var(--depth-raised)}
+.lk-menu .lk-btn{justify-content:flex-start;white-space:normal;text-align:left}
+/* A row in it is flat: it lies on the menu's own fill, and a navigation link has none of its own (ASSERT 10). */
+.lk-menu .lk-ledge{background:var(--surface-2)}
+.lk-page-sheet{position:relative;padding:22px var(--s-4) var(--s-6);border-radius:var(--r-alert) var(--r-alert) 0 0;background:var(--fill-raised);
+ box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge);animation:lk-rise var(--spring-t) var(--spring) both}
+.lk-page-sheet::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;border-radius:var(--r-tick);background:var(--neutral);transform:translateX(-50%)}
+@media (max-width:999px){
+.lk-full{position:fixed;inset:0;z-index:30;margin:0;overflow:auto;overscroll-behavior:contain}
+}
+/* ── end: windows ── */
+
+/* ── part: rows (step 44) ── */
+/* lk-rows: a list on one panel, a line between two rows; lk-opens: one of them opens past the panel's edge. lk-row: a
+   row to choose, a link or a button; lk-go gives it the chevron at its end (lk-row-go: the same, as a sign in the
+   row). lk-alone: a row that is a small panel of its own. lk-fold: a group folded away under its heading. lk-said: one
+   line in the list's place ("No events yet."). */
+.lk-rows{list-style:none;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);overflow:hidden}
+.lk-rows.lk-opens{overflow:visible}
+.lk-rows>:where(li:not([hidden]))~:where(li:not([hidden])){border-top:1px solid var(--line)}
+.lk-row{position:relative;display:flex;align-items:center;gap:var(--s-3);min-height:48px;padding:var(--s-3) var(--s-4);color:inherit;text-decoration:none;
+ transition:background-color var(--spring-fx-t) var(--spring-fx)}
+button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+:is(a,button).lk-row:hover{background-color:color-mix(in oklab,var(--ink) 4%,transparent)}
+.lk-row:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px;border-radius:var(--r-panel)}
+.lk-row.lk-go{padding-right:var(--s-10)}
+.lk-go::after{content:"›" / "";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:var(--fs-name);color:var(--ink-3)}
+.lk-row-go{flex:none;font-size:var(--fs-name);color:var(--ink-3)}
+:where(.lk-alone){--row:var(--surface)}
+.lk-row.lk-alone{border-radius:var(--r-field);background:var(--row);box-shadow:var(--depth-panel)}
+.lk-row.lk-alone:hover{background-color:color-mix(in oklab,var(--row) 92%,var(--ink))}
+.lk-row.lk-alone:focus-visible{border-radius:var(--r-field);outline-offset:2px}
+.lk-alone.lk-go::after{content:"";right:18px;width:7px;height:7px;border:solid var(--ink-3);border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
+.lk-fold>summary{display:flex;align-items:center;min-height:48px;padding:0 var(--s-4);border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);
+ font:700 var(--fs-small)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;list-style:none}
+.lk-fold>summary::-webkit-details-marker{display:none}
+.lk-fold>summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--ink-3);border-width:0 2px 2px 0;transform:rotate(45deg);
+ transition:transform var(--spring-t) var(--spring)}
+.lk-fold[open]>summary::after{transform:rotate(-135deg)}
+.lk-fold>summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.lk-said.lk-said{margin:0;padding:14px var(--s-4);border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);color:var(--ink-3)}
+/* ── end: rows ── */
+
+/* ── part: dates and notes (step 44) ── */
+/* lk-small: a date tile for a row of a list. lk-note: a line to notice, a rule in the gold at its start; lk-err and
+   lk-tide give the rule their colour. lk-note-i: its sign, a filled disc with a "!". lk-tip-line: a line with an icon,
+   as a panel. */
+.lk-date.lk-small{width:42px;height:46px;border-radius:var(--r-ledge)}
+.lk-date.lk-small>:nth-child(2){font-size:var(--fs-lead)}
+.lk-note{margin:var(--s-1) 0 var(--s-3);padding:var(--s-3) 14px;border-radius:var(--r-well);background:var(--surface-2);box-shadow:var(--edge) var(--rule,var(--gold));font-size:var(--fs-label);font-weight:600}
+.lk-note:has(>.lk-note-i){display:flex;align-items:flex-start;gap:10px}
+.lk-note.lk-err{--rule:var(--err)}
+.lk-note.lk-tide{--rule:var(--tide)}
+.lk-note-i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:var(--r-pill);background:var(--fill-gold);color:var(--on-gold);font:800 var(--fs-small)/1 var(--font-d)}
+.lk-tip-line{display:flex;align-items:flex-start;gap:10px;margin:var(--s-3) 0;padding:var(--s-3) 14px;border:0;border-radius:var(--r-field);background:var(--surface-2);box-shadow:var(--depth-panel);color:var(--ink);font-size:var(--fs-body);line-height:1.45}
+/* ── end: dates and notes ── */
+
+/* ── part: tables (step 28) ── */
+.lk-table .lk-n{text-align:right}
+/* lk-lines (step 44): on a phone each row is a line of words, its heading over what each number means (data-w), so no
+   column is cut and nothing scrolls. lk-off-phone: what a phone leaves to a screen reader. */
+@media (max-width:699px){
+.lk-off-phone,.lk-lines thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lk-lines,.lk-lines tbody,.lk-lines caption{display:block}
+.lk-lines tbody tr{display:block;padding:7px 0;border-bottom:1px solid var(--line);font-size:var(--fs-label);line-height:1.4;color:var(--ink-2)}
+.lk-lines tbody tr:nth-child(even){background:none}
+.lk-lines tbody tr:last-child{border-bottom:0}
+.lk-lines.lk-table th[scope=row]{display:block;padding:0;border:0}
+.lk-lines.lk-table td{display:inline;padding:0;border:0}
+.lk-lines td[data-w]::after{content:" " attr(data-w)}
+.lk-lines td+td::before{content:" · "}
+}
+/* ── end: tables ── */
+
+/* ── part: meters (step 28) ── */
+.lk-meter.lk-gold{color:var(--gold);--of:var(--fill-gold)}
+.lk-meter-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--s-3)}
+/* ── end: meters ── */
+
+/* ── part: states (step 28) ── */
+/* A chosen chip that is disabled: look.css's rule for a disabled control, after the chosen chip's own colour. */
+.lk-filters>:disabled{color:color-mix(in oklab,var(--ink) 55%,var(--bg))}
+/* ── end: states ── */

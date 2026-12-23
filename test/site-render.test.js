@@ -103,6 +103,9 @@ const STEP28_ALL = [
   [/<link rel="stylesheet" href="(\/?)ui\.css">/, '<link rel="stylesheet" href="$1look.css">\n<link rel="stylesheet" href="$1ui.css">'],
   [/<script defer src="(\/?)(ui|pay\/pay)\.js"><\/script>/, '<script defer src="$1look.js"></script>\n<script defer src="$1$2.js"></script>'],
 ];
+// Step 45: the drift is behind the gallery and the pay page too, so both load the water's script, after everything the page
+// itself needs.
+const STEP45 = [[/<script defer src="(\/gallery\/gallery|\/pay\/pay)\.js"><\/script>/, '<script defer src="$1.js"></script><script defer src="/shore.js"></script>']];
 const STEP28_HOME = [
   ['data-ev="dec19">Register now</button></div>',
     'data-ev="dec19">Register</button><!-- Step 28: the card\'s See the board words, kept hidden until step 29 draws its glass button. --><span hidden>See the board</span></div>'],
@@ -311,7 +314,7 @@ function apart(html) {
 
 function expected(page) {
   let s = fixture(page);
-  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16, STEP21, STEP28_HOME) : []).concat(STEP17, STEP19[page], STEP28_ALL);
+  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16, STEP21, STEP28_HOME) : []).concat(STEP17, STEP19[page], STEP28_ALL, page === 'home' ? [] : STEP45);
   for (const [from, to] of changes) {
     const count = from instanceof RegExp ? (s.match(new RegExp(from.source, 'g')) || []).length : s.split(from).length - 1;
     assert.equal(count, 1, 'a listed change is not in 0.2 exactly once: ' + String(from).slice(0, 60));
@@ -449,7 +452,7 @@ test('words with placeholders show the starting values 0.2 showed before its scr
   doc.lists.circuit.minutes = 90;
   const html = render(doc, 'home', { templates: T });
   assert.ok(html.includes('The prize is a flat <span data-sc-bind="prize">$2,500</span>.'));
-  assert.ok(html.includes('<dd class="num" data-sc-bind="prize">$2,500</dd>'));
+  assert.ok(html.includes('<dd class="num lk-num" data-sc-bind="prize">$2,500</dd>'));
   assert.ok(html.includes('Every booking is one 90-minute Circuit.'));
 });
 

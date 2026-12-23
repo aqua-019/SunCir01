@@ -21,12 +21,24 @@
  --num:oklch(.849 .135 84.9)/* big numbers · #F6C65B */;--tide:oklch(.641 .085 234.9)/* tide · #5595B9 */;
  --mauve:oklch(.66 .075 334.3)/* dusk · #AF81A5 */;--ok:oklch(.763 .09 161.5)/* success · #7CC4A0 */;
  --err:oklch(.8 .1 14.9)/* error · #F7A3A9 */;--focus:oklch(.8 .099 254.9)/* focus ring · #92C1FD */;
+ /* the lit side and the shaded side of each colour that has a surface (step 45): docs/design/0.8/depth.md */
+ --bg-lit:oklch(.229 .046 290.3)/* ground, lit side · #1D1831 */;--bg-shade:oklch(.169 .039 245.5)/* ground, shaded side · #01101F */;
+ --bg-alt-lit:oklch(.254 .048 286.7)/* ground, alternate sections, lit side · #211F38 */;--bg-alt-shade:oklch(.194 .041 241.9)/* ground, alternate sections, shaded side · #021625 */;
+ --surface-lit:oklch(.272 .045 288.3)/* surface, lit side · #26233C */;--surface-shade:oklch(.212 .038 243.5)/* surface, shaded side · #071A29 */;
+ --surface-2-lit:oklch(.313 .046 289.5)/* raised, lit side · #302D47 */;--surface-2-shade:oklch(.253 .039 244.7)/* raised, shaded side · #112434 */;
+ --well-lit:oklch(.18 .037 241.8)/* well, lit side · #021320 */;--well-shade:oklch(.156 .035 286.6)/* well, shaded side · #0B0A1A */;
+ --coral-lit:oklch(.762 .15 53.8)/* sun, lit side · #FA944C */;--coral-shade:oklch(.681 .15 25.8)/* sun, shaded side · #E66F67 */;
+ --gold-lit:oklch(.884 .135 93.3)/* gold, lit side · #F7D767 */;--gold-shade:oklch(.814 .135 69.5)/* gold, shaded side · #FAB158 */;
+ --ok-lit:oklch(.798 .09 143.3)/* success, lit side · #9BCD98 */;--ok-shade:oklch(.714 .09 181.1)/* success, shaded side · #5BB5A6 */;
+ --tide-lit:oklch(.683 .085 213.9)/* tide, lit side · #53A7B9 */;--tide-shade:oklch(.592 .085 254.5)/* tide, shaded side · #5A80B0 */;
+ --mauve-lit:oklch(.702 .075 353.9)/* dusk, lit side · #C58CA2 */;--mauve-shade:oklch(.611 .075 313.3)/* dusk, shaded side · #9476A4 */;
+ --num-lit:oklch(.884 .135 93.3)/* big numbers, lit side · #F7D767 */;--num-shade:oklch(.814 .135 69.5)/* big numbers, shaded side · #FAB158 */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
  --paper:oklch(.939 .014 78.3)/* paper · #F0EAE1 */;--on-paper:oklch(.234 .016 53.8)/* on paper · #241C17 */;
  /* glass, shadow and the pattern */
  --glass:rgba(30,38,58,.46)/* glass tint · oklch(.271 .039 267.1 / .46) */;--glass-p:rgba(30,38,58,.50)/* glass tint, portal · oklch(.271 .039 267.1 / .50) */;--glass-solid:rgba(30,38,58,.92)/* glass tint, solid · oklch(.271 .039 267.1 / .92) */;
- --glass-rim:rgba(255,255,255,.30)/* glass rim · oklch(1 0 0 / .30) */;--glass-hi:.34;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(0,0,0,.55)/* shadow · oklch(0 0 0 / .55) */;
- --pat:rgba(240,234,225,.075)/* pattern · oklch(.939 .014 78.3 / .075) */;
+ --glass-rim:rgba(255,255,255,.30)/* glass rim · oklch(1 0 0 / .30) */;--glass-hi:.34;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(4,1,18,.55)/* shadow · oklch(.1 .05 289.3 / .55) */;
+ --drift:.55;
  /* the sky, the sun and the water */
  --sky-1:oklch(.228 .064 266)/* sky 1 · #0E1A3A */;--sky-2:oklch(.364 .082 254)/* sky 2 · #1C3F68 */;
  --sky-3:oklch(.511 .061 328.5)/* sky 3 · #7A5A78 */;--sky-4:oklch(.696 .144 38.5)/* sky 4 · #E77A57 */;
@@ -45,7 +57,7 @@
    at 22% and its sign) with its line under it, and the one Sun, Pay with PayPal, at 48 px. The sandbox note is an
    outline tag. Back to Sunset Circuit is a Start-line cut. The CSP has no 'unsafe-inline': classes only. */
 .pay-bar-in{display:flex;align-items:center;justify-content:center;min-height:64px;padding:env(safe-area-inset-top) var(--s-4) 0}
-.logo{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;font:800 var(--fs-lead)/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
+.logo{background:var(--quiet);display:inline-flex;align-items:center;gap:.55rem;min-height:44px;font:800 var(--fs-lead)/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
 .logo img{display:block;width:32px;height:32px;border-radius:var(--r-pill)}
 
 .pay{display:grid;justify-items:center;gap:var(--s-6);width:min(30rem,100% - 2rem);margin-inline:auto;padding:var(--s-4) 0 var(--s-foot)}

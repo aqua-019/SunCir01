@@ -111,7 +111,7 @@ export function contrast(a, b) {
 // ---------------------------------------------------------------- the blocks and the files
 test('the four pages share one Dusk block of tokens', () => {
   const home = rootOf(homeStyle);
-  assert.equal(TOKENS.length, 57, 'Dusk names its colours, glass, sky, water, type and the layouts High contrast changes');
+  assert.equal(TOKENS.length, 79, 'Dusk names its colours, the lit and the shaded side of eleven of them (step 45), glass, sky, water, type and the layouts High contrast changes');
   for (const file of ['public/gallery/gallery.css', 'public/pay/pay.css']) {
     assert.deepEqual(rootOf(read(file)), home, `${file}'s :root is the page style's`);
   }
@@ -130,7 +130,7 @@ const RETIRED = ['--sea', '--deep', '--navy', '--on-navy', '--tag-bg', '--tag-in
   '--bar', '--top-bg', '--dock-bg', '--band-card', '--meter-bg', '--meter-line', '--shade', '--scrim', '--photo-fade', '--toast-bg', '--toast-line',
   '--on-paper-2', '--sky-hold', '--sky-hold-from', '--sky-hold-to', '--sun-2', '--sun-3', '--sun-glow', '--r', '--r-btn',
   '--seg-narrow-flow', '--seg-narrow-cols'];
-const STYLES = [['home', homeStyle], ...['public/ui.css', 'public/sections.css', 'public/look.css', 'public/gallery/gallery.css', 'public/pay/pay.css',
+const STYLES = [['home', homeStyle], ...['public/ui.css', 'public/sections.css', 'public/look.css', 'public/admin/kit.css', 'public/gallery/gallery.css', 'public/pay/pay.css',
   'public/admin/admin.css', 'public/admin/editor.css', 'public/themes/graphite.css', 'public/themes/sunrise.css', 'public/themes/high-contrast.css'].map((f) => [f, read(f)])];
 
 test('look.css\'s :root holds the springs, radii, depths and type, and no set token; no name kept from Start Line is left', () => {
@@ -210,9 +210,9 @@ for (const theme of THEME_LIST) {
   });
 }
 
-test('High contrast: no pattern, no blur, solid controls with a white edge, larger type, underlined links, a 4 px ring', () => {
+test('High contrast: no particles, no blur, solid controls with a white edge, larger type, underlined links, a 4 px ring', () => {
   const hc = tokensOf('high-contrast');
-  assert.equal(hc['--pat'], 'transparent');
+  assert.equal(hc['--drift'], '0', 'no particle and no still picture (step 45)');
   assert.equal(hc['--glass-fx'], '0', 'no blur, no fringe');
   assert.equal(hc['--glass-hi'], '0', 'no specular');
   assert.equal(hexOf(colorOf(hc, '--glass')), '#111111', 'solid glass');
@@ -225,13 +225,20 @@ test('High contrast: no pattern, no blur, solid controls with a white edge, larg
     const t = tokensOf(id);
     assert.equal(t['--glass-fx'], '1', `${id} blurs`);
     assert.equal(colorOf(t, '--glass-edge')[3], 0, `${id}: no edge`);
-    assert.ok(colorOf(t, '--pat')[3] > 0, `${id} draws the pattern`);
+    assert.ok(Number(t['--drift']) > 0 && Number(t['--drift']) <= .55, `${id} draws the drift, no stronger than depth.md's .55`);
   }
 });
 
 // ---------------------------------------------------------------- contrast
 const TEXT = 4.5, LARGE = 3, UI = 3;
 const GROUNDS = ['--bg', '--bg-alt', '--surface', '--surface-2'];
+// Step 45: the lit side and the shaded side of the five grounds words stand on (docs/design/0.8/depth.md). A gradient
+// between two colours is weakest at one of its ends or at the colour in its middle (luminance is convex along the
+// blend), so the two sides and the colour itself, which PAIRS holds above, are enough.
+const SIDES = [...GROUNDS, '--well'].flatMap((bg) => [`${bg}-lit`, `${bg}-shade`]);
+// The one exception, and it was there before (4.45:1 on the flat well; 4.49:1 on its shaded side, 4.62:1 on its lit
+// one): Sunrise's sun as text in a well is for words of 24 px and up, 3:1.
+const LARGE_ONLY = { sunrise: ['--coral-text on --well', '--coral-text on --well-shade'] };
 const SEA = 'color-mix(in oklab,var(--tide) 34%,var(--surface))';
 
 // The top's words on the sky. Measured in the browser from their line boxes at the screenshot sizes, 390 x 844 and
@@ -306,6 +313,18 @@ export const PAIRS = [
     ['--ink', `--glass-solid@80|${sky}`, TEXT, 'the hero card\'s and the meter\'s words']]),
   ['--ink', '--glass|--sky-1', TEXT, 'the dock\'s words'], ['--ink-2', '--glass|--sky-1', TEXT, 'the dock\'s links'],
   ['--hl', '--well', TEXT, 'banner Night\'s links'], ['--ink', '--coral@55|--bg', LARGE, 'the intro\'s marked words'],
+  ['--coral-text', '--well', TEXT, 'sun as text in a well'],
+  // Step 45. Every word's colour on both sides of every ground, and the words on the sun and on gold on both sides of each.
+  ...SIDES.flatMap((bg) => [...['--ink', '--ink-2', '--ink-3', '--hl', '--coral-text', '--err', '--ok'].map((fg) => [fg, bg, TEXT, 'words on a lit or shaded side']),
+    ['--num', bg, LARGE, 'a big number on a lit or shaded side'], ['--num-lit', bg, LARGE, 'a big number\'s lit side'], ['--num-shade', bg, LARGE, 'a big number\'s shaded side'],
+    ['--focus', bg, UI, 'focus ring on a lit or shaded side'],
+    // Not held: a control's border against a raised card's lit corner, 2.70:1 in Dusk and 2.77:1 in Graphite. What shows
+    // the control there is the same border against its own fill (--field, above).
+    ...(bg === '--surface-2-lit' ? [] : [['--neutral', bg, UI, 'control borders on a lit or shaded side']])]),
+  ...['--coral', '--gold'].flatMap((fill) => ['-lit', '-shade'].map((side) => [`--on-${fill.slice(2)}`, fill + side, TEXT, `words on a side of ${fill}`])),
+  // A status chip's words, on 22% of each side of its colour (step 45), over the grounds a chip lies on and their sides.
+  ...['--tide', '--ok', '--coral', '--gold'].flatMap((tone) => ['-lit', '-shade'].flatMap((side) => ['--bg', '--surface', '--surface-2', '--surface-2-lit', '--surface-2-shade', '--well-lit', '--well-shade']
+    .map((bg) => ['--ink', `${tone}${side}@22|${bg}`, TEXT, `a status chip (${tone}), ${side.slice(1)} side`]))),
   // Not held: the sun (--coral) on a ground. It is the same in every set (D3373), and on Sunrise's light grounds it is
   // about 2.1 to 2.5:1; nothing depends on it: --coral is for fills with their own words on them (the Sun button is
   // known by its words, --on-coral on --coral, above), and the kicker's dash is decoration beside its words.
@@ -338,7 +357,8 @@ function report() {
     for (const [fg, bg, min, what] of pairsOf(tokens)) {
       const back = colorOfPair(tokens, bg);
       const r = contrast(over(colorOf(tokens, fg), back), back);
-      rows.push({ set: t.id, pair: `${fg} on ${bg}`, what, ratio: Math.floor(r * 100) / 100, min, ok: r >= min });
+      const pair = `${fg} on ${bg}`, least = LARGE_ONLY[t.id]?.includes(pair) ? LARGE : min;
+      rows.push({ set: t.id, pair, what, ratio: Math.floor(r * 100) / 100, min: least, ok: r >= least });
     }
   }
   return rows;
@@ -354,6 +374,25 @@ for (const theme of THEME_LIST) {
     assert.deepEqual(below.map((r) => `${r.pair} (${r.what}): ${r.ratio} < ${r.min}`), []);
   });
 }
+
+test('the lit and the shaded side: two colours in three sets, the colour itself in High contrast; the one exception is still one', () => {
+  const sided = TOKENS.filter((k) => k.endsWith('-lit')).map((k) => k.slice(0, -4));
+  assert.deepEqual(sided, ['--bg', '--bg-alt', '--surface', '--surface-2', '--well', '--coral', '--gold', '--ok', '--tide', '--mauve', '--num']);
+  assert.deepEqual(TOKENS.filter((k) => k.endsWith('-shade')).map((k) => k.slice(0, -6)), sided, 'each has both');
+  for (const t of THEME_LIST) {
+    const tokens = tokensOf(t.id);
+    for (const k of sided) {
+      const [own, lit, shade] = [k, `${k}-lit`, `${k}-shade`].map((n) => tokens[n]);
+      if (t.id === 'high-contrast') { assert.deepEqual([lit, shade], [own, own], `${k} is flat in High contrast`); continue; }
+      const [a, b, c] = [lit, own, shade].map((v) => toOklab(parseColor(v))[0]);
+      assert.ok(a > c && a > b, `${t.id} ${k}: the lit side is the lightest`);
+      // Sunrise's well is the one colour lighter than its middle on both sides, by .002: a paper well takes its shade from the inner shadow.
+      assert.ok(c < b + 0.003, `${t.id} ${k}: the shaded side is no lighter than the colour`);
+    }
+  }
+  const sunrise = tokensOf('sunrise');
+  for (const side of ['--well', '--well-shade']) assert.ok(contrast(colorOf(sunrise, '--coral-text'), colorOf(sunrise, side)) < TEXT, `${side}: if it now passes, take it out of LARGE_ONLY`);
+});
 
 test('the top\'s words: the sky behind them, in every set', () => {
   for (const id of ['dusk', 'graphite', 'sunrise', 'high-contrast']) {

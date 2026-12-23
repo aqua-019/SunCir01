@@ -326,7 +326,7 @@
       h('div', { class: 'lk-panel wu-sum' }, [
         h('p', null, [h('b', { text: names(wu.people) })]),
         h('p', { class: 'hint', text: counts + ' · ' + e.name + ' · ' + day(e.event_date) }),
-        total > 0 ? h('p', { class: 'wu-total' }, ['Total ', h('b', { text: dollars(total) })])
+        total > 0 ? h('p', { class: 'wu-total' }, ['Total ', h('b', { class: 'lk-num', text: dollars(total) })])
           : h('p', { class: 'wu-total' }, [h('b', { text: e.kind === 'hosted' ? 'Hosted event: nothing to pay.' : 'Free: nothing to pay.' })])
       ]),
       h('label', { class: 'chk' }, [h('input', { type: 'checkbox', class: 'lk-check', id: 'wu-in', checked: wu.checkIn, onchange: function (ev) { wu.checkIn = ev.target.checked; } }),

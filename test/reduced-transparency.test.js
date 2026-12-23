@@ -17,7 +17,8 @@ const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 const ANSWERS = {
   'public/look.css': ['.lk-clear', '.lk-search', '.lk-word', '.lk-seg', '.lk-caption', '.lk-dock', '.lk-tabbar', '.lk-toast',
     '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon', '.lk-glass',
-    '.lk-window', '.lk-head', '.lk-curtain::backdrop'],
+    '.lk-window', '.lk-curtain::backdrop'],
+  'public/admin/kit.css': ['.lk-head'],
   'public/admin/admin.css': ['.help-q'],
   'public/gallery/gallery.css': ['.gal .ph-c'],
 };

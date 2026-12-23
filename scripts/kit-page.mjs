@@ -108,6 +108,7 @@ export function kitPage(setId, { motion = true } = {}) {
 <title>The kit: ${esc(set.name)}</title>
 <link rel="stylesheet" href="/fonts/v1/fonts.css">
 <link rel="stylesheet" href="/look.css">
+<link rel="stylesheet" href="/admin/kit.css">
 <link rel="stylesheet" href="/ui.css">
 <link rel="stylesheet" href="/__test/kit.css">${link}
 <script defer src="/look.js"></script>

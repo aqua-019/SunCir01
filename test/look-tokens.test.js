@@ -61,16 +61,19 @@ const ROLES = {
   '--num': 'big numbers', '--tide': 'tide', '--mauve': 'dusk', '--ok': 'success', '--err': 'error', '--focus': 'focus ring',
   '--paper': 'paper', '--on-paper': 'on paper',
   '--glass': 'glass tint', '--glass-p': 'glass tint, portal', '--glass-solid': 'glass tint, solid', '--glass-rim': 'glass rim', '--glass-edge': 'glass edge',
-  '--shadow': 'shadow', '--pat': 'pattern',
+  '--shadow': 'shadow',
   '--sky-1': 'sky 1', '--sky-2': 'sky 2', '--sky-3': 'sky 3', '--sky-4': 'sky 4', '--sky-5': 'sky 5',
   '--water-1': 'water, near', '--water-2': 'water, far', '--sun-1': 'sun disc',
   '--water-deep': 'particle water, deep', '--water-sea': 'particle water, sea', '--water-coral': 'particle water, coral', '--water-gold': 'particle water, gold',
   '--water-foam': 'particle water, foam', '--water-sand': 'particle water, sand', '--water-wet': 'particle water, wet',
 };
+// Step 45: a colour that has a surface has two neighbours, the lit side and the shaded side (docs/design/0.8/depth.md).
+const SIDED = ['--bg', '--bg-alt', '--surface', '--surface-2', '--well', '--coral', '--gold', '--ok', '--tide', '--mauve', '--num'];
+for (const name of SIDED) Object.assign(ROLES, { [`${name}-lit`]: `${ROLES[name]}, lit side`, [`${name}-shade`]: `${ROLES[name]}, shaded side` });
 // Written another way than oklch(), and why. Each gives its oklch() beside it.
 const WATER = ['--water-deep', '--water-sea', '--water-coral', '--water-gold', '--water-foam', '--water-sand', '--water-wet'];   // hex, always: shore.js reads a hex and nothing else
-const TRANSLUCENT = ['--glass', '--glass-p', '--glass-solid', '--glass-rim', '--shadow', '--pat'];   // rgba(), as tokens.md gives them
-const MAY_BE_NOTHING = ['--glass-edge', '--shadow', '--pat'];   // transparent: a set with no edge, no shadow or no pattern
+const TRANSLUCENT = ['--glass', '--glass-p', '--glass-solid', '--glass-rim', '--shadow'];   // rgba(), as tokens.md gives them
+const MAY_BE_NOTHING = ['--glass-edge', '--shadow'];   // transparent: a set with no edge or no shadow
 
 // Where a set's tokens are written: [file, the block's selector].
 const SETS = [['site/templates/home.html', ':root'], ['public/gallery/gallery.css', ':root'], ['public/pay/pay.css', ':root'], ['public/admin/admin.css', ':where(:root)'],
@@ -171,10 +174,10 @@ test('ASSERT 3, public/look.css: what every set shares holds no colour token, so
   for (const [name] of decls) assert.ok(!(name in ROLES), `${name} is the kit's, not a set's`);
 });
 
-test('ASSERT 3: look.css\'s :root writes no colour of its own but the glass recipe\'s six, inside its shadows and its shine', () => {
+test('ASSERT 3: look.css\'s :root writes no colour of its own but the glass recipe\'s five, inside its shadows and its shine', () => {
   // The kit's tokens follow the set (var(), color-mix()). The only colours written out are parts of the recipe
-  // (tokens.md, "Glass"): the well's inner shade, the lower rim, the two fringe colours and the two lights of the shine.
-  const RECIPE = ['rgba(0,0,0,.3)', 'rgba(255,255,255,.05)', 'rgb(255 138 108 / calc(.16 * var(--glass-fx)))', 'rgb(120 170 255 / calc(.16 * var(--glass-fx)))',
+  // (tokens.md, "Glass"): the lower rim, the two fringe colours and the two lights of the shine.
+  const RECIPE = ['rgba(255,255,255,.05)', 'rgb(255 138 108 / calc(.16 * var(--glass-fx)))', 'rgb(120 170 255 / calc(.16 * var(--glass-fx)))',
     'rgb(255 255 255 / var(--glass-hi))', 'rgb(255 255 255 / calc(.06 * var(--glass-fx)))'];
   const body = stripComments(rawBlocks(read('public/look.css'), ':root')[0]);
   const found = [];
@@ -192,7 +195,7 @@ test('step 44\'s scales: every size, corner, shadow and spacing token is used, a
   const look = stripComments(read('public/look.css'));
   const names = [...new Set([...look.matchAll(/(--(?:fs|r|s|depth)-[\w-]+|--(?:hair|ring|edge|lift)):/g)].map((m) => m[1]))];
   assert.ok(names.length > 30, `the scales are there (${names.length} tokens)`);
-  const files = ['public/look.css', 'public/ui.css', 'public/sections.css', 'public/admin/admin.css', 'public/admin/editor.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'site/templates/home.html'];
+  const files = ['public/look.css', 'public/admin/kit.css', 'public/ui.css', 'public/sections.css', 'public/admin/admin.css', 'public/admin/editor.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'site/templates/home.html'];
   const all = files.map((f) => stripComments(cssOf(f))).join('\n'), doc = /### The scales\n([\s\S]*?)\n\*\*A role and a twin/.exec(read('docs/look.md'))[1];
   assert.deepEqual(names.filter((n) => !all.includes(`var(${n})`)), [], 'a token nothing uses');
   assert.deepEqual(names.filter((n) => !doc.includes(`\`${n}\``)), [], 'a token without its reason');

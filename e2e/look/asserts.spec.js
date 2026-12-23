@@ -34,6 +34,7 @@ import { VIEWS, WIDTHS } from '../support/views.js';
 import { look, countDraws, drawsAfter, armPress, pressSeen } from './in-page.js';
 import { cfgFor, findingsOf, maximaOf, excuse, messageOf, knownLine, readingLine, setOf, nothingMoves, stillWater, onlyTheWater, pressedInTime, SETS, PRESS_MS, EVERY_VARIANT } from './verdicts.js';
 import { canaries } from './canaries.js';
+import { quietGround } from './words-over-field.js';
 
 const KNOWN = JSON.parse(readFileSync(new URL('./known.json', import.meta.url), 'utf8')).known;
 const RECORD = process.env.SC_LOOK_RECORD === '1';
@@ -112,6 +113,12 @@ async function drawsOnceStill(page) {
   return null;
 }
 
+/** In the page: whether the ground behind it is the drift's still picture (step 45), and how many canvases it made. */
+function stillGround() {
+  const s = getComputedStyle(document.body, '::before');
+  return { canvas: document.querySelectorAll('canvas#drift').length, picture: /drift\.webp/.test(s.maskImage || s.webkitMaskImage) && s.display !== 'none' && Number(s.opacity) > 0 };
+}
+
 // What a press is, for ASSERT 9: a pointer goes down on the middle of the control and is held. "The pressed look has
 // appeared" at the first frame after the pointerdown in which the control, or its ::before or ::after, computes a
 // transform, scale, translate, shadow, fill, colour, opacity, filter or outline other than the one it had at rest
@@ -154,6 +161,10 @@ function beside() {
         const later = await page.evaluate(drawsAfter, 90);
         await info.attach('water.json', { body: JSON.stringify({ first, later }, null, 1), contentType: 'application/json' });
         expect(judge(info, stillWater(first, later), view, width).lines).toEqual([]);
+        // Step 45: nothing drifts either. The ground shows the still picture, and no canvas is made for it.
+        await page.evaluate(() => scrollTo({ top: document.querySelector('.hero').offsetHeight + 200, behavior: 'instant' }));
+        await page.evaluate(drawsAfter, 60);
+        expect(await page.evaluate(stillGround)).toEqual({ canvas: 0, picture: true });
       } finally { shown.done?.(); }
     });
   }
@@ -182,7 +193,10 @@ function beside() {
             const first = await drawsOnceStill(page);
             expect(first, 'the water stops drawing').not.toBeNull();
             expect(judge(info, stillWater(first, await page.evaluate(drawsAfter, 60)), view, 390).lines).toEqual([]);
+            await page.evaluate(() => scrollTo({ top: document.querySelector('.hero').offsetHeight + 200, behavior: 'instant' }));
           }
+          await page.evaluate(drawsAfter, 60);
+          expect(await page.evaluate(stillGround), 'the drift\'s still picture, and no canvas for it').toEqual({ canvas: 0, picture: true });
         } finally { shown.done?.(); clearSite(); }
       });
     }
@@ -224,7 +238,21 @@ function beside() {
       await info.attach('canvases.json', { body: JSON.stringify({ first, later }, null, 1), contentType: 'application/json' });
       expect(judge(info, onlyTheWater(first, later, 'canvas#sea'), viewOf('home'), 390).lines).toEqual([]);
     });
-    for (const name of ['gallery', 'pay-payable', 'portal-today', 'kit-dusk']) {
+    // Step 45: the gallery and the pay page have the drift, opened by address for the same reason.
+    for (const path of ['/gallery', '/pay']) {
+      test(`ASSERT 14: with motion on, the drift moves and no other canvas does: ${path}`, async ({ page }, info) => {
+        await page.addInitScript(countDraws);
+        await sized(page, 390);
+        expect(await hasWebGL(page), NO_WEBGL).toBe(true);
+        await page.goto(path);
+        await expect(page.locator('html')).toHaveAttribute('data-drift', '');
+        const first = await page.evaluate(drawsAfter, 2);
+        const later = await page.evaluate(drawsAfter, 8);
+        await info.attach('canvases.json', { body: JSON.stringify({ first, later }, null, 1), contentType: 'application/json' });
+        expect(judge(info, onlyTheWater(first, later, 'canvas#drift'), viewOf(path === '/pay' ? 'pay-payable' : 'gallery'), 390).lines).toEqual([]);
+      });
+    }
+    for (const name of ['portal-today', 'kit-dusk']) {
       test(`ASSERT 14: with motion on, no canvas moves: ${name}`, async ({ page, request, settings }, info) => {
         await page.addInitScript(countDraws);
         await sized(page, 1440);
@@ -241,6 +269,28 @@ function beside() {
   });
 
   canaries({ test, expect, readLook, pressOnce, sized });
+
+  // Step 45: the same for the quiet patch: each fault made on purpose on the home page, and found.
+  test('the quiet patch: a bare word, a patch on a fill, an edge left on a fill, an edge over a word and a hidden colour are each found', async ({ page, request, settings }) => {
+    await sized(page, 390);
+    const shown = await viewOf('home').open({ page, request, settings });
+    try {
+      const patch = 'color-mix(in oklab,var(--bg) 91%,transparent)';
+      const broken = (css) => page.evaluate((text) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(text); document.adoptedStyleSheets = text ? [sheet] : []; }, css);
+      expect(await page.evaluate(quietGround)).toEqual({ bare: [], over: [], dimmed: [], unseen: [] });
+      for (const [fault, css] of [
+        ['bare', 'main h2{background:none!important}'],
+        ['over', `.lk-raised{--quiet:${patch}!important}`],
+        ['over', `.lk-raised{box-shadow:var(--soft) ${patch}!important}`],
+        ['dimmed', '.lk-podium>li>span{clip-path:none!important}'],
+        ['unseen', '.lk-stat>b{color:var(--ok)!important}'],
+      ]) {
+        await broken(css);
+        expect((await page.evaluate(quietGround))[fault], css).not.toEqual([]);
+        await broken('');
+      }
+    } finally { shown.done?.(); }
+  });
 
   // ---------------------------------------------------------------- ASSERT 4: the greyscale pictures, for a person
   // Only when asked (SC_LOOK_GREY=1): four views in the four sets, drawn without colour, to test-results/look-grey/.
@@ -304,6 +354,7 @@ for (const view of LIST) {
       const opened = Date.now();
       try {
         const found = await readLook(page, shown);
+        const quiet = await page.evaluate(quietGround);
         // What the visit took, for the shards' sums: to open the view, and to read it.
         const ms = { open: opened - began, read: Date.now() - opened };
         if (COVERAGE) write('look-coverage', `${view.name}-${width}.json`, JSON.stringify({ view: view.name, width, sheets: coverageOf(await page.coverage.stopCSSCoverage(), page.url()) }));
@@ -318,6 +369,11 @@ for (const view of LIST) {
         expect(found.still.scopeFound, `the view's own part of the page (${shown.scope}) is there to read`).toBeGreaterThan(0);
         expect.soft(found.still.framesMissed, 'every scroll step was followed by a drawn frame').toBe(0);
         LOOP.forEach((n, i) => expect.soft(byAssert[i], `ASSERT ${n}`).toEqual([]));
+        // Step 45: no particle shows behind a word (docs/look.md, "The particles").
+        if (!EVERY_VARIANT.test(view.name)) expect.soft(quiet.bare, 'words on the bare ground lay a quiet patch under themselves').toEqual([]);
+        expect.soft(quiet.over, 'and nothing with a fill of its own has one laid on it').toEqual([]);
+        expect.soft(quiet.dimmed, 'and no patch\'s soft edge is painted over the words before it').toEqual([]);
+        expect.soft(quiet.unseen, 'a number drawn as its fill has the fill, and no colour of its own under it').toEqual([]);
       } finally {
         shown.done?.();
       }

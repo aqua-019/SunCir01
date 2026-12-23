@@ -36,8 +36,8 @@ Not in 0.8, by Aqua's decision: the merch shop and the team's comments. Both are
   (everything else). Ink and the start-line cut are folded into them in step 47; the chevron lives on in the page change.
 - **A surface has a lit side and a shaded side.** A flat fill is no longer the look of a raised part or a well
   ([depth.md](depth.md)). High contrast stays flat.
-- **The tide pattern moves.** The pattern nobody could see becomes the current the particles follow. The still tile stays
-  as what a visitor sees with motion or particles off, and in the portal.
+- **The tide pattern moves.** The pattern nobody could see becomes the current the particles follow. A still picture of
+  it is what a visitor sees with motion off, and what the portal has; with Particle water off there is neither (step 45).
 - **Two more things may move**: a page change, and what is tied to the scroll ([motion.md](motion.md)).
 - **The spinner and the radio's bars are allowed**, by name: a constant turn is how "working" looks, and the bars are
   drawn from the sound.

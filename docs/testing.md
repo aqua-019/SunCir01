@@ -85,6 +85,7 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
 - **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone, both in
   Playwright's image (from step 24; WebKit had to be installed on a laptop before). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
+  `drift.spec.js` (step 45) is the exception: it is about what moves, so motion is on, and each frame draws 2,000 points.
 - **Speed** (`e2e/journeys/speed.spec.js`, steps 17 and 20): the reel's `src` only when near; Editor Mode's files on
   demand and Try again; from step 20 the portal's other screens' files only after the first screen is drawn (Today from
   step 23, the overview before; each once, and no `GET overview` for Today),
@@ -266,7 +267,8 @@ would.
 claim forms, the viewer) on its own. The browser clock is fixed at January 10, 2030, before every test event;
 motion is reduced, animations and the caret are off, the particle water (`e2e/visual/still.css`) and the videos' own
 controls are hidden, so are the fixed header and the phone's bottom bar in a window taken on its own
-(`e2e/visual/on-its-own.css`), "Last seen" times are masked, and each waits for the fonts (from `/fonts/v1/` from step 17), every
+(`e2e/visual/on-its-own.css`), the ground's still picture, a layer fixed to the screen, lies over the whole of a page taken
+full length (`e2e/visual/whole-page.css`, step 45), "Last seen" times are masked, and each waits for the fonts (from `/fonts/v1/` from step 17), every
 image and the API placeholders. `toHaveScreenshot` takes stylesheets only as files (`stylePath`).
 No pixel may differ beyond rounding (`maxDiffPixels: 0`, `threshold: 0.01`; Playwright's default 0.2 would let a new
 shade of a colour pass), in every view: step 19's one-pixel allowance for `editor-publish` at 390 is gone from step 22
@@ -416,8 +418,8 @@ type, focus and motion tokens came in for both layers, so every baseline was mad
 Blue Hour and Low Tide are replaced by the same views in Graphite and Sunrise (`graphite-…`, `sunrise-…`); High
 contrast's keep their names. The kit page (`/__test/kit?set=<id>`, served with the fakes only) is taken in each set
 (`kit-dusk`, `kit-graphite`, `kit-sunrise`, `kit-high-contrast`) at 390 and 1440: every component of the kit, every
-variant, size and state. The pattern's layer is fixed to the screen, so a page taken full length shows it where the
-screen first stood. A window or section taken on its own leaves it out (`e2e/visual/on-its-own.css`), as it leaves out
+variant, size and state. The pattern's layer is fixed to the screen, so a page taken full length showed it where the
+screen first stood (from step 45 the still picture lies over the whole page there, `e2e/visual/whole-page.css`). A window or section taken on its own leaves it out (`e2e/visual/on-its-own.css`), as it leaves out
 the fixed header and bottom bar: taller than the screen, it moved with each scroll Playwright made, and two pictures in
 a row could differ (`volunteer-window` at 390 did, in the first whole run). Counts: 208 baselines changed (every one but
 Blue Hour's and Low Tide's), 28 added (the five views of `graphite-…` and the five of `sunrise-…` at both widths, 20,
@@ -682,15 +684,23 @@ one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict 
 | 5 | Body, label and caption text at 4.5:1 or more | axe measures it, on these same views ("Accessibility", above); a unit test in `test/look-asserts.test.js` holds axe's gate on `color-contrast` in place |
 | 6 | Three glass layers at once, at most | The loop, by layer (below) |
 | 7 | The two springs are the only curves | The loop, as each view computes its transitions and animations, with three exceptions by name: the sheen, a busy button's ring and the radio's wave bars ([look.md](look.md), "Motion"); and `test/look-motion.test.js`, in the stylesheets' own text |
-| 8 | Nothing moves under reduced motion | The loop: no animation runs and no sheen is built. Beside it: under reduced motion the water draws its still frame and no frame after it, at 390 and 1440; and with Motion off, the site's own switch, nothing runs and no sheen is built on the home page, the gallery, the pay page and the kit, and the water stands still |
+| 8 | Nothing moves under reduced motion | The loop: no animation runs and no sheen is built. Beside it: under reduced motion the water draws its still frame and no frame after it, at 390 and 1440; and with Motion off, the site's own switch, nothing runs and no sheen is built on the home page, the gallery, the pay page and the kit, and the water stands still. From step 45 neither makes a canvas for the drift: the ground is its still picture |
 | 9 | A press shows within 150 ms | Beside the loop: a press on each kind of control the kit has, on the kit page, with motion on; and `test/look-motion.test.js`: each kind that presses has its `:active` rule |
 | 10 | No saturated fill on a navigation link | The loop |
 | 11 | Every target takes a touch of 44 by 44 px | The loop, by a true hit test (below) |
 | 12 | Shape by rank | The loop ([look.md](look.md), "The kit") |
 | 13 | Two separate glass controls 8 px apart or more | The loop |
-| 14 | One set-piece, the particle water | The loop: nothing runs for ever but the sheen, a busy button's ring and the radio's wave bars. Beside it, the canvases, with motion on: the water draws on and no other canvas does on the home page, and none does on the gallery, the pay page, Today and the kit |
+| 14 | One set-piece, the particle water | The loop: nothing runs for ever but the sheen, a busy button's ring and the radio's wave bars. Beside it, the canvases, with motion on: the water draws on and no other canvas does on the home page, the drift alone does on the gallery and the pay page (step 45), and none does on Today and the kit |
 | 15 | No two sets share both ground and accent | A unit test in `test/look-asserts.test.js`, from the sets' own stylesheets |
 | 16 | Hover and pressed tints mixed from the base with `color-mix()` | A unit test, `test/look-motion.test.js` |
+
+**The words over the particles** (step 45) are checked twice. The loop asks of every view, in the page
+(`e2e/look/words-over-field.js`), that a word on the bare ground has a quiet patch under it, that no part with a fill has
+one or keeps its edge, that no patch's edge is painted over the words before it, and that a big number clipped to its digits
+has the fill and no colour of its own under it; a canary makes each fault on the home page. `e2e/look/field.spec.js` reads the drawn page: the home page,
+the gallery and the pay page in Dusk, Graphite and Sunrise, once with the ground's picture and once without, and fails where a
+word loses more than .3 of its contrast. The still picture is read at 390 and 1440, the moving field at 390 only: in software
+a window of 1440 draws too slowly to read.
 
 **Reading a failure.** A test holds one soft expectation an ASSERT, so one failure names every ASSERT that found
 something on that view, and each finding is one line of the test's error:

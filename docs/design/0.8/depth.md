@@ -24,45 +24,51 @@ role and the hex twin in a comment, like every colour token ([../../look.md](../
 | Token | Now | Lit side | Shaded side |
 |---|---|---|---|
 | `--bg` | `oklch(0.194 0.031 269.3)` #0F1423 | `oklch(0.229 0.046 290.3)` #1D1831 | `oklch(0.169 0.039 245.5)` #01101F |
-| `--bg-alt` | `oklch(0.219 0.033 265.7)` #131A2A | `oklch(0.254 0.048 286.7)` #211F39 | `oklch(0.194 0.041 241.9)` #021626 |
+| `--bg-alt` | `oklch(0.219 0.033 265.7)` #131A2A | `oklch(0.254 0.048 286.7)` #211F38 | `oklch(0.194 0.041 241.9)` #021625 |
 | `--surface` | `oklch(0.237 0.03 267.3)` #181E2D | `oklch(0.272 0.045 288.3)` #26233C | `oklch(0.212 0.038 243.5)` #071A29 |
 | `--surface-2` | `oklch(0.278 0.031 268.5)` #222838 | `oklch(0.313 0.046 289.5)` #302D47 | `oklch(0.253 0.039 244.7)` #112434 |
-| `--well` | `oklch(0.166 0.024 268.4)` #0A0E19 | `oklch(0.18 0.037 241.8)` #021320 | `oklch(0.156 0.035 286.6)` #0B0A1B |
-| `--coral` | `oklch(0.72 0.15 39.8)` #F28058 | `oklch(0.762 0.15 53.8)` #FA944C | `oklch(0.681 0.15 25.8)` #E76F67 |
+| `--well` | `oklch(0.166 0.024 268.4)` #0A0E19 | `oklch(0.18 0.037 241.8)` #021320 | `oklch(0.156 0.035 286.6)` #0B0A1A |
+| `--coral` | `oklch(0.72 0.15 39.8)` #F28058 | `oklch(0.762 0.15 53.8)` #FA944C | `oklch(0.681 0.15 25.8)` #E66F67 |
 | `--gold` | `oklch(0.849 0.135 84.9)` #F6C65B | `oklch(0.884 0.135 93.3)` #F7D767 | `oklch(0.814 0.135 69.5)` #FAB158 |
 | `--ok` | `oklch(0.763 0.09 161.5)` #7CC4A0 | `oklch(0.798 0.09 143.3)` #9BCD98 | `oklch(0.714 0.09 181.1)` #5BB5A6 |
 | `--tide` | `oklch(0.641 0.085 234.9)` #5595B9 | `oklch(0.683 0.085 213.9)` #53A7B9 | `oklch(0.592 0.085 254.5)` #5A80B0 |
 | `--mauve` | `oklch(0.66 0.075 334.3)` #AF81A5 | `oklch(0.702 0.075 353.9)` #C58CA2 | `oklch(0.611 0.075 313.3)` #9476A4 |
+| `--num` | `oklch(0.849 0.135 84.9)` #F6C65B | `oklch(0.884 0.135 93.3)` #F7D767 | `oklch(0.814 0.135 69.5)` #FAB158 |
 
 ### Graphite
 
 | Token | Now | Lit side | Shaded side |
 |---|---|---|---|
-| `--bg` | `oklch(0.187 0 0)` #131313 | `oklch(0.213 0.009 71)` #1C1814 | `oklch(0.167 0.008 26.2)` #120E0D |
+| `--bg` | `oklch(0.187 0 0)` #131313 | `oklch(0.213 0.009 71)` #1C1815 | `oklch(0.167 0.008 26.2)` #120D0D |
 | `--bg-alt` | `oklch(0.206 0.002 17.3)` #181717 | `oklch(0.232 0.011 71)` #211D18 | `oklch(0.186 0.01 26.2)` #171111 |
 | `--surface` | `oklch(0.223 0.002 17.3)` #1C1B1B | `oklch(0.249 0.011 71)` #25211C | `oklch(0.203 0.01 26.2)` #1B1514 |
 | `--surface-2` | `oklch(0.27 0.003 48.6)` #282625 | `oklch(0.296 0.012 69.6)` #312C26 | `oklch(0.25 0.011 24.8)` #27201F |
-| `--well` | `oklch(0.15 0 0)` #0B0B0B | `oklch(0.162 0.003 238.4)` #0C0E0F | `oklch(0.14 0.003 283.2)` #09090A |
-| `--coral` | `oklch(0.72 0.15 39.8)` #F28058 | `oklch(0.762 0.15 53.8)` #FA944C | `oklch(0.681 0.15 25.8)` #E76F67 |
+| `--well` | `oklch(0.15 0 0)` #0B0B0B | `oklch(0.162 0.003 238.4)` #0D0E0F | `oklch(0.14 0.003 283.2)` #09090A |
+| `--coral` | `oklch(0.72 0.15 39.8)` #F28058 | `oklch(0.762 0.15 53.8)` #FA944C | `oklch(0.681 0.15 25.8)` #E66F67 |
 | `--gold` | `oklch(0.849 0.135 84.9)` #F6C65B | `oklch(0.884 0.135 93.3)` #F7D767 | `oklch(0.814 0.135 69.5)` #FAB158 |
 | `--ok` | `oklch(0.757 0.072 162.8)` #86BFA3 | `oklch(0.792 0.072 144.6)` #9FC89F | `oklch(0.708 0.072 182.4)` #6BB0A4 |
 | `--tide` | `oklch(0.66 0.055 230.3)` #6F99AE | `oklch(0.702 0.055 209.3)` #76A9B2 | `oklch(0.611 0.055 249.9)` #6A86A4 |
 | `--mauve` | `oklch(0.639 0.036 333.9)` #9A8495 | `oklch(0.681 0.036 353.5)` #AB909A | `oklch(0.59 0.036 312.9)` #85778D |
+| `--num` | `oklch(0.849 0.135 84.9)` #F6C65B | `oklch(0.884 0.135 93.3)` #F7D767 | `oklch(0.814 0.135 69.5)` #FAB158 |
 
 ### Sunrise
 
 | Token | Now | Lit side | Shaded side |
 |---|---|---|---|
-| `--bg` | `oklch(0.955 0.012 75.4)` #F5EFE7 | `oklch(0.975 0.02 96.4)` #FBF7E8 | `oklch(0.949 0.017 51.6)` #F8EBE4 |
-| `--bg-alt` | `oklch(0.931 0.017 76.1)` #EFE7DC | `oklch(0.951 0.025 97.1)` #F3EFDC | `oklch(0.925 0.022 52.3)` #F3E3D9 |
-| `--surface` | `oklch(0.986 0.007 80.7)` #FDFAF5 | `oklch(0.995 0.012 101.7)` #FFFEF4 | `oklch(0.98 0.012 56.9)` #FFF7F1 |
+| `--bg` | `oklch(0.955 0.012 75.4)` #F5EFE7 | `oklch(0.975 0.02 96.4)` #FAF7E8 | `oklch(0.949 0.017 51.6)` #F8EBE4 |
+| `--bg-alt` | `oklch(0.931 0.017 76.1)` #EFE7DC | `oklch(0.951 0.025 97.1)` #F3EFDD | `oklch(0.925 0.022 52.3)` #F3E3D9 |
+| `--surface` | `oklch(0.986 0.007 80.7)` #FDFAF5 | `oklch(0.995 0.012 101.7)` #FFFEF5 | `oklch(0.98 0.012 56.9)` #FFF7F1 |
 | `--surface-2` | `oklch(0.925 0.018 78.2)` #EDE5D9 | `oklch(0.945 0.026 99.2)` #F1EEDA | `oklch(0.919 0.023 54.4)` #F1E1D6 |
 | `--well` | `oklch(0.905 0.022 76.5)` #E8DED0 | `oklch(0.919 0.029 49.9)` #F5DFD4 | `oklch(0.907 0.028 94.7)` #E6E0CC |
-| `--coral` | `oklch(0.72 0.15 39.8)` #F28058 | `oklch(0.762 0.15 53.8)` #FA944C | `oklch(0.681 0.15 25.8)` #E76F67 |
+| `--coral` | `oklch(0.72 0.15 39.8)` #F28058 | `oklch(0.762 0.15 53.8)` #FA944C | `oklch(0.681 0.15 25.8)` #E66F67 |
 | `--gold` | `oklch(0.801 0.14 80)` #EDB345 | `oklch(0.836 0.14 88.4)` #EFC450 | `oklch(0.766 0.14 64.6)` #F09E47 |
-| `--ok` | `oklch(0.48 0.09 160.1)` #256D4C | `oklch(0.515 0.09 141.9)` #487543 | `oklch(0.431 0.079 179.7)` #005E51 |
-| `--tide` | `oklch(0.501 0.09 231.9)` #1E6C8E | `oklch(0.543 0.09 210.9)` #127D8D | `oklch(0.452 0.09 251.5)` #2C5886 |
+| `--ok` | `oklch(0.48 0.09 160.1)` #256D4C | `oklch(0.515 0.09 141.9)` #487443 | `oklch(0.431 0.079 179.7)` #005E51 |
+| `--tide` | `oklch(0.501 0.09 231.9)` #1E6C8E | `oklch(0.543 0.09 210.9)` #137D8D | `oklch(0.452 0.09 251.5)` #2C5886 |
 | `--mauve` | `oklch(0.55 0.089 335.4)` #925D86 | `oklch(0.592 0.089 355)` #A86780 | `oklch(0.501 0.089 314.4)` #765387 |
+| `--num` | `oklch(0.52 0.155 38.2)` #AF3F17 | `oklch(0.555 0.154 46.6)` #B84F01 | `oklch(0.485 0.155 22.8)` #A52E33 |
+
+`--num` joined the table in step 45: a big number lies between its neighbours ("Where each goes"), and in Sunrise a
+number is not the gold. It turns as gold does; in Dusk and Graphite it is gold's own pair.
 
 Checked on December 22, 2026: ink, ink 2, ink 3, the sun as text, gold as text, success and error meet 4.5:1 on both
 sides of all five grounds in the three sets, with one exception that is there today: Sunrise's sun as text in a well reads
@@ -110,12 +116,14 @@ LAW-53 (natural-looking density is shaped by an exponent).
 
 - **How many**: 240,000 on a computer, 60,000 on a phone, through the stepper the hero already uses. Sizes are 1 to 3.3 px
   by a power of 2.6, so nearly all are the smallest.
-- **How strong**: alpha .10 to .72 by size, times .22 to 1.17 by how near a point is to a tide line, times .55. Under words
-  the field may lower a word's contrast by no more than .3 (measured on the drawn page, not on the tokens).
+- **How strong**: alpha .10 to .72 by size, times .22 to 1.17 by how near a point is to a tide line, times .55 (`--drift`;
+  step 45: .45 in Graphite). Under words the field may lower a word's contrast by no more than .3 (measured on the drawn
+  page, not on the tokens): at that strength it would take up to 1.9 from a heading, so step 45 lays a quiet patch of the
+  ground under the words, and the most any word loses is about .2.
 - **Colour**: between `--water-coral` and `--tide`, each point turned a little either way.
 - **Slow**: a point crosses the screen in two minutes or more. A touch on bare ground sends one ripple through the field.
 - **One field at a time.** The drift starts when the hero has left the screen, and the hero's field stops then. With the tab
   hidden, a window open or the page still for 20 seconds, nothing is drawn.
-- **A still picture of it**, `public/look/drift.webp` (a tile of 512 px, at most 20 KB, used as a mask like `tide.svg`), is
+- **A still picture of it**, `public/look/drift.webp` (a tile of 512 px, at most 20 KB, used as a mask like step 28's `tide.svg`, which it replaced), is
   what shows with reduced motion, Motion off, no WebGL, on a phone that saves data, and everywhere in the portal. Particle
   water off: neither.

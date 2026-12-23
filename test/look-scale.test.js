@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const FILES = ['public/look.css', 'public/ui.css', 'public/sections.css', 'public/admin/admin.css', 'public/admin/editor.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'site/templates/home.html'];
+const FILES = ['public/look.css', 'public/admin/kit.css', 'public/ui.css', 'public/sections.css', 'public/admin/admin.css', 'public/admin/editor.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'site/templates/home.html'];
 const css = (f) => { const t = read(f); return (f.endsWith('.html') ? [...t.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n') : t).replace(/\/\*[\s\S]*?\*\//g, ''); };
 
 /** Splits at a separator outside brackets. */
@@ -47,7 +47,8 @@ function countIn(file) {
 
 // What each stylesheet writes, at most: [text sizes in px, fluid sizes, radii, shadow shapes, spacings].
 const MOST = {
-  'public/look.css': [12, 2, 10, 21, 28],
+  'public/look.css': [10, 2, 10, 17, 23], // step 45: the Sun's and the Ledge's shadows are tokens of their own, so a hover adds light to them; and --soft, the edge of the quiet patch under words
+  'public/admin/kit.css': [8, 0, 8, 14, 17], // step 45: the portal's part of the kit, out of look.css
   'public/ui.css': [13, 2, 7, 10, 24],
   'public/sections.css': [5, 3, 3, 3, 11],
   'public/admin/admin.css': [13, 2, 8, 9, 28],
@@ -55,7 +56,7 @@ const MOST = {
   'public/gallery/gallery.css': [3, 2, 4, 2, 13],
   'public/pay/pay.css': [5, 1, 4, 0, 13],
   'site/templates/home.html': [11, 5, 4, 0, 22],
-  all: [17, 14, 11, 23, 44],
+  all: [17, 14, 11, 25, 44],
 };
 const KINDS = ['sizes', 'fluid', 'radii', 'shadows', 'spacings'];
 
@@ -68,12 +69,12 @@ test('one scale each: no stylesheet writes more sizes, radii, shadows or spacing
   assert.deepEqual(over, []);
 });
 
-test('the scale: the kit\'s tokens are twelve text sizes and two fluid ones, ten radii, eight shadows and ten steps of 4 px', () => {
+test('the scale: the kit\'s tokens are twelve text sizes and two fluid ones, ten radii, ten shadows and ten steps of 4 px', () => {
   const named = (re) => new Set(Object.keys(TOKENS).filter((k) => re.test(k)).map((k) => value(`var(${k})`)));
   assert.deepEqual([...named(/^--fs-/)].filter((v) => /px$/.test(v)).map(parseFloat).sort((a, b) => a - b), [11, 12, 13, 14, 15, 18, 20, 23, 27, 30, 33, 40]);
   assert.equal([...named(/^--fs-/)].filter((v) => /^clamp/.test(v)).length, 2);
   assert.deepEqual([...named(/^--r-/)].map(parseFloat).sort((a, b) => a - b), [3, 7, 10, 12, 15, 18, 20, 22, 24, 999]);
-  assert.deepEqual(Object.keys(TOKENS).filter((k) => /^--(depth|glass-depth|hair|ring|edge|lift)/.test(k)).sort(), ['--depth-panel', '--depth-raised', '--depth-well', '--edge', '--glass-depth', '--hair', '--lift', '--ring']);
+  assert.deepEqual(Object.keys(TOKENS).filter((k) => /^--(depth|glass-depth|hair|ring|edge|lift)/.test(k)).sort(), ['--depth-ledge', '--depth-panel', '--depth-raised', '--depth-sun', '--depth-well', '--edge', '--glass-depth', '--hair', '--lift', '--ring']);
   for (const k of Object.keys(TOKENS).filter((x) => /^--s-\d+$/.test(x))) assert.equal(TOKENS[k], `${4 * Number(k.slice(4))}px`, k);
 });
 

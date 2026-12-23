@@ -172,7 +172,7 @@ most 1152 px wide. Each screen's title is Condensed 800 at 40 px with its date o
 a 32 px Clear glass circle with a 44 px hit area. "Opening…" is a well with its word, the status line a glass toast
 above the bar, the portal's windows a centred dialog on a computer and a sheet rising from the bottom on a phone.
 
-The quick places, in the kit ([look.md](look.md)): sign-in and setting a password as a raised card on the patterned
+The quick places, in the kit ([look.md](look.md)): sign-in and setting a password as a raised card on the page's
 ground, with filled fields and the error at the top of the form in `--err` with its icon (too many tries is an alert
 line with a clock); Today's What needs you as a panel of rows (the count in a pill, coral for new messages, gold for
 claims, outlined for the rest), the next event as a raised card with its date tile, three stats in wells, Check-in (the
@@ -352,7 +352,7 @@ else works. Aqua applied it before step 41 merged.
 - **The look (step 28).** First in `<head>`, before the stylesheets, `/admin/set.js` (classic and synchronous): it reads
   the person's portal colours from the browser and, for any set but Dusk, writes the set's stylesheet with
   `document.write`, so the first paint is in that set. Then the fonts, `/look.css` (the 0.6 kit, [look.md](look.md)),
-  `/ui.css`, `admin.css` and `editor.css`; `/look.js` (`window.SCLOOK`) is deferred, before `admin.js`. `admin.css`
+  `/admin/kit.css` (from step 45, the kit's parts only the portal draws), `/ui.css`, `admin.css` and `editor.css`; `/look.js` (`window.SCLOOK`) is deferred, before `admin.js`. `admin.css`
   opens with Dusk's tokens as `:where(:root)`, so a set's file wins in any order, and sets the portal's stronger glass
   tint (`--glass-p`). **Portal colours** (More, owners and staff): the four sets as one radio group with their swatches
   and lines, "This changes how the portal looks on this browser only. The site keeps its own colours." The choice is

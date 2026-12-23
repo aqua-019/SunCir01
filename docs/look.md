@@ -5,7 +5,7 @@ in steps 28 to 36 ([roadmap.md](roadmap.md)). It is built: step 36 closed 0.6 on
 the look is made of, where its code is and which step changed what. The values themselves are in
 [design/0.6/tokens.md](design/0.6/tokens.md), which is binding: this file names them and says where they live.
 
-Step 28 laid the foundation: the four colour sets, the tide pattern on every ground, and the kit (`public/look.css` and
+Step 28 laid the foundation: the four colour sets, a pattern on every ground (from step 45 the particles), and the kit (`public/look.css` and
 `public/look.js`), one set of components for both layers. It applied the new colours, ground, pattern, type and motion
 tokens everywhere, and changed no section's shape: steps 29 to 35 restyled the parts with the kit, and step 36 walked
 the coverage map, closed what the walk found ("Parts and their owners", below) and made the design pack's ASSERT lines
@@ -37,8 +37,8 @@ document (`theme.id`, Editor Mode's Look group); the portal's is each person's o
   sun as text), theme-color and stylesheet; `public/admin/set.js` holds the same list for the portal, and a test keeps
   the two equal.
 - **High contrast** keeps 0.3's promises: 112.5% type (`--text-size`), every link underlined (`--link-deco`), a 4 px
-  focus ring (`--focus-w`), the footer in one column and the segmented rows wrapping below 360 px. No pattern
-  (`--pat` is transparent), no blur, no fringe, no shine (`--glass-fx: 0`): controls are solid `#111111` with a 1 px
+  focus ring (`--focus-w`), the footer in one column and the segmented rows wrapping below 360 px. No particles
+  (`--drift` is 0), no blur, no fringe, no shine (`--glass-fx: 0`): controls are solid `#111111` with a 1 px
   white border (`--glass-edge`). No shadow: `--shadow` is transparent, so every drop built from it draws nothing, and a
   drop in another colour (the Sun button's coral glow, the white knobs' drops) is drawn at `--glass-fx`, so it is nothing
   here and as before in the other sets. `test/look.test.js` allows no other blurred drop.
@@ -52,7 +52,7 @@ Each set sets the colour roles of [tokens.md](design/0.6/tokens.md) under its si
 (`--ink`, `--ink-2`, `--ink-3`), the accent and its partners (`--coral`, `--on-coral`, `--coral-text`, `--gold`,
 `--on-gold`, `--hl`, `--num`), the other hues (`--tide`, `--mauve`, `--ok`, `--err`, `--focus`), the paper of the
 printed pass (`--paper`, `--on-paper`), glass (`--glass`, `--glass-p`, `--glass-solid`, `--glass-rim`,
-`--glass-hi`, `--glass-fx`, `--glass-edge`, `--shadow`), the pattern (`--pat`), the sky and the water (`--sky-1` to
+`--glass-hi`, `--glass-fx`, `--glass-edge`, `--shadow`), the particles' strength (`--drift`, a number), the sky and the water (`--sky-1` to
 `--sky-5`, `--sun-1`, `--water-1`,
 `--water-2` and the particle water's seven `--water-*`, which stay hex: `shore.js` and the event art in `ui.js` read
 them; from step 30 `shore.js` reads them again once the page has loaded and when a stylesheet is added), and type
@@ -70,6 +70,46 @@ in the other three sets they are the same colour. The underline tabs' chosen lin
 it, the chosen tab's ink against the others' `--ink-3` is 2.79:1 in Sunrise, so the line is what shows the state.
 `test/site-themes.test.js` holds `--coral-text` at 3:1 on every ground in every set, and `test/look.test.js` allows no
 `--coral` line, border, outline or icon on a chosen state.
+
+**The lit side and the shaded side** (step 45). A colour that has a surface has two near neighbours: `-lit`, a little
+lighter and turned toward the sun, and `-shade`, a little darker and turned toward the sea. The light comes from the top
+left. Eleven colours have them: the grounds and surfaces (`--bg`, `--bg-alt`, `--surface`, `--surface-2`, `--well`), the
+sun and gold (`--coral`, `--gold`), `--ok`, `--tide` and `--mauve`, and the big numbers' `--num`, which in Sunrise is not
+the gold. The values are [design/0.8/depth.md](design/0.8/depth.md)'s, written out in every set, so any browser draws them
+and a test reads them. In High contrast both are the colour itself, so everything drawn from them is flat there with no
+rule of its own. `test/site-themes.test.js` holds every word's colour at 4.5:1 on both sides of every ground, the words on
+the sun and on gold on both sides of each, and the numbers and the focus ring at 3:1. Two things it knows by name:
+
+- Sunrise's sun as text in a well (4.45:1 on the flat well, 4.49:1 on its shaded side) is for words of 24 px and up.
+- A control's border on a raised card's lit corner is 2.70:1 in Dusk and 2.77:1 in Graphite. There the border shows the
+  control against its own fill (`--field`, 3:1 or more).
+
+**Where they go** (step 45): once each, in `look.css`'s `:root`, and a part takes the token. A fill ends in the colour
+itself, so it is one value for `background`, and High contrast shows that colour alone.
+
+| Fill | Angle, from → to | On |
+|---|---|---|
+| `--fill-raised` | 152°, lit → the colour at 42% → shade | `lk-raised`; the raised body of a window, a menu, a tooltip, an open row; the Ledge button; a filter chip |
+| `--fill-well` | 160°, shade → lit | `lk-well`, and every part drawn as a well |
+| `--fill-sun` | 168°, lit → the colour at 46% → shade | The Sun button, the score bar and every meter in the sun, the winner's step, the form's rail, the Coral banner |
+| `--fill-gold`, `--fill-tide` | The same, in gold and in the tide | Count chips, tags, the Gold banner; a bar or meter in the tide |
+| `--fill-num` | 170°, `--num` between its sides | A big number (`lk-num`, `lk-stat`, `lk-figure`), clipped to its digits |
+
+A status chip takes 22% of its colour's two sides; a slider's fill goes from the shaded side to the lit one. The edges are
+in `--depth-raised` (gold at 34% on top, mauve at 21% at the left, tide at 24% at the foot) and `--depth-well` (an inner
+shadow, tide at 33% at the foot), 1 px each, and none in High contrast (`--lit-edge`), where a well keeps its hairline. The
+Sun has a cream line on top and a 5 px lip in its shaded side's colour, darker by .2; in the 40 px size the lip is 3 px,
+inside the fill. A big number is clipped only where the browser clips a fill to text, on a screen, with no forced
+colours; its `color` stays `--num`, which is what shows everywhere else. A number that takes another colour (checked in is
+green, Today's numbers are ink) also takes `background:none;-webkit-text-fill-color:currentColor`, or the fill hides it.
+
+**What stays flat, and why**: a panel (it is the ground the raised parts stand on), and what is drawn as one (a note, a
+tip, Editor Mode's items); a menu's rows (they lie on
+the menu's own fill); a table and its open rows; a photo, a video and the place one is loading into; the printed pass
+and the emails; a field, a checkbox, a radio and a switch (small controls whose colour changes on the spring, which a
+gradient cannot do); the Ink button and a chosen segment (ink is a word's colour and has no sides); an error's red, which
+has none either; a rule, a dot or a dash under 5 px; the numbers screen's charts (SVG, whose bars are read against each
+other).
 
 `public/look.css` adds what is the same in every set, in its `:root`:
 
@@ -107,10 +147,12 @@ iPhone zooms the page in on what is being typed, and that field is typed into al
 10, `--r-field` 12, `--r-box` 15 (a box inside a panel: its corner follows the panel's), `--r-well` and `--r-media` 18,
 `--r-panel`, `--r-raised` and `--r-toast` 20, `--r-sun` 22, `--r-alert` 24 and `--r-pill`.
 
-**Depth.** Eight: `--depth-panel`, `--depth-raised`, `--depth-well`, `--glass-depth`, and four that are a shape and take
-their colour after them: `--hair` (a 1 px line inside the edge), `--ring` (2 px: chosen, or wrong), `--edge` (a 4 px
-rule at the start, a note's) and `--lift` (what a chosen segment stands on). A Sun, Ink and Ledge button, a switch's
-knob and a window each have a shadow of their own, written once in the kit.
+**Depth.** Eleven: `--depth-panel`, `--depth-raised`, `--depth-well`, `--glass-depth`; `--depth-sun` and `--depth-ledge`,
+the two buttons' own, tokens from step 45 so that a hover adds its light (`--light`) to them and changes nothing else; and
+five that are a shape and take their colour after them: `--hair` (a 1 px line inside the edge), `--ring` (2 px: chosen,
+or wrong), `--edge` (a 4 px rule at the start, a note's), `--lift` (what a chosen segment stands on) and `--soft` (the edge of the quiet patch under words, step 45). An Ink button, a
+switch's knob and a window each have a shadow of their own, written once in the kit. A drop is `--shadow`: the ground's
+hue turned 20° at lightness .1 (step 45), never grey, and transparent in High contrast.
 
 **Spacing.** Tokens on a 4 px grid: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 20, `--s-6` 24, `--s-7` 28,
 `--s-8` 32, `--s-10` 40 and `--s-12` 48. A gap in rem (`1rem`) is one that grows with High contrast's larger type, and
@@ -142,25 +184,56 @@ no reader. Nine set tokens went with them: seven nothing read (`--on-paper-2`, `
 literal 0. No rule was added, removed or reordered, and no pixel changed. `test/site-themes.test.js` keeps the 31
 names out of every stylesheet, browser script and template.
 
-## The pattern (tide)
+## The particles (the ground)
 
-A 168 × 168 px tile, `public/look/tide.svg` (the path data of `mockup-system.html`'s `<pattern id="tide">`, stroked
-black), used as a mask over a layer filled with the set's `--pat`. So one file serves every set, and the colour is a
-token:
+From step 45 the ground of every page is fine points that follow the tide's lines, in place of step 28's tile of
+strokes, which nobody could see. The design is [design/0.8/depth.md](design/0.8/depth.md), "The particles". There are two
+drawings of it, from the same numbers (`DRIFT` in `public/shore.js`):
+
+| | The drift | The still picture |
+|---|---|---|
+| What | A fourth scene of the hero's field: 240,000 points on a computer, 60,000 on a phone, each placed from its index by the shader | `public/look/drift.webp`, a 512 px tile of 19 KB used as a mask, made by `node scripts/drift-tile.mjs` |
+| Where | One fixed canvas, `#drift`, behind the home page, the gallery and the pay page, made by `shore.js` when its turn first comes and the page is idle: on the gallery after the first photo, on the pay page after the sign-up | `body::before` on every page, and a layer of its own in each `lk-ground` pane |
+| When | Motion on | Until the drift's first frame, and wherever it does not run: reduced motion, Motion off, no WebGL, `prefers-reduced-data` or the browser's own data saver, a phone that cannot keep up, and the whole portal |
+| Colour | Each point between `--water-coral` and `--tide`, read again when a set's stylesheet comes in | The same two, as a gradient under the mask |
 
 ```css
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--pat);
- -webkit-mask:url(/look/tide.svg) 0 0/168px 168px repeat;mask:url(/look/tide.svg) 0 0/168px 168px repeat}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--drift);
+ background:linear-gradient(142deg,var(--water-coral),var(--tide));
+ mask:url(/look/drift.webp) 0 0/512px 512px repeat}
 ```
 
-- Every ground shows it: the page (`body::before`, on all four pages), and any section or pane with a ground of its
-  own. An alternate section (`--bg-alt`: the home page's board, book and FAQ bands) carries `lk-alt`; a pane that covers
-  the page with the ground (Editor Mode's panes, a portal sheet) carries `lk-ground`. Each draws its own layer, fixed
-  like the page's and clipped to the section (`clip-path: inset(0)`), so the tiles line up across the edges. What a
-  section clips: nothing that stays inside it. A control at a section's edge keeps its focus ring inside the padding.
-- It never moves, takes no pointer event, is not printed, and is never inside a photo, a video or a table (those are
-  opaque, above it).
-- High contrast's `--pat` is transparent: no pattern.
+- **How strong**: `--drift`, a number each set gives: .55 in Dusk and Sunrise, .45 in Graphite, whose ground has no hue to
+  soften the points, and 0 in High contrast, where nothing is drawn, moving or still.
+- **One field at a time.** `SCShore.field()` is the one rule for the hero's field and the drift: the hero's while the hero
+  is on the screen, the drift after it, and none while the visitor paused them, the tab is hidden, a window is open or the
+  page has been still for 20 seconds. Moving, touching or typing starts it again, and a field that rests leaves its last
+  frame on the screen. Pause (the hero's meter) stops both and is kept for the visit (`sessionStorage`, `sc-water`).
+- **It steps down** as the hero's does (half the points, then a pixel ratio of 1) and then has a third step: it stops for
+  good, its canvas goes, and the still picture is back.
+- **A ripple** from a touch on bare ground, one a touch. A control, a photo or anything with a fill of its own never
+  makes one.
+- **Nothing bright passes behind words.** Words on the bare ground lay a patch of that ground under themselves, 91%
+  strong with a soft edge (`--quiet`, `--soft`), so the field fades out around them. It is one rule with no weight in
+  `look.css` ("ground"), over the headings, paragraphs, labels, tables and the kit's bare rows. **A part with a fill of its
+  own sets `--quiet:transparent;--quiet-w:auto`** beside its fill, or the patch would lie on it as a stain: the kit's parts do in
+  `look.css` and `admin/kit.css`, the rest in their own stylesheets. depth.md allows a word to lose .3 of its contrast to
+  the field; `e2e/look/field.spec.js` measures it on the drawn pages (the most any word loses is about .2), and the ASSERT
+  loop finds a bare word with no patch, and a patch on a fill, on every view. A pane that is the ground on a phone and a
+  panel on a computer (`lk-ground`: the preview, the help, the email composer) turns the patch off where it is a panel.
+  A heading's patch is as wide as its words (`--quiet-w`): as wide as its column it was a strip with no points in it. A
+  part with a rule or a fill as wide as its column keeps its width. **A patch's edge reaches 12 px**: in running text it lies
+  under every word, but an item of a grid or a row is painted whole, after the item before it. Where two stand closer,
+  the second cuts its edge off at the top (`clip-path:inset(0 -12px -12px)`: the podium's points, the portal colours' note).
+- **An alternate band lies under the field.** A section on `--bg-alt` (the home page's lanes, events, book and FAQ) carries
+  `lk-alt`, and its colour is its first child, `<i class="lk-band" aria-hidden="true"></i>`, one layer below: the points
+  run on over its edges. (A pseudo-element would do the same and take the contrast reading from axe, which gives up on
+  one that is positioned.) A pane that covers the page (Editor Mode's panes, a portal sheet) carries `lk-ground`, and has
+  the still picture as its own layer, clipped to it.
+- It takes no pointer event, is `aria-hidden`, is not printed, and is never inside a photo, a video, a table or a window
+  (those are opaque, above it).
+- **Particle water off** (Editor Mode, Look): `shore.js` is on no page and `data-water="off"` on `<html>` takes the still
+  picture away too. The switch is the public site's; the portal keeps its still ground.
 
 ## Glass
 
@@ -228,7 +301,8 @@ motion or Motion off, and the water drawing its still frame and no frame after i
 ## The kit
 
 Every component of README's table, in `public/look.css` (linked after the fonts and before `ui.css` on `/`, `/gallery`,
-`/pay` and `/admin`) and `public/look.js` (deferred, before the page's own script). Every class starts `lk-`, so the kit
+`/pay` and `/admin`), `public/admin/kit.css` (the portal alone, straight after `look.css`: "The kit's two files",
+below) and `public/look.js` (deferred, before the page's own script). Every class starts `lk-`, so the kit
 touches nothing until a step puts a class on it. Sizes: `lk-32`, `lk-40`, `lk-48` (buttons; 44 px is the public default)
 and `lk-40` (segmented rows; 32 is the default). A switch is 28 px. Step 43 took out what only the kit page showed: the
 64 px button, the 28 px row, the 22 and 36 px switches, a toast's title and four classes for text.
@@ -323,12 +397,41 @@ it has drawn.
 
 Nothing in `look.js` animates by itself: the springs are CSS, so reduced motion and Motion off stop them there.
 
+## The kit's two files
+
+From step 45 the home page does not carry the parts only the portal draws. A part is in `public/admin/kit.css` when no
+public page writes its class, in a template (`site/templates/`) or in a script (`public/`, `public/admin/` apart); every
+other part, and everything both layers share, is in `public/look.css`. What the pages write decides, never the name.
+
+| Part | In `look.css` | In `admin/kit.css` |
+|---|---|---|
+| The tokens, the scales, the springs, the glass recipe, the scrim, the press, focus and disabled | All of it | |
+| The ground | The page's, `lk-alt` | `lk-ground` |
+| Buttons, kickers, display type, segmented rows, media and captions, toasts, panels, the podium, steps | All of it | |
+| Wells and stats | `lk-well`, `lk-stat`, `lk-figure` | `lk-owes` |
+| Fields and errors | `lk-field`, `lk-line`, `lk-search`, `lk-find`, `lk-select`, `lk-check`, `lk-error` | `lk-radio`, `lk-find-x`, `lk-reveal`, `lk-form-error` |
+| Choices | `lk-choice` | `lk-picks`, `lk-pick`, `lk-card`, `lk-dash` |
+| Chips and counts | `lk-word`, `lk-status`, `lk-count`, `lk-tag` | `lk-gold`, `lk-22`, `lk-24`, `lk-20`, `lk-tally`, `lk-filters` |
+| Segments that fill or fade, underline tabs | `lk-scroll`, `lk-wrap`, `lk-long`, `lk-tabs` | `lk-fill`, `lk-fade` |
+| Switch, slide to confirm | | `lk-switch`, `lk-confirm` |
+| Bars | `lk-dock` | `lk-tabbar`, `lk-places`, `lk-topbar` |
+| Windows | `lk-window`, `lk-viewer`, `lk-curtain` | `lk-solid` and `lk-head`, `lk-menu`, `lk-page-sheet`, `lk-full`, `lk-alert`, `lk-sheet` |
+| Rows, dates, notes | `lk-date`, `lk-timeline` | `lk-rows`, `lk-row`, `lk-fold`, `lk-said`, `lk-small`, `lk-note`, `lk-tip-line` |
+| Tables and meters | `lk-table`, `lk-meter`, `lk-bar` | `lk-n`, `lk-lines`, `lk-off-phone`, `lk-meter-row` |
+
+A list of selectors that shares one recipe (the glass, its two fallbacks, the press) stays whole in `look.css`, so a
+portal control named there costs its name and no second copy. The order of the rules is what it was: `kit.css` follows
+`look.css` directly, and a rule there that `look.css` could answer later (a disabled chip) says so itself.
+
+`test/look.test.js` holds both ways: a public page that writes a class only `kit.css` styles fails, by name (move the
+part's rules to `look.css`), and so does a part of `look.css` that no public page writes. The kit page loads both.
+
 ## Rules the kit cannot hold
 
 The comment at the top of `look.css` lists them, and every step keeps them by hand:
 
 - Glass is for controls only; panels, cards, tables, lists and text are opaque.
-- Give glass something to bend: the pattern, a photo, the sky or the water, never a flat fill.
+- Give glass something to bend: the particles, a photo, the sky or the water, never a flat fill.
 - At most three glass layers on screen at once: the bar or dock, one sheet, one toast.
 - 8 px at least between two glass controls; rows of controls are 40 or 48 px.
 - One accent-filled control per view, the Sun button; where it is in view, a section's own main action is Ink.
@@ -456,7 +559,7 @@ The parts and their owners, from coverage.md:
 | 36 | No part of its own: it changed a few rules inside other steps' blocks. In `public/admin/admin.css`: the form error line's words (sign-in, "Contrast" above); and the frame's answer for reduced transparency and for no `backdrop-filter`, which now comes after the rules it answers and names the small header buttons too. Before, it lost to the status line and the Undo toast (`.status`, `.pt-toast`) and to a window's header (`.adm-dlg-h`), which came after it, and to a screen's small header buttons (`.h-acts>.btn.alt.sm`), whose rule is more exact. In `public/admin/editor.css`: an answer for Editor Mode's help bar (`.ed-hp-top`), which had none. In `site/templates/home.html`: answers for the hero's card (`.board`) and the phone menu's curtain (`.sc-menu::backdrop`), which had none, both in the hero's block, after the two rules. In `public/gallery/gallery.css`: the `@supports` answer the caption (`.gal .ph-c`) lacked. And where the aliases went ("The tokens", above), each use of one was written out where it stood, in `public/ui.css`, `public/admin/admin.css`, the home page's style and the event art in `public/ui.js`, and nine tokens left Dusk's four blocks and the three set files |
 | 37 | press, in `public/look.css` (the pressed look of the controls that are no button). It also changed a few rules inside other steps' blocks: the chosen place's line (bars, in the kit), 44 px for the footer's links and buttons, the board's challenge tabs, the header's search field and Editor Mode's page list, and Refresh is the kit's Clear glass button, so the frame's small header button rules are gone |
 | 41 | podcast (the home page's section, in `public/ui.css`). The icon links gain `lk-worded`, the board the winners' headphones and Listen to the winners, and results the winners' episode, each in its own part's block |
-| 44 | No part of its own. In `public/look.css`: the kit's new classes, each in the block of the kind it belongs to and marked "step 44". In every other file: the parts' own copies of them went, and with them the rules that only answered those copies |
+| 44 | No part of its own. In `public/look.css` (some of them in `public/admin/kit.css` since step 45): the kit's new classes, each in the block of the kind it belongs to and marked "step 44". In every other file: the parts' own copies of them went, and with them the rules that only answered those copies |
 
 A part with no rules of its own yet (new-event leans on shared rules; sign-in got its block in step 32) gets its block when its step first
 needs one, in the file where its rules go.

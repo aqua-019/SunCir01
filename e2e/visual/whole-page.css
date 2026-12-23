@@ -1,0 +1,5 @@
+/* Added for a page taken full length (step 45). The ground's still picture is a layer fixed to the screen
+   (public/look.css, "ground"), and in a full-length picture it would be there for the first screen only, which on the
+   home page the hero covers: here it lies over the whole page, as a visitor sees it wherever they scroll. */
+body { position: relative; }
+body::before { position: absolute !important; }

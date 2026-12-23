@@ -175,7 +175,13 @@
   function cleanAddress() {
     try { history.replaceState(null, '', '/pay' + (page.token ? '#' + page.token : '')); } catch (e) { /* old browser */ }
   }
-  function loaded() { var g = bound('loading'); if (g) g.hidden = true; }
+  function loaded() { var g = bound('loading'); if (g) g.hidden = true; drift(); }
+  /* The particles behind the page (step 45) start once the sign-up is drawn; shore.js is the page's last file. */
+  var drifts = false;
+  function drift() {
+    if (document.readyState !== 'complete') return addEventListener('load', drift, { once: true });
+    if (!drifts && window.SCShore) { drifts = true; window.SCShore.drift(); }
+  }
 
   function drawSignup(s) {
     var box = bound('signup');

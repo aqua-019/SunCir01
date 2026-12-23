@@ -76,13 +76,15 @@ test('ASSERT 7: every transition and animation in every stylesheet is a spring',
 
 // ---------------------------------------------------------------- ASSERT 16
 // Hover and pressed colours in the kit are color-mix() of the set's tokens, with no other colour written out.
+// The kit's two files (step 45): look.css, and the portal's own parts.
+const kitRules = () => ['public/look.css', 'public/admin/kit.css'].flatMap((file) => rules(read(file)).map((r) => [file, r]));
 const PAINT = /^(color|background|background-color|box-shadow|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|fill|stroke|text-decoration(-color)?)$/;
 // The words a tint may hold besides a token: no colour is among them, so a mix with white or black is a finding.
 const PLAIN = new Set(['color-mix', 'in', 'oklab', 'oklch', 'srgb', 'inset', 'none', 'solid', 'transparent', 'currentcolor']);
-test('ASSERT 16: hover and pressed colours in look.css are tokens mixed with color-mix(), no other literal', () => {
-  const file = 'public/look.css', found = [];
+test('ASSERT 16: hover and pressed colours in the kit are tokens mixed with color-mix(), no other literal', () => {
+  const found = [];
   let seen = 0;
-  for (const r of rules(read(file))) {
+  for (const [file, r] of kitRules()) {
     if (!/:hover|:active/.test(r.sel)) continue;
     for (const d of decls(r.body)) {
       if (!PAINT.test(d.prop)) continue;
@@ -113,7 +115,7 @@ const PRESSES = [
 ];
 test('ASSERT 9, the cause: each pressing kind has an :active rule, at once, and no transition in the kit waits', () => {
   const file = 'public/look.css', found = [];
-  const all = rules(read(file));
+  const all = kitRules().map(([, r]) => r);
   const body = (sel) => all.filter((r) => r.sel.split(',').map((s) => s.trim()).includes(sel)).map((r) => r.body.trim()).join(';');
   const finding = (element, measured) => found.push({ assert: 9, file, element, measured });
   for (const [sel, press] of PRESSES) {

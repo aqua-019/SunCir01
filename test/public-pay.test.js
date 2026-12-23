@@ -115,7 +115,7 @@ test('pay page markup: noindex, no referrer, no PayPal script, absolute paths, c
   assert.match(html, /<meta name="referrer" content="no-referrer">/);
   assert.ok(!/paypalobjects|paypal\.com\/sdk|<script[^>]+paypal/i.test(html), 'no PayPal JavaScript SDK');
   const scripts = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(scripts, ['/shared/rich.js', '/site.js', '/api.js', '/look.js', '/pay/pay.js']);
+  assert.deepEqual(scripts, ['/shared/rich.js', '/site.js', '/api.js', '/look.js', '/pay/pay.js', '/shore.js']);
   assert.ok(!/<script>(?!<\/script>)/.test(html) && !/style="/.test(html), 'nothing inline: the CSP allows none');
   // the one script without src is the words, a data block the browser never runs
   const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/g)].map((m) => m[1].trim());

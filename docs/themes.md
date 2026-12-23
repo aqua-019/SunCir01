@@ -2,7 +2,7 @@
 
 The team changes the whole public site's look without a developer: a colour set and three switches, chosen in Editor
 Mode's Look group (`#editor/look`). Ready-made sets only: no colour pickers, no free CSS, no fonts but Barlow Condensed
-and Barlow. A set is never per page or per section. The sets themselves, their tokens, the kit, the pattern and the
+and Barlow. A set is never per page or per section. The sets themselves, their tokens, the kit, the particles and the
 contrast test are in [look.md](look.md); this file is the site document's side of them. (Until step 28 these were
 "themes": Start Line, Blue Hour, Low Tide and High contrast. The portal has its own set, chosen by each person: look.md,
 "Portal colours".)
@@ -31,7 +31,14 @@ in the document.
   `site.js` (`SCSITE.reduced()`) treat it as reduced motion, so the reveals, the counters and the reel's autoplay never
   start. The gallery has no motion of its own beyond `ui.css`.
 - **Particle water off**: the painted sky, sun and sea stay; `shore.js` is not loaded, the canvas and the particle meter
-  are not drawn, and no WebGL context is ever asked for. Lighter on phones.
+  are not drawn, and no WebGL context is ever asked for. From step 45 it covers the drift too, the particles behind all
+  three pages: `data-water="off"` on `<html>` takes their still picture off the ground as well. Lighter on phones. The
+  portal's ground is not the site's: it keeps the still picture, whatever this switch says.
+- **Particle water on, behind the page (step 45).** Once the hero has left the screen its field stops and the drift
+  starts, 240,000 fine points on a computer and 60,000 on a phone; the gallery and the pay page have the drift alone. It
+  starts, watches its frames and steps down as below, with one more step at the end: it stops and the still picture shows.
+  Never two fields at once, and none after 20 seconds with nobody moving, with a window open, in a hidden tab, or once the
+  visitor pressed Pause in the hero, which is kept for the visit ([look.md](look.md), "The particles").
 - **Particle water on, per device (step 20).** The water starts after the page is usable: the meter shows its count at
   once, and the WebGL work (the context, the shaders, the particles' buffer) waits for the first frame and then an idle
   moment. It then watches its own frames for 2 seconds. If the median frame time is over 25 ms, it steps down: first
@@ -81,8 +88,8 @@ change what is behind the words. `SC_CONTRAST=1` prints every ratio. Axe checks 
 - After "Header and footer" in the outline, on phones too. Four set cards in one radio group ("Colours"): name, line,
   five swatches and the glass word "Live" on the published one (from step 35; it said "Now on the site"); choosing one
   is announced in the toast. Three switches (`role="switch"`), each with its line: Motion "Off: nothing moves or fades
-  in, for everyone.", Particle water "Off: the top shows a still painted sunset. Lighter on phones.", Sound "Off: the
-  sound player is not shown, and no sound can start."
+  in, for everyone.", Particle water "Off: the top shows a still painted sunset, and no particles are
+  behind the pages. Lighter on phones.", Sound "Off: the sound player is not shown, and no sound can start."
 - A change is structural, as in step 13: it saves one second after the last change, and the preview reloads in the
   chosen set. Undo and redo cover it.
 - The changes list reads "Colours: Dusk → Graphite" and "Particle water: on → off" (`lookChanges` in

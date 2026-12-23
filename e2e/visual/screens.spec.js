@@ -16,10 +16,13 @@ import { VIEWS, WIDTHS } from '../support/views.js';
 
 // The stylesheets applied while a screenshot is taken (toHaveScreenshot takes them as files: stylePath).
 const PAGE = [join(import.meta.dirname, 'still.css')];
+const WHOLE_PAGE = [...PAGE, join(import.meta.dirname, 'whole-page.css')];
 const ON_ITS_OWN = [...PAGE, join(import.meta.dirname, 'on-its-own.css')];
 // The portal's at phone width (step 23): its CSP refuses the <style> element stylePath makes, so this one is adopted as
 // a constructable stylesheet, which the CSP does not cover. The page is closed after the test, and the sheet with it.
 const PORTAL_PHONE = readFileSync(join(import.meta.dirname, 'portal-still.css'), 'utf8');
+// The kit page has a CSP of its own, so its whole page is adopted in the same way.
+const ADOPTED_WHOLE = readFileSync(join(import.meta.dirname, 'whole-page.css'), 'utf8');
 const adopt = (page, css) => page.evaluate((text) => {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(text);
@@ -89,12 +92,14 @@ for (const view of VIEWS.filter((v) => v.only !== 'a11y')) {
       await page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
       const shown = await view.open({ page, request, settings });
       try {
-        const opts = { fullPage: !shown.target && !shown.screen, mask: shown.mask || [], stylePath: shown.target ? ON_ITS_OWN : PAGE, timeout: 20_000 };
+        const whole = !shown.target && !shown.screen;
+        const opts = { fullPage: whole, mask: shown.mask || [], stylePath: shown.target ? ON_ITS_OWN : whole ? WHOLE_PAGE : PAGE, timeout: 20_000 };
         const name = `${view.name}-${width}.png`;
         await noVideoControls(page);
         if (view.kind.startsWith('editor')) await relayPanes(page);
         if (view.kind.startsWith('editor')) await relayCard(page);
         if (view.kind.startsWith('portal') && width < 1000) await adopt(page, PORTAL_PHONE);
+        if ((view.kind.startsWith('portal') || view.known === 'kit') && whole) await adopt(page, ADOPTED_WHOLE);
         if (shown.target) await relaySegs(page);
         if (shown.target) await expect(shown.target).toHaveScreenshot(name, opts);
         else await expect(page).toHaveScreenshot(name, opts);
