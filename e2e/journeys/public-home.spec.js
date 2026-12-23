@@ -106,6 +106,8 @@ test('the overall standings show rank, athlete and points without sliding, with 
     const response = await route.fetch(), json = await response.json(), first = json.events[0].challenges;
     const missing = ['run', 'pushups', 'squats', 'plank'].find((k) => !first.some((c) => c.challenge === k));
     if (missing) first.push({ ...first[0], challenge: missing });
+    // A result with no name of this journey's own: the seed's one has an owner once public-claims.spec.js has run.
+    first[0].results = first[0].results.map((r, i) => (i ? r : { ...r, name: null }));
     await route.fulfill({ response, json });
   });
   await page.goto('/');

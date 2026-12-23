@@ -90,6 +90,8 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   keeps them. Whatever sign-ups a journey makes there, by the API, the page or the door, go again when it ends, with their
   payments (`resetEach` in `e2e/support/fixtures.js`; nothing to add to a journey). One that makes several has an event of
   its own: `makeEvent(u, fields)`, and `dropEvent(slug)` after it, as in `portal-hold.spec.js`.
+- **The journeys' job has 40 minutes** (step 47; 25 before): 254 journeys on one database, one at a time, take 18 to 24, and
+  a slow runner was cut off at 25 on test 247 (run 51425492725).
 - **Speed** (`e2e/journeys/speed.spec.js`, steps 17 and 20): the reel's `src` only when near; Editor Mode's files on
   demand and Try again; from step 20 the portal's other screens' files only after the first screen is drawn (Today from
   step 23, the overview before; each once, and no `GET overview` for Today),
