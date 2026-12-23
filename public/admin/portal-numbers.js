@@ -140,7 +140,7 @@
       } });
     return h('section', { class: 'lk-panel nb-chart', 'aria-labelledby': 'nb-chart-h' }, [
       h('h2', { id: 'nb-chart-h', text: 'Sign-ups over time' }),
-      h('p', { class: 'hint' }, [opened, h('span', { class: opened ? 'nb-more' : null, text: 'People signed up each day, in New York time, and the total so far. Walk-ups are counted apart.' })]),
+      h('p', { class: 'hint' }, [opened, h('span', { class: opened ? 'lk-off-phone' : null, text: 'People signed up each day, in New York time, and the total so far. Walk-ups are counted apart.' })]),
       h('ul', { class: 'nb-legend', 'data-bind': 'nb-legend', hidden: true }),
       h('div', { class: 'nb-plot', 'data-bind': 'nb-plot' }),
       h('p', { class: 'nb-read', 'data-bind': 'nb-read', 'aria-hidden': 'true', text: 'Tap or point at a day to see its numbers.' }),
@@ -268,7 +268,7 @@
   function wordFor(n, one, many) { return n === 1 ? one : many; }
 
   function dayTable(t) {
-    return wordsTable({ class: 'lk-table nb-table' }, t.name + ': sign-ups per day', ['Day', 'Days before the event', 'People signed up', 'Total so far'],
+    return wordsTable({ class: 'lk-table lk-lines nb-table' }, t.name + ': sign-ups per day', ['Day', 'Days before the event', 'People signed up', 'Total so far'],
       t.rows.map(function (r) {
         return [day(r.day), [String(r.days_before), wordFor(r.days_before, 'day before', 'days before')],
           [String(r.people), wordFor(r.people, 'person', 'people')], [String(r.total), 'so far']];
@@ -281,7 +281,7 @@
     if (!past.length) return null;
     var full = nb.compare.length >= COMPARE_MAX;
     var year = chosen.event_date ? chosen.event_date.slice(0, 4) : '';
-    var chips = [h('span', { class: 'nb-vs-own', text: C.shortDay(chosen.event_date, false) })];
+    var chips = [h('span', { class: 'lk-on', text: C.shortDay(chosen.event_date, false) })];
     past.forEach(function (e) {
       var on = nb.compare.indexOf(e.slug) >= 0;
       chips.push(h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', disabled: !on && full ? true : null,
@@ -293,8 +293,8 @@
     });
     return h('div', { class: 'nb-compare' }, [
       h('p', { id: 'nb-vs-h', class: 'nb-vs-h', text: 'Compare with past events' + (nb.compare.length ? ' (' + nb.compare.length + ')' : '') }),
-      h('div', { class: 'lk-filters nb-vs', role: 'group', 'aria-labelledby': 'nb-vs-h', 'aria-describedby': 'nb-vs-hint' }, chips),
-      h('p', { id: 'nb-vs-hint', class: 'hint nb-more', text: 'Their totals are laid over this one by days before each event. Up to three.' })
+      h('div', { class: 'lk-filters lk-scroll nb-vs', role: 'group', 'aria-labelledby': 'nb-vs-h', 'aria-describedby': 'nb-vs-hint' }, chips),
+      h('p', { id: 'nb-vs-hint', class: 'hint lk-off-phone', text: 'Their totals are laid over this one by days before each event. Up to three.' })
     ]);
   }
 
@@ -367,7 +367,7 @@
   }
   // The table is named by the heading above its bar (caption), so the bar sits between its name and its rows.
   function payTable(rows, n) {
-    return wordsTable({ class: 'lk-table nb-table nb-pay', 'aria-labelledby': 'nb-pay-h-' + n }, null, ['How', 'Sign-ups', 'Share', 'Dollars'],
+    return wordsTable({ class: 'lk-table lk-lines nb-table nb-pay', 'aria-labelledby': 'nb-pay-h-' + n }, null, ['How', 'Sign-ups', 'Share', 'Dollars'],
       rows.map(function (r, i) {
         var how = KIND_WORD[r.kind] || r.kind;
         if (r.method) how += ': ' + (METHOD_WORD[r.method] || r.method);

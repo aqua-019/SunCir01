@@ -290,8 +290,22 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
  transition:transform var(--spring-t) var(--spring)}
 .lk-filters>*::before{content:"";position:absolute;inset:-4px 0}
 .lk-filters>* b{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
-.lk-filters>[aria-pressed=true],.lk-filters>[aria-selected=true]{color:var(--bg);background:var(--ink);box-shadow:none}
-.lk-filters>[aria-pressed=true] b,.lk-filters>[aria-selected=true] b{color:var(--bg)}
+.lk-filters>:is([aria-pressed=true],[aria-selected=true],[aria-current]:not([aria-current=false]),:has(>input:checked),.lk-on){color:var(--bg);background:var(--ink);box-shadow:none}
+.lk-filters>:is([aria-pressed=true],[aria-selected=true],[aria-current]:not([aria-current=false]),:has(>input:checked)) b{color:var(--bg)}
+/* Step 44: chips that are links (a chosen one is aria-current) or radios (each a label round its input), a count still
+   to come takes no room, lk-on is a chosen chip nobody can press, and lk-scroll, on a phone, puts them on one line
+   that slides sideways to the screen's edges. */
+.lk-filters>a{text-decoration:none}
+.lk-filters>a:not([aria-current=true]):hover,.lk-filters>:has(>input:not(:checked)){box-shadow:inset 0 0 0 1px var(--neutral)}
+.lk-filters>*>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.lk-filters>a:focus-visible,.lk-filters>:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.lk-filters b:empty{display:none}
+.lk-filters>.lk-on{font-weight:800}
+@media (max-width:699px){
+.lk-filters.lk-scroll{flex-wrap:nowrap;margin-inline:-16px;padding:4px 16px;overflow-x:auto;scrollbar-width:none}
+.lk-filters.lk-scroll::-webkit-scrollbar{display:none}
+.lk-filters.lk-scroll>*{flex:none}
+}
 /* ── end: tabs ── */
 
 /* ── part: switches (step 28) ── */
@@ -431,6 +445,19 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-table td{padding:10px 12px;border-bottom:1px solid var(--line)}
 .lk-table tbody tr:nth-child(even){background:color-mix(in oklab,var(--ink) 4%,transparent)}
 .lk-table .lk-n{text-align:right}
+/* lk-lines (step 44): on a phone each row is a line of words, its heading over what each number means (data-w), so no
+   column is cut and nothing scrolls. lk-off-phone: what a phone leaves to a screen reader. */
+@media (max-width:699px){
+.lk-off-phone,.lk-lines thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lk-lines,.lk-lines tbody,.lk-lines caption{display:block}
+.lk-lines tbody tr{display:block;padding:7px 0;border-bottom:1px solid var(--line);font-size:.875rem;line-height:1.4;color:var(--ink-2)}
+.lk-lines tbody tr:nth-child(even){background:none}
+.lk-lines tbody tr:last-child{border-bottom:0}
+.lk-lines.lk-table th[scope=row]{display:block;padding:0;border:0}
+.lk-lines.lk-table td{display:inline;padding:0;border:0}
+.lk-lines td[data-w]::after{content:" " attr(data-w)}
+.lk-lines td+td::before{content:" · "}
+}
 /* ── end: tables ── */
 
 /* ── part: meters (step 28) ── */

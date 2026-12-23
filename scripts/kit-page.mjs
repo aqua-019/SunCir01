@@ -47,6 +47,9 @@ export function kitCss() {
 .kit .lk-iconlinks{margin-top:56px}
 .kit .kit-worded{margin-top:12px}
 .kit-tip>.lk-tip{display:block;left:0;transform:none}
+@media (max-width:640px){
+.kit .kit-lines{margin-top:12px}
+}
 .kit-narrow{max-width:260px;margin-top:12px}
 `;
 }
@@ -199,6 +202,12 @@ export function kitPage(setId, { motion = true } = {}) {
 <div class="kit-cell kit-narrow"><nav class="lk-seg lk-fill" aria-label="Two halves"><a href="#s0" aria-current="page">Men</a><a href="#s1">Women</a></nav></div>
 <div class="kit-cell kit-narrow"><nav class="lk-seg lk-long" aria-label="Long answers"><a href="#s0" aria-current="page">A team of four</a><a href="#s1">Just me</a><a href="#s2">We are not sure yet</a></nav></div>
 <div class="kit-cell kit-narrow"><div class="lk-fade"><nav class="lk-seg" aria-label="An event's parts"><a href="#s0">Sign-ups</a><a href="#s1">Email</a><a href="#s2" aria-current="page">Results</a><a href="#s3">Photos</a><a href="#s4">Details</a></nav></div></div>
+
+<h2 class="lk-h2">Filters and a table of lines</h2>
+<nav class="lk-filters" aria-label="Filter by links"><a href="#f1" aria-current="page">All <b>48</b></a><a href="#f2">New <b>6</b></a><a href="#f3">Mine <b>3</b></a></nav>
+<div class="lk-filters lk-scroll" role="group" aria-label="Compare"><span class="lk-on">Dec 19</span><button type="button" aria-pressed="false">Nov 21</button><button type="button" aria-pressed="false">Oct 17</button></div>
+<fieldset class="kit-row"><legend class="kit-cap">Filter by radios</legend><span class="lk-filters"><label><input class="sr" type="radio" name="k-fr" checked>Everyone <b>48</b></label><label><input class="sr" type="radio" name="k-fr">Paid <b>40</b></label></span></fieldset>
+<table class="lk-table lk-lines kit-lines"><caption class="lk-off-phone">Going and paid, by event</caption><thead><tr><th scope="col">Event</th><th scope="col" class="lk-n">Going</th><th scope="col" class="lk-n">Paid</th></tr></thead><tbody><tr><th scope="row">Dec 19</th><td class="lk-n" data-w="going">48</td><td class="lk-n" data-w="paid">40</td></tr><tr><th scope="row">Jan 16</th><td class="lk-n" data-w="going">31</td><td class="lk-n" data-w="paid">28</td></tr></tbody></table>
 
 </main>
 </body>

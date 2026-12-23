@@ -98,8 +98,10 @@ What step 34 built in its own blocks because the kit has no such component, for 
   **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **Filter chips that are radios**: the Email kinds are a form (radios in labels, so the choice works without
   script); `lk-filters` styles `aria-pressed` and `aria-selected`, so the checked label is drawn with `:has(:checked)`.
+  **In the kit from step 44** (`docs/look.md`, "Filters and a table of lines").
 - **A pressed chip that is not a button**: Numbers' chosen event leads the comparison chips as a chip that only says
   which event is chosen.
+  **In the kit from step 44** (`docs/look.md`, "Filters and a table of lines").
 - **A full-screen panel on a phone**: the composer, fixed over the screen with its own solid top bar and focus kept
   inside, and a panel of two columns on a computer.
 - **A stacked bar with a striped part**: How people paid, drawn as SVG with a pattern for the stripes, its parts in

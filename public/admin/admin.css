@@ -252,11 +252,6 @@ main{padding-bottom:5rem}
    tabs. */
 .ms-filters{margin:0 0 1.1rem}
 .ms-filters[hidden],.msgs:empty,.msg details[open] .msg-line,.msg-acts:empty,.ms-older[hidden],.msg-x:empty{display:none}
-.ms-filters>a{text-decoration:none}
-.ms-filters>a:hover{box-shadow:inset 0 0 0 1px var(--neutral)}
-.ms-filters>a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
-.ms-filters>[aria-current]:not([aria-current=false]){color:var(--bg);background:var(--ink);box-shadow:none}
-.ms-filters>[aria-current]:not([aria-current=false]) b{color:var(--bg)}
 .msgs{list-style:none;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel)}
 .msgs>li+li{border-top:1px solid var(--line)}
 .msgs>.hint{margin:0;padding:14px 16px;color:var(--ink-3)}
@@ -418,12 +413,6 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 /* as it was; section 3 mends it */ .ev-tools .lk-find>svg{left:0}
 .ev-filter{margin-top:10px}
 .ev-filter fieldset{border:0;padding:0;margin:0;min-width:0}
-.ev-chips>label{position:relative;cursor:pointer;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--neutral)}
-.ev-chips>label>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.ev-chips>label:has(>input:checked){color:var(--bg);background:var(--ink);box-shadow:none}
-.ev-chips>label:has(>input:checked) b{color:var(--bg)}
-.ev-chips>label:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
-.ev-chips b:empty{display:none}
 .ev-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:12px 0}
 .ev-meta .hint{margin:0;color:var(--ink-3);font-size:.8125rem}
 .ev-acts{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
@@ -658,10 +647,6 @@ section.mail::before{content:none}
 .mail-about{margin:-4px 0 14px;color:var(--ink-2)}
 .mail-filter,.unfinished{margin:0 0 16px}
 .mail-filter fieldset{margin:0;padding:0;border:0}
-.mail-kinds>label{position:relative;cursor:pointer;color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--neutral)}
-.mail-kinds>label>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.mail-kinds>label:has(>input:checked){color:var(--bg);background:var(--ink);box-shadow:none}
-.mail-kinds>label:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .unfinished>.sub{margin:0 0 8px;color:var(--ink-2);font:800 1.125rem/1.05 var(--font-d);letter-spacing:.06em}
 .unf{margin-top:10px;padding:16px;box-shadow:var(--depth-panel),inset 4px 0 0 var(--gold)}
 .unf-h{display:grid;gap:2px;margin:0 0 12px;overflow-wrap:anywhere}
@@ -997,7 +982,6 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .md-unf>.hint{margin-top:10px;color:var(--ink-3)}
 .md .md-all-h{margin:24px 0 10px}
 .md-filter{margin:0 0 12px}
-.md-filter b:empty{display:none}
 @media (min-width:720px){
 .md-feats{grid-template-columns:1fr 1fr}
 .md-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -1438,8 +1422,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb .nb-pick>label,.nb-vs-h{margin:0;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .nb-compare{display:grid;gap:8px}
 .nb-compare .hint{margin:0;font-size:.8125rem}
-.nb-vs>.nb-vs-own{color:var(--bg);background:var(--ink);box-shadow:none;font-weight:800}
-.nb-vs>button{cursor:pointer}
 /* the chart */
 .nb-chart{padding:16px}
 .nb-chart .hint{margin:.35rem 0 0;font-size:.875rem}
@@ -1506,13 +1488,9 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 }
 /* Step 37: on a phone, as calm as the mockup. The past events' chips on one line that scrolls sideways; the panels'
    sides 12 px, so the chart has the width; the last tile, on its own, across both; each event's numbers a line of
-   words with its zeros left out; and each table's rows lines of words (data-w holds a number's words, .nb-more what a
+   words with its zeros left out; and each table's rows lines of words (data-w holds a number's words, lk-off-phone what a
    phone leaves to a screen reader). */
 @media (max-width:699px){
-.nb-more,.nb-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.nb-vs{flex-wrap:nowrap;margin:0 -16px;padding:4px 16px;overflow-x:auto;scrollbar-width:none}
-.nb-vs::-webkit-scrollbar{display:none}
-.nb-vs>*{flex:none}
 .nb-chart,.nb-paid,.nb-back{padding:14px 12px}
 .nb-tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
 .nb-events{padding:2px 12px}
@@ -1522,14 +1500,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .nb-ev-n>span{display:inline-block;margin-right:.3em}
 .nb-ev-n>span:not(.nb-0):has(~span:not(.nb-0))::after{content:" ·"}
 .nb-ev-n .nb-0{display:none}
-.nb-table,.nb-table tbody,.nb-table caption{display:block}
-.nb-table tbody tr{display:block;padding:7px 0;border-bottom:1px solid var(--line);font-size:.875rem;line-height:1.4;color:var(--ink-2)}
-.nb-table tbody tr:nth-child(even){background:none}
-.nb-table tbody tr:last-child{border-bottom:0}
-.nb-table th[scope=row]{display:block;padding:0;border:0}
-.nb-table td{display:inline;padding:0;border:0}
-.nb-table td[data-w]::after{content:" " attr(data-w)}
-.nb-table td+td::before{content:" · "}
 .nb-pay tbody td:nth-child(2){margin-left:22px}
 }
 /* ── end: numbers ── */
