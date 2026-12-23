@@ -299,9 +299,9 @@ export async function look(cfg) {
       const read = (el, pseudo, s) => {
         if (s.animationName !== 'none') {
           const names = split(s.animationName), timing = split(s.animationTimingFunction), durations = split(s.animationDuration),
-            delays = split(s.animationDelay), counts = split(s.animationIterationCount);
+            delays = split(s.animationDelay), counts = split(s.animationIterationCount), lines = split(s.animationTimeline || 'auto');
           names.forEach((name, i) => {
-            if (name !== 'none') add(el, pseudo, { kind: 'animation', name, timing: named(cyc(timing, i)), duration: secs(cyc(durations, i)), delay: secs(cyc(delays, i)), iterations: cyc(counts, i) });
+            if (name !== 'none') add(el, pseudo, { kind: 'animation', name, timing: named(cyc(timing, i)), duration: secs(cyc(durations, i)), delay: secs(cyc(delays, i)), iterations: cyc(counts, i), timeline: cyc(lines, i) });
           });
         }
         if (s.transitionDuration === '0s' && s.transitionDelay === '0s') return;

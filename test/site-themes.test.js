@@ -111,7 +111,7 @@ export function contrast(a, b) {
 // ---------------------------------------------------------------- the blocks and the files
 test('the four pages share one Dusk block of tokens', () => {
   const home = rootOf(homeStyle);
-  assert.equal(TOKENS.length, 79, 'Dusk names its colours, the lit and the shaded side of eleven of them (step 45), glass, sky, water, type and the layouts High contrast changes');
+  assert.equal(TOKENS.length, 86, 'Dusk names its colours, the lit and the shaded side of eleven of them (step 45), the seven stops of the evening (step 46), glass, sky, water, type and the layouts High contrast changes');
   for (const file of ['public/gallery/gallery.css', 'public/pay/pay.css']) {
     assert.deepEqual(rootOf(read(file)), home, `${file}'s :root is the page style's`);
   }
@@ -207,6 +207,7 @@ for (const theme of THEME_LIST) {
     assert.equal(theme.swatches.length, 5);
     for (const s of theme.swatches) assert.equal(hexOf(colorOf(tokens, s.token)), s.color.toUpperCase(), `${s.token}`);
     assert.equal(hexOf(colorOf(tokens, '--bg')), theme.theme_color.toUpperCase(), 'theme-color is the ground');
+    assert.equal(hexOf(colorOf(tokens, '--eve-0')), theme.evening, 'and the home page\'s the evening\'s first stop (step 46)');
   });
 }
 
@@ -235,6 +236,9 @@ const GROUNDS = ['--bg', '--bg-alt', '--surface', '--surface-2'];
 // Step 45: the lit side and the shaded side of the five grounds words stand on (docs/design/0.8/depth.md). A gradient
 // between two colours is weakest at one of its ends or at the colour in its middle (luminance is convex along the
 // blend), so the two sides and the colour itself, which PAIRS holds above, are enough.
+// Step 46: the seven stops of the home page's evening, each a section's one flat ground. Everything that may stand on a ground
+// holds on each of them; what lies between two of them is above a section's words (test/site-evening.test.js).
+const EVENING = [0, 1, 2, 3, 4, 5, 6].map((n) => `--eve-${n}`);
 const SIDES = [...GROUNDS, '--well'].flatMap((bg) => [`${bg}-lit`, `${bg}-shade`]);
 // The one exception, and it was there before (4.45:1 on the flat well; 4.49:1 on its shaded side, 4.62:1 on its lit
 // one): Sunrise's sun as text in a well is for words of 24 px and up, 3:1.
@@ -284,7 +288,7 @@ export function skyBehind(tokens, [from, to]) {
 
 // [foreground, background, minimum, what]: a background may be a colour over another, written 'top|under'.
 export const PAIRS = [
-  ...GROUNDS.flatMap((bg) => [
+  ...[...GROUNDS, ...EVENING].flatMap((bg) => [
     ['--ink', bg, TEXT, 'text'], ['--ink-2', bg, TEXT, 'second text'], ['--ink-3', bg, TEXT, 'labels and captions'],
     ['--hl', bg, TEXT, 'highlight words'], ['--coral-text', bg, TEXT, 'sun as text'], ['--num', bg, LARGE, 'big numbers'],
     ['--err', bg, TEXT, 'errors'], ['--ok', bg, TEXT, 'success'],
@@ -299,20 +303,22 @@ export const PAIRS = [
   ['--on-paper', '--paper', TEXT, 'the pass, a sponsor\'s logo'],
   ['--bg', '--ink', TEXT, 'the Ink button, an open question\'s sign'],
   ...['--tide', '--ok', '--err', '--coral', '--neutral'].flatMap((tone) => ['--bg', '--surface', '--surface-2'].map((bg) => ['--ink', `${tone}@22|${bg}`, TEXT, `a status chip (${tone})`])),
-  ...[...GROUNDS, '--field', '--well'].map((bg) => ['--neutral', bg, UI, 'control borders, a switch\'s track']),
+  // Not held: the border on the evening's two warm ends (--eve-0, --eve-6), 2.87:1 in Dusk. As on a raised card's lit corner,
+  // what shows the control there is the same border against its own fill (--field).
+  ...[...GROUNDS, ...EVENING.slice(1, 6), '--field', '--well'].map((bg) => ['--neutral', bg, UI, 'control borders, a switch\'s track']),
   ...[...GROUNDS, '--field'].map((bg) => ['--line-strong', bg, UI, 'field borders']),
-  ...GROUNDS.map((bg) => ['--tide', bg, UI, 'a switch on, a checked box, a fill']),
-  ...GROUNDS.map((bg) => ['--focus', bg, UI, 'focus ring']),
+  ...[...GROUNDS, ...EVENING].map((bg) => ['--tide', bg, UI, 'a switch on, a checked box, a fill']),
+  ...[...GROUNDS, ...EVENING].map((bg) => ['--focus', bg, UI, 'focus ring']),
   // A line, mark or icon that is the only sign of a state (the chosen tab's line) is --coral-text, never --coral
   // (docs/look.md): beside it the chosen tab's ink and the others' --ink-3 can be under 3:1 (2.79:1 in Sunrise).
-  ...GROUNDS.map((bg) => ['--coral-text', bg, UI, 'a state\'s only mark: the chosen tab\'s line']),
+  ...[...GROUNDS, ...EVENING].map((bg) => ['--coral-text', bg, UI, 'a state\'s only mark: the chosen tab\'s line']),
   // Step 29. The hero's card and the particle meter are glass on a stronger tint (--glass-solid at 80%), so their words
   // pass on every stop of the sky, on the sun and on the sea; the dock's words on its glass over the top of the sky; the
   // banner's Night tone has its links in the highlight; the intro's marked words sit on a sun band.
   ...['--sky-1', '--sky-2', '--sky-3', '--sky-4', '--sky-5', '--sun-1', '--water-1', '--water-2'].flatMap((sky) => [
     ['--ink', `--glass-solid@80|${sky}`, TEXT, 'the hero card\'s and the meter\'s words']]),
   ['--ink', '--glass|--sky-1', TEXT, 'the dock\'s words'], ['--ink-2', '--glass|--sky-1', TEXT, 'the dock\'s links'],
-  ['--hl', '--well', TEXT, 'banner Night\'s links'], ['--ink', '--coral@55|--bg', LARGE, 'the intro\'s marked words'],
+  ['--hl', '--well', TEXT, 'banner Night\'s links'], ...['--bg', ...EVENING].map((bg) => ['--ink', `--coral@55|${bg}`, LARGE, 'the intro\'s marked words']),
   ['--coral-text', '--well', TEXT, 'sun as text in a well'],
   // Step 45. Every word's colour on both sides of every ground, and the words on the sun and on gold on both sides of each.
   ...SIDES.flatMap((bg) => [...['--ink', '--ink-2', '--ink-3', '--hl', '--coral-text', '--err', '--ok'].map((fg) => [fg, bg, TEXT, 'words on a lit or shaded side']),

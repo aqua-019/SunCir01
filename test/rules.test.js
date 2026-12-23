@@ -123,7 +123,7 @@ test('the four challenges: name, unit and best, in running order, the same objec
 test('a browser gets the same rules as window.SCRULES', () => {
   const B = SHARED.SCRULES;
   assert.deepEqual(Object.keys(B).sort(), ['CHALLENGES', 'CHALLENGE_IDS', 'EVENT_LIMITS', 'EVENT_SLUG', 'EVENT_TIME', 'LIMITS', 'RESULT_NAME_MAX', 'SPONSORS_MAX', 'TIERS',
-    'bannerDays', 'bannerShows', 'beats', 'byTier', 'dayOf', 'eventFieldProblem', 'featured', 'formatValue', 'hasMonths', 'inMonths', 'isCurrent',
+    'bannerDays', 'bannerShows', 'beats', 'bestSoFar', 'byTier', 'dayOf', 'eventFieldProblem', 'featured', 'formatValue', 'hasMonths', 'inMonths', 'isCurrent',
     'isMonth', 'isValue', 'listed', 'momentOf', 'monthsProblem', 'parseValue', 'points', 'questionsFor', 'rank', 'readResultName', 'sponsorsOf',
     'venueToday']);
   for (const k of Object.keys(B)) {
@@ -159,4 +159,18 @@ test('questionsFor: by scope, division and event, as lib/forms.js asks', async (
   }
   assert.deepEqual(R.questionsFor(null), []);
   assert.deepEqual(R.questionsFor({ questions: 'x' }), []);
+});
+
+// Step 46: the thin line under each record is its own history, or nothing.
+test('bestSoFar: a record\'s history is each event\'s best so far, oldest first; fewer than three events make none', () => {
+  const at = (day, ...values) => ({ day, values });
+  assert.deepEqual(R.bestSoFar([at('2026-09-12', 60, 41), at('2026-02-22', 48), at('2026-04-05', 44, 40)], 'high'), [48, 48, 60], 'by day, whatever their order; a worse night keeps the best');
+  assert.deepEqual(R.bestSoFar([at('2026-02-22', 82, 90), at('2026-04-05', 77), at('2026-09-12', 78)], 'low'), [82, 77, 77], 'in a time the lowest is best');
+  assert.deepEqual(R.bestSoFar([at('2026-02-22', 48), at('2026-04-05', 50)], 'high'), [], 'two events make no history');
+  assert.deepEqual(R.bestSoFar([at('2026-02-22', 48), at('2026-04-05', 50), at('2026-09-12')], 'high'), [], 'an event without the challenge is not one of them');
+  assert.deepEqual(R.bestSoFar([{ date: '2026-02-22', values: [1] }, { iso: '2026-03-22', values: [2, 'x', null, 2.5] }, at('2026-04-22', 3), at('', 9)], 'high'), [1, 2, 3], 'a day in any of the shapes, whole numbers only');
+  assert.deepEqual(R.bestSoFar(null, 'high'), []);
+  // the published results' own shape, as the page reads them
+  const events = [['2025-11-09', [66, 70]], ['2025-12-20', [71]], ['2026-01-10', [64]]].map(([day, values]) => ({ day, values }));
+  assert.deepEqual(R.bestSoFar(events, R.CHALLENGES.run.best), [66, 66, 64]);
 });

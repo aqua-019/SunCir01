@@ -10,17 +10,17 @@ portal's Editor Mode edits it (see "Editor Mode" in [editor.md](editor.md)).
 
 ## What is in it
 
-`lib/site/spec.js` says what may be in a document; `lib/site/default.js` is 0.2's words exactly; `lib/site/schema.js`
+`lib/site/spec.js` says what may be in a document; `lib/site/default.js` is the words a site that has published nothing shows (0.2's, with what each schema changed); `lib/site/schema.js`
 checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `11` from step 43 (`10` from step 41, `9` from step 40, `8` from step 39, `7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "Schema 9 (step 40)", "Schema 10 (step 41)", "Schema 11 (step 43)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
+| `schema` | `12` from step 46 (`11` from step 43, `10` from step 41, `9` from step 40, `8` from step 39, `7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "Schema 9 (step 40)", "Schema 10 (step 41)", "Schema 11 (step 43)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
 | `theme` | From step 14 `{ id, motion, water, sound }`: from step 28 the colour set (`dusk`, `graphite`, `sunrise` or `high-contrast`; before it the theme, `start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see [themes.md](themes.md) and [look.md](look.md)). Schemas 1 and 2 had the string `"start-line"` |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
 | `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
 | `sections` | From step 13 `[{ id, type, show, layout, content }]`, the home page's sections top to bottom: the eleven fixed types, 0.2's ten `hero`, `intro`, `records`, `lanes`, `board`, `events`, `reel`, `book`, `crew`, `faq` and from step 41 `podcast`, each once with its type as its id and no `content`, and up to 20 library sections (`text`, `text_image`, `photos`, `video`, `cta`, `sponsors`, `quote`, `numbers`) with their own id and `content`; 31 in all. `show` is `all`, `phone`, `computer` or `none`; `layout` one of the type's layouts. Schema 1 had `[{ id, type, visible }]` |
-| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28, 521 from step 37, 529 from step 39, 535 from step 40, 544 from step 41, 518 from step 43). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
+| `words` | A flat map of key to text (488 keys from step 15, 514 from step 25, 517 from step 28, 521 from step 37, 529 from step 39, 535 from step 40, 544 from step 41, 518 from step 43, 513 from step 46). Each key's label, kind (`text`, `rich`, `label`), limits (most characters, may it be empty, may it have lines, which placeholders) and where it shows are in `spec.js` |
 | `lists` | `faq`, `offers`, `extras`, `roles`, `prize`, `circuit` (minutes, per extra person), `short_cities`, from step 39 `social` (the social links) and `sponsors`, and from step 41 `podcast` (where to listen to the show); until step 43 also `stats`, `fixes`, `design` and `catalogue` (the design notes): the content of 0.2's `data.js` and `records.js` that is not a fallback. Items have ids, unique in their list |
 | `footer` | `columns`, each `{ id, title, links: [{ id, label, target }] }` |
 | `forms` | From step 15 `{ signup, booking, volunteer, contact }`, each `{ questions }`: the questions each form asks after its own fields (see "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
@@ -232,6 +232,34 @@ left it:
 
 An older version opened from history draws the same page without the link (`test/site-notes.test.js`). No migration: the same
 jsonb column.
+
+## Schema 12 (step 46)
+
+Schema 12 takes the last words from the build off the page. `lib/site/upgrade.js`'s step 11 → 12 (`from11`) changes each
+**only where the document still has the old default, letter for letter** (`WORDS_46_WAS`, `FAQ_46_WAS`, `HOME_META_46_WAS`);
+anything the team wrote is kept as it is.
+
+| What | Then |
+|---|---|
+| The home page's title and description | "Sunset Circuit · Fitness on the sand at Jacksonville Beach", and what the Circuit is in a sentence |
+| `footer.small`, `faq.lede`, `records.hint`, `results.hint`, `results.claim.none`, `sound.on`, `book.est.sample`, `events.side.photo.caption`, `crew.photo.caption`, `media.from_site` | The same without the build, the demo or the site before this one |
+| The answers to q2, q6, q10 and q12 | The rule, without the date that has passed; the numbers are as they were |
+| The answer to q9 (weather) | "…message the team about your entry", until the team picks a refund or a transfer. It keeps its "ask" tag in Editor Mode |
+| `privacy.kicker`, `privacy.intro` | "Questions about privacy go to the team." |
+| `privacy.point.1` to `.3`, `privacy.sample` | Empty, and an empty one is not drawn. They are the place for a policy once the team has one |
+| `hero.meter.pause`, `hero.meter.play` | What a screen reader calls the water's button, which is an icon now |
+
+- **Added** (`WORDS_46`): `lanes.first.next` "The next one", `lanes.beat.records` "The records", `lanes.win.prize` "The prize",
+  `lanes.win.leader` "The leader", and `privacy.ask` "Message the team", the privacy window's button.
+- **Gone** (`WORDS_46_GONE`), with the parts that drew them, whoever wrote them: the particle count and its three notes, the
+  drone's empty place (three words), and the Tampa example (three).
+- **Notes to the team** are words a visitor never sees: `events.sample`, `events.schedule.sample`, `results.sample`, `book.sample`,
+  `crew.sample`, `faq.sample`, the tags on the answers (`faq.src.*`) and the board's empty photo cards (`board.media.more`,
+  `.none`, `.no_video`, `.add`, `.later`). They are drawn in Editor Mode's frame only: by the server between
+  `<!--sc:editor-->` and `<!--/sc:editor-->`, and in the browser where `SCSITE.editor()` is true.
+
+`test/site-evening-words.test.js` holds the step, and that no default word a visitor reads speaks of the build. No migration: the
+same jsonb column.
 
 ## How a page is drawn
 

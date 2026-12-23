@@ -767,8 +767,7 @@ A view a later step adds passes with nothing added to the list, and no check is 
   [design/0.6/folds.md](design/0.6/folds.md)). A bar or dock is one layer, with what it holds. A window or sheet is
   one, with its header, its scrim and the glass inside it. A toast is one, with its button. And the page's own glass
   controls, all together, are one. Three at most may be drawn at once, at each place the page is scrolled to. The
-  water's meter on the home page (`#meter`) carries the dock's class for its shape and is no bar: it belongs to the
-  page's own glass. The count of glass elements is recorded with each reading, and never fails.
+  water's Pause on the home page (`#meter`) is an icon button of the page's own glass. The count of glass elements is recorded with each reading, and never fails.
 - **ASSERT 11 is a true hit test.** The check does not read a control's box. From a point the control answers at, it
   asks the browser how far left, right, up and down a pointer still lands on the control, up to 44 px each way; what
   the control's `::before` and `::after` add, and its label, count as the control. So a small icon with a 44 px touch

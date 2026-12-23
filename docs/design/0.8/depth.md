@@ -55,17 +55,21 @@ role and the hex twin in a comment, like every colour token ([../../look.md](../
 
 | Token | Now | Lit side | Shaded side |
 |---|---|---|---|
-| `--bg` | `oklch(0.955 0.012 75.4)` #F5EFE7 | `oklch(0.975 0.02 96.4)` #FAF7E8 | `oklch(0.949 0.017 51.6)` #F8EBE4 |
-| `--bg-alt` | `oklch(0.931 0.017 76.1)` #EFE7DC | `oklch(0.951 0.025 97.1)` #F3EFDD | `oklch(0.925 0.022 52.3)` #F3E3D9 |
-| `--surface` | `oklch(0.986 0.007 80.7)` #FDFAF5 | `oklch(0.995 0.012 101.7)` #FFFEF5 | `oklch(0.98 0.012 56.9)` #FFF7F1 |
-| `--surface-2` | `oklch(0.925 0.018 78.2)` #EDE5D9 | `oklch(0.945 0.026 99.2)` #F1EEDA | `oklch(0.919 0.023 54.4)` #F1E1D6 |
-| `--well` | `oklch(0.905 0.022 76.5)` #E8DED0 | `oklch(0.919 0.029 49.9)` #F5DFD4 | `oklch(0.907 0.028 94.7)` #E6E0CC |
+| `--bg` | `oklch(0.955 0.012 75.4)` #F5EFE7 | `oklch(0.975 0.02 84)` #FDF6E8 | `oklch(0.949 0.017 51.6)` #F8EBE4 |
+| `--bg-alt` | `oklch(0.931 0.017 76.1)` #EFE7DC | `oklch(0.951 0.025 84)` #F7EEDC | `oklch(0.925 0.022 52.3)` #F3E3D9 |
+| `--surface` | `oklch(0.986 0.007 80.7)` #FDFAF5 | `oklch(0.995 0.005 84)` #FFFDFA | `oklch(0.98 0.012 56.9)` #FFF7F1 |
+| `--surface-2` | `oklch(0.925 0.018 78.2)` #EDE5D9 | `oklch(0.945 0.026 84)` #F5ECDA | `oklch(0.919 0.023 54.4)` #F1E1D6 |
+| `--well` | `oklch(0.905 0.022 76.5)` #E8DED0 | `oklch(0.919 0.029 49.9)` #F5DFD4 | `oklch(0.907 0.028 82)` #EADFCC |
 | `--coral` | `oklch(0.72 0.15 39.8)` #F28058 | `oklch(0.762 0.15 53.8)` #FA944C | `oklch(0.681 0.15 25.8)` #E66F67 |
 | `--gold` | `oklch(0.801 0.14 80)` #EDB345 | `oklch(0.836 0.14 88.4)` #EFC450 | `oklch(0.766 0.14 64.6)` #F09E47 |
 | `--ok` | `oklch(0.48 0.09 160.1)` #256D4C | `oklch(0.515 0.09 141.9)` #487443 | `oklch(0.431 0.079 179.7)` #005E51 |
 | `--tide` | `oklch(0.501 0.09 231.9)` #1E6C8E | `oklch(0.543 0.09 210.9)` #137D8D | `oklch(0.452 0.09 251.5)` #2C5886 |
 | `--mauve` | `oklch(0.55 0.089 335.4)` #925D86 | `oklch(0.592 0.089 355)` #A86780 | `oklch(0.501 0.089 314.4)` #765387 |
 | `--num` | `oklch(0.52 0.155 38.2)` #AF3F17 | `oklch(0.555 0.154 46.6)` #B84F01 | `oklch(0.485 0.155 22.8)` #A52E33 |
+
+Sunrise's lit grounds first turned 21° to 24° toward the sun, as the others do, and on a screen its lit corner read
+slightly green. Step 46 gave `--surface-2-lit`, `--surface-lit`, `--bg-lit` and `--bg-alt-lit` the hue 84 and `--well-shade`
+82, the numbers above.
 
 `--num` joined the table in step 45: a big number lies between its neighbours ("Where each goes"), and in Sunrise a
 number is not the gold. It turns as gold does; in Dusk and Graphite it is gold's own pair.
@@ -89,8 +93,12 @@ A panel keeps its flat fill: it is the ground the raised parts stand on. Tables,
 
 ## The evening's ground (the home page, step 46)
 
-Seven stops down the page. A section starts on one stop and ends on the next, so there is no seam and the alternate band
-(`--bg-alt`) is no longer needed on the home page. The colours are part of the page, not of the screen: they scroll with it.
+Seven stops down the page. **Each section has one flat ground, its own stop, and the change from one stop to the next
+happens in the space between sections**, where there are no words. (This file first said that a section starts on one stop
+and ends on the next. Step 45's quiet patch changed that: words on the bare ground lay 91% of one flat colour under
+themselves, and on a ground that changes behind them every patch would show as a stain.) So there is no seam, and the
+alternate band (`--bg-alt`) is no longer needed on the home page. The colours are part of the page, not of the screen: they
+scroll with it. Which section stands on which stop: `lib/site/evening.js`, and [step-46.md](step-46.md).
 
 | Token | Where | Dusk | Graphite | Sunrise |
 |---|---|---|---|---|
@@ -104,9 +112,12 @@ Seven stops down the page. A section starts on one stop and ends on the next, so
 
 High contrast: all seven are `--bg`.
 
+Every colour a word may have meets 4.5:1 on all seven, in every set, and a control's border and the focus ring 3:1, but for
+the plain border on Dusk's two ends (2.87:1), where a field is known by its own fill (`test/site-themes.test.js`).
+
 **This is where the site differs from the board.** The board draws one bright coral horizon that stays on the screen, and
 headings pass over it. On the site no word may meet that band, so the bright sky stays in the hero, and what follows is
-its afterglow. Every stop above meets 4.5:1 with every text colour.
+its afterglow.
 
 ## The particles
 

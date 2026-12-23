@@ -40,6 +40,7 @@
         'Photos and video, in the outline, shows what the home strip, the reel and the drone video use now.',
         'Press Change: Photos and video opens at that place.',
         'Put four photos in the home strip, left to right, and choose one video each for the reel and the drone line.',
+        'With no drone video the site shows none. An event with no photos has no photo strip on the board.',
         'These change the site as soon as you place them: they are not part of the draft.'
       ],
       keywords: ['home strip', 'reel', 'drone', 'recap', 'video', 'gallery', 'order', 'photos', 'slot'] },
@@ -48,9 +49,10 @@
         'Open Arrange the home page.',
         'Move up and Move down change a section\'s place. On a computer you can also drag it.',
         'Show: Everywhere, Phones only, Computers only or Hidden. The top always shows, first.',
-        'Layout changes how a section is laid out. Moving sections and layouts are on a tablet or computer.'
+        'Layout changes how a section is laid out. Moving sections and layouts are on a tablet or computer.',
+        'The background goes from sunset to night to first light down the page. It follows the order by itself: there is nothing to set.'
       ],
-      keywords: ['move', 'order', 'reorder', 'hide', 'hidden', 'show', 'phone', 'computer', 'mobile', 'desktop', 'layout', 'arrange', 'section'] },
+      keywords: ['move', 'order', 'reorder', 'hide', 'hidden', 'show', 'phone', 'computer', 'mobile', 'desktop', 'layout', 'arrange', 'section', 'background', 'evening'] },
     { id: 'add', title: 'How do I add a section?', go: '#editor/arrange',
       steps: [
         'Open Arrange the home page.',

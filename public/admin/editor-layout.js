@@ -525,7 +525,7 @@
       var input = h('input', { type: 'checkbox', role: 'switch', class: 'lk-switch ed-switch', id: id, 'data-k': 'look:' + w.id, 'aria-describedby': id + '-d' });
       input.checked = look[w.id];
       input.addEventListener('change', function () { setSwitch(w, input.checked); });
-      var lines = [h('p', { class: 'hint', id: id + '-d', text: w.line + (w.id === 'sound' ? ' The drone video\'s line stays, under the reel.' : '') })];
+      var lines = [h('p', { class: 'hint', id: id + '-d', text: w.line + (w.id === 'sound' ? ' A drone video, if you chose one, stays under the reel.' : '') })];
       sw.appendChild(h('div', { class: 'ed-f ed-look-w' }, [h('div', { class: 'ed-look-wr' }, [input, h('label', { for: id, text: w.label })])].concat(lines)));
     });
     kids.push(h('fieldset', { class: 'ed-look-set' }, [h('legend', { text: 'Switches' }), h('p', { class: 'hint', text: 'All on is the site as designed.' }), sw]));

@@ -64,6 +64,8 @@ test('ASSERT 7: every transition and animation in every stylesheet is a spring',
         if (step || !/^(transition|animation)(-timing-function)?$/.test(d.prop)) continue;
         // Step 44: the radio's wave bars, drawn while a set plays and stopped with it, swell with the kick and step.
         if (file === 'public/ui.css' && /^\.playing \.wavebars( i(:nth-child\(\d\))?)?$/.test(r.sel) && /^(transform \.12s linear|radioWave 1s steps\(\d+\) infinite|steps\(\d+\))$/.test(d.value)) continue;
+        // Step 46: what is tied to the scroll stands where the page stands, and has no curve: on a scroll timeline, by name.
+        if (/^(sunSets|pathFades|eveFills|stepRises) linear both$/.test(d.value) && /(^|;)\s*animation-timeline:(--[\w-]+|scroll\(root\))/.test(r.body)) continue;
         for (const item of items(d.value.replace(/\s*!important$/, ''))) {
           if (item === 'none' || LISTED.some((re) => re.test(item))) continue;
           if (!/var\(--spring(-fx)?\)/.test(item)) found.push({ assert: 7, file, element: r.sel, measured: `${d.prop}: ${item}: not a spring` });

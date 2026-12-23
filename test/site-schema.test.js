@@ -35,7 +35,7 @@ test('the default document validates, every word fits its limits, and it is far 
 
 test('the default document has the eleven sections, each once, shown everywhere in its first layout, in 0.2 order with the podcast after the board, and Dusk with every switch on', () => {
   const d = defaultDocument();
-  assert.equal(d.schema, 11);
+  assert.equal(d.schema, 12);
   assert.deepEqual(d.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.deepEqual(d.sections.map((s) => s.type), ['hero', 'intro', 'records', 'lanes', 'board', 'podcast', 'events', 'reel', 'book', 'crew', 'faq']);
   assert.ok(d.sections.every((s) => s.show === 'all' && s.id === s.type && s.layout === LAYOUTS[s.type][0].id && !('content' in s)));
@@ -181,7 +181,8 @@ test('meta: the share image is a media id or null, robots one of two lines', () 
   assert.equal(validate(d).ok, true);
   refuses((x) => { x.meta.share_image = 'https://example.com/x.jpg'; }, 'bad_media');
   refuses((x) => { x.meta.robots = 'index'; }, 'bad_choice');
-  refuses((x) => { x.schema = 12; }, 'bad_schema');
+  refuses((x) => { x.schema = 13; }, 'bad_schema');
+  refuses((x) => { x.schema = 11; }, 'bad_schema');
   refuses((x) => { x.schema = 10; }, 'bad_schema');
   refuses((x) => { x.schema = 9; }, 'bad_schema');
   refuses((x) => { x.schema = 8; }, 'bad_schema');

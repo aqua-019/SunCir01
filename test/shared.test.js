@@ -11,7 +11,7 @@ const ROOT = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
 const FILES = readdirSync(new URL('public/shared/', ROOT)).filter((f) => f.endsWith('.js')).sort();
 // Each file's browser global, the name the classic scripts already read.
-const GLOBALS = { 'photos.js': 'SCPHOTO', 'podcast.js': 'SCPODCAST', 'rich.js': 'SCRICH', 'rules.js': 'SCRULES', 'social.js': 'SCSOCIAL' };
+const GLOBALS = { 'photos.js': 'SCPHOTO', 'podcast.js': 'SCPODCAST', 'rich.js': 'SCRICH', 'rules.js': 'SCRULES', 'social.js': 'SCSOCIAL', 'sunset.js': 'SCSUNSET' };
 
 // The code without its comments: block comments, whole-line comments and comments after code (" // ").
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, '')).join('\n');
@@ -96,11 +96,11 @@ function holdsOrder(label, html, before, early = []) {
 test('the load order holds on all three pages: the shared modules, then every script deferred, in order', async () => {
   const home = holdsOrder('home', await renderedPage('home'), [
     ['shared/rich.js', 'site.js'], ['shared/rules.js', 'site.js'], ['site.js', 'data.js'], ['data.js', 'ui.js'], ['api.js', 'ui.js'],
-    ['shared/photos.js', 'ui.js'], ['shore.js', 'home.js'], ['ui.js', 'home.js'], ['look.js', 'ui.js']]);
-  assert.deepEqual(home, ['shared/rich.js', 'shared/rules.js', 'shared/photos.js', 'site.js', 'data.js', 'shore.js', 'api.js', 'look.js', 'ui.js', 'home.js']);
+    ['shared/photos.js', 'ui.js'], ['shared/sunset.js', 'ui.js'], ['shore.js', 'home.js'], ['ui.js', 'home.js'], ['look.js', 'ui.js']]);
+  assert.deepEqual(home, ['shared/rich.js', 'shared/rules.js', 'shared/photos.js', 'shared/sunset.js', 'site.js', 'data.js', 'shore.js', 'api.js', 'look.js', 'ui.js', 'home.js']);
   const gallery = holdsOrder('gallery', await renderedPage('gallery'), [
     ['shared/rich.js', 'site.js'], ['shared/rules.js', 'site.js'], ['site.js', 'ui.js'], ['ui.js', 'gallery/gallery.js'], ['look.js', 'ui.js'], ['gallery/gallery.js', 'shore.js']]);
-  assert.deepEqual(gallery, ['shared/rich.js', 'shared/rules.js', 'shared/photos.js', 'site.js', 'data.js', 'api.js', 'look.js', 'ui.js', 'gallery/gallery.js', 'shore.js']);
+  assert.deepEqual(gallery, ['shared/rich.js', 'shared/rules.js', 'shared/photos.js', 'shared/sunset.js', 'site.js', 'data.js', 'api.js', 'look.js', 'ui.js', 'gallery/gallery.js', 'shore.js']);
   const pay = holdsOrder('pay', await renderedPage('pay'), [['shared/rich.js', 'site.js'], ['site.js', 'pay/pay.js']]);
   assert.deepEqual(pay, ['shared/rich.js', 'site.js', 'api.js', 'look.js', 'pay/pay.js', 'shore.js']);
   // with the particle water off there is no shore.js, and home.js starts the page without it

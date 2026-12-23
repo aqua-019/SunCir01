@@ -362,7 +362,7 @@ const STEP14 = [
     await homeWith(page, (doc) => { doc.theme.sound = false; });
     const reel = page.locator('#reel');
     await expect(reel.locator('[data-sc-sound], [data-sc-vol]')).toHaveCount(0);
-    await expect(reel.locator('[data-sc="drone"]')).toBeVisible();
+    await expect(reel.locator('[data-sc="drone"]')).toBeHidden(); // nothing until a recap is chosen (step 46)
     await reel.scrollIntoViewIfNeeded();
     return { target: reel, scope: '#reel', done: clearSite };
   } },
@@ -1353,6 +1353,7 @@ VIEWS.push(...THEMES_14.flatMap((id) => VIEWS.filter((v) => PORTAL_KINDS.include
 // after this visitor claimed the seed's unclaimed result (Claimed · staff to confirm); the claim is taken out again
 // afterwards, so the portal's views see the messages as the seed left them. Both again in each set, for axe.
 WIDTHS['public-phone'] = [390];
+WIDTHS['public-wide'] = [1440];
 const CLAIMANT = 'Avery Dunewood';
 const STEP29 = [
   { name: 'home-menu', kind: 'public-phone', known: 'home', open: async ({ page }) => {
@@ -2139,11 +2140,11 @@ const QUINN_36 = 'Quinn Harborlight';
 const STEP36 = [
   { name: 'home-scrolled', kind: 'public', known: 'home', open: async ({ page }) => {
     await home(page);
-    // A click event and no more: no pointer is left over a button, and nothing scrolls or takes the focus.
-    await page.locator('#book [data-tampa]').dispatchEvent('click');
+    // The toast as the page says it, and no sound started: no pointer is left over a button, and nothing scrolls.
+    await page.evaluate(() => window.SCUI.toast(window.SCSITE.t('sound.on')));
     const toast = page.locator('.sc-toast');
     await expect(toast).toHaveClass(/\bon\b/);
-    await expect(toast).toHaveText('Filled with the Tampa example. Headcount and extras are guesses.');
+    await expect(toast).toHaveText('Sound on. This set is made in your browser.');
     await page.evaluate(() => clearTimeout(window.SCUI.toast.t)); // the toast stays, for the picture and for axe
     // settle() left the page at its top: Book the Circuit goes to the top of the screen, the same every time.
     await page.evaluate(() => document.querySelector('#book').scrollIntoView({ block: 'start', behavior: 'instant' }));
@@ -2194,7 +2195,8 @@ const STEP36 = [
     const media = board.locator('[data-sc="evmedia"]');
     await expect(media.locator('button.ph.vid')).toHaveCount(1);
     await expect(media.locator('button.ph:not(.vid)')).toHaveCount(1);
-    await expect(media.getByText('Add more photos')).toBeVisible();
+    // The empty card beside them is a note to the team (step 46).
+    await expect(media.getByText('Add more photos')).toHaveCount(0);
     await page.evaluate(() => document.activeElement?.blur());
     await page.mouse.move(0, 0); // off the tab it chose
     await settle(page); // the two pictures the event brought
@@ -2635,6 +2637,54 @@ owns(41, [...STEP41_PUBLIC, ...THEMES_14.flatMap((id) => STEP41_PUBLIC.map((v) =
   ...STEP41_PORTAL, ...THEMES_14.flatMap((id) => STEP41_PORTAL.map((v) => inPortalSet(v, id))),
   ...STEP41_PORTAL.map((v) => ({ ...v, kind: 'portal', only: 'screens' }))]);
 // ── end: step 41 ──
+
+// ── views: step 46 (the home page as one evening) ──
+// New: home-three (the page with three sections: the evening in three stops), event-cards-seasons (a card for each
+// season, and one on the day itself, so its sun is on the water), records-line (the records with a line under two of
+// them, from a made-up history) and records-plain (the published ones, too few for a line). At 390 and 1440 in every
+// set, with axe and the ASSERT checks. Podcast with an episode is step 41's home-podcast, its pictures in every set too.
+// The dates and the results are changed in the page's answers (page.route), not in the database.
+const DAYS_46 = [['jan12', 'January Circuit', '2030-01-12', '17:46'], ['apr20', 'April Circuit', '2030-04-20', '19:58'], ['jul20', 'July Circuit', '2030-07-20', '20:28'], ['oct12', 'October Circuit', '2030-10-12', '18:57'], ['jan10', 'Tonight', '2030-01-10', '17:44']];
+const MARKS_46 = [['nov08', '2025-11-08', 48, 121], ['dec13', '2025-12-13', 61, 150], ['jan10', '2026-01-10', 61, 205]];
+async function answerWith(page, path, change) {
+  await page.route(path, async (route) => { const res = await route.fetch(); const body = await res.json(); change(body); await route.fulfill({ response: res, json: body }); });
+}
+const STEP46 = [
+  { name: 'home-three', kind: 'public', known: 'home', open: async ({ page }) => {
+    await homeWith(page, (doc) => { for (const s of doc.sections) if (!['hero', 'events', 'faq'].includes(s.type)) s.show = 'none'; });
+    await expect(page.locator('main > section')).toHaveCount(3);
+    return { done: clearSite };
+  } },
+  { name: 'event-cards-seasons', kind: 'public', known: 'home', open: async ({ page }) => {
+    await answerWith(page, '**/api/events', (body) => {
+      const like = body.events.find((e) => e.slug === 'jun15');
+      body.events = DAYS_46.map(([slug, name, date, sunset]) => ({ ...like, id: `e2e-${slug}`, slug, name, event_date: date, sunset_time: sunset, schedule: [] }));
+    });
+    await home(page);
+    const list = page.locator('[data-sc="events"]');
+    await expect(list.getByRole('article')).toHaveCount(DAYS_46.length);
+    await list.scrollIntoViewIfNeeded();
+    return { target: list, scope: '[data-sc="events"]' };
+  } },
+  ...[true, false].map((line) => ({ name: line ? 'records-line' : 'records-plain', kind: 'public', known: 'home', open: async ({ page }) => {
+    if (line) await answerWith(page, '**/api/results', (body) => {
+      for (const [slug, date, reps, secs] of MARKS_46) body.events.push({ slug, name: slug, date,
+        challenges: [['pushups', reps, String(reps)], ['plank', secs, `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`]].map(([challenge, value, shown]) => ({ challenge,
+          results: [{ id: `e2e-${slug}-${challenge}`, name: 'Alex Marlowe', value, shown }] })) });
+      body.events.sort((a, z) => (a.date < z.date ? 1 : -1));
+    });
+    await home(page);
+    const marks = page.locator('#marks');
+    await expect(marks.locator('.rec-l')).toHaveCount(line ? 2 : 0);
+    await marks.scrollIntoViewIfNeeded();
+    return { target: marks, scope: '#marks' };
+  } })),
+];
+owns(46, [...STEP46, ...THEMES_14.flatMap((id) => STEP46.map((v) => ({ ...themed(v, id), only: undefined }))),
+  // step 41's section with episodes, its pictures in the sets that had none (Sunrise has 390)
+  ...['graphite', 'high-contrast'].flatMap((id) => STEP41_HOME.slice(0, 1).map((v) => ({ ...themed(v, id), only: 'screens' }))),
+  { ...themed(STEP41_HOME[0], 'sunrise'), kind: 'public-wide', only: 'screens' }]);
+// ── end: step 46 ──
 
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);

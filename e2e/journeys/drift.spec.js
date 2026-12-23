@@ -40,7 +40,8 @@ test('the hero\'s field runs on the hero and the drift after it, never both; Pau
   await goTo(page, 'top');
   await expect.poll(() => drawn(page)).toEqual({ sea: true, drift: false });
 
-  await page.locator('#meter [data-shore-toggle]').click();
+  await page.getByRole('button', { name: 'Pause the water' }).click();
+  await expect(page.getByRole('button', { name: 'Play the water' })).toBeVisible();
   await expect.poll(() => drawn(page)).toEqual(NONE);
   await goTo(page, 'below');
   await expect.poll(() => drawn(page)).toEqual(NONE);
@@ -51,7 +52,7 @@ test('the hero\'s field runs on the hero and the drift after it, never both; Pau
   await expect(page.locator('#drift')).toHaveCount(0);
   await page.goto('/');
   await homeReady(page);
-  await expect(page.locator('#meter [data-shore-toggle]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Play the water' })).toBeVisible();
   expect((await drawn(page, 30)).drift).toBe(false);
 });
 

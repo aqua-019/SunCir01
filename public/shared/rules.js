@@ -123,6 +123,16 @@ export function rank(rows, best) {
   });
 }
 
+// A record's history (step 46): events { day: "YYYY-MM-DD", values: [whole numbers] } of one challenge, and the best mark so
+// far after each, oldest first. An event without a value in it is left out. Fewer than three make no history: [].
+export function bestSoFar(events, best) {
+  const list = (events || []).map((e) => ({ day: dayOf(e) || String((e && e.day) || ''), values: ((e && e.values) || []).filter(Number.isInteger) }))
+    .filter((e) => e.day && e.values.length).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  if (list.length < 3) return [];
+  let top = null;
+  return list.map((e) => { e.values.forEach((v) => { if (top === null || beats(best, v, top)) top = v; }); return top; });
+}
+
 // The announcement banner's days (step 13): New York days as YYYY-MM-DD, inclusive, either may be empty. 'ended' after
 // its last day, 'waiting' before its first, else 'showing'. today defaults to the day in New York now.
 export function bannerDays(starts, ends, today) {
@@ -262,4 +272,4 @@ export function sponsorsOf(list, event) {
   return byTier((list || []).filter((s) => inMonths(s, day)));
 }
 
-if (typeof window !== 'undefined') window.SCRULES = { CHALLENGES, CHALLENGE_IDS, LIMITS, venueToday, dayOf, listed, featured, isValue, parseValue, formatValue, points, beats, rank, bannerDays, bannerShows, questionsFor, momentOf, EVENT_LIMITS, EVENT_SLUG, EVENT_TIME, eventFieldProblem, RESULT_NAME_MAX, readResultName, TIERS, SPONSORS_MAX, isMonth, monthsProblem, hasMonths, inMonths, isCurrent, byTier, sponsorsOf };
+if (typeof window !== 'undefined') window.SCRULES = { CHALLENGES, CHALLENGE_IDS, LIMITS, venueToday, dayOf, listed, featured, isValue, parseValue, formatValue, points, beats, rank, bestSoFar, bannerDays, bannerShows, questionsFor, momentOf, EVENT_LIMITS, EVENT_SLUG, EVENT_TIME, eventFieldProblem, RESULT_NAME_MAX, readResultName, TIERS, SPONSORS_MAX, isMonth, monthsProblem, hasMonths, inMonths, isCurrent, byTier, sponsorsOf };

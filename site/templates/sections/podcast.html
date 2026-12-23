@@ -1,11 +1,11 @@
 <section class="sec" id="podcast"{{x podcast_wait}}>
  <div class="wrap pcast">
-  <div class="pcast-a"><p class="lk-kicker">{{t podcast.kicker}}</p><h2 class="lk-h2">{{t podcast.title}}</h2>
-   <p class="pcast-w">{{t podcast.words}}</p>
+  <div class="pcast-a"><div><p class="lk-kicker">{{t podcast.kicker}}</p><h2 class="lk-h2">{{t podcast.title}}</h2>
+   <p class="pcast-w">{{t podcast.words}}</p></div>
 <!--sc:show-->
-   <h3 class="pcast-h" id="pcast-on">{{t podcast.on}}</h3><ul class="lk-iconlinks pcast-on" role="list" aria-labelledby="pcast-on">{{x show_links}}</ul>
+   <div class="pcast-s"><h3 class="pcast-h" id="pcast-on">{{t podcast.on}}</h3><ul class="lk-iconlinks pcast-on" role="list" aria-labelledby="pcast-on">{{x show_links}}</ul></div>
 <!--/sc:show-->
   </div>
-  <div class="pcast-b" data-sc="episodes" hidden><h3 class="pcast-h" id="pcast-eps">{{t podcast.latest}}</h3><ul class="pcast-l lk-panel" role="list" aria-labelledby="pcast-eps"></ul></div>
+  <div class="pcast-b" data-sc="episodes" hidden><h3 class="pcast-h" id="pcast-eps">{{t podcast.latest}}</h3><ul class="pcast-l" role="list" aria-labelledby="pcast-eps"></ul></div>
  </div>
 </section>

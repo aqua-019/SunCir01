@@ -23,14 +23,12 @@ export const GLASS = [
   { sel: '.lk-confirm', kind: 'control', layer: 'control', why: 'slide to confirm' },
   { sel: '.lk-word', kind: 'control', layer: 'control', why: 'a one-word badge over a photo' },
   { sel: '.lk-caption', kind: 'control', layer: 'control', why: 'a caption pill over a photo or a video' },
-  { sel: '.lk-dock:not(.shore-meta)', kind: 'control', layer: 'bar', why: 'the floating dock: navigation' },
+  { sel: '.lk-dock', kind: 'control', layer: 'bar', why: 'the floating dock: navigation' },
   { sel: '.lk-tabbar', kind: 'control', layer: 'bar', why: 'the bottom bar: navigation' },
   { sel: '.lk-toast', kind: 'control', layer: 'toast', why: 'a toast' },
   { sel: '.lk-alert', kind: 'window', layer: 'sheet', why: 'an alert' },
   { sel: '.lk-sheet', kind: 'window', layer: 'sheet', why: 'a sheet\'s chrome, over its opaque body' },
   // the same things under a part's own class
-  // The water's meter (#meter) carries the dock's class for its shape, and is no bar: it is of the page's own glass.
-  { sel: '.shore-meta', kind: 'control', layer: 'control', why: 'the water\'s meter, a glass pill on the hero with its Pause' },
   { sel: '.lk-glass', kind: 'hero card', layer: 'hero card', why: 'the one card that is glass: the hero\'s next event (PAIR-965)' },
   { sel: '.lk-window', kind: 'window', layer: 'sheet', why: 'a window: its chrome, over its opaque body' },
   { sel: '.lk-head', kind: 'window', layer: 'sheet', why: 'the header bar of an opaque window' },
@@ -75,6 +73,10 @@ export const SHEEN = { name: 'lk-sheen', timing: 'linear' };
  *  its own tempo, while a set plays, and stop with it. */
 export const TURN = { name: 'lk-turn', timing: 'linear' };
 export const WAVES = { name: 'radioWave', timing: /^steps\(/ };
+/** Step 46: what is tied to the scroll (docs/design/0.8/motion.md), by name. It has no time and so no curve: it stands where
+ *  the page stands, on a scroll timeline, never on the clock. */
+export const SCROLLED = ['sunSets', 'pathFades', 'eveFills', 'stepRises'];
+const scrolled = (row) => row.kind === 'animation' && row.timing === 'linear' && !!row.timeline && row.timeline !== 'auto' && SCROLLED.includes(row.name);
 const constant = (row) => row.kind === 'animation' && [SHEEN, TURN, WAVES].some((x) => row.name === x.name && (x.timing instanceof RegExp ? x.timing.test(row.timing) : row.timing === x.timing));
 /** The kit page shows every variant at once, by design: the five ranks in their sizes, a bar, a window and a toast side
  *  by side. So what counts how many stand on one screen (ASSERT 2 and 6) is not asked of it (step 44). */
@@ -283,7 +285,7 @@ export function springsOnly(motion) {
   for (const row of moves) {
     // The page writes a curve that computes to a spring by the spring's name (in-page.js).
     if (SPRINGS.includes(row.timing)) continue;
-    if (constant(row)) continue;
+    if (constant(row) || scrolled(row)) continue;
     // A change of no length has no curve: it is a step, whenever it comes (the bottom bar's visibility, step 44).
     if (row.kind === 'transition' && !row.duration) continue;
     out.push({ assert: 7, element: row.el, measured: `${row.kind} ${row.name}: ${short(row.timing, 40)} over ${row.duration}s${row.delay ? `, after ${row.delay}s` : ''}${row.iterations && row.iterations !== '1' ? `, ${row.iterations} times` : ''}${row.n > 1 ? ` (${row.n} such)` : ''}` });

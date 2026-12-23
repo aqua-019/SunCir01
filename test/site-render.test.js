@@ -1,5 +1,6 @@
 // lib/site/render.js: the pages drawn from the site document. The default document must draw 0.2's three pages
 // (kept in test/fixtures/v0.2/) with only the changes listed here.
+import { noEvening } from './fixtures/no-evening.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,9 +13,10 @@ const T = loadTemplates();
 const fixture = (page) => readFileSync(new URL(`./fixtures/v0.2/${page}.html`, import.meta.url), 'utf8');
 // Whitespace between tags does not count.
 const norm = (s) => s.replace(/>\s+</g, '><').trim();
-// What the renderer adds to every page: the words block, the shared modules (step 19, and step 38's photos.js: rules.js and photos.js not on the pay page) and
+// What the renderer adds to every page: the words block, the shared modules (step 19, and step 38's photos.js, and step 46's sunset.js: only
+// rich.js on the pay page) and
 // site.js, before the page's first script.
-const DATA_BLOCK = /<script type="application\/json" id="sc-site">[^<]*<\/script>\n<script type="module" src="\/?shared\/rich\.js"><\/script>\n(<script type="module" src="\/?shared\/rules\.js"><\/script>\n<script type="module" src="\/?shared\/photos\.js"><\/script>\n)?<script defer src="\/?site\.js"><\/script>\n/;
+const DATA_BLOCK = /<script type="application\/json" id="sc-site">[^<]*<\/script>\n<script type="module" src="\/?shared\/rich\.js"><\/script>\n(<script type="module" src="\/?shared\/rules\.js"><\/script>\n<script type="module" src="\/?shared\/photos\.js"><\/script>\n<script type="module" src="\/?shared\/sunset\.js"><\/script>\n)?<script defer src="\/?site\.js"><\/script>\n/;
 
 // Step 12: every page names the version drawn, 0 for the default document, right before its description.
 const VERSION_LINE = /<meta name="sc-version" content="0">\n/;
@@ -114,10 +116,18 @@ const STEP28_HOME = [
     + '  <span hidden>Menu</span><span hidden>Close the menu</span>\n </div>\n</header>'],
   [/(  <small>Sunset Circuit began [^<]*<\/small>\n)( <\/div>\n<\/footer>)/,
     '$1  <!-- Step 28: the link back to the top\'s words, kept hidden until step 30 draws the link. -->\n  <span hidden>Back to the start line</span>\n$2'],
-  // The alternate ground (--bg-alt) with its own pattern layer, on the three bands.
-  ['<section class="sec band" id="board">', '<section class="sec band lk-alt" id="board">'],
-  ['<section class="sec band" id="book">', '<section class="sec band lk-alt" id="book">'],
-  ['<section class="sec band" id="faq">', '<section class="sec band lk-alt" id="faq">'],
+];
+// Step 46: the home page's theme-color is the evening's first stop. A section's space is its own (--sec-t is the part above
+// its words, where the ground changes), and the page's two ends are the first and the last stop.
+// The title and the description no longer speak of the build.
+const STEP46_HOME = [['<meta name="theme-color" content="#0F1423">', '<meta name="theme-color" content="#3F213C">'],
+  ['<title>Sunset Circuit Start Line</title>', '<title>Sunset Circuit · Fitness on the sand at Jacksonville Beach</title>'],
+  ['content="Sunset Circuit: the Start Line build, in review. Nothing is charged yet."', 'content="A monthly fitness challenge on the sand at Jacksonville Beach, for kids and adults: four challenges, one sunset."']];
+const STEP46_STYLE = [
+  [(rules) => rules.find((r) => r.startsWith('.sec{')), ['body{--ground:var(--eve-0);background:var(--eve-0)}', 'body[data-sc-past]{background:var(--eve-6)}',
+    '.sec{--sec-t:clamp(2.75rem,7vw,6rem);padding:var(--sec-t) 0 clamp(1.75rem,6vw,5rem)}',
+    // less space between the parts on a phone
+    '@media(max-width:720px){.sec{--sec-t:2.5rem;padding-bottom:14px}}', '@media(max-width:720px){.sec-h{margin-bottom:var(--s-4)}}', '@media(max-width:720px){.lede{margin-top:10px}}']],
 ];
 
 // Step 17: the fonts come from the site, on all three pages. The same faces, so the same pixels.
@@ -202,7 +212,7 @@ const STYLE_CHANGES = [
 // cut out of both pages here, and the rules of their style blocks out of both styles: on the drawn page by the blocks
 // docs/look.md gives step 29, on 0.2's by the rules those blocks held at step 28 (STEP29_HEADS, each a rule's head).
 const STEP29_CUT = [/<header class="top">[\s\S]*?<\/header>\n?/, /<section class="hero"[\s\S]*?<\/section>/, /<section class="sec intro">[\s\S]*?<\/section>/,
-  /<section (?:class="recs" )?aria-label="Records to beat">[\s\S]*?<\/section>/, /<section class="sec[^"]*" id="lanes">[\s\S]*?<\/section>/,
+  /<section (?:class="sec recs" )?aria-label="Records to beat">[\s\S]*?<\/section>/, /<section class="sec[^"]*" id="lanes">[\s\S]*?<\/section>/,
   /<section class="sec band[^"]*" id="board">[\s\S]*?<\/section>/, /<div class="dock[^"]*"[^>]*>[\s\S]*?<\/button><\/div>/];
 const STEP29_HEADS = [
   '.top',
@@ -314,7 +324,7 @@ function apart(html) {
 
 function expected(page) {
   let s = fixture(page);
-  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16, STEP21, STEP28_HOME) : []).concat(STEP17, STEP19[page], STEP28_ALL, page === 'home' ? [] : STEP45);
+  const changes = (page === 'home' ? HOME_CHANGES.concat(STEP14_TOKENS, STEP16, STEP21, STEP28_HOME) : []).concat(STEP17, STEP19[page], STEP28_ALL, page === 'home' ? STEP46_HOME : STEP45);
   for (const [from, to] of changes) {
     const count = from instanceof RegExp ? (s.match(new RegExp(from.source, 'g')) || []).length : s.split(from).length - 1;
     assert.equal(count, 1, 'a listed change is not in 0.2 exactly once: ' + String(from).slice(0, 60));
@@ -332,12 +342,12 @@ for (const page of ['home', 'gallery', 'pay']) {
     assert.match(html, VERSION_LINE);
     assert.match(html, /<meta property="og:type" content="website">\n<meta property="og:site_name" content="Sunset Circuit">\n<meta property="og:title" content="[^"]+">\n/);
     assert.ok(html.includes('<meta name="twitter:card" content="summary">\n'));
-    let drawn = html.replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, '');
+    let drawn = noEvening(html).replace(DATA_BLOCK, '').replace(VERSION_LINE, '').replace(SHARE_LINES, '');
     if (page !== 'home') drawn = cut31(drawn);
     if (page === 'home') drawn = cut30(cut29(cut41(drawn).replace(STYLE, (m) => m.replace(STEP29_BLOCKS, '').replace(STEP30_BLOCKS, '').replace(STEP31_BLOCKS, ''))));
     const got = apart(drawn);
     const want = apart(expected(page));
-    for (const [find, to] of page === 'home' ? STYLE_CHANGES : []) {
+    for (const [find, to] of page === 'home' ? STYLE_CHANGES.concat(STEP46_STYLE) : []) {
       const from = find(want.rules);
       const k = want.rules.indexOf(from);
       assert.ok(k >= 0, 'a listed rule is in the style: ' + String(find).slice(0, 80));
@@ -355,9 +365,9 @@ for (const page of ['home', 'gallery', 'pay']) {
 
 test('the words block sits right before the first page script, with site.js', () => {
   const home = render(defaultDocument(), 'home', { templates: T });
-  assert.match(home, /<script type="module" src="shared\/rich\.js"><\/script>\n<script type="module" src="shared\/rules\.js"><\/script>\n<script type="module" src="shared\/photos\.js"><\/script>\n<script defer src="site\.js"><\/script>\n<script defer src="data\.js"><\/script>/);
+  assert.match(home, /<script type="module" src="shared\/rich\.js"><\/script>\n<script type="module" src="shared\/rules\.js"><\/script>\n<script type="module" src="shared\/photos\.js"><\/script>\n<script type="module" src="shared\/sunset\.js"><\/script>\n<script defer src="site\.js"><\/script>\n<script defer src="data\.js"><\/script>/);
   const gallery = render(defaultDocument(), 'gallery', { templates: T });
-  assert.match(gallery, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script type="module" src="\/shared\/rules\.js"><\/script>\n<script type="module" src="\/shared\/photos\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/data\.js"><\/script>/);
+  assert.match(gallery, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script type="module" src="\/shared\/rules\.js"><\/script>\n<script type="module" src="\/shared\/photos\.js"><\/script>\n<script type="module" src="\/shared\/sunset\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/data\.js"><\/script>/);
   const pay = render(defaultDocument(), 'pay', { templates: T });
   assert.match(pay, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/api\.js"><\/script>/);
   for (const html of [home, gallery, pay]) assert.equal(html.split('id="sc-site"').length, 2);
@@ -428,7 +438,7 @@ test('sections follow the document: its order, hidden ones left out', () => {
   doc.sections = [doc.sections[0], doc.sections[10], ...doc.sections.slice(1, 10)];
   doc.sections.find((s) => s.type === 'reel').show = 'none';
   const html = render(doc, 'home', { templates: T });
-  assert.ok(html.indexOf('id="faq"') < html.indexOf('class="sec intro"'));
+  assert.ok(html.indexOf('id="faq"') < html.indexOf('class="sec intro'));
   assert.ok(html.indexOf('class="hero"') < html.indexOf('id="faq"'));
   assert.ok(!html.includes('id="reel"'));
   assert.ok(html.includes('id="board"'));
@@ -461,7 +471,7 @@ test('an unknown page is refused; every template tag names a word in the spec or
   const all = [T.home, T.gallery, T.pay, T.header, T.footer, ...Object.values(T.sections)];
   const slots = new Set(['robots', 'description', 'share', 'site_data', 'nav', 'header', 'footer_columns', 'footer', 'sections', 'banner', 'styles', 'theme',
     'photo', 'photos', 'video', 'button', 'sponsors', 'numbers', 'crew_srcset', 'events_side_srcset', 'social', 'show_links', 'podcast_wait']);
-  const values = new Set(['title', 'register', 'prize', 'id', 'theme_color']);
+  const values = new Set(['title', 'register', 'prize', 'id', 'theme_color', 'foot_eve']);
   for (const [type, tpl] of Object.entries(T.sections)) {
     if (!LIBRARY[type]) continue;
     // a library template's own words are its type's fields, and its root carries the section's id

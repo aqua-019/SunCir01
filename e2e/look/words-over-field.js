@@ -85,6 +85,9 @@ export async function wordsOverField(page) {
  *         words; an item of a grid or a row is painted whole, after the item before it.
  * and `unseen`: a big number drawn as its fill (lk-num and the like) that has lost the fill, so nothing is drawn at all, or
  * that has a colour of its own (checked in is green), which the fill hides.
+ * From step 46 each section of the home page has a ground of its own (lk-eve), so also:
+ *   stained  a patch that is not the colour of the ground it lies on
+ *   high   words above their section's flat ground, where it blends from the one before, unless a fill covers it
  * A class or two names each, once.
  */
 export function quietGround() {
@@ -92,7 +95,7 @@ export function quietGround() {
   const quiet = getComputedStyle(probe).backgroundColor; probe.style.color = 'var(--num)';
   const number = getComputedStyle(probe).color; probe.remove();
   const alpha = (/\/ ([\d.]+)\)$/.exec(quiet) || [])[1];
-  if (!alpha) return { bare: ['--quiet is not set'], over: [], dimmed: [], unseen: [] };
+  if (!alpha) return { bare: ['--quiet is not set'], over: [], dimmed: [], unseen: [], stained: [], high: [] };
   const name = (el) => el.tagName.toLowerCase() + [...el.classList].slice(0, 3).map((c) => '.' + c).join('');
   const path = (el) => { const out = []; for (; el && el !== document.body && out.length < 3; el = el.parentElement) out.unshift(name(el)); return out.join(' > '); };
   const patched = (s) => s.backgroundColor.endsWith(`/ ${alpha})`), edged = (s) => s.boxShadow.includes(`/ ${alpha})`);
@@ -101,8 +104,9 @@ export function quietGround() {
   const ground = (s, e) => e.matches('.lk-ground') && getComputedStyle(e, '::before').content !== 'none';
   const filled = (s) => (s.backgroundImage !== 'none' && s.webkitBackgroundClip !== 'text') || (!!s.backdropFilter && s.backdropFilter !== 'none')
     || (!patched(s) && !/^(transparent|rgba\(0, 0, 0, 0\)|.*\/ 0\))$/.test(s.backgroundColor));
-  const up = (el, what) => { for (; el && el !== document.body; el = el.parentElement) { const found = what(getComputedStyle(el), el); if (found) return found; } return null; };
-  const bare = new Set(), over = new Set(), dimmed = new Set(), unseen = new Set(), words = [];
+  // An element with display:contents has no box, so it paints neither a patch nor a fill (the reel's figcaption, step 46).
+  const up = (el, what) => { for (; el && el !== document.body; el = el.parentElement) { const s = getComputedStyle(el), found = s.display === 'contents' ? null : what(s, el); if (found) return found; } return null; };
+  const bare = new Set(), over = new Set(), dimmed = new Set(), unseen = new Set(), stained = new Set(), high = new Set(), words = [];
   // Where a word is seen: a name cut short with "…" is as long as before to a Range, and would reach the part beside it.
   const shown = (node) => {
     const range = document.createRange(); range.selectNodeContents(node);
@@ -127,6 +131,21 @@ export function quietGround() {
     }
     if (!up(el, (s, e) => (ground(s, e) ? null : filled(s) || patched(s)))) bare.add(path(el));
   }
+  // The colour of the ground a part lies on, as a patch of it would be: a section's own band, a pane's, or the page's.
+  const patchOf = new Map(), groundOf = (el) => {
+    const on = el.closest('.lk-eve,.lk-ground') || document.body, band = on.querySelector(':scope>.lk-band');
+    if (!patchOf.has(on)) {
+      const p = document.createElement('i'); p.style.background = `color-mix(in oklab,${getComputedStyle(band || on).backgroundColor} 91%,transparent)`;
+      document.body.append(p); patchOf.set(on, getComputedStyle(p).backgroundColor); p.remove();
+    }
+    return patchOf.get(on);
+  };
+  for (const [el, at] of words) {
+    // Words on a fill (a card, or the full-colour call to action, which fills its section) have no blend behind them.
+    if (up(el, (s, e) => (ground(s, e) ? null : filled(s)))) continue;
+    const band = el.closest('.lk-eve')?.querySelector(':scope>.lk-band');
+    if (band && at.height > 0 && at.top < band.getBoundingClientRect().top + parseFloat(getComputedStyle(band, '::before').height) * .9) high.add(path(el));
+  }
   // How a part is painted, up to the ancestor it shares with the words: whole and after them, or over everything.
   const chain = (el, top) => { const out = []; for (; el && el !== top; el = el.parentElement) out.push(el); return out; };
   const lifted = (el) => getComputedStyle(el).position !== 'static';
@@ -137,6 +156,7 @@ export function quietGround() {
     if (el.closest('.sr') || !(patched(s) || edged(s)) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const on = patched(s) ? up(el.parentElement, (t, e) => (ground(t, e) ? 'ground' : filled(t) ? name(e) : null)) : 'its own fill';
     if (on && on !== 'ground') over.add(`${path(el)} on ${on}`);
+    else if (patched(s) && s.backgroundColor !== groundOf(el)) stained.add(`${path(el)}: ${s.backgroundColor} on ${groundOf(el)}`);
     if (!edged(s) || s.clipPath !== 'none') continue;
     const box = el.getBoundingClientRect();
     for (const [word, at] of words) {
@@ -150,5 +170,5 @@ export function quietGround() {
       if (own.some(whole) && (own.some(lifted) || !chain(word, top).some(lifted))) dimmed.add(`${path(word)} under ${path(el)}`);
     }
   }
-  return { bare: [...bare], over: [...over], dimmed: [...dimmed], unseen: [...unseen] };
+  return { bare: [...bare], over: [...over], dimmed: [...dimmed], unseen: [...unseen], stained: [...stained], high: [...high] };
 }

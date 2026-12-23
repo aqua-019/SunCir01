@@ -59,16 +59,19 @@ const pageBg = (page) => page.evaluate(() => {
   const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
   return `rgb(${r}, ${g}, ${b})`;
 });
-// Each set's ground: its theme-color, and the page's background (lib/site/themes.js).
+// Each set's ground: its theme-color, and the page's background (lib/site/themes.js). The home page's is the evening's first
+// stop (step 46).
 const GROUND = { dusk: { hex: '#0F1423', rgb: 'rgb(15, 20, 35)' }, graphite: { hex: '#131313', rgb: 'rgb(19, 19, 19)' } };
+const EVENING = { dusk: { hex: '#3F213C', rgb: 'rgb(63, 33, 60)' }, graphite: { hex: '#2B221F', rgb: 'rgb(43, 34, 31)' } };
+const groundOf = (path, set) => (path === '/' ? EVENING : GROUND)[set];
 const PATHS = ['/', '/gallery', '/pay'];
 async function inDusk(page) {
   for (const path of PATHS) {
     await page.goto(path);
     if (path === '/') await homeReady(page);
     expect(await themeLink(page), path).toEqual({ hrefs: [], last: null });
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', GROUND.dusk.hex);
-    expect(await pageBg(page), path).toBe(GROUND.dusk.rgb);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', groundOf(path, 'dusk').hex);
+    expect(await pageBg(page), path).toBe(groundOf(path, 'dusk').rgb);
   }
 }
 
@@ -97,8 +100,8 @@ test('the owner chooses Graphite and publishes it: the three pages load it; rest
   for (const path of PATHS) {
     await page.goto(path);
     expect(await themeLink(page), path).toEqual({ hrefs: ['/themes/graphite.css'], last: true });
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', GROUND.graphite.hex);
-    expect(await pageBg(page), path).toBe(GROUND.graphite.rgb);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', groundOf(path, 'graphite').hex);
+    expect(await pageBg(page), path).toBe(groundOf(path, 'graphite').rgb);
   }
   await openEditor(page, 'look');
   await expect(page.getByRole('radio', { name: 'Graphite Live' })).toBeChecked();
@@ -155,7 +158,7 @@ test('Editor Mode keeps the portal\'s colours while its preview shows the site\'
     c.fillRect(0, 0, 1, 1);
     const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
     return `rgb(${r}, ${g}, ${b})`;
-  })).toBe(GROUND.graphite.rgb);
+  })).toBe(EVENING.graphite.rgb);
   // Editor Mode itself: still Sunrise, with no Graphite stylesheet of its own.
   await expect(html).toHaveAttribute('data-portal-set', 'sunrise');
   await expect(page.locator('head link[href*="/themes/graphite.css"]')).toHaveCount(0);
@@ -214,7 +217,7 @@ test('@phone the particle water turned off on a phone: no WebGL context is ever 
   expect(errors).toEqual([]);
 });
 
-test('the sound turned off: no sound button or volume, no AudioContext is ever made, and the drone line stays', async ({ page }) => {
+test('the sound turned off: no sound button or volume, no AudioContext is ever made', async ({ page }) => {
   await signIn(page, 'owner');
   await publishDoc(page);
   await openEditor(page, 'look');
@@ -245,7 +248,7 @@ test('the sound turned off: no sound button or volume, no AudioContext is ever m
   await expect(reel.getByRole('heading', { name: 'The start-line set' })).toHaveCount(0);
   await expect(page.locator('[data-sc-sound], [data-sc-vol], .wavebars')).toHaveCount(0);
   await expect(reel.locator('[data-sc="reel"] video')).toBeAttached();
-  await expect(reel.locator('[data-sc="drone"]')).toBeVisible();
+  await expect(reel.locator('[data-sc="drone"]')).toBeHidden(); // no drone recap is chosen (step 46)
   await page.mouse.wheel(0, 4000);
   await page.keyboard.press('End');
   expect(await page.evaluate(() => window.__audio)).toBe(0);

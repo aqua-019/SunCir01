@@ -251,12 +251,14 @@
               : (showSpots(e) ? '<p class="ev-s"><meter class="lk-meter" min="0" max="' + e.cap + '" value="' + Math.min(e.cap, going(e)) + '" aria-hidden="true"></meter><span class="num">' + esc(T('events.card.spots_left', { n: left, total: e.cap })) + '</span></p>' : '') +
                 '<p class="ev-p"><span class="lk-tag lk-wraps">' + esc(priceText(e)) + '</span>' +
                 (e.status === 'closed' ? '<span class="lk-status lk-quiet">' + esc(T('events.card.soon')) + '</span>' : '<button class="lk-btn lk-ledge lk-40" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>') + '</p>') + (fly ? '' : thanks) + '</div>' +
-            (fly ? fly + thanks : '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas>') + '</article>';
+            (fly ? fly + thanks : '<canvas class="ev-art" data-sc-art="' + esc(e.id) + '" data-sun="' + sunOf(e) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas>') + '</article>';
         }).join('') + '</div>';
-      }).join('') + '<p class="hint smp">' + esc(T('events.sample')) + '</p>';
+      }).join('') + sample('events.sample');
     });
     art();
   }
+  /* A note to the team, "Sample" and what to know of the numbers beside it: drawn in Editor Mode's frame only (step 46). */
+  function sample(key, vars) { return window.SCSITE.editor() ? '<p class="hint smp">' + esc(T(key, vars)) + '</p>' : ''; }
   /* "15:30" -> "3:30": the running order shows 12-hour times without am or pm. */
   function hm12(t) { var p = String(t || '').split(':'); return p.length < 2 ? '' : (+p[0] % 12 || 12) + ':' + p[1]; }
   /* The featured event's running order as [time, title, note] rows: from /api/events, or the sample in data.js for
@@ -276,7 +278,7 @@
       host.hidden = !rows.length;
       host.innerHTML = rows.length ? '<ol class="lk-timeline lk-well">' + rows.map(function (r) {
         return '<li' + (r[1] === SUNSET_ROW ? ' class="lk-now"' : '') + '><time class="num">' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</li>'; }).join('') +
-        '</ol>' + (isSampleSchedule(rows) ? '<p class="hint smp">' + esc(T('events.schedule.sample', { date: dateText(ev) })) + '</p>' : '') : '';
+        '</ol>' + (isSampleSchedule(rows) ? sample('events.schedule.sample', { date: dateText(ev) }) : '') : '';
     });
   }
 
@@ -556,10 +558,8 @@
     d.onclose = function () { d.onclose = null; R.photoAsked = true; done(); };
     d.showModal(); var t = $('[data-title]', d); if (t) t.focus();
   }
-  function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function prng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function drawCode(c, seed) {
-    var N = 21, q = 2, m = c.width / (N + q * 2), x = c.getContext('2d'), rnd = prng(fnv(seed));
+    var N = 21, q = 2, m = c.width / (N + q * 2), x = c.getContext('2d'), rnd = SCSUNSET.seeded(seed);
     x.fillStyle = token('--paper'); x.fillRect(0, 0, c.width, c.height); x.fillStyle = token('--on-paper');
     function fin(r, cc) { for (var y = 0; y < 7; y++) for (var k = 0; k < 7; k++) { var on = y === 0 || y === 6 || k === 0 || k === 6 || (y > 1 && y < 5 && k > 1 && k < 5); if (on) x.fillRect((cc + k + q) * m, (r + y + q) * m, m + .5, m + .5); } }
     for (var r = 0; r < N; r++) for (var k2 = 0; k2 < N; k2++) {
@@ -779,23 +779,48 @@
     var host = $('[data-sc="episodes"]'), by = {}, html; if (!host) return;
     S.events.forEach(function (e) { if (e.episode) by[e.id] = { name: e.name, iso: e.iso, ep: e.episode }; });
     Object.keys(S.past).forEach(function (k) { var e = S.past[k]; if (e.episode) by[k] = { name: e.title, iso: e.iso, ep: e.episode }; });
-    html = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : 0; }).slice(0, 6).map(function (x) {
-      return '<li><div><p>' + esc(x.name) + ' · <span>' + esc(dayLabel(x.iso)) + '</span></p><h4>' + esc(x.ep.title) + '</h4></div>' +
+    html = Object.keys(by).map(function (k) { by[k].id = k; return by[k]; }).sort(function (a, b) { return a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : 0; }).slice(0, 6).map(function (x, i) {
+      return '<li class="' + (i ? 'lk-panel' : 'lk-raised') + '">' + (i ? '' : '<canvas data-sc-art="' + esc(x.id) + '" data-sun="' + sunOf(x) + '" width="1100" height="368" aria-hidden="true"></canvas>') + '<div><p>' + esc(x.name) + ' · <span>' + esc(dayLabel(x.iso)) + '</span></p><h4>' + esc(x.ep.title) + '</h4></div>' +
         listenTag(x.ep, 'lk-btn lk-clear', T('podcast.listen_to', { episode: x.ep.title })) + esc(T('podcast.listen')) + '</a></li>'; }).join('');
-    if (html !== EPS) { EPS = html; $('.pcast-l', host).innerHTML = html; }
+    if (html !== EPS) { EPS = html; $('.pcast-l', host).innerHTML = html; art(host); }
     host.hidden = !html;
     $$('[data-sc-podcast]').forEach(function (n) { n.hidden = !html; });
   }
-  /* "Records to beat": one per challenge, with the number rolling up as it comes into view. */
+  /* "Records to beat": one per challenge. The first time they are seen each number rolls up to its value, once (step 46).
+     Under it is that record's history, each event's best so far, from the published results: three events or more, and only
+     when it ends on the record itself. The line is hidden from screen readers, which have the number, the name and the day. */
+  var ROLLED = false;
+  function recLine(r) {
+    var c = RULES.CHALLENGES[r.c], v = RULES.bestSoFar(Object.keys(S.past).map(function (k) { var e = S.past[k];
+      return { day: e.iso, values: (e.r[r.c] || []).map(function (x) { return secs(x[1]); }) }; }), c.best), n = v.length;
+    if (!n || v[n - 1] !== secs(r.v)) return '';
+    var most = Math.abs(v[n - 1] - v[0]) || 1;
+    return '<svg class="rec-l" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="' + v.map(function (x, i) {
+      return (i ? 'L' : 'M') + +(i * 100 / (n - 1)).toFixed(1) + ' ' + +(18 - 16 * Math.abs(x - v[0]) / most).toFixed(1); }).join('') + '"/></svg>';
+  }
+  /* Pick your lane's two (step 46): the four records in the second card, and in the third who leads the latest board: the
+     most points there, each name of a tie. */
+  function renderLanes() {
+    var wait = RES.state === 'pending', C = RULES.CHALLENGES, last = wait ? null : S.past[Object.keys(S.past).sort(function (a, b) { return S.past[a].iso < S.past[b].iso ? 1 : -1; })[0]], all = last ? compute(last) : [];
+    $$('[data-sc="lanerecords"]').forEach(function (n) { n.innerHTML = (wait ? SC.records : S.records).map(function (r) {
+      return '<div><dt>' + esc(C[r.c].name) + '</dt><dd>' + (wait ? ld(r.v) : esc(r.v)) + '</dd></div>'; }).join(''); });
+    $$('[data-sc="leader"]').forEach(function (n) { n.innerHTML = wait || !all.length ? ld(T('results.ghost.athlete')) : all.filter(function (a) { return a.pts === all[0].pts; }).map(function (a) { return esc(a.name); }).join(' · ') +
+      '<small>' + esc(T('results.pts', { n: all[0].pts })) + ' · ' + esc(last.tab) + '</small>'; });
+  }
   function renderMarks() {
+    renderLanes();
     var host = document.getElementById('marks'); if (!host) return;
     var C = RULES.CHALLENGES;
     if (RES.state === 'pending') {
       host.innerHTML = SC.records.map(function (r) { return '<div class="rec lk-well lk-stat" aria-hidden="true"><span>' + C[r.c].name + '</span><b class="num">' + ld(r.v) + '</b><small>' + ld(r.who + ' · ' + r.when) + '</small></div>'; }).join('');
       return;
     }
-    host.innerHTML = S.records.map(function (r) { var num = /^\d+$/.test(r.v);
-      return '<div class="rec lk-well lk-stat"><span>' + C[r.c].name + '</span><b class="num"' + (num ? ' data-roll="' + r.v + '"' : '') + '>' + esc(r.v) + '</b><small><b>' + esc(r.who) + '</b> · ' + esc(r.when) + '</small></div>'; }).join('');
+    host.innerHTML = S.records.map(function (r) {
+      return '<div class="rec lk-well lk-stat"><span>' + C[r.c].name + '</span><b class="num" data-roll="' + r.c + '">' + esc(r.v) + '</b>' + recLine(r) + '<small><b>' + esc(r.who) + '</b> · ' + esc(r.when) + '</small></div>'; }).join('');
+    if (reduce || ROLLED || RES.state === 'pending' || !window.IntersectionObserver) return;
+    var io = new IntersectionObserver(function (es) { if (!es.some(function (e) { return e.isIntersecting; })) return;
+      io.disconnect(); if (ROLLED) return; ROLLED = true; $$('[data-roll]', host).forEach(roll); }, { rootMargin: '0px 0px -8% 0px' });
+    io.observe(host);
   }
   /* "Mark" -> "Mark.", but "Zed Q." stays "Zed Q.": a sentence that ends on a name gets one full stop. */
   function stop(s) { return /[.!?]$/.test(s) ? s : s + '.'; }
@@ -855,7 +880,7 @@
       all.map(function (a, i) { return '<tr class="' + (i < 3 ? 'pod' : '') + (a.flag ? ' unk' : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(a.name) + (a.flag ? unclaimedTag : '') + '</th>' +
         ev.order.map(function (k) { return '<td class="num r">' + (a.by[k] || '<span aria-label="' + esc(T('results.dnp')) + '">–</span>') + '</td>'; }).join('') +
         '<td class="barc"><span class="lk-bar" aria-hidden="true"><i data-w="' + Math.round(a.pts / top * 100) + '"></i></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
-      '</tbody></table></div><p class="hint smp">' + esc(T('results.sample')) + '</p></section>' +
+      '</tbody></table></div>' + sample('results.sample') + '</section>' +
       '<section class="res-card lk-panel" aria-label="' + esc(T('results.by_challenge')) + '"><div class="lk-seg lk-scroll ch-tabs" role="tablist" aria-label="' + esc(T('results.challenge')) + '">' + ev.order.map(function (k) {
         return '<button type="button" role="tab" aria-selected="' + (k === S.tab) + '" aria-controls="res-p" tabindex="' + (k === S.tab ? 0 : -1) + '" data-tab="' + k + '"' + (k === S.tab ? ' id="res-t"' : '') + '>' + C[k].name + '</button>'; }).join('') + '</div>' +
       '<div class="res-x" role="tabpanel" tabindex="0" aria-labelledby="res-t" id="res-p"><table class="res lk-table"><thead><tr>' + rankCols + '<th scope="col" class="r">' + esc(c.unit === 'time' ? T('results.col.time') : T('results.col.reps')) + '</th>' + ptsCol + '</tr></thead><tbody>' +
@@ -1004,8 +1029,10 @@
         : (ev.video ? [videoOf(ev.video)] : []).concat((ev.photos || []).map(photoOf));
       list = list.filter(function (m) { return m; });
       var n = list.length, ghosts = '';
-      for (var i = n; i < Math.max(3, n + 1) && i < 4; i++) ghosts += '<div class="ph ghost"><span><b>' + esc(n ? T('board.media.more') : i === 0 ? T('board.media.none') : i === 1 ? T('board.media.no_video') : T('board.media.add')) + '</b><small>' + esc(T('board.media.later')) + '</small></span></div>';
+      /* the empty cards speak to the team: the Editor's frame shows them, a visitor's page has no strip until there is a photo */
+      if (window.SCSITE.editor()) for (var i = n; i < Math.max(3, n + 1) && i < 4; i++) ghosts += '<div class="ph ghost"><span><b>' + esc(n ? T('board.media.more') : i === 0 ? T('board.media.none') : i === 1 ? T('board.media.no_video') : T('board.media.add')) + '</b><small>' + esc(T('board.media.later')) + '</small></span></div>';
       host.innerHTML = tiles(list) + ghosts;
+      var strip = host.closest('[data-sc="evphotos"]'); if (strip) strip.hidden = !host.innerHTML;
       kitMedia(host);
     });
     art();
@@ -1018,8 +1045,8 @@
     $$('[data-sc="reel"]').forEach(function (host) {
       if (MEDIA.state === 'pending') { host.innerHTML = '<figure class="reel" aria-hidden="true"><div class="ld reel-ld"></div><figcaption>' + ld(SC.videos.reel.title) + ld(firstSentence(SC.videos.reel.note)) + '</figcaption></figure>'; return; }
       var v = MEDIA.state === 'live' && MEDIA.data.reel ? itemFromApi(MEDIA.data.reel) : videoOf(S.video), go = '<span class="lk-icon lk-flat reel-go" aria-hidden="true">' + I.play + '</span>';
-      host.innerHTML = v.src ? '<figure class="reel"><video data-src="' + esc(v.src) + '" poster="' + esc(PH.poster(v.thumb)) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video>' + go + '<figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>'
-        : '<figure class="reel"><canvas data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="' + esc(T('reel.art')) + '"></canvas><figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>';
+      host.innerHTML = v.src ? '<figure class="reel"><video data-src="' + esc(v.src) + '" poster="' + esc(PH.poster(v.thumb)) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video>' + go + '<figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span class="hint">' + esc(v.line) + '</span></figcaption></figure>'
+        : '<figure class="reel"><canvas data-sc-art="drone-recap" width="928" height="604" role="img" aria-label="' + esc(T('reel.art')) + '"></canvas><figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span class="hint">' + esc(v.line) + '</span></figcaption></figure>';
       var vid = $('video', host);
       if (!vid) return;
       PH.watchPoster(vid, v.thumb, window.Image);
@@ -1043,14 +1070,12 @@
   ['play', 'pause', 'ended'].forEach(function (t) {
     document.addEventListener(t, function (e) { var f = e.target && e.target.parentNode; if (f && f.classList && f.classList.contains('reel')) f.classList.toggle('on', t === 'play'); }, true);
   });
-  /* The drone slot: with a drone recap chosen, its caption and a Watch button that opens it in the viewer. */
-  var DRONE_WAS = null;
+  /* The drone recap, once one is chosen: its caption and a Watch button that opens it in the viewer. With none, nothing. */
   function renderDrone() {
+    var d = MEDIA.state === 'live' && MEDIA.data.drone ? itemFromApi(MEDIA.data.drone) : null;
     $$('[data-sc="drone"]').forEach(function (host) {
-      if (DRONE_WAS == null) DRONE_WAS = host.innerHTML;
-      var d = MEDIA.state === 'live' && MEDIA.data.drone ? itemFromApi(MEDIA.data.drone) : null;
-      host.innerHTML = d ? '<b>' + esc(d.cap) + '</b><button type="button" class="lk-btn lk-clear lk-40" data-light="' + esc(d.key) + '">' + esc(T('reel.drone.watch')) + '</button>' : DRONE_WAS;
-      host.classList.toggle('has', !!d);
+      host.innerHTML = d ? '<b>' + esc(d.cap) + '</b><button type="button" class="lk-btn lk-clear lk-40" data-light="' + esc(d.key) + '">' + esc(T('reel.drone.watch')) + '</button>' : '';
+      host.classList.toggle('has', !!d); host.hidden = !d;
     });
   }
   /* Step 13: the photos the library sections show (the server drew their tiles) open in the same viewer. */
@@ -1081,7 +1106,7 @@
     /* again: drawn anew while open, so focus stays in the window (the button pressed, or the title), and the next
        arrow key still reaches it. */
     function draw(again) { var m = item(i), body, f = again && document.activeElement, keep = f && f.closest && (f.closest('[data-lp]') ? '[data-lp]' : f.closest('[data-ln]') ? '[data-ln]' : null); if (!m) return;
-      if (m.kind === 'video') body = m.src ? '<video class="lb" src="' + esc(m.src) + '" poster="' + esc(PH.poster(m.thumb)) + '" muted loop playsinline controls autoplay preload="metadata" aria-label="' + esc(m.cap) + '"></video>' : '<canvas class="lb" data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="' + esc(T('viewer.art')) + '"></canvas>';
+      if (m.kind === 'video') body = m.src ? '<video class="lb" src="' + esc(m.src) + '" poster="' + esc(PH.poster(m.thumb)) + '" muted loop playsinline controls autoplay preload="metadata" aria-label="' + esc(m.cap) + '"></video>' : '<canvas class="lb" data-sc-art="drone-recap" width="928" height="604" role="img" aria-label="' + esc(T('viewer.art')) + '"></canvas>';
       else body = '<img class="lb" src="' + esc(m.src) + '"' + PH.html(PH.viewer(m.src, m.w, m.h)) + ' alt="' + esc(m.alt) + '"' + dims(m) + '>';
       /* Step 31: dark in every set; the count and caption, and the date and credit, in glass pills; Close, back and
          next as Clear glass circles. */
@@ -1152,24 +1177,29 @@
 
   /* A colour token of the page (its colour set's), for what is drawn on a canvas. */
   function token(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-  /* ---------- generated event art: a seeded sunset in the theme's water colours, halftone sea (D4116, D1870, D4039) ---------- */
+  /* ---------- each event's own sunset, in the set's colours (step 46: public/shared/sunset.js; D4116, D1870, D4039) ---------- */
+  var SUN_TOKENS = { night: '--sky-1', dusk: '--sky-2', rose: '--mauve', teal: '--tide', coral: '--water-coral', gold: '--water-gold', sun: '--sun-1', deep: '--water-deep', sea: '--water-sea', foam: '--water-foam' };
+  /* A colour as the screen has it, [r, g, b]: a set writes its own as oklch() or in hex. */
+  function rgbOf(value) { var x = rgbOf.x || (rgbOf.x = document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+    x.fillStyle = value; x.fillRect(0, 0, 1, 1); return [].slice.call(x.getImageData(0, 0, 1, 1).data, 0, 3); }
+  /* What an event's sunset is drawn from: its month, the time the sun sets (minutes after midnight) and the days to go. */
+  function sunOf(e) {
+    var p = String(e.iso || '').split('-'), t = venueToday().split('-'), m = /^(\d+):(\d+) (am|pm)$/.exec(e.sunset || '');
+    return [+p[1] || 1, m ? (+m[1] % 12 + (m[3] === 'pm' ? 12 : 0)) * 60 + +m[2] : '', Math.round((Date.UTC(+p[0], p[1] - 1, +p[2]) - Date.UTC(+t[0], t[1] - 1, +t[2])) / 864e5) || 0].join(' ');
+  }
   function art(root) {
-    var DEEP = token('--water-deep'), SEA = token('--water-sea'), CORAL = token('--water-coral'), GOLD = token('--water-gold'), CREAM = token('--water-foam');
-    $$('canvas[data-sc-art]', root).forEach(function (c) {
-      if (c.getAttribute('data-done')) return; c.setAttribute('data-done', '1');
-      var W = c.width, H = c.height, x = c.getContext('2d'), R = prng(fnv(c.getAttribute('data-sc-art'))), light = c.getAttribute('data-tone') === 'light';
-      var hz = H * (.44 + .14 * R()), sx = W * (.2 + .6 * R()), sr = Math.min(W, H) * (.11 + .07 * R());
-      var g = x.createLinearGradient(0, 0, 0, hz);
-      if (light) { g.addColorStop(0, CREAM); g.addColorStop(.6, GOLD); g.addColorStop(1, CORAL); }
-      else { g.addColorStop(0, DEEP); g.addColorStop(.5, SEA); g.addColorStop(.86, CORAL); g.addColorStop(1, GOLD); }
-      x.fillStyle = g; x.fillRect(0, 0, W, hz);
-      x.fillStyle = light ? CORAL : GOLD; x.beginPath(); x.arc(sx, hz - sr * (.05 + .5 * R()), sr, 0, 6.2832); x.fill();
-      x.fillStyle = DEEP; x.fillRect(0, hz, W, H - hz);
-      var rows = 9 + Math.floor(R() * 7), k = 1.5 + R() * 3, ph = R() * 6.2832, u = W / 320;
-      for (var j = 0; j < rows; j++) { var t = j / (rows - 1), y = hz + (H - hz) * Math.pow(t, 1.45) * .97 + 2 * u, st = (3.2 + 9 * t) * u;
-        for (var px = (j % 2 ? st : st / 2); px < W; px += st) { var w = .5 + .5 * Math.sin(px / W * 6.2832 * k + ph + j * .9), dd = (px - sx) / W, warm = Math.exp(-dd * dd * (30 + 60 * (1 - t))) * (.55 + .45 * w);
-          x.fillStyle = warm > .42 ? (warm > .72 ? GOLD : CORAL) : (w > .55 ? CREAM : SEA);
-          x.beginPath(); x.arc(px, y, st * .5 * (.22 + .62 * w), 0, 6.2832); x.fill(); } }
+    var list = $$('canvas[data-sc-art]:not([data-done])', root), set = {}; if (!list.length) return;
+    Object.keys(SUN_TOKENS).forEach(function (k) { set[k] = rgbOf(token(SUN_TOKENS[k])); });
+    list.forEach(function (c) {
+      c.setAttribute('data-done', '1');
+      var W = c.width, H = c.height, x = c.getContext('2d'), of = (c.getAttribute('data-sun') || '6 1230 30').split(' ');
+      var p = SCSUNSET.sunset({ month: +of[0], minutes: of[1] ? +of[1] : null, days: +of[2], seed: c.getAttribute('data-sc-art'), w: W, h: H }, set);
+      var g = x.createLinearGradient(0, 0, 0, p.horizon), dot = function (d) { x.fillStyle = d.colour; x.beginPath(); x.arc(d.x, d.y, d.r, 0, 6.2832); x.fill(); };
+      p.sky.forEach(function (s) { g.addColorStop(s.at, s.colour); });
+      x.fillStyle = g; x.fillRect(0, 0, W, p.horizon); dot(p.sun);
+      x.fillStyle = p.water; x.fillRect(0, p.horizon, W, H - p.horizon); p.dots.forEach(dot);
+      /* on a phone a card shows a strip of it, with the sun in it */
+      c.style.objectPosition = Math.max(0, Math.min(100, Math.round(200 * p.sun.x / W - 50))) + '% 50%';
     });
   }
 
@@ -1190,7 +1220,7 @@
         '<div class="two">' + field(p + 'name', esc(T('book.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') + field(p + 'em', esc(T('book.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + '</div>' +
         qDraw(bq, p + 'a-') +
         '<p class="err lk-error" role="alert" hidden></p>' + trap(p + 'hp') +
-        '<div class="row"><button type="button" class="lk-btn lk-cut lk-40" data-tampa>' + esc(T('book.form.tampa')) + '</button><button class="lk-btn lk-ink lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
+        '<div class="row"><button class="lk-btn lk-ink lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
       var f = $('form', host), last = null, att = { rid: newId(), trapOff: false, busy: false };
       /* Step 30: the kit's filled fields, and its slider's fill. */
       $$('input[type=text],input[type=email],input[type=date],select,textarea', f).forEach(function (n) { if (!n.closest('.trap, [aria-hidden="true"]')) n.classList.add('lk-field'); });
@@ -1208,7 +1238,7 @@
         last = { what: o ? o.id : '', date: dt, city: city, people: n, pay: pay, extras: ex.map(function (a) { return a.id; }), estimate_cents: Math.round(tot * 100) };
         $('.est', f).innerHTML = o ? '<h4>' + esc(T('book.est.title')) + '</h4>' + lines.map(function (l) { return '<p class="ln"><span>' + esc(l[0]) + '</span><b class="num">' + money(l[1]) + '</b></p>'; }).join('') +
             '<p class="tot"><span>' + esc(pay === 'host' ? T('book.est.host') : T('book.est.guest')) + '</span><b class="num lk-num">' + money(tot) + '</b></p>' +
-            '<p class="hint smp">' + esc((pay === 'guest' ? T('book.est.head', { price: money(Math.ceil(tot / n)), n: n }) + ' ' : '') + T('book.est.sample')) + '</p>'
+            '<p class="hint">' + esc((pay === 'guest' ? T('book.est.head', { price: money(Math.ceil(tot / n)), n: n }) + ' ' : '') + T('book.est.sample')) + '</p>'
           : '<p class="hint">' + esc(T('book.est.pick')) + '</p>';
         var what = o ? o.name : T('book.summary.event');
         if (city) what = T('book.summary.in', { what: what, city: city });
@@ -1216,11 +1246,6 @@
           (ex.length ? ' ' + T('book.summary.extras', { extras: ex.map(function (a) { return a.name; }).join(', ') }) : '') + (o ? ' ' + T('book.summary.estimate', { total: money(tot) }) : '');
       }
       f.addEventListener('input', sum); sum();
-      f.addEventListener('click', function (e) { if (!e.target.closest('[data-tampa]')) return;
-        var tp = SC.events.filter(function (x) { return x.id === 'tampa'; })[0];
-        $('input[value="conference"]', f).checked = true; $('#' + p + 'date', f).value = tp ? tp.iso : ''; $('#' + p + 'city', f).value = T('book.tampa.city'); $('#' + p + 'n', f).value = 120; $('input[value="host"]', f).checked = true;
-        $$('.chip input', f).forEach(function (x) { x.checked = x.value === 'dj' || x.value === 'drone'; }); $('#' + p + 'n', f).dispatchEvent(new Event('input', { bubbles: true }));
-        toast(T('book.tampa.toast')); });
       /* Where a server error belongs: the control to focus. */
       function at(fld) {
         var m = { 'details.what': 'input[name="' + p + 't"]', 'details.date': '#' + p + 'date', 'details.city': '#' + p + 'city', 'details.people': '#' + p + 'n',
@@ -1276,7 +1301,7 @@
               : v ? bar + '<span class="num">' + TR('crew.role.filled', { need: r.need }, { have: '<b>' + have + '</b>' }) + '</span>'
               : '<span class="num">' + TR('crew.role.needed', null, { need: '<b>' + r.need + '</b>' }) + '</span>') + '</div>' +
             (wait ? ld(T('crew.role.take'), 'lk-btn lk-ledge lk-40') : full ? '<button type="button" class="lk-btn lk-ledge lk-40" disabled>' + esc(T('crew.role.full')) + '</button>' : '<button type="button" class="lk-btn lk-ledge lk-40" data-vol="' + i + '">' + esc(T('crew.role.take')) + '</button>') + '</li>'; }).join('') +
-        '</ul><p class="hint smp">' + esc(T('crew.sample')) + '</p>';
+        '</ul>' + sample('crew.sample');
     });
     refresh();
   }
@@ -1332,13 +1357,13 @@
   function renderFaq() {
     $$('[data-sc="faq"]').forEach(function (host, hi) {
       host.innerHTML = '<div class="fld faq-s"><label for="fq' + hi + '">' + esc(T('faq.search')) + '</label><span class="lk-find">' + I.search + '<input id="fq' + hi + '" class="lk-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(T('faq.search.placeholder')) + '"></span></div><div class="faq-g"></div>' +
-        '<p class="hint smp">' + esc(T('faq.sample')) + '</p>';
+        sample('faq.sample');
       /* An answer may name the prize and how long a booked Circuit lasts: {prize} and {minutes}. */
       var vars = { prize: money(L('prize').amount), minutes: L('circuit').minutes };
       var groups = L('faq').map(function (g) { return { title: g.title, items: g.items.map(function (x) { return [x.q, window.SCSITE.fill(x.a, vars), x.src]; }) }; });
       function draw(q) { var any = 0, out = groups.map(function (g) { var items = g.items.filter(function (x) { return !q || (x[0] + ' ' + x[1]).toLowerCase().indexOf(q) >= 0; }); any += items.length;
           return items.length ? '<section class="faq-sec"><h3>' + esc(g.title) + '</h3>' + items.map(function (x) {
-            return '<details class="fq"' + (q ? ' open' : '') + '><summary><span>' + marked(x[0], q) + '</span></summary><div class="fq-a"><p>' + marked(x[1], q) + '</p><span class="tag src ' + esc(x[2]) + '">' + esc(T(SRC[x[2]] || 'faq.src.site')) + '</span></div></details>'; }).join('') + '</section>' : ''; }).join('');
+            return '<details class="fq"' + (q ? ' open' : '') + '><summary><span>' + marked(x[0], q) + '</span></summary><div class="fq-a"><p>' + marked(x[1], q) + '</p>' + (window.SCSITE.editor() ? '<span class="tag src ' + esc(x[2]) + '">' + esc(T(SRC[x[2]] || 'faq.src.site')) + '</span>' : '') + '</div></details>'; }).join('') + '</section>' : ''; }).join('');
         $('.faq-g', host).innerHTML = any ? out : '<p class="faq-0">' + TR('faq.none', { q: q }) + '</p>'; }
       draw(''); $('input', host).addEventListener('input', function (e) { draw(e.target.value.trim().toLowerCase()); });
     });
@@ -1346,9 +1371,12 @@
 
   /* ---------- the privacy window ---------- */
   function privacyOpen() {
-    var d = dlg('sc-priv', T('privacy.window.label'));
+    var d = dlg('sc-priv', T('privacy.window.label')), points = [T('privacy.point.1'), T('privacy.point.2'), T('privacy.point.3')].filter(Boolean).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
+    d.classList.add('mini');
     d.innerHTML = head(esc(T('privacy.kicker')), esc(T('privacy.title')), esc(T('privacy.close'))) + '</header><div class="lk-window-b dlg-b notes"><p>' + esc(T('privacy.intro')) + '</p>' +
-      '<ul class="dots-l"><li>' + esc(T('privacy.point.1')) + '</li><li>' + esc(T('privacy.point.2')) + '</li><li>' + esc(T('privacy.point.3')) + '</li></ul><p class="hint smp">' + esc(T('privacy.sample')) + '</p></div>';
+      (points ? '<ul class="dots-l">' + points + '</ul>' : '') + (T('privacy.sample') ? '<p class="hint">' + esc(T('privacy.sample')) + '</p>' : '') + '</div>' +
+      '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN1 + '" data-sc-open="contact">' + esc(T('privacy.ask')) + '</button></footer>';
+    $('[data-sc-open]', d).addEventListener('click', function () { d.close(); });
     d.showModal();
   }
 
@@ -1419,7 +1447,7 @@
     function kick(t, vol) { var o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(46, t + .14); env(g, t, vol, .26); o.connect(g); g.connect(master); o.start(t); o.stop(t + .32); }
     function hit(t, freq, q, dur, vol) { var s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = white; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; env(g, t, vol, dur);
       s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .05); }
-    var rnd = prng(fnv(kind)), P = PENT[kind] || PENT.shore;
+    var rnd = SCSUNSET.seeded(kind), P = PENT[kind] || PENT.shore;
     a.sched = function () {
       var now = ac.currentTime; if (a.next < now) a.next = now + .06;
       while (a.next < now + .32) { var t = a.next, s = a.step;
@@ -1472,12 +1500,13 @@
   function reveals() {
     var items = $$('[data-rv]'); if (reduce || !window.IntersectionObserver || !items.length) return;
     document.documentElement.classList.add('rv');
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; e.target.classList.add('in'); io.unobserve(e.target);
-      $$('[data-roll]', e.target).forEach(roll); }); }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; e.target.classList.add('in'); io.unobserve(e.target); }); }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
     items.forEach(function (n) { var r = n.getBoundingClientRect(); if (r.top < innerHeight) n.classList.add('in'); else io.observe(n); });
   }
-  function roll(n) { var to = +n.getAttribute('data-roll'), t0 = performance.now(); if (!to) return;
-    (function step(now) { var k = Math.min(1, (now - t0) / 900), e = 1 - Math.pow(1 - k, 3); n.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(step); })(t0); }
+  /* A record's number from nought to what it says, which it ends on to the letter: reps, or a time as m:ss. */
+  function roll(n) { var last = n.textContent, to = secs(last), unit = RULES.CHALLENGES[n.getAttribute('data-roll')].unit, t0 = performance.now(); if (!to) return;
+    (function step(now) { var k = Math.min(1, Math.max(0, now - t0) / 900), e = 1 - Math.pow(1 - k, 3);
+      n.textContent = k < 1 ? RULES.formatValue(unit, Math.round(to * e)) : last; if (k < 1) requestAnimationFrame(step); })(t0); }
 
   document.addEventListener('click', function (e) {
     var o = e.target.closest('[data-sc-open]');

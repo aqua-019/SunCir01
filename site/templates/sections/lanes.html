@@ -1,11 +1,16 @@
-<section class="sec lk-alt" id="lanes">
- <i class="lk-band" aria-hidden="true"></i>
+<section class="sec" id="lanes">
  <div class="wrap">
   <div class="sec-h"><p class="lk-kicker">{{t lanes.kicker}}</p><h2 class="lk-h2">{{t lanes.title}}</h2></div>
   <div class="lanes">
-   <div class="lane lk-panel" data-rv><span class="n num lk-num" aria-hidden="true">1</span><h3>{{t lanes.first.title}}</h3><p>{{t lanes.first.text}}</p><button class="lk-btn lk-clear" data-sc-open="reg" data-ev="dec19" data-sc-feat>{{t lanes.first.button}}</button></div>
-   <div class="lane lk-raised" data-rv style="--i:1"><span class="n num lk-num" aria-hidden="true">2</span><h3>{{t lanes.beat.title}}</h3><p>{{t lanes.beat.text}}</p><a class="lk-btn lk-cut" href="#board">{{t lanes.beat.button}}</a></div>
-   <div class="lane lk-raised" data-rv style="--i:2"><span class="n num lk-num" aria-hidden="true">3</span><h3>{{t lanes.win.title}}</h3><p>{{r lanes.win.text}}</p><a class="lk-btn lk-ledge" href="#board">{{t lanes.win.button}}</a></div>
+   <div class="lane lk-raised" data-rv><span class="n num lk-num" aria-hidden="true">1</span><h3>{{t lanes.first.title}}</h3><p>{{t lanes.first.text}}</p>
+    <div class="lane-x lane-next lk-well" data-sc-feat><div class="lk-date" aria-hidden="true"><span data-sc-bind="featmon"></span><b class="num" data-sc-bind="featday"></b></div><div><span class="lane-k">{{t lanes.first.next}}</span><b><span data-sc-bind="featdate">{{t initial.date}}</span> <span data-sc-bind="start">{{t initial.start}}</span></b><small data-sc-bind="spotsleft" hidden></small></div></div>
+    <button class="lk-btn lk-clear" data-sc-open="reg" data-ev="dec19" data-sc-feat>{{t lanes.first.button}}</button></div>
+   <div class="lane lk-raised" data-rv style="--i:1"><span class="n num lk-num" aria-hidden="true">2</span><h3>{{t lanes.beat.title}}</h3><p>{{t lanes.beat.text}}</p>
+    <div class="lane-x lk-well"><span class="lane-k">{{t lanes.beat.records}}</span><dl class="lane-m" data-sc="lanerecords"></dl></div>
+    <a class="lk-btn lk-cut" href="#board">{{t lanes.beat.button}}</a></div>
+   <div class="lane lk-raised" data-rv style="--i:2"><span class="n num lk-num" aria-hidden="true">3</span><h3>{{t lanes.win.title}}</h3><p>{{r lanes.win.text}}</p>
+    <dl class="lane-x lane-win lk-well"><div><dt class="lane-k">{{t lanes.win.prize}}</dt><dd class="num lk-num" data-sc-bind="prize"></dd></div><div><dt class="lane-k">{{t lanes.win.leader}}</dt><dd data-sc="leader"></dd></div></dl>
+    <a class="lk-btn lk-ledge" href="#board">{{t lanes.win.button}}</a></div>
   </div>
  </div>
 </section>

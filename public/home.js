@@ -39,11 +39,11 @@
   if (!window.SCUI) return;
 
   SCUI.init();
-  var hero = document.querySelector('.hero'), meter = document.getElementById('meter'), paint;
+  var hero = document.querySelector('.hero'), meter = document.getElementById('meter');
   if (window.SCShore) {
     var sea = hero && SCShore.mount(document.getElementById('sea'), { mode: 1, horizon: .56, sunX: innerWidth > 900 ? .67 : .76, count: 3000000, countPhone: 750000, pointerHost: hero,
-      onStats: function () { if (paint) paint(); }, onLost: function () { meter.hidden = true; } });
-    if (sea) { if (!sea.ok) meter.hidden = true; else paint = SCShore.meter(sea, meter); }
+      onLost: function () { meter.hidden = true; } });
+    if (sea) { if (!sea.ok) meter.hidden = true; else SCShore.meter(sea, meter); }
     /* Behind the rest of the page, once the hero has left the screen (step 45). */
     SCShore.drift({ hero: sea, el: hero });
   }
@@ -51,6 +51,14 @@
   function st() { top.classList.toggle('stuck', scrollY > 40); }
   addEventListener('scroll', st, { passive: true });
   st();
+
+  /* The ground of the section at the top edge of the screen, for the fade behind the dock (step 46). */
+  if (window.IntersectionObserver) {
+    var under = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) top.style.setProperty('--ground', e.target.style.getPropertyValue('--eve') || 'var(--bg)'); });
+    }, { rootMargin: '0px 0px -99% 0px' });
+    [].forEach.call(document.querySelectorAll('.hero,.lk-eve'), function (s) { under.observe(s); });
+  }
 
   /* The phone menu. */
   var menu = document.getElementById('sc-menu'), mbtn = document.querySelector('.sc-menu-btn');
@@ -82,20 +90,35 @@
     links.forEach(function (a) { var s = document.getElementById(a.getAttribute('href').slice(1)); if (s) spy.observe(s); });
   }
 
-  /* The countdown: four wells (days, hours, minutes, seconds), ticking each second. The seconds well dips and comes back
-     with the spring; nothing moves under reduced motion or with Motion off. No event ahead, or no start time: "–". */
+  /* The lanes on a phone are one row that slides (step 46): a button the keyboard reaches brings its lane with it, which the
+     row's resting places would otherwise undo. Not for a press, whose button must stay under the finger. */
+  var lanes = document.querySelector('.lanes');
+  if (lanes) lanes.addEventListener('focusin', function (e) {
+    var lane = e.target.closest('.lane');
+    if (lane && e.target.matches(':focus-visible')) lane.scrollIntoView({ block: 'nearest', inline: 'start' });
+  });
+
+  /* The countdown: four split-flap wells (days, hours, minutes, seconds), written each second. A day, an hour or a minute
+     that changes turns over (step 46); the seconds only change, and under reduced motion or with Motion off so do the
+     rest. No event ahead, or no start time: "–". */
   var count = document.querySelector('[data-sc-count]');
   if (count) {
-    var wells = [].slice.call(count.querySelectorAll('.num')), last = '';
+    var wells = [].slice.call(count.querySelectorAll('.num')), shown = [];
+    /* The new number is under three flaps until the last has landed: the old one's lower half, its upper half falling, and
+       the new one's lower half coming down over the first. */
+    var turn = function (w, was, now) {
+      [['f-was', was], ['f-fall', was], ['f-land', now]].forEach(function (x) { var f = document.createElement('i'); f.className = x[0]; f.textContent = x[1]; w.appendChild(f); });
+      w.lastChild.addEventListener('animationend', function () { w.textContent = now; });
+    };
     var tick = function () {
       var at = venueMs(count.getAttribute('data-sc-when')), v = at == null ? null : parts(at - Date.now());
       var txt = v ? [pad(v.d), pad(v.h), pad(v.m), pad(v.s)] : ['–', '–', '–', '–'];
       wells.forEach(function (w, i) {
-        if (w.textContent === txt[i]) return;
-        w.textContent = txt[i];
-        if (i === 3 && last && !SCSITE.reduced()) { w.classList.add('dip'); void w.offsetWidth; w.classList.remove('dip'); }
+        var was = shown[i];
+        if (was === txt[i]) return;
+        w.textContent = shown[i] = txt[i];
+        if (i < 3 && was && was !== '–' && v && !document.hidden && !SCSITE.reduced()) turn(w, was, txt[i]);
       });
-      last = txt.join('');
       setTimeout(tick, 1000 - Date.now() % 1000 || 1000);
     };
     tick();

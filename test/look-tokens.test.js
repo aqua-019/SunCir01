@@ -62,6 +62,8 @@ const ROLES = {
   '--paper': 'paper', '--on-paper': 'on paper',
   '--glass': 'glass tint', '--glass-p': 'glass tint, portal', '--glass-solid': 'glass tint, solid', '--glass-rim': 'glass rim', '--glass-edge': 'glass edge',
   '--shadow': 'shadow',
+  '--eve-0': 'evening, afterglow', '--eve-1': 'evening, after it', '--eve-2': 'evening, dusk going', '--eve-3': 'evening, night', '--eve-4': 'evening, the deepest',
+  '--eve-5': 'evening, before dawn', '--eve-6': 'evening, first light',
   '--sky-1': 'sky 1', '--sky-2': 'sky 2', '--sky-3': 'sky 3', '--sky-4': 'sky 4', '--sky-5': 'sky 5',
   '--water-1': 'water, near', '--water-2': 'water, far', '--sun-1': 'sun disc',
   '--water-deep': 'particle water, deep', '--water-sea': 'particle water, sea', '--water-coral': 'particle water, coral', '--water-gold': 'particle water, gold',

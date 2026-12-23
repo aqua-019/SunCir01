@@ -34,6 +34,10 @@
  --tide-lit:oklch(.7996 .0924 233.58)/* tide, lit side · #7FC8F0 */;--tide-shade:oklch(.7996 .0924 233.58)/* tide, shaded side · #7FC8F0 */;
  --mauve-lit:oklch(.813 .077 332)/* dusk, lit side · #E0B0D8 */;--mauve-shade:oklch(.813 .077 332)/* dusk, shaded side · #E0B0D8 */;
  --num-lit:oklch(.881 .181 94)/* big numbers, lit side · #FFD400 */;--num-shade:oklch(.881 .181 94)/* big numbers, shaded side · #FFD400 */;
+ /* the evening's ground, from under the hero to the foot of the home page (step 46): docs/design/0.8/depth.md */
+ --eve-0:oklch(0 0 0)/* evening, afterglow · #000000 */;--eve-1:oklch(0 0 0)/* evening, after it · #000000 */;--eve-2:oklch(0 0 0)/* evening, dusk going · #000000 */;
+ --eve-3:oklch(0 0 0)/* evening, night · #000000 */;--eve-4:oklch(0 0 0)/* evening, the deepest · #000000 */;
+ --eve-5:oklch(0 0 0)/* evening, before dawn · #000000 */;--eve-6:oklch(0 0 0)/* evening, first light · #000000 */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
  --paper:oklch(1 0 0)/* paper · #FFFFFF */;--on-paper:oklch(0 0 0)/* on paper · #000000 */;
  /* glass, shadow and the pattern */

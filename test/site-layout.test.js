@@ -60,7 +60,7 @@ test('the upgrade: visible true is everywhere, false is hidden, each its first l
   v1.sections.find((s) => s.type === 'reel').visible = false;
   v1.words['hero.title'] = 'Changed <b>words</b>';
   const up = upgrade(v1);
-  assert.equal(up.schema, 11);
+  assert.equal(up.schema, 12);
   for (const s of up.sections) {
     assert.deepEqual(Object.keys(s).sort(), ['id', 'layout', 'show', 'type']);
     assert.equal(s.layout, LAYOUTS[s.type][0].id);
@@ -305,7 +305,7 @@ test('the share lines: og:type, og:site_name, og:title, og:description, og:image
   const html = draw(defaultDocument(), 'home', { shareImage: 'https://abc.public.blob.vercel-storage.com/media/site/s.jpg' });
   assert.match(html, /<meta property="og:type" content="website">/);
   assert.match(html, /<meta property="og:site_name" content="[^"]+">/);
-  assert.match(html, /<meta property="og:title" content="Sunset Circuit Start Line">/);
+  assert.match(html, /<meta property="og:title" content="Sunset Circuit · Fitness on the sand at Jacksonville Beach">/);
   assert.match(html, /<meta property="og:description" content="[^"]+">/);
   assert.match(html, /<meta property="og:image" content="https:\/\/abc\.public\.blob\.vercel-storage\.com\/media\/site\/s\.jpg">/);
   assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);

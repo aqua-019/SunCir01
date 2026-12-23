@@ -16,6 +16,7 @@
      SCSITE.media()               the photos the page's library sections show, by id (step 13), for the viewer.
      SCSITE.sponsors()            step 39, the home page only: the sponsors with months, for the event cards and the
                                   board: [{ name, tier, from, to, link?, logo?: { src, width, height } }].
+     SCSITE.editor()              step 46: true in Editor Mode's preview frame only, where the notes to the team are drawn.
      SCSITE.reduced()             true when nothing should move: the visitor asks for reduced motion, or the site's
                                   Motion switch is off (step 14: the server writes data-motion="off" on <html>).
      SCSITE.form(name)            step 15, the home page only: a form's own questions, { questions: [...] }, for
@@ -85,6 +86,7 @@
     list: function (name) { return has(data.lists, name) ? data.lists[name] : null; },
     media: function () { return data.media; },
     sponsors: function () { return data.sponsors; },
+    editor: function () { return data.preview; },
     reduced: reduced,
     form: function (name) {
       var f = data.forms && has(data.forms, name) ? data.forms[name] : null;

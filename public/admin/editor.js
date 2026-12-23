@@ -794,7 +794,7 @@
     box.appendChild(h('section', { class: 'ed-media-p' }, [h('h3', { text: 'The home strip' }), h('p', { class: 'hint', text: 'Four photos under "Records to beat", left to right.' }),
       h('div', { class: 'ed-tiles' }, (s.home || [null, null, null, null]).map(function (m, i) { return tile(m, 'Place ' + (i + 1) + ': empty'); })), change('home', 'the home strip')]));
     box.appendChild(h('section', { class: 'ed-media-p' }, [h('h3', { text: 'The reel' }), tile(s.reel, 'None chosen: the promo reel that came with the site plays.'), change('reel', 'the reel')]));
-    box.appendChild(h('section', { class: 'ed-media-p' }, [h('h3', { text: 'The drone video' }), tile(s.drone, 'None chosen: the "Drone footage slot" line shows.'), change('drone', 'the drone video')]));
+    box.appendChild(h('section', { class: 'ed-media-p' }, [h('h3', { text: 'The drone video' }), tile(s.drone, 'None chosen: the site shows none.'), change('drone', 'the drone video')]));
     box.appendChild(h('section', { class: 'ed-media-p' }, [h('h3', { text: 'The gallery' }), h('p', { text: plural(s.gallery || 0, 'photo or video is', 'photos and videos are') + ' in the gallery.' }), change('gallery', 'the gallery')]));
     box.appendChild(h('p', null, ['The share picture is part of the draft: ', h('a', { href: '#editor/sharing', text: 'Sharing and search' }), '.']));
     ui.main.appendChild(box);

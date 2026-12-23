@@ -208,7 +208,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 - **One field at a time.** `SCShore.field()` is the one rule for the hero's field and the drift: the hero's while the hero
   is on the screen, the drift after it, and none while the visitor paused them, the tab is hidden, a window is open or the
   page has been still for 20 seconds. Moving, touching or typing starts it again, and a field that rests leaves its last
-  frame on the screen. Pause (the hero's meter) stops both and is kept for the visit (`sessionStorage`, `sc-water`).
+  frame on the screen. Pause (the glass button on the hero) stops both and is kept for the visit (`sessionStorage`, `sc-water`).
 - **It steps down** as the hero's does (half the points, then a pixel ratio of 1) and then has a third step: it stops for
   good, its canvas goes, and the still picture is back.
 - **A ripple** from a touch on bare ground, one a touch. A control, a photo or anything with a fill of its own never
@@ -225,15 +225,30 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
   part with a rule or a fill as wide as its column keeps its width. **A patch's edge reaches 12 px**: in running text it lies
   under every word, but an item of a grid or a row is painted whole, after the item before it. Where two stand closer,
   the second cuts its edge off at the top (`clip-path:inset(0 -12px -12px)`: the podium's points, the portal colours' note).
-- **An alternate band lies under the field.** A section on `--bg-alt` (the home page's lanes, events, book and FAQ) carries
-  `lk-alt`, and its colour is its first child, `<i class="lk-band" aria-hidden="true"></i>`, one layer below: the points
-  run on over its edges. (A pseudo-element would do the same and take the contrast reading from axe, which gives up on
-  one that is positioned.) A pane that covers the page (Editor Mode's panes, a portal sheet) carries `lk-ground`, and has
-  the still picture as its own layer, clipped to it.
+- **A section with a ground of its own lies under the field** (step 46). It carries `lk-eve` and two stops of the evening:
+  `--eve`, its own, and `--eve-up`, the one above it. Its first child, `<i class="lk-band" aria-hidden="true"></i>`, one layer
+  below the field, is that ground: flat behind the words, and blended from the stop above across the section's top padding
+  (`--sec-t`). `--ground` is the colour under a word, wherever it stands (the page's, a pane's or a section's), and
+  `--quiet` follows it, so no patch shows. The ASSERT loop checks on every view that a patch is its ground's colour and that
+  no word stands on a blend. (A pseudo-element of the section would do the same and take the contrast reading from axe,
+  which gives up on one that is positioned, and on a gradient.) The home page's sections and footer are such parts: "The
+  evening", below. A pane that covers the page (Editor Mode's panes, a portal sheet) carries `lk-ground`, and has the still
+  picture as its own layer, clipped to it.
 - It takes no pointer event, is `aria-hidden`, is not printed, and is never inside a photo, a video, a table or a window
   (those are opaque, above it).
 - **Particle water off** (Editor Mode, Look): `shore.js` is on no page and `data-water="off"` on `<html>` takes the still
   picture away too. The switch is the public site's; the portal keeps its still ground.
+
+## The evening
+
+The home page's ground goes from the afterglow under the hero, through the night, to first light at the foot (step 46):
+seven stops, `--eve-0` to `--eve-6`, in every set, with [design/0.8/depth.md](design/0.8/depth.md)'s values; in High contrast
+all seven are the ground. The renderer gives each section its stop from its place in the team's own order
+(`lib/site/evening.js`), so a section moved, hidden or added leaves no seam. Fewer than seven grounds spread over the stops;
+with more, the middle ones repeat, so the night is longer. A section that some visitors do not have (on phones only, on
+computers only, the podcast before it has an episode) takes the ground of the section above it. The coral horizon stays in
+the hero: no word meets a bright band. The fade behind the dock follows the section under it (`home.js`), the page's
+`theme-color` is the first stop, and past the page's two ends the browser shows the first stop and the last.
 
 ## Glass
 
@@ -265,8 +280,7 @@ ASSERT 1 reports any other element that blurs what is behind it, and a panel, a 
 whatever the list says. A new glass control needs a row there with its reason, or ASSERT 1 reports it. The row also
 says which layer the control belongs to for ASSERT 6, which counts layers and not elements: a bar or dock is one, a
 window or sheet is one with all it holds, a toast is one, and the page's own glass controls, all together, are one.
-Three at most are drawn at once. The water's meter on the home page belongs to the page's own glass, though it carries
-the dock's class ([testing.md](testing.md), "The ASSERT checks").
+Three at most are drawn at once. The water's Pause on the home page, an icon button, belongs to the page's own glass.
 
 **Behind a window, glass is solid** (step 44). While a modal window is open, or one of Editor Mode's sheets, the glass
 behind it takes the 92% tint and no blur: it lies under the scrim, where a blur says nothing. So the window, a toast
@@ -406,7 +420,7 @@ other part, and everything both layers share, is in `public/look.css`. What the 
 | Part | In `look.css` | In `admin/kit.css` |
 |---|---|---|
 | The tokens, the scales, the springs, the glass recipe, the scrim, the press, focus and disabled | All of it | |
-| The ground | The page's, `lk-alt` | `lk-ground` |
+| The ground | The page's, `lk-eve` with `lk-band` | `lk-ground` |
 | Buttons, kickers, display type, segmented rows, media and captions, toasts, panels, the podium, steps | All of it | |
 | Wells and stats | `lk-well`, `lk-stat`, `lk-figure` | `lk-owes` |
 | Fields and errors | `lk-field`, `lk-line`, `lk-search`, `lk-find`, `lk-select`, `lk-check`, `lk-error` | `lk-radio`, `lk-find-x`, `lk-reveal`, `lk-form-error` |

@@ -57,7 +57,7 @@ window.SC = (function () {
     { c: 'squats', who: 'Ben S.', v: '55', when: 'Oct 14, 2026' },
     { c: 'plank', who: 'Trey', v: '3:43', when: 'Oct 14, 2026' }
   ];
-  /* Photos taken from the current site's own gallery and home page. Dates as the site labels them. */
+  /* Photos taken from the old site's own gallery and home page. Dates as the site labels them. */
   /* thumb: the 640 px copy in media/thumbs/ (step 17), for tiles; the viewer opens src. */
   var P = function (f, w, h, alt, cap, when, pos) { return { src: M + f + '.jpg', thumb: M + 'thumbs/' + f + '.jpg', w: w, h: h, alt: alt, cap: cap, when: when, pos: pos }; };
   var photos = {
@@ -79,8 +79,8 @@ window.SC = (function () {
   };
   var gallery = ['sep12-plank', 'c31', 'c34', 's7-winners', 'a20', 'c29', 's7-podium', 'b03', 'c42', 's7-ocean'];
   var videos = {
-    reel: { title: 'Start line to sprint', note: 'From the promo reel on the current site. 12 seconds, muted.', src: M + 'reel.mp4', poster: M + 'reel-poster.jpg', w: 928, h: 604 },
-    drone: { title: 'Drone recap', note: 'No drone footage on the current site yet. A generated shoreline holds the slot.', src: null }
+    reel: { title: 'Start line to sprint', note: '12 seconds, muted.', src: M + 'reel.mp4', poster: M + 'reel-poster.jpg', w: 928, h: 604 },
+    drone: { title: 'Drone recap', note: '', src: null }
   };
   return { events: events, schedule: schedule, scheduleEvent: 'dec19', past: past, records: records,
            photos: photos, gallery: gallery, videos: videos };
