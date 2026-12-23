@@ -267,7 +267,8 @@ would.
 claim forms, the viewer) on its own. The browser clock is fixed at January 10, 2030, before every test event;
 motion is reduced, animations and the caret are off, the particle water (`e2e/visual/still.css`) and the videos' own
 controls are hidden, so are the fixed header and the phone's bottom bar in a window taken on its own
-(`e2e/visual/on-its-own.css`), "Last seen" times are masked, and each waits for the fonts (from `/fonts/v1/` from step 17), every
+(`e2e/visual/on-its-own.css`), the ground's still picture, a layer fixed to the screen, lies over the whole of a page taken
+full length (`e2e/visual/whole-page.css`, step 45), "Last seen" times are masked, and each waits for the fonts (from `/fonts/v1/` from step 17), every
 image and the API placeholders. `toHaveScreenshot` takes stylesheets only as files (`stylePath`).
 No pixel may differ beyond rounding (`maxDiffPixels: 0`, `threshold: 0.01`; Playwright's default 0.2 would let a new
 shade of a colour pass), in every view: step 19's one-pixel allowance for `editor-publish` at 390 is gone from step 22
@@ -417,8 +418,8 @@ type, focus and motion tokens came in for both layers, so every baseline was mad
 Blue Hour and Low Tide are replaced by the same views in Graphite and Sunrise (`graphite-…`, `sunrise-…`); High
 contrast's keep their names. The kit page (`/__test/kit?set=<id>`, served with the fakes only) is taken in each set
 (`kit-dusk`, `kit-graphite`, `kit-sunrise`, `kit-high-contrast`) at 390 and 1440: every component of the kit, every
-variant, size and state. The pattern's layer is fixed to the screen, so a page taken full length shows it where the
-screen first stood. A window or section taken on its own leaves it out (`e2e/visual/on-its-own.css`), as it leaves out
+variant, size and state. The pattern's layer is fixed to the screen, so a page taken full length showed it where the
+screen first stood (from step 45 the still picture lies over the whole page there, `e2e/visual/whole-page.css`). A window or section taken on its own leaves it out (`e2e/visual/on-its-own.css`), as it leaves out
 the fixed header and bottom bar: taller than the screen, it moved with each scroll Playwright made, and two pictures in
 a row could differ (`volunteer-window` at 390 did, in the first whole run). Counts: 208 baselines changed (every one but
 Blue Hour's and Low Tide's), 28 added (the five views of `graphite-…` and the five of `sunrise-…` at both widths, 20,
@@ -692,6 +693,13 @@ one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict 
 | 14 | One set-piece, the particle water | The loop: nothing runs for ever but the sheen, a busy button's ring and the radio's wave bars. Beside it, the canvases, with motion on: the water draws on and no other canvas does on the home page, the drift alone does on the gallery and the pay page (step 45), and none does on Today and the kit |
 | 15 | No two sets share both ground and accent | A unit test in `test/look-asserts.test.js`, from the sets' own stylesheets |
 | 16 | Hover and pressed tints mixed from the base with `color-mix()` | A unit test, `test/look-motion.test.js` |
+
+**The words over the particles** (step 45) are checked twice. The loop asks of every view, in the page
+(`e2e/look/words-over-field.js`), that a word on the bare ground has a quiet patch under it, that no part with a fill has
+one, and that a big number clipped to its digits has the fill. `e2e/look/field.spec.js` reads the drawn page: the home page,
+the gallery and the pay page in Dusk, Graphite and Sunrise, once with the ground's picture and once without, and fails where a
+word loses more than .3 of its contrast. The still picture is read at 390 and 1440, the moving field at 390 only: in software
+a window of 1440 draws too slowly to read.
 
 **Reading a failure.** A test holds one soft expectation an ASSERT, so one failure names every ASSERT that found
 something on that view, and each finding is one line of the test's error:

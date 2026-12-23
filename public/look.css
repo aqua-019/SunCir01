@@ -85,10 +85,12 @@ body::before,.lk-ground::before{content:"";position:fixed;inset:0;z-index:-1;poi
    field is quiet there (depth.md: no word loses more than .3 of its contrast; e2e/look/field.spec.js measures it). What
    has a fill of its own turns the patch off for the words in it: here the kit's parts, and in each other stylesheet its
    own. e2e/look/asserts.spec.js finds a word with no patch, and a patch on a fill, on every view. */
-body,.lk-ground{--quiet:color-mix(in oklab,var(--bg) 91%,transparent)}
+body,.lk-ground{--quiet:color-mix(in oklab,var(--bg) 91%,transparent);--quiet-w:fit-content}
 .lk-alt{--quiet:color-mix(in oklab,var(--bg-alt) 91%,transparent)}
 :where(h1,h2,h3,h4,p,dt,dd,label,legend,summary,figcaption,table,.hint,.lbl,.lk-tabs,.lk-podium>li>:not(.lk-step),.lk-steps.lk-bare,.lk-rail,.ghost>span,.foot-g>div,.foot-end){background:var(--quiet);box-shadow:var(--soft) var(--quiet)}
-dialog,.lk-panel,.lk-raised,.lk-well,.lk-tip,.lk-media:not(.ghost),.lk-glass,.lk-dock,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-window-b{--quiet:transparent}
+/* A heading's patch is as wide as its words, not as its column: wider, it is a strip with no points in it. */
+:where(h2,h3,h4,.lk-kicker){width:var(--quiet-w)}
+dialog,.lk-panel,.lk-raised,.lk-well,.lk-tip,.lk-media:not(.ghost),.lk-glass,.lk-dock,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-window-b{--quiet:transparent;--quiet-w:auto}
 /* Particle water off (Editor Mode, Look): no particle and no still picture. */
 html[data-water=off] body::before{display:none}
 @media print{

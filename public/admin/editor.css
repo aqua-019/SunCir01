@@ -19,7 +19,7 @@ body[data-now="editor"] .status{--foot:8.5rem}
 .ed-deploy{margin:0 0 14px}
 .ed-panes{display:block}
 .ed-outline,.ed-main{min-width:0}
-.ed-outline,.ed-main,.ed-hp-top,.ed-item,.ed-media-p{--quiet:transparent}
+.ed-outline,.ed-main,.ed-hp-top,.ed-item,.ed-media-p{--quiet:transparent;--quiet-w:auto}
 .ed-hp-steps,.ed-hp-all{background:var(--quiet)}
 .ed-view,.ed-msgs:empty,.ed-link-pick[hidden]{display:none}
 .ed-ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

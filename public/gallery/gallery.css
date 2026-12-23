@@ -72,11 +72,11 @@ h2{text-transform:uppercase;letter-spacing:.005em}
 }
 
 .gal{padding:var(--s-10) 0 var(--s-foot)}
-.gal h1{font-size:clamp(2.75rem,11vw,5rem)}
+.gal h1{width:var(--quiet-w);font-size:clamp(2.75rem,11vw,5rem)}
 .gal-lede{max-width:60ch;margin-top:var(--s-3);color:var(--ink-2);font-weight:500}
 .gal-g{margin-top:44px}
 .gal-g h2{font:800 clamp(1.5rem,5.5vw,2.125rem)/1.02 var(--font-d)}
-.gal-when{margin-top:6px;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.gal-when{width:var(--quiet-w);margin-top:6px;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .gal-g .media,.gal-ldm{margin-top:var(--s-4);gap:var(--s-3)}
 .gal .ph{border-radius:var(--r-media);background:var(--well)}
 .gal .ph-c{left:10px;right:auto;bottom:10px;display:grid;gap:1px;max-width:calc(100% - 20px);min-height:28px;padding:6px var(--s-3);border-radius:var(--r-alert);color:var(--ink);

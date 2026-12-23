@@ -215,10 +215,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 - **Nothing bright passes behind words.** Words on the bare ground lay a patch of that ground under themselves, 91%
   strong with a soft edge (`--quiet`, `--soft`), so the field fades out around them. It is one rule with no weight in
   `look.css` ("ground"), over the headings, paragraphs, labels, tables and the kit's bare rows. **A part with a fill of its
-  own sets `--quiet:transparent`** beside its fill, or the patch would lie on it as a stain: the kit's parts do in
+  own sets `--quiet:transparent;--quiet-w:auto`** beside its fill, or the patch would lie on it as a stain: the kit's parts do in
   `look.css` and `admin/kit.css`, the rest in their own stylesheets. depth.md allows a word to lose .3 of its contrast to
   the field; `e2e/look/field.spec.js` measures it on the drawn pages (the most any word loses is about .2), and the ASSERT
-  loop finds a bare word with no patch, and a patch on a fill, on every view.
+  loop finds a bare word with no patch, and a patch on a fill, on every view. A heading's patch is as wide as its words
+  (`--quiet-w`): as wide as its column it was a strip with no points in it. A part with a rule or a fill as wide as its
+  column keeps its width.
 - **An alternate band lies under the field.** A section on `--bg-alt` (the home page's lanes, events, book and FAQ) carries
   `lk-alt`, and its colour is its first child, `<i class="lk-band" aria-hidden="true"></i>`, one layer below: the points
   run on over its edges. (A pseudo-element would do the same and take the contrast reading from axe, which gives up on

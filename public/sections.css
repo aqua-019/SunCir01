@@ -25,7 +25,7 @@
    Coral and Night (the well, its links in the highlight); links underlined. site.js keeps --sc-banner-h at its height;
    with it showing, the dock, the hero's words, the menu's close button and every section's scroll stop move down by
    that much (--sc-bh), so it covers nothing. The gallery's banner is the same. */
-.sc-banner{--quiet:transparent;display:flex;align-items:center;min-height:36px;font:700 var(--fs-small)/1.25 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
+.sc-banner{--quiet:transparent;--quiet-w:auto;display:flex;align-items:center;min-height:36px;font:700 var(--fs-small)/1.25 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
 .sc-banner-in{width:min(1180px,100% - 2rem);margin-inline:auto;padding-block:.45rem;text-align:center}
 .sc-banner b{font-weight:800}
 .sc-banner a{color:inherit;text-decoration:underline;text-underline-offset:3px}
@@ -129,7 +129,7 @@ section.l-across .lanes{grid-template-columns:1fr}
 /* text: a narrow column, or centred */
 .lib-text .lib-col{max-width:46rem}
 .lib-text.l-centred .lib-col{margin-inline:auto;text-align:center}
-.lib-text.l-centred .lk-kicker{justify-content:center}
+.lib-text.l-centred :is(.lk-kicker,h2){margin-inline:auto}
 .lib-text.l-centred .lib-body{margin-inline:auto}
 /* text and image: the media card on the right, or the left; text only without its photo */
 .lib-photo{display:grid;gap:10px;min-width:0}
@@ -156,10 +156,10 @@ section.l-across .lanes{grid-template-columns:1fr}
 /* call to action: the band, raised and full width with the Ink button; quiet, a panel with the Start-line cut button */
 .lib-cta{padding:clamp(2.6rem,6vw,4.2rem) 0}
 .lib-cta .wrap{display:grid;justify-items:start;gap:var(--s-4);padding-block:clamp(1.8rem,4vw,3rem)}
-.lib-cta:not(.l-quiet){--quiet:transparent;background:var(--fill-raised);box-shadow:var(--depth-raised)}
+.lib-cta:not(.l-quiet){--quiet:transparent;--quiet-w:auto;background:var(--fill-raised);box-shadow:var(--depth-raised)}
 .lib-cta:not(.l-quiet) .wrap{padding-block:0}
 .lib-cta .lib-body{margin-top:0}
-.lib-cta.l-quiet .wrap{--quiet:transparent;background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--depth-panel);padding-inline:clamp(1.25rem,4vw,2.5rem)}
+.lib-cta.l-quiet .wrap{--quiet:transparent;--quiet-w:auto;background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--depth-panel);padding-inline:clamp(1.25rem,4vw,2.5rem)}
 .lib-cta .lk-btn{margin-top:var(--s-2)}
 /* sponsors: logos on white tiles, in a row or a grid. Every tile is one size (step 16): in a row a fixed width, two
    across on phones; in a grid the column's width. Logos fit one greatest height, names are centred. */

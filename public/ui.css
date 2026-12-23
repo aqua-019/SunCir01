@@ -87,7 +87,7 @@ legend.lbl{margin-bottom:var(--s-2)}
 .rv [data-rv]{opacity:.35;transform:translateY(30px)}
 .rv [data-rv].in{opacity:1;transform:none;transition:opacity var(--spring-fx-t) var(--spring-fx),transform var(--spring-t) var(--spring);transition-delay:calc(var(--i,0)*.15s)}
 /* ---------- round 2 ---------- */
-.smp{margin-top:.8rem}
+.smp{width:var(--quiet-w);margin-top:.8rem}
 .smp::before{content:"Sample";display:inline-block;margin-right:.5rem;padding:0 .375rem;font-size:var(--fs-kicker);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);border:1.5px solid var(--line-strong)}
 .tag.src{min-height:22px;font-size:var(--fs-kicker);background:transparent;color:var(--ink-2);border:1.5px solid var(--line-strong);margin-top:.5rem}
 .tag.src.ask{background:var(--fill-gold);color:var(--on-gold);border-color:var(--gold)}
@@ -531,7 +531,7 @@ table.res{font-size:var(--fs-label)}
 .faq-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--s-5) var(--s-7);align-items:start}
 .faq-sec{display:grid;gap:var(--s-2)}
 .faq-sec h3{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;color:var(--ink-3)}
-.faq-g .fq{--quiet:transparent;border:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);transition:background-color var(--spring-fx-t) var(--spring-fx)}
+.faq-g .fq{--quiet:transparent;--quiet-w:auto;border:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);transition:background-color var(--spring-fx-t) var(--spring-fx)}
 .faq-g .fq[open]{background:var(--fill-raised);box-shadow:var(--depth-raised)}
 .faq-g .fq summary>span{min-width:0}
 .faq-g .fq summary{min-height:52px;padding:var(--s-3) var(--s-4);border-radius:inherit;font-weight:600;line-height:1.35}
@@ -547,7 +547,7 @@ table.res{font-size:var(--fs-label)}
 .faq-g ::search-text{background:color-mix(in oklab,var(--gold) 22%,transparent);color:var(--hl)}
 .faq-0{padding:var(--s-4);border-radius:var(--r-well);background:var(--fill-well);box-shadow:var(--depth-well);color:var(--ink-2)}
 .faq-0 b{color:var(--ink)}
-.faq-ask{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:var(--s-5);font-size:var(--fs-body);color:var(--ink-2)}
+.faq-ask{width:var(--quiet-w);display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:var(--s-5);font-size:var(--fs-body);color:var(--ink-2)}
 /* ── end: faq ── */
 
 /* ── part: notes (step 31) ── */

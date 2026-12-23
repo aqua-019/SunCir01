@@ -28,7 +28,8 @@ particles and the fills took .7 of it back.
 - **The strength is depth.md's .55, and .45 in Graphite**, the board's own ratio: its ground has no hue to soften the points.
 - **The .3 is kept by a quiet patch, not by a fainter field.** At .55 a heading on the bare ground lost up to 1.9 of its 15:1,
   and a word in ink 3 up to .9. A field faint enough to pass on its own could not be seen. So words on the bare ground lay
-  91% of that ground under themselves, with a soft edge: the field fades out around them, and the most any word loses is .24.
+  91% of that ground under themselves, with a soft edge: the field fades out around them, and the most any word loses is .24. A heading's
+  patch is as wide as its words: as wide as the page, it showed on the gallery as a strip with no points.
 - **What has a fill says so** (`--quiet:transparent`). The ASSERT loop now asks every view for both faults: a bare word with
   no patch, and a patch on a fill.
 - **The alternate bands went under the field**, as an element of their own (`lk-band`), so the points run on over a band's

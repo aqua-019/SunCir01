@@ -129,10 +129,15 @@ test('drift.webp: 512 px, see-through, at most 20 KB; the tide tile it replaced 
 
 test('nothing bright passes behind words: words on the bare ground lay a patch of it; what has a fill turns the patch off', () => {
   assert.match(css, /:where\(h1,h2,h3,h4,p,[^{}]*\)\{background:var\(--quiet\);box-shadow:var\(--soft\) var\(--quiet\)\}/, 'no weight, so any rule of a part\'s own wins');
-  assert.match(css, /body,\.lk-ground\{--quiet:color-mix\(in oklab,var\(--bg\) 91%,transparent\)\}/);
+  assert.match(css, /body,\.lk-ground\{--quiet:color-mix\(in oklab,var\(--bg\) 91%,transparent\);--quiet-w:fit-content\}/);
+  assert.match(css, /:where\(h2,h3,h4,\.lk-kicker\)\{width:var\(--quiet-w\)\}/, 'a heading\'s patch is as wide as its words');
   assert.match(css, /\.lk-alt\{--quiet:color-mix\(in oklab,var\(--bg-alt\) 91%,transparent\)\}/);
   const off = rules(css).filter((r) => r.body.includes('--quiet:transparent')).map((r) => r.sel).join(',').split(',');
   for (const part of ['dialog', '.lk-panel', '.lk-raised', '.lk-well', '.lk-glass', '.lk-window-b']) assert.ok(off.includes(part), part);
+  // What turns the patch off gives a heading its column back, or a centred title in a window would stand at the left.
+  for (const f of ['public/look.css', 'public/ui.css', 'public/sections.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'public/admin/kit.css', 'public/admin/admin.css', 'public/admin/editor.css', 'site/templates/home.html']) {
+    assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /--quiet:transparent(?!;--quiet-w:auto)/, f);
+  }
 });
 
 test('look.css: a line, mark or icon that is a state\'s only sign is --coral-text, never --coral', () => {

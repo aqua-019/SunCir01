@@ -50,7 +50,7 @@ test('the checks open the views axe opens, at its widths, compare no picture and
   for (const f of files) {
     const text = read('e2e/look/' + f);
     assert.doesNotMatch(text, /toHaveScreenshot|toMatchSnapshot/, `${f} compares no picture`);
-    assert.doesNotMatch(text, /still\.css|on-its-own\.css|portal-still\.css|addStyleTag/, `${f} stills nothing`);
+    assert.doesNotMatch(text, /still\.css|on-its-own\.css|portal-still\.css|whole-page\.css|addStyleTag/, `${f} stills nothing`);
     assert.doesNotMatch(text, /waitForTimeout|setTimeout\(\s*(?:done|resolve|r)\s*,/, `${f} never sleeps to wait`);
   }
   // Every view closes what it opened, whatever the reading found.

@@ -34,7 +34,7 @@ part of the CSS each rule belongs to: [docs/look.md](docs/look.md). A change sta
   the portal draws are in `public/admin/kit.css`. Glass is for
   controls only; what may be glass is listed in `e2e/look/verdicts.js`.
 - **The particles** on every ground, never in High contrast, and quiet under words: a part with a fill of its own sets
-  `--quiet:transparent`; **two springs** for every motion, none under reduced
+  `--quiet:transparent;--quiet-w:auto`; **two springs** for every motion, none under reduced
   motion or Motion off.
 - Every page works with each switch off, in each set, on a phone and a computer. No new font, no new library, no inline
   style where the CSP applies.

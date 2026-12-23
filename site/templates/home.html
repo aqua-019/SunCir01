@@ -147,7 +147,7 @@ figure.shot figcaption{font-size:var(--fs-label);color:var(--ink-2)}
    off the painted sea is what shows. High contrast: a plain dark sky, a gold sun, no blur. The words sit on the sky
    (test/site-themes.test.js holds the heading at 3:1 on every stop behind it); the next event's card is the one glass
    card, its tint strong enough that its words (all in --ink) pass on every sky stop, on the sun and on the sea. */
-.hero{--quiet:transparent;position:relative;isolation:isolate;overflow:hidden;min-height:690px;display:flex;flex-direction:column;
+.hero{--quiet:transparent;--quiet-w:auto;position:relative;isolation:isolate;overflow:hidden;min-height:690px;display:flex;flex-direction:column;
  background:linear-gradient(180deg,var(--sky-1) 0%,var(--sky-2) 30%,var(--sky-3) 55%,var(--sky-4) 74%,var(--sky-5) 82%)}
 .sea-mask{position:absolute;left:0;right:0;top:56%;bottom:0;z-index:-3;
  background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--sun-1) 12%,transparent) 0 1px,transparent 1px 9px),linear-gradient(180deg,color-mix(in srgb,var(--sky-5) 50%,var(--water-1)) 0%,var(--water-1) 20%,var(--water-2) 100%);
