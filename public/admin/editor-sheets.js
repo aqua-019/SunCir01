@@ -183,7 +183,7 @@
     } });
     s.box = h('section', { class: 'ed-cl' });
     var kids = [];
-    if (!ed.publishHere) kids.push(h('p', { class: 'notice ed-panel-note' }, [icon('info'), h('span', { text: PREVIEW_DEPLOY })]));
+    if (!ed.publishHere) kids.push(h('p', { class: 'ed-panel-note lk-tip-line' }, [icon('info'), h('span', { text: PREVIEW_DEPLOY })]));
     kids.push(s.box);
     kids.push(h('h3', { text: 'What goes live' }));
     kids.push(h('p', { class: 'hint', text: 'Everything below goes live on the site. Anyone on the team can restore an earlier version from the history.' }));
@@ -535,7 +535,7 @@
   // ---------------------------------------------------------------- history
   function drawHistory() {
     var kids = [backToOutline(), groupTitle('History', 'history'),
-      h('p', { class: 'notice ed-panel-note' }, [icon('info'), h('span', { text: 'To undo a bad publish, restore the version before it, then publish.' })])];
+      h('p', { class: 'ed-panel-note lk-tip-line' }, [icon('info'), h('span', { text: 'To undo a bad publish, restore the version before it, then publish.' })])];
     if (ed.frame.mode === 'version') kids.push(h('p', null, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Back to the draft in the preview', onclick: function () { ed.frame.mode = 'work'; loadFrame(); drawMain(); } })]));
     var list = h('ul', { class: 'ed-hist' });
     ed.versions.forEach(function (v) {

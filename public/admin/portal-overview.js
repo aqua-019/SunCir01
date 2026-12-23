@@ -49,7 +49,7 @@
   var MON = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
   function tile(ymd) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''), d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
-    return h('span', { class: 'date-tile sm', 'aria-hidden': 'true' }, d ? [h('span', { class: 'date-m', text: MON.format(d) }), h('span', { class: 'date-d', text: String(d.getUTCDate()) })] : []);
+    return h('span', { class: 'lk-date lk-small', 'aria-hidden': 'true' }, d ? [h('span', { text: MON.format(d) }), h('span', { text: String(d.getUTCDate()) })] : []);
   }
   var CHIP = { draft: 'lk-tag', open: 'lk-status', closed: 'lk-status lk-quiet', past: 'lk-tag' };
   function eventRow(e) {

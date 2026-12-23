@@ -85,7 +85,7 @@ textarea.ed-box.lk-field{min-height:48px}
 .ed-msgs:empty{display:none}
 .ed-err{margin:2px 0 0;padding-left:16px;font-size:.875rem}
 .ed-err::before{content:"";position:absolute;left:0;top:.45em;width:8px;height:8px;border-radius:50%;background:currentColor}
-.ed-note{position:relative;margin:4px 0 0;padding:8px 12px 8px 14px;border-radius:10px;font-size:.875rem;font-weight:600;line-height:1.4;
+.ed-note{position:relative;margin:4px 0 0;padding:8px 12px 8px 14px;border-radius:10px;line-height:1.4;
  color:var(--ink);background:color-mix(in oklab,var(--gold) 14%,transparent);box-shadow:inset 3px 0 0 var(--gold)}
 .ed-note a{color:inherit}
 .ed-hit{outline:var(--focus-w) solid var(--focus);outline-offset:6px;border-radius:6px}
@@ -155,8 +155,6 @@ textarea.ed-box.lk-field{min-height:48px}
 .ed-tile-m{display:block;aspect-ratio:4/3}
 .ed-tile.empty .ed-tile-m{display:grid}
 /* a line with its icon, as a panel (the privacy line, the photos' note, the phone's notes) */
-.ed-panel-note{display:flex;align-items:flex-start;gap:10px;margin:12px 0;padding:12px 14px;border:0;border-radius:12px;
- background:var(--surface-2);box-shadow:var(--depth-panel);color:var(--ink);font-size:.9375rem;line-height:1.45}
 
 /* History: each version a panel; its state a chip */
 .ed-hist{list-style:none;margin:14px 0;padding:0;display:grid;gap:10px}

@@ -253,6 +253,11 @@ export function kitPage(setId, { motion = true } = {}) {
 <div class="kit-two"><ol class="lk-podium" aria-label="The first three"><li><b>Avery</b><span>398</span><span class="lk-step">1</span></li><li><b>Jordan</b><span>371</span><span class="lk-step">2</span></li><li><b>Sam</b><span>355</span><span class="lk-step">3</span></li></ol>
 <div class="kit-cell"><span class="lk-bar kit-70" aria-hidden="true"><i></i></span><span class="lk-bar lk-tide kit-40" aria-hidden="true"><i></i></span><meter class="lk-meter lk-gold" min="0" max="100" value="86" aria-label="Storage, nearly full">86%</meter><meter class="lk-meter lk-err" min="0" max="100" value="100" aria-label="Storage, full">100%</meter><ol class="lk-rail"><li class="done"><b>✓</b><span>You</span></li><li class="now"><b>2</b><span>Challenges</span></li><li><b>3</b><span>Waiver</span></li><li><b>4</b><span>Pay</span></li></ol><p class="lk-rail-n">Step 2 of 4</p></div></div>
 
+<h2 class="lk-h2">Dates, counts, steps and notes</h2>
+<div class="kit-two"><div class="kit-cell"><div class="kit-row"><div class="lk-date"><span>Dec</span><b>19</b></div><div class="lk-date lk-small"><span>Jan</span><b>16</b></div><span class="lk-tally lk-coral">3</span><span class="lk-tally lk-gold">2</span><span class="lk-tally">12</span><span class="lk-tally lk-ok">✓</span><span class="lk-count lk-20">4</span></div>
+<ol class="lk-well lk-timeline"><li><time>5:00</time><b>Check-in opens</b><span>At the tent</span></li><li class="lk-now"><time>6:12</time><b>Sunset</b><span>The start</span></li></ol></div>
+<div class="kit-cell"><ol class="lk-steps"><li>Open the event.</li><li>Press Check in.</li></ol><ol class="lk-steps lk-bare"><li>Come 15 minutes early.</li><li>Show your pass.</li></ol><p class="lk-note">This event is hidden.</p><p class="lk-note lk-err">Two results are missing.</p><p class="lk-note lk-tide"><span class="lk-note-i" aria-hidden="true">!</span> Jordan is editing too.</p><p class="lk-tip-line">The change shows in a minute.</p></div></div>
+
 </main>
 </body>
 </html>

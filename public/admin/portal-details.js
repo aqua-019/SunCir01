@@ -246,7 +246,7 @@
     if ('event_date' in ch && regs) {
       lines.push(plural(regs, 'sign-up has', 'sign-ups have') + ' the old date in their pass email. After saving, email entrants to tell them.');
     }
-    lines.forEach(function (l) { box.appendChild(h('p', { class: 'warn-box', text: l })); });
+    lines.forEach(function (l) { box.appendChild(h('p', { class: 'lk-note', text: l })); });
   }
 
   function readonlyDetails(e) {
@@ -288,8 +288,8 @@
     if (ev.dmsg) kids.push(h('p', { class: 'msg-err', role: 'alert', text: ev.dmsg }));
     if (ev.dwarnings && ev.dwarnings.length) {
       ev.dwarnings.forEach(function (w) {
-        kids.push(h('div', { class: 'warn-box d-warn', role: 'note' }, [
-          h('p', null, [h('span', { class: 'd-warn-i', 'aria-hidden': 'true', text: '!' }), w.message]),
+        kids.push(h('div', { class: 'lk-note d-warn', role: 'note' }, [
+          h('p', null, [h('span', { class: 'lk-note-i', 'aria-hidden': 'true', text: '!' }), w.message]),
           w.code === 'date_moved' ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Email entrants', onclick: function () {
             ev.mail.open = true;
             location.hash = partHref(ev.slug, 'signups');

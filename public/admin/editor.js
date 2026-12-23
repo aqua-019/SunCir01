@@ -466,7 +466,7 @@
 
   // A section whose part the Look's switches leave out says so (step 14).
   function lookNote(text) {
-    return h('p', { class: 'ed-note' }, [text + ' ', h('a', { href: '#editor/look', text: 'Change it in Look' })]);
+    return h('p', { class: 'ed-note lk-note' }, [text + ' ', h('a', { href: '#editor/look', text: 'Change it in Look' })]);
   }
 
   // ---------------------------------------------------------------- changing the document
@@ -782,7 +782,7 @@
   function drawMedia() {
     if (!ed.media && !ed.mediaLoading) loadMedia();
     var box = h('div', { class: 'ed-media' });
-    box.appendChild(h('p', { class: 'notice ed-panel-note' }, [icon('info'), h('span', { text: 'Photos change the site as soon as you place them; they are not part of the draft.' })]));
+    box.appendChild(h('p', { class: 'ed-panel-note lk-tip-line' }, [icon('info'), h('span', { text: 'Photos change the site as soon as you place them; they are not part of the draft.' })]));
     if (!ed.media) { box.appendChild(h('p', { class: 'hint', text: ed.mediaLoading ? 'Loading the photos…' : 'The photos could not be loaded.' })); ui.main.appendChild(box); return; }
     var s = ed.media.showing || {};
     function tile(m, empty) {

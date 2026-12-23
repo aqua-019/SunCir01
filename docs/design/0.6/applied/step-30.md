@@ -35,6 +35,7 @@ take in:
   in the first cell, and the line under it in ink 2. A kit class (`lk-media lk-video`?) would carry it.
 - **The timeline in a well**: "{date}, minute by minute", a dot and a hairline per item, the time as a Condensed number,
   a highlighted item (the sunset) in `--hl`. Step 33's event day may want it.
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **An error under its field**: the message in `--err` with an alert icon, moved under the field (or fieldset) it is
   about. The kit has `lk-status lk-err` but no field error; step 31's windows have the same need.
   **In the kit from step 44** (`docs/look.md`, "Errors").

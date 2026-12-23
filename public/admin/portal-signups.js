@@ -78,7 +78,7 @@
       h('p', { class: 'hint', text: 'Offering a spot emails each person a link to sign up. Spots go first come, first served: the offer holds no place.' })
     ];
     if (d.email && d.email.configured === false) {
-      kids.push(h('p', { class: 'warn-box', text: 'Email is off here. Offering a spot still marks them offered, but no email goes: call or text them instead.' }));
+      kids.push(h('p', { class: 'lk-note', text: 'Email is off here. Offering a spot still marks them offered, but no email goes: call or text them instead.' }));
     }
     if (w.msg) kids.push(h('p', { class: 'msg-err', role: 'alert', text: w.msg }));
     if (!entries.length) {
@@ -400,7 +400,7 @@
         return 'Removed the sign-up ending ' + last4 + '. ' + plural(n, 'place is', 'places are') + ' free again.';
       });
     } }, [
-      paidWords ? h('p', { class: 'warn-box rm-paid', text: paidWords }) : null,
+      paidWords ? h('p', { class: 'lk-note rm-paid', text: paidWords }) : null,
       h('p', { class: 'hint', text: 'Their privacy note, if they left one, is deleted with it. In the email history their address is ' +
         'blanked, and so is the text of their pass email and of any team notice about them: the history keeps only whether each email went, and when.' }),
       err,

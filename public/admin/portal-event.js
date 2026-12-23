@@ -569,7 +569,7 @@
     if (!r.paypal) return out;
     r.paypal.flags.forEach(function (f) {
       var k = r.id + ':flag:' + f.payment_id;
-      out.push(h('div', { class: 'warn-box flag-box', role: 'note' }, [
+      out.push(h('div', { class: 'lk-note flag-box', role: 'note' }, [
         h('p', { class: 'flag-h' }, [h('span', { class: 'lk-status lk-err' }, [h('span', { class: 'lk-sign', 'aria-hidden': 'true', text: '!' }), 'PayPal flag']), h('span', { text: flagText(f) })]),
         captureLine(f) ? h('p', { class: 'hint flag-cap', text: captureLine(f) }) : null,
         owner ? button('Mark as dealt with', 'lk-btn lk-ledge lk-40', k, function () {
@@ -584,7 +584,7 @@
     });
     var clearing = r.paypal.payments.filter(function (p) { return p.status === 'pending'; });
     if (clearing.length && r.payment_status === 'unpaid') {
-      out.push(h('p', { class: 'warn-box', text: 'A PayPal payment of ' + dollars(clearing[0].amount_cents) +
+      out.push(h('p', { class: 'lk-note', text: 'A PayPal payment of ' + dollars(clearing[0].amount_cents) +
         ' is still clearing in PayPal. The sign-up is marked paid by itself once PayPal completes it: do not take money for it at check-in meanwhile.' }));
     }
     return out;
@@ -634,7 +634,7 @@
       if (!online) return next();
       ask({ title: 'Save the change anyway?', text: 'This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money, ' +
         'and a refund happens in PayPal.', yes: 'Save it anyway', from: from }, next);
-    } }, [online ? h('p', { class: 'warn-box', text: 'Paid online with PayPal. The money is in PayPal: changing this here does not refund it. Refund in PayPal first; a full refund there marks this sign-up refunded by itself.' }) : null,
+    } }, [online ? h('p', { class: 'lk-note', text: 'Paid online with PayPal. The money is in PayPal: changing this here does not refund it. Refund in PayPal first; a full refund there marks this sign-up refunded by itself.' }) : null,
       statusBox, methodBox, noteBox, h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', 'data-k': r.id + ':pay-save', text: 'Save payment' })]);
     return h('section', { class: 'reg-paybox' }, head.concat(panel(r, 'pay', s === 'unpaid' ? 'Other payment changes' : 'Change payment', [form])));
   }

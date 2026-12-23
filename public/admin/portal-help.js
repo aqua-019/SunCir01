@@ -75,7 +75,7 @@
     return h('article', { class: 'hp-topic', 'aria-labelledby': 'hp-t' }, [
       h('p', { class: 'ev-back' }, [h('a', { href: '#help', text: '← All topics' })]),
       h('h2', { id: 'hp-t', class: 'hp-title', tabindex: '-1', text: t.title }),
-      h('ol', { class: 'hp-steps' }, t.steps.map(function (s) { return h('li', { text: s }); })),
+      h('ol', { class: 'hp-steps lk-steps' }, t.steps.map(function (s) { return h('li', { text: s }); })),
       h('p', { class: 'hp-go' }, [h('a', { class: 'lk-btn lk-clear lk-48', href: go, text: 'Take me there' })])
     ]);
   }

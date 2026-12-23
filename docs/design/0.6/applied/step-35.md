@@ -114,8 +114,10 @@ in:
 - **A dashed "add here" row**: Arrange's "Add a section here".
 - **A note with its sign**: a panel with an icon at its start (Photos and video's note, Arrange on a phone, the forms'
   privacy line).
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **A panel with a rule at its start**: Someone else (tide), a checklist item (coral, gold), the outline's current row
   (coral).
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **An inline sheet**: the link picker, the kit's sheet without the scrim, under its toolbar.
   **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A menu above its button**: More, a raised list of actions over the bar.

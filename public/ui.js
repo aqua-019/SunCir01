@@ -243,7 +243,7 @@
       host.innerHTML = (LIVE.state === 'down' ? '<p class="hint ev-down" role="status">' + esc(T('signup.unavailable')) + '</p>' : wait ? '<p class="sr" role="status">' + esc(T('events.loading')) + '</p>' : '') + buckets.map(function (b) {
         return '<div class="evb"' + (wait ? ' aria-hidden="true"' : '') + '><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
           var fly = wait ? '' : flyerBox(e), thanks = sponsorsRow(e, 4, wait), p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted', left = Math.max(0, e.cap - going(e));
-          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
+          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '"><div class="ev-d lk-date"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
             '<div class="ev-m"><h4>' + esc(e.name) + '</h4><p class="ev-w">' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') +
             (e.start ? (wait ? ' · ' + ld(T('events.card.starts', { time: e.start })) : ' · <span>' + esc(T('events.card.starts', { time: e.start })) + '</span>') : '') + '</p>' +
             (wait ? (spots ? '<p class="ev-s"><span class="ld ev-bar" aria-hidden="true"></span>' + ld(T('events.card.spots_left', { n: '00', total: e.cap }), 'num') + '</p>' : '') +
@@ -274,8 +274,8 @@
     $$('[data-sc-sched-h]').forEach(function (n) { n.hidden = !rows.length; });
     $$('[data-sc="schedule"]').forEach(function (host) {
       host.hidden = !rows.length;
-      host.innerHTML = rows.length ? '<ol class="sched lk-well">' + rows.map(function (r) {
-        return '<li' + (r[1] === SUNSET_ROW ? ' class="at-sun"' : '') + '><time class="num">' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</li>'; }).join('') +
+      host.innerHTML = rows.length ? '<ol class="lk-timeline lk-well">' + rows.map(function (r) {
+        return '<li' + (r[1] === SUNSET_ROW ? ' class="lk-now"' : '') + '><time class="num">' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</li>'; }).join('') +
         '</ol>' + (isSampleSchedule(rows) ? '<p class="hint smp">' + esc(T('events.schedule.sample', { date: dateText(ev) })) + '</p>' : '') : '';
     });
   }
@@ -631,7 +631,7 @@
       /* Only when paying online is on and money is owed: the server sends a pay token then, and nothing otherwise. */
       (reg.pay_token && reg.total_cents > 0 ? '<p class="lead pay-now">' + esc(T('signup.done.owe', { total: usd(reg.total_cents) })) + '</p>' +
         '<p class="pay-go"><a class="lk-btn lk-clear lk-48" href="/pay#' + esc(reg.pay_token) + '" target="_blank" rel="noopener">' + esc(T('signup.done.pay')) + '</a></p>' : '') +
-      '<h3>' + esc(T('signup.done.next')) + '</h3><ol class="nextl"><li>' + esc(T('signup.done.next1')) + '</li>' +
+      '<h3>' + esc(T('signup.done.next')) + '</h3><ol class="nextl lk-steps lk-bare"><li>' + esc(T('signup.done.next1')) + '</li>' +
       '<li>' + esc(T('signup.done.next2', { n: n })) + '</li><li>' + esc(T('signup.done.next3')) + '</li></ol></div>' +
       '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN2 + '" data-copy>' + esc(T('signup.done.copy')) + '</button><button type="button" class="' + BTN1 + '" data-close>' + esc(T('signup.done.done')) + '</button></footer>';
     drawCode($('canvas', d), code); renderEvents(); refresh();

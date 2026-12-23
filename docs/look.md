@@ -224,6 +224,8 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Viewer, dark in every set, and the phone menu's curtain (step 44) | `<div class="lk-viewer">` or `<dialog class="lk-window lk-viewer">` with `lk-viewer-l`; `<dialog class="lk-curtain"><div class="lk-curtain-in"><nav>…</nav></div></dialog>` |
 | What floats at a screen's foot, an app's places, a menu above its button, a sheet in its page, a panel that fills a phone (step 44) | `lk-dock lk-bottom` or `lk-toast lk-bottom` (`--side`, `--foot`), `<nav class="lk-tabbar lk-places"><div class="lk-places-in">…</div></nav>`, `lk-menu`, `lk-page-sheet`, `lk-full` |
 | Podium, a bar beside its number, a form's rail, a meter with its state (step 44) | `<ol class="lk-podium"><li><b>Avery</b><span>398</span><span class="lk-step">1</span></li>…</ol>` (first, second, third), `<span class="lk-bar"><i></i></span>` (`lk-tide`), `<ol class="lk-rail"><li class="done">…<li class="now">…</ol><p class="lk-rail-n">`, `<meter class="lk-meter lk-gold">` (`lk-err`) |
+| Date tile, count pills, an evening's times, numbered steps (step 44) | `<div class="lk-date"><span>Dec</span><b>19</b></div>` (`lk-small`), `<span class="lk-tally lk-coral">3</span>`, `<span class="lk-count lk-20">`, `<ol class="lk-well lk-timeline"><li><time>…</time><b>…</b><span>…</span></li></ol>` (`lk-now`), `<ol class="lk-steps">` (`lk-bare`) |
+| A note with a rule at its start, and a line with its icon (step 44) | `<p class="lk-note">…</p>` (`lk-err`, `lk-tide`), `lk-note-i` for its sign, `<p class="lk-tip-line"><svg…/>…</p>` |
 | Tabular numbers | `<b class="lk-num">1:04.2</b>` |
 
 **Shape by rank.** Each rank of button has its shape, and ASSERT 12 holds it on every view (`shapeByRank` in

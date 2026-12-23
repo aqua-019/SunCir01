@@ -182,7 +182,7 @@
     box.textContent = '';
     var errs = r.errors.concat(serverErrors(key).filter(function (m) { return r.errors.indexOf(m) < 0; }));
     errs.forEach(function (e) { box.appendChild(h('p', { class: 'lk-error ed-err', text: e })); });
-    (r.notes || []).forEach(function (n) { box.appendChild(h('p', { class: 'ed-note', text: n })); });
+    (r.notes || []).forEach(function (n) { box.appendChild(h('p', { class: 'ed-note lk-note', text: n })); });
   }
 
   // "Back to the original": shows the default document's value first, then puts it back.
@@ -256,7 +256,7 @@
     var url = h('input', { id: id + '-u', class: 'lk-field', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://', hidden: true });
     var urlLabel = h('label', { for: id + '-u', text: 'The address', hidden: true });
     var why = h('p', { class: 'lk-error ed-err', role: 'alert', hidden: true });
-    var hidden = h('p', { class: 'ed-note', hidden: true });
+    var hidden = h('p', { class: 'ed-note lk-note', hidden: true });
     var go = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Add the link', disabled: true });
     function target() { return choose.value === 'https' ? url.value.trim() : choose.value; }
     function check() {
@@ -292,7 +292,7 @@
   // ---- a link's target in the header and footer lists
   function targetControl(f, path, id, key, msgs) {
     var targets = C.targets(ed.spec, !f.lib, ed.doc, f.signup), v = valueOf(f, path) || '';
-    var note = h('p', { class: 'ed-note', hidden: true });
+    var note = h('p', { class: 'ed-note lk-note', hidden: true });
     function noteFor(t) { var hn = C.hiddenNote(ed.spec, ed.doc, t); note.hidden = !hn; note.textContent = hn || ''; }
     var known = targets.some(function (t) { return t.value === v; });
     var sel = h('select', { id: id, 'data-k': key, class: 'lk-field ed-box' }, [
@@ -336,7 +336,7 @@
     if (!ed.media) box.appendChild(h('p', { class: 'hint', text: ed.mediaLoading ? 'Loading the photos…' : 'The photos could not be loaded.' }));
     else {
       var photos = ed.media.photos || [];
-      if (cur && !photos.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note', text: 'The chosen photo is no longer on the site, so no picture shows. Choose another, or None.' }));
+      if (cur && !photos.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note lk-note', text: 'The chosen photo is no longer on the site, so no picture shows. Choose another, or None.' }));
       photos.forEach(function (p) {
         box.appendChild(option(p.id, [h('span', { class: 'lk-media' }, [p.thumb_url ? D.photo(p, 'picker', { alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]),
           h('span', { text: p.caption || p.alt || 'A photo' + (p.event_name ? ' from ' + p.event_name : '') })]));

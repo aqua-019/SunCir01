@@ -287,6 +287,14 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-sign{font-weight:800;line-height:1}
 .lk-count{color:var(--on-gold);background:var(--gold)}
 .lk-tag{color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--neutral)}
+/* The count's other sizes (step 44): lk-20, a small one on an icon. lk-tally: how many of a thing a row is about, or its
+   sign, outlined; filled in the sun or the gold (lk-coral, lk-gold) where it cannot wait. */
+.lk-count.lk-20{justify-content:center;min-width:20px;height:20px;padding:0 6px;font:800 .6875rem/1 var(--font-b);letter-spacing:0;font-variant-numeric:tabular-nums}
+.lk-tally{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 9px;border-radius:var(--r-pill);
+ font:700 .71875rem/1 var(--font-d);letter-spacing:.1em;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:inset 0 0 0 1px var(--neutral)}
+.lk-tally.lk-coral{background:var(--coral);color:var(--on-coral);box-shadow:none}
+.lk-tally.lk-gold{background:var(--gold);color:var(--on-gold);box-shadow:none}
+.lk-tally.lk-ok{color:var(--ok)}
 /* The two small heights, for a chip in a row of a list, and a chip whose words may take a second line (step 44) */
 .lk-24{height:24px;padding:0 10px;font-size:.6875rem}
 .lk-22{height:22px;padding:0 9px;font-size:.6875rem}
@@ -641,6 +649,41 @@ button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:le
 .lk-fold>summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 .lk-said.lk-said{margin:0;padding:14px 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);color:var(--ink-3)}
 /* ── end: rows ── */
+
+/* ── part: dates and notes (step 44) ── */
+/* lk-date: a day as a tile: the month (its first child), the day (its second), and the weekday under them if there is
+   one; lk-small for a row of a list. lk-timeline, on an lk-well: an evening's times, a dot and a line down its side;
+   lk-now marks one with the sun's light. lk-steps: what to do, in order, each in a well with its number; lk-bare: the
+   numbers alone. lk-note: a line to notice, a rule in the gold at its start; lk-err and lk-tide give the rule their
+   colour. lk-note-i: its sign, a filled disc with a "!". lk-tip-line: a line with an icon, as a panel. */
+.lk-date{flex:none;display:grid;place-content:center;justify-items:center;width:50px;height:54px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
+.lk-date>:first-child{font:700 .625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--coral-text)}
+.lk-date>:nth-child(2){font:800 1.625rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
+.lk-date>small{font:700 .6875rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.lk-date.lk-small{width:42px;height:46px;border-radius:10px}
+.lk-date.lk-small>:nth-child(2){font-size:1.15rem}
+.lk-timeline{list-style:none;margin:0;display:grid;gap:12px;padding:16px 16px 16px 18px}
+.lk-timeline li{position:relative;display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:2px 10px;padding-left:20px}
+.lk-timeline li::before{content:"";position:absolute;left:0;top:4px;width:10px;height:10px;border-radius:50%;background:var(--neutral)}
+.lk-timeline li:not(:last-child)::after{content:"";position:absolute;left:4px;top:18px;bottom:-12px;width:2px;background:var(--line)}
+.lk-timeline time{grid-row:span 2;font:800 1.0625rem/1.1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
+.lk-timeline b{font-weight:600;font-size:.9375rem;line-height:1.3}
+.lk-timeline span{font-size:var(--fs-small);line-height:1.4;color:var(--ink-2)}
+.lk-timeline li.lk-now::before{background:var(--hl);box-shadow:0 0 0 4px color-mix(in oklab,var(--hl) 25%,transparent)}
+.lk-timeline li.lk-now time{color:var(--hl)}
+.lk-steps{display:grid;gap:8px;margin:0;padding:0;list-style:none;counter-reset:lk-steps}
+.lk-steps>li{position:relative;min-height:48px;padding:13px 14px 13px 56px;border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well);counter-increment:lk-steps}
+.lk-steps>li::before{content:counter(lk-steps);position:absolute;left:12px;top:11px;display:grid;place-items:center;width:28px;height:28px;
+ border-radius:50%;background:var(--surface-2);color:var(--coral-text);font:800 .9375rem/1 var(--font-d)}
+.lk-steps.lk-bare{gap:10px}
+.lk-steps.lk-bare>li{display:grid;grid-template-columns:28px 1fr;gap:10px;min-height:0;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--ink-2)}
+.lk-steps.lk-bare>li::before{position:static;width:26px;height:26px;background:var(--surface);box-shadow:var(--depth-panel);font-size:.85rem;color:var(--ink)}
+.lk-note{margin:4px 0 12px;padding:12px 14px;border-radius:var(--r-well);background:var(--surface-2);box-shadow:inset 4px 0 0 var(--rule,var(--gold));font-size:.875rem;font-weight:600}
+.lk-note.lk-err{--rule:var(--err)}
+.lk-note.lk-tide{--rule:var(--tide)}
+.lk-note-i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--on-gold);font:800 .8125rem/1 var(--font-d)}
+.lk-tip-line{display:flex;align-items:flex-start;gap:10px;margin:12px 0;padding:12px 14px;border:0;border-radius:12px;background:var(--surface-2);box-shadow:var(--depth-panel);color:var(--ink);font-size:.9375rem;line-height:1.45}
+/* ── end: dates and notes ── */
 
 /* ── part: tables (step 28) ── */
 /* Labels in condensed capitals in ink 3, rows striped at ink 4%, numbers tabular. */

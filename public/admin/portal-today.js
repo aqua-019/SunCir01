@@ -104,9 +104,9 @@
   // no count (a day that has passed, no flyer yet, changes not published) shows its place's icon in the outlined pill instead.
   var PILL_ICON = { mark_past: 'M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4.5M16 3v4.5', draft: 'M4 20h4.5L19.5 9 15 4.5 4 15.5zM12.5 7l4.5 4.5', flyer: 'M5.5 3.5h13v17h-13zM8.5 7.5h7v5h-7zM8.5 16h7' };
   function pill(r) {
-    var tone = r.kind === 'messages' ? ' p-sun' : r.kind === 'claims' ? ' p-gold' : '';
-    if (typeof r.count === 'number') return h('span', { class: 'need-n' + tone, 'aria-hidden': 'true', text: String(r.count) });
-    var el = h('span', { class: 'need-n', 'aria-hidden': 'true' });
+    var tone = r.kind === 'messages' ? ' lk-coral' : r.kind === 'claims' ? ' lk-gold' : '';
+    if (typeof r.count === 'number') return h('span', { class: 'lk-tally' + tone, 'aria-hidden': 'true', text: String(r.count) });
+    var el = h('span', { class: 'lk-tally', 'aria-hidden': 'true' });
     var path = PILL_ICON[r.kind] || PILL_ICON.draft;
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -179,7 +179,7 @@
   // under the name has the whole date).
   function dateTile(ymd) {
     var d = ymdDate(ymd);
-    return h('span', { class: 'date-tile', 'aria-hidden': 'true' }, d ? [h('span', { class: 'date-m', text: fmtMon.format(d) }), h('span', { class: 'date-d', text: String(d.getUTCDate()) })] : []);
+    return h('span', { class: 'lk-date', 'aria-hidden': 'true' }, d ? [h('span', { text: fmtMon.format(d) }), h('span', { text: String(d.getUTCDate()) })] : []);
   }
 
   function drawNext(d) {
@@ -234,7 +234,7 @@
       if (r.kind === 'passes') passRow = r;
     });
     var unchecked = (d.unchecked || []).length > 0;
-    if (!want.length && !unchecked) want.push(td.empty || (td.empty = h('li', { class: 'need-none' }, [h('span', { class: 'need-n p-ok', 'aria-hidden': 'true', text: '✓' }), h('span', { text: 'Nothing needs you right now.' })])));
+    if (!want.length && !unchecked) want.push(td.empty || (td.empty = h('li', { class: 'need-none' }, [h('span', { class: 'lk-tally lk-ok', 'aria-hidden': 'true', text: '✓' }), h('span', { text: 'Nothing needs you right now.' })])));
     td.rows = rows;
     place(box, want);
     state.passes = passRow ? { waiting: passRow.count, test_addresses: passRow.test_addresses, undeliverable: passRow.undeliverable } : null;

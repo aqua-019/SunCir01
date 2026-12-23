@@ -66,7 +66,9 @@ take in:
   **In the kit from step 44** (`docs/look.md`, "Search").
 - **A count pill**: the outlined, coral and gold pills at the start of Today's rows (a number, or a sign for a row with
   no number). `lk-count` is gold only.
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **The date tile**: the month in coral text over the day, on a field-toned tile, at two sizes (Today's next event, Events' rows).
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **A stat in a well**: a number over its label (Today's going, spots left and volunteers).
   **In the kit from step 44** (`docs/look.md`, "Stats in wells").
 - **A row with a chevron**: a link row of a panel (48 px at least, a hover tint, the chevron in ink 3), used by Today,
@@ -81,6 +83,7 @@ take in:
   **In the kit from step 44** (`docs/look.md`, "Errors").
 - **A password field with Show inside it**: a 40 px Clear glass button at the field's right end.
 - **Numbered steps in wells**: a topic's steps, each a well with its number in a circle.
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 
 ## Left out
 

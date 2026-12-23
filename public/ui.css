@@ -207,9 +207,7 @@ dialog.sc-dlg .waiver.photo{max-height:none}
 }
 .done .pay-now{margin-top:16px}
 .done .pay-go{margin-top:10px}
-.nextl{text-align:left;counter-reset:n;display:grid;gap:10px}
-.nextl li{counter-increment:n;display:grid;grid-template-columns:28px 1fr;gap:10px;color:var(--ink-2)}
-.nextl li::before{content:counter(n);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface);box-shadow:var(--depth-panel);font:800 .85rem/1 var(--font-d);color:var(--ink)}
+.nextl{text-align:left}
 .done .sent{margin-top:12px;overflow-wrap:anywhere}
 /* ── end: signup ── */
 
@@ -240,10 +238,9 @@ dialog.sc-dlg .sc-toast{--foot:84px;background-color:var(--glass-solid)}
 .evb-h{margin-bottom:10px;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .ev{display:grid;grid-template-columns:64px minmax(0,1fr) 112px;gap:14px;align-items:start;padding:14px}
 .ev+.ev{margin-top:10px}
-.ev-d{display:grid;justify-items:center;gap:2px;padding:9px 0 8px;border-radius:14px;background:var(--surface);box-shadow:var(--depth-panel)}
-.ev-d b{font:700 .75rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--coral-text)}
-.ev-d span{font:800 1.875rem/.9 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
-.ev-d small{font:700 .6875rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.ev-d{width:auto;height:auto;place-content:normal;gap:2px;padding:9px 0 8px;background:var(--surface);box-shadow:var(--depth-panel)}
+.ev-d>:first-child{font-size:.75rem;line-height:1}
+.ev-d>:nth-child(2){font-size:1.875rem;line-height:.9}
 .ev-m{min-width:0}
 .ev-m h4{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font:800 1.375rem/1 var(--font-d);color:var(--ink)}
 .ev-w{margin-top:4px;font-size:var(--fs-small);line-height:1.45;color:var(--ink-2)}
@@ -281,15 +278,6 @@ a.spn-i:hover,a.spn-i:focus-visible{outline:2px solid var(--focus);outline-offse
 }
 /* The running order (step 30): in a well, a line down the left with a dot at each time; the time a Condensed number,
    the title, its note in ink 2. The sunset line's dot and time are --hl. Hidden with no running order (ui.js). */
-.sched{display:grid;gap:12px;padding:16px 16px 16px 18px}
-.sched li{position:relative;display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:2px 10px;padding-left:20px}
-.sched li::before{content:"";position:absolute;left:0;top:4px;width:10px;height:10px;border-radius:50%;background:var(--neutral)}
-.sched li:not(:last-child)::after{content:"";position:absolute;left:4px;top:18px;bottom:-12px;width:2px;background:var(--line)}
-.sched time{grid-row:span 2;font:800 1.0625rem/1.1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
-.sched b{font-weight:600;font-size:.9375rem;line-height:1.3}
-.sched span{font-size:var(--fs-small);line-height:1.4;color:var(--ink-2)}
-.sched li.at-sun::before{background:var(--hl);box-shadow:0 0 0 4px color-mix(in oklab,var(--hl) 25%,transparent)}
-.sched li.at-sun time{color:var(--hl)}
 /* ── end: events ── */
 
 /* ── part: board (step 29) ── */

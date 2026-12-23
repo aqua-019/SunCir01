@@ -83,9 +83,6 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .logo:focus-visible,.help-q:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 .who-name{color:var(--ink-3);font-size:.8125rem;line-height:1.3;overflow-wrap:anywhere}
 /* The five places are the kit's (lk-places). Messages' count is a count chip on its icon. */
-/* the count chip (the kit's lk-count, small): gold, its number; the link reads "Messages, 3 new" */
-.count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--gold);color:var(--on-gold);
- font:800 .6875rem/1 var(--font-b);letter-spacing:0;font-variant-numeric:tabular-nums}
 @media (max-width:999px){
 .ad-tabs .count{position:absolute;top:6px;left:calc(50% + 4px)}
 /* the content leaves room for the bar: its last line is never under it */
@@ -408,10 +405,7 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .reg-panel form>.fld:first-child{margin-top:0}
 /* payment methods and states: glass segmented tabs that wrap */
 .fixed{margin-top:12px}
-.warn-box{margin:.25rem 0 .9rem;padding:.7rem .9rem;border-left:4px solid var(--gold);background:var(--surface-2);font-weight:600}
-:is([data-screen="event"],[data-screen="door"],.rm-dlg) .warn-box:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *){
- margin:4px 0 12px;padding:12px 14px;border:0;border-radius:var(--r-well);background:var(--surface-2);box-shadow:inset 4px 0 0 var(--gold);font-size:.875rem}
-.flag-box{box-shadow:inset 4px 0 0 var(--err)}
+.passes-in .warn-box{padding:.7rem .9rem;border-left:4px solid var(--gold);background:var(--surface-2);font-weight:600}
 .flag-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0}
 .flag-cap{margin:6px 0 10px;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .reg-kv{margin-top:16px}
@@ -511,7 +505,7 @@ section.mail{margin:0 0 16px;padding:0 16px 20px}
 .mail-cols{display:grid;gap:20px}
 .mail-form>*+*{margin-top:16px}
 .mail-rule{margin:4px 0 0;color:var(--ink-3);font-size:.8125rem}
-.mail-warn,.mail-quota{margin:12px 0 0;padding:12px 14px;border-radius:var(--r-well);background:var(--surface-2);box-shadow:inset 4px 0 0 var(--gold);font-size:.875rem;font-weight:600}
+.mail-warn,.mail-quota{margin:12px 0 0}
 .mail fieldset.mail-aud{min-width:0;margin:16px 0 0;padding:0;border:0}
 .mail-aud>legend{margin-bottom:10px}
 .mail-who{display:flex;max-width:100%}
@@ -645,9 +639,8 @@ section.mail::before{content:none}
 .details>.fld:first-child,.ne-form>.fld:first-child{margin-top:0}
 .d-acts{justify-content:flex-start;gap:8px;margin-top:20px}
 .d-acts .d-save{flex:1}
-.d-warn,.details .warn-box{display:grid;gap:10px;margin:0 0 12px;padding:12px 14px;border-radius:var(--r-well);background:var(--surface-2);box-shadow:inset 4px 0 0 var(--gold)}
+.d-warn,.details .lk-note{display:grid;gap:10px;margin:0 0 12px;font-weight:600}
 .d-warn p{display:flex;align-items:flex-start;gap:10px;margin:0}
-.d-warn-i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold);color:var(--on-gold);font:800 .8125rem/1 var(--font-d)}
 .d-warn .lk-btn{justify-self:start}
 .d-elsewhere{margin:0 0 12px;text-align:left}
 .sched-edit{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:8px}
@@ -943,12 +936,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .screen>.td-find+.found+.sub,.screen>.td-find+.found[hidden]+.sub{margin-top:.4rem}
 .needs:empty{display:none}
 .need-in{padding:12px 14px}
-.need-n{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 9px;border-radius:var(--r-pill);
- font:700 .71875rem/1 var(--font-d);letter-spacing:.1em;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:inset 0 0 0 1px var(--neutral)}
-.need-n.p-sun{background:var(--coral);color:var(--on-coral);box-shadow:none}
-.need-n.p-gold{background:var(--gold);color:var(--on-gold);box-shadow:none}
-.need-n.p-ok{color:var(--ok)}
-.need-n .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.needs .lk-tally .ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .need-txt{display:grid;gap:2px;flex:1 1 auto;min-width:0}
 .need-t{font-size:.90625rem;font-weight:500;overflow-wrap:anywhere}
 .need-s{color:var(--ink-2);font-size:.8125rem;overflow-wrap:anywhere}
@@ -967,8 +955,6 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 /* the next event */
 .next-ev{padding:14px}
 .next-h{display:flex;align-items:center;gap:12px}
-.date-tile{flex:none;display:grid;place-content:center;justify-items:center;width:50px;height:54px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
-.date-m{font:700 .625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--coral-text)}
 .next-name{min-width:0}
 .next-ev h3{font:800 1.3125rem/1 var(--font-d);text-transform:uppercase;overflow-wrap:anywhere}
 .next-ev .ev-when{margin-top:4px;color:var(--ink-2);font-size:.8125rem;font-weight:400}
@@ -977,7 +963,6 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .next-nums>.lk-stat{justify-content:center;align-items:center;min-height:64px;padding:9px 4px;border-radius:16px;text-align:center}
 .next-nums dt{line-height:1.1}
 .next-nums dd{font-size:1.625rem;line-height:.95;color:var(--ink)}
-.date-d{font:800 1.625rem/.95 var(--font-d);font-variant-numeric:tabular-nums;color:var(--ink)}
 .next-nums dd small{display:inline;margin-left:2px;font:800 1rem/1 var(--font-d);color:var(--ink-3)}
 .next-acts{display:flex;gap:8px;margin-top:12px}
 .next-acts>.lk-btn{flex:1}
@@ -1002,10 +987,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .ev-rows>.sub:first-child{margin-top:0}
 .ev-row{min-height:56px;padding:12px 14px}
 .ev-row:hover .ev-row-n{text-decoration:underline;text-underline-offset:3px}
-.date-tile.sm{width:42px;height:46px;border-radius:10px}
-.date-tile.sm .date-m{font-size:.625rem}
-.date-tile.sm .date-d{font-size:1.15rem}
-.ev-row.st-past .date-m{color:var(--ink-3)}
+.ev-row.st-past .lk-date>:first-child{color:var(--ink-3)}
 .ev-row-m{flex:1;min-width:0;display:grid;gap:4px}
 .ev-row-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .ev-row-n{font:800 1.125rem/1.1 var(--font-d);text-transform:uppercase;letter-spacing:.01em;overflow-wrap:anywhere}
@@ -1072,10 +1054,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .hp-item:hover{text-decoration:underline;text-underline-offset:3px}
 .hp-title{font-size:1.75rem;line-height:1.05}
 .hp-title:focus{outline:none}
-.hp-steps{display:grid;gap:8px;margin:14px 0 18px;padding:0;list-style:none;counter-reset:hp}
-.hp-steps>li{position:relative;min-height:48px;padding:13px 14px 13px 56px;border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well);counter-increment:hp}
-.hp-steps>li::before{content:counter(hp);position:absolute;left:12px;top:11px;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;
- border-radius:50%;background:var(--surface-2);color:var(--coral-text);font:800 .9375rem/1 var(--font-d)}
+.hp-steps{margin:14px 0 18px}
 .hp-go{margin:0}
 .hp-topic .ev-back{margin:0 0 .4rem}
 /* ── end: help ── */
@@ -1160,7 +1139,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .door-in-btn.lk-40{min-height:48px}
 .door-card .reg-saving,.door-card .msg-err{margin:12px 0 0}
 .door-updated{margin-top:20px;color:var(--ink-3);font-size:.8125rem}
-.door-note{margin:10px 0;padding:8px 12px;border-radius:var(--r-well);background:var(--well);box-shadow:inset 4px 0 0 var(--gold);overflow-wrap:anywhere;white-space:pre-line;font-size:.875rem}
+.door-note{margin:10px 0;padding:8px 12px;background:var(--well);overflow-wrap:anywhere;white-space:pre-line;font-weight:400}
 .door-note b{color:var(--hl)}
 @media (max-width:359px){
 .door-tiles>.lk-stat{padding:8px}

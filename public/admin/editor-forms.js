@@ -57,16 +57,16 @@
     top.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Show in the preview', onclick: function () { api.openForm(form); } }));
     out.push(h('p', { class: 'ed-links ed-form-top' }, top.reduce(function (acc, el, i) { if (i) acc.push(' \u00b7 '); acc.push(el); return acc; }, [])));
     // Step 35: the privacy line, a panel with its icon
-    out.push(h('p', { class: 'notice ed-form-privacy ed-panel-note' }, [api.icon('lock'), h('span', { text: PRIVACY })]));
+    out.push(h('p', { class: 'ed-form-privacy ed-panel-note lk-tip-line' }, [api.icon('lock'), h('span', { text: PRIVACY })]));
     if (form === 'signup') {
-      out.push(h('p', { class: 'ed-note ed-form-waiver' }, [WAIVER + ' ', h('a', { href: '#editor/window-signup', text: 'The waiver\'s words' })]));
+      out.push(h('p', { class: 'ed-note lk-note ed-form-waiver' }, [WAIVER + ' ', h('a', { href: '#editor/window-signup', text: 'The waiver\'s words' })]));
     }
-    if (!tablet()) out.push(h('p', { class: 'notice ed-form-phone ed-panel-note' }, [api.icon('info'), h('span', { text: 'Adding and arranging questions is on a tablet or computer.' })]));
+    if (!tablet()) out.push(h('p', { class: 'ed-form-phone ed-panel-note lk-tip-line' }, [api.icon('info'), h('span', { text: 'Adding and arranging questions is on a tablet or computer.' })]));
     out.push(questionsBlock(fieldOf(form), S));
     return out;
   }
   // The waiver's note at the top of the sign-up window's group, where its words are.
-  function waiverNote() { return h('p', { class: 'ed-note ed-form-waiver', text: WAIVER }); }
+  function waiverNote() { return h('p', { class: 'ed-note lk-note ed-form-waiver', text: WAIVER }); }
 
   function questionsBlock(f, S) {
     var form = f.form, list = qs(form), key = listKey(form), full = tablet();
@@ -196,7 +196,7 @@
     var info = (S.question_type_info || {})[q.type];
     return h('div', { class: 'ed-f ed-sub-f' }, [h('label', { for: id, text: 'Type' }), h('span', { class: 'lk-select ed-sel' }, [sel]),
       info ? h('p', { class: 'hint', text: info.line }) : null,
-      live(form, q.id) ? h('p', { class: 'ed-note', text: KEPT }) : null]);
+      live(form, q.id) ? h('p', { class: 'ed-note lk-note', text: KEPT }) : null]);
   }
 
   function requiredField(form, q, i, qkey) {
@@ -252,7 +252,7 @@
       box.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32 ed-add', text: 'Add an option', 'data-k': qkey + '/options#add', disabled: opts.length >= max || null,
         onclick: function () { addOption(form, i); } }));
       box.appendChild(h('p', { class: 'hint', text: q.type === 'choice' ? 'From ' + min + ' to ' + max + ' options. Up to 6 show as buttons; more show as a list.' : 'From ' + min + ' to ' + max + ' options.' }));
-      if (live(form, q.id)) box.appendChild(h('p', { class: 'ed-note', text: KEPT }));
+      if (live(form, q.id)) box.appendChild(h('p', { class: 'ed-note lk-note', text: KEPT }));
     }
     return box;
   }
