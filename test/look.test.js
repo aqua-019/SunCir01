@@ -107,11 +107,14 @@ test('look.css: the ground is the drift\'s still picture, as a mask, behind ever
   assert.match(css, /-webkit-mask:url\(\/look\/drift\.webp\) 0 0\/512px 512px repeat;mask:url\(\/look\/drift\.webp\) 0 0\/512px 512px repeat/);
   assert.match(css, /html\[data-water=off\] body::before\{display:none\}/, 'Particle water off: no still picture either');
   assert.match(css, /@media print\{\s*body::before,\.lk-ground::before\{display:none\}/);
-  // An alternate band is under the one fixed layer: its colour is an element of its own, below the field.
-  assert.match(css, /\.lk-band\{position:absolute;inset:0;z-index:-2;background:var\(--bg-alt\)\}/);
-  for (const f of ['lanes', 'events', 'book', 'faq']) {
-    assert.match(read(`site/templates/sections/${f}.html`), /^<section class="[^"]*\blk-alt\b[^"]*" id="\w+">\n <i class="lk-band" aria-hidden="true"><\/i>\n/, f);
-  }
+  // A section's ground is under the one fixed layer (step 46): its colour is an element of its own, below the field. It is
+  // flat behind the words: the last step of the blend is inside the top padding.
+  assert.match(css, /\.lk-band\{position:absolute;inset:0;z-index:-2;background:var\(--eve\)\}/);
+  const blend = /\.lk-band::before\{content:"";position:absolute;inset:0 0 auto;height:var\(--sec-t\);\s*background:linear-gradient\((.*)\)\}/.exec(css);
+  assert.ok(blend, 'the blend');
+  assert.match(blend[1], /^var\(--eve-up\),/, 'it starts on the stop above');
+  assert.match(blend[1], /,var\(--eve\) 90%$/, 'and is its own before the words begin');
+  assert.doesNotMatch(css, /lk-alt/);
   assert.match(css, /\.lk-btn:active\{transform:scale\(\.96\)/);
   assert.match(css, /\.lk-ink:active,\.lk-ledge:active\{transform:translateY\(3px\)/);
 });
@@ -129,9 +132,8 @@ test('drift.webp: 512 px, see-through, at most 20 KB; the tide tile it replaced 
 
 test('nothing bright passes behind words: words on the bare ground lay a patch of it; what has a fill turns the patch off', () => {
   assert.match(css, /:where\(h1,h2,h3,h4,p,[^{}]*\)\{background:var\(--quiet\);box-shadow:var\(--soft\) var\(--quiet\)\}/, 'no weight, so any rule of a part\'s own wins');
-  assert.match(css, /body,\.lk-ground\{--quiet:color-mix\(in oklab,var\(--bg\) 91%,transparent\);--quiet-w:fit-content\}/);
+  assert.match(css, /body,\.lk-ground\{--ground:var\(--bg\)\}\s*\.lk-eve\{--ground:var\(--eve\)\}\s*body,\.lk-ground,\.lk-eve\{--quiet:color-mix\(in oklab,var\(--ground\) 91%,transparent\);--quiet-w:fit-content\}/, 'a patch is its own ground\'s colour');
   assert.match(css, /:where\(h2,h3,h4,\.lk-kicker\)\{width:var\(--quiet-w\)\}/, 'a heading\'s patch is as wide as its words');
-  assert.match(css, /\.lk-alt\{--quiet:color-mix\(in oklab,var\(--bg-alt\) 91%,transparent\)\}/);
   const off = rules(css).filter((r) => r.body.includes('--quiet:transparent')).map((r) => r.sel).join(',').split(',');
   for (const part of ['dialog', '.lk-panel', '.lk-raised', '.lk-well', '.lk-glass', '.lk-window-b']) assert.ok(off.includes(part), part);
   // What turns the patch off gives a heading its column back, or a centred title in a window would stand at the left.

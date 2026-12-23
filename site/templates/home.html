@@ -53,6 +53,10 @@
  --tide-lit:oklch(.683 .085 213.9)/* tide, lit side · #53A7B9 */;--tide-shade:oklch(.592 .085 254.5)/* tide, shaded side · #5A80B0 */;
  --mauve-lit:oklch(.702 .075 353.9)/* dusk, lit side · #C58CA2 */;--mauve-shade:oklch(.611 .075 313.3)/* dusk, shaded side · #9476A4 */;
  --num-lit:oklch(.884 .135 93.3)/* big numbers, lit side · #F7D767 */;--num-shade:oklch(.814 .135 69.5)/* big numbers, shaded side · #FAB158 */;
+ /* the evening's ground, from under the hero to the foot of the home page (step 46): docs/design/0.8/depth.md */
+ --eve-0:oklch(.3 .062 330)/* evening, afterglow · #3F213C */;--eve-1:oklch(.27 .058 308)/* evening, after it · #2E1E3C */;--eve-2:oklch(.232 .048 287)/* evening, dusk going · #1C1933 */;
+ --eve-3:oklch(.194 .031 269.3)/* evening, night · #0F1423 */;--eve-4:oklch(.172 .036 248)/* evening, the deepest · #03111F */;
+ --eve-5:oklch(.215 .046 265)/* evening, before dawn · #0F182F */;--eve-6:oklch(.3 .06 345)/* evening, first light · #432135 */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
  --paper:oklch(.939 .014 78.3)/* paper · #F0EAE1 */;--on-paper:oklch(.234 .016 53.8)/* on paper · #241C17 */;
  /* glass, shadow and the pattern */
@@ -75,10 +79,16 @@
 /* ── end: tokens ── */
 
 /* ── part: shared (shared) ── */
+/* The page is one evening (step 46): under the hero its afterglow, then the night, and first light at the foot. Each
+   section stands on one stop of it (look.css, lk-eve; which one: lib/site/evening.js), and the change to the next is in
+   the padding above its words (--sec-t). Past the page's two ends the browser shows the body's colour: the first stop's
+   above, and once the hero has left the screen the last one's below. */
+body{--ground:var(--eve-0);background:var(--eve-0)}
+body[data-sc-past]{background:var(--eve-6)}
 option{color:var(--on-paper)}
 section{scroll-margin-top:72px}
 h1,h2,h3,h4{text-transform:uppercase;letter-spacing:.005em}
-.sec{padding:clamp(3.5rem,8vw,6rem) 0}
+.sec{--sec-t:clamp(2.75rem,7vw,6rem);padding:var(--sec-t) 0 clamp(1.75rem,6vw,5rem)}
 h2{font-size:clamp(2.6rem,6vw,4.6rem);font-weight:800;line-height:.92}
 .lede{font-size:clamp(1.05rem,1.4vw,1.2rem);color:var(--ink-2);max-width:58ch;margin-top:1rem}
 .sec-h{margin-bottom:clamp(1.6rem,3vw,2.6rem)}
@@ -98,13 +108,14 @@ figure.shot figcaption{font-size:var(--fs-label);color:var(--ink-2)}
 /* ── part: header (step 29) ── */
 /* The header (step 29): the banner first (sections.css), then the floating glass dock, a 52 px pill 16 px from the
    sides and 12 px below the banner, fixed as the page scrolls. Once the page has scrolled (.stuck) the ground fades in
-   behind the dock, so what passes under it fades out under its blur. On a computer: the logo and name, the section
+   behind the dock, so what passes under it fades out under its blur: the ground of the section it is over (step 46:
+   home.js gives .top that section's --ground). On a computer: the logo and name, the section
    links (the current one ink, the others dim while one is hovered) and Register. On a phone (900 px and down): the
    logo, Register and the menu button; the menu is a curtain over the page (.sc-menu, a modal dialog). */
-.top{position:fixed;inset:0 0 auto 0;z-index:40;pointer-events:none}
+.top{--ground:var(--bg);position:fixed;inset:0 0 auto 0;z-index:40;pointer-events:none}
 .top>*{pointer-events:auto}
 .top::before{content:"";position:absolute;inset:0 0 -24px 0;z-index:-1;pointer-events:none;opacity:0;
- background:linear-gradient(180deg,var(--bg) 0,color-mix(in srgb,var(--bg) 72%,transparent) 62%,transparent);transition:opacity var(--spring-fx-t) var(--spring-fx)}
+ background:var(--ground);-webkit-mask:linear-gradient(#000,rgb(0 0 0/.72) 62%,transparent);mask:linear-gradient(#000,rgb(0 0 0/.72) 62%,transparent);transition:opacity var(--spring-fx-t) var(--spring-fx),background-color var(--spring-fx-t) var(--spring-fx)}
 .top.stuck::before{opacity:1}
 .dock-row{padding:var(--s-3) var(--s-4) 0;pointer-events:none}
 .sc-dock{max-width:1180px;margin-inline:auto;gap:var(--s-2);pointer-events:auto}
@@ -226,7 +237,6 @@ body{--sc-bh:0px}
 /* Records to beat (step 29): the kicker, four records in wells (the challenge, the big number, who and when in ink 3),
    two by two on a phone and four across on a computer; then the home strip's four photos as media cards with glass
    caption pills, and the plain link to the gallery. */
-.recs{padding:0 0 clamp(3.5rem,8vw,6rem)}
 .marks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
 .rec.lk-stat{gap:var(--s-2);padding:14px;min-width:0}
 .rec span{font-size:var(--fs-micro)}
@@ -339,7 +349,7 @@ body{--sc-bh:0px}
    capitals and the address under it small; each column's heading a label in ink 3, its links in ink 2 (ink and an
    underline on hover and focus). Under them a hairline, the small print, and Back to the start line, a Start-line cut
    button to the top of the page. Below 360 px the columns follow the set's --foot-narrow (step 16). */
-footer.foot{padding:var(--s-foot) 0 7rem}
+footer.foot{--sec-t:clamp(4.25rem,9vw,8rem);padding:var(--sec-t) 0 7rem}
 .foot-g{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:var(--s-7)}
 .foot-tag{margin-top:10px;font-size:var(--fs-small);line-height:1.55;color:var(--ink-2)}
 .foot-tag::first-line{font:700 var(--fs-body)/1.6 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}

@@ -277,13 +277,15 @@ function beside() {
     try {
       const patch = 'color-mix(in oklab,var(--bg) 91%,transparent)';
       const broken = (css) => page.evaluate((text) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(text); document.adoptedStyleSheets = text ? [sheet] : []; }, css);
-      expect(await page.evaluate(quietGround)).toEqual({ bare: [], over: [], dimmed: [], unseen: [] });
+      expect(await page.evaluate(quietGround)).toEqual({ bare: [], over: [], dimmed: [], unseen: [], stained: [], high: [] });
       for (const [fault, css] of [
         ['bare', 'main h2{background:none!important}'],
         ['over', `.lk-raised{--quiet:${patch}!important}`],
         ['over', `.lk-raised{box-shadow:var(--soft) ${patch}!important}`],
         ['dimmed', '.lk-podium>li>span{clip-path:none!important}'],
         ['unseen', '.lk-stat>b{color:var(--ok)!important}'],
+        ['stained', '.lk-eve{--quiet:color-mix(in oklab,var(--bg) 91%,transparent)!important}'],
+        ['high', '#lanes .lk-kicker{margin-top:-30px!important}'],
       ]) {
         await broken(css);
         expect((await page.evaluate(quietGround))[fault], css).not.toEqual([]);
@@ -374,6 +376,8 @@ for (const view of LIST) {
         expect.soft(quiet.over, 'and nothing with a fill of its own has one laid on it').toEqual([]);
         expect.soft(quiet.dimmed, 'and no patch\'s soft edge is painted over the words before it').toEqual([]);
         expect.soft(quiet.unseen, 'a number drawn as its fill has the fill, and no colour of its own under it').toEqual([]);
+        expect.soft(quiet.stained, 'a patch is the colour of the ground it lies on (step 46)').toEqual([]);
+        expect.soft(quiet.high, 'and no word stands where that ground still blends from the one above').toEqual([]);
       } finally {
         shown.done?.();
       }

@@ -2,6 +2,7 @@
 // the checks on them, what the server draws with links and with none, and Editor Mode's part. The link rule itself is in
 // podcast.test.js; what the browser draws (the episodes, Listen to the winners, the winners' headphones) is in
 // e2e/journeys/podcast.spec.js. Pure: no database, no network.
+import { noEvening } from './fixtures/no-evening.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -93,7 +94,7 @@ test('the links are checked as the browser checks them: the place, its own hosts
 });
 
 test('the server draws the words and each link with its glyph and its word, and leaves the episodes to the browser', () => {
-  const html = draw(defaultDocument()), sec = sectionOf(html);
+  const html = noEvening(draw(defaultDocument())), sec = sectionOf(html);
   assert.ok(html.indexOf('id="board"') < html.indexOf('id="podcast"') && html.indexOf('id="podcast"') < html.indexOf('id="events"'));
   assert.match(sec, /^<section class="sec" id="podcast">/, 'shown');
   const links = [...sec.matchAll(/<li><a class="lk-icon lk-iconlink lk-worded" href="([^"]+)" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="\/look\/social\/icons\.svg#([a-z]+)"\/><\/svg><span>([^<]+)<\/span><\/a><\/li>/g)];
@@ -110,7 +111,7 @@ test('with no link to the show the section waits hidden, and so does every link 
   const none = defaultDocument();
   none.lists.podcast = [];
   none.words['intro.big'] = 'Hear [the winners](#podcast) talk.';
-  const html = draw(none), sec = sectionOf(html);
+  const html = noEvening(draw(none)), sec = sectionOf(html);
   assert.match(sec, /^<section class="sec" id="podcast" data-sc-podcast hidden>/);
   assert.doesNotMatch(sec, /lk-iconlinks|Listen on/);
   assert.match(html, /<a href="#podcast" data-sc-podcast hidden>Podcast<\/a>/);

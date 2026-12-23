@@ -154,7 +154,7 @@ section.l-across .lanes{grid-template-columns:1fr}
 .lib-video.l-beside .lib-cols{grid-template-columns:1fr 1.6fr;align-items:center}
 }
 /* call to action: the band, raised and full width with the Ink button; quiet, a panel with the Start-line cut button */
-.lib-cta{padding:clamp(2.6rem,6vw,4.2rem) 0}
+.lib-cta{--sec-t:clamp(2.6rem,6vw,4.2rem);padding:var(--sec-t) 0}
 .lib-cta .wrap{display:grid;justify-items:start;gap:var(--s-4);padding-block:clamp(1.8rem,4vw,3rem)}
 .lib-cta:not(.l-quiet){--quiet:transparent;--quiet-w:auto;background:var(--fill-raised);box-shadow:var(--depth-raised)}
 .lib-cta:not(.l-quiet) .wrap{padding-block:0}

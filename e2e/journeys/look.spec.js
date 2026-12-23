@@ -68,12 +68,13 @@ test('portal colours: Sunrise survives a reload, is in before the first paint, a
   if (timing.blocking) expect(timing.blocking).toBe('blocking');
   expect(await ground(page)).toBe('#F5EFE7');
 
-  // The public site keeps its own colours (Dusk here): no set file, its own ground and theme-color.
-  for (const path of ['/', '/gallery', '/pay']) {
+  // The public site keeps its own colours (Dusk here): no set file, its own ground and theme-color. The home page's is the
+  // evening's first stop (step 46).
+  for (const [path, own] of [['/', '#3F213C'], ['/gallery', '#0F1423'], ['/pay', '#0F1423']]) {
     await page.goto(path);
     expect(await setLinks(page), path).toEqual([]);
-    expect(await ground(page), path).toBe('#0F1423');
-    await expect(page.locator('meta[name="theme-color"]'), path).toHaveAttribute('content', '#0F1423');
+    expect(await ground(page), path).toBe(own);
+    await expect(page.locator('meta[name="theme-color"]'), path).toHaveAttribute('content', own);
   }
 
   // Back to Dusk: the file goes, and so does the choice's colour.

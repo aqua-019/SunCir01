@@ -225,15 +225,30 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
   part with a rule or a fill as wide as its column keeps its width. **A patch's edge reaches 12 px**: in running text it lies
   under every word, but an item of a grid or a row is painted whole, after the item before it. Where two stand closer,
   the second cuts its edge off at the top (`clip-path:inset(0 -12px -12px)`: the podium's points, the portal colours' note).
-- **An alternate band lies under the field.** A section on `--bg-alt` (the home page's lanes, events, book and FAQ) carries
-  `lk-alt`, and its colour is its first child, `<i class="lk-band" aria-hidden="true"></i>`, one layer below: the points
-  run on over its edges. (A pseudo-element would do the same and take the contrast reading from axe, which gives up on
-  one that is positioned.) A pane that covers the page (Editor Mode's panes, a portal sheet) carries `lk-ground`, and has
-  the still picture as its own layer, clipped to it.
+- **A section with a ground of its own lies under the field** (step 46). It carries `lk-eve` and two stops of the evening:
+  `--eve`, its own, and `--eve-up`, the one above it. Its first child, `<i class="lk-band" aria-hidden="true"></i>`, one layer
+  below the field, is that ground: flat behind the words, and blended from the stop above across the section's top padding
+  (`--sec-t`). `--ground` is the colour under a word, wherever it stands (the page's, a pane's or a section's), and
+  `--quiet` follows it, so no patch shows. The ASSERT loop checks on every view that a patch is its ground's colour and that
+  no word stands on a blend. (A pseudo-element of the section would do the same and take the contrast reading from axe,
+  which gives up on one that is positioned, and on a gradient.) The home page's sections and footer are such parts: "The
+  evening", below. A pane that covers the page (Editor Mode's panes, a portal sheet) carries `lk-ground`, and has the still
+  picture as its own layer, clipped to it.
 - It takes no pointer event, is `aria-hidden`, is not printed, and is never inside a photo, a video, a table or a window
   (those are opaque, above it).
 - **Particle water off** (Editor Mode, Look): `shore.js` is on no page and `data-water="off"` on `<html>` takes the still
   picture away too. The switch is the public site's; the portal keeps its still ground.
+
+## The evening
+
+The home page's ground goes from the afterglow under the hero, through the night, to first light at the foot (step 46):
+seven stops, `--eve-0` to `--eve-6`, in every set, with [design/0.8/depth.md](design/0.8/depth.md)'s values; in High contrast
+all seven are the ground. The renderer gives each section its stop from its place in the team's own order
+(`lib/site/evening.js`), so a section moved, hidden or added leaves no seam. Fewer than seven grounds spread over the stops;
+with more, the middle ones repeat, so the night is longer. A section that some visitors do not have (on phones only, on
+computers only, the podcast before it has an episode) takes the ground of the section above it. The coral horizon stays in
+the hero: no word meets a bright band. The fade behind the dock follows the section under it (`home.js`), the page's
+`theme-color` is the first stop, and past the page's two ends the browser shows the first stop and the last.
 
 ## Glass
 
@@ -406,7 +421,7 @@ other part, and everything both layers share, is in `public/look.css`. What the 
 | Part | In `look.css` | In `admin/kit.css` |
 |---|---|---|
 | The tokens, the scales, the springs, the glass recipe, the scrim, the press, focus and disabled | All of it | |
-| The ground | The page's, `lk-alt` | `lk-ground` |
+| The ground | The page's, `lk-eve` with `lk-band` | `lk-ground` |
 | Buttons, kickers, display type, segmented rows, media and captions, toasts, panels, the podium, steps | All of it | |
 | Wells and stats | `lk-well`, `lk-stat`, `lk-figure` | `lk-owes` |
 | Fields and errors | `lk-field`, `lk-line`, `lk-search`, `lk-find`, `lk-select`, `lk-check`, `lk-error` | `lk-radio`, `lk-find-x`, `lk-reveal`, `lk-form-error` |

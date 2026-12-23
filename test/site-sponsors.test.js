@@ -2,6 +2,7 @@
 // months, who is current, and whom an event thanks), the validator and the upgrade (schema 8: each Sponsors section's
 // list moved to the site's one), what a section draws, what the page carries for the event cards and the board, and
 // Editor Mode's group. Pure.
+import { noEvening } from './fixtures/no-evening.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -119,7 +120,7 @@ test('the upgrade moves a section\'s own list into the site\'s, and the section 
   assert.deepEqual(old.sections.at(-1).content.sponsors, list, 'the upgrade leaves its argument alone');
   // One plain list with no heading of a tier, each tile as schema 7 drew it (its link now also says noopener).
   const media = { [LOGO]: { id: LOGO, kind: 'photo', url: '/media/b.jpg', thumb_url: '/media/thumbs/b.jpg', width: 400, height: 200, alt: '' } };
-  const html = part(draw(up, { media }));
+  const html = noEvening(part(draw(up, { media })));
   assert.equal(html.match(/<ul/g).length, 1);
   assert.doesNotMatch(html, /lib-tier|lib-rest|hidden|data-from/);
   assert.match(html, /<ul class="lib-logos" data-current><li><a class="lib-logo" href="https:\/\/example\.com\/b" rel="noopener noreferrer"><img src="\/media\/thumbs\/b\.jpg"[^>]* alt="Beach Co" width="400" height="200" loading="lazy" decoding="async"><\/a><\/li><li><div class="lib-logo"><span>Dune<\/span><\/div><\/li><\/ul>/);

@@ -52,6 +52,14 @@
   addEventListener('scroll', st, { passive: true });
   st();
 
+  /* The ground of the section at the top edge of the screen, for the fade behind the dock (step 46). */
+  if (window.IntersectionObserver) {
+    var under = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) top.style.setProperty('--ground', e.target.style.getPropertyValue('--eve') || 'var(--bg)'); });
+    }, { rootMargin: '0px 0px -99% 0px' });
+    [].forEach.call(document.querySelectorAll('.hero,.lk-eve'), function (s) { under.observe(s); });
+  }
+
   /* The phone menu. */
   var menu = document.getElementById('sc-menu'), mbtn = document.querySelector('.sc-menu-btn');
   if (menu && mbtn && menu.showModal) {

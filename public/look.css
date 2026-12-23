@@ -73,20 +73,27 @@
 /* ── part: ground (step 28) ── */
 /* The drift's still picture on every ground (step 45): a fixed layer behind everything, the sun to the tide through the
    picture as a mask, at the set's own strength (--drift, 0 in High contrast). Where the particles move they take its
-   place (ui.css, "drift"). A pane that covers the page (lk-ground) draws its own layer. An alternate band lies under the
-   one layer: its colour is lk-band's, the section's first child, so the field runs on over its edges. Never inside a
-   photo, a video or a table, and never printed. (lk-ground itself: public/admin/kit.css.) */
+   place (ui.css, "drift"). A pane that covers the page (lk-ground) draws its own layer. Never inside a photo, a video or a
+   table, and never printed. (lk-ground itself: public/admin/kit.css.) */
 body::before,.lk-ground::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--drift);
  background:linear-gradient(142deg,var(--water-coral),var(--tide));
  -webkit-mask:url(/look/drift.webp) 0 0/512px 512px repeat;mask:url(/look/drift.webp) 0 0/512px 512px repeat}
-:where(.lk-alt){position:relative}
-.lk-band{position:absolute;inset:0;z-index:-2;background:var(--bg-alt)}
+/* lk-eve (step 46): a part of the page on a ground of its own, one stop of the evening (--eve). Its first child, lk-band,
+   paints it under the one layer, so the field runs on over its edges: flat, and at its top, in the padding above the words
+   (--sec-t), blended from the stop above (--eve-up). The blend is eased at both ends, so that neither shows as a line, and
+   its steps are mixed in oklab, so it needs no browser's word for how to blend. The renderer gives both stops
+   (lib/site/evening.js). The blend is a layer of its own, or axe would read no word's contrast on a gradient. */
+:where(.lk-eve){position:relative}
+.lk-band{position:absolute;inset:0;z-index:-2;background:var(--eve)}
+.lk-band::before{content:"";position:absolute;inset:0 0 auto;height:var(--sec-t);
+ background:linear-gradient(var(--eve-up),color-mix(in oklab,var(--eve-up) 84%,var(--eve)) 24%,color-mix(in oklab,var(--eve-up) 50%,var(--eve)) 45%,color-mix(in oklab,var(--eve-up) 16%,var(--eve)) 66%,var(--eve) 90%)}
 /* Nothing bright passes behind words: words on the bare ground lay a soft patch of that ground under themselves, and the
    field is quiet there (depth.md: no word loses more than .3 of its contrast; e2e/look/field.spec.js measures it). What
    has a fill of its own turns the patch off for the words in it: here the kit's parts, and in each other stylesheet its
    own. e2e/look/asserts.spec.js finds a word with no patch, and a patch on a fill, on every view. */
-body,.lk-ground{--quiet:color-mix(in oklab,var(--bg) 91%,transparent);--quiet-w:fit-content}
-.lk-alt{--quiet:color-mix(in oklab,var(--bg-alt) 91%,transparent)}
+body,.lk-ground{--ground:var(--bg)}
+.lk-eve{--ground:var(--eve)}
+body,.lk-ground,.lk-eve{--quiet:color-mix(in oklab,var(--ground) 91%,transparent);--quiet-w:fit-content}
 :where(h1,h2,h3,h4,p,dt,dd,label,legend,summary,figcaption,table,.hint,.lbl,.lk-tabs,.lk-podium>li>:not(.lk-step),.lk-steps.lk-bare,.lk-rail,.ghost>span,.foot-g>div,.foot-end){background:var(--quiet);box-shadow:var(--soft) var(--quiet)}
 /* A heading's patch is as wide as its words, not as its column: wider, it is a strip with no points in it. */
 :where(h2,h3,h4,.lk-kicker){width:var(--quiet-w)}
