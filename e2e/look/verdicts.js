@@ -75,6 +75,10 @@ export const SHEEN = { name: 'lk-sheen', timing: 'linear' };
  *  its own tempo, while a set plays, and stop with it. */
 export const TURN = { name: 'lk-turn', timing: 'linear' };
 export const WAVES = { name: 'radioWave', timing: /^steps\(/ };
+/** Step 46: what is tied to the scroll (docs/design/0.8/motion.md), by name. It has no time and so no curve: it stands where
+ *  the page stands, on a scroll timeline, never on the clock. */
+export const SCROLLED = ['sunSets', 'pathFades', 'eveFills', 'stepRises'];
+const scrolled = (row) => row.kind === 'animation' && row.timing === 'linear' && !!row.timeline && row.timeline !== 'auto' && SCROLLED.includes(row.name);
 const constant = (row) => row.kind === 'animation' && [SHEEN, TURN, WAVES].some((x) => row.name === x.name && (x.timing instanceof RegExp ? x.timing.test(row.timing) : row.timing === x.timing));
 /** The kit page shows every variant at once, by design: the five ranks in their sizes, a bar, a window and a toast side
  *  by side. So what counts how many stand on one screen (ASSERT 2 and 6) is not asked of it (step 44). */
@@ -283,7 +287,7 @@ export function springsOnly(motion) {
   for (const row of moves) {
     // The page writes a curve that computes to a spring by the spring's name (in-page.js).
     if (SPRINGS.includes(row.timing)) continue;
-    if (constant(row)) continue;
+    if (constant(row) || scrolled(row)) continue;
     // A change of no length has no curve: it is a step, whenever it comes (the bottom bar's visibility, step 44).
     if (row.kind === 'transition' && !row.duration) continue;
     out.push({ assert: 7, element: row.el, measured: `${row.kind} ${row.name}: ${short(row.timing, 40)} over ${row.duration}s${row.delay ? `, after ${row.delay}s` : ''}${row.iterations && row.iterations !== '1' ? `, ${row.iterations} times` : ''}${row.n > 1 ? ` (${row.n} such)` : ''}` });

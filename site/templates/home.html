@@ -111,14 +111,21 @@ figure.shot figcaption{font-size:var(--fs-label);color:var(--ink-2)}
    behind the dock, so what passes under it fades out under its blur: the ground of the section it is over (step 46:
    home.js gives .top that section's --ground). On a computer: the logo and name, the section
    links (the current one ink, the others dim while one is hovered) and Register. On a phone (900 px and down): the
-   logo, Register and the menu button; the menu is a curtain over the page (.sc-menu, a modal dialog). */
+   logo, Register and the menu button; the menu is a curtain over the page (.sc-menu, a modal dialog).
+   Under it a thin line, the evening's own colours (step 46): it fills from the left as the page goes by, tied to the
+   scroll as the hero's sun is, and is full from the start where that is not so. */
 .top{--ground:var(--bg);position:fixed;inset:0 0 auto 0;z-index:40;pointer-events:none}
 .top>*{pointer-events:auto}
 .top::before{content:"";position:absolute;inset:0 0 -24px 0;z-index:-1;pointer-events:none;opacity:0;
  background:var(--ground);-webkit-mask:linear-gradient(#000,rgb(0 0 0/.72) 62%,transparent);mask:linear-gradient(#000,rgb(0 0 0/.72) 62%,transparent);transition:opacity var(--spring-fx-t) var(--spring-fx),background-color var(--spring-fx-t) var(--spring-fx)}
 .top.stuck::before{opacity:1}
 .dock-row{padding:var(--s-3) var(--s-4) 0;pointer-events:none}
-.sc-dock{max-width:1180px;margin-inline:auto;gap:var(--s-2);pointer-events:auto}
+.sc-dock{position:relative;max-width:1180px;margin-inline:auto;gap:var(--s-2);pointer-events:auto}
+.sc-line{position:absolute;inset:auto 26px 0;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--coral),var(--mauve),var(--tide));transform-origin:0 0;pointer-events:none}
+@supports ((animation-timeline:scroll()) and (animation-range:0% 1%)){@media(prefers-reduced-motion:no-preference){
+.sc-line{animation:eveFills linear both;animation-timeline:scroll(root)}
+}}
+@keyframes eveFills{from{transform:scaleX(0)}}
 .logo{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;flex:none;font:800 var(--fs-lead)/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
 .logo img{width:32px;height:32px;border-radius:var(--r-pill);display:block}
 .sc-nav{display:flex;flex:1;justify-content:center;gap:2px;min-width:0}
@@ -155,15 +162,18 @@ figure.shot figcaption{font-size:var(--fs-label);color:var(--ink-2)}
 /* The hero (step 29): the set's sky (--sky-1 to --sky-5 at 0, 30, 55, 74 and 82 percent), the sun with its top at 47%
    on a phone and 44% on a computer, and below the horizon at 56% the sea: a soft gradient, faint 1 px lines, and the
    sun's reflection as a band that fades. The particle water is drawn over it; with the Particle water switch
-   off the painted sea is what shows. High contrast: a plain dark sky, a gold sun, no blur. The words sit on the sky
-   (test/site-themes.test.js holds the heading at 3:1 on every stop behind it); the next event's card is the one glass
-   card, its tint strong enough that its words (all in --ink) pass on every sky stop, on the sun and on the sea. */
+   off the painted sea is what shows. The sun is behind the sea, so it stands on the horizon, and as the hero leaves the
+   screen it goes down behind the water and its reflection with it (step 46): tied to the scroll, by CSS alone, where the
+   browser has scroll timelines and motion is on. Anywhere else it stays where it is. High contrast: a plain dark sky, a
+   gold sun, no blur. The words sit on the sky (test/site-themes.test.js holds the heading at 3:1 on every stop behind it);
+   the next event's card is the one glass card, its tint strong enough that its words (all in --ink) pass on every sky
+   stop, on the sun and on the sea. */
 .hero{--quiet:transparent;--quiet-w:auto;position:relative;isolation:isolate;overflow:hidden;min-height:690px;display:flex;flex-direction:column;
  background:linear-gradient(180deg,var(--sky-1) 0%,var(--sky-2) 30%,var(--sky-3) 55%,var(--sky-4) 74%,var(--sky-5) 82%)}
 .sea-mask{position:absolute;left:0;right:0;top:56%;bottom:0;z-index:-3;
  background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--sun-1) 12%,transparent) 0 1px,transparent 1px 9px),linear-gradient(180deg,color-mix(in srgb,var(--sky-5) 50%,var(--water-1)) 0%,var(--water-1) 20%,var(--water-2) 100%);
  -webkit-mask:linear-gradient(180deg,#000,#000 60%,transparent);mask:linear-gradient(180deg,#000,#000 60%,transparent)}
-.sun{position:absolute;left:76%;top:47%;width:140px;height:140px;margin-left:-70px;border-radius:var(--r-pill);z-index:-2;
+.sun{position:absolute;left:76%;top:47%;width:140px;height:140px;margin-left:-70px;border-radius:var(--r-pill);z-index:-4;
  background:radial-gradient(circle,var(--sun-1) 0 38%,var(--sky-5) 62%,transparent 72%);filter:blur(calc(.5px * var(--glass-fx)))}
 .sun-path{position:absolute;left:76%;top:56%;width:60px;height:44%;margin-left:-30px;z-index:-2;
  background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--sun-1) 50%,transparent) 0 2px,transparent 2px 7px);
@@ -210,6 +220,13 @@ body{--sc-bh:0px}
 .sun{left:67%;top:44%}
 .sun-path{left:67%}
 }
+@supports ((animation-timeline:scroll()) and (animation-range:0% 1%)){@media(prefers-reduced-motion:no-preference){
+.hero{view-timeline:--hero}
+.sun{animation:sunSets linear both;animation-timeline:--hero;animation-range:exit-crossing 0% exit-crossing 46%}
+.sun-path{transform-origin:50% 0;animation:pathFades linear both;animation-timeline:--hero;animation-range:exit-crossing 12% exit-crossing 46%}
+}}
+@keyframes sunSets{to{transform:translateY(100%)}}
+@keyframes pathFades{to{transform:scaleY(.4);opacity:0}}
 @media(max-width:900px){
 .shore-meta{right:12px;bottom:14px}
 }

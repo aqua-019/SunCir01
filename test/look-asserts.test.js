@@ -341,6 +341,11 @@ test('ASSERT 7: every curve is one of the two springs; the sheen, the busy ring 
   assert.deepEqual(springsOnly(moves({ kind: 'animation', name: 'radioWave', timing: 'steps(5)', duration: 1, iterations: 'infinite', n: 7 })), [], 'the wave bars');
   assert.deepEqual(said(springsOnly(moves({ kind: 'animation', name: 'lk-turn', timing: 'ease', duration: 0.8, iterations: 'infinite' }, { kind: 'animation', name: 'radioWave', timing: 'linear', duration: 1, iterations: 'infinite' }))),
     ['animation lk-turn: ease over 0.8s, infinite times', 'animation radioWave: linear over 1s, infinite times'], 'neither on another curve');
+  // Step 46: tied to the scroll, by name, and only on a scroll timeline.
+  const sun = { kind: 'animation', name: 'sunSets', timing: 'linear', duration: 0, iterations: '1', timeline: '--hero' };
+  assert.deepEqual(springsOnly(moves(sun)), [], 'the hero\'s sun goes down with the scroll');
+  assert.equal(springsOnly(moves({ ...sun, timeline: 'auto' })).length, 1, 'on the clock it needs a spring');
+  assert.equal(springsOnly(moves({ ...sun, name: 'other' })).length, 1, 'and so does one that is not listed');
   // A change of no length has no curve, whenever it comes; one that takes time has.
   assert.deepEqual(springsOnly(moves({ name: 'visibility', timing: 'linear', duration: 0, delay: 0.226 })), []);
   assert.deepEqual(said(springsOnly(moves({ name: 'visibility', timing: 'linear', duration: 0.1 }))), ['transition visibility: linear over 0.1s']);
