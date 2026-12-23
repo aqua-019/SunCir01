@@ -195,7 +195,7 @@ waitlist, Volunteers) are glass segmented tabs; on a phone the row scrolls sidew
 more, and the current part is always scrolled into view. Sign-ups: Email entrants as a panel row, Find as a sticky glass
 field, the filters as chips with their counts, and each row with its people and how they pay in ink 2, a status chip
 with its sign and word (✓ In, ◐ Owes in gold, ○ Paid) and a Note tag. A sign-up opens as a raised panel: its people
-with Check in, Owes as a gold chip over the methods as Ledge buttons and "Check in, still owes" as one more, the
+with Check in, Owes as a gold chip over the methods as Ledge buttons to hold and "Check in, still owes" as one more, the
 payment and its changes (glass segmented tabs, a filled note), PayPal's block with its flags as chips with words, the
 answers and the waiver (Read it opens it as a sheet), the team note, corrections (owners) and Email the pass again.
 Remove (owners) is a Ledge that opens an alert: what is lost and what was paid, the pass code's last four and
@@ -523,7 +523,10 @@ event's card on the overview before), so a reload stays on it.
 - Check-in: `entrant_ids` left out means everyone on the sign-up; otherwise 1 to 8 of its people (409
   `people_changed` for anyone not on it). Checking in sets the time and who only for people not already in, so the
   first time stays; undoing clears both. It works whatever the payment status; the screen shows an unpaid sign-up's
-  debt in a gold box with "Paid, check in" (one tap per method) beside "Check in, still owes".
+  debt in a gold box with "Paid, check in" (press and hold the method, step 47) beside "Check in, still owes". In the payment
+  form paid and refunded are holds too ("Hold to mark paid", "Hold to mark refunded"); unpaid and comp are pressed, and
+  ask. A screen reader's click on a hold opens the alert with the same words ([look.md](look.md), "The hold"). Whoever is
+  in has **In** stamped on their row once the server has said so; Undo takes it off.
 - Corrections (owner): the contact email, the phone (empty removes it) and any of the people's names. Adult or youth,
   and adding or removing people, change the fee: a `division` key is refused (400 `people_fixed`) and the screen
   says to remove the sign-up and sign up again.
@@ -570,8 +573,9 @@ the walk-up and the pass lookup have routes of their own (above).
   that start with what was typed, then names that hold it; at most eight. The box has the focus when the screen opens.
   "No one on the list matches…" says to check the spelling, try the last four, or add them as a walk-up.
 - **A sign-up found** shows each person with **Check in** (one tap, and **Undo** after), and an unpaid sign-up what it
-  owes, with **Paid, check in** in one tap per method (cash first) and **Check in, still owes**, as on Sign-ups. A
-  sign-up never shows anyone in before the server says so.
+  owes, with **Paid, check in** in one tap per method (cash first) and **Check in, still owes**. The tap is the one
+  exception to the hold: a queue is waiting, and Undo is beside it. **Mark paid**, for a sign-up whose people are all in,
+  is held. A sign-up never shows anyone in before the server says so: then In is stamped on the row (step 47).
 - **Scan a pass** asks for the camera (the back one on a phone) and reads a few frames a second until one holds a pass
   code of the site's shape: with `BarcodeDetector` where the browser has it for QR codes (Chrome on Android), and
   elsewhere with the vendored decoder, `public/admin/vendor/qr/` (the `qr` package's decoder as it was
@@ -605,8 +609,8 @@ the public sign-up asks and no more, read by the public form's own rules (`valid
    from `GET walkup`. The walk-up names the site version it was drawn from, as the public form does, so the waiver
    saved with it is the one the person read, and a version it may no longer be sent from is refused (409
    `form_changed`), with the server's words.
-3. **Paying** (the team member): the price, from the event (nothing typed sets it), paid now with one tap per method
-   or **Pays later**, and **Check them in now**, on unless it is turned off. A free or hosted event skips paying.
+3. **Paying** (the team member): the price, from the event (nothing typed sets it), paid now by pressing and holding
+   the method (step 47), or **Pays later**, and **Check them in now**, on unless it is turned off. A free or hosted event skips paying.
 
 `admin_add_walk_up` (0014) saves it through `register_signup_v2`, with its lock, its capacity check and its rules
 unchanged, then the payment and the check-in, in one transaction, and marks the sign-up `walk_up`. One audit row,

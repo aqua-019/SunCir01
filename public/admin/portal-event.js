@@ -752,7 +752,7 @@
     return panel(r, 'correct', 'Correct email, phone or names', [form]);
   }
 
-  // Owners: remove the sign-up. Step 33: a Start-line cut opens an alert (Cancel first, Remove last as the Ink button: a
+  // Owners: remove the sign-up. Step 33: a Ledge opens an alert (Cancel first, Remove last as a Ledge: a
   // removal the owner chose is not shown in red). It says what was paid, if anything, and asks for the last four
   // characters of the pass code and why, as before; the paid sign-up's warning is in the alert, so it has no step of its own.
   function remove(r) {

@@ -115,7 +115,7 @@
     return m.storage === 'site' ? 'It comes off the site; its file stays in the site\'s own folder.' : 'Its files are deleted from the photo store for good.';
   }
   // Step 34: hiding or deleting an item the site uses asks in the kit's alert (step 33's), Cancel first: where it is used,
-  // what the action does, then Keep it shown or Keep it, and Hide it anyway or Delete it anyway (Ink). On Cancel the
+  // what the action does, then Keep it shown or Keep it, and Hide it anyway or Delete it anyway (a Ledge). On Cancel the
   // focus goes back to what was pressed.
   function askUsed(m, what, from, yes) {
     var hide = what === 'hide';

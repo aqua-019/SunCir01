@@ -370,7 +370,7 @@
   }
 
   // Step 33: Remove (owners), moved here from portal-event.js to keep that file under 1,000 lines. An alert, Cancel
-  // first and Remove last (Ink): what is lost, what was paid (paidWords, from portal-event.js), and the last four of the
+  // first and Remove last (a Ledge): what is lost, what was paid (paidWords, from portal-event.js), and the last four of the
   // pass code and why, as before.
   function removeAlert(r, k, paidWords) {
     var d = $('#rm-dlg');

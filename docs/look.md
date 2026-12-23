@@ -99,7 +99,7 @@ A status chip takes 22% of its colour's two sides; a slider's fill goes from the
 in `--depth-raised` (gold at 34% on top, mauve at 21% at the left, tide at 24% at the foot) and `--depth-well` (an inner
 shadow, tide at 33% at the foot), 1 px each, and none in High contrast (`--lit-edge`), where a well keeps its hairline. The
 Sun has a cream line on top and a 5 px lip in its shaded side's colour, darker by .2; in the 40 px size the lip is 3 px,
-inside the fill. A big number is clipped only where the browser clips a fill to text, on a screen, with no forced
+inside the fill. The Ledge has a 3 px lip, the well's shaded side darkened by 18%. A press goes down onto them ("The press"). A big number is clipped only where the browser clips a fill to text, on a screen, with no forced
 colours; its `color` stays `--num`, which is what shows everywhere else. A number that takes another colour (checked in is
 green, Today's numbers are ink) also takes `background:none;-webkit-text-fill-color:currentColor`, or the fill hides it.
 
@@ -290,10 +290,55 @@ head, not a control.
 
 ## Motion
 
-One voice: the two springs, and nothing else. A press scales to .96 at once and springs back; the Ink and Ledge buttons
-sink 3 px instead. The Sun button's sheen crosses it every 5 s (a button's only: from step 30 it is
-`.lk-sun:where(.lk-btn)::after`, so a Sun status chip has none). Toasts and alerts arrive, sheets rise, the segmented
-chip slides, a switch's knob grows 1.55 times while pressed.
+One voice: the two springs, and nothing else. The Sun button's sheen crosses it every 5 s (a button's only: from step 30
+it is `.lk-sun:where(.lk-btn)::after`, so a Sun status chip has none). Toasts and alerts arrive, sheets rise. What the
+drawings ask for: [design/0.8/motion.md](design/0.8/motion.md).
+
+### The press (step 47)
+
+| Control | Pressed |
+|---|---|
+| Sun, Ledge | Goes down onto its lip, 5 px and 3 px |
+| Clear glass | Scales to .96 |
+| Every other control: an icon button, a segment, a tab, a chip, a checkbox, a radio, a row, a link | Scales to .96, or its fill or its line answers |
+| The three ranks | Light spreads from the point touched (`--x`, `--y`); none in High contrast |
+| A segmented row | Its chip stretches over both places, .86 as tall, and settles in the new one |
+| A switch | Its knob is the small sun: down at the left when off, up and lit at the right when on |
+| A number that changes | Its digits roll, each only if it changed (`SCLOOK.roll`) |
+
+One listener for each page, in `look.js`, puts the class `lk-down` on the control under a finger, a pointer or the key
+(Enter, Space) while it is down; the CSS does the rest, so a new control needs no script. It is a class and not `:active`,
+because `:active` stays on while a finger scrolls the page. A press that turns into a scroll, or leaves the control, comes
+back up and does nothing. A control that is disabled or busy (`disabled`, `aria-disabled`, `aria-busy`) does not go down. A
+short tap is shown for 90 ms. ASSERT 17 presses every control of every view and reports one that shows nothing, one that
+is off and goes down, and one that stays down.
+
+### The hold (step 47)
+
+What moves money by hand is held, not tapped: `lk-hold` with `SCLOOK.hold`. The fill crosses the button in 0.9 seconds;
+let go early, slide off or scroll, and it goes back and nothing happens. A finger, a mouse, a pen, Enter and Space all hold
+the same way. A screen reader's click has no length, so it opens the kit's alert with the same words, Cancel first. Under
+reduced motion and with Motion off the fill goes in four steps. In the portal it is `SCDOM.hold(button, words, done)`, and
+the question's words come from one place, so the alert and the button say the same. "Paid, check in" at the door is the one
+exception: a tap for each method, with Undo beside it, because a queue is waiting there.
+
+### Page changes (step 47)
+
+`SCLOOK.change(kind, update)` draws a change of place with the browser's own view transitions. `update` changes the page,
+the focus included, before the picture moves.
+
+| Change | Drawn | In |
+|---|---|---|
+| Between the portal's five places | A chevron edge crosses, in the direction of the bar, .46 s | `admin/admin.css`, "part: change" |
+| Between the parts of an event, its door among them | The content fades through, .12 s | the same |
+
+Never two at once: a second change or any press ends the one under way, and the press lands on what is under the picture.
+Nothing is drawn under reduced motion, with Motion off, in a browser without view transitions, or for a swipe back that the
+browser has drawn itself. **The 150 ms rule**: the first frame comes within 150 ms of the press on the slow profile, or the
+change is a cut. An event's card growing into its sheet and the sun's disc between the public pages did not pass and are not
+in the site ([design/0.8/step-47.md](design/0.8/step-47.md) has the numbers).
+
+### Still
 
 Under `prefers-reduced-motion` or the site's Motion off switch (`data-motion="off"` on `<html>`), `ui.css` stops every
 animation and transition, and `look.css` does not draw the sheen at all, so the Sun button has no animation
@@ -331,6 +376,8 @@ lines of a segmented row that wraps; a dock's own links are 44 px tall and wide.
 | Clear glass button (over the sky, a photo or the particles; the lesser of two, as Cancel beside a Ledge) | `<button class="lk-btn lk-clear lk-40">Filter</button>` |
 | Ledge button (everything else; at 48 px a section's main action where the Sun is in view) | `<button class="lk-btn lk-ledge lk-48">Export</button>` |
 | A link with its arrow, for what only goes somewhere (step 47) | `<a class="lk-link" href="/gallery">Every photo and video</a>`; `lk-back` for the way back, `lk-up` for the top of the page |
+| Press and hold, for money marked by hand (step 47) | `<button class="lk-btn lk-ledge lk-hold" data-lk-words="Cash">Cash</button>` with `SCLOOK.hold` ("The hold", above) |
+| The stamp, on a person who is in (step 47) | `<span class="lk-stamp">In</span>`; it comes down once, .34 s, when the page adds `lk-hit` after the server's yes |
 | Icon button | `<button class="lk-icon" aria-label="Menu">…</button>` |
 | Icon links and their tooltip (step 39) | `<ul class="lk-iconlinks" role="list"><li><a class="lk-icon lk-iconlink" href="https://…" rel="noopener noreferrer" aria-label="Our Facebook group"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/look/social/icons.svg#facebook"/></svg><span class="lk-tip" aria-hidden="true">Our Facebook group</span></a></li>…</ul>`. A 44 px icon button that goes to another site, 8 px from the next, with that site's own glyph at 29 px: white on the dark sets, black on Sunrise, never tinted. The label is its name and its tooltip: an opaque `lk-tip`, shown on hover (where there is a pointer that hovers) and on keyboard focus |
 | An icon link with its word (step 41) | `<li><a class="lk-icon lk-iconlink lk-worded" href="https://…" rel="noopener noreferrer"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="/look/social/icons.svg#spotify"/></svg><span>Spotify</span></a></li>`, in the same `lk-iconlinks` list. The same 44 px control and the same glyph, wide enough for its word: the word is its name, so it takes no `aria-label` and no tooltip. The podcast's Listen on links |
@@ -348,7 +395,7 @@ lines of a segmented row that wraps; a dock's own links are 44 px tall and wide.
 | Slide to confirm | `<div class="lk-confirm" data-lk-done-words="Sent"><span class="lk-confirm-fill"></span><button class="lk-confirm-knob" aria-label="Send to 214 people">›</button><span class="lk-confirm-label">Slide to send</span><span data-lk-say class="sr-only" aria-live="polite"></span></div>` |
 | Floating dock, bottom tab bar, top bar | `<nav class="lk-dock">`, `<nav class="lk-tabbar">`, `<header class="lk-topbar">`. From step 37 the link with `aria-current` in a dock or a tab bar has a short sun line (22 × 2 px, `--coral-text`) under its word, so it is told without colour; a page that fills its chosen link instead takes the line off (the portal's places on a computer) |
 | Toast | `<div class="lk-toast" role="status"><span class="lk-toast-i">✓</span><span class="lk-toast-l">Saved</span></div>` |
-| Alert | `<div class="lk-alert" role="alertdialog">…<div class="lk-alert-acts"><button class="lk-btn lk-clear">Cancel</button><button class="lk-btn lk-sun">Delete</button></div></div>`. In the portal every question is drawn by `SCDOM.ask` (`dom.js`, step 37), its action in Ink: a screen may have its own Sun behind it |
+| Alert | `<div class="lk-alert" role="alertdialog">…<div class="lk-alert-acts"><button class="lk-btn lk-clear">Cancel</button><button class="lk-btn lk-sun">Delete</button></div></div>`. In the portal every question is drawn by `SCDOM.ask` (`dom.js`, step 37), its action a Ledge: a screen may have its own Sun behind it |
 | Sheet | `<div class="lk-sheet"><div class="lk-sheet-body">…</div></div>` |
 | Table | `<table class="lk-table">…<td class="lk-n">$25.00</td>…</table>` |
 | Bars and meters | `<meter class="lk-meter" value=".6">`, `<progress class="lk-meter lk-tide">` in a `lk-meter-row` with the number in words |
@@ -378,9 +425,7 @@ Ledge 10 px; Clear glass a pill; an icon button round. A button of no rank, the 
 ranks, is a finding. There were five ranks until step 47: Ink and the start-line cut went into these three, and
 `test/look.test.js` holds that their names do not come back.
 
-**States.** Hover (each rank has its own); pressed (scale .96 within 150 ms, Ink and Ledge sink 3 px; from step 37 the
-icon button, a segment, an underline tab, a filter chip, a checkbox, a radio, the slider's thumb and the
-slide-to-confirm knob press to .96 too, and spring back); focus (a 3 px
+**States.** Hover (each rank has its own); pressed ("The press", above); focus (a 3 px
 `--focus` ring 3 px out; 4 px in High contrast); disabled (the `disabled` attribute or `aria-disabled="true"`:
 desaturated, the words toward the ground, no press, a changed label where it helps); busy (`aria-busy="true"`: a
 turning ring); selected and current (`aria-selected`, `aria-pressed`, `aria-current`, a checked radio inside a
@@ -397,6 +442,8 @@ it has drawn.
 
 - `init(root)`: wires every `.lk-seg`, `.lk-slider` and `.lk-confirm` under `root` (the document by default), once each.
 - `place(row)`: moves a segmented row's chip to its chosen segment now (after the page changes the choice in code).
+- `hold(button, done, asked)`, `change(kind, update)` and `roll(el, text, name)` (step 47): "The hold", "Page changes" and "The
+  press", above. `name` is the number's own, so that a screen drawn afresh still knows what it was.
 - A segmented row gets one chip (`.lk-seg-i`) that slides to the chosen segment; without `look.js` the chosen segment
   carries its own chip, so nothing is lost. A row that may take a second line (`lk-wrap`, `lk-long`) keeps that chip.
 - A slider keeps its tide fill (`--lk-v`) with its value.
@@ -406,7 +453,7 @@ it has drawn.
 - A tooltip (`.lk-tip`, step 39) is moved to stay on the screen, 8 px in, when its control is pointed at or focused
   (`--lk-tip-x`); Escape puts it away until the pointer or the focus leaves. Without `look.js` it is centred.
 - `SCLOOK.pure`: `indicator(rowBox, chosenBox)`, `progress(dx, travel)`, `confirms(p)`, `share(value, min, max)`,
-  `tipShift(left, width, view)` and `CONFIRM_AT`, numbers in and numbers out, run by `test/look.test.js`.
+  `tipShift(left, width, view)`, `digits(was, is)`, `heldFor(ms, steps)`, `HOLD_MS` and `CONFIRM_AT`, numbers in and numbers out, run by `test/look.test.js`.
 
 Nothing in `look.js` animates by itself: the springs are CSS, so reduced motion and Motion off stop them there.
 
@@ -426,7 +473,7 @@ other part, and everything both layers share, is in `public/look.css`. What the 
 | Choices | `lk-choice` | `lk-picks`, `lk-pick`, `lk-card`, `lk-dash` |
 | Chips and counts | `lk-word`, `lk-status`, `lk-count`, `lk-tag` | `lk-gold`, `lk-22`, `lk-24`, `lk-20`, `lk-tally`, `lk-filters` |
 | Segments that fill or fade, underline tabs | `lk-scroll`, `lk-wrap`, `lk-long`, `lk-tabs` | `lk-fill`, `lk-fade` |
-| Switch, slide to confirm | | `lk-switch`, `lk-confirm` |
+| Switch, slide to confirm, hold, stamp | | `lk-switch`, `lk-confirm`, `lk-hold`, `lk-stamp` |
 | Bars | `lk-dock` | `lk-tabbar`, `lk-places`, `lk-topbar` |
 | Windows | `lk-window`, `lk-viewer`, `lk-curtain` | `lk-solid` and `lk-head`, `lk-menu`, `lk-page-sheet`, `lk-full`, `lk-alert`, `lk-sheet` |
 | Rows, dates, notes | `lk-date`, `lk-timeline` | `lk-rows`, `lk-row`, `lk-fold`, `lk-said`, `lk-small`, `lk-note`, `lk-tip-line` |
@@ -447,7 +494,7 @@ The comment at the top of `look.css` lists them, and every step keeps them by ha
 - Give glass something to bend: the particles, a photo, the sky or the water, never a flat fill.
 - At most three glass layers on screen at once: the bar or dock, one sheet, one toast.
 - 8 px at least between two glass controls; rows of controls are 40 or 48 px.
-- One accent-filled control per view, the Sun button; where it is in view, a section's own main action is Ink.
+- One accent-filled control per view, the Sun button; where it is in view, a section's own main action is a Ledge at 48 px.
 - Dialogs: Cancel first, the main action last and solid, one sentence that says what happens; red only for a
   destruction the person did not choose.
 - Disabled is a state, not a fade.
@@ -572,6 +619,7 @@ The parts and their owners, from coverage.md:
 | 36 | No part of its own: it changed a few rules inside other steps' blocks. In `public/admin/admin.css`: the form error line's words (sign-in, "Contrast" above); and the frame's answer for reduced transparency and for no `backdrop-filter`, which now comes after the rules it answers and names the small header buttons too. Before, it lost to the status line and the Undo toast (`.status`, `.pt-toast`) and to a window's header (`.adm-dlg-h`), which came after it, and to a screen's small header buttons (`.h-acts>.btn.alt.sm`), whose rule is more exact. In `public/admin/editor.css`: an answer for Editor Mode's help bar (`.ed-hp-top`), which had none. In `site/templates/home.html`: answers for the hero's card (`.board`) and the phone menu's curtain (`.sc-menu::backdrop`), which had none, both in the hero's block, after the two rules. In `public/gallery/gallery.css`: the `@supports` answer the caption (`.gal .ph-c`) lacked. And where the aliases went ("The tokens", above), each use of one was written out where it stood, in `public/ui.css`, `public/admin/admin.css`, the home page's style and the event art in `public/ui.js`, and nine tokens left Dusk's four blocks and the three set files |
 | 37 | press, in `public/look.css` (the pressed look of the controls that are no button). It also changed a few rules inside other steps' blocks: the chosen place's line (bars, in the kit), 44 px for the footer's links and buttons, the board's challenge tabs, the header's search field and Editor Mode's page list, and Refresh is the kit's Clear glass button, so the frame's small header button rules are gone |
 | 41 | podcast (the home page's section, in `public/ui.css`). The icon links gain `lk-worded`, the board the winners' headphones and Listen to the winners, and results the winners' episode, each in its own part's block |
+| 47 | hold and stamp in `public/admin/kit.css`, change in `public/look.css` and `public/admin/admin.css`; the press grew in the part step 37 made. The Ink and start-line cut rules went, and in `ui.css`, `sections.css` and the home page's style the kicker's own distances (one rule in the kit's type part) |
 | 44 | No part of its own. In `public/look.css` (some of them in `public/admin/kit.css` since step 45): the kit's new classes, each in the block of the kind it belongs to and marked "step 44". In every other file: the parts' own copies of them went, and with them the rules that only answered those copies |
 
 A part with no rules of its own yet (new-event leans on shared rules; sign-in got its block in step 32) gets its block when its step first

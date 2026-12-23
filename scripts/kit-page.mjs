@@ -68,6 +68,8 @@ export function kitCss() {
 .kit .kit-lines{margin-top:12px}
 }
 .kit-narrow{max-width:260px;margin-top:12px}
+.kit .lk-down{--x:35%;--y:40%}
+.kit .lk-hold{--lk-p:.5}
 `;
 }
 
@@ -124,6 +126,11 @@ export function kitPage(setId, { motion = true } = {}) {
 <div class="kit-row"><button type="button" class="lk-icon" aria-label="Menu">≡</button><button type="button" class="lk-icon" aria-label="Close">×</button></div>
 <div class="kit-row"><a class="lk-link" href="#k1">Every photo and video</a><a class="lk-link lk-back" href="#k2">Back to Sunset Circuit</a><a class="lk-link lk-up" href="#k3">Back to the start line</a></div>
 <ul class="lk-iconlinks kit-worded" role="list">${wordedLinks()}</ul>
+
+<section class="kit-press" aria-labelledby="k-press"><h2 class="lk-h2" id="k-press">Pressed, held, stamped</h2>
+<div class="kit-row"><span class="lk-btn lk-sun lk-48 lk-down">Sun</span><span class="lk-btn lk-clear lk-48 lk-down">Glass</span><span class="lk-btn lk-ledge lk-48 lk-down">Ledge</span></div>
+<div class="kit-row"><button type="button" class="lk-btn lk-ledge lk-48 lk-hold" data-lk-held data-lk-words="Hold to mark paid">Hold to mark paid</button><span class="lk-stamp">In</span></div>
+<div class="kit-row"><label class="kit-row"><input class="lk-switch" type="checkbox" role="switch" checked> On</label><label class="kit-row"><input class="lk-switch" type="checkbox" role="switch"> Off</label></div></section>
 
 <h2 class="lk-h2">Surfaces</h2>
 <div class="kit-grid">

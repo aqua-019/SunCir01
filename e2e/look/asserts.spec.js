@@ -267,7 +267,7 @@ function beside() {
     }
   });
 
-  canaries({ test, expect, readLook, pressOnce, sized });
+  canaries({ test, expect, readLook, pressOnce, pressAll: (page) => page.evaluate(pressEach, cfgFor({})), sized });
 
   // Step 45: the same for the quiet patch: each fault made on purpose on the home page, and found.
   test('the quiet patch: a bare word, a patch on a fill, an edge left on a fill, an edge over a word and a hidden colour are each found', async ({ page, request, settings }) => {

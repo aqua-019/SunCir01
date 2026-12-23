@@ -140,7 +140,7 @@
 
   // How far a message has got, with Continue and Stop when they apply. run is this tab's run, or null; row is the
   // message as the server last described it. Step 34: the batches' progress is the kit's bar with its words, Continue
-  // the Sun, Stop a Start-line cut, and a limit reached a panel that says when sending can go on.
+  // the Sun, Stop a Ledge, and a limit reached a panel that says when sending can go on.
   function runView(run, row) {
     var e = (run && run.email) || row || {};
     var id = run ? run.id : e.id;

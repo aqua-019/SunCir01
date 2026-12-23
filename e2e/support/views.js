@@ -2351,11 +2351,15 @@ function paidOnline37() {
     update public.registrations set payment_status = 'paid', payment_method = 'paypal', payment_ref = 'VIEW37CAPTURE', paid_at = ${at} ${where}`);
   return done;
 }
-/** The first question of changing that payment to `status`. */
-async function payAsk37(page, status, done) {
+/** That sign-up's payment form, with `status` chosen. */
+async function payForm37(page, status) {
   await delgadoOpen(page);
   if (!(await page.locator('form.pay-form').isVisible())) await page.getByText('Change payment', { exact: true }).click();
   await page.getByRole('group', { name: 'Status' }).getByRole('radio', { name: status, exact: true }).check();
+}
+/** The first question of changing that payment to `status`. */
+async function payAsk37(page, status, done) {
+  await payForm37(page, status);
   return alert37(page, page.getByRole('button', { name: 'Save payment' }), 'Save the change anyway?', done);
 }
 /** A view whose rows are its own: put in by `make`, which answers what takes them out, on success or not. */
@@ -2366,8 +2370,9 @@ const with37 = (make, open) => async ({ page }) => {
 const teamRow37 = (page) => page.getByRole('listitem').filter({ hasText: 'staff@example.com' });
 const ALERTS_37 = [
   { name: 'portal-alert-refund', known: 'portal-event-signups', open: with37(paidOnline37, async (page, done) => {
-    await payAsk37(page, 'Refunded');
-    await page.getByRole('button', { name: 'Save it anyway' }).click();
+    // Step 47: refunded by hand is a hold. The alert is what a screen reader's click, which cannot hold, opens.
+    await payForm37(page, 'Refunded');
+    await page.getByRole('button', { name: 'Hold to mark refunded' }).evaluate((b) => b.click());
     const d = page.getByRole('alertdialog', { name: 'Mark $40.00 as refunded?' });
     await expect(d.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await page.mouse.move(0, 0); // off the button it pressed, which stood where this one's action does
@@ -2685,6 +2690,25 @@ owns(46, [...STEP46, ...THEMES_14.flatMap((id) => STEP46.map((v) => ({ ...themed
   ...['graphite', 'high-contrast'].flatMap((id) => STEP41_HOME.slice(0, 1).map((v) => ({ ...themed(v, id), only: 'screens' }))),
   { ...themed(STEP41_HOME[0], 'sunrise'), kind: 'public-wide', only: 'screens' }]);
 // ── end: step 46 ──
+
+// ── views: step 47 (presses) ──
+// New, in the four sets: pressed (the kit page's part with each rank pressed, a hold at half, the stamp, and the switch
+// on and off) and portal-signup-held (a sign-up that owes, one method held half way).
+const pressed47 = (id) => ({ name: `pressed-${id}`, kind: 'public', known: 'kit', open: async (args) => {
+  await kit(id).open(args);
+  const part = args.page.getByRole('region', { name: 'Pressed, held, stamped' });
+  await part.scrollIntoViewIfNeeded();
+  return { target: part, scope: '.kit-press' };
+} });
+const HELD_47 = { name: 'portal-signup-held', kind: 'portal', known: 'portal-event-signups', open: async ({ page }) => {
+  await delgadoOpen(page);
+  const owes = page.getByRole('group', { name: 'Owes $40.00' });
+  await owes.getByRole('button', { name: /paid by Cash$/ }).evaluate((b) => { b.setAttribute('data-lk-held', ''); b.style.setProperty('--lk-p', '.5'); });
+  await settle(page);
+  return { target: owes, scope: '.owes' };
+} };
+owns(47, [...Object.keys(KIT_SETS).map(pressed47), HELD_47, ...THEMES_14.map((id) => ({ ...inPortalSet(HELD_47, id), only: undefined }))]);
+// ── end: step 47 ──
 
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);

@@ -9,7 +9,7 @@
 import { drawsAfter, countDraws } from './in-page.js';
 import { findingsOf, layersOf, onlyTheWater, pressedInTime } from './verdicts.js';
 
-export function canaries({ test, expect, readLook, pressOnce, sized }) {
+export function canaries({ test, expect, readLook, pressOnce, pressAll, sized }) {
   const kit = async (page, width = 390) => {
     await sized(page, width);
     await page.goto('/__test/kit?set=dusk');
@@ -236,6 +236,24 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
     expect(onlyTheWater(first, later, 'canvas#canary-drawing'), 'as the water, it is the one set-piece').toEqual([]);
     expect(onlyTheWater(first, later, 'canvas#canary-resting').map((f) => f.measured), 'a water that stands still, and another canvas that moves').toEqual(
       [expect.stringContaining('a canvas that keeps drawing'), expect.stringContaining('the water does not move')]);
+  });
+
+  test('canary: ASSERT 17 finds a control nothing of which changes, a busy one that goes down, and one that stays down', async ({ page }) => {
+    await kit(page);
+    await page.evaluate(() => {
+      document.querySelector('.lk-btn.lk-ledge.lk-40').id = 'canary-dead';
+      document.querySelector('.lk-btn.lk-sun[aria-busy]').id = 'canary-busy';
+      document.querySelector('.lk-btn.lk-clear.lk-40').id = 'canary-stuck';
+    });
+    const about17 = async () => findingsOf({ pressed: await pressAll(page) }).filter((f) => f.element.includes('canary-')).map((f) => [f.element.split('.')[0], f.measured]);
+    expect(await about17()).toEqual([]);
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('#canary-dead::before{opacity:0!important}#canary-dead{transform:none!important;box-shadow:none!important}.canary-down{transform:scale(.5)!important}');
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      document.addEventListener('pointerdown', (e) => { if (/canary-(busy|stuck)/.test(e.target.id)) e.target.classList.add('canary-down'); });
+    });
+    expect(await about17()).toEqual([['button#canary-dead', expect.stringContaining('nothing it draws changes')], ['button#canary-busy', expect.stringContaining('disabled or busy')], ['button#canary-stuck', expect.stringContaining('stays down')]]);
   });
 
   test.describe('with motion on from the start', () => {
