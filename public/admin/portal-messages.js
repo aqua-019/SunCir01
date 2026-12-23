@@ -22,6 +22,9 @@
   var STAGES = [['new', 'New'], ['talking', 'Talking'], ['booked', 'Booked'], ['not_booked', 'Not booked']];
   var STAGE_WORD = { 'new': 'New', talking: 'Talking', booked: 'Booked', not_booked: 'Not booked' };
   var VOL_WORD = { offered: 'Offered', confirmed: 'Confirmed', not_needed: 'Not needed' };
+  // The colour of each state's chip; one with none here is tide, the kit's own.
+  var STAGE_TONE = { 'new': ' lk-gold', booked: ' lk-ok', not_booked: ' lk-quiet' };
+  var VOL_TONE = { offered: ' lk-gold', confirmed: ' lk-ok', not_needed: ' lk-quiet' };
   var EMAIL_WORD = { sent: 'Sent', queued: 'Sending', skipped: 'Not sent', failed: 'Failed' };
   var NY = 'America/New_York';
   var fmtTime = D.fmtClock;
@@ -94,7 +97,7 @@
     var subject = h('input', { id: sid, type: 'text', maxlength: '120', autocomplete: 'off', value: (m.reply && m.reply.subject) || '' });
     var count = h('p', { class: 'hint', id: nid });
     var text = h('textarea', { id: bid, rows: '6', maxlength: '5000', 'aria-describedby': nid, oninput: counted });
-    var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
+    var err = h('p', { class: 'lk-form-error', role: 'alert', hidden: true });
     var send = h('button', { type: 'submit', class: 'lk-btn lk-ink lk-40', text: 'Send reply' });
     function counted() {
       count.textContent = text.value.length.toLocaleString('en-US') + ' of 5,000 characters. Plain text: line breaks are kept, and a web address ' +
@@ -184,7 +187,7 @@
     var startIn = h('input', { id: startId, type: 'time', step: '60', value: b.start || '' });
     var priceIn = h('input', { id: priceId, type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Optional', value: b.price_cents != null ? (b.price_cents / 100).toFixed(2) : '' });
     var save = h('button', { type: 'submit', class: 'lk-btn lk-ink lk-40', text: m.stage === 'booked' ? 'Save the booking' : 'Book it' });
-    var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
+    var err = h('p', { class: 'lk-form-error', role: 'alert', hidden: true });
     var form = h('form', { class: 'pt-form booked-form', novalidate: true, hidden: cur !== 'booked', onsubmit: function (e) {
       e.preventDefault();
       if (!dayIn.value) { err.textContent = 'Choose the day it is booked for.'; err.hidden = false; return dayIn.focus(); }
@@ -216,7 +219,7 @@
         done(res.data.message);
       });
     }
-    var seg = h('div', { class: 'lk-seg lk-40 stages' }, STAGES.map(function (s) {
+    var seg = h('div', { class: 'lk-seg lk-40 lk-wrap' }, STAGES.map(function (s) {
       return h('label', null, [h('input', { type: 'radio', name: name, value: s[0], checked: cur === s[0], onchange: function (e) {
         form.hidden = s[0] !== 'booked';
         if (s[0] === 'booked') { if (!dayIn.value) dayIn.focus(); else startIn.focus(); return; }
@@ -248,8 +251,8 @@
 
     function draw() {
       lines.textContent = '';
-      if (m.kind === 'booking') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'lk-status sg-' + (m.stage || 'new'), text: STAGE_WORD[m.stage || 'new'] }), m.booked ? ' ' + bookedLine(m.booked) : '']));
-      if (m.kind === 'volunteer') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'lk-status vs-' + (m.volunteer_state || 'offered'), text: VOL_WORD[m.volunteer_state || 'offered'] }), m.role && m.role.name ? ' ' + m.role.name : '']));
+      if (m.kind === 'booking') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'lk-status lk-22' + (STAGE_TONE[m.stage || 'new'] || ''), text: STAGE_WORD[m.stage || 'new'] }), m.booked ? ' ' + bookedLine(m.booked) : '']));
+      if (m.kind === 'volunteer') lines.appendChild(h('span', { class: 'msg-hand' }, [h('span', { class: 'lk-status lk-22' + (VOL_TONE[m.volunteer_state || 'offered'] || ''), text: VOL_WORD[m.volunteer_state || 'offered'] }), m.role && m.role.name ? ' ' + m.role.name : '']));
       if (m.assigned) lines.appendChild(h('span', { class: 'msg-hand', text: handedLine(m.assigned) }));
       if (m.replies.length) lines.appendChild(h('span', { class: 'msg-hand', text: plural(m.replies.length, 'reply', 'replies') }));
       thread.textContent = '';
@@ -309,12 +312,12 @@
       var d = res.data;
       box.textContent = '';
       box.appendChild(h('h2', { class: 'sub', text: 'Coming up' }));
-      if (!d.upcoming.length) box.appendChild(h('p', { class: 'hint', text: 'No bookings coming up. Move a booking request to Booked in Messages.' }));
-      else box.appendChild(h('ul', { class: 'msgs' }, d.upcoming.map(function (m) { return messageItem(m); })));
+      if (!d.upcoming.length) box.appendChild(h('p', { class: 'hint lk-said', text: 'No bookings coming up. Move a booking request to Booked in Messages.' }));
+      else box.appendChild(h('ul', { class: 'msgs lk-rows lk-opens' }, d.upcoming.map(function (m) { return messageItem(m); })));
       if (d.past.length) {
-        box.appendChild(h('details', { class: 'bk-past' }, [
+        box.appendChild(h('details', { class: 'bk-past lk-fold' }, [
           h('summary', { text: 'Past bookings (' + d.past_count + ')' }),
-          h('ul', { class: 'msgs' }, d.past.map(function (m) { return messageItem(m); })),
+          h('ul', { class: 'msgs lk-rows lk-opens' }, d.past.map(function (m) { return messageItem(m); })),
           d.past_count > d.past.length ? h('p', { class: 'hint', text: 'The latest ' + d.past.length + ' are shown.' }) : null
         ]));
       }

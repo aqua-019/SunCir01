@@ -52,7 +52,7 @@
     });
   }
 
-  function tile(big, small) { return h('div', { class: 'tile' }, [h('b', { text: big }), h('span', { text: small })]); }
+  function tile(big, small) { return h('div', { class: 'lk-well lk-stat' }, [h('b', { text: big }), h('span', { text: small })]); }
 
   function drawVolunteers() {
     var box = bound('vol')[0], tiles = bound('vol-counts')[0], d = ev.vol;
@@ -77,19 +77,19 @@
       if (!g.offers.length) return;
       box.appendChild(h('section', { class: 'vol-role', 'aria-label': g.name }, [
         h('h2', { class: 'sub' }, [g.name, ' ', h('span', { class: 'hint', text: g.counts.confirmed + ' confirmed' + (g.need ? ' of ' + g.need + ' needed' : '') })]),
-        h('ul', { class: 'msgs vol-list' }, g.offers.map(offerItem))
+        h('ul', { class: 'msgs lk-rows lk-opens vol-list' }, g.offers.map(offerItem))
       ]));
     });
   }
 
   // Step 33: an offer's state as a chip: offered gold, confirmed green, not needed quiet.
-  var VOL_CHIP = { offered: 'lk-status vs-gold', confirmed: 'lk-status lk-ok', not_needed: 'lk-status lk-quiet' };
+  var VOL_CHIP = { offered: 'lk-status lk-gold', confirmed: 'lk-status lk-ok', not_needed: 'lk-status lk-quiet' };
 
   function offerItem(o) {
     var st = o.volunteer_state || 'offered';
     var panel = h('div', { class: 'msg-panel' });
     var name = 'vs-' + o.id;
-    var seg = h('div', { class: 'lk-seg lk-40 ev-seg vol-state' }, STATES.map(function (s) {
+    var seg = h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg' }, STATES.map(function (s) {
       return h('label', null, [h('input', { type: 'radio', name: name, value: s[0], checked: st === s[0], onchange: function (e) { setState(o, s[0], e.currentTarget); } }), s[1]]);
     }));
     var kv = [];
@@ -122,7 +122,7 @@
     return h('li', { class: 'msg vol st-' + st, 'data-vol': o.id }, [
       h('div', { class: 'vol-h' }, [
         h('b', { class: 'msg-name', text: o.name || '(no name)' }),
-        h('span', { class: (VOL_CHIP[st] || 'lk-status') + ' vs-' + st, text: P.VOL_WORD[st] })
+        h('span', { class: (VOL_CHIP[st] || 'lk-status') + ' lk-24', text: P.VOL_WORD[st] })
       ]),
       thread || (o.text ? h('p', { class: 'msg-text', text: o.text }) : null),
       h('dl', { class: 'kv' }, kv),

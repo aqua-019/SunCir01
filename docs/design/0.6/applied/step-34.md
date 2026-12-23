@@ -92,22 +92,33 @@ What step 34 built in its own blocks because the kit has no such component, for 
 - **A meter with its state**: `lk-meter` is the bar; the words beside it ("412 MB of 1,000 MB") and the chips for its
   states ("Nearly full" in gold, "! Full: uploads stop" in `--err` with a sign) are the media block's. The bar's colour
   follows the state through `currentColor`.
+  **In the kit from step 44** (`docs/look.md`, "Podium, bars and the rail").
 - **A gold status chip** (step 33 listed it): "Nearly full" sets `--tone:var(--gold)`.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **A status chip with a sign instead of its dot** (step 33 listed it): "Full: uploads stop" draws "!" in a ring.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **Filter chips that are radios**: the Email kinds are a form (radios in labels, so the choice works without
   script); `lk-filters` styles `aria-pressed` and `aria-selected`, so the checked label is drawn with `:has(:checked)`.
+  **In the kit from step 44** (`docs/look.md`, "Filters and a table of lines").
 - **A pressed chip that is not a button**: Numbers' chosen event leads the comparison chips as a chip that only says
   which event is chosen.
+  **In the kit from step 44** (`docs/look.md`, "Filters and a table of lines").
 - **A full-screen panel on a phone**: the composer, fixed over the screen with its own solid top bar and focus kept
   inside, and a panel of two columns on a computer.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A stacked bar with a striped part**: How people paid, drawn as SVG with a pattern for the stripes, its parts in
   token colours, round at the ends; the kit has no bar of parts.
+  **Step 44**: drawn as SVG by `portal-numbers.js`, in the set's tokens.
 - **A chart's key**: a line drawn with its colour and dash beside each name.
+  **Step 44**: drawn with its chart.
 - **A number in a well** (steps 32 and 33 listed it): the tiles and the returning athletes.
+  **In the kit from step 44** (`docs/look.md`, "Stats in wells").
 - **A numbered slot**: the home page's strip, four media cards each with its number.
+  **In the kit from step 44** (`docs/look.md`, "The small ones").
 - **Slide to confirm and screen readers**: the kit sends on a click with no pointer (`detail` 0, Enter or Space). A
   screen reader's double tap on a phone may arrive as a pointer click, which only nudges: the knob's name says what it
   sends, and the kit should be checked with VoiceOver and TalkBack in step 36 (Playwright's keyboard path is tested).
+  **Step 44**: a check with a phone in the hand, which this session cannot make: still open.
 
 ## Left out
 

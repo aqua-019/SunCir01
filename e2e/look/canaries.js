@@ -86,7 +86,12 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
         const el = document.createElement('div');
         el.id = id;
         el.className = classes;
-        if (classes === 'lk-dock') el.appendChild(document.createElement('button')).className = 'lk-icon';
+        if (classes === 'lk-dock') {
+          // The kit takes the blur off a control inside a bar (step 44), so this one is given its own.
+          const held = el.appendChild(document.createElement('button'));
+          held.className = 'lk-icon';
+          held.style.setProperty('backdrop-filter', 'blur(3px)', 'important');
+        }
         for (const [k, v] of [['position', 'fixed'], ['left', '0'], ['top', `${n * 64}px`], ['width', '120px'], ['height', '56px'], ['z-index', '99'], ['display', 'none'], ['backdrop-filter', 'blur(3px)']]) el.style.setProperty(k, v);
         document.body.appendChild(el);
       });
@@ -214,9 +219,9 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
     await kit(page);
     const { before, after } = await withFault(page,
       () => { document.querySelector('.lk-well').id = 'canary-endless'; },
-      () => document.getElementById('canary-endless').style.setProperty('animation', 'lk-turn 2s linear infinite'));
+      () => document.getElementById('canary-endless').style.setProperty('animation', 'lk-window-in 2s linear infinite'));
     expect(about(before, 14, 'canary-endless')).toEqual([]);
-    expect(about(after, 14, 'canary-endless')).toEqual([expect.stringContaining('an animation that never ends: lk-turn')]);
+    expect(about(after, 14, 'canary-endless')).toEqual([expect.stringContaining('an animation that never ends: lk-window-in')]);
 
     await page.evaluate(() => {
       for (const id of ['canary-drawing', 'canary-resting']) { const c = document.createElement('canvas'); c.id = id; c.width = c.height = 2; document.body.appendChild(c); }

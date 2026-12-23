@@ -6,8 +6,8 @@
  <div class="wrap hero-in">
   <p class="lk-kicker hero-k">{{t hero.kicker}}</p>
   <h1>{{r hero.title}}</h1>
-  <div class="board">
-   <div class="b-tile" aria-hidden="true"><span data-sc-bind="featmon"></span><b class="num" data-sc-bind="featday"></b></div>
+  <div class="board lk-glass">
+   <div class="b-tile lk-date" aria-hidden="true"><span data-sc-bind="featmon"></span><b class="num" data-sc-bind="featday"></b></div>
    <dl>
     <div class="b-next"><dt>{{t hero.board.next}}</dt><dd data-sc-bind="featdate">{{t initial.date}}</dd></div>
     <div class="b-start"><dt class="sr">{{t hero.board.start}}</dt><dd data-sc-bind="start">{{t initial.start}}</dd></div>
@@ -19,6 +19,6 @@
   </div>
  </div>
 <!--sc:water-->
- <div class="shore-meta lk-dock" id="meter"><span><span class="num" data-shore-n>3,000,000</span> {{t hero.meter.particles}} <small data-shore-note>{{t hero.meter.note.fixed}}</small></span><button type="button" class="lk-btn lk-clear lk-32" data-shore-toggle aria-pressed="false">{{t hero.meter.pause}}</button></div>
+ <div class="shore-meta lk-dock lk-glass" id="meter"><span><span class="num" data-shore-n>3,000,000</span> {{t hero.meter.particles}} <small data-shore-note>{{t hero.meter.note.fixed}}</small></span><button type="button" class="lk-btn lk-clear lk-32" data-shore-toggle aria-pressed="false">{{t hero.meter.pause}}</button></div>
 <!--/sc:water-->
 </section>

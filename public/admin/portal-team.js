@@ -156,7 +156,7 @@
 
     li.appendChild(h('details', null, [
       h('summary', null, [
-        h('span', { class: 'msg-top' }, [h('span', { class: 'lk-tag k-' + m.kind, text: KIND_LABEL[m.kind] || m.kind }), statusEl, h('time', { datetime: m.received_at, text: when(m.received_at) })]),
+        h('span', { class: 'msg-top' }, [h('span', { class: 'lk-tag lk-22 k-' + m.kind, text: KIND_LABEL[m.kind] || m.kind }), statusEl, h('time', { datetime: m.received_at, text: when(m.received_at) })]),
         h('b', { class: 'msg-name', text: m.name || '(no name)' }),
         preview ? h('span', { class: 'msg-line', text: preview }) : null
       ]),
@@ -299,10 +299,10 @@
   function personItem(p) {
     var tags = [
       // Step 32: the role as an outline tag, whether they can sign in as a status chip with its word.
-      h('span', { class: 'lk-tag ' + (p.role === 'owner' ? 'r-owner' : 'r-staff'), text: p.role === 'owner' ? 'Owner' : 'Staff' }),
-      p.you ? h('span', { class: 'lk-tag t-you', text: 'You' }) : null,
-      h('span', { class: 'lk-status ' + (p.active ? 'lk-ok t-on' : 'lk-err t-off'), text: p.active ? 'Active' : 'Deactivated' }),
-      p.active && p.must_change_password ? h('span', { class: 'lk-status lk-sun t-temp', text: 'Temporary password' }) : null
+      h('span', { class: 'lk-tag lk-22', text: p.role === 'owner' ? 'Owner' : 'Staff' }),
+      p.you ? h('span', { class: 'lk-tag lk-22', text: 'You' }) : null,
+      h('span', { class: 'lk-status lk-22 ' + (p.active ? 'lk-ok' : 'lk-err'), text: p.active ? 'Active' : 'Deactivated' }),
+      p.active && p.must_change_password ? h('span', { class: 'lk-status lk-sun lk-22', text: 'Temporary password' }) : null
     ];
     var acts = h('div', { class: 'row p-acts' });
     var item = { id: p.id, name: p.name, role: p.role, active: p.active };

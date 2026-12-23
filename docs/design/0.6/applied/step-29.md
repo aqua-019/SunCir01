@@ -33,21 +33,28 @@ take in:
   to 3.69:1 over the sun in Dusk and 3.44:1 in Graphite, so the card is `--glass-solid` at 80% with the kit's blur,
   depth and shine, and its labels are `--ink`. A glass control inside it (See the board, the meter's Pause) takes tint,
   rim and highlight but no second `backdrop-filter`. A kit class (`lk-glass-card`?) would carry the recipe.
+  **In the kit from step 44** (`docs/look.md`, "Glass in glass").
 - **The Sun button's sheen on a status chip.** `.lk-sun::after` (the sweep) also draws on `lk-status lk-sun`, which is
   not positioned, so the sheen sweeps the whole page as a full-height band. Step 29 uses `lk-status lk-quiet` for
   Unclaimed instead; the kit should scope the sheen to `.lk-btn.lk-sun`.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **Glass in glass.** The kit's `lk-icon` keeps its own `backdrop-filter` inside an `lk-dock`, so the header's menu
   button was a fourth glass layer on a phone's first screen. Step 29 turns it off in its own block (the dock, the card
   and the meter are the three); the kit could do it for every control inside `lk-dock`.
+  **In the kit from step 44** (`docs/look.md`, "Glass in glass").
 - **The menu curtain**: a modal `<dialog>` filling the screen, its `::backdrop` the scrim with an 18 px blur (none in
   High contrast), its links large in 56 px rows, rising with `--spring`. The portal's phone menu (step 32) may want the
   same.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **The bottom bar**: `lk-dock` used as a fixed bar at the bottom of a phone's screen, hidden until a condition, rising
   with `--spring`. A variant (`lk-dock lk-bottom`) would save each page its own copy.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **The podium**: three steps of a raised surface, the winner's coral with `--on-coral`, in the order 2, 1, 3. Step 33's
   event results may reuse it.
+  **In the kit from step 44** (`docs/look.md`, "Podium, bars and the rail").
 - **The score bar**: an 8 px track of `--neutral` at 35%, filled in coral to the score's share of the best. The kit has
   `lk-table` but no bar beside a number.
+  **In the kit from step 44** (`docs/look.md`, "Podium, bars and the rail").
 
 ## Left out
 

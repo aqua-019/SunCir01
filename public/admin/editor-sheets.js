@@ -183,7 +183,7 @@
     } });
     s.box = h('section', { class: 'ed-cl' });
     var kids = [];
-    if (!ed.publishHere) kids.push(h('p', { class: 'notice ed-panel-note' }, [icon('info'), h('span', { text: PREVIEW_DEPLOY })]));
+    if (!ed.publishHere) kids.push(h('p', { class: 'ed-panel-note lk-tip-line' }, [icon('info'), h('span', { text: PREVIEW_DEPLOY })]));
     kids.push(s.box);
     kids.push(h('h3', { text: 'What goes live' }));
     kids.push(h('p', { class: 'hint', text: 'Everything below goes live on the site. Anyone on the team can restore an earlier version from the history.' }));
@@ -199,7 +199,7 @@
 
   var KINDS = [['tick', 'Needs your tick'], ['check', 'Check'], ['info', 'Good to know']];
   // Step 35: each kind's chip: a tick in the Sun's tone, a check in gold, good to know quiet
-  var KIND_TONE = { tick: 'lk-sun', check: 'ed-st-gold', info: 'lk-quiet' };
+  var KIND_TONE = { tick: 'lk-sun', check: 'lk-gold', info: 'lk-quiet' };
   // "Before you publish", drawn again as the photos, the events and the link check come in. Only this part is drawn
   // again, so the note and the buttons keep their focus; a box in it keeps its own.
   function drawChecklist(s, first) {
@@ -215,7 +215,7 @@
     box.setAttribute('aria-labelledby', hid);
     box.appendChild(h('h3', { id: hid, text: 'Before you publish' }));
     if (cl.nothing) {
-      box.appendChild(h('p', { class: 'ed-cl-none lk-status lk-quiet', text: 'Nothing has changed since the live version.' }));
+      box.appendChild(h('p', { class: 'ed-cl-none lk-status lk-quiet lk-wraps', text: 'Nothing has changed since the live version.' }));
     } else {
       if (cl.clear && !cl.checking) box.appendChild(h('p', { class: 'ed-cl-clear' }, [h('b', { class: 'lk-status lk-ok', text: 'All clear' }), ' Nothing needs a tick or a check.']));
       KINDS.forEach(function (k) {
@@ -535,12 +535,12 @@
   // ---------------------------------------------------------------- history
   function drawHistory() {
     var kids = [backToOutline(), groupTitle('History', 'history'),
-      h('p', { class: 'notice ed-panel-note' }, [icon('info'), h('span', { text: 'To undo a bad publish, restore the version before it, then publish.' })])];
+      h('p', { class: 'ed-panel-note lk-tip-line' }, [icon('info'), h('span', { text: 'To undo a bad publish, restore the version before it, then publish.' })])];
     if (ed.frame.mode === 'version') kids.push(h('p', null, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Back to the draft in the preview', onclick: function () { ed.frame.mode = 'work'; loadFrame(); drawMain(); } })]));
     var list = h('ul', { class: 'ed-hist' });
     ed.versions.forEach(function (v) {
       var tag = v.status === 'published' ? h('span', { class: 'lk-status', text: 'Live' })
-        : v.status === 'draft' ? h('span', { class: 'lk-status ed-st-gold', text: 'Draft' }) : h('span', { class: 'lk-tag', text: 'Earlier' });
+        : v.status === 'draft' ? h('span', { class: 'lk-status lk-gold', text: 'Draft' }) : h('span', { class: 'lk-tag', text: 'Earlier' });
       var who = v.status === 'draft' ? 'Saved by ' + (v.updated_by || 'someone') + ', ' + when(v.updated_at)
         : v.published_at ? 'Published by ' + (v.published_by || 'someone') + ', ' + when(v.published_at) : 'Saved by ' + (v.updated_by || 'someone') + ', ' + when(v.updated_at) + ', never published';
       var count = v.status === 'draft' ? C.changeCount(C.changes(ed.model, ed.pub, ed.doc)) : v.changed_keys;

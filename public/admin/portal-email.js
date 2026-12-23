@@ -165,7 +165,7 @@
     if (c.queued && st !== 'sending' && st !== 'waiting') more.push(c.queued + ' still queued');
     if (more.length) kids.push(h('p', { class: 'hint', text: more.join(' · ') + '.' }));
     if (st === 'quota') {
-      kids.push(h('p', { class: 'mail-quota', text: run.resumeAt
+      kids.push(h('p', { class: 'mail-quota lk-note', text: run.resumeAt
         ? 'The rest wait in the queue. Sending can go on after ' + resumeText(run.resumeAt) + ': press Continue then, here or in the Email history.'
         : 'The rest wait in the queue. Resend’s monthly limit has no set time to start again: check the Resend dashboard, then press Continue.' }));
     }
@@ -299,12 +299,12 @@
     text.value = m.body;
     var pass = vol() ? null : h('input', { type: 'checkbox', role: 'switch', class: 'lk-switch', id: 'mail-pass', 'aria-describedby': 'mail-pass-h', onchange: function (e) { m.includePass = e.target.checked; edited(); } });
     if (pass) pass.checked = m.includePass;
-    var box = h('section', { class: 'mail lk-ground', 'aria-labelledby': id('mail-h'), onkeydown: trap }, [
+    var box = h('section', { class: 'mail lk-ground lk-full', 'aria-labelledby': id('mail-h'), onkeydown: trap }, [
       h('div', { class: 'mail-top' }, [h('h2', { id: id('mail-h'), tabindex: '-1', text: x.title }), h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Close', onclick: toggleCompose })]),
       h('div', { class: 'mail-cols' }, [
         h('div', { class: 'mail-form' }, [
           h('p', { class: 'hint mail-rule', text: x.rule }),
-          h('p', { class: 'mail-warn', 'data-part': 'off', hidden: true, text: 'Email is off on this deployment. You can write and preview a message, but it cannot be sent or tested, and nothing is saved.' }),
+          h('p', { class: 'mail-warn lk-note', 'data-part': 'off', hidden: true, text: 'Email is off on this deployment. You can write and preview a message, but it cannot be sent or tested, and nothing is saved.' }),
           h('fieldset', { class: 'fld mail-aud' }, [
             h('legend', { class: 'lbl', text: x.legend }), who,
             pass && h('div', { class: 'mail-pick', 'data-part': 'pick', hidden: true }, [
@@ -407,7 +407,7 @@
       return;
     }
     if (p.sig !== mailSig()) {
-      box.appendChild(h('p', { class: 'mail-warn', text: 'You changed the message or who gets it since the preview. Preview it again before you send it.' }));
+      box.appendChild(h('p', { class: 'mail-warn lk-note', text: 'You changed the message or who gets it since the preview. Preview it again before you send it.' }));
       return;
     }
     var d = p.data, kids = [];
@@ -424,9 +424,9 @@
     if (!off && d.daily && d.daily.limit && d.daily.sent_today != null) {
       var t = d.daily.sent_today + ' of the ' + d.daily.limit + ' emails a day have gone today.';
       if (!d.daily.fits) t += ' This message will not all go today: the rest wait in the queue, and sending can go on after ' + resumeText(nextMidnightUTC()) + '.';
-      kids.push(h('p', { class: d.daily.fits ? 'mail-small' : 'mail-warn', text: t }));
+      kids.push(h('p', { class: d.daily.fits ? 'mail-small' : 'mail-warn lk-note', text: t }));
     }
-    if (off) kids.push(h('p', { class: 'mail-warn', text: 'Email is off, so this cannot be sent or tested. Nothing is saved.' }));
+    if (off) kids.push(h('p', { class: 'mail-warn lk-note', text: 'Email is off, so this cannot be sent or tested. Nothing is saved.' }));
     if (d.preview) {
       kids.push(h('p', { class: 'lbl mail-as', text: 'What ' + d.preview.to + ' gets:' }));
       kids.push(h('div', { class: 'mail-text' }, [
@@ -535,10 +535,10 @@
   // Step 34: a row of the history: the subject, the kind as an outline tag, who sent it, the counts as chips with their
   // words and the time in ink 3. A tap opens the message under it.
   function countChips(c) {
-    var chips = [h('span', { class: 'lk-status lk-ok', text: c.sent + ' sent' })];
-    if (c.failed) chips.push(h('span', { class: 'lk-status lk-err', text: c.failed + ' failed' }));
-    if (c.not_sent) chips.push(h('span', { class: 'lk-status lk-quiet', text: c.not_sent + ' not sent' }));
-    if (c.queued) chips.push(h('span', { class: 'lk-status', text: c.queued + ' still queued' }));
+    var chips = [h('span', { class: 'lk-status lk-ok lk-24', text: c.sent + ' sent' })];
+    if (c.failed) chips.push(h('span', { class: 'lk-status lk-err lk-24', text: c.failed + ' failed' }));
+    if (c.not_sent) chips.push(h('span', { class: 'lk-status lk-quiet lk-24', text: c.not_sent + ' not sent' }));
+    if (c.queued) chips.push(h('span', { class: 'lk-status lk-24', text: c.queued + ' still queued' }));
     var out = [];
     chips.forEach(function (x) { out.push(x, ' '); });
     out.push(h('span', { class: 'mail-total', text: '(' + plural(c.total, 'email', 'emails') + ')' }));
@@ -553,7 +553,7 @@
       h('summary', null, [
         h('span', { class: 'mail-sum' }, [
           h('b', { class: 'msg-name', text: e.subject || (e.erased ? '(removed with the sign-up)' : '(no subject)') }),
-          h('span', { class: 'mail-meta' }, [h('span', { class: 'lk-tag', text: volunteerAudience(e.audience) ? 'To volunteers' : KIND_WORD[e.kind] || e.kind }), ' ',
+          h('span', { class: 'mail-meta' }, [h('span', { class: 'lk-tag lk-24', text: volunteerAudience(e.audience) ? 'To volunteers' : KIND_WORD[e.kind] || e.kind }), ' ',
             h('span', { text: [e.event ? e.event.name : null, e.sent_by ? 'Sent by ' + e.sent_by : 'Automatic'].filter(Boolean).join(' · ') })]),
           h('span', { class: 'mail-counts' }, countChips(e.counts))
         ]),
@@ -607,7 +607,7 @@
         return h('tr', { class: 'rcpt rs-' + x.status }, [
           h('td', null, [h('span', { class: 'rcpt-to', text: x.erased ? 'Address removed with the sign-up' : x.email }),
             x.pass_codes && x.pass_codes.length ? h('span', { class: 'rcpt-codes', text: 'Pass ' + x.pass_codes.join(', ') }) : null]),
-          h('td', null, [h('span', { class: 'lk-status ' + (RCPT_TONE[x.status] || ''), text: RCPT_WORD[x.status] || x.status })]),
+          h('td', null, [h('span', { class: 'lk-status lk-24 ' + (RCPT_TONE[x.status] || ''), text: RCPT_WORD[x.status] || x.status })]),
           h('td', { class: 'rcpt-at' }, [x.at ? h('time', { datetime: x.at, text: when(x.at) }) : null]),
           h('td', { class: 'rcpt-why', text: why })
         ]);

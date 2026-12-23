@@ -231,7 +231,7 @@
         if (host) host.textContent = '';
         return route();
       }
-      var again = h('button', { type: 'button', class: 'btn alt sm', text: 'Try again', onclick: function () { openEditorFiles(); } });
+      var again = h('button', { type: 'button', class: 'lk-btn lk-clear', text: 'Try again', onclick: function () { openEditorFiles(); } });
       line([h('p', { class: 'msg-err', role: 'alert', text: 'Editor Mode could not open. Check the connection and try again.' }), again]);
       again.focus();
     });
@@ -294,7 +294,7 @@
       // only the latest address asked for goes on, and nothing if it no longer needs the files or nobody is signed in
       if (mine !== openTry || !state.me || !opening) return;
       if (ok) return route();
-      var again = h('button', { type: 'button', class: 'btn alt sm', text: 'Try again', onclick: function () { openScreens(screenOf((location.hash || '#today').slice(1))); } });
+      var again = h('button', { type: 'button', class: 'lk-btn lk-clear', text: 'Try again', onclick: function () { openScreens(screenOf((location.hash || '#today').slice(1))); } });
       line([h('p', { class: 'msg-err', role: 'alert', text: 'This screen could not open. Check the connection and try again.' }), again]);
       opening.removeAttribute('aria-busy');
       again.focus();
@@ -427,7 +427,7 @@
     var form = e.target, btn = $('button[type="submit"]', form);
     var email = form.email.value.trim(), password = form.password.value;
     showError('signin-error', '');
-    bound('signin-error')[0].classList.remove('is-wait');
+    bound('signin-error')[0].classList.remove('lk-wait');
     if (!email || !password) return showError('signin-error', 'Enter your email address and your password.');
     busy(btn, true);
     A.login(email, password).then(function (res) {
@@ -440,7 +440,7 @@
       }
       showError('signin-error', messageFor(res));
       // Step 32: too many tries is a wait, not a mistake: the line shows as an alert with a clock.
-      bound('signin-error')[0].classList.toggle('is-wait', res.status === 429);
+      bound('signin-error')[0].classList.toggle('lk-wait', res.status === 429);
       form.password.focus();
     });
   }

@@ -189,6 +189,8 @@ const STEP28_STYLE = [
 const DUSK_RULE = styleRules(readFileSync(new URL('../public/pay/pay.css', import.meta.url), 'utf8')).find((r) => r.startsWith(':root{'));
 const STYLE_CHANGES = [
   [(rules) => rules.find((r) => r.startsWith(':root{')), DUSK_RULE],
+  // Step 44, one scale of sizes and spacing: 24 px is the kit's 23.
+  [(rules) => rules.find((r) => r.startsWith('h4.sub{')), 'h4.sub{font-size:var(--fs-part);margin:2rem 0 .8rem}'],
   ...STEP28_STYLE.map(([head, from, to]) => [(rules) => rules.find((r) => r.startsWith(head + '{') && r.includes(from)), (r) => r.replace(from, to)]),
 ];
 // Step 29 (0.6, the home page's top half): the header, the phone menu, the hero, the intro, Records to beat, the lanes,

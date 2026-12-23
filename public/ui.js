@@ -108,7 +108,7 @@
      the same one, so a screen reader hears each new line; only its look arrives again. */
   var toastEl;
   function toast(msg, kind) {
-    if (!toastEl) toastEl = el('<div class="sc-toast lk-toast" role="status" aria-live="polite"></div>');
+    if (!toastEl) toastEl = el('<div class="sc-toast lk-toast lk-bottom" role="status" aria-live="polite"></div>');
     (document.querySelector('dialog[open]') || document.body).appendChild(toastEl);
     toastEl.classList.remove('on', 'ok', 'bad');
     if (kind === 'ok' || kind === 'err') toastEl.classList.add(kind === 'ok' ? 'ok' : 'bad');
@@ -118,13 +118,13 @@
   }
   function dlg(id, label) {
     var d = $('#' + id);
-    if (!d) { d = el('<dialog class="sc-dlg" id="' + id + '" aria-label="' + esc(label) + '"></dialog>'); document.body.appendChild(d);
+    if (!d) { d = el('<dialog class="sc-dlg lk-window" id="' + id + '" aria-label="' + esc(label) + '"></dialog>'); document.body.appendChild(d);
       d.addEventListener('click', function (e) { if (e.target === d) d.close(); }); }
     return d;
   }
   /* A window's header bar: the kicker, the title, Close as a Clear glass circle (step 31). The caller closes it. */
   function head(kicker, title, closeLabel) {
-    return '<header class="dlg-h"><div><p class="dlg-k">' + kicker + '</p><h2 data-title tabindex="-1">' + title + '</h2></div><button type="button" class="x lk-icon" data-close aria-label="' + closeLabel + '">' + I.x + '</button>';
+    return '<header class="dlg-h lk-window-h"><div><p class="dlg-k lk-kicker">' + kicker + '</p><h2 data-title tabindex="-1">' + title + '</h2></div><button type="button" class="x lk-icon" data-close aria-label="' + closeLabel + '">' + I.x + '</button>';
   }
   /* A window's two footer buttons (step 31): the Clear glass one first, the Sun last. */
   var BTN2 = 'lk-btn lk-clear lk-48', BTN1 = 'lk-btn lk-sun lk-48';
@@ -135,7 +135,7 @@
     $$('[aria-invalid="true"]', root).forEach(function (n) { n.removeAttribute('aria-invalid'); var db = (n.getAttribute('aria-describedby') || '').replace(/\s*\S+-err$/, ''); if (db) n.setAttribute('aria-describedby', db); else n.removeAttribute('aria-describedby'); });
     if (!msg) return null;
     var f = typeof sel === 'string' ? $(sel, root) : sel || null, host = f && (f.closest('.qn') || f.closest('.chk') || f.closest('.fld')), id = (root.id || 'dlg') + '-err',
-      n = el('<p class="err" role="alert" data-err id="' + id + '">' + I.alert + '<span>' + esc(msg) + '</span></p>');
+      n = el('<p class="err lk-error" role="alert" data-err id="' + id + '">' + I.alert + '<span>' + esc(msg) + '</span></p>');
     if (host && host.classList.contains('chk')) host.insertAdjacentElement('afterend', n);
     else if (host) host.appendChild(n);
     else { var b = $('.dlg-b', root) || root; b.insertBefore(n, b.firstChild); }
@@ -243,13 +243,13 @@
       host.innerHTML = (LIVE.state === 'down' ? '<p class="hint ev-down" role="status">' + esc(T('signup.unavailable')) + '</p>' : wait ? '<p class="sr" role="status">' + esc(T('events.loading')) + '</p>' : '') + buckets.map(function (b) {
         return '<div class="evb"' + (wait ? ' aria-hidden="true"' : '') + '><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
           var fly = wait ? '' : flyerBox(e), thanks = sponsorsRow(e, 4, wait), p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted', left = Math.max(0, e.cap - going(e));
-          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '"><div class="ev-d"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
+          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '"><div class="ev-d lk-date"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
             '<div class="ev-m"><h4>' + esc(e.name) + '</h4><p class="ev-w">' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') +
             (e.start ? (wait ? ' · ' + ld(T('events.card.starts', { time: e.start })) : ' · <span>' + esc(T('events.card.starts', { time: e.start })) + '</span>') : '') + '</p>' +
             (wait ? (spots ? '<p class="ev-s"><span class="ld ev-bar" aria-hidden="true"></span>' + ld(T('events.card.spots_left', { n: '00', total: e.cap }), 'num') + '</p>' : '') +
-                '<p class="ev-p">' + ld(priceText(e), 'lk-tag') + ld(T('events.card.register'), 'lk-btn lk-ledge lk-40') + '</p>'
+                '<p class="ev-p">' + ld(priceText(e), 'lk-tag lk-wraps') + ld(T('events.card.register'), 'lk-btn lk-ledge lk-40') + '</p>'
               : (showSpots(e) ? '<p class="ev-s"><meter class="lk-meter" min="0" max="' + e.cap + '" value="' + Math.min(e.cap, going(e)) + '" aria-hidden="true"></meter><span class="num">' + esc(T('events.card.spots_left', { n: left, total: e.cap })) + '</span></p>' : '') +
-                '<p class="ev-p"><span class="lk-tag">' + esc(priceText(e)) + '</span>' +
+                '<p class="ev-p"><span class="lk-tag lk-wraps">' + esc(priceText(e)) + '</span>' +
                 (e.status === 'closed' ? '<span class="lk-status lk-quiet">' + esc(T('events.card.soon')) + '</span>' : '<button class="lk-btn lk-ledge lk-40" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>') + '</p>') + (fly ? '' : thanks) + '</div>' +
             (fly ? fly + thanks : '<canvas class="ev-art" data-sc-art="' + esc(e.id + e.name) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas>') + '</article>';
         }).join('') + '</div>';
@@ -274,8 +274,8 @@
     $$('[data-sc-sched-h]').forEach(function (n) { n.hidden = !rows.length; });
     $$('[data-sc="schedule"]').forEach(function (host) {
       host.hidden = !rows.length;
-      host.innerHTML = rows.length ? '<ol class="sched lk-well">' + rows.map(function (r) {
-        return '<li' + (r[1] === SUNSET_ROW ? ' class="at-sun"' : '') + '><time class="num">' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</li>'; }).join('') +
+      host.innerHTML = rows.length ? '<ol class="lk-timeline lk-well">' + rows.map(function (r) {
+        return '<li' + (r[1] === SUNSET_ROW ? ' class="lk-now"' : '') + '><time class="num">' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</li>'; }).join('') +
         '</ol>' + (isSampleSchedule(rows) ? '<p class="hint smp">' + esc(T('events.schedule.sample', { date: dateText(ev) })) + '</p>' : '') : '';
     });
   }
@@ -313,7 +313,7 @@
       /* One choice: glass segmented, as the division is chosen, wrapping when the options do not fit on one line.
          Several: one kit checkbox a row. */
       var side = !many;
-      out = '<fieldset class="fld qn" data-qf="' + id + '"' + d + '><legend class="lbl">' + qLabel(q) + '</legend>' + qHelp(q, id) + (side ? '<div class="lk-seg q-seg">' : '') + opts.map(function (o) {
+      out = '<fieldset class="fld qn" data-qf="' + id + '"' + d + '><legend class="lbl">' + qLabel(q) + '</legend>' + qHelp(q, id) + (side ? '<div class="lk-seg lk-long">' : '') + opts.map(function (o) {
         var on = many ? got.indexOf(o.id) >= 0 : got === o.id, inp = '<input type="' + (many ? 'checkbox" class="lk-check' : 'radio') + '" name="' + id + '" id="' + id + '-' + esc(o.id) + '" value="' + esc(o.id) + '"' + (on ? ' checked' : '') + '>';
         return side ? '<label>' + inp + esc(o.label) + '</label>' : '<label class="chk">' + inp + '<span><b>' + esc(o.label) + '</b></span></label>'; }).join('') + (side ? '</div>' : '') + '</fieldset>';
       return out;
@@ -470,9 +470,9 @@
   /* The progress row's four segments: done, now or next, from the step on (0 to 3). Pure, for the unit tests. */
   function railSteps(step, total) { var out = []; for (var i = 0; i < total; i++) out.push(i < step ? 'done' : i === step ? 'now' : 'next'); return out; }
   function railHtml(s) {
-    return '<div class="rail"><ol class="rail-s" aria-hidden="true">' + railSteps(s, 4).map(function (st, i) {
+    return '<div class="rail"><ol class="rail-s lk-rail" aria-hidden="true">' + railSteps(s, 4).map(function (st, i) {
       return '<li class="' + st + '"><b class="num">' + (st === 'done' ? I.check : i + 1) + '</b><span>' + esc(stepTitle(i)) + '</span></li>'; }).join('') +
-      '</ol><p class="rail-n num">' + esc(T('signup.rail', { n: s + 1, total: 4 })) + '</p></div>';
+      '</ol><p class="lk-rail-n">' + esc(T('signup.rail', { n: s + 1, total: 4 })) + '</p></div>';
   }
   /* A person's own questions, under their division. Nothing at all when their division is asked none. */
   function personQsHtml(p, i) { var qs = personQs(p); return qs.length ? '<div class="pp-q">' + qDraw(qs, personPrefix(i), p.answers) + '</div>' : ''; }
@@ -521,8 +521,8 @@
         trap('rg-hp');
     }
     d.innerHTML = head(esc(ev.name) + ' · ' + esc(dateText(ev)), esc(stepTitle(s)), esc(T('signup.close'))) + railHtml(s) + '</header>' +
-      '<div class="dlg-b">' + b + '</div>' +
-      '<footer class="dlg-f">' + (s ? '<button type="button" class="' + BTN2 + '" data-back>' + esc(T('signup.back')) + '</button>' : '<span></span>') +
+      '<div class="lk-window-b dlg-b">' + b + '</div>' +
+      '<footer class="lk-window-f dlg-f">' + (s ? '<button type="button" class="' + BTN2 + '" data-back>' + esc(T('signup.back')) + '</button>' : '<span></span>') +
       '<button type="button" class="' + BTN1 + '" data-next' + (s === 3 && R.busy ? ' disabled aria-busy="true"' : '') + '>' + esc(s < 3 ? T('signup.continue') : T('signup.register')) + '</button></footer>';
     if (err) errAt(d, at, err);
   }
@@ -542,10 +542,10 @@
     var d = dlg('sc-photo', T('photo.window.label'));
     d.classList.add('mini');
     d.innerHTML = head(esc(T('photo.kicker')), esc(T('photo.title')), esc(T('photo.close'))) + '</header>' +
-      '<div class="dlg-b"><p class="note">' + esc(T('photo.note')) + '</p>' +
+      '<div class="lk-window-b dlg-b"><p class="note">' + esc(T('photo.note')) + '</p>' +
       '<div class="fld"><label for="ph-note">' + esc(T('photo.message')) + ' ' + OPT() + '</label><textarea class="lk-field" id="ph-note" rows="4" maxlength="600">' + esc(R.photoNote) + '</textarea></div>' +
       '<p class="safe">' + I.lock + ' ' + esc(T('photo.safe')) + '</p></div>' +
-      '<footer class="dlg-f"><button type="button" class="' + BTN2 + '" data-skip>' + esc(T('photo.skip')) + '</button><button type="button" class="' + BTN1 + '" data-send>' + esc(T('photo.send')) + '</button></footer>';
+      '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN2 + '" data-skip>' + esc(T('photo.skip')) + '</button><button type="button" class="' + BTN1 + '" data-send>' + esc(T('photo.send')) + '</button></footer>';
     d.onclick = function (e) {
       if (e.target.closest('[data-skip]')) { d.close(); return; }
       if (!e.target.closest('[data-send]')) return;
@@ -622,7 +622,7 @@
     var ev = R.ev, reg = res.registration, n = reg.people, code = reg.pass_code;
     if (res.event && typeof res.event.going === 'number') { ev.going = res.event.going; if (res.event.capacity != null) ev.cap = res.event.capacity; }
     S.reg = { code: code, n: n, label: (R.people[0].name || T('signup.done.you')) + (n > 1 ? ' + ' + (n - 1) : ''), ev: ev.id };
-    d.innerHTML = '<div class="dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('signup.done.title')) + '</h2>' +
+    d.innerHTML = '<div class="lk-window-b dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('signup.done.title')) + '</h2>' +
       '<p class="lead">' + esc(T('signup.done.lead', { n: n, event: ev.name, date: dateText(ev) })) + '</p>' +
       '<div class="pass lk-panel"><canvas width="168" height="168" role="img" aria-label="' + esc(T('signup.done.code', { code: code })) + '"></canvas><div><p class="pk">' + esc(T('signup.done.pass')) + '</p><p class="pc lk-well num">' + esc(code) + '</p>' +
       '<p class="pw">' + esc(names(R.people)) + '</p><p>' + esc(ev.place) + '<br>' + esc(ev.city) + (ev.checkin ? '<br>' + esc(T('signup.done.checkin', { time: ev.checkin })) : '') + '</p></div></div>' +
@@ -631,9 +631,9 @@
       /* Only when paying online is on and money is owed: the server sends a pay token then, and nothing otherwise. */
       (reg.pay_token && reg.total_cents > 0 ? '<p class="lead pay-now">' + esc(T('signup.done.owe', { total: usd(reg.total_cents) })) + '</p>' +
         '<p class="pay-go"><a class="lk-btn lk-clear lk-48" href="/pay#' + esc(reg.pay_token) + '" target="_blank" rel="noopener">' + esc(T('signup.done.pay')) + '</a></p>' : '') +
-      '<h3>' + esc(T('signup.done.next')) + '</h3><ol class="nextl"><li>' + esc(T('signup.done.next1')) + '</li>' +
+      '<h3>' + esc(T('signup.done.next')) + '</h3><ol class="nextl lk-steps lk-bare"><li>' + esc(T('signup.done.next1')) + '</li>' +
       '<li>' + esc(T('signup.done.next2', { n: n })) + '</li><li>' + esc(T('signup.done.next3')) + '</li></ol></div>' +
-      '<footer class="dlg-f"><button type="button" class="' + BTN2 + '" data-copy>' + esc(T('signup.done.copy')) + '</button><button type="button" class="' + BTN1 + '" data-close>' + esc(T('signup.done.done')) + '</button></footer>';
+      '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN2 + '" data-copy>' + esc(T('signup.done.copy')) + '</button><button type="button" class="' + BTN1 + '" data-close>' + esc(T('signup.done.done')) + '</button></footer>';
     drawCode($('canvas', d), code); renderEvents(); refresh();
   }
   /* Step 15: a new division asks that division's questions, so step 1 is drawn again, keeping every answer given. */
@@ -675,7 +675,7 @@
     var d = dlg('sc-wait', T('waitlist.window.label')), att = { rid: newId(), trapOff: false, busy: false };
     d.classList.add('mini');
     d.innerHTML = head(esc(ev.name) + ' · ' + esc(dateText(ev)), esc(T('waitlist.title')), esc(T('signup.close'))) + '</header>' +
-      '<div class="dlg-b"><form id="wl-f" novalidate>' +
+      '<div class="lk-window-b dlg-b"><form id="wl-f" novalidate>' +
       '<p class="note">' + esc(T('waitlist.note')) + '</p>' +
       '<fieldset class="fld"><legend class="lbl">' + esc(T('waitlist.people')) + '</legend><div class="two">' +
       wlCount('wl-ad', T('waitlist.adults'), 1) + wlCount('wl-yo', T('waitlist.youth'), 0) + '</div><span class="hint" id="wl-n-h">' + esc(T('waitlist.people.hint')) + '</span></fieldset>' +
@@ -684,7 +684,7 @@
       field('wl-ph', esc(T('waitlist.phone')) + ' ' + OPT(), 'type="tel" maxlength="30" autocomplete="tel" inputmode="tel"', esc(T('waitlist.phone.hint')), '') +
       '<label class="chk"><input type="checkbox" class="lk-check" id="wl-news"><span><b>' + esc(T('waitlist.news')) + '</b></span></label>' + trap('wl-hp') +
       '</form><p class="safe">' + I.lock + ' ' + esc(T('waitlist.safe')) + '</p></div>' +
-      '<footer class="dlg-f"><button type="button" class="' + BTN2 + '" data-close>' + esc(T('waitlist.cancel')) + '</button><button type="submit" class="' + BTN1 + '" form="wl-f">' + esc(T('waitlist.join')) + '</button></footer>';
+      '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN2 + '" data-close>' + esc(T('waitlist.cancel')) + '</button><button type="submit" class="' + BTN1 + '" form="wl-f">' + esc(T('waitlist.join')) + '</button></footer>';
     var f = $('#wl-f', d), btn = $('[form="wl-f"]', d);
     function bad(msg, n) { errAt(d, n || null, msg); if (n) n.focus(); }
     f.onsubmit = function (e) {
@@ -703,8 +703,8 @@
         if (!d.contains(f)) return;
         var how = API.outcome(res, 'message'), x = API.errorOf(res);
         if (how === 'done') {
-          d.innerHTML = '<div class="dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('waitlist.done.title')) + '</h2><p class="lead sent">' + esc(T('waitlist.done.lead', { event: ev.name })) + '</p></div>' +
-            '<footer class="dlg-f"><span></span><button type="button" class="' + BTN1 + '" data-close>' + esc(T('waitlist.done.done')) + '</button></footer>';
+          d.innerHTML = '<div class="lk-window-b dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('waitlist.done.title')) + '</h2><p class="lead sent">' + esc(T('waitlist.done.lead', { event: ev.name })) + '</p></div>' +
+            '<footer class="lk-window-f dlg-f"><span></span><button type="button" class="' + BTN1 + '" data-close>' + esc(T('waitlist.done.done')) + '</button></footer>';
           var t = $('[data-title]', d); if (t) t.focus(); return;
         }
         if (how === 'dropped') trapClear('wl-hp', att);
@@ -791,11 +791,11 @@
     var host = document.getElementById('marks'); if (!host) return;
     var C = RULES.CHALLENGES;
     if (RES.state === 'pending') {
-      host.innerHTML = SC.records.map(function (r) { return '<div class="rec lk-well" aria-hidden="true"><span>' + C[r.c].name + '</span><b class="num">' + ld(r.v) + '</b><small>' + ld(r.who + ' · ' + r.when) + '</small></div>'; }).join('');
+      host.innerHTML = SC.records.map(function (r) { return '<div class="rec lk-well lk-stat" aria-hidden="true"><span>' + C[r.c].name + '</span><b class="num">' + ld(r.v) + '</b><small>' + ld(r.who + ' · ' + r.when) + '</small></div>'; }).join('');
       return;
     }
     host.innerHTML = S.records.map(function (r) { var num = /^\d+$/.test(r.v);
-      return '<div class="rec lk-well"><span>' + C[r.c].name + '</span><b class="num"' + (num ? ' data-roll="' + r.v + '"' : '') + '>' + esc(r.v) + '</b><small><b>' + esc(r.who) + '</b> · ' + esc(r.when) + '</small></div>'; }).join('');
+      return '<div class="rec lk-well lk-stat"><span>' + C[r.c].name + '</span><b class="num"' + (num ? ' data-roll="' + r.v + '"' : '') + '>' + esc(r.v) + '</b><small><b>' + esc(r.who) + '</b> · ' + esc(r.when) + '</small></div>'; }).join('');
   }
   /* "Mark" -> "Mark.", but "Zed Q." stays "Zed Q.": a sentence that ends on a name gets one full stop. */
   function stop(s) { return /[.!?]$/.test(s) ? s : s + '.'; }
@@ -829,10 +829,10 @@
     var html = '<p class="sr" role="status">' + esc(T('results.loading')) + '</p><div aria-hidden="true"><div class="res-h"><div class="lk-tabs ev-tabs">' + ghostTabs.map(function (t) { return '<label>' + ld(t) + '</label>'; }).join('') + '</div>' +
       '<p class="hint">' + esc(T('results.hint')) + '</p></div><div class="res-grid">' +
       '<section class="res-card lk-panel"><h3>' + esc(T('results.overall')) + '</h3><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section>' +
-      '<section class="res-card lk-panel"><div class="lk-seg ch-tabs">' + ld(RULES.CHALLENGES.squats.name) + '</div><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section></div></div>';
+      '<section class="res-card lk-panel"><div class="lk-seg lk-scroll ch-tabs">' + ld(RULES.CHALLENGES.squats.name) + '</div><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section></div></div>';
     $$('[data-sc="results"]').forEach(function (h) { h.innerHTML = html; });
     $$('[data-sc="podium"]').forEach(function (h) {
-      h.innerHTML = [1, 2, 3].map(function (i) { return '<li class="pd p' + i + '" aria-hidden="true"><b>' + ld(T('results.ghost.athlete')) + '</b><span class="num pd-p">' + ld(T('results.pts', { n: '00' })) + '</span><span class="pd-s' + (i === 1 ? '' : ' lk-raised') + '"><span class="pd-r num">' + i + '</span></span></li>'; }).join('');
+      h.innerHTML = [1, 2, 3].map(function (i) { return '<li aria-hidden="true"><b>' + ld(T('results.ghost.athlete')) + '</b><span class="num">' + ld(T('results.pts', { n: '00' })) + '</span><span class="lk-step num' + (i === 1 ? '' : ' lk-raised') + '">' + i + '</span></li>'; }).join('');
     });
     $$('[data-sc="evmedia"]').forEach(function (h) { h.innerHTML = '<div class="ph ld lk-media" aria-hidden="true"></div><div class="ph ld lk-media" aria-hidden="true"></div><div class="ph ld lk-media" aria-hidden="true"></div>'; });
     refresh();
@@ -854,15 +854,15 @@
       ev.order.map(function (k) { return '<th scope="col" class="r">' + C[k].short + '</th>'; }).join('') + ptsCol + '</tr></thead><tbody>' +
       all.map(function (a, i) { return '<tr class="' + (i < 3 ? 'pod' : '') + (a.flag ? ' unk' : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(a.name) + (a.flag ? unclaimedTag : '') + '</th>' +
         ev.order.map(function (k) { return '<td class="num r">' + (a.by[k] || '<span aria-label="' + esc(T('results.dnp')) + '">–</span>') + '</td>'; }).join('') +
-        '<td class="barc"><span class="bar" aria-hidden="true"><i data-w="' + Math.round(a.pts / top * 100) + '"></i></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
+        '<td class="barc"><span class="lk-bar" aria-hidden="true"><i data-w="' + Math.round(a.pts / top * 100) + '"></i></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
       '</tbody></table></div><p class="hint smp">' + esc(T('results.sample')) + '</p></section>' +
-      '<section class="res-card lk-panel" aria-label="' + esc(T('results.by_challenge')) + '"><div class="lk-seg ch-tabs" role="tablist" aria-label="' + esc(T('results.challenge')) + '">' + ev.order.map(function (k) {
+      '<section class="res-card lk-panel" aria-label="' + esc(T('results.by_challenge')) + '"><div class="lk-seg lk-scroll ch-tabs" role="tablist" aria-label="' + esc(T('results.challenge')) + '">' + ev.order.map(function (k) {
         return '<button type="button" role="tab" aria-selected="' + (k === S.tab) + '" aria-controls="res-p" tabindex="' + (k === S.tab ? 0 : -1) + '" data-tab="' + k + '"' + (k === S.tab ? ' id="res-t"' : '') + '>' + C[k].name + '</button>'; }).join('') + '</div>' +
       '<div class="res-x" role="tabpanel" tabindex="0" aria-labelledby="res-t" id="res-p"><table class="res lk-table"><thead><tr>' + rankCols + '<th scope="col" class="r">' + esc(c.unit === 'time' ? T('results.col.time') : T('results.col.reps')) + '</th>' + ptsCol + '</tr></thead><tbody>' +
       rows.map(function (r, i) { var v = secs(r[1]), w = c.best === 'low' ? mn / v : v / mx, f = r[2];
         var tr = '<tr class="' + (pl[i] <= 3 ? 'pod' : '') + (f ? ' unk' + (f === 'claimed' ? ' ok' : '') : '') + '"><td class="num rk">' + pl[i] + '</td><th scope="row">' + esc(r[0]) + (pl[i] === 1 && !f ? winnerMark(ev, r[0]) : '') +
           (f === 'unknown' ? unclaimedTag : f === 'claimed' ? ' <span class="lk-status lk-ok">' + esc(T('results.claimed')) + '</span>' : '') +
-          '</th><td class="barc"><span class="bar" aria-hidden="true"><i data-w="' + Math.round(w * 100) + '"></i></span><b class="num">' + esc(r[1]) + '</b></td><td class="num r">' + RULES.points(pl[i]) + '</td></tr>';
+          '</th><td class="barc"><span class="lk-bar" aria-hidden="true"><i data-w="' + Math.round(w * 100) + '"></i></span><b class="num">' + esc(r[1]) + '</b></td><td class="num r">' + RULES.points(pl[i]) + '</td></tr>';
         /* A claim goes to the team, who assign it or not. Nothing changes for anyone else, and there is no undo. */
         if (f === 'unknown') tr += '<tr class="unk-x"><td colspan="4"><div class="claim"><p><b>' + esc(T('results.claim.none')) + '</b> ' +
           esc(cand.length === 1 ? T('results.claim.likely', { name: cand[0], challenge: c.name }) : T('results.claim.or')) + '</p>' +
@@ -877,7 +877,7 @@
          bars get their widths here (CSSOM, not a style attribute). */
       var was = $('.ch-tabs', h), x = was && was.style.getPropertyValue('--lk-x'), wd = was && was.style.getPropertyValue('--lk-w');
       h.innerHTML = html;
-      $$('.bar i[data-w]', h).forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; });
+      $$('.lk-bar i[data-w]', h).forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; });
       if (!window.SCLOOK) return;
       SCLOOK.init(h);
       var row = $('.ch-tabs', h), chip = row && $('.lk-seg-i', row);
@@ -886,7 +886,7 @@
       getComputedStyle(chip).transform; chip.style.transition = ''; SCLOOK.place(row);
     });
     $$('[data-sc="podium"]').forEach(function (h) {
-      h.innerHTML = all.slice(0, 3).map(function (a, i) { return '<li class="pd p' + (i + 1) + '"><b>' + esc(a.name) + '</b><span class="num pd-p">' + esc(T('results.pts', { n: a.pts })) + '</span><span class="pd-s' + (i ? ' lk-raised' : '') + '"><span class="pd-r num">' + (i + 1) + '</span></span></li>'; }).join('');
+      h.innerHTML = all.slice(0, 3).map(function (a, i) { return '<li><b>' + esc(a.name) + '</b><span class="num">' + esc(T('results.pts', { n: a.pts })) + '</span><span class="lk-step num' + (i ? ' lk-raised' : '') + '">' + (i + 1) + '</span></li>'; }).join('');
     });
     renderEvMedia(); refresh();
   }
@@ -1017,7 +1017,7 @@
   function renderReel() {
     $$('[data-sc="reel"]').forEach(function (host) {
       if (MEDIA.state === 'pending') { host.innerHTML = '<figure class="reel" aria-hidden="true"><div class="ld reel-ld"></div><figcaption>' + ld(SC.videos.reel.title) + ld(firstSentence(SC.videos.reel.note)) + '</figcaption></figure>'; return; }
-      var v = MEDIA.state === 'live' && MEDIA.data.reel ? itemFromApi(MEDIA.data.reel) : videoOf(S.video), go = '<span class="lk-icon reel-go" aria-hidden="true">' + I.play + '</span>';
+      var v = MEDIA.state === 'live' && MEDIA.data.reel ? itemFromApi(MEDIA.data.reel) : videoOf(S.video), go = '<span class="lk-icon lk-flat reel-go" aria-hidden="true">' + I.play + '</span>';
       host.innerHTML = v.src ? '<figure class="reel"><video data-src="' + esc(v.src) + '" poster="' + esc(PH.poster(v.thumb)) + '"' + dims(v) + ' muted loop playsinline controls preload="metadata" aria-label="' + esc(T('media.no_sound', { caption: v.cap })) + '"></video>' + go + '<figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>'
         : '<figure class="reel"><canvas data-sc-art="drone-recap" data-tone="dusk" width="928" height="604" role="img" aria-label="' + esc(T('reel.art')) + '"></canvas><figcaption><b class="lk-caption">' + esc(v.cap) + '</b><span>' + esc(v.line) + '</span></figcaption></figure>';
       var vid = $('video', host);
@@ -1086,8 +1086,8 @@
       /* Step 31: dark in every set; the count and caption, and the date and credit, in glass pills; Close, back and
          next as Clear glass circles. */
       var many = !ev || n > 1;
-      d.innerHTML = head('<span class="num">' + esc(T(ev ? 'viewer.flyer' : 'viewer.count', { n: i + 1, total: n })) + '</span>', esc(ev ? ev.name : m.cap), esc(T('viewer.close'))) + '</header><div class="dlg-b lb-b">' + body + (m.line && !ev ? '<p class="lb-l">' + esc(m.line) + '</p>' : '') + '</div>' +
-        '<footer class="dlg-f">' + (many ? '<button type="button" class="lk-icon" data-lp aria-label="' + esc(T('viewer.prev')) + '">' + I.prev + '</button>' : '') + (ev ? flyerActs(m) : '') + (many ? '<button type="button" class="lk-icon" data-ln aria-label="' + esc(T('viewer.next')) + '">' + I.next + '</button>' : '') + '</footer>'; art();
+      d.innerHTML = head('<span class="num">' + esc(T(ev ? 'viewer.flyer' : 'viewer.count', { n: i + 1, total: n })) + '</span>', esc(ev ? ev.name : m.cap), esc(T('viewer.close'))) + '</header><div class="lk-window-b dlg-b lb-b">' + body + (m.line && !ev ? '<p class="lk-viewer-l">' + esc(m.line) + '</p>' : '') + '</div>' +
+        '<footer class="lk-window-f dlg-f">' + (many ? '<button type="button" class="lk-icon" data-lp aria-label="' + esc(T('viewer.prev')) + '">' + I.prev + '</button>' : '') + (ev ? flyerActs(m) : '') + (many ? '<button type="button" class="lk-icon" data-ln aria-label="' + esc(T('viewer.next')) + '">' + I.next + '</button>' : '') + '</footer>'; art();
       if (ev) flyerFile(ev, m);
       if (m.kind === 'video' && m.src) PH.watchPoster($('video.lb', d), m.thumb, window.Image);
       if (again) { var to = (keep && $(keep, d)) || $('[data-title]', d); if (to) to.focus(); } }
@@ -1095,7 +1095,7 @@
     var step = function (by) { if (n < 2 && ev) return; i = (i + by + n) % n; draw(true); };
     d.onclick = function (e) { if (e.target.closest('[data-lp]')) step(-1); if (e.target.closest('[data-ln]')) step(1); if (e.target.closest('[data-share]')) flyerShare(ev, item(i)); };
     d.onkeydown = function (e) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
-    d.classList.add('wide'); d.showModal();
+    d.classList.add('wide', 'lk-viewer'); d.showModal();
   }
 
   /* ---------- an event's flyers (step 40) ---------- */
@@ -1179,17 +1179,17 @@
       var p = 'q' + hi + '-', bq = questionsOf('booking');
       var mins = L('circuit').minutes, perHead = L('circuit').extra_person;
       host.innerHTML = '<form class="q" novalidate><fieldset class="fld"><legend class="lbl">' + esc(T('book.form.what')) + '</legend><div class="picks">' + L('offers').map(function (o) {
-          return '<label class="pick lk-raised"><input type="radio" name="' + p + 't" value="' + esc(o.id) + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">' + esc(T('book.form.offer_price', { price: money(o.base), n: o.incl })) + '</small></label>'; }).join('') + '</div><span class="hint">' + esc(T('book.form.circuit', { minutes: mins })) + '</span></fieldset>' +
+          return '<label class="pick lk-raised lk-choice"><input type="radio" name="' + p + 't" value="' + esc(o.id) + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">' + esc(T('book.form.offer_price', { price: money(o.base), n: o.incl })) + '</small></label>'; }).join('') + '</div><span class="hint">' + esc(T('book.form.circuit', { minutes: mins })) + '</span></fieldset>' +
         '<div class="two">' + field(p + 'date', esc(T('book.form.date')), 'type="date" min="' + venueToday() + '"', '', '') + field(p + 'city', esc(T('book.form.city')), 'type="text" maxlength="80" autocomplete="address-level2"', '', '') + '</div>' +
-        '<div class="fld q-n"><label for="' + p + 'n">' + esc(T('book.form.people')) + ' <output class="num lk-well" for="' + p + 'n">60</output></label><input id="' + p + 'n" class="lk-slider" type="range" min="10" max="300" step="10" value="60"></div>' +
-        '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.who_pays')) + '</legend><div class="lk-seg q-pay"><label><input type="radio" name="' + p + 'pay" value="host" checked>' + esc(T('book.form.host')) + '</label>' +
+        '<div class="fld q-n"><label for="' + p + 'n">' + esc(T('book.form.people')) + ' <output class="lk-well lk-figure" for="' + p + 'n">60</output></label><input id="' + p + 'n" class="lk-slider" type="range" min="10" max="300" step="10" value="60"></div>' +
+        '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.who_pays')) + '</legend><div class="lk-seg lk-long q-pay"><label><input type="radio" name="' + p + 'pay" value="host" checked>' + esc(T('book.form.host')) + '</label>' +
         '<label><input type="radio" name="' + p + 'pay" value="guest">' + esc(T('book.form.guest')) + '</label></div></fieldset>' +
         '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.extras')) + '</legend><div class="chips">' + L('extras').map(function (a) {
           return '<label class="chip"><input type="checkbox" class="lk-check" value="' + esc(a.id) + '">' + esc(a.name) + ' <span class="num">' + esc(a.each ? T('book.form.each', { price: money(a.price) }) : money(a.price)) + '</span></label>'; }).join('') + '</div></fieldset>' +
         '<div class="est lk-well" aria-live="polite"></div>' +
         '<div class="two">' + field(p + 'name', esc(T('book.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') + field(p + 'em', esc(T('book.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + '</div>' +
         qDraw(bq, p + 'a-') +
-        '<p class="err" role="alert" hidden></p>' + trap(p + 'hp') +
+        '<p class="err lk-error" role="alert" hidden></p>' + trap(p + 'hp') +
         '<div class="row"><button type="button" class="lk-btn lk-cut lk-40" data-tampa>' + esc(T('book.form.tampa')) + '</button><button class="lk-btn lk-ink lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
       var f = $('form', host), last = null, att = { rid: newId(), trapOff: false, busy: false };
       /* Step 30: the kit's filled fields, and its slider's fill. */
@@ -1267,7 +1267,7 @@
       /* Waiting: grey blocks, no numbers. Counts unavailable: how many each role needs. */
       /* Step 30: the events as glass segmented (radios), the roles in a panel, each row its name, what it is, a bar in
          --tide with "2 of 4 filled" beside it and Take a spot as a Ledge button; a full role's button is Full, disabled. */
-      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">' + esc(T('crew.board.event')) + '</span>' + seg('vol-seg', 'vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })) +
+      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">' + esc(T('crew.board.event')) + '</span>' + seg('lk-wrap', 'vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })) +
         '<p class="num vol-n">' + (wait ? ld(T('crew.board.filled', { have: '00', need: vc[1], event: ev.name })) : v ? TR('crew.board.filled', { need: vc[1], event: ev.name }, { have: '<b>' + vc[0] + '</b>' })
           : TR('crew.board.to_fill', { event: ev.name }, { need: '<b>' + vc[1] + '</b>' })) + '</p></div><ul class="roles lk-panel">' + L('roles').map(function (r, i) {
           var have = v ? Math.min(v[r.id] || 0, r.need) : 0, full = !!v && have >= r.need, bar = '<meter class="lk-meter lk-tide" min="0" max="' + r.need + '" value="' + have + '" aria-hidden="true"></meter>';
@@ -1331,7 +1331,7 @@
      and raised while open, with + and −; what the search finds marked in the question and the answer. */
   function renderFaq() {
     $$('[data-sc="faq"]').forEach(function (host, hi) {
-      host.innerHTML = '<div class="fld faq-s"><label for="fq' + hi + '">' + esc(T('faq.search')) + '</label><span class="faq-in">' + I.search + '<input id="fq' + hi + '" class="lk-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(T('faq.search.placeholder')) + '"></span></div><div class="faq-g"></div>' +
+      host.innerHTML = '<div class="fld faq-s"><label for="fq' + hi + '">' + esc(T('faq.search')) + '</label><span class="lk-find">' + I.search + '<input id="fq' + hi + '" class="lk-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(T('faq.search.placeholder')) + '"></span></div><div class="faq-g"></div>' +
         '<p class="hint smp">' + esc(T('faq.sample')) + '</p>';
       /* An answer may name the prize and how long a booked Circuit lasts: {prize} and {minutes}. */
       var vars = { prize: money(L('prize').amount), minutes: L('circuit').minutes };
@@ -1347,7 +1347,7 @@
   /* ---------- the privacy window ---------- */
   function privacyOpen() {
     var d = dlg('sc-priv', T('privacy.window.label'));
-    d.innerHTML = head(esc(T('privacy.kicker')), esc(T('privacy.title')), esc(T('privacy.close'))) + '</header><div class="dlg-b notes"><p>' + esc(T('privacy.intro')) + '</p>' +
+    d.innerHTML = head(esc(T('privacy.kicker')), esc(T('privacy.title')), esc(T('privacy.close'))) + '</header><div class="lk-window-b dlg-b notes"><p>' + esc(T('privacy.intro')) + '</p>' +
       '<ul class="dots-l"><li>' + esc(T('privacy.point.1')) + '</li><li>' + esc(T('privacy.point.2')) + '</li><li>' + esc(T('privacy.point.3')) + '</li></ul><p class="hint smp">' + esc(T('privacy.sample')) + '</p></div>';
     d.showModal();
   }
@@ -1358,12 +1358,12 @@
     var d = dlg('sc-contact', T('contact.window.label')), att = { rid: newId(), trapOff: false, busy: false }, cq = questionsOf('contact');
     d.classList.add('mini');
     d.innerHTML = head(esc(T('contact.kicker')), esc(T('contact.title')), esc(T('contact.close'))) + '</header>' +
-      '<div class="dlg-b"><form id="ct-f" novalidate>' +
+      '<div class="lk-window-b dlg-b"><form id="ct-f" novalidate>' +
       field('ct-name', esc(T('contact.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') +
       field('ct-em', esc(T('contact.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', esc(T('contact.email.hint')), '') +
       '<div class="fld"><label for="ct-msg">' + esc(T('contact.message')) + '</label><textarea class="lk-field" id="ct-msg" rows="5" maxlength="2000"></textarea></div>' + qDraw(cq, 'ct-a-') + trap('ct-hp') +
       '</form><p class="safe">' + I.lock + ' ' + esc(T('contact.safe')) + '</p></div>' +
-      '<footer class="dlg-f"><button type="button" class="' + BTN2 + '" data-close>' + esc(T('contact.cancel')) + '</button><button type="submit" class="' + BTN1 + '" form="ct-f">' + esc(T('contact.send')) + '</button></footer>';
+      '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN2 + '" data-close>' + esc(T('contact.cancel')) + '</button><button type="submit" class="' + BTN1 + '" form="ct-f">' + esc(T('contact.send')) + '</button></footer>';
     var f = $('#ct-f', d), btn = $('[form="ct-f"]', d);
     function bad(msg, n) { errAt(d, n || null, msg); if (n) n.focus(); }
     f.onsubmit = function (e) {
@@ -1380,8 +1380,8 @@
         if (!d.contains(f)) return;
         var how = API.outcome(res, 'message'), x = API.errorOf(res);
         if (how === 'done') {
-          d.innerHTML = '<div class="dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('contact.done.title')) + '</h2><p class="lead sent">' + esc(T('contact.done.reply', { email: to })) + '</p></div>' +
-            '<footer class="dlg-f"><span></span><button type="button" class="' + BTN1 + '" data-close>' + esc(T('contact.done.done')) + '</button></footer>';
+          d.innerHTML = '<div class="lk-window-b dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('contact.done.title')) + '</h2><p class="lead sent">' + esc(T('contact.done.reply', { email: to })) + '</p></div>' +
+            '<footer class="lk-window-f dlg-f"><span></span><button type="button" class="' + BTN1 + '" data-close>' + esc(T('contact.done.done')) + '</button></footer>';
           var t = $('[data-title]', d); if (t) t.focus(); return;
         }
         if (how === 'dropped') trapClear('ct-hp', att);

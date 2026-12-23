@@ -62,9 +62,18 @@ const css = read('public/look.css');
 const rules = (text) => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
 
 test('look.css: glass only on controls, never on a panel, a raised card, a well or a photo', () => {
-  const CONTROLS = ['.lk-clear', '.lk-search', '.lk-word', '.lk-seg', '.lk-caption', '.lk-dock', '.lk-tabbar', '.lk-toast', '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon'];
+  const CONTROLS = ['.lk-clear', '.lk-search', '.lk-word', '.lk-seg', '.lk-caption', '.lk-dock', '.lk-tabbar', '.lk-toast', '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon',
+    // Step 44: a pill with no blur of its own, and the hero's card, the one card that is glass.
+    '.lk-flat', '.lk-glass',
+    // Step 44: the windows, the glass header of an opaque one, and a viewer's buttons and words, solid on black.
+    '.lk-window', '.lk-head', '.lk-viewer .lk-icon', '.lk-viewer-l',
+    '.lk-reveal-b[aria-pressed="true"]'];
   const glassy = rules(css).filter((r) => /backdrop-filter:\s*var|background-color:\s*var\(--glass(-solid)?\)|--glass-depth\)/.test(r.body));
   assert.ok(glassy.length >= 3, 'the recipe is there');
+  // Behind a modal window the same controls are solid (step 44): one rule names them all, and nothing else.
+  const behind = glassy.findIndex((r) => r.sel.startsWith(':root:has(dialog:modal,.lk-scrim:not([hidden])) :is('));
+  assert.ok(behind >= 0, 'the glass behind a window is solid');
+  for (const one of /:is\(([^)]*)\)/.exec(glassy.splice(behind, 1)[0].sel)[1].split(',')) assert.ok(CONTROLS.some((c) => c === one || c.startsWith(one + ':') || c.startsWith(one + '[')), `${one} is a control`);
   for (const r of glassy) {
     for (const sel of r.sel.split(',').map((s) => s.trim())) {
       assert.ok(CONTROLS.some((c) => sel === c || sel.startsWith(c + ':') || sel.startsWith(c + '::')), `${sel} is a control`);
@@ -106,6 +115,7 @@ test('look.css: a line, mark or icon that is a state\'s only sign is --coral-tex
   const state = rules(css).filter((r) => /\[aria-(selected|current|pressed|checked)|:checked/.test(r.sel));
   assert.ok(state.length >= 5, 'the chosen states are there');
   for (const r of state) {
+    if (/^\.lk-pick:/.test(r.sel)) continue; // the photo picked has its tick (lk-pick-ck): the ring is not its only sign
     for (const d of r.body.split(';')) {
       const at = d.indexOf(':');
       const prop = d.slice(0, at).trim();
@@ -217,4 +227,26 @@ test('portal colours: nothing stored, an unknown value or a refusing browser is 
   assert.equal(S.read(null), 'dusk');
   assert.equal(S.read({ getItem: () => 'high-contrast' }), 'high-contrast');
   assert.equal(S.read({ getItem: () => { throw new Error('no'); } }), 'dusk');
+});
+
+// Step 44, one kit: what the table in docs/look.md names is in look.css, and on the kit page.
+test('every kit part docs/look.md names is drawn by look.css and shown on the kit page', () => {
+  const doc = read('docs/look.md'), page = read('scripts/kit-page.mjs');
+  const rows = doc.slice(doc.indexOf('\n## The kit\n'), doc.indexOf('\n## SCLOOK')).split('\n').filter((l) => /^\| .*\| `/.test(l));
+  assert.ok(rows.length >= 45, `${rows.length} rows`);
+  // Not on the page as they are written: what look.js or a screen's own state sets, and what is fixed to the screen's edges.
+  const ELSEWHERE = ['lk-say', 'lk-done-words', 'lk-more-start', 'lk-more-end', 'lk-bad', 'lk-scrim', 'lk-bottom', 'lk-full'];
+  for (const row of rows) {
+    for (const name of new Set([...row.matchAll(/\blk-[a-z0-9-]+/g)].map((m) => m[0]))) {
+      if (!['lk-say', 'lk-done-words'].includes(name)) assert.match(css, new RegExp(`\\.${name}(?![\\w-])`), `${name} is in look.css`);
+      if (!ELSEWHERE.includes(name)) assert.match(page, new RegExp(`\\b${name}(?![\\w-])`), `${name} is on the kit page`);
+    }
+  }
+});
+
+test('SCLOOK: a row that scrolls sideways says at which edge there is more', () => {
+  assert.deepEqual(plain(L.pure.more(0, 500, 300)), { start: false, end: true });
+  assert.deepEqual(plain(L.pure.more(100, 500, 300)), { start: true, end: true });
+  assert.deepEqual(plain(L.pure.more(200, 500, 300)), { start: true, end: false });
+  assert.deepEqual(plain(L.pure.more(0, 300, 300)), { start: false, end: false }, 'the whole row is in view');
 });

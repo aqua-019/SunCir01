@@ -1,4 +1,4 @@
-# Page speed (steps 17, 20, 23, 27, 28, 38, 42 and 43)
+# Page speed (steps 17, 20, 23, 27, 28, 38, 42, 43 and 44)
 
 Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, then the image formats
 report, Today in place of the overview (step 23), Numbers (step 27), 0.6's foundation (step 28), the photos in WebP
@@ -681,3 +681,38 @@ stylesheets are 20.6 KB less, which is about 0.1 s at 1.6 Mbit/s, and a returnin
 
 The first two rounds ran beside other work on the machine and spread more; the medians are the same without them, to
 within 10 ms on every slow first paint.
+
+## Step 44: one kit
+
+What is sent, Brotli, in KB of 1,024 bytes, on `main` (`4dbe20a`) and on step 44's branch (`npm run build -- --sizes`):
+
+| | Before | After |
+|---|---|---|
+| Home page, the document (the default one) | 15.0 KB | 14.6 KB |
+| Home page, stylesheets | 12.7 KB | 15.5 KB |
+| Home page, scripts | 45.2 KB | 45.6 KB |
+| Portal, stylesheets | 33.6 KB | 32.9 KB |
+| Portal, all scripts | 186.7 KB | 187.3 KB |
+
+The kit (`look.css`) went from 4.6 to 8.8 KB and the parts' own stylesheets shrank. Both layers load the whole kit, so the
+home page carries the parts that only the portal shows, and pays for them; the portal does not.
+
+The pages, as "Step 43" measured them, both from `dist/`, medians of five, on December 23, 2026:
+
+| Page | Load | Requests | Bytes (compressed) | First paint | Largest paint |
+|---|---|---|---|---|---|
+| `/` | first | 32 → 32 | 755 → 772 KB (536 → 539) | 208 → 224 ms | 208 → 224 ms |
+| `/` | slow | | | 620 → 596 ms | 620 → 596 ms |
+| `/` | returning | 16 → 16 over the network | 83 → 81 KB (27 → 27) | 212 → 252 ms | 212 → 252 ms |
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes (compressed) | Usable | Main thread busy |
+|---|---|---|---|---|
+| Sign-in, first | 28 → 28 | 490 → 482 KB (251 → 251) | 168 → 166 ms | 160 → 145 ms |
+| Signed in, first | 49 → 49 | 831 → 823 KB (396 → 395) | 188 → 214 ms | 231 → 243 ms |
+| Signed in, returning | 48 → 48 | 12.9 → 12.9 KB | 205 → 206 ms | 187 → 177 ms |
+| Editor Mode, opened | 38 → 38 | 623 → 622 KB (206 → 205) | 103 → 107 ms | 224 → 221 ms |
+
+**No time moved by more than single loads differ by.** This machine was less steady than step 43's: the five first loads of
+`/` painted between 192 and 296 ms before and between 148 and 348 ms after, the slow ones between 576 and 716 and between
+568 and 636. In four of `main`'s first loads and two of the branch's, a photo below the fold came in time to be counted
+(138 KB, a 33rd request); the first row counts the loads without it.

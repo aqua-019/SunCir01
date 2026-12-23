@@ -47,14 +47,14 @@
     // Step 33: no signal, or check-ins waiting to send, as a chip beside the way back ("Offline · 2 to send"). The line
     // under the tiles still says it in full, with Send now; the chip is not a live region, the status line is.
     ui.netWords = h('span');
-    ui.net = h('span', { class: 'lk-status door-net', hidden: true }, [ui.netWords]);
+    ui.net = h('span', { class: 'lk-status lk-gold door-net', hidden: true }, [ui.netWords]);
     ui.name = h('h1', { id: 'door-h', text: 'Door' });
     ui.day = h('p', { class: 'door-day' });
     ui.tiles = h('div', { class: 'door-tiles' });
     ui.wait = h('div', { class: 'door-wait', hidden: true });
     ui.q = h('input', { id: 'door-q', class: 'lk-search', type: 'search', placeholder: 'Name or last four', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false',
       enterkeyhint: 'search', 'aria-describedby': 'door-q-h' });
-    ui.clear = h('button', { type: 'button', class: 'door-clear', 'aria-label': 'Clear the box', hidden: true, onclick: function () {
+    ui.clear = h('button', { type: 'button', class: 'lk-find-x', 'aria-label': 'Clear the box', hidden: true, onclick: function () {
       clearBox();
       drawFound();
       ui.q.focus();
@@ -64,23 +64,21 @@
     // What was just done, as the kit's toast; after a check-in it carries Undo for the people just checked in.
     ui.said = h('p', { class: 'door-said', role: 'status' });
     ui.undo = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', hidden: true, text: 'Undo' });
-    ui.toast = h('div', { class: 'door-toast' }, [h('span', { class: 'door-toast-i', 'aria-hidden': 'true', text: '✓' }), ui.said, ui.undo]);
+    ui.toast = h('div', { class: 'door-toast lk-toast' }, [h('span', { class: 'door-toast-i lk-toast-i', 'aria-hidden': 'true', text: '✓' }), ui.said, ui.undo]);
     ui.scan = h('div', { class: 'door-scan-box' });
     ui.found = h('div', { class: 'door-found' });
     ui.updated = h('p', { class: 'hint door-updated' });
     ui.findPart = h('div', { class: 'door-find-part' }, [
       h('form', { class: 'door-find', role: 'search', novalidate: true, onsubmit: function (e) { e.preventDefault(); } }, [
         h('label', { for: 'door-q', class: 'sr', text: 'Find someone' }),
-        h('span', { class: 'door-find-ic', 'aria-hidden': 'true', text: '⌕' }),
-        ui.q,
-        ui.clear,
+        h('span', { class: 'lk-find' }, [h('span', { class: 'lk-find-i', 'aria-hidden': 'true', text: '⌕' }), ui.q, ui.clear]),
         h('p', { class: 'hint', id: 'door-q-h', text: 'A name, the pass code, or its last four.' })
       ]),
       h('div', { class: 'door-acts' }, [ui.scanBtn, ui.walkBtn]),
       ui.scan,
       ui.found
     ]);
-    ui.walk = h('div', { class: 'door-walk', hidden: true });
+    ui.walk = h('div', { class: 'door-walk lk-page-sheet', hidden: true });
     ui.section = h('section', { class: 'screen door', 'data-screen': 'door', hidden: true, 'aria-labelledby': 'door-h' }, [
       h('div', { class: 'ev-back door-top' }, [ui.back, ui.net]),
       // The "?" opens the door's help topic, as every screen's does (step 23).
@@ -237,7 +235,7 @@
     var c = C.counts(d.registrations);
     ui.tiles.textContent = '';
     [[c.in, 'checked in'], [c.to_come, 'still to come'], [c.walk_ups, c.walk_ups === 1 ? 'walk-up' : 'walk-ups']].forEach(function (t) {
-      ui.tiles.appendChild(h('p', { class: 'door-tile lk-well' }, [h('b', { text: String(t[0]) }), h('span', { text: t[1] })]));
+      ui.tiles.appendChild(h('p', { class: 'lk-well lk-stat' }, [h('b', { text: String(t[0]) }), h('span', { text: t[1] })]));
     });
   }
 
@@ -335,7 +333,7 @@
       var shown = hits.slice(0, HITS_MAX);
       return [
         h('p', { class: 'door-count', text: hits.length + ' sign-ups match. Pick one:' }),
-        h('ul', { class: 'door-hits' }, shown.map(function (hit) { return h('li', null, [hitButton(hit.reg)]); })),
+        h('ul', { class: 'door-hits lk-rows' }, shown.map(function (hit) { return h('li', null, [hitButton(hit.reg)]); })),
         hits.length > HITS_MAX ? h('p', { class: 'hint', text: (hits.length - HITS_MAX) + ' more: type more of the name.' }) : null
       ];
     }
@@ -354,7 +352,7 @@
     var bits = ['Pass …' + C.normCode(r.pass_code).slice(-4), inCount(r) + ' of ' + r.people.length + ' in'];
     if (unpaid(r)) bits.push('owes ' + dollars(r.total_cents));
     if (Q.list(dr.slug).some(function (it) { return it.r === r.id; })) bits.push('waiting to send');
-    return h('button', { type: 'button', class: 'door-hit', 'data-k': 'hit:' + r.id, onclick: function () { openReg(r.id); } }, [
+    return h('button', { type: 'button', class: 'door-hit lk-row', 'data-k': 'hit:' + r.id, onclick: function () { openReg(r.id); } }, [
       h('b', { text: namesOf(r) }), h('span', { text: bits.join(' · ') })
     ]);
   }
@@ -390,7 +388,7 @@
       h('p', { class: 'door-sub', text: sub.join(' · ') })
     ];
     // Step 25: the team's note on this sign-up, so the door sees it before checking anyone in. Never kept offline.
-    if (r.team_note) kids.push(h('p', { class: 'door-note' }, [h('b', { text: 'Team note: ' }), r.team_note]));
+    if (r.team_note) kids.push(h('p', { class: 'door-note lk-note' }, [h('b', { text: 'Team note: ' }), r.team_note]));
     if (owes) kids.push(owesBox(r, busy, waitingOut));
     else if (r.payment_status === 'paid' || r.payment_status === 'comp' || r.payment_status === 'free') {
       kids.push(h('p', { class: 'door-paid', text: r.payment_status === 'paid' ? 'Paid' + (r.payment_method ? ' · ' + METHOD_WORD[r.payment_method] : '') : r.payment_status === 'comp' ? 'Comp: nothing to pay' : 'Free: nothing to pay' }));
@@ -717,7 +715,7 @@
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return noCamera('This browser cannot use the camera here.');
     var video = h('video', { class: 'door-video', autoplay: true, muted: true, playsinline: true, 'aria-label': 'What the camera sees' });
     video.muted = true;
-    var line = h('p', { class: 'door-scan-l', role: 'status', text: 'Starting the camera…' });
+    var line = h('p', { class: 'door-scan-l lk-viewer-l', role: 'status', text: 'Starting the camera…' });
     var sc = dr.scan = { video: video, stream: null, timer: 0, line: line, stopped: false };
     ui.scanBtn.hidden = true;
     ui.scan.textContent = '';
@@ -725,7 +723,7 @@
     // It holds the focus while it is open, and Escape closes it as Close does.
     var close = h('button', { type: 'button', class: 'lk-icon door-scan-x', 'aria-label': 'Close the camera', 'data-k': 'stop', onclick: function () { stopScan(); ui.q.focus(); } },
       [h('span', { 'aria-hidden': 'true', text: '✕' })]);
-    ui.scan.appendChild(h('div', { class: 'door-scan', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Scan a pass', onkeydown: function (e) {
+    ui.scan.appendChild(h('div', { class: 'door-scan lk-viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Scan a pass', onkeydown: function (e) {
       if (e.key === 'Escape') { e.preventDefault(); stopScan(); ui.q.focus(); } else if (e.key === 'Tab') { e.preventDefault(); close.focus(); }
     } }, [
       close,

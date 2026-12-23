@@ -16,11 +16,11 @@
   // What was typed stays while the page is open; sign-out clears it.
   var hp = { q: '', box: null, find: null, list: null, input: null, count: null, topic: null };
 
-  function topicLink(t) { return h('li', null, [h('a', { class: 'hp-item', href: '#help/' + t.id, text: t.title })]); }
+  function topicLink(t) { return h('li', null, [h('a', { class: 'hp-item lk-row lk-go', href: '#help/' + t.id, text: t.title })]); }
 
   function group(title, topics) {
     if (!topics.length) return null;
-    return h('section', { class: 'hp-group' }, [h('h2', { class: 'sub', text: title }), h('ul', { class: 'hp-list' }, topics.map(topicLink))]);
+    return h('section', { class: 'hp-group' }, [h('h2', { class: 'sub', text: title }), h('ul', { class: 'hp-list lk-rows' }, topics.map(topicLink))]);
   }
 
   function drawList() {
@@ -34,7 +34,7 @@
     hp.list.textContent = '';
     if (q) {
       // A search lists the best matches first, whichever part of the portal they are about.
-      if (found.length) hp.list.appendChild(h('ul', { class: 'hp-list' }, found.map(topicLink)));
+      if (found.length) hp.list.appendChild(h('ul', { class: 'hp-list lk-rows' }, found.map(topicLink)));
       return;
     }
     [group('The portal', portal), group('Editor Mode', editor)].forEach(function (g) { if (g) hp.list.appendChild(g); });
@@ -43,7 +43,6 @@
   // The search field's magnifier (as the header's), drawn here: classic scripts build their own SVG.
   function findIcon() {
     var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'find-ic');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
@@ -62,10 +61,10 @@
     hp.input.addEventListener('input', function () { hp.q = hp.input.value; drawList(); });
     hp.count = h('p', { class: 'hint', role: 'status' });
     hp.list = h('div', { class: 'hp-found' });
-    hp.find = h('form', { class: 'find hp-find', role: 'search', novalidate: true, onsubmit: function (e) { e.preventDefault(); } }, [
+    hp.find = h('form', { class: 'hp-find', role: 'search', novalidate: true, onsubmit: function (e) { e.preventDefault(); } }, [
       h('label', { for: 'hp-q', text: 'Search the help' }),
       // Step 32: the kit's glass search field, its icon at its start.
-      h('span', { class: 'hp-in' }, [findIcon(), hp.input])
+      h('span', { class: 'lk-find' }, [findIcon(), hp.input])
     ]);
   }
 
@@ -76,7 +75,7 @@
     return h('article', { class: 'hp-topic', 'aria-labelledby': 'hp-t' }, [
       h('p', { class: 'ev-back' }, [h('a', { href: '#help', text: '← All topics' })]),
       h('h2', { id: 'hp-t', class: 'hp-title', tabindex: '-1', text: t.title }),
-      h('ol', { class: 'hp-steps' }, t.steps.map(function (s) { return h('li', { text: s }); })),
+      h('ol', { class: 'hp-steps lk-steps' }, t.steps.map(function (s) { return h('li', { text: s }); })),
       h('p', { class: 'hp-go' }, [h('a', { class: 'lk-btn lk-clear lk-48', href: go, text: 'Take me there' })])
     ]);
   }

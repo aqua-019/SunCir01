@@ -229,7 +229,7 @@
   }
   // Step 33: a photo's marks as the kit's chips: on the site a green status chip, an upload not finished an error chip,
   // the rest outline tags.
-  function mtag(text, cls) { return h('span', { class: (cls === 'ok' ? 'lk-status lk-ok' : cls === 'warn' ? 'lk-status lk-err' : 'lk-tag') + (cls ? ' ' + cls : ''), text: text }); }
+  function mtag(text, cls) { return h('span', { class: (cls === 'ok' ? 'lk-status lk-ok' : cls === 'warn' ? 'lk-status lk-err' : 'lk-tag') + ' lk-24', text: text }); }
 
   function itemTags(m, d, first) {
     var t = [];
@@ -451,7 +451,7 @@
       h('div', { class: 'md-meter-h' }, [h('h2', { id: 'md-fly-h', text: 'Flyers (up to 3)' }), h('a', { class: 'help-q', href: '#help/flyer', 'aria-label': 'Help: put a flyer on an event', text: '?' })]),
       h('p', { class: 'hint', text: 'The event\'s card on the site shows the first one, and See the flyer opens them all, to download or share. A flyer is a picture: a PDF is not taken.' }),
       list.length ? h('ol', { class: 'md-fly-list' }, list.map(function (m, i) { return flyerCard(m, i, list); }))
-        : h('p', { class: 'md-fly-none', text: 'No flyer yet.' }),
+        : h('p', { class: 'md-fly-none lk-dash', text: 'No flyer yet.' }),
       h('label', { class: 'lk-btn lk-ledge lk-48 md-choose' + (md.flyerInput.disabled ? ' disabled' : '') }, ['Upload a flyer', md.flyerInput]),
       off ? h('p', { class: 'hint', text: 'Uploading is off on this deployment: use a photo already on this event.' })
         : full ? h('p', { class: 'hint', text: 'That is all three. Take one off the flyers, or delete it, to add another.' }) : null,
@@ -464,13 +464,13 @@
   // its sign and "Full: uploads stop" from 95% (the server refuses an upload that would pass it).
   function meterBox(s) {
     var share = s.share == null ? null : Math.max(0, Math.min(1, Number(s.share) || 0));
-    var level = s.full ? ' md-full' : s.warn ? ' md-near' : '';
-    var word = s.full ? h('span', { class: 'lk-status lk-err md-meter-w' }, [h('span', { class: 'md-sign', 'aria-hidden': 'true', text: '!' }), 'Full: uploads stop'])
-      : s.warn ? h('span', { class: 'lk-status md-meter-w', text: 'Nearly full' }) : null;
-    return h('section', { class: 'md-meter lk-panel' + level, 'aria-labelledby': 'md-meter-h' }, [
+    var level = s.full ? 'lk-err' : s.warn ? 'lk-gold' : 'lk-tide';
+    var word = s.full ? h('span', { class: 'lk-status lk-err lk-24 md-meter-w' }, [h('span', { class: 'lk-sign md-sign', 'aria-hidden': 'true', text: '!' }), 'Full: uploads stop'])
+      : s.warn ? h('span', { class: 'lk-status lk-gold lk-24 md-meter-w', text: 'Nearly full' }) : null;
+    return h('section', { class: 'md-meter lk-panel', 'aria-labelledby': 'md-meter-h' }, [
       h('div', { class: 'md-meter-h' }, [h('h2', { id: 'md-meter-h', text: 'Photo store' }), word]),
       share == null ? null : h('div', { class: 'lk-meter-row' }, [
-        h('meter', { class: 'lk-meter lk-tide md-meter-bar', min: '0', max: '1', value: String(share), 'aria-labelledby': 'md-meter-h', 'aria-describedby': 'md-meter-n' }),
+        h('meter', { class: 'lk-meter ' + level, min: '0', max: '1', value: String(share), 'aria-labelledby': 'md-meter-h', 'aria-describedby': 'md-meter-n' }),
         h('span', { class: 'md-meter-n', id: 'md-meter-n', text: s.text })
       ]),
       share == null ? h('p', { class: 'md-meter-n', text: s.text }) : null,
@@ -548,8 +548,8 @@
   function slotsBox(d) {
     var slot = function (feature, title, empty) {
       var id = d.places[feature], m = id ? byId(d, id) : null;
-      return h('div', { class: 'md-feat' + (m ? '' : ' md-empty') }, [
-        h('div', { class: m ? 'lk-media md-feat-m' : 'lk-well md-feat-m' }, [m ? thumbOf(m, 'md-feat-img') : null, h('h3', { class: 'lk-caption md-feat-cap', text: title })]),
+      return h('div', { class: 'md-feat lk-card' + (m ? ' lk-raised' : ' md-empty') }, [
+        h('div', { class: m ? 'lk-media md-feat-m' : 'lk-well lk-dash md-feat-m' }, [m ? thumbOf(m, 'md-feat-img') : null, h('h3', { class: 'lk-caption md-feat-cap', text: title })]),
         h('div', { class: 'md-feat-b' }, m ? [
           h('p', { class: 'md-feat-name', text: itemName(m) + (m.visible ? '' : ' (hidden: not on the site)') }),
           h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', disabled: !!md.busy[feature + ':clear'], text: 'Clear', onclick: function () {
@@ -574,11 +574,11 @@
     var slots = [];
     for (var i = 0; i < HOME_SLOTS; i++) {
       var m = items[i];
-      slots.push(m ? h('li', { class: 'md-strip-s' + (m.visible ? '' : ' hidden-item') }, [
-        h('div', { class: 'lk-media md-strip-m' }, [thumbOf(m, 'md-strip-img'), h('span', { class: 'lk-tag md-n', 'aria-hidden': 'true', text: String(i + 1) })]),
+      slots.push(m ? h('li', { class: 'md-strip-s lk-card lk-raised' + (m.visible ? '' : ' hidden-item') }, [
+        h('div', { class: 'lk-media md-strip-m' }, [thumbOf(m, 'md-strip-img'), h('span', { class: 'lk-tag lk-card-n', 'aria-hidden': 'true', text: String(i + 1) })]),
         h('div', { class: 'md-strip-b' }, [h('p', { class: 'md-strip-name', text: itemName(m) + (m.visible ? '' : ' (hidden)') }), upDown('home', ids, m, i, items.length, 'lk-btn lk-clear lk-32')])
-      ]) : h('li', { class: 'md-strip-s md-empty' }, [
-        h('div', { class: 'lk-well md-strip-m' }, [h('span', { class: 'lk-tag md-n', 'aria-hidden': 'true', text: String(i + 1) }), h('span', { class: 'md-empty-w', text: 'Empty' })])
+      ]) : h('li', { class: 'md-strip-s lk-card md-empty' }, [
+        h('div', { class: 'lk-well lk-dash md-strip-m' }, [h('span', { class: 'lk-tag lk-card-n', 'aria-hidden': 'true', text: String(i + 1) }), h('span', { class: 'md-empty-w', text: 'Empty' })])
       ]));
     }
     return h('section', { class: 'md-places md-home lk-panel' }, [
@@ -658,7 +658,7 @@
     var keep = keepPlace(host, 'data-mid');
     host.textContent = '';
     var back = md.scope === null && window.SCEDITOR ? window.SCEDITOR.backLink() : null;
-    if (back) host.appendChild(h('p', { class: 'md-back' }, [h('a', { href: back, class: 'btn alt sm', text: 'Back to Editor Mode' })]));
+    if (back) host.appendChild(h('p', { class: 'md-back' }, [h('a', { href: back, class: 'lk-btn lk-clear', text: 'Back to Editor Mode' })]));
     host.appendChild(meterBox(d.storage));
     if (md.scope) {
       host.appendChild(flyersBox(d));
@@ -849,7 +849,7 @@
             : h('p', { class: 'hint', text: STEP_WORD[u.state] + (u.state === 'sending' ? ' · ' + pct + '%' : '') + (u.scope ? '' : ' · not on an event') }),
           // a video that goes up with a plain dark poster says why
           u.prepared && u.prepared.note ? h('p', { class: 'hint', text: u.prepared.note }) : null,
-          u.state === 'sending' || u.state === 'checking' ? h('div', { class: 'md-bar md-q-bar', 'aria-hidden': 'true' }, [bar]) : null,
+          u.state === 'sending' || u.state === 'checking' ? h('div', { class: 'lk-bar lk-tide md-q-bar', 'aria-hidden': 'true' }, [bar]) : null,
           acts.length ? h('div', { class: 'md-acts' }, acts) : null
         ])
       ]));

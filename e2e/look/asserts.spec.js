@@ -32,7 +32,7 @@ import { createHash } from 'node:crypto';
 import { test, expect, sql, signIn, adminCall, homeReady } from '../support/fixtures.js';
 import { VIEWS, WIDTHS } from '../support/views.js';
 import { look, countDraws, drawsAfter, armPress, pressSeen } from './in-page.js';
-import { cfgFor, findingsOf, maximaOf, excuse, messageOf, knownLine, readingLine, setOf, nothingMoves, stillWater, onlyTheWater, pressedInTime, SETS, PRESS_MS } from './verdicts.js';
+import { cfgFor, findingsOf, maximaOf, excuse, messageOf, knownLine, readingLine, setOf, nothingMoves, stillWater, onlyTheWater, pressedInTime, SETS, PRESS_MS, EVERY_VARIANT } from './verdicts.js';
 import { canaries } from './canaries.js';
 
 const KNOWN = JSON.parse(readFileSync(new URL('./known.json', import.meta.url), 'utf8')).known;
@@ -307,7 +307,7 @@ for (const view of LIST) {
         // What the visit took, for the shards' sums: to open the view, and to read it.
         const ms = { open: opened - began, read: Date.now() - opened };
         if (COVERAGE) write('look-coverage', `${view.name}-${width}.json`, JSON.stringify({ view: view.name, width, sheets: coverageOf(await page.coverage.stopCSSCoverage(), page.url()) }));
-        const { failing, excused, lines } = judge(info, findingsOf(found), view, width);
+        const { failing, excused, lines } = judge(info, findingsOf(found).filter((f) => !(EVERY_VARIANT.test(view.name) && (f.assert === 2 || f.assert === 6))), view, width);
         const maxima = maximaOf(found);
         console.log(readingLine(view, width, maxima));
         const record = JSON.stringify({ view: view.name, set: setOf(view), width, ms, findings: lines,

@@ -159,7 +159,7 @@
       var r = h('input', { type: 'radio', class: 'lk-radio', name: name, value: c, 'data-k': key + '#' + c });
       r.checked = c === cur;
       r.addEventListener('change', function () { if (r.checked) { change(key, path, c, f); ed.hist.close(); } });
-      return h('label', { class: 'ed-tone lk-raised' }, [
+      return h('label', { class: 'ed-tone lk-raised lk-choice' }, [
         h('span', { class: 'ed-tone-n' }, [r, h('span', { text: choiceLabel(f, c) })]),
         h('span', { class: 'ed-tone-s t-' + c, 'aria-hidden': 'true' }, [h('b', { text: 'Aa' }), h('i')])
       ]);
@@ -181,8 +181,8 @@
   function writeMsgs(box, r, key) {
     box.textContent = '';
     var errs = r.errors.concat(serverErrors(key).filter(function (m) { return r.errors.indexOf(m) < 0; }));
-    errs.forEach(function (e) { box.appendChild(h('p', { class: 'ed-err', text: e })); });
-    (r.notes || []).forEach(function (n) { box.appendChild(h('p', { class: 'ed-note', text: n })); });
+    errs.forEach(function (e) { box.appendChild(h('p', { class: 'lk-error ed-err', text: e })); });
+    (r.notes || []).forEach(function (n) { box.appendChild(h('p', { class: 'ed-note lk-note', text: n })); });
   }
 
   // "Back to the original": shows the default document's value first, then puts it back.
@@ -227,7 +227,7 @@
     // Step 35: the link picker is the kit's sheet, under the bar: a glass frame round an opaque body.
     var pickBody = h('div', { class: 'lk-sheet-body' });
     var picker = h('div', { class: 'ed-link-pick lk-sheet', hidden: true }, [pickBody]);
-    var bar = h('div', { class: 'ed-tools lk-seg', role: 'toolbar', 'aria-label': 'Marks for ' + f.label }, [
+    var bar = h('div', { class: 'ed-tools lk-seg lk-wrap', role: 'toolbar', 'aria-label': 'Marks for ' + f.label }, [
       h('button', { type: 'button', text: 'Bold', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '**', 'bold words')); } }),
       f.marks && f.marks.indexOf('g') < 0 ? null : h('button', { type: 'button', text: 'Gold highlight', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '==', 'gold words')); } }),
       h('button', { type: 'button', text: 'Link', 'aria-expanded': 'false', onclick: function (e) {
@@ -255,8 +255,8 @@
         h('option', { value: 'https', text: 'An address on the web (https://)' })]));
     var url = h('input', { id: id + '-u', class: 'lk-field', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://', hidden: true });
     var urlLabel = h('label', { for: id + '-u', text: 'The address', hidden: true });
-    var why = h('p', { class: 'ed-err', role: 'alert', hidden: true });
-    var hidden = h('p', { class: 'ed-note', hidden: true });
+    var why = h('p', { class: 'lk-error ed-err', role: 'alert', hidden: true });
+    var hidden = h('p', { class: 'ed-note lk-note', hidden: true });
     var go = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Add the link', disabled: true });
     function target() { return choose.value === 'https' ? url.value.trim() : choose.value; }
     function check() {
@@ -292,7 +292,7 @@
   // ---- a link's target in the header and footer lists
   function targetControl(f, path, id, key, msgs) {
     var targets = C.targets(ed.spec, !f.lib, ed.doc, f.signup), v = valueOf(f, path) || '';
-    var note = h('p', { class: 'ed-note', hidden: true });
+    var note = h('p', { class: 'ed-note lk-note', hidden: true });
     function noteFor(t) { var hn = C.hiddenNote(ed.spec, ed.doc, t); note.hidden = !hn; note.textContent = hn || ''; }
     var known = targets.some(function (t) { return t.value === v; });
     var sel = h('select', { id: id, 'data-k': key, class: 'lk-field ed-box' }, [
@@ -322,7 +322,7 @@
 
   // ---- the share picture: a picker of ready photos, None, and Upload a new one
   function mediaControl(f, path) {
-    var box = h('div', { class: 'ed-pick', role: 'radiogroup', 'aria-label': f.label });
+    var box = h('div', { class: 'lk-picks', role: 'radiogroup', 'aria-label': f.label });
     var cur = valueOf(f, path) || null;
     if (!ed.media && !ed.mediaLoading) loadMedia();
     var name = nextId('ed-share');
@@ -330,15 +330,15 @@
       var r = h('input', { type: 'radio', name: name, value: value || '', 'data-k': C.ptr(path) + '#' + (value || 'none') });
       r.checked = (value || null) === cur;
       r.addEventListener('change', function () { change(C.ptr(path), path, value || null, f); ed.hist.close(); drawMain(); });
-      return h('label', { class: 'ed-pick-o' + (r.checked ? ' on' : '') }, [r, h('span', { class: 'ed-pick-ck', 'aria-hidden': 'true' }, [icon('tick')])].concat(kids));
+      return h('label', { class: 'lk-pick' }, [r, h('span', { class: 'lk-pick-ck', 'aria-hidden': 'true' }, [icon('tick')])].concat(kids));
     }
-    box.appendChild(option(null, [h('span', { class: 'ed-pick-none lk-well', text: 'None' })]));
+    box.appendChild(option(null, [h('span', { class: 'lk-well', text: 'None' })]));
     if (!ed.media) box.appendChild(h('p', { class: 'hint', text: ed.mediaLoading ? 'Loading the photos…' : 'The photos could not be loaded.' }));
     else {
       var photos = ed.media.photos || [];
-      if (cur && !photos.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note', text: 'The chosen photo is no longer on the site, so no picture shows. Choose another, or None.' }));
+      if (cur && !photos.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note lk-note', text: 'The chosen photo is no longer on the site, so no picture shows. Choose another, or None.' }));
       photos.forEach(function (p) {
-        box.appendChild(option(p.id, [h('span', { class: 'ed-pick-m lk-media' }, [p.thumb_url ? D.photo(p, 'picker', { alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]),
+        box.appendChild(option(p.id, [h('span', { class: 'lk-media' }, [p.thumb_url ? D.photo(p, 'picker', { alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]),
           h('span', { text: p.caption || p.alt || 'A photo' + (p.event_name ? ' from ' + p.event_name : '') })]));
       });
       if (!photos.length) box.appendChild(h('p', { class: 'hint', text: 'No photos are on the site yet.' }));

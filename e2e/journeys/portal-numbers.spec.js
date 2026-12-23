@@ -15,7 +15,7 @@ function withEvents() {
 
 const picker = (page) => page.getByRole('region', { name: 'Numbers', exact: true }).getByRole('combobox', { name: 'Event', exact: true });
 const filter = (page, name) => page.getByRole('region', { name: 'Activity', exact: true }).getByRole('combobox', { name, exact: true });
-const tile = (page, label) => page.locator('.nb-tiles .tile').filter({ has: page.getByText(label, { exact: true }) }).locator('b');
+const tile = (page, label) => page.locator('.nb-tiles .lk-stat').filter({ has: page.getByText(label, { exact: true }) }).locator('b');
 
 test('the owner\'s Numbers: the chart, the same numbers as a table, and a download with no names', async ({ page }) => {
   const ev = withEvents();
@@ -108,7 +108,7 @@ test('Numbers on a phone: one column, two tiles to a row, and the tables as line
     const [chart] = await box('.nb-plot svg');
     expect(panel.w - chart.w).toBeLessThanOrEqual(26); // its two sides of 12 px and its hairline
     // Two to a row, each pair level; a last one on its own has the row.
-    const tiles = await box('.nb-tiles .tile');
+    const tiles = await box('.nb-tiles .lk-stat');
     for (let i = 0; i + 1 < tiles.length; i += 2) {
       expect([tiles[i].y, tiles[i].h]).toEqual([tiles[i + 1].y, tiles[i + 1].h]);
       expect(tiles[i + 1].x).toBeGreaterThan(tiles[i].x);

@@ -275,7 +275,7 @@ test('step 29 draws three of the four new words as controls, and step 30 the fou
   // The phone menu: its button in the dock and its close button in the curtain, each named by its word.
   const top = html.slice(html.indexOf('<header class="top">'), html.indexOf('</header>'));
   assert.match(top, /<button type="button" class="lk-icon sc-menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="sc-menu">/);
-  assert.match(top, /<dialog class="sc-menu" id="sc-menu" aria-label="Menu"[^>]*>/);
+  assert.match(top, /<dialog class="sc-menu lk-curtain" id="sc-menu" aria-label="Menu"[^>]*>/);
   assert.match(top, /<button type="button" class="lk-icon sc-menu-x" aria-label="Close the menu" data-sc-menu-close>/);
   // See the board: the hero card's Clear glass link to the board.
   assert.match(html, /<a class="lk-btn lk-clear" href="#board">See the board<\/a>/);

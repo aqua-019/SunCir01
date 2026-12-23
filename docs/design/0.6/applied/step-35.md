@@ -97,27 +97,41 @@ in:
 
 - **A gold status chip and a tide one** (steps 33 and 34 listed the gold): `ed-st-gold` and `ed-st-tide` set `--tone`.
   The save state and the banner's state use them, and the checklist's Check.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **A status chip that wraps**: "Not saved: 2 things need fixing first" is longer than a chip's one line on a phone;
   `.ed-state` lets it wrap at its height.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **A count that is a button**: the changes count opens the changes list; a gold count chip with changes, an outline
   tag at none.
+  **Step 44**: `lk-count` on a button, with the editor's own 44 px to the touch.
 - **A floating action bar**: the kit has the tab bar; the editor's bar is glass with the state, the count and six
   buttons, two rows on a phone, a centred pill from 700 px.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **Radio cards**: the banner's tones and Look's sets, raised cards ringed in tide when chosen
   (`lk-raised:has(:checked)`, as steps 30 and 32 listed).
+  **In the kit from step 44** (`docs/look.md`, "Choices").
 - **A media card that is picked**: the coral ring and the tick in a circle.
+  **In the kit from step 44** (`docs/look.md`, "Choices").
 - **A dashed "add here" row**: Arrange's "Add a section here".
+  **In the kit from step 44** (`docs/look.md`, "The small ones").
 - **A note with its sign**: a panel with an icon at its start (Photos and video's note, Arrange on a phone, the forms'
   privacy line).
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **A panel with a rule at its start**: Someone else (tide), a checklist item (coral, gold), the outline's current row
   (coral).
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **An inline sheet**: the link picker, the kit's sheet without the scrim, under its toolbar.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A menu above its button**: More, a raised list of actions over the bar.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A sticky glass header inside a panel**: the help's top.
+  **Step 44**: the help's head is opaque from this step (section 3): no glass header is left inside a panel.
 - **The kit's field inside `.fld`**: ui.css's shared `.fld input`, `.fld select` (32's shared block) square off
   `lk-field`; the editor block sets them back for Editor Mode's fields, as `ui.css` does for the dialogs. The kit
   should win over `.fld` by itself.
+  **In the kit from step 44** (`docs/look.md`, "Search").
 - **A search field with its icon** (steps 29, 30 and 32 listed it): Find any text.
+  **In the kit from step 44** (`docs/look.md`, "Search").
 
 ## Left out
 

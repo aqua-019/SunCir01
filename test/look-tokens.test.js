@@ -188,6 +188,16 @@ test('ASSERT 3: look.css\'s :root writes no colour of its own but the glass reci
   assert.doesNotMatch(body, /(?<![-\w])(?:white|black)(?![-\w])/, 'no named colour');
 });
 
+test('step 44\'s scales: every size, corner, shadow and spacing token is used, and docs/look.md gives its reason', () => {
+  const look = stripComments(read('public/look.css'));
+  const names = [...new Set([...look.matchAll(/(--(?:fs|r|s|depth)-[\w-]+|--(?:hair|ring|edge|lift)):/g)].map((m) => m[1]))];
+  assert.ok(names.length > 30, `the scales are there (${names.length} tokens)`);
+  const files = ['public/look.css', 'public/ui.css', 'public/sections.css', 'public/admin/admin.css', 'public/admin/editor.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'site/templates/home.html'];
+  const all = files.map((f) => stripComments(cssOf(f))).join('\n'), doc = /### The scales\n([\s\S]*?)\n\*\*A role and a twin/.exec(read('docs/look.md'))[1];
+  assert.deepEqual(names.filter((n) => !all.includes(`var(${n})`)), [], 'a token nothing uses');
+  assert.deepEqual(names.filter((n) => !doc.includes(`\`${n}\``)), [], 'a token without its reason');
+});
+
 test('what a script reads from a token is its colour alone: charts.js\'s palette, from each block', () => {
   const window = {};
   vm.runInNewContext(read('public/admin/charts.js'), { window }, { filename: 'charts.js' });

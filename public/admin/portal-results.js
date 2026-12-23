@@ -177,7 +177,7 @@
   function resTabs(d) {
     return h('fieldset', { class: 'res-tabs-f' }, [
       h('legend', { class: 'sr', text: 'Challenge' }),
-      h('div', { class: 'lk-seg lk-40 res-tabs' }, d.challenges.map(function (c) {
+      h('div', { class: 'lk-seg lk-40 lk-wrap res-tabs' }, d.challenges.map(function (c) {
         return h('label', null, [h('input', { type: 'radio', name: 'res-tab', value: c.id, checked: ev.tab === c.id, onchange: function () {
           ev.tab = c.id;
           ev.ropen = null;
@@ -317,7 +317,7 @@
         drawResults();
       } }, [
         h('span', { class: 'res-place', text: String(r.place) }),
-        h('span', { class: 'res-name' }, [nameOf(r), r.name == null ? h('span', { class: 'lk-tag unclaimed', text: 'Unclaimed' }) : null]),
+        h('span', { class: 'res-name' }, [nameOf(r), r.name == null ? h('span', { class: 'lk-tag lk-24 unclaimed', text: 'Unclaimed' }) : null]),
         h('span', { class: 'res-val', text: r.shown })
       ])
     ];
@@ -447,7 +447,7 @@
   function buildHeat(c) {
     var hs = heatOf(c), unit = c.unit === 'time' ? 'time' : 'reps';
     var list = h('ol', { class: 'heat-rows', 'aria-label': 'Rows of ' + c.name + ' results' });
-    var area = h('textarea', { id: 'heat-paste-' + c.id, rows: '6', spellcheck: 'false', 'aria-describedby': 'heat-paste-h-' + c.id });
+    var area = h('textarea', { id: 'heat-paste-' + c.id, class: 'lk-field', rows: '6', spellcheck: 'false', 'aria-describedby': 'heat-paste-h-' + c.id });
     var pasteErr = h('p', { class: 'msg-err', role: 'alert', hidden: true });
     var pasteBox = h('div', { class: 'heat-paste fld', hidden: !hs.paste }, [
       h('label', { for: 'heat-paste-' + c.id, text: 'Paste a list' }),
@@ -472,7 +472,7 @@
         var bad = read.filter(function (x) { return x.error; }).length;
         drawRows();
         status(plural(read.length, 'line', 'lines') + ' put in the rows' + (bad ? ', ' + bad + ' with a problem to fix' : '') + '. Nothing is saved yet: press Save the rows.');
-        var first = $('.heat-row.bad input', list) || $('[data-heat-save]', card);
+        var first = $('.heat-row.lk-bad input', list) || $('[data-heat-save]', card);
         if (first) first.focus();
       } })
     ]);
@@ -505,9 +505,9 @@
 
     function rowEl(row, i) {
       var nId = 'heat-n-' + row.rid, vId = 'heat-v-' + row.rid, locked = row.state === 'saving' || row.state === 'saved';
-      var nameIn = h('input', { id: nId, class: 'heat-n', type: 'text', list: 'res-names', maxlength: '40', autocomplete: 'off', autocapitalize: 'words',
+      var nameIn = h('input', { id: nId, class: 'lk-field heat-n', type: 'text', list: 'res-names', maxlength: '40', autocomplete: 'off', autocapitalize: 'words',
         autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', readonly: locked });
-      var valueIn = h('input', { id: vId, class: 'heat-v', type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next', readonly: locked });
+      var valueIn = h('input', { id: vId, class: 'lk-field heat-v', type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next', readonly: locked });
       nameIn.value = row.name;
       valueIn.value = row.text;
       var said = h('p', { class: 'heat-said', 'aria-live': 'polite' });
@@ -552,7 +552,7 @@
     function paint(row, li) {
       li = li || $('[data-rid="' + row.rid + '"]', list);
       if (!li) return;
-      li.className = 'heat-row' + (row.state === 'saved' ? ' saved' : row.state === 'bad' || row.state === 'failed' ? ' bad' : '');
+      li.className = 'heat-row' + (row.state === 'saved' ? ' saved' : row.state === 'bad' || row.state === 'failed' ? ' lk-bad' : '');
       var locked = row.state === 'saving' || row.state === 'saved';
       Array.prototype.forEach.call(li.querySelectorAll('input'), function (x) { x.readOnly = locked; });
       var said = $('.heat-said', li);
@@ -602,7 +602,7 @@
       });
       if (bad) {
         status(plural(bad, 'row has', 'rows have') + ' a problem to fix first. The others are being saved.');
-        var first = $('.heat-row.bad input', list);
+        var first = $('.heat-row.lk-bad input', list);
         if (first) first.focus();
       }
     }
@@ -733,7 +733,7 @@
       pendingLines(c).forEach(function (el) { b.pending.appendChild(el); });
       b.list.appendChild(recordLine(c));
       if (!c.results.length) b.list.appendChild(h('p', { class: 'hint', text: 'No ' + c.name + ' results yet.' }));
-      else b.list.appendChild(h('ol', { class: 'res-list', 'aria-label': c.name + ', best first' }, c.results.map(function (r) { return resultRow(c, r); })));
+      else b.list.appendChild(h('ol', { class: 'res-list lk-rows', 'aria-label': c.name + ', best first' }, c.results.map(function (r) { return resultRow(c, r); })));
       if (isOwner()) b.list.appendChild(handRecord(c));
     }
     if (!b.epi) { b.epi = buildEpisode(); b.epi.fill(e.episode); b.episode.appendChild(b.epi.el); }

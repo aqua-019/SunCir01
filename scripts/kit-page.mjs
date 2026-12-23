@@ -47,6 +47,27 @@ export function kitCss() {
 .kit .lk-iconlinks{margin-top:56px}
 .kit .kit-worded{margin-top:12px}
 .kit-tip>.lk-tip{display:block;left:0;transform:none}
+.kit-70>i{width:70%}
+.kit-40>i{width:40%}
+.kit .kit-still{position:relative;inset:auto;z-index:auto;width:100%;min-width:0;height:auto;max-height:none;margin:0;animation:none}
+.kit dialog.kit-still[open]{animation:none}
+.kit-still>.lk-curtain-in{min-height:0;padding:20px;animation:none}
+.kit .kit-dark{border-radius:var(--r-panel)}
+.kit-gaps{display:grid;gap:12px;margin:12px 0}
+.kit-gaps>.kit-row,.kit-gaps>.kit-grid{margin:0}
+.kit-gaps>legend,.kit-row>legend{margin-bottom:8px}
+.kit .lk-page-sheet{animation:none}
+.kit .lk-places{margin-top:14px;width:max-content;max-width:100%}
+@media (max-width:999px){
+.kit .lk-places{width:100%}
+}
+.kit-pad{padding:12px 16px}
+.kit-glass{border-radius:24px}
+.kit .kit-cap-in{position:static}
+@media (max-width:640px){
+.kit .kit-lines{margin-top:12px}
+}
+.kit-narrow{max-width:260px;margin-top:12px}
 `;
 }
 
@@ -180,6 +201,72 @@ export function kitPage(setId, { motion = true } = {}) {
 
 <h2 class="lk-h2">Icon links and the tooltip</h2>
 <ul class="lk-iconlinks" role="list">${iconLinks()}</ul>
+<h2 class="lk-h2">Search</h2>
+<div class="kit-two">
+<div class="kit-cell"><label class="kit-cap" for="k-q1">With its icon</label><span class="lk-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><input id="k-q1" class="lk-search" type="search" placeholder="Find any text"></span></div>
+<div class="kit-cell"><label class="kit-cap" for="k-q2">With a clear button</label><span class="lk-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><input id="k-q2" class="lk-search" type="search" value="Avery"><button type="button" class="lk-find-x" aria-label="Clear the search">✕</button></span></div>
+</div>
+
+<h2 class="lk-h2">Status chips</h2>
+<div class="kit-row">
+<span class="lk-status lk-gold">Owes $25</span><span class="lk-status lk-tide">Draft</span><span class="lk-status lk-ok"><span class="lk-sign" aria-hidden="true">✓</span>Paid</span><span class="lk-status lk-err"><span class="lk-sign" aria-hidden="true">!</span>Full: uploads stop</span><span class="lk-status lk-quiet lk-24">Closed 24</span><span class="lk-tag lk-22">Owner 22</span>
+</div>
+<div class="kit-narrow"><span class="lk-status lk-gold lk-wraps">Not saved: 2 things need fixing first, then save again</span></div>
+
+<h2 class="lk-h2">Segmented rows</h2>
+<div class="kit-cell kit-narrow"><nav class="lk-seg lk-wrap" aria-label="Challenges, wrapped"><a href="#s0">400m</a><a href="#s1" aria-current="page">Pushups</a><a href="#s2">Squats</a><a href="#s3">Plank</a><a href="#s4">Total</a></nav></div>
+<div class="kit-cell kit-narrow"><nav tabindex="0" class="lk-seg lk-scroll" aria-label="Challenges, scrolling"><a href="#s0">400m</a><a href="#s1" aria-current="page">Pushups</a><a href="#s2">Squats</a><a href="#s3">Plank</a><a href="#s4">Total</a></nav></div>
+<div class="kit-cell kit-narrow"><nav class="lk-seg lk-fill" aria-label="Two halves"><a href="#s0" aria-current="page">Men</a><a href="#s1">Women</a></nav></div>
+<div class="kit-cell kit-narrow"><nav class="lk-seg lk-long" aria-label="Long answers"><a href="#s0" aria-current="page">A team of four</a><a href="#s1">Just me</a><a href="#s2">We are not sure yet</a></nav></div>
+<div class="kit-cell kit-narrow"><div class="lk-fade"><nav class="lk-seg lk-40" aria-label="An event's parts"><a href="#s0">Sign-ups</a><a href="#s1">Email</a><a href="#s2" aria-current="page">Results</a><a href="#s3">Photos</a><a href="#s4">Details</a></nav></div></div>
+
+<h2 class="lk-h2">Filters and a table of lines</h2>
+<div class="kit-gaps"><nav class="lk-filters" aria-label="Filter by links"><a href="#f1" aria-current="page">All <b>48</b></a><a href="#f2">New <b>6</b></a><a href="#f3">Mine <b>3</b></a></nav>
+<div class="lk-filters lk-scroll" role="group" aria-label="Compare"><span class="lk-on">Dec 19</span><button type="button" aria-pressed="false">Nov 21</button><button type="button" aria-pressed="false">Oct 17</button></div>
+<fieldset class="kit-row"><legend class="kit-cap">Filter by radios</legend><span class="lk-filters"><label><input class="sr" type="radio" name="k-fr" checked>Everyone <b>48</b></label><label><input class="sr" type="radio" name="k-fr">Paid <b>40</b></label></span></fieldset>
+</div>
+<table class="lk-table lk-lines kit-lines"><caption class="lk-off-phone">Going and paid, by event</caption><thead><tr><th scope="col">Event</th><th scope="col" class="lk-n">Going</th><th scope="col" class="lk-n">Paid</th></tr></thead><tbody><tr><th scope="row">Dec 19</th><td class="lk-n" data-w="going">48</td><td class="lk-n" data-w="paid">40</td></tr><tr><th scope="row">Jan 16</th><td class="lk-n" data-w="going">31</td><td class="lk-n" data-w="paid">28</td></tr></tbody></table>
+
+<h2 class="lk-h2">Stats in wells</h2>
+<div class="kit-grid"><div class="lk-well lk-stat"><b>48</b><span>Going</span></div><div class="lk-well lk-stat"><b>12</b><span>Spots left</span></div><div class="lk-well lk-stat lk-owes"><b>$75</b><span>Owes</span></div><div><span class="lk-well lk-figure">24</span></div></div>
+
+<h2 class="lk-h2">Errors</h2>
+<div class="kit-two"><div class="kit-cell"><label class="kit-cap" for="k-er">Email</label><input id="k-er" class="lk-field" type="text" value="avery@" aria-invalid="true" aria-describedby="k-er-e"><p class="lk-error" id="k-er-e"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>Check the email address.</p></div>
+<div class="kit-cell"><p class="lk-form-error">That email and password do not match.</p><p class="lk-form-error lk-wait">Too many tries. Wait 10 minutes.</p></div></div>
+
+<h2 class="lk-h2">Choices</h2>
+<fieldset class="kit-gaps"><legend class="kit-cap">A raised card each</legend><div class="kit-grid"><label class="lk-raised lk-choice kit-card"><input class="lk-radio" type="radio" name="k-c" checked><span>Dusk</span></label><label class="lk-raised lk-choice kit-card"><input class="lk-radio" type="radio" name="k-c"><span>Sunrise</span></label></div></fieldset>
+<fieldset class="kit-gaps"><legend class="kit-cap">A photo each</legend><div class="lk-picks"><label class="lk-pick"><input type="radio" name="k-p" checked><span class="lk-media"><img src="/media/s7-ocean.jpg" alt=""></span><span class="lk-pick-ck" aria-hidden="true">✓</span><span>The ocean</span></label><label class="lk-pick"><input type="radio" name="k-p"><span class="lk-well">None</span><span>No photo</span></label></div></fieldset>
+
+<h2 class="lk-h2">Glass in glass</h2>
+<div class="kit-photo"><img src="/media/s7-groupbeach.jpg" alt=""><div class="kit-two"><div class="lk-glass kit-card kit-glass"><p class="lk-label">A glass card</p><p class="kit-text">The next event, on the sky.</p><button type="button" class="lk-btn lk-clear">See the board</button></div><div><span class="lk-caption lk-flat kit-cap-in">Heat 2, no blur</span></div></div></div>
+
+<h2 class="lk-h2">Rows</h2>
+<div class="kit-two"><ul class="lk-rows"><li><a class="lk-row lk-go" href="#r1">Photos and video</a></li><li><button type="button" class="lk-row lk-go">Email entrants</button></li></ul>
+<div class="kit-cell"><button type="button" class="lk-row lk-alone lk-go">Dec 19, 48 going</button><details class="lk-fold" open><summary>Past events (4)</summary><p class="kit-text kit-pad">Folded away until asked for.</p></details><p class="lk-said">No events yet.</p></div></div>
+
+<h2 class="lk-h2">Windows and bars</h2>
+<div class="kit-two"><dialog class="lk-window kit-still" open aria-labelledby="k-w1"><header class="lk-window-h"><div><p class="lk-kicker">Round 4</p><h2 id="k-w1">Sign up</h2></div><button type="button" class="lk-icon" aria-label="Close the window">×</button></header><div class="lk-window-b"><p class="kit-text">The opaque body of a window.</p></div><footer class="lk-window-f"><button type="button" class="lk-btn lk-clear">Back</button><button type="button" class="lk-btn lk-ink">Next</button></footer></dialog>
+<dialog class="lk-window lk-solid kit-still" open aria-labelledby="k-w2"><div class="lk-head kit-pad"><p class="lk-label" id="k-w2">An opaque window</p></div><p class="kit-text kit-pad">Its header alone is glass.</p></dialog>
+<div class="lk-viewer kit-pad kit-dark"><button type="button" class="lk-icon" aria-label="Close the viewer">×</button> <span class="lk-viewer-l">Photo 2 of 8</span></div>
+<dialog class="lk-curtain kit-still" open aria-label="The phone menu"><div class="lk-curtain-in"><nav aria-label="Menu links"><a href="#m1">Results</a><a href="#m2">Events</a></nav></div></dialog>
+<div class="lk-menu kit-still"><button type="button" class="lk-btn lk-clear">See the live site</button><button type="button" class="lk-btn lk-clear">Versions</button></div>
+<div class="lk-page-sheet"><p class="lk-label">A sheet in its page</p></div></div>
+<nav class="lk-tabbar lk-places kit-still" aria-label="Places"><div class="lk-places-in"><a href="#p1" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg><span>Today</span></a><a href="#p2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v13H4zM4 10h16"/></svg><span>Events</span></a><a href="#p3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M5 7h14M5 17h14"/></svg><span>More</span></a></div></nav>
+
+<h2 class="lk-h2">Podium, bars and the rail</h2>
+<div class="kit-two"><ol class="lk-podium" aria-label="The first three"><li><b>Avery</b><span>398</span><span class="lk-step">1</span></li><li><b>Jordan</b><span>371</span><span class="lk-step lk-raised">2</span></li><li><b>Sam</b><span>355</span><span class="lk-step lk-raised">3</span></li></ol>
+<div class="kit-cell"><span class="lk-bar kit-70" aria-hidden="true"><i></i></span><span class="lk-bar lk-tide kit-40" aria-hidden="true"><i></i></span><meter class="lk-meter lk-gold" min="0" max="100" value="86" aria-label="Storage, nearly full">86%</meter><meter class="lk-meter lk-err" min="0" max="100" value="100" aria-label="Storage, full">100%</meter><ol class="lk-rail"><li class="done"><b>✓</b><span>You</span></li><li class="now"><b>2</b><span>Challenges</span></li><li><b>3</b><span>Waiver</span></li><li><b>4</b><span>Pay</span></li></ol><p class="lk-rail-n">Step 2 of 4</p></div></div>
+
+<h2 class="lk-h2">Dates, counts, steps and notes</h2>
+<div class="kit-two"><div class="kit-cell"><div class="kit-row"><div class="lk-date"><span>Dec</span><b>19</b></div><div class="lk-date lk-small"><span>Jan</span><b>16</b></div><span class="lk-tally lk-coral">3</span><span class="lk-tally lk-gold">2</span><span class="lk-tally">12</span><span class="lk-tally lk-ok">✓</span><span class="lk-count lk-20">4</span></div>
+<ol class="lk-well lk-timeline"><li><time>5:00</time><b>Check-in opens</b><span>At the tent</span></li><li class="lk-now"><time>6:12</time><b>Sunset</b><span>The start</span></li></ol></div>
+<div class="kit-cell"><ol class="lk-steps"><li>Open the event.</li><li>Press Check in.</li></ol><ol class="lk-steps lk-bare"><li>Come 15 minutes early.</li><li>Show your pass.</li></ol><p class="lk-note">This event is hidden.</p><p class="lk-note lk-err">Two results are missing.</p><p class="lk-note lk-tide"><span class="lk-note-i" aria-hidden="true">!</span> Jordan is editing too.</p><p class="lk-tip-line">The change shows in a minute.</p></div></div>
+
+<h2 class="lk-h2">The small ones</h2>
+<div class="kit-two"><div class="kit-cell"><label class="kit-cap" for="k-pw">Password</label><div class="lk-reveal"><input id="k-pw" class="lk-field" type="password" value="sunset"><button type="button" class="lk-btn lk-clear lk-40 lk-reveal-b" aria-pressed="false">Show</button></div><div class="lk-dash kit-pad kit-text">No flyer yet.</div></div>
+<div class="lk-raised lk-card"><div class="lk-media kit-media"><img src="/media/s7-ocean.jpg" alt="The ocean, first on the strip"><span class="lk-tag lk-card-n" aria-hidden="true">1</span></div><p class="kit-text kit-pad">The ocean at the start line</p></div></div>
+
 </main>
 </body>
 </html>

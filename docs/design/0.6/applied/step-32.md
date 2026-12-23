@@ -55,23 +55,36 @@ take in:
   the safe area, 30 px round), the icon over the word, the current one in ink with its icon in coral, and a count chip
   on an icon are `.ad-tabs` in the frame block. `lk-tabbar` sets `display:grid`, which beats `[hidden]`: the frame
   adds `.ad-tabs[hidden]{display:none}`.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **Places as segmented tabs**: the computer's five are links with `aria-current="page"`, an `lk-seg` look that the kit
   draws only for `aria-selected`, `aria-pressed` and a checked radio.
+  **In the kit from step 44** (`docs/look.md`, "Segmented rows").
 - **Filter chips that are links**: `lk-filters` draws the chosen chip for `aria-pressed` and `aria-selected`; Messages'
   filters are links with `aria-current`, drawn the same way in the messages block.
+  **In the kit from step 44** (`docs/look.md`, "Filters and a table of lines").
 - **A search field with its icon**: the magnifier inside `lk-search` (steps 29 and 30 asked for it too).
+  **In the kit from step 44** (`docs/look.md`, "Search").
 - **A count pill**: the outlined, coral and gold pills at the start of Today's rows (a number, or a sign for a row with
   no number). `lk-count` is gold only.
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **The date tile**: the month in coral text over the day, on a field-toned tile, at two sizes (Today's next event, Events' rows).
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **A stat in a well**: a number over its label (Today's going, spots left and volunteers).
+  **In the kit from step 44** (`docs/look.md`, "Stats in wells").
 - **A row with a chevron**: a link row of a panel (48 px at least, a hover tint, the chevron in ink 3), used by Today,
   the search, Events, Messages, More and the help.
+  **In the kit from step 44** (`docs/look.md`, "Rows").
 - **A folded group**: "Past events (N)" and "Past bookings (N)" as an accordion row with a chevron that turns.
+  **In the kit from step 44** (`docs/look.md`, "Rows").
 - **A raised radio card**: Portal colours' four sets, the chosen one ringed in tide with "On this browser"
   (`lk-raised:has(:checked)`, as step 30 listed for a selectable card).
+  **In the kit from step 44** (`docs/look.md`, "Choices").
 - **An error at the top of a form**: `--err` at 14% with the "!" sign; too many tries as an alert line with a clock.
+  **In the kit from step 44** (`docs/look.md`, "Errors").
 - **A password field with Show inside it**: a 40 px Clear glass button at the field's right end.
+  **In the kit from step 44** (`docs/look.md`, "The small ones").
 - **Numbered steps in wells**: a topic's steps, each a well with its number in a circle.
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 
 ## Left out
 

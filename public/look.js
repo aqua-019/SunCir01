@@ -3,7 +3,9 @@
    on markup it has drawn:
    - a glass segmented row (.lk-seg) gets one chip that slides to the chosen segment (aria-selected, aria-pressed,
      aria-current, or a checked radio inside); without this file the chosen segment carries its own chip, so nothing
-     is lost;
+     is lost. A row that may take a second line (lk-wrap, lk-long, step 44) keeps that chip: a slide is one line's;
+   - a box whose row of links scrolls sideways (.lk-fade, step 44) keeps the current one in view and says at which edge
+     there is more (lk-more-start, lk-more-end);
    - a slider (.lk-slider) keeps its tide fill (--lk-v) with its value;
    - slide to confirm (.lk-confirm): dragging the knob past 90% of the track confirms; Enter or Space on the knob
      confirms; a click only nudges the knob, to show it slides. Confirming fires "lk-confirm" on the track and says
@@ -63,6 +65,7 @@
     row.style.setProperty('--lk-w', at.w + 'px');
   }
   function seg(row) {
+    if (row.classList.contains('lk-wrap') || row.classList.contains('lk-long')) return;
     if (row.hasAttribute('data-lk-slide')) { place(row); return; }
     var chip = document.createElement('span');
     chip.className = 'lk-seg-i';
@@ -77,6 +80,38 @@
         .observe(row, { subtree: true, attributes: true, attributeFilter: ['aria-selected', 'aria-pressed', 'aria-current', 'checked'] });
     }
     if (window.ResizeObserver) new ResizeObserver(function () { place(row); }).observe(row);
+    // A font that comes late moves the segments and not the row (step 44).
+    if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(function () { place(row); });
+  }
+
+  // ---------------------------------------------------------------- a row that scrolls sideways in its box (step 44)
+  /** Which edges of a box have more beyond them: { start, end }. */
+  function more(scrolled, inner, outer) {
+    var hidden = inner - outer;
+    return { start: hidden > 1 && scrolled > 1, end: hidden > 1 && scrolled < hidden - 1 };
+  }
+  function edges(box) {
+    var m = more(box.scrollLeft, box.scrollWidth, box.clientWidth);
+    box.classList.toggle('lk-more-start', m.start);
+    box.classList.toggle('lk-more-end', m.end);
+  }
+  /** The current link in view, centred where it can be: a page calls it when it has marked another one current. */
+  function inView(box) {
+    var cur = box.querySelector('[aria-current]:not([aria-current="false"])');
+    if (cur && box.scrollWidth > box.clientWidth + 1) {
+      var c = cur.getBoundingClientRect(), b = box.getBoundingClientRect();
+      var want = box.scrollLeft + (c.left - b.left) - (box.clientWidth - c.width) / 2;
+      box.scrollLeft = Math.max(0, Math.min(want, box.scrollWidth - box.clientWidth));
+    }
+    edges(box);
+  }
+  function fade(box) {
+    if (!box.__lk) {
+      box.__lk = true;
+      box.addEventListener('scroll', function () { edges(box); }, { passive: true });
+      window.addEventListener('resize', function () { inView(box); });
+    }
+    inView(box);
   }
 
   // ---------------------------------------------------------------- sliders
@@ -196,11 +231,12 @@
     root = root || document;
     if (!root.querySelectorAll) return;
     Array.prototype.forEach.call(root.querySelectorAll('.lk-seg'), seg);
+    Array.prototype.forEach.call(root.querySelectorAll('.lk-fade'), fade);
     Array.prototype.forEach.call(root.querySelectorAll('input.lk-slider'), slider);
     Array.prototype.forEach.call(root.querySelectorAll('.lk-confirm'), slideConfirm);
   }
 
-  var api = { init: init, place: place, pure: { indicator: indicator, progress: progress, confirms: confirms, share: share, tipShift: tipShift, CONFIRM_AT: CONFIRM_AT } };
+  var api = { init: init, place: place, inView: inView, pure: { indicator: indicator, more: more, progress: progress, confirms: confirms, share: share, tipShift: tipShift, CONFIRM_AT: CONFIRM_AT } };
   window.SCLOOK = api;
   if (typeof document !== 'undefined' && document.readyState) {
     tips();

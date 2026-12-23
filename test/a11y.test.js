@@ -25,7 +25,7 @@ test('known.json lists no problem, and the axe check still reads it', () => {
 
 test('the top\'s facts are a dl of dt and dd pairs; the card holds See the board and no Register (step 29)', () => {
   const html = render(defaultDocument(), 'home', { templates: loadTemplates() });
-  const board = /<div class="board"[^>]*>([\s\S]*?)<\/section>/.exec(html)[1];
+  const board = /<div class="board lk-glass"[^>]*>([\s\S]*?)<\/section>/.exec(html)[1];
   const dl = /<dl>([\s\S]*?)<\/dl>/.exec(board)[1];
   const groups = [...dl.matchAll(/<div class="b-[a-z]+">([\s\S]*?)<\/dd><\/div>/g)].map((m) => m[1] + '</dd>');
   assert.deepEqual(groups.map((g) => /<dt[^>]*>([^<]*)<\/dt>/.exec(g)[1]), ['Next Circuit', 'Start', 'Where', 'Entry', 'Countdown']);
@@ -36,7 +36,7 @@ test('the top\'s facts are a dl of dt and dd pairs; the card holds See the board
   assert.match(groups[4], /<span class="b-days" data-sc-bind="featdays">/);
   assert.doesNotMatch(dl, /<button/);
   // Step 29: the date tile is a tile, not a button; See the board is a Clear glass link; Register is the dock's alone.
-  assert.match(board, /<div class="b-tile" aria-hidden="true">/);
+  assert.match(board, /<div class="b-tile lk-date" aria-hidden="true">/);
   assert.match(board, /<\/dl>\s*<div class="b-go"><a class="lk-btn lk-clear" href="#board">See the board<\/a><span class="lk-count b-spots" data-sc-bind="spotsleft" hidden><\/span><\/div>/);
   assert.doesNotMatch(board, /data-sc-open="reg"/);
 });

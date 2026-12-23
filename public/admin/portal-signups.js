@@ -78,7 +78,7 @@
       h('p', { class: 'hint', text: 'Offering a spot emails each person a link to sign up. Spots go first come, first served: the offer holds no place.' })
     ];
     if (d.email && d.email.configured === false) {
-      kids.push(h('p', { class: 'warn-box', text: 'Email is off here. Offering a spot still marks them offered, but no email goes: call or text them instead.' }));
+      kids.push(h('p', { class: 'lk-note', text: 'Email is off here. Offering a spot still marks them offered, but no email goes: call or text them instead.' }));
     }
     if (w.msg) kids.push(h('p', { class: 'msg-err', role: 'alert', text: w.msg }));
     if (!entries.length) {
@@ -90,7 +90,7 @@
           text: w.saving ? 'Saving…' : n ? 'Offer a spot to ' + plural(n, 'person', 'people') : 'Offer a spot', onclick: function () { offer(this); } }),
         h('span', { class: 'hint', text: n ? '' : 'Tick the people to offer a spot to.' })
       ]));
-      kids.push(h('ul', { class: 'wl-list' }, entries.map(function (e) { return entryRow(e, w); })));
+      kids.push(h('ul', { class: 'wl-list lk-rows' }, entries.map(function (e) { return entryRow(e, w); })));
     }
     if (isOwner() && entries.length) {
       kids.push(h('div', { class: 'row wl-export' }, [
@@ -120,7 +120,7 @@
   }
 
   // A waitlist entry's state as a chip (step 33): waiting is a quiet chip, offered gold, signed up green.
-  var WL_CHIP = { 'wl-waiting': 'lk-status lk-quiet', 'wl-offered': 'lk-status', 'wl-signed': 'lk-status lk-ok' };
+  var WL_CHIP = { 'wl-waiting': 'lk-status lk-quiet', 'wl-offered': 'lk-status lk-gold', 'wl-signed': 'lk-status lk-ok' };
 
   function entryRow(e, w) {
     var st = S.stateOf(e), can = S.canOffer(e), href = mailto(e.email, 'Sunset Circuit: ' + w.data.event.name);
@@ -133,7 +133,7 @@
         h('span', { class: 'sr', text: 'Pick ' + e.name + ' to offer a spot' })
       ]) : h('span', { class: 'wl-pick', 'aria-hidden': 'true' }),
       h('div', { class: 'wl-main' }, [
-        h('p', { class: 'wl-who' }, [h('b', { text: e.name }), ' ', h('span', { class: WL_CHIP[st.cls] + ' wl-st ' + st.cls, text: st.word }), ' ',
+        h('p', { class: 'wl-who' }, [h('b', { text: e.name }), ' ', h('span', { class: WL_CHIP[st.cls] + ' lk-24', text: st.word }), ' ',
           h('small', { text: S.peopleText(e.adults, e.youth) })]),
         h('p', { class: 'wl-contact' }, [href ? h('a', { href: href, text: e.email }) : e.email,
           e.phone ? ' · ' : null, e.phone ? h('a', { href: 'tel:' + e.phone.replace(/[^\d+]/g, ''), text: e.phone }) : null]),
@@ -248,7 +248,7 @@
   var toastEl = null, toastTimer = 0;
   function toast(text, undo, focusIt) {
     if (!toastEl) {
-      toastEl = h('div', { class: 'pt-toast', role: 'status' });
+      toastEl = h('div', { class: 'pt-toast lk-toast lk-bottom', role: 'status' });
       document.body.appendChild(toastEl);
     }
     clearTimeout(toastTimer);
@@ -317,7 +317,7 @@
   }
 
   // The mark on a sign-up's row in the list.
-  function noteTag(r) { return r.team_note ? h('span', { class: 'lk-tag has-note', text: 'Note' }) : null; }
+  function noteTag(r) { return r.team_note ? h('span', { class: 'lk-tag lk-24 has-note', text: 'Note' }) : null; }
 
   // ---------------------------------------------------------------- the pass email of one sign-up, and sending it again
   // (owners and staff): beside the team's note on the open sign-up (moved here from portal-event.js in step 25).
@@ -375,7 +375,7 @@
   function removeAlert(r, k, paidWords) {
     var d = $('#rm-dlg');
     if (!d) {
-      d = h('dialog', { id: 'rm-dlg', class: 'adm-dlg rm-dlg', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' });
+      d = h('dialog', { id: 'rm-dlg', class: 'adm-dlg rm-dlg lk-window lk-solid', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' });
       d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
       document.body.appendChild(d);
     }
@@ -400,7 +400,7 @@
         return 'Removed the sign-up ending ' + last4 + '. ' + plural(n, 'place is', 'places are') + ' free again.';
       });
     } }, [
-      paidWords ? h('p', { class: 'warn-box rm-paid', text: paidWords }) : null,
+      paidWords ? h('p', { class: 'lk-note rm-paid', text: paidWords }) : null,
       h('p', { class: 'hint', text: 'Their privacy note, if they left one, is deleted with it. In the email history their address is ' +
         'blanked, and so is the text of their pass email and of any team notice about them: the history keeps only whether each email went, and when.' }),
       err,
@@ -414,7 +414,7 @@
     ]);
     d.textContent = '';
     d.appendChild(h('div', { class: 'adm-dlg-in' }, [
-      h('header', { class: 'adm-dlg-h' }, [h('div', null, [
+      h('header', { class: 'adm-dlg-h lk-head' }, [h('div', null, [
         h('p', { class: 'kicker', text: 'Pass …' + last4 + ' · ' + plural(n, 'person', 'people') }),
         h('h2', { id: 'rm-dlg-h', text: 'Remove this sign-up?' })
       ])]),

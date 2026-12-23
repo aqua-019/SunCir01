@@ -104,9 +104,9 @@
   // no count (a day that has passed, no flyer yet, changes not published) shows its place's icon in the outlined pill instead.
   var PILL_ICON = { mark_past: 'M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4.5M16 3v4.5', draft: 'M4 20h4.5L19.5 9 15 4.5 4 15.5zM12.5 7l4.5 4.5', flyer: 'M5.5 3.5h13v17h-13zM8.5 7.5h7v5h-7zM8.5 16h7' };
   function pill(r) {
-    var tone = r.kind === 'messages' ? ' p-sun' : r.kind === 'claims' ? ' p-gold' : '';
-    if (typeof r.count === 'number') return h('span', { class: 'need-n' + tone, 'aria-hidden': 'true', text: String(r.count) });
-    var el = h('span', { class: 'need-n', 'aria-hidden': 'true' });
+    var tone = r.kind === 'messages' ? ' lk-coral' : r.kind === 'claims' ? ' lk-gold' : '';
+    if (typeof r.count === 'number') return h('span', { class: 'lk-tally' + tone, 'aria-hidden': 'true', text: String(r.count) });
+    var el = h('span', { class: 'lk-tally', 'aria-hidden': 'true' });
     var path = PILL_ICON[r.kind] || PILL_ICON.draft;
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -127,7 +127,7 @@
     }
     if (r.kind === 'mark_past') {
       var e = r.event;
-      li.appendChild(h('div', { class: 'need-in' }, [
+      li.appendChild(h('div', { class: 'need-in lk-row' }, [
         pill(r),
         h('span', { class: 'need-txt' }, [
           h('b', { class: 'need-t', text: e.name + ': its day has passed' }),
@@ -140,10 +140,10 @@
     }
     var w = (WORDS[r.kind] || function () { return null; })(r);
     if (!w) return li;
-    li.appendChild(h('a', { class: 'need-in', href: w.href }, [
+    li.appendChild(h('a', { class: 'need-in lk-row', href: w.href }, [
       pill(r),
       h('span', { class: 'need-txt' }, [h('b', { class: 'need-t', text: w.title }), w.sub ? h('span', { class: 'need-s', text: w.sub }) : null]),
-      h('span', { class: 'need-go', 'aria-hidden': 'true', text: '›' })
+      h('span', { class: 'need-go lk-row-go', 'aria-hidden': 'true', text: '›' })
     ]));
     return li;
   }
@@ -167,7 +167,7 @@
 
   // Step 32: a number in a well, its label under it (the dt follows the dd on screen; a screen reader reads label first).
   function stat(label, value, small) {
-    return h('div', { class: 'next-stat' }, [h('dt', { text: label }), h('dd', null, [String(value), small ? h('small', { text: small }) : null])]);
+    return h('div', { class: 'lk-well lk-stat' }, [h('dt', { text: label }), h('dd', null, [String(value), small ? h('small', { text: small }) : null])]);
   }
   var fmtToday = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
   var fmtMon = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
@@ -179,7 +179,7 @@
   // under the name has the whole date).
   function dateTile(ymd) {
     var d = ymdDate(ymd);
-    return h('span', { class: 'date-tile', 'aria-hidden': 'true' }, d ? [h('span', { class: 'date-m', text: fmtMon.format(d) }), h('span', { class: 'date-d', text: String(d.getUTCDate()) })] : []);
+    return h('span', { class: 'lk-date', 'aria-hidden': 'true' }, d ? [h('span', { text: fmtMon.format(d) }), h('span', { text: String(d.getUTCDate()) })] : []);
   }
 
   function drawNext(d) {
@@ -206,7 +206,7 @@
           h('p', { class: 'ev-when' }, [[day(e.event_date), clock(e.start_time), e.venue || e.city].filter(Boolean).join(' · '), far(e.days) ? ' · ' : '', h('span', { class: 'far', text: far(e.days) })])
         ])
       ]),
-      h('dl', { class: 'nums next-nums' }, [
+      h('dl', { class: 'next-nums' }, [
         stat('Going', e.going),
         e.capacity == null ? stat('Spots left', 'No limit') : stat('Spots left', e.spots_left, 'of ' + e.capacity),
         // Step 37: the crew spots with a confirmed volunteer, of how many the site's roles offer; without both numbers,
@@ -234,7 +234,7 @@
       if (r.kind === 'passes') passRow = r;
     });
     var unchecked = (d.unchecked || []).length > 0;
-    if (!want.length && !unchecked) want.push(td.empty || (td.empty = h('li', { class: 'need-none' }, [h('span', { class: 'need-n p-ok', 'aria-hidden': 'true', text: '✓' }), h('span', { text: 'Nothing needs you right now.' })])));
+    if (!want.length && !unchecked) want.push(td.empty || (td.empty = h('li', { class: 'need-none' }, [h('span', { class: 'lk-tally lk-ok', 'aria-hidden': 'true', text: '✓' }), h('span', { text: 'Nothing needs you right now.' })])));
     td.rows = rows;
     place(box, want);
     state.passes = passRow ? { waiting: passRow.count, test_addresses: passRow.test_addresses, undeliverable: passRow.undeliverable } : null;
@@ -289,16 +289,16 @@
   var STATUS = { draft: 'Draft', open: 'Open', closed: 'Closed', past: 'Past' };
   var WAIT = { waiting: ['Waiting', 'wl-waiting'], offered: ['Spot offered', 'wl-offered'], signed_up: ['Signed up', 'wl-signed'] };
 
-  function hit(href, kids) { return h('li', null, [h('a', { class: 'hit', href: href }, kids)]); }
+  function hit(href, kids) { return h('li', null, [h('a', { class: 'hit lk-row lk-go', href: href }, kids)]); }
   function personHit(p) {
     return hit(p.open || '#events', [
       h('b', { class: 'hit-t', text: p.name }),
       p.event ? h('span', { class: 'hit-s', text: eventLine(p.event) }) : null,
       h('span', { class: 'hit-tags' }, [
         p.pass_code ? h('code', { text: p.pass_code }) : null,
-        h('span', { class: 'tag pay-' + p.payment_status, text: PAY[p.payment_status] || p.payment_status }),
-        h('span', { class: 'tag ' + (p.checked_in ? 'in-all' : 'in-none'), text: p.checked_in ? '✓ Checked in' : 'Not checked in' }),
-        p.has_note ? h('span', { class: 'tag has-note', text: 'Note' }) : null
+        h('span', { class: 'lk-tag lk-24', text: PAY[p.payment_status] || p.payment_status }),
+        h('span', { class: 'lk-tag lk-24', text: p.checked_in ? '✓ Checked in' : 'Not checked in' }),
+        p.has_note ? h('span', { class: 'lk-tag lk-24', text: 'Note' }) : null
       ])
     ]);
   }
@@ -308,7 +308,7 @@
     return hit(w.open || '#events', [
       h('b', { class: 'hit-t', text: w.name }),
       w.event ? h('span', { class: 'hit-s', text: eventLine(w.event) }) : null,
-      h('span', { class: 'hit-tags' }, [h('span', { class: 'tag ' + st[1], text: st[0] })])
+      h('span', { class: 'hit-tags' }, [h('span', { class: 'lk-tag lk-24', text: st[0] })])
     ]);
   }
   function messageHit(m) {
@@ -325,7 +325,7 @@
     if (!g || !g.total) return null;
     return h('section', { class: 'hits' }, [
       h('h3', { text: title }),
-      h('ul', null, g.items.map(draw)),
+      h('ul', { class: 'lk-rows' }, g.items.map(draw)),
       g.more ? h('p', { class: 'hint', text: g.more + ' more. Type more of it to narrow the search.' }) : null
     ]);
   }
@@ -338,14 +338,14 @@
     if (!res.ok || !res.data) {
       if (handled(res)) return;
       var notReady = A.errorOf(res).code === 'search_not_ready';
-      box.appendChild(h('p', { class: notReady ? 'hint' : 'msg-err', text: notReady ? 'Search isn\'t ready yet.' : messageFor(res) }));
+      box.appendChild(h('p', { class: notReady ? 'hint lk-said' : 'msg-err', text: notReady ? 'Search isn\'t ready yet.' : messageFor(res) }));
       return;
     }
     var d = res.data;
     box.appendChild(h('h2', { class: 'sr', text: 'Search results' }));
     var wl = d.waitlist || { total: 0 };
     if (!d.people.total && !d.messages.total && !d.events.total && !wl.total) {
-      box.appendChild(h('p', { class: 'hint', text: 'Nothing found. Check the spelling, or try the last four characters of a pass code.' }));
+      box.appendChild(h('p', { class: 'hint lk-said', text: 'Nothing found. Check the spelling, or try the last four characters of a pass code.' }));
       return;
     }
     [group('People', d.people, personHit), group('Waitlist', wl, waitHit), group('Messages', d.messages, messageHit), group('Events', d.events, eventHit)]
@@ -450,7 +450,7 @@
       kids.push(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: resume ? 'Continue' : 'Send the waiting pass emails', onclick: startPasses })]));
       if (!resume) kids.push(h('p', { class: 'hint', text: 'They go out a few at a time while this page is open. Test addresses are never sent to.' }));
     }
-    box.appendChild(h('div', { class: 'need-in passes-in', 'aria-live': 'polite' }, kids));
+    box.appendChild(h('div', { class: 'need-in lk-row passes-in', 'aria-live': 'polite' }, kids));
   }
 
   function startPasses() {

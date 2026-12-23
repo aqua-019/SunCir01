@@ -196,8 +196,8 @@ Still to do from 0.6: the speed table. The findings of the first full run that s
 went on the known list, `e2e/look/known.json`; step 37 fixed seven common causes and made the list again, and what is
 still on it stays there ("The ASSERT checks" in [testing.md](testing.md)). The speed table, 0.6 against "Before 0.6", was not made in step 36: [perf.md](perf.md) has none for 0.6 yet.
 
-Two things planned for step 36 were not begun in it, and are in 0.8 (below): the kit's folds (step 44), and the removal of
-the rules no view uses (done in step 43).
+Two things planned for step 36 were not begun in it, and were done in 0.8 (below): the kit's folds (step 44), and the
+removal of the rules no view uses (step 43).
 
 Not made in 0.6: what each step's notes list under "Left out" (the applied files, from
 [step-29.md](design/0.6/applied/step-29.md) to [step-35.md](design/0.6/applied/step-35.md)). Most were left out on
@@ -282,7 +282,8 @@ Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it 
 
 - 43, lighter files: a build step that only strips and shortens, the design notes gone (schema 11), dead rules and dead
   code out, a shorter `CLAUDE.md` ([design/0.8/step-43.md](design/0.8/step-43.md)). No migration.
-- 44, one kit: the folds from steps 29 to 35, one scale each for type, corners, shadows and space, and the 36 known faults.
+- 44, one kit: what steps 29 to 35 each built for themselves is in the kit, one scale each for type, corners, shadows and
+  space, and the checks' known list is empty ([design/0.8/step-44.md](design/0.8/step-44.md)). No migration.
 - 45, colour depth and particles, on both layers.
 - 46, the home page as one evening.
 - 47, presses and page changes.
@@ -294,31 +295,11 @@ Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it 
 
 What the earlier versions left for it:
 
-- the kit's folds: what steps 29 to 35 each built in their own blocks and wrote under "For the kit" in their
-  applied files, 77 items in seven files ([step-29.md](design/0.6/applied/step-29.md) 7,
-  [step-30.md](design/0.6/applied/step-30.md) 8, [step-31.md](design/0.6/applied/step-31.md) 9,
-  [step-32.md](design/0.6/applied/step-32.md) 13, [step-33.md](design/0.6/applied/step-33.md) 15,
-  [step-34.md](design/0.6/applied/step-34.md) 11, [step-35.md](design/0.6/applied/step-35.md) 14). Each is folded
-  into `public/look.css`, and into `SCLOOK` where it needs script, as a kit class; the parts' own copies are
-  replaced by it; and no pixel moves. The needs are fewer than the lines: 13 say an earlier step listed the same
-  one (a search field with its icon, a gold status chip, a status chip with a sign, a stat in a well, a radio
-  card, an error under its field, glass in glass, segmented tabs that wrap or are links). One is made: step 30
-  scoped the Sun button's sheen to buttons. And step 34's last is a check, not a class: slide to confirm with
-  VoiceOver and TalkBack.
-- the faults still on the ASSERT checks' list (`e2e/look/known.json`, 36 entries, each with its reason), all of them
-  0.6's: the link chips under an event's name and the 32 px buttons take less than 44 px of a finger; four glass
-  layers behind some windows and sheets; the glass head of Editor Mode's help; 6 px between a "?" in Editor Mode and
-  the button under it; the phone's Register bar's `linear` 0 s; the Sun button's hover, mixed with a literal white;
-  and the kit page's own ("What the checks measured" in [design/0.7/README.md](design/0.7/README.md));
-- what the portal uses and the kit does not have (step 37): the row of filters that slides sideways, and the table
-  whose rows are lines of words on a phone, both on Numbers;
-- the portal's text boxes in an item's card on Photos and video, which have no room at their sides (seen in step 40;
-  the flyer's box has it);
+- slide to confirm with a real screen reader, VoiceOver and TalkBack (step 34's last item, a check and not a class: it
+  needs a phone in the hand);
 - the largest paint and the bytes with the photos' WebP and AVIF copies, measured on the live site from a computer of
   the team's (step 38: Vercel's firewall turns the container away; "The largest paint and the total bytes" in
   [perf.md](perf.md)).
-- the repeated rules step 43 left: 89 with the same declarations as another in their block, each of which would have to
-  pass a rule it competes with, and those that repeat across blocks ([design/0.8/step-43.md](design/0.8/step-43.md)).
 
 # After 0.8
 

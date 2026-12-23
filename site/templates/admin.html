@@ -29,27 +29,27 @@
    <span class="who-name" data-bind="name" data-when="in" hidden></span>
   </div>
   <!-- Step 23: the search, in the header on a computer (Today has its own on a phone). What is typed stays in the page. -->
-  <form class="find ad-find" data-form="find" role="search" data-when="tabs" hidden novalidate>
+  <form class="lk-find ad-find" data-form="find" role="search" data-when="tabs" hidden novalidate>
    <label for="find-top" class="sr">Find a person, pass code or message</label>
-   <svg class="find-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
+   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
    <input id="find-top" class="lk-search" name="q" type="search" data-find autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="Find a person, pass code or message">
   </form>
  </div>
 </header>
 <!-- Step 23: the five places; step 32: a glass bar at the bottom of a phone (under 1000 px), icon over word, and glass
      segmented tabs under the top bar on a computer. The current one is marked with aria-current, not colour alone. -->
-<nav class="ad-tabs lk-tabbar" aria-label="Portal" data-when="tabs" hidden>
- <div class="ad-tabs-in">
+<nav class="ad-tabs lk-tabbar lk-places" aria-label="Portal" data-when="tabs" hidden>
+ <div class="ad-tabs-in lk-places-in">
   <a href="#today" data-tab="today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg><span class="t">Today</span></a>
   <a href="#events" data-tab="events"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4.5M16 3v4.5"/></svg><span class="t">Events</span></a>
-  <a href="#messages" data-tab="messages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 4.5h17v12h-10l-5 4v-4h-2z"/></svg><span class="t">Messages</span> <span class="count" data-bind="new-count" aria-hidden="true" hidden></span></a>
+  <a href="#messages" data-tab="messages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 4.5h17v12h-10l-5 4v-4h-2z"/></svg><span class="t">Messages</span> <span class="count lk-count lk-20" data-bind="new-count" aria-hidden="true" hidden></span></a>
   <a href="#editor" data-tab="editor"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4.5L19.5 9 15 4.5 4 15.5zM12.5 7l4.5 4.5"/></svg><span class="t">Editor</span></a>
   <a href="#more" data-tab="more"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span class="t">More</span></a>
  </div>
 </nav>
 
 <main id="main" class="wrap">
- <p class="status" role="status" aria-live="polite" data-bind="status"></p>
+ <p class="status lk-toast lk-bottom" role="status" aria-live="polite" data-bind="status"></p>
 
  <!-- Sign in. Step 32: a raised card on the patterned ground, the logo and the heading at its top. -->
  <section class="screen narrow si" data-screen="signin" hidden aria-labelledby="signin-h">
@@ -58,16 +58,16 @@
    <h1 id="signin-h">Team sign-in</h1>
    <p class="hint">For the Sunset Circuit team. Your owner gives you your first password.</p>
    <form class="pt-form" data-form="signin" novalidate>
-    <p class="msg-err" role="alert" data-bind="signin-error" hidden></p>
+    <p class="lk-form-error" role="alert" data-bind="signin-error" hidden></p>
     <div class="fld">
      <label for="si-email">Email</label>
      <input id="si-email" class="lk-field" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
     </div>
     <div class="fld">
      <label for="si-password">Password</label>
-     <div class="pw">
+     <div class="pw lk-reveal">
       <input id="si-password" class="lk-field" name="password" type="password" autocomplete="current-password" required>
-      <button type="button" class="pw-show lk-btn lk-clear lk-40" data-show="si-password" aria-pressed="false">Show</button>
+      <button type="button" class="pw-show lk-reveal-b lk-btn lk-clear lk-40" data-show="si-password" aria-pressed="false">Show</button>
      </div>
     </div>
     <button class="lk-btn lk-sun lk-48 pt-go" type="submit">Sign in</button>
@@ -94,14 +94,14 @@
    <p class="screen-line" data-bind="td-date"></p>
    <span class="h-acts"><a class="help-q" href="#help/today" aria-label="Help: what Today shows">?</a><button type="button" class="lk-btn lk-clear lk-40" data-act="refresh">Refresh</button></span>
   </div>
-  <form class="find td-find" data-form="find" role="search" novalidate>
+  <form class="lk-find td-find" data-form="find" role="search" novalidate>
    <label for="find-today" class="sr">Find a person, pass code or message</label>
-   <svg class="find-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
+   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
    <input id="find-today" class="lk-search" name="q" type="search" data-find autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="Find a person, pass code or message">
   </form>
   <div class="found" data-bind="found" aria-live="polite" hidden></div>
   <h2 class="sub" id="needs-h">What needs you</h2>
-  <ul class="needs lk-panel" data-bind="needs" aria-labelledby="needs-h"></ul>
+  <ul class="needs lk-rows" data-bind="needs" aria-labelledby="needs-h"></ul>
   <h2 class="sub" id="next-h">Next event</h2>
   <div class="next" data-bind="next"></div>
   <p class="hint unchecked" data-bind="unchecked" hidden>Some things couldn't be checked. Refresh to try again.</p>
@@ -132,7 +132,7 @@
   <!-- Step 23: the filters, each with its count: #messages/new, /bookings, /volunteers, /claims, /contact and /all. -->
   <nav class="lk-filters ms-filters" aria-label="Show messages" data-bind="ms-filters" hidden></nav>
   <p class="hint" data-bind="ms-not-ready" hidden>Filters aren't ready yet.</p>
-  <ul class="msgs" data-bind="messages"></ul>
+  <ul class="msgs lk-rows lk-opens" data-bind="messages"></ul>
   <button type="button" class="lk-btn lk-clear lk-48 ms-older" data-act="more-messages" hidden>Show older messages</button>
  </section>
 
@@ -157,7 +157,7 @@
   </div>
   <!-- Step 33: the event's line (the day, its sign-ups and what is still to collect), its state as a chip, and when and
        where under it in ink 3. -->
-  <p class="ev-sub"><span data-bind="ev-when"></span> <span class="lk-tag" data-bind="ev-status" hidden></span></p>
+  <p class="ev-sub"><span data-bind="ev-when"></span> <span class="lk-tag lk-24" data-bind="ev-status" hidden></span></p>
   <p class="ev-at" data-bind="ev-at"></p>
   <!-- Step 23: what the overview's card showed of this event and the parts below do not: from GET overview. From step
        33 each is an outline tag. -->
@@ -165,7 +165,7 @@
   <!-- Four parts: #event/<slug>, #event/<slug>/results, #event/<slug>/details and #event/<slug>/photos; from step 25 a
        fifth, #event/<slug>/waitlist, shown when the event has a waitlist; from step 26 #event/<slug>/volunteers. From
        step 33 they are glass segmented tabs, scrolling sideways on a phone with their edges fading. -->
-  <div class="ev-parts-box">
+  <div class="lk-fade ev-parts-box">
   <nav class="ev-parts lk-seg lk-40" aria-label="This event">
    <a data-ev-part="signups" href="#events">Sign-ups</a>
    <a data-ev-part="results" href="#events">Results</a>
@@ -183,16 +183,15 @@
    <span class="ev-mailrow-l" id="ev-mailrow-l">Write to the people signed up for this event.</span>
   </div>
   <div data-bind="ev-mail"></div>
-  <form class="ev-tools find lk-ground" data-form="ev-tools" role="search" novalidate>
+  <form class="ev-tools lk-ground" data-form="ev-tools" role="search" novalidate>
    <label for="ev-q" class="sr">Find a sign-up</label>
-   <svg class="find-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg>
-   <input id="ev-q" class="lk-search" name="q" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Find: name, email, phone or pass code">
+   <span class="lk-find"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg><input id="ev-q" class="lk-search" name="q" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Find: name, email, phone or pass code"></span>
   </form>
   <!-- Step 33: the filters (show=) as filter chips, each with its count beside its word. -->
   <form class="ev-filter" data-form="ev-filter" novalidate>
    <fieldset>
     <legend class="sr">Show</legend>
-    <div class="lk-filters ev-chips">
+    <div class="lk-filters">
      <label><input type="radio" name="show" value="all" checked><span>All</span> <b data-n="all" aria-hidden="true"></b></label>
      <label><input type="radio" name="show" value="not_in"><span>Not checked in</span> <b data-n="not_in" aria-hidden="true"></b></label>
      <label><input type="radio" name="show" value="unpaid"><span>Unpaid</span> <b data-n="unpaid" aria-hidden="true"></b></label>
@@ -273,7 +272,7 @@
   <form class="mail-filter" data-form="mail-filter" novalidate>
    <fieldset>
     <legend class="sr">Show</legend>
-    <div class="lk-filters mail-kinds">
+    <div class="lk-filters">
      <label><input type="radio" name="kind" value="" checked><span>All</span></label>
      <label><input type="radio" name="kind" value="event_message"><span>To entrants</span></label>
      <label><input type="radio" name="kind" value="pass"><span>Passes</span></label>
@@ -311,7 +310,7 @@
 
   <form class="pt-form ad-add lk-raised" data-form="add" novalidate>
    <h2>Add a person</h2>
-   <p class="msg-err" role="alert" data-bind="add-error" hidden></p>
+   <p class="lk-form-error" role="alert" data-bind="add-error" hidden></p>
    <div class="fld">
     <label for="add-name">Name</label>
     <input id="add-name" class="lk-field" name="name" type="text" autocomplete="off" maxlength="80" required>
@@ -338,15 +337,15 @@
   <h1 id="mo-h">More</h1>
   <!-- Step 32: the places as rows in a panel (an icon, the name, its line, a chevron), then Portal colours, then Change
        password and Sign out as Start-line cuts. -->
-  <ul class="more-list lk-panel">
-   <li><a href="#media"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="mo-t"><b>Photos and video</b><span>Every photo and video: upload, describe and place them on the site.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
-   <li data-owner hidden><a href="#email"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg><span class="mo-t"><b>Email</b><span>Every email sent: passes, messages to entrants and team notices.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
-   <li data-owner hidden><a href="#team"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M16 14.4c2.3 0 4 1.3 4.5 3.8"/></svg><span class="mo-t"><b>Team</b><span>Who can sign in: add someone, or reset a password.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
-   <li data-owner hidden><a href="#payments"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="mo-t"><b>Payments</b><span>PayPal payments to check, and how paying online is set up.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
-   <li><a href="#numbers"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span class="mo-t"><b>Numbers</b><span>Sign-ups over time, and each event&rsquo;s people, check-ins and helpers.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
-   <li data-owner hidden><a href="#activity"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="mo-t"><b>Activity</b><span>What the team did, newest first.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
-   <li><a href="#setup"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="mo-t"><b>How the site is set up</b><span>Email, paying online and uploads: on or off.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
-   <li><a href="#help"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 16.6v.1"/></svg><span class="mo-t"><b>How do I&hellip;</b><span>Short answers, each with a way to the place.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
+  <ul class="more-list lk-rows">
+   <li><a class="lk-row" href="#media"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="mo-t"><b>Photos and video</b><span>Every photo and video: upload, describe and place them on the site.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
+   <li data-owner hidden><a class="lk-row" href="#email"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg><span class="mo-t"><b>Email</b><span>Every email sent: passes, messages to entrants and team notices.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
+   <li data-owner hidden><a class="lk-row" href="#team"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M16 14.4c2.3 0 4 1.3 4.5 3.8"/></svg><span class="mo-t"><b>Team</b><span>Who can sign in: add someone, or reset a password.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
+   <li data-owner hidden><a class="lk-row" href="#payments"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="mo-t"><b>Payments</b><span>PayPal payments to check, and how paying online is set up.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
+   <li><a class="lk-row" href="#numbers"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span class="mo-t"><b>Numbers</b><span>Sign-ups over time, and each event&rsquo;s people, check-ins and helpers.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
+   <li data-owner hidden><a class="lk-row" href="#activity"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="mo-t"><b>Activity</b><span>What the team did, newest first.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
+   <li><a class="lk-row" href="#setup"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="mo-t"><b>How the site is set up</b><span>Email, paying online and uploads: on or off.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
+   <li><a class="lk-row" href="#help"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 16.6v.1"/></svg><span class="mo-t"><b>How do I&hellip;</b><span>Short answers, each with a way to the place.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
   </ul>
   <div class="more-set" data-portal-set-pick></div>
   <div class="more-out">
@@ -408,20 +407,20 @@
 <template id="password-form">
  <form class="pt-form" data-form="password" novalidate>
   <input class="sr" type="email" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" data-bind="password-user" readonly>
-  <p class="msg-err" role="alert" data-bind="password-error" hidden></p>
+  <p class="lk-form-error" role="alert" data-bind="password-error" hidden></p>
   <div class="fld">
    <label for="pw-current">Current password</label>
-   <div class="pw">
+   <div class="pw lk-reveal">
     <input id="pw-current" class="lk-field" name="current" type="password" autocomplete="current-password" required>
-    <button type="button" class="pw-show lk-btn lk-clear lk-40" data-show="pw-current" aria-pressed="false">Show</button>
+    <button type="button" class="pw-show lk-reveal-b lk-btn lk-clear lk-40" data-show="pw-current" aria-pressed="false">Show</button>
    </div>
    <p class="hint" data-bind="current-hint">The temporary one, if that is what you signed in with.</p>
   </div>
   <div class="fld">
    <label for="pw-new">New password</label>
-   <div class="pw">
+   <div class="pw lk-reveal">
     <input id="pw-new" class="lk-field" name="new" type="password" autocomplete="new-password" minlength="12" maxlength="72" required aria-describedby="pw-rule">
-    <button type="button" class="pw-show lk-btn lk-clear lk-40" data-show="pw-new" aria-pressed="false">Show</button>
+    <button type="button" class="pw-show lk-reveal-b lk-btn lk-clear lk-40" data-show="pw-new" aria-pressed="false">Show</button>
    </div>
    <p class="hint" id="pw-rule">12 to 72 characters. Not your email address. A few words strung together works well.</p>
   </div>

@@ -33,22 +33,30 @@ take in:
   video has its own controls there. The reel (and every library video) lays the figure out as a grid: the video, the
   play pill (`lk-icon`, still, fading with `--spring-fx` when the video plays) and the caption pill at the top left all
   in the first cell, and the line under it in ink 2. A kit class (`lk-media lk-video`?) would carry it.
+  **Step 44**: the reel's own: one place lays a player, its play pill and two captions in one cell, and a kit class would be that rule under another name.
 - **The timeline in a well**: "{date}, minute by minute", a dot and a hairline per item, the time as a Condensed number,
   a highlighted item (the sunset) in `--hl`. Step 33's event day may want it.
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **An error under its field**: the message in `--err` with an alert icon, moved under the field (or fieldset) it is
   about. The kit has `lk-status lk-err` but no field error; step 31's windows have the same need.
+  **In the kit from step 44** (`docs/look.md`, "Errors").
 - **Segmented tabs that wrap.** `SCLOOK.init` slides the `lk-seg` indicator with `translateX` only, so a row that wraps
   (Who pays, on a phone; the crew's five events) breaks it. Step 30 does not initialise those two: they highlight the
   checked segment with `:has(>input:checked)`, which the kit's CSS already draws, and nothing slides.
+  **In the kit from step 44** (`docs/look.md`, "Segmented rows").
 - **A glass pill without its blur**: `lk-caption`, `lk-word` and `lk-icon` on `--glass-solid` with no
   `backdrop-filter`, for glass that repeats on one screen (above, "Done differently"). A modifier (`lk-flat`?) would
   save each part its own rule.
+  **In the kit from step 44** (`docs/look.md`, "Glass in glass").
 - **The Sun status chip's glow.** Scoping the sheen fixed the band across the page; `lk-status lk-sun` still has the Sun
   button's glow (its box shadow). Step 30 uses no Sun chip (one Sun per view, the dock's), so nothing shows it.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **The selectable card**: a raised card on a radio, the chosen one with a 2 px `--coral` inset ring and a ✓ (the book's
   offers). `lk-raised:has(:checked)` in the kit would let step 31's sign-up and the portal use it.
+  **In the kit from step 44** (`docs/look.md`, "Choices").
 - **The search field with its icon**: `lk-search` with the search icon inside it, at its start. The portal's search
   (step 32) has the same.
+  **In the kit from step 44** (`docs/look.md`, "Search").
 
 ## The kit's one change
 

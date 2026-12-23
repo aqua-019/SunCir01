@@ -154,7 +154,7 @@
   }
 
   function personBox(p, i) {
-    var div = h('div', { class: 'lk-seg lk-40 wu-seg' }, [['adult', 'Adult'], ['youth', 'Youth']].map(function (d) {
+    var div = h('div', { class: 'lk-seg lk-40 lk-fill' }, [['adult', 'Adult'], ['youth', 'Youth']].map(function (d) {
       return h('label', null, [h('input', { type: 'radio', name: 'wu-d-' + i, id: 'wu-d-' + i + '-' + d[0], value: d[0], checked: p.division === d[0], onchange: function () {
         var form = wu.host.querySelector('form');
         readWho(form);

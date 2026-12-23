@@ -182,15 +182,19 @@ const blurring = (page) => page.evaluate(() => {
 test('reduced transparency: nothing blurs and glass goes to its 92% tint, on the home page and in the portal', async ({ page }) => {
   const client = await page.context().newCDPSession(page);
 
-  // The home page as a phone shows it, its menu open: the dock, the hero's card and the menu's curtain blur.
+  // The home page as a phone shows it: the hero's card blurs. Its menu open: the curtain blurs, and the card, which is
+  // behind it, is solid (step 44).
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await homeReady(page);
+  const card = (names) => names.some((n) => /\.board(\.|$)/.test(n));
+  expect(card(await blurring(page)), 'the hero\'s card blurs when nothing is asked').toBe(true);
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
   const home = await blurring(page);
-  expect(home, 'the menu\'s curtain blurs when nothing is asked').toContain('dialog#sc-menu.sc-menu::backdrop');
-  expect(home.some((n) => /\.board(\.|$)/.test(n)), 'the hero\'s card blurs when nothing is asked').toBe(true);
+  expect(home, 'the menu\'s curtain blurs when nothing is asked').toContain('dialog#sc-menu.sc-menu.lk-curtain::backdrop');
+  expect(card(home), 'the hero\'s card, behind the menu').toBe(false);
+  expect(await page.locator('.board').evaluate((el) => getComputedStyle(el).backgroundColor), 'solid behind the menu').toBe('rgba(30, 38, 58, 0.92)');
 
   await transparency(page, client, 'reduce');
   expect(await blurring(page), 'the home page under reduced transparency').toEqual([]);
@@ -204,15 +208,16 @@ test('reduced transparency: nothing blurs and glass goes to its 92% tint, on the
   await signIn(page, 'owner');
   await page.goto('/admin/#today');
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
-  const STAND_INS = ['adm-dlg-h', 'pt-toast', 'door-toast', 'ed-bar', 'ed-hp-top'];
+  const STAND_INS = ['lk-head', 'lk-toast', 'lk-dock'];
   await page.evaluate((names) => {
     for (const n of names) document.body.append(Object.assign(document.createElement('div'), { className: n }));
   }, STAND_INS);
   const portal = await blurring(page);
-  for (const n of ['p.status', ...STAND_INS.map((c) => `div.${c}`)]) expect(portal, `${n} blurs when nothing is asked`).toContain(n);
+  expect(portal.some((n) => n.startsWith('p.status.')), 'the note at the foot, a kit toast, blurs when nothing is asked').toBe(true);
+  for (const n of STAND_INS.map((c) => `div.${c}`)) expect(portal, `${n} blurs when nothing is asked`).toContain(n);
   expect(portal.some((n) => /^button\S*\.lk-clear/.test(n)), 'Refresh, the kit\'s Clear glass, blurs when nothing is asked').toBe(true);
 
   await transparency(page, client, 'reduce');
   expect(await blurring(page), 'the portal under reduced transparency').toEqual([]);
-  expect(await page.locator('div.adm-dlg-h').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(30, 38, 58, 0.92)');
+  expect(await page.locator('div.lk-head').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(30, 38, 58, 0.92)');
 });

@@ -49,26 +49,26 @@
   var MON = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
   function tile(ymd) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''), d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
-    return h('span', { class: 'date-tile sm', 'aria-hidden': 'true' }, d ? [h('span', { class: 'date-m', text: MON.format(d) }), h('span', { class: 'date-d', text: String(d.getUTCDate()) })] : []);
+    return h('span', { class: 'lk-date lk-small', 'aria-hidden': 'true' }, d ? [h('span', { text: MON.format(d) }), h('span', { text: String(d.getUTCDate()) })] : []);
   }
   var CHIP = { draft: 'lk-tag', open: 'lk-status', closed: 'lk-status lk-quiet', past: 'lk-tag' };
   function eventRow(e) {
     var spots = e.capacity == null ? 'No limit' : plural(Math.max(0, e.capacity - e.going), 'spot left', 'spots left');
-    return h('li', null, [h('a', { class: 'ev-row st-' + e.status, href: '#event/' + e.slug }, [
+    return h('li', null, [h('a', { class: 'ev-row lk-row st-' + e.status, href: '#event/' + e.slug }, [
       tile(e.event_date),
       h('span', { class: 'ev-row-m' }, [
         h('span', { class: 'ev-row-h' }, [
           h('b', { class: 'ev-row-n', text: e.name }),
-          h('span', { class: (CHIP[e.status] || 'lk-tag') + ' st-' + e.status, text: STATUS[e.status] || e.status })
+          h('span', { class: (CHIP[e.status] || 'lk-tag') + ' lk-24', text: STATUS[e.status] || e.status })
         ]),
         h('span', { class: 'ev-row-d', text: day(e.event_date) + (e.date_passed ? ' · its day has passed' : '') }),
         h('span', { class: 'ev-row-nums' }, [
           h('span', { text: e.going + ' going' }),
           h('span', { text: spots }),
-          e.unpaid_registrations ? h('span', { class: 'lk-count ev-owe', text: e.unpaid_registrations + ' unpaid' }) : h('span', { text: '0 unpaid' })
+          e.unpaid_registrations ? h('span', { class: 'lk-count lk-22 ev-owe', text: e.unpaid_registrations + ' unpaid' }) : h('span', { text: '0 unpaid' })
         ])
       ]),
-      h('span', { class: 'ev-row-go', 'aria-hidden': 'true', text: '\u203a' })
+      h('span', { class: 'lk-row-go', 'aria-hidden': 'true', text: '\u203a' })
     ])]);
   }
 
@@ -89,7 +89,7 @@
       return hd;
     }
     function list(key, items) {
-      var ul = rows.heads[key + ':ul'] || (rows.heads[key + ':ul'] = h('ul', { class: 'ev-list-rows' }));
+      var ul = rows.heads[key + ':ul'] || (rows.heads[key + ':ul'] = h('ul', { class: 'ev-list-rows lk-rows' }));
       place(ul, items.map(row));
       return ul;
     }
@@ -99,11 +99,11 @@
     var drafts = events.filter(function (e) { return e.status === 'draft'; }).sort(byDate);
     var past = events.filter(function (e) { return e.status === 'past'; }).sort(function (a, b) { return byDate(b, a); });
     var want = [];
-    if (!events.length) want.push(rows.heads.none || (rows.heads.none = h('p', { class: 'hint', text: 'No events yet.' })));
+    if (!events.length) want.push(rows.heads.none || (rows.heads.none = h('p', { class: 'hint lk-said', text: 'No events yet.' })));
     if (coming.length) want.push(head('coming', 'Coming up'), list('coming', coming));
     if (drafts.length) want.push(head('drafts', 'Drafts · not on the site'), list('drafts', drafts));
     if (past.length) {
-      var fold = rows.heads.past || (rows.heads.past = h('details', { class: 'ev-past' }, [h('summary'), h('div')]));
+      var fold = rows.heads.past || (rows.heads.past = h('details', { class: 'ev-past lk-fold' }, [h('summary'), h('div')]));
       fold.firstChild.textContent = 'Past events (' + past.length + ')';
       place(fold.lastChild, [list('past', past)]);
       want.push(fold);
@@ -145,11 +145,11 @@
     box.textContent = '';
     if (!state.me || state.me.role !== 'owner') return;
     if (!list) {
-      box.appendChild(h('p', { class: 'hint', text: 'The PayPal payments to check couldn\'t be read. Refresh to try again.' }));
+      box.appendChild(h('p', { class: 'hint lk-said', text: 'The PayPal payments to check couldn\'t be read. Refresh to try again.' }));
       return;
     }
     if (!list.length) {
-      box.appendChild(h('p', { class: 'hint', text: 'No PayPal payments to check.' }));
+      box.appendChild(h('p', { class: 'hint lk-said', text: 'No PayPal payments to check.' }));
       return;
     }
     var items = list.map(function (f) {
@@ -168,7 +168,7 @@
     box.appendChild(h('div', { class: 'flags-card' }, [
       h('h2', { class: 'sub', text: 'PayPal payments to check' }),
       h('p', { class: 'hint', text: 'Refunds happen in PayPal, not here. Once one is dealt with there, mark it here.' }),
-      h('ul', { class: 'flag-list' }, items)
+      h('ul', { class: 'flag-list lk-rows' }, items)
     ]));
   }
 
@@ -201,7 +201,7 @@
   function setting(name, on, words, more) {
     // Step 32: one row each, the state as a status chip with its word (On a tide dot, Off neutral).
     return [h('div', { class: 'su-row' }, [
-      h('dt', null, [h('b', { text: name }), h('span', { class: 'lk-status ' + (on ? 'on' : 'off lk-quiet'), text: words })]),
+      h('dt', null, [h('b', { text: name }), h('span', { class: 'lk-status lk-24' + (on ? '' : ' lk-quiet'), text: words })]),
       h('dd', { text: more })
     ])];
   }

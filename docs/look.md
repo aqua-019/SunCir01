@@ -76,12 +76,53 @@ it, the chosen tab's ink against the others' `--ink-3` is 2.79:1 in Sunrise, so 
 - **Motion**: `--spring` (what moves or scales, 226 ms) and `--spring-fx` (colour and opacity, 231 ms), as `linear()`
   curves, with `--spring-t` and `--spring-fx-t` for their lengths; under `@supports not` `linear()` both fall back to
   one plain curve. Start Line's `--ease` and `--dur-sheet` are gone: every transition uses a spring.
-- **Shape**: `--r-panel`, `--r-raised` (20), `--r-well`, `--r-media` (18), `--r-sun` (22), `--r-ledge` (10),
-  `--r-field` (12), `--r-toast` (20), `--r-alert` (24), `--r-pill`.
-- **Depth**: `--depth-panel`, `--depth-raised`, `--depth-well`.
-- **Type**: `--fs-hero`, `--fs-h2`, `--fs-title`, `--fs-kicker`, `--fs-label`, `--fs-body`, `--fs-small`, in rem, so
-  High contrast's larger type grows them.
+- **Shape, depth, type and spacing**: one scale each ("The scales", below).
 - **Glass**: `--glass-blur`, `--glass-blur-lg`, `--glass-depth`, `--glass-shine`, built from the set's glass tokens.
+
+### The scales
+
+One scale each, from step 44. A new rule takes a token; a new token needs a reason here and its number in
+`test/look-scale.test.js`, which counts what every stylesheet writes and fails when a count grows.
+
+**Text.** Twelve sizes in rem, so High contrast's larger type grows them, and two that follow the window, `--fs-hero`
+and `--fs-h2`. A page's own plain text is 1 rem, the browser's 16 px, and so is the door's search field: under 16 px an
+iPhone zooms the page in on what is being typed, and that field is typed into all evening.
+
+| Token | px | For |
+|---|---|---|
+| `--fs-micro` | 11 | the words in a small chip, a count, the bottom bar's places |
+| `--fs-kicker` | 12 | a kicker, a table's head |
+| `--fs-small` | 13 | a hint, what a list says under a name |
+| `--fs-label` | 14 | a label, a segment |
+| `--fs-body` | 15 | a button's words, a field's, a paragraph in a panel |
+| `--fs-lead` | 18 | a paragraph that opens a section, an alert's heading |
+| `--fs-name` | 20 | a name in a row: an event, a person, a screen in the bar |
+| `--fs-part` | 23 | a part's heading inside a panel or a window |
+| `--fs-head` | 27 | a window's heading, a panel's |
+| `--fs-num` | 30 | a number in a well |
+| `--fs-figure` | 33 | a result, an amount to pay |
+| `--fs-title` | 40 | a screen's title |
+
+**Corners.** Ten: `--r-tick` 3 (a short line, a chart's key), `--r-small` 7 (a checkbox, a thumbnail), `--r-ledge`
+10, `--r-field` 12, `--r-box` 15 (a box inside a panel: its corner follows the panel's), `--r-well` and `--r-media` 18,
+`--r-panel`, `--r-raised` and `--r-toast` 20, `--r-sun` 22, `--r-alert` 24 and `--r-pill`.
+
+**Depth.** Eight: `--depth-panel`, `--depth-raised`, `--depth-well`, `--glass-depth`, and four that are a shape and take
+their colour after them: `--hair` (a 1 px line inside the edge), `--ring` (2 px: chosen, or wrong), `--edge` (a 4 px
+rule at the start, a note's) and `--lift` (what a chosen segment stands on). A Sun, Ink and Ledge button, a switch's
+knob and a window each have a shadow of their own, written once in the kit.
+
+**Spacing.** Tokens on a 4 px grid: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 20, `--s-6` 24, `--s-7` 28,
+`--s-8` 32, `--s-10` 40 and `--s-12` 48. A gap in rem (`1rem`) is one that grows with High contrast's larger type, and
+stays in rem. Between the steps the half steps 2, 6, 10, 14, 18 and 22 px stay, written as they are, inside a control
+or between a label and what it names. A gap down the page that was more than half a pixel from
+the grid when step 44 came keeps its value (`.8rem`, `9px`), because such moves add up on a long page. A new gap takes a
+token. Three more are the parts' own: `--s-part` 26 (over a part of a screen), `--s-foot` 56 (under the last thing on a
+page) and `--s-icon` 44 (an icon's room inside a field).
+
+**What is not on them**: a number shown once at 36, 44, 46 or 64 px (the podium, the countdown, a total); a heading that
+follows the window with a `clamp()` of its own; the chart's words, in px in its SVG; and a photo's corner in the viewer,
+its own plus the room around it.
 
 **A role and a twin beside each colour.** After each colour token's value comes a comment, `/* <role> · <twin> */`.
 The role is the token's role name, the same in every set: the Role column of [tokens.md](design/0.6/tokens.md), or,
@@ -146,13 +187,19 @@ No class puts glass on a panel, a card, a table, a list or a block of text, and 
 checks which classes carry it).
 
 **What may be glass** is the list `GLASS` in `e2e/look/verdicts.js`: the kit's glass classes, and the same things under
-a part's own class (the hero's card and a public window among them), each row with what it is and why. On every view
+a part's own class (the map's buttons and a photo's caption among them), each row with what it is and why. On every view
 ASSERT 1 reports any other element that blurs what is behind it, and a panel, a card, a table or a list that does,
 whatever the list says. A new glass control needs a row there with its reason, or ASSERT 1 reports it. The row also
 says which layer the control belongs to for ASSERT 6, which counts layers and not elements: a bar or dock is one, a
 window or sheet is one with all it holds, a toast is one, and the page's own glass controls, all together, are one.
 Three at most are drawn at once. The water's meter on the home page belongs to the page's own glass, though it carries
 the dock's class ([testing.md](testing.md), "The ASSERT checks").
+
+**Behind a window, glass is solid** (step 44). While a modal window is open, or one of Editor Mode's sheets, the glass
+behind it takes the 92% tint and no blur: it lies under the scrim, where a blur says nothing. So the window, a toast
+and what the page holds are never more than three layers. One rule in `look.css` (the windows part) names the
+controls; what is inside the window keeps its own recipe. The head of Editor Mode's help is opaque: it is a panel's
+head, not a control.
 
 ## Motion
 
@@ -165,8 +212,17 @@ Under `prefers-reduced-motion` or the site's Motion off switch (`data-motion="of
 animation and transition, and `look.css` does not draw the sheen at all, so the Sun button has no animation
 (`getAnimations()` is empty: a journey checks it). The first frame is what ships.
 
-ASSERT 7 reads every transition and animation a view computes, and allows the two springs and one exception: the
-sheen, as it is written (`SHEEN` in `e2e/look/verdicts.js`). ASSERT 8 finds no animation and no sheen under reduced
+ASSERT 7 reads every transition and animation a view computes, and allows the two springs and three exceptions, each by
+name and only as it is written (`e2e/look/verdicts.js`):
+
+| Allowed | Where | Why |
+|---|---|---|
+| `lk-sheen`, linear (`SHEEN`) | The light that crosses the Sun button | It is a glint, not a move |
+| `lk-turn`, linear (`TURN`, step 44) | A busy button's ring | A constant turn is how "working" looks. It stops when the answer comes, and is a still ring under reduced motion and with Motion off |
+| `radioWave`, in steps (`WAVES`, step 44) | The radio's wave bars | They are drawn while a set plays, and stop with it |
+
+A change of no length has no curve (step 44): the bottom bar's `visibility` waits for the spring and then changes at
+once, `0s step-end`. ASSERT 14, that nothing runs for ever, allows the same three. ASSERT 8 finds no animation and no sheen under reduced
 motion or Motion off, and the water drawing its still frame and no frame after it.
 
 ## The kit
@@ -179,7 +235,8 @@ and `lk-40` (segmented rows; 32 is the default). A switch is 28 px. Step 43 took
 Anything under 44 px still takes a 44 px touch: a pseudo-element on the control, never a bigger box. A cut button's
 `clip-path` cuts the touch with the paint, so under 44 px its path runs past the top and the bottom by what the touch
 hangs there, short of the chevron, and a tab narrower than 44 px takes its touch from the gap at each side (step 36).
-The controls that still fall short are on the checks' known list ("The ASSERT checks" in [testing.md](testing.md)).
+A row of 32 px buttons that may wrap keeps 12 px between its lines, so each has its 44 px (step 44), and so do the
+lines of a segmented row that wraps; a dock's own links are 44 px tall and wide.
 
 | Component | Class, one example |
 |---|---|
@@ -210,6 +267,23 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Table | `<table class="lk-table">…<td class="lk-n">$25.00</td>…</table>` |
 | Bars and meters | `<meter class="lk-meter" value=".6">`, `<progress class="lk-meter lk-tide">` in a `lk-meter-row` with the number in words |
 | Kicker with the sun dash, display headings | `<p class="lk-kicker">Round 4</p>`, `<h1 class="lk-display">Run the shore</h1>`, `lk-h2`, `lk-label` |
+| Search with its icon, and with a clear button (step 44) | `<span class="lk-find"><svg…/><input type="search" class="lk-search"><button class="lk-find-x" aria-label="Clear the search">✕</button></span>` |
+| Status chip in gold or tide, with a sign in place of its dot, small, or on two lines (step 44) | `<span class="lk-status lk-gold">Owes</span>`, `lk-tide`, `<span class="lk-status lk-ok"><span class="lk-sign" aria-hidden="true">✓</span>Paid</span>`, `lk-24`, `lk-22`, `lk-wraps` |
+| Segmented links; wrapped, with long words, filling its row, or scrolling sideways (step 44) | `<nav class="lk-seg"><a aria-current="page" href="#">All</a>…</nav>`, with `lk-wrap`, `lk-long`, `lk-fill` or `lk-scroll`; `<div class="lk-fade"><nav class="lk-seg lk-40">…</nav></div>` scrolls on a phone and fades where there is more (`SCLOOK` keeps `lk-more-start` and `lk-more-end`; `SCLOOK.inView` brings the chosen one into view) |
+| Filter chips that are links or radios, a chosen chip nobody can press, and a row that slides on a phone (step 44) | `<nav class="lk-filters"><a aria-current="page" href="#">All</a>…</nav>`, `<label><input class="sr" type="radio">Paid</label>`, `<span class="lk-on">`, `lk-filters lk-scroll` |
+| A table whose rows are lines of words on a phone (step 44, from 37) | `<table class="lk-table lk-lines"><tr><th scope="row">Dec 19</th><td data-w="going">48</td></tr></table>`; `lk-off-phone` for what a phone leaves out |
+| A stat in a well, and a number alone in one (step 44) | `<div class="lk-well lk-stat"><b>48</b><span>Going</span></div>` (`lk-owes` rings it in gold), `<span class="lk-well lk-figure">24</span>` |
+| An error under its field, and at the top of a form (step 44) | `<input class="lk-field" aria-invalid="true"><p class="lk-error"><svg…/>Check the email address.</p>` (`lk-bad` on what holds a row of fields), `<p class="lk-form-error">…</p>`, `lk-form-error lk-wait` for too many tries |
+| A choice as a raised card, and a photo to pick (step 44) | `<label class="lk-raised lk-choice"><input type="radio" class="lk-radio">…</label>`, `<div class="lk-picks"><label class="lk-pick"><input type="radio"><span class="lk-media">…</span><span class="lk-pick-ck">✓</span>…</label></div>` |
+| The one card that is glass, and a glass pill with no blur of its own (step 44) | `<div class="lk-glass">…</div>` on the hero's sky; `<span class="lk-caption lk-flat">`. Glass inside a dock, a window, a toast, an alert, a sheet or that card never blurs again |
+| Rows on a panel, a row with a chevron, a row alone, a folded group, one line in a list's place (step 44) | `<ul class="lk-rows"><li><a class="lk-row lk-go" href="#">…</a></li></ul>`, `<button class="lk-row lk-alone lk-go">`, `<details class="lk-fold"><summary>Past events (4)</summary>…</details>`, `<p class="lk-said">` |
+| Window, opaque window with a glass header, and the scrim behind them (step 44) | `<dialog class="lk-window"><header class="lk-window-h">…</header><div class="lk-window-b">…</div><footer class="lk-window-f">…</footer></dialog>`; `lk-window lk-solid` with `lk-head`; `lk-scrim` under a sheet that is no dialog |
+| Viewer, dark in every set, and the phone menu's curtain (step 44) | `<div class="lk-viewer">` or `<dialog class="lk-window lk-viewer">` with `lk-viewer-l`; `<dialog class="lk-curtain"><div class="lk-curtain-in"><nav>…</nav></div></dialog>` |
+| What floats at a screen's foot, an app's places, a menu above its button, a sheet in its page, a panel that fills a phone (step 44) | `lk-dock lk-bottom` or `lk-toast lk-bottom` (`--side`, `--foot`), `<nav class="lk-tabbar lk-places"><div class="lk-places-in">…</div></nav>`, `lk-menu`, `lk-page-sheet`, `lk-full` |
+| Podium, a bar beside its number, a form's rail, a meter with its state (step 44) | `<ol class="lk-podium"><li><b>Avery</b><span>398</span><span class="lk-step">1</span></li>…</ol>` (first, second, third; `lk-raised` on the second's step and the third's), `<span class="lk-bar"><i></i></span>` (`lk-tide`), `<ol class="lk-rail"><li class="done">…<li class="now">…</ol><p class="lk-rail-n">`, `<meter class="lk-meter lk-gold">` (`lk-err`) |
+| Date tile, count pills, an evening's times, numbered steps (step 44) | `<div class="lk-date"><span>Dec</span><b>19</b></div>` (`lk-small`), `<span class="lk-tally lk-coral">3</span>`, `<span class="lk-count lk-20">`, `<ol class="lk-well lk-timeline"><li><time>…</time><b>…</b><span>…</span></li></ol>` (`lk-now`), `<ol class="lk-steps">` (`lk-bare`) |
+| A note with a rule at its start, and a line with its icon (step 44) | `<p class="lk-note">…</p>` (`lk-err`, `lk-tide`), `lk-note-i` for its sign, `<p class="lk-tip-line"><svg…/>…</p>` |
+| A password with Show inside, a media card with its words under it and its number, an empty place (step 44) | `<div class="lk-reveal"><input type="password" class="lk-field"><button class="lk-btn lk-clear lk-40 lk-reveal-b" aria-pressed="false">Show</button></div>`, `<div class="lk-raised lk-card"><div class="lk-media">…<span class="lk-tag lk-card-n">1</span></div>…</div>`, `lk-dash` |
 | Tabular numbers | `<b class="lk-num">1:04.2</b>` |
 
 **Shape by rank.** Each rank of button has its shape, and ASSERT 12 holds it on every view (`shapeByRank` in
@@ -237,7 +311,7 @@ it has drawn.
 - `init(root)`: wires every `.lk-seg`, `.lk-slider` and `.lk-confirm` under `root` (the document by default), once each.
 - `place(row)`: moves a segmented row's chip to its chosen segment now (after the page changes the choice in code).
 - A segmented row gets one chip (`.lk-seg-i`) that slides to the chosen segment; without `look.js` the chosen segment
-  carries its own chip, so nothing is lost.
+  carries its own chip, so nothing is lost. A row that may take a second line (`lk-wrap`, `lk-long`) keeps that chip.
 - A slider keeps its tide fill (`--lk-v`) with its value.
 - Slide to confirm: a drag of the knob past 90% of the track confirms; Enter or Space on the knob confirms; a click
   only nudges the knob, to show that it slides. Confirming fires `lk-confirm` on the track and says the track's
@@ -329,7 +403,9 @@ in Sunrise too: the comment above the rule gives its ratios.
 With the fakes on (`SC_FAKES=1`, as in `npm run dev:local` and the tests), the local server answers
 `/__test/kit?set=<id>`: every component, variant, size and state on one page, in the chosen set
 (`scripts/kit-page.mjs`). It is never deployed. The screenshots `kit-dusk`, `kit-graphite`, `kit-sunrise` and
-`kit-high-contrast` (390 and 1440) and axe run on it, and so do the ASSERT checks' presses and canaries.
+`kit-high-contrast` (390 and 1440) and axe run on it, and so do the ASSERT checks' presses and canaries. It
+shows every variant side by side, so ASSERT 2 (one Sun) and ASSERT 6 (three glass layers) are not asked of it, by name
+(`EVERY_VARIANT` in `e2e/look/verdicts.js`, step 44); all the others are.
 
 ## Parts and their owners
 
@@ -380,6 +456,7 @@ The parts and their owners, from coverage.md:
 | 36 | No part of its own: it changed a few rules inside other steps' blocks. In `public/admin/admin.css`: the form error line's words (sign-in, "Contrast" above); and the frame's answer for reduced transparency and for no `backdrop-filter`, which now comes after the rules it answers and names the small header buttons too. Before, it lost to the status line and the Undo toast (`.status`, `.pt-toast`) and to a window's header (`.adm-dlg-h`), which came after it, and to a screen's small header buttons (`.h-acts>.btn.alt.sm`), whose rule is more exact. In `public/admin/editor.css`: an answer for Editor Mode's help bar (`.ed-hp-top`), which had none. In `site/templates/home.html`: answers for the hero's card (`.board`) and the phone menu's curtain (`.sc-menu::backdrop`), which had none, both in the hero's block, after the two rules. In `public/gallery/gallery.css`: the `@supports` answer the caption (`.gal .ph-c`) lacked. And where the aliases went ("The tokens", above), each use of one was written out where it stood, in `public/ui.css`, `public/admin/admin.css`, the home page's style and the event art in `public/ui.js`, and nine tokens left Dusk's four blocks and the three set files |
 | 37 | press, in `public/look.css` (the pressed look of the controls that are no button). It also changed a few rules inside other steps' blocks: the chosen place's line (bars, in the kit), 44 px for the footer's links and buttons, the board's challenge tabs, the header's search field and Editor Mode's page list, and Refresh is the kit's Clear glass button, so the frame's small header button rules are gone |
 | 41 | podcast (the home page's section, in `public/ui.css`). The icon links gain `lk-worded`, the board the winners' headphones and Listen to the winners, and results the winners' episode, each in its own part's block |
+| 44 | No part of its own. In `public/look.css`: the kit's new classes, each in the block of the kind it belongs to and marked "step 44". In every other file: the parts' own copies of them went, and with them the rules that only answered those copies |
 
 A part with no rules of its own yet (new-event leans on shared rules; sign-in got its block in step 32) gets its block when its step first
 needs one, in the file where its rules go.

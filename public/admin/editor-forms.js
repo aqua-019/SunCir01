@@ -57,16 +57,16 @@
     top.push(h('button', { type: 'button', class: 'lk-btn lk-clear lk-32', text: 'Show in the preview', onclick: function () { api.openForm(form); } }));
     out.push(h('p', { class: 'ed-links ed-form-top' }, top.reduce(function (acc, el, i) { if (i) acc.push(' \u00b7 '); acc.push(el); return acc; }, [])));
     // Step 35: the privacy line, a panel with its icon
-    out.push(h('p', { class: 'notice ed-form-privacy ed-panel-note' }, [api.icon('lock'), h('span', { text: PRIVACY })]));
+    out.push(h('p', { class: 'ed-form-privacy ed-panel-note lk-tip-line' }, [api.icon('lock'), h('span', { text: PRIVACY })]));
     if (form === 'signup') {
-      out.push(h('p', { class: 'ed-note ed-form-waiver' }, [WAIVER + ' ', h('a', { href: '#editor/window-signup', text: 'The waiver\'s words' })]));
+      out.push(h('p', { class: 'ed-note lk-note ed-form-waiver' }, [WAIVER + ' ', h('a', { href: '#editor/window-signup', text: 'The waiver\'s words' })]));
     }
-    if (!tablet()) out.push(h('p', { class: 'notice ed-form-phone ed-panel-note' }, [api.icon('info'), h('span', { text: 'Adding and arranging questions is on a tablet or computer.' })]));
+    if (!tablet()) out.push(h('p', { class: 'ed-form-phone ed-panel-note lk-tip-line' }, [api.icon('info'), h('span', { text: 'Adding and arranging questions is on a tablet or computer.' })]));
     out.push(questionsBlock(fieldOf(form), S));
     return out;
   }
   // The waiver's note at the top of the sign-up window's group, where its words are.
-  function waiverNote() { return h('p', { class: 'ed-note ed-form-waiver', text: WAIVER }); }
+  function waiverNote() { return h('p', { class: 'ed-note lk-note ed-form-waiver', text: WAIVER }); }
 
   function questionsBlock(f, S) {
     var form = f.form, list = qs(form), key = listKey(form), full = tablet();
@@ -91,7 +91,7 @@
   }
 
   function errBox(list) {
-    return h('div', { class: 'ed-msgs', 'aria-live': 'polite' }, list.map(function (e) { return h('p', { class: 'ed-err', text: e.message }); }));
+    return h('div', { class: 'ed-msgs', 'aria-live': 'polite' }, list.map(function (e) { return h('p', { class: 'lk-error ed-err', text: e.message }); }));
   }
 
   // One question: its title (the label), its type, Required and where it is asked; Up, Down, Duplicate and Delete; and
@@ -110,7 +110,7 @@
       onclick: function () { ed().open[key + ':' + q.id] = !openNow; api.redraw(); } }, [
       h('span', { class: 'ed-q-name', text: name }),
       h('span', { class: 'ed-q-meta', text: meta.join(' \u00b7 ') }),
-      bad ? h('span', { class: 'ed-badge lk-status lk-err', text: bad === 1 ? '1 problem' : bad + ' problems' }) : null
+      bad ? h('span', { class: 'ed-badge lk-status lk-err lk-22', text: bad === 1 ? '1 problem' : bad + ' problems' }) : null
     ]);
     var acts = h('span', { class: 'ed-item-acts' });
     if (full) {
@@ -196,7 +196,7 @@
     var info = (S.question_type_info || {})[q.type];
     return h('div', { class: 'ed-f ed-sub-f' }, [h('label', { for: id, text: 'Type' }), h('span', { class: 'lk-select ed-sel' }, [sel]),
       info ? h('p', { class: 'hint', text: info.line }) : null,
-      live(form, q.id) ? h('p', { class: 'ed-note', text: KEPT }) : null]);
+      live(form, q.id) ? h('p', { class: 'ed-note lk-note', text: KEPT }) : null]);
   }
 
   function requiredField(form, q, i, qkey) {
@@ -228,7 +228,7 @@
       var input = h('input', { id: oid, type: 'text', class: 'lk-field ed-box', 'data-k': okey, maxlength: L.option || 60, autocapitalize: 'sentences', spellcheck: 'true' });
       input.value = o && o.label != null ? String(o.label) : '';
       var oErr = errorsAt(form, C.ptr(f.path.concat([i, 'options', j])), false);
-      var msg = h('div', { class: 'ed-msgs', id: oid + '-m', 'aria-live': 'polite' }, oErr.map(function (e) { return h('p', { class: 'ed-err', text: e.message }); }));
+      var msg = h('div', { class: 'ed-msgs', id: oid + '-m', 'aria-live': 'polite' }, oErr.map(function (e) { return h('p', { class: 'lk-error ed-err', text: e.message }); }));
       input.setAttribute('aria-describedby', oid + '-m');
       if (oErr.length) input.setAttribute('aria-invalid', 'true');
       input.addEventListener('input', function () {
@@ -236,7 +236,7 @@
         api.change(okey, opath, v, { id: f.id, kind: 'label' });
         optionRenamed(form, i, j);
         msg.textContent = '';
-        if (!v.trim()) msg.appendChild(h('p', { class: 'ed-err', text: 'Write the option.' }));
+        if (!v.trim()) msg.appendChild(h('p', { class: 'lk-error ed-err', text: 'Write the option.' }));
       });
       input.addEventListener('blur', function () { api.closeHist(); });
       var name = String(o && o.label || '').trim() || 'option ' + (j + 1);
@@ -252,7 +252,7 @@
       box.appendChild(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32 ed-add', text: 'Add an option', 'data-k': qkey + '/options#add', disabled: opts.length >= max || null,
         onclick: function () { addOption(form, i); } }));
       box.appendChild(h('p', { class: 'hint', text: q.type === 'choice' ? 'From ' + min + ' to ' + max + ' options. Up to 6 show as buttons; more show as a list.' : 'From ' + min + ' to ' + max + ' options.' }));
-      if (live(form, q.id)) box.appendChild(h('p', { class: 'ed-note', text: KEPT }));
+      if (live(form, q.id)) box.appendChild(h('p', { class: 'ed-note lk-note', text: KEPT }));
     }
     return box;
   }
@@ -313,7 +313,7 @@
         : h('input', { id: id, type: 'date', class: 'lk-field ed-box', 'data-k': key });
       input.value = q[k] == null ? '' : String(q[k]);
       var errs = errorsAt(form, key, true);
-      var msg = h('div', { class: 'ed-msgs', id: id + '-m', 'aria-live': 'polite' }, errs.map(function (e) { return h('p', { class: 'ed-err', text: e.message }); }));
+      var msg = h('div', { class: 'ed-msgs', id: id + '-m', 'aria-live': 'polite' }, errs.map(function (e) { return h('p', { class: 'lk-error ed-err', text: e.message }); }));
       input.setAttribute('aria-describedby', id + '-m');
       input.addEventListener(kind === 'number' ? 'input' : 'change', function () {
         var t = input.value.trim(), v;
@@ -323,7 +323,7 @@
         api.change(key, path, v, { id: f.id, kind: kind });
         msg.textContent = '';
         var probs = C.checkQuestions(S, f, qs(form)).filter(function (e) { return e.pointer === key; });
-        probs.forEach(function (e) { msg.appendChild(h('p', { class: 'ed-err', text: e.message })); });
+        probs.forEach(function (e) { msg.appendChild(h('p', { class: 'lk-error ed-err', text: e.message })); });
       });
       input.addEventListener('blur', function () { api.closeHist(); });
       row.appendChild(h('div', { class: 'fld' }, [h('label', { for: id, text: names[n] }), input, msg]));

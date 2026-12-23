@@ -211,7 +211,7 @@
       h('div', { class: 'ed-hp-row' }, [HP.button()]),
       HP.card(),
       h('form', { class: 'ed-find', role: 'search', onsubmit: function (e) { e.preventDefault(); onSearchInput(); } }, [
-        h('label', { for: 'ed-q', text: 'Find any text' }), h('div', { class: 'ed-find-f' }, [icon('find'), ui.search])
+        h('label', { for: 'ed-q', text: 'Find any text' }), h('div', { class: 'lk-find' }, [icon('find'), ui.search])
       ]),
       ui.outlineList
     ]);
@@ -235,7 +235,7 @@
       ui.frameBox
     ]);
     ui.panes = h('div', { class: 'ed-panes' }, [ui.outline, ui.main, ui.view]);
-    ui.state = h('p', { class: 'ed-state lk-status lk-quiet', role: 'status', 'aria-live': 'polite' });
+    ui.state = h('p', { class: 'ed-state lk-status lk-quiet lk-wraps', role: 'status', 'aria-live': 'polite' });
     // Step 35: the same state as a chip in the top bar, for the eye only (the bar's is the one read out)
     ui.headState = h('p', { class: 'ed-head-st lk-status lk-quiet', 'aria-hidden': 'true' });
     ui.count = h('button', { type: 'button', class: 'ed-count-btn lk-tag', onclick: function () { openSheet('changes'); } });
@@ -245,21 +245,21 @@
     ui.saveBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40 ed-save', text: 'Save', onclick: function () { save('button'); } });
     ui.publishBtn = h('button', { type: 'button', class: 'lk-btn lk-sun lk-40 ed-publish', text: 'Publish', onclick: openPublish });
     ui.moreBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 ed-more-btn', text: 'More', 'aria-expanded': 'false', 'aria-controls': 'ed-more', onclick: toggleMore });
-    ui.more = h('div', { id: 'ed-more', class: 'ed-more', hidden: true }, [
+    ui.more = h('div', { id: 'ed-more', class: 'ed-more lk-menu', hidden: true }, [
       h('a', { href: '#editor/history', class: 'lk-btn lk-ledge lk-40', text: 'History', onclick: closeMore }),
       h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Copy a preview link (24 hours)', onclick: function () { closeMore(); shareLink(ed.draft ? ed.draft.id : (ed.pubVersion && ed.pubVersion.id)); } }),
       h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', 'data-act': 'discard', text: 'Discard the draft', onclick: function () { closeMore(); openSheet('discard'); } })
     ]);
-    ui.bar = h('div', { class: 'ed-bar', role: 'region', 'aria-label': 'Save and publish' }, [
+    ui.bar = h('div', { class: 'ed-bar lk-dock lk-bottom', role: 'region', 'aria-label': 'Save and publish' }, [
       h('div', { class: 'ed-bar-in' }, [
         h('div', { class: 'ed-bar-state' }, [ui.state, ui.count]),
         h('div', { class: 'ed-bar-acts' }, [ui.undo, ui.redo, ui.previewBtn, ui.saveBtn, ui.publishBtn, ui.moreBtn]),
         ui.more
       ])
     ]);
-    ui.toast = h('div', { class: 'ed-toast', role: 'status', 'aria-live': 'polite' });
+    ui.toast = h('div', { class: 'ed-toast lk-bottom', role: 'status', 'aria-live': 'polite' });
     // the toast's glass card, drawn only while it says something (an empty live region stays, for screen readers)
-    ui.sheet = h('div', { class: 'ed-sheet', hidden: true });
+    ui.sheet = h('div', { class: 'ed-sheet lk-scrim', hidden: true });
     // Step 16: what someone else saved, published or discarded. A status screen readers hear; it stays until it is
     // closed or the next such line replaces it.
     ui.elsewhere = h('div', { class: 'ed-else', role: 'status', 'aria-live': 'polite' });
@@ -336,7 +336,7 @@
     var n = counts[g.id] || 0, bad = errorCount(g.id);
     return h('li', null, [h('a', { href: '#editor/' + g.id, 'aria-current': current === g.id ? 'page' : null }, [
       h('span', { text: g.linkLabel || g.label }),
-      bad ? h('span', { class: 'ed-badge lk-status lk-err', text: plural(bad, 'problem', 'problems') }) : n ? h('span', { class: 'ed-badge lk-count', text: plural(n, 'change', 'changes') }) : null
+      bad ? h('span', { class: 'ed-badge lk-status lk-err lk-22', text: plural(bad, 'problem', 'problems') }) : n ? h('span', { class: 'ed-badge lk-count lk-22', text: plural(n, 'change', 'changes') }) : null
     ])]);
   }
   function errorCount(groupId) {
@@ -353,7 +353,7 @@
     var homeLi = groupLink(home, cur, counts);
     var arrange = h('li', null, [h('a', { href: '#editor/arrange', 'aria-current': cur === 'arrange' ? 'page' : null }, [
       h('span', { text: 'Arrange the home page' }),
-      counts.arrange ? h('span', { class: 'ed-badge lk-count', text: plural(counts.arrange, 'change', 'changes') }) : null
+      counts.arrange ? h('span', { class: 'ed-badge lk-count lk-22', text: plural(counts.arrange, 'change', 'changes') }) : null
     ])]);
     homeLi.appendChild(h('ul', { class: 'ed-sub' }, [arrange].concat(by('sections').map(function (g) { return groupLink(g, cur, counts); }))));
     homeLi.appendChild(h('p', { class: 'ed-sub-h', text: 'Windows' }));
@@ -466,7 +466,7 @@
 
   // A section whose part the Look's switches leave out says so (step 14).
   function lookNote(text) {
-    return h('p', { class: 'ed-note' }, [text + ' ', h('a', { href: '#editor/look', text: 'Change it in Look' })]);
+    return h('p', { class: 'ed-note lk-note' }, [text + ' ', h('a', { href: '#editor/look', text: 'Change it in Look' })]);
   }
 
   // ---------------------------------------------------------------- changing the document
@@ -656,13 +656,13 @@
     ed.stateText = text;
     if (ui) {
       var tone = TONES[kind === 'idle' && !ed.draft ? 'none' : kind] || 'lk-quiet';
-      ui.state.textContent = text; ui.state.className = 'ed-state lk-status ' + tone + ' ' + kind;
+      ui.state.textContent = text; ui.state.className = 'ed-state lk-status lk-wraps ' + tone + ' ' + kind;
       ui.headState.textContent = text; ui.headState.className = 'ed-head-st lk-status ' + tone;
     }
   }
   // Step 35: each save state's chip: Saved in --ok, Saving… in the tide, changes not saved in gold, Not saved in --err,
   // nothing yet quiet.
-  var TONES = { none: 'lk-quiet', idle: 'lk-ok', saved: 'lk-ok', saving: 'ed-st-tide', dirty: 'ed-st-gold', error: 'lk-err' };
+  var TONES = { none: 'lk-quiet', idle: 'lk-ok', saved: 'lk-ok', saving: '', dirty: 'lk-gold', error: 'lk-err' };
   function drawBar() {
     if (!ui || !ed.loaded) return;
     var n = C.changeCount(C.changes(ed.model, ed.pub, ed.doc));
@@ -718,7 +718,7 @@
     var list = h('ul', { class: 'ed-results' });
     res.forEach(function (r) {
       var g = ed.model.byGroup[r.group];
-      list.appendChild(h('li', null, [h('button', { type: 'button', class: 'ed-result', onclick: function () { goField(r.id, r.path); } }, [
+      list.appendChild(h('li', null, [h('button', { type: 'button', class: 'ed-result lk-row lk-alone lk-go', onclick: function () { goField(r.id, r.path); } }, [
         h('b', { text: r.label }),
         h('span', { class: 'ed-where', text: (r.place || g.label) }),
         h('span', { class: 'ed-snip', text: r.text.length > 140 ? r.text.slice(0, 140) + '…' : r.text })
@@ -782,7 +782,7 @@
   function drawMedia() {
     if (!ed.media && !ed.mediaLoading) loadMedia();
     var box = h('div', { class: 'ed-media' });
-    box.appendChild(h('p', { class: 'notice ed-panel-note' }, [icon('info'), h('span', { text: 'Photos change the site as soon as you place them; they are not part of the draft.' })]));
+    box.appendChild(h('p', { class: 'ed-panel-note lk-tip-line' }, [icon('info'), h('span', { text: 'Photos change the site as soon as you place them; they are not part of the draft.' })]));
     if (!ed.media) { box.appendChild(h('p', { class: 'hint', text: ed.mediaLoading ? 'Loading the photos…' : 'The photos could not be loaded.' })); ui.main.appendChild(box); return; }
     var s = ed.media.showing || {};
     function tile(m, empty) {

@@ -70,27 +70,42 @@ What step 33 built in its own blocks because the kit has no such component, for 
 - **Segmented tabs that scroll**: `lk-seg` is one row that does not scroll, and `look.js` measures the sliding chip with
   `getBoundingClientRect`, which leaves out a row's own `scrollLeft`. The parts' tabs sit in a box that scrolls
   (`.ev-parts-box`), with the fading edges as a mask on the side that has more, and the current tab kept in view.
+  **In the kit from step 44** (`docs/look.md`, "Segmented rows").
 - **Segmented tabs that are links**: as step 32 found for the places, `lk-seg` draws the chosen one for
   `aria-current`; the parts are links with `aria-current="page"`.
+  **In the kit from step 44** (`docs/look.md`, "Segmented rows").
 - **A status chip with a sign of its own**: `lk-status` always draws its dot; the sign-ups' chips (✓ In, ◐ Owes, ○ Paid,
   ↺ Refunded) put the sign in the words and take the dot away (`::before{content:none}`), and Owes is gold
   (`--tone:var(--gold)`), which the kit has no variant for.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **A gold status chip** (Owes, Offered): `lk-status` has ok, err, sun and quiet; gold is set with `--tone`.
+  **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **A search field with a clear button**: the door's Find has its icon and ✕ inside `lk-search`.
+  **In the kit from step 44** (`docs/look.md`, "Search").
 - **An alert with a form in it**: Remove's alert holds two filled fields and an error line between its words and its
   buttons; `lk-alert` is words and buttons only.
+  **Step 44**: `lk-alert` holds it as it is, with `lk-field` and `lk-error` (group 6): Remove's own spacing is all that is left.
 - **A sheet that is part of the page**: the walk-up is a bottom sheet drawn in place (not a dialog), opaque, with the
   grabber and the rise.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A dark full-screen viewer for a camera**: as step 31's photo viewer, black at 92% in every set, with a glass frame
   and a Clear glass close circle.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A grid of Ledge buttons**: the payment methods, 3 across at the door, and in an open sign-up 3 across on a phone and 6 on a computer.
+  **Step 44**: a grid of `lk-ledge`: how many across is each screen's own.
 - **A stat in a well** (step 32 listed it): the door's three, and an event's totals, with Owes ringed in gold.
+  **In the kit from step 44** (`docs/look.md`, "Stats in wells").
 - **A panel row**: Email entrants, a row of a panel that opens something (its words and its hint).
+  **In the kit from step 44** (`docs/look.md`, "Rows").
 - **A warning panel**: a panel with a gold rule at its start, "!" and words (Details, Remove's "marked paid").
+  **In the kit from step 44** (`docs/look.md`, "Dates, counts, steps and notes").
 - **A media card with a switch**: the photo list's cards, with the words in a panel under the media and Show on the
   site as `lk-switch`.
+  **In the kit from step 44** (`docs/look.md`, "The small ones").
 - **A progress bar**: the upload queue's, in `--tide`; the kit has none.
+  **In the kit from step 44** (`docs/look.md`, "Podium, bars and the rail").
 - **A choosable list row**: New event's earlier events, a row that is a button with two lines and a chevron.
+  **In the kit from step 44** (`docs/look.md`, "Rows").
 
 ## Left out
 

@@ -50,6 +50,8 @@ test('every stylesheet is read: the site\'s eleven and the home page\'s own', ()
 // One spring family, the only curves (SP-06). The one exception the design pack makes:
 const LISTED = [
   /^lk-sheen 5s linear 1\.2s infinite$/, // the Sun button's sheen: a constant sweep
+  /^lk-turn \.8s linear infinite$/,       // step 44: a busy button's ring turns until the answer comes
+  /^visibility 0s step-end var\(--spring-t\)$/, // step 44: a change of no length is a step, and has no curve
 ];
 test('ASSERT 7: every transition and animation in every stylesheet is a spring', () => {
   const found = [];
@@ -60,6 +62,8 @@ test('ASSERT 7: every transition and animation in every stylesheet is a spring',
         // A step of a @keyframes carries no curve of its own.
         if (step && /timing-function$/.test(d.prop)) found.push({ assert: 7, file, element: `${r.sel} (a step of a @keyframes)`, measured: `${d.prop}: ${d.value}: a curve of its own` });
         if (step || !/^(transition|animation)(-timing-function)?$/.test(d.prop)) continue;
+        // Step 44: the radio's wave bars, drawn while a set plays and stopped with it, swell with the kick and step.
+        if (file === 'public/ui.css' && /^\.playing \.wavebars( i(:nth-child\(\d\))?)?$/.test(r.sel) && /^(transform \.12s linear|radioWave 1s steps\(\d+\) infinite|steps\(\d+\))$/.test(d.value)) continue;
         for (const item of items(d.value.replace(/\s*!important$/, ''))) {
           if (item === 'none' || LISTED.some((re) => re.test(item))) continue;
           if (!/var\(--spring(-fx)?\)/.test(item)) found.push({ assert: 7, file, element: r.sel, measured: `${d.prop}: ${item}: not a spring` });
