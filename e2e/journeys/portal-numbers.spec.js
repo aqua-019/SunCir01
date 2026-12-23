@@ -107,8 +107,12 @@ test('Numbers on a phone: one column, two tiles to a row, and the tables as line
     const [panel] = await box('.nb-chart');
     const [chart] = await box('.nb-plot svg');
     expect(panel.w - chart.w).toBeLessThanOrEqual(26); // its two sides of 12 px and its hairline
-    // Two to a row, each pair level; a last one on its own has the row.
-    const tiles = await box('.nb-tiles .lk-stat');
+    // The one that leads has a row, and says what changed since the last event (step 48). The rest two to a row, each pair
+    // level; a last one on its own has the row.
+    const [lead, ...tiles] = await box('.nb-tiles .lk-stat');
+    expect(lead.w).toBe(panel.w);
+    await expect(page.locator('.nb-tiles .nb-lead')).toHaveCount(1);
+    await expect(page.locator('.nb-lead .nb-small')).toHaveText(/^(\d+ (more|fewer) than|The same as) at /);
     for (let i = 0; i + 1 < tiles.length; i += 2) {
       expect([tiles[i].y, tiles[i].h]).toEqual([tiles[i + 1].y, tiles[i + 1].h]);
       expect(tiles[i + 1].x).toBeGreaterThan(tiles[i].x);

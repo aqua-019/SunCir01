@@ -161,12 +161,17 @@
     place(box, want);
   }
 
+  // Both are read at once. A timeline that takes longer than a moment does not hold the rows back: it adds to them when it comes.
   function loadEvents(manual) {
-    var more = A.timeline();
+    var more = A.timeline(), late = new Promise(function (done) { setTimeout(done, 1500); });
     return readOverview('events', manual !== false).then(function (d) {
       if (!d) return;
-      return more.then(function (m) {
-        if (state.screen === 'events' && state.me) drawEvents(bound('events')[0], d.events || [], d.today, m && m.ok ? m.data : null);
+      function draw(m) {
+        if (state.screen === 'events' && state.me && ov.data === d) drawEvents(bound('events')[0], d.events || [], d.today, m && m.ok ? m.data : null);
+      }
+      return Promise.race([more, late]).then(function (m) {
+        draw(m);
+        if (!m) more.then(function (then) { if (then.ok) draw(then); });
       });
     });
   }

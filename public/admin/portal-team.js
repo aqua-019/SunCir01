@@ -195,7 +195,7 @@
   function loadMessages(more, to) {
     var list = bound('messages')[0], moreBtn = $('[data-act="more-messages"]');
     if (!more) {
-      list.textContent = ''; state.next = null; moreBtn.hidden = true; claimItems = [];
+      list.textContent = ''; list.style.minHeight = ''; state.next = null; moreBtn.hidden = true; claimItems = [];
       if (to) {
         var f = filterOf(to.filter);
         ms.filter = f ? f.id : state.newCount > 0 ? 'new' : 'all';
