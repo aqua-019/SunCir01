@@ -72,7 +72,7 @@ container, which draws without a graphics card:
 
 - **The standings** measure their card, not the screen: where the columns do not fit (under 555 px, under 680 with four
   challenges) the challenges are a second line under the name. So the points are in view at 360, and also at 1,100 px, where
-  the two cards stand side by side and they were cut as well.
+  the two cards stand side by side and they were cut as well. A long name wraps, so it never pushes the points out.
 - **"Apr 10 spots"** is drawn only with a number. The bar at a phone's foot says the date alone for every event: what stands under
   it is the price, never a number of spots.
 - **The kicker** is 12 px (`--s-3`) above its heading everywhere, the library's own distance until now.
