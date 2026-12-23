@@ -106,6 +106,7 @@ test('look.css: a line, mark or icon that is a state\'s only sign is --coral-tex
   const state = rules(css).filter((r) => /\[aria-(selected|current|pressed|checked)|:checked/.test(r.sel));
   assert.ok(state.length >= 5, 'the chosen states are there');
   for (const r of state) {
+    if (/^\.lk-pick:/.test(r.sel)) continue; // the photo picked has its tick (lk-pick-ck): the ring is not its only sign
     for (const d of r.body.split(';')) {
       const at = d.indexOf(':');
       const prop = d.slice(0, at).trim();

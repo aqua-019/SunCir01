@@ -159,7 +159,7 @@
       var r = h('input', { type: 'radio', class: 'lk-radio', name: name, value: c, 'data-k': key + '#' + c });
       r.checked = c === cur;
       r.addEventListener('change', function () { if (r.checked) { change(key, path, c, f); ed.hist.close(); } });
-      return h('label', { class: 'ed-tone lk-raised' }, [
+      return h('label', { class: 'ed-tone lk-raised lk-choice' }, [
         h('span', { class: 'ed-tone-n' }, [r, h('span', { text: choiceLabel(f, c) })]),
         h('span', { class: 'ed-tone-s t-' + c, 'aria-hidden': 'true' }, [h('b', { text: 'Aa' }), h('i')])
       ]);
@@ -322,7 +322,7 @@
 
   // ---- the share picture: a picker of ready photos, None, and Upload a new one
   function mediaControl(f, path) {
-    var box = h('div', { class: 'ed-pick', role: 'radiogroup', 'aria-label': f.label });
+    var box = h('div', { class: 'lk-picks', role: 'radiogroup', 'aria-label': f.label });
     var cur = valueOf(f, path) || null;
     if (!ed.media && !ed.mediaLoading) loadMedia();
     var name = nextId('ed-share');
@@ -330,15 +330,15 @@
       var r = h('input', { type: 'radio', name: name, value: value || '', 'data-k': C.ptr(path) + '#' + (value || 'none') });
       r.checked = (value || null) === cur;
       r.addEventListener('change', function () { change(C.ptr(path), path, value || null, f); ed.hist.close(); drawMain(); });
-      return h('label', { class: 'ed-pick-o' + (r.checked ? ' on' : '') }, [r, h('span', { class: 'ed-pick-ck', 'aria-hidden': 'true' }, [icon('tick')])].concat(kids));
+      return h('label', { class: 'lk-pick' }, [r, h('span', { class: 'lk-pick-ck', 'aria-hidden': 'true' }, [icon('tick')])].concat(kids));
     }
-    box.appendChild(option(null, [h('span', { class: 'ed-pick-none lk-well', text: 'None' })]));
+    box.appendChild(option(null, [h('span', { class: 'lk-well', text: 'None' })]));
     if (!ed.media) box.appendChild(h('p', { class: 'hint', text: ed.mediaLoading ? 'Loading the photos…' : 'The photos could not be loaded.' }));
     else {
       var photos = ed.media.photos || [];
       if (cur && !photos.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note', text: 'The chosen photo is no longer on the site, so no picture shows. Choose another, or None.' }));
       photos.forEach(function (p) {
-        box.appendChild(option(p.id, [h('span', { class: 'ed-pick-m lk-media' }, [p.thumb_url ? D.photo(p, 'picker', { alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]),
+        box.appendChild(option(p.id, [h('span', { class: 'lk-media' }, [p.thumb_url ? D.photo(p, 'picker', { alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]),
           h('span', { text: p.caption || p.alt || 'A photo' + (p.event_name ? ' from ' + p.event_name : '') })]));
       });
       if (!photos.length) box.appendChild(h('p', { class: 'hint', text: 'No photos are on the site yet.' }));

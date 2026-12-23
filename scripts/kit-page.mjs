@@ -216,6 +216,10 @@ export function kitPage(setId, { motion = true } = {}) {
 <div class="kit-two"><div class="kit-cell"><label class="kit-cap" for="k-er">Email</label><input id="k-er" class="lk-field" type="text" value="avery@" aria-invalid="true" aria-describedby="k-er-e"><p class="lk-error" id="k-er-e"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>Check the email address.</p></div>
 <div class="kit-cell"><p class="lk-form-error">That email and password do not match.</p><p class="lk-form-error lk-wait">Too many tries. Wait 10 minutes.</p></div></div>
 
+<h2 class="lk-h2">Choices</h2>
+<fieldset><legend class="kit-cap">A raised card each</legend><div class="kit-grid"><label class="lk-raised lk-choice kit-card"><input class="lk-radio" type="radio" name="k-c" checked><span>Dusk</span></label><label class="lk-raised lk-choice kit-card"><input class="lk-radio" type="radio" name="k-c"><span>Sunrise</span></label></div></fieldset>
+<fieldset><legend class="kit-cap">A photo each</legend><div class="lk-picks"><label class="lk-pick"><input type="radio" name="k-p" checked><span class="lk-media"><img src="/media/s7-ocean.jpg" alt=""></span><span class="lk-pick-ck" aria-hidden="true">✓</span><span>The ocean</span></label><label class="lk-pick"><input type="radio" name="k-p"><span class="lk-well">None</span><span>No photo</span></label></div></fieldset>
+
 </main>
 </body>
 </html>

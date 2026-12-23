@@ -416,20 +416,20 @@
     var cur = api.valueOf(f, path) || null;
     var items = mediaItems(f.need);
     if (!items && !ed().mediaLoading) api.loadMedia();
-    var box = h('div', { class: 'ed-pick', role: 'radiogroup', 'aria-label': f.label });
+    var box = h('div', { class: 'lk-picks', role: 'radiogroup', 'aria-label': f.label });
     var name = api.nextId('ed-mp');
     function option(value, kids) {
       var r = h('input', { type: 'radio', name: name, value: value || '', 'data-k': key + '#' + (value || 'none') });
       r.checked = (value || null) === cur;
       r.addEventListener('change', function () { api.change(key, path, value || null, f); api.closeHist(); api.redraw(); });
-      return h('label', { class: 'ed-pick-o' + (r.checked ? ' on' : '') }, [r, h('span', { class: 'ed-pick-ck', 'aria-hidden': 'true' }, [api.icon('tick')])].concat(kids));
+      return h('label', { class: 'lk-pick' }, [r, h('span', { class: 'lk-pick-ck', 'aria-hidden': 'true' }, [api.icon('tick')])].concat(kids));
     }
-    box.appendChild(option(null, [h('span', { class: 'ed-pick-none lk-well', text: 'None' })]));
+    box.appendChild(option(null, [h('span', { class: 'lk-well', text: 'None' })]));
     if (!items) box.appendChild(h('p', { class: 'hint', text: ed().mediaLoading ? 'Loading…' : 'The photos and videos could not be loaded.' }));
     else {
       if (cur && !items.some(function (p) { return p.id === cur; })) box.appendChild(h('p', { class: 'ed-note', text: 'The chosen ' + (f.need === 'video' ? 'video' : 'photo') + ' is not on the site now, so it does not show. Choose another, or None.' }));
       items.forEach(function (p) {
-        box.appendChild(option(p.id, [h('span', { class: 'ed-pick-m lk-media' }, [p.thumb_url ? picture(p, 'picker', { alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]), h('span', { text: itemName(p) })]));
+        box.appendChild(option(p.id, [h('span', { class: 'lk-media' }, [p.thumb_url ? picture(p, 'picker', { alt: p.alt || '', width: 96, height: 72, loading: 'lazy' }) : null]), h('span', { text: itemName(p) })]));
       });
       if (!items.length) box.appendChild(h('p', { class: 'hint', text: f.need === 'video' ? 'No videos are on the site yet.' : 'No photos are on the site yet.' }));
     }
@@ -510,7 +510,7 @@
       var sw = h('span', { class: 'ed-sws', 'aria-hidden': 'true' }, t.swatches.map(function (s) {
         var i = h('i'); i.style.backgroundColor = s.color; return i;
       }));
-      list.appendChild(h('label', { class: 'ed-theme lk-raised', for: id }, [
+      list.appendChild(h('label', { class: 'ed-theme lk-raised lk-choice', for: id }, [
         h('span', { class: 'ed-theme-h' }, [input,
           h('span', { class: 'ed-theme-n', id: id + '-n', text: t.name }),
           t.id === live ? h('span', { class: 'lk-word', id: id + '-live', text: 'Live' }) : null]),

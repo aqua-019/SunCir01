@@ -107,7 +107,9 @@ in:
   buttons, two rows on a phone, a centred pill from 700 px.
 - **Radio cards**: the banner's tones and Look's sets, raised cards ringed in tide when chosen
   (`lk-raised:has(:checked)`, as steps 30 and 32 listed).
+  **In the kit from step 44** (`docs/look.md`, "Choices").
 - **A media card that is picked**: the coral ring and the tick in a circle.
+  **In the kit from step 44** (`docs/look.md`, "Choices").
 - **A dashed "add here" row**: Arrange's "Add a section here".
 - **A note with its sign**: a panel with an icon at its start (Photos and video's note, Arrange on a phone, the forms'
   privacy line).

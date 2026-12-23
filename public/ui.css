@@ -63,12 +63,7 @@ legend.lbl{margin-bottom:8px}
 .chip input{width:18px;height:18px;accent-color:var(--tide);margin:0}
 .chip:has(input:checked){border-color:var(--gold);background:var(--surface-2)}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem}
-.pick{position:relative;display:grid;gap:.2rem;padding:.9rem 1rem;border:1.5px solid var(--line-strong);border-radius:0;cursor:pointer;background:var(--field)}
 .pick input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
-.pick small{color:var(--ink-2);font-size:.86rem;line-height:1.35}
-.pick:has(input:checked){border-color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
-.pick:has(input:checked) b::after{content:" ✓"}
-.pick:has(input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 /* photos and video: real files from the current site, with empty slots drawn as slots */
 .media{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
 .ph{position:relative;display:block;min-width:0;width:100%;aspect-ratio:4/3;border:0;padding:0;overflow:hidden;border-radius:0;color:var(--ink);text-align:left;background:color-mix(in oklab,var(--tide) 34%,var(--surface))}
@@ -99,7 +94,6 @@ legend.lbl{margin-bottom:8px}
 .ln{display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0;font-size:.95rem}
 .ln b{font-weight:700}
 .paybox .tot,.est .tot{margin-top:.4rem;padding-top:.6rem;border-top:1.5px solid var(--line-strong)}
-.pick .pr{font-weight:700;color:var(--ink);margin-top:.2rem}
 .chip .num{font-weight:800;color:var(--ink-2);font-size:.82rem}
 /* the privacy window */
 .notes>p{margin-bottom:.8rem}
@@ -425,9 +419,10 @@ table.res{font-size:.875rem}
 #book .q .fld>label,#book .q legend.lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 #book .q legend.lbl{margin-bottom:10px}
 #book .picks{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
-#book .pick{gap:4px;padding:14px 16px;border:0;border-radius:var(--r-raised);background:var(--surface-2)}
+#book .pick{gap:4px;padding:14px 16px}
 #book .pick b{font:800 1.25rem/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
 #book .pick small,#book .q .hint{font-size:var(--fs-small);color:var(--ink-2)}
+#book .pick small{line-height:1.35}
 #book .pick .pr{margin-top:4px;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.06em;color:var(--ink)}
 #book .pick:hover{background:color-mix(in oklab,var(--surface-2) 92%,var(--ink))}
 #book .pick:has(input:checked){box-shadow:inset 0 0 0 2px var(--coral),var(--depth-raised)}

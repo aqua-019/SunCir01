@@ -200,6 +200,25 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-check:focus-visible,.lk-radio:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 /* ── end: fields ── */
 
+/* ── part: choices (step 44) ── */
+/* One of a few, each a card. lk-choice: a raised card that is the label of its radio, ringed in the tide when it is the
+   chosen one. lk-picks: a grid of photos to pick from (lk-pick: its radio over it, lk-media or lk-well in it), the
+   chosen one ringed in the sun with a tick (lk-pick-ck). */
+.lk-choice{position:relative;display:grid;cursor:pointer;transition:box-shadow var(--spring-fx-t) var(--spring-fx)}
+.lk-choice:has(>input:checked),.lk-choice:has(>* input:checked){box-shadow:var(--depth-raised),inset 0 0 0 2px var(--tide)}
+.lk-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:12px}
+.lk-pick{position:relative;display:grid;gap:8px;align-content:start;cursor:pointer;font-size:.875rem;line-height:1.3;color:var(--ink-2)}
+.lk-pick>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.lk-pick>:is(.lk-media,.lk-well){display:block;aspect-ratio:4/3;transition:box-shadow var(--spring-fx-t) var(--spring-fx)}
+.lk-pick>.lk-well{display:grid;place-items:center;font:700 .875rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.lk-pick:has(>input:checked){color:var(--ink);font-weight:600}
+.lk-pick:has(>input:checked)>:is(.lk-media,.lk-well){box-shadow:0 0 0 3px var(--coral)}
+.lk-pick:has(>input:focus-visible)>:is(.lk-media,.lk-well){outline:var(--focus-w) solid var(--focus);outline-offset:5px}
+.lk-pick-ck{position:absolute;z-index:1;top:8px;right:8px;display:none;place-items:center;width:26px;height:26px;border-radius:50%;
+ background:var(--coral);color:var(--on-coral);box-shadow:var(--depth-raised)}
+.lk-pick:has(>input:checked)>.lk-pick-ck{display:grid}
+/* ── end: choices ── */
+
 /* ── part: search (step 44) ── */
 /* The search with its icon in it: lk-find round the icon (an svg, or lk-find-i for a glyph) and the lk-search field. With
    lk-find-x, a round 40 px button at its end that empties it, in place of the browser's own. */

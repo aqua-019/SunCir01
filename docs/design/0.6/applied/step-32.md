@@ -73,6 +73,7 @@ take in:
 - **A folded group**: "Past events (N)" and "Past bookings (N)" as an accordion row with a chevron that turns.
 - **A raised radio card**: Portal colours' four sets, the chosen one ringed in tide with "On this browser"
   (`lk-raised:has(:checked)`, as step 30 listed for a selectable card).
+  **In the kit from step 44** (`docs/look.md`, "Choices").
 - **An error at the top of a form**: `--err` at 14% with the "!" sign; too many tries as an alert line with a clock.
   **In the kit from step 44** (`docs/look.md`, "Errors").
 - **A password field with Show inside it**: a 40 px Clear glass button at the field's right end.

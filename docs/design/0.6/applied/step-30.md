@@ -50,6 +50,7 @@ take in:
   **In the kit from step 44** (`docs/look.md`, "Status chips").
 - **The selectable card**: a raised card on a radio, the chosen one with a 2 px `--coral` inset ring and a ✓ (the book's
   offers). `lk-raised:has(:checked)` in the kit would let step 31's sign-up and the portal use it.
+  **In the kit from step 44** (`docs/look.md`, "Choices").
 - **The search field with its icon**: `lk-search` with the search icon inside it, at its start. The portal's search
   (step 32) has the same.
   **In the kit from step 44** (`docs/look.md`, "Search").

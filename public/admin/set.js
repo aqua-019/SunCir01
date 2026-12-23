@@ -111,7 +111,7 @@
     fs.appendChild(note);
     LIST.forEach(function (s) {
       var id = 'set-pick-' + s.id;
-      var label = el('label', 'set-opt lk-raised');
+      var label = el('label', 'set-opt lk-raised lk-choice');
       label.htmlFor = id;
       var input = el('input');
       input.type = 'radio';
