@@ -2726,3 +2726,14 @@ owns(47, [...Object.keys(KIT_SETS).map(pressed47), HELD_47, ...THEMES_14.map((id
   if (twice.length || left.length) throw new Error(`views.js: every view is owned by one step (owned twice: ${twice.join(', ') || 'none'}; by none: ${left.join(', ') || 'none'})`);
   VIEWS.splice(0, VIEWS.length, ...ordered);
 }
+
+// A control stays down for a moment after a tap, so that a short one is seen (step 47, public/look.js). A view is open once
+// what it pressed last is up again; the kit page's own pressed buttons stay as they are.
+for (const view of VIEWS) {
+  const { open } = view;
+  view.open = async (args) => {
+    const shown = await open(args);
+    await args.page.waitForFunction(() => ![...document.querySelectorAll('.lk-down')].some((el) => !el.closest('.kit-press')));
+    return shown;
+  };
+}

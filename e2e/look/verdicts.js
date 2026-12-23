@@ -8,7 +8,7 @@
 
 export const SETS = ['dusk', 'graphite', 'sunrise', 'high-contrast'];
 /** A view's colour set: the site's (theme), the portal's (portalSet), or the kit page's own, which is in its name. */
-export const setOf = (view) => view.theme || view.portalSet || (/^kit-(.+)$/.exec(view.name) || [])[1] || 'dusk';
+export const setOf = (view) => view.theme || view.portalSet || (/^(?:kit|pressed)-(.+)$/.exec(view.name) || [])[1] || 'dusk';
 
 // ---------------------------------------------------------------- ASSERT 1: what may be glass, and what never is
 // Each entry: the selector, its kind (a control, the hero card, or a window's chrome) and why. `layer` is what
@@ -80,7 +80,7 @@ const scrolled = (row) => row.kind === 'animation' && row.timing === 'linear' &&
 const constant = (row) => row.kind === 'animation' && [SHEEN, TURN, WAVES].some((x) => row.name === x.name && (x.timing instanceof RegExp ? x.timing.test(row.timing) : row.timing === x.timing));
 /** The kit page shows every variant at once, by design: the three ranks in their sizes, a bar, a window and a toast side
  *  by side. So what counts how many stand on one screen (ASSERT 2 and 6) is not asked of it (step 44). */
-export const EVERY_VARIANT = /^kit-/;
+export const EVERY_VARIANT = /^(kit|pressed)-/;
 /** The two springs, as a reading names a curve that computes to one of them. */
 export const SPRINGS = ['var(--spring)', 'var(--spring-fx)'];
 export const TARGET = 44;       // px, each way (D0551)
