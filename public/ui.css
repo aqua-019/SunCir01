@@ -40,7 +40,6 @@ html[data-motion=off]{scroll-behavior:auto}
 .tag{display:inline-flex;align-items:center;min-height:26px;padding:0 .6rem;border-radius:0;background:var(--gold);color:var(--on-gold);font-size:.8rem;font-weight:700}
 .hint{font-size:.86rem;color:var(--ink-2)}
 .opt{font-weight:500;color:var(--ink-2);font-size:.85em}
-.err{color:var(--err);font-weight:700;font-size:.92rem;margin-bottom:.9rem}
 .err::before{content:"Fix this: "}
 .note{color:var(--ink-2);margin-bottom:1rem}
 .row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;margin-top:1.25rem}
@@ -161,10 +160,7 @@ dialog.sc-dlg.mini{width:min(560px,100% - 2rem)}
 }
 /* A form's error: under the field it is about, in --err with the alert icon and its words; the field it names is
    focused, as before. */
-dialog.sc-dlg .err{position:relative;margin:8px 0 0;padding-left:26px;font-size:var(--fs-small);font-weight:600;line-height:1.4;color:var(--err)}
-dialog.sc-dlg .err svg{position:absolute;left:0;top:0}
 dialog.sc-dlg .err:not([hidden]):first-child{margin:0 0 14px}
-dialog.sc-dlg [aria-invalid=true].lk-field:not([type=checkbox]):not([type=radio]):not([type=range]){box-shadow:inset 0 0 0 2px var(--err)}
 dialog.sc-dlg .fld .hint{font-size:var(--fs-small);color:var(--ink-3)}
 dialog.sc-dlg .fld>label,dialog.sc-dlg .fld>.lbl,dialog.sc-dlg legend.lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 dialog.sc-dlg .fld .opt{font:500 var(--fs-small)/1 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink-3)}
@@ -454,8 +450,8 @@ table.res{font-size:.875rem}
 #book .est .tot span{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 #book .est .tot b{font-size:1.875rem;line-height:1}
 #book .est .smp{margin-top:10px}
-#book .q .err{display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;font-size:var(--fs-small);font-weight:600;color:var(--err)}
-#book .q .err svg{order:-1;flex:none;margin-top:-1px}
+#book .q .err{line-height:inherit}
+#book .q .err svg{top:-1px}
 #book .q .row{margin-top:20px}
 #book .q .row [type=submit]{flex:1 1 220px}
 #book .q-done{gap:12px;padding:4px;border:0;border-radius:0;background:none}

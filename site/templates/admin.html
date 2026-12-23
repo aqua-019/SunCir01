@@ -58,7 +58,7 @@
    <h1 id="signin-h">Team sign-in</h1>
    <p class="hint">For the Sunset Circuit team. Your owner gives you your first password.</p>
    <form class="pt-form" data-form="signin" novalidate>
-    <p class="msg-err" role="alert" data-bind="signin-error" hidden></p>
+    <p class="lk-form-error" role="alert" data-bind="signin-error" hidden></p>
     <div class="fld">
      <label for="si-email">Email</label>
      <input id="si-email" class="lk-field" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
@@ -310,7 +310,7 @@
 
   <form class="pt-form ad-add lk-raised" data-form="add" novalidate>
    <h2>Add a person</h2>
-   <p class="msg-err" role="alert" data-bind="add-error" hidden></p>
+   <p class="lk-form-error" role="alert" data-bind="add-error" hidden></p>
    <div class="fld">
     <label for="add-name">Name</label>
     <input id="add-name" class="lk-field" name="name" type="text" autocomplete="off" maxlength="80" required>
@@ -407,7 +407,7 @@
 <template id="password-form">
  <form class="pt-form" data-form="password" novalidate>
   <input class="sr" type="email" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" data-bind="password-user" readonly>
-  <p class="msg-err" role="alert" data-bind="password-error" hidden></p>
+  <p class="lk-form-error" role="alert" data-bind="password-error" hidden></p>
   <div class="fld">
    <label for="pw-current">Current password</label>
    <div class="pw">

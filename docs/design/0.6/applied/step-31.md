@@ -55,6 +55,7 @@ take in:
 - **An error under its field** (step 30 asked for it too): the message in `--err` with the alert icon, placed under
   its field, fieldset or tick, the field ringed in `--err` with `aria-invalid` and `aria-describedby` (`errAt` in
   `ui.js`). The kit has `lk-status lk-err` and no field error.
+  **In the kit from step 44** (`docs/look.md`, "Errors").
 - **The progress rail**: a numbered circle and a bar per step, done ticked, the current one in coral, the words beside
   the numbers only where there is room, and "Step n of 4" under it.
 - **The toast's place**: `lk-toast` is the look; where it stands (bottom centre, one at a time, above the phone's dock

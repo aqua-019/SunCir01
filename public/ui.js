@@ -135,7 +135,7 @@
     $$('[aria-invalid="true"]', root).forEach(function (n) { n.removeAttribute('aria-invalid'); var db = (n.getAttribute('aria-describedby') || '').replace(/\s*\S+-err$/, ''); if (db) n.setAttribute('aria-describedby', db); else n.removeAttribute('aria-describedby'); });
     if (!msg) return null;
     var f = typeof sel === 'string' ? $(sel, root) : sel || null, host = f && (f.closest('.qn') || f.closest('.chk') || f.closest('.fld')), id = (root.id || 'dlg') + '-err',
-      n = el('<p class="err" role="alert" data-err id="' + id + '">' + I.alert + '<span>' + esc(msg) + '</span></p>');
+      n = el('<p class="err lk-error" role="alert" data-err id="' + id + '">' + I.alert + '<span>' + esc(msg) + '</span></p>');
     if (host && host.classList.contains('chk')) host.insertAdjacentElement('afterend', n);
     else if (host) host.appendChild(n);
     else { var b = $('.dlg-b', root) || root; b.insertBefore(n, b.firstChild); }
@@ -1189,7 +1189,7 @@
         '<div class="est lk-well" aria-live="polite"></div>' +
         '<div class="two">' + field(p + 'name', esc(T('book.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') + field(p + 'em', esc(T('book.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + '</div>' +
         qDraw(bq, p + 'a-') +
-        '<p class="err" role="alert" hidden></p>' + trap(p + 'hp') +
+        '<p class="err lk-error" role="alert" hidden></p>' + trap(p + 'hp') +
         '<div class="row"><button type="button" class="lk-btn lk-cut lk-40" data-tampa>' + esc(T('book.form.tampa')) + '</button><button class="lk-btn lk-ink lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
       var f = $('form', host), last = null, att = { rid: newId(), trapOff: false, busy: false };
       /* Step 30: the kit's filled fields, and its slider's fill. */

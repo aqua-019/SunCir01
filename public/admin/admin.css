@@ -206,25 +206,14 @@ main{padding-bottom:5rem}
 .si h1{font-size:var(--fs-title);line-height:1}
 .si-card>.hint{margin:.5rem 0 0;color:var(--ink-3)}
 .pt-form{margin-top:1.2rem}
-.pt-form .fld:first-of-type,.pt-form .msg-err+.fld{margin-top:0}
+.pt-form .fld:first-of-type,.lk-form-error+.fld{margin-top:0}
 .pt-form .fld>label{font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .pt-form .fld .hint{margin:0;font-size:.8125rem;color:var(--ink-3)}
 .pt-form>.hint{margin:1rem 0 0;font-size:.8125rem;color:var(--ink-3)}
 .pt-go{width:100%;margin-top:1.4rem}
 .pt-acts{display:flex;gap:8px;margin-top:1.4rem}
 .pt-acts>.pt-go{flex:1;margin-top:0}
-.pt-acts>[hidden],.pt-form .msg-err[hidden]{display:none}
-/* The error line's words lean 15% toward the ink (step 36): --err itself on its own 14% tint came to 4.26:1 on a raised
-   card in Sunrise (the sign-in card), and axe failed it; leaned, 4.99:1 there, 4.7:1 in a Sunrise well, which is the
-   lowest, and 6:1 or more in the other three sets (arithmetic from the tokens). */
-.pt-form .msg-err,.si .msg-err{display:flex;gap:10px;align-items:flex-start;margin:0 0 1rem;padding:12px 14px;border:0;border-radius:var(--r-field);
- background:color-mix(in oklab,var(--err) 14%,transparent);color:color-mix(in oklab,var(--err) 85%,var(--ink));font-weight:600;font-size:.875rem}
-.pt-form .msg-err::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
- background:var(--err);color:var(--bg);font:800 .75rem/1 var(--font-d)}
-.pt-form .msg-err.is-wait{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--neutral)}
-.pt-form .msg-err.is-wait::before{content:"";background:transparent;box-shadow:inset 0 0 0 2px var(--hl);
- -webkit-mask:none;mask:none;background-image:linear-gradient(var(--hl),var(--hl)),linear-gradient(var(--hl),var(--hl));
- background-size:2px 6px,5px 2px;background-position:9px 4px,9px 9px;background-repeat:no-repeat}
+.pt-acts>[hidden]{display:none}
 .pw-out{margin:1.2rem 0 0}
 /* ── end: sign-in ── */
 
@@ -693,7 +682,6 @@ section.mail::before{content:none}
    panel with a gold rule, its icon and its words, "changed elsewhere" as the kit's alert, Save as the screen's Sun,
    Delete (a draft) a cut that asks in an alert; New event's earlier events as a list to choose from. */
 .narrow-ish{max-width:40rem;margin-inline:auto}
-.fld.bad input,.fld.bad .lk-seg{box-shadow:inset 0 0 0 2px var(--err)}
 .two,.three{display:grid;gap:0 12px}
 .two,.three{grid-template-columns:1fr 1fr}
 /* .three is two columns on a phone (with .two, above), so a time keeps its "PM"; three from 560px. */
@@ -820,9 +808,9 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .heat-row .heat-said{grid-column:1/-1;margin:0;font-size:.8125rem;font-weight:600}
 .heat-row.saved .heat-said{color:var(--ink-2)}
 .heat-row.saved .heat-said::before{content:"✓ ";color:var(--ok)}
-.res-heat .heat-row.bad input{box-shadow:inset 0 0 0 2px var(--err)}
-.heat-row.bad .heat-said{color:var(--ink)}
-.heat-row.bad .heat-said::before{content:"! ";color:var(--err);font-weight:800}
+/* as it was; section 3 mends it */ .res-heat .heat-row.lk-bad input{box-shadow:inset 0 0 0 1px var(--neutral)}
+.heat-row.lk-bad .heat-said{color:var(--ink)}
+.heat-row.lk-bad .heat-said::before{content:"! ";color:var(--err);font-weight:800}
 .heat-row .heat-said .lk-btn{margin-left:8px}
 .heat-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .heat-paste{margin-top:14px}

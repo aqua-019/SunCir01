@@ -181,7 +181,7 @@
   function writeMsgs(box, r, key) {
     box.textContent = '';
     var errs = r.errors.concat(serverErrors(key).filter(function (m) { return r.errors.indexOf(m) < 0; }));
-    errs.forEach(function (e) { box.appendChild(h('p', { class: 'ed-err', text: e })); });
+    errs.forEach(function (e) { box.appendChild(h('p', { class: 'lk-error ed-err', text: e })); });
     (r.notes || []).forEach(function (n) { box.appendChild(h('p', { class: 'ed-note', text: n })); });
   }
 
@@ -255,7 +255,7 @@
         h('option', { value: 'https', text: 'An address on the web (https://)' })]));
     var url = h('input', { id: id + '-u', class: 'lk-field', type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false', placeholder: 'https://', hidden: true });
     var urlLabel = h('label', { for: id + '-u', text: 'The address', hidden: true });
-    var why = h('p', { class: 'ed-err', role: 'alert', hidden: true });
+    var why = h('p', { class: 'lk-error ed-err', role: 'alert', hidden: true });
     var hidden = h('p', { class: 'ed-note', hidden: true });
     var go = h('button', { type: 'button', class: 'lk-btn lk-ink lk-40', text: 'Add the link', disabled: true });
     function target() { return choose.value === 'https' ? url.value.trim() : choose.value; }

@@ -149,11 +149,11 @@
     Object.keys(attrs || {}).forEach(function (x) { a[x] = attrs[x]; });
     var input = h('input', a);
     input.value = dget(name);
-    return h('div', { class: 'fld' + (ev.dfield === name ? ' bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+    return h('div', { class: 'fld' + (ev.dfield === name ? ' lk-bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
   }
   function dchoice(name, label, options, hint, disabled) {
     var picked = dget(name);
-    return h('fieldset', { class: 'fld' + (ev.dfield === name ? ' bad' : '') }, [
+    return h('fieldset', { class: 'fld' + (ev.dfield === name ? ' lk-bad' : '') }, [
       h('legend', { class: 'lbl', text: label }),
       h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg' }, options.map(function (o) {
         return h('label', null, [h('input', { type: 'radio', name: 'd-' + name, value: o[0], checked: picked === o[0], disabled: disabled, 'data-k': 'd:' + name + ':' + o[0], onchange: function () {
@@ -173,7 +173,7 @@
   }
   function challengeBoxes(readonly) {
     var picked = dget('challenges');
-    return h('fieldset', { class: 'fld' + (ev.dfield === 'challenges' ? ' bad' : '') }, [
+    return h('fieldset', { class: 'fld' + (ev.dfield === 'challenges' ? ' lk-bad' : '') }, [
       h('legend', { class: 'lbl', text: 'Challenges' }),
       h('div', { class: 'checks' }, CHALLENGE_LIST.map(function (c) {
         return h('label', { class: 'check' }, [h('input', { type: 'checkbox', class: 'lk-check', value: c[0], checked: picked.indexOf(c[0]) >= 0, disabled: readonly, 'data-k': 'd:ch:' + c[0], onchange: function (e) {
@@ -212,7 +212,7 @@
         } })
       ]);
     }));
-    return h('fieldset', { class: 'fld' + (ev.dfield === 'schedule' ? ' bad' : '') }, [
+    return h('fieldset', { class: 'fld' + (ev.dfield === 'schedule' ? ' lk-bad' : '') }, [
       h('legend', { class: 'lbl', text: 'Schedule' }),
       h('p', { class: 'hint', text: 'Shown on the site, minute by minute, while this is the next event. Saved in time order. None: the block is hidden.' }),
       lines.length ? list : null,
@@ -554,7 +554,7 @@
       Object.keys(attrs).forEach(function (x) { a[x] = attrs[x]; });
       var input = h('input', a);
       input.value = nget(name, '');
-      return h('div', { class: 'fld' + (nev.field === name ? ' bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+      return h('div', { class: 'fld' + (nev.field === name ? ' lk-bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
     }
     var kind = nget('kind', 'free');
     var kids = [
@@ -564,7 +564,7 @@
       field('event_date', 'Date', { type: 'date', min: '2020-01-01', max: '2100-12-31' }),
       field('slug', 'Web address', { type: 'text', maxlength: '32', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', placeholder: 'jan16' },
         'Lower-case letters, digits and dashes, such as jan16. It names the event in the portal\'s links and never changes.'),
-      h('fieldset', { class: 'fld' + (nev.field === 'kind' ? ' bad' : '') }, [
+      h('fieldset', { class: 'fld' + (nev.field === 'kind' ? ' lk-bad' : '') }, [
         h('legend', { class: 'lbl', text: 'Free, paid or hosted' }),
         h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg' }, [['free', 'Free'], ['paid', 'Paid'], ['hosted', 'Hosted']].map(function (o) {
           return h('label', null, [h('input', { type: 'radio', name: 'n-kind', value: o[0], checked: kind === o[0], 'data-k': 'n:kind:' + o[0], onchange: function () { nev.dd.kind = o[0]; drawNewEvent(); } }), o[1]]);

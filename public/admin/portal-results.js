@@ -472,7 +472,7 @@
         var bad = read.filter(function (x) { return x.error; }).length;
         drawRows();
         status(plural(read.length, 'line', 'lines') + ' put in the rows' + (bad ? ', ' + bad + ' with a problem to fix' : '') + '. Nothing is saved yet: press Save the rows.');
-        var first = $('.heat-row.bad input', list) || $('[data-heat-save]', card);
+        var first = $('.heat-row.lk-bad input', list) || $('[data-heat-save]', card);
         if (first) first.focus();
       } })
     ]);
@@ -552,7 +552,7 @@
     function paint(row, li) {
       li = li || $('[data-rid="' + row.rid + '"]', list);
       if (!li) return;
-      li.className = 'heat-row' + (row.state === 'saved' ? ' saved' : row.state === 'bad' || row.state === 'failed' ? ' bad' : '');
+      li.className = 'heat-row' + (row.state === 'saved' ? ' saved' : row.state === 'bad' || row.state === 'failed' ? ' lk-bad' : '');
       var locked = row.state === 'saving' || row.state === 'saved';
       Array.prototype.forEach.call(li.querySelectorAll('input'), function (x) { x.readOnly = locked; });
       var said = $('.heat-said', li);
@@ -602,7 +602,7 @@
       });
       if (bad) {
         status(plural(bad, 'row has', 'rows have') + ' a problem to fix first. The others are being saved.');
-        var first = $('.heat-row.bad input', list);
+        var first = $('.heat-row.lk-bad input', list);
         if (first) first.focus();
       }
     }

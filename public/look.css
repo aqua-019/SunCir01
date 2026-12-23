@@ -218,6 +218,25 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-find-x:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:0}
 /* ── end: search ── */
 
+/* ── part: errors (step 44) ── */
+/* lk-error: what is wrong, under the field it is about, with the alert sign; the field's own ring goes red with it
+   (aria-invalid, or lk-bad on what holds it). lk-form-error: at the top of a form, on a tint of its own with a "!";
+   lk-wait: too many tries, a plain line with a clock. The tinted line's words lean 15% toward the ink (step 36): --err
+   itself on its own 14% tint came to 4.26:1 on a raised card in Sunrise (the sign-in card), and axe failed it; leaned,
+   4.99:1 there, 4.7:1 in a Sunrise well, which is the lowest, and 6:1 or more in the other three sets (arithmetic from
+   the tokens). */
+.lk-error{position:relative;margin:8px 0 0;padding-left:26px;font-size:var(--fs-small);font-weight:600;line-height:1.4;color:var(--err)}
+.lk-error>svg{position:absolute;left:0;top:0}
+.lk-field[aria-invalid=true],.lk-bad input,.lk-bad .lk-seg{box-shadow:inset 0 0 0 2px var(--err)}
+.lk-form-error{display:flex;gap:10px;align-items:flex-start;margin:0 0 1rem;padding:12px 14px;border-radius:var(--r-field);
+ background:color-mix(in oklab,var(--err) 14%,transparent);color:color-mix(in oklab,var(--err) 85%,var(--ink));font-weight:600;font-size:.875rem}
+.lk-form-error::before{content:"!";flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
+ background:var(--err);color:var(--bg);font:800 .75rem/1 var(--font-d)}
+.lk-form-error.lk-wait{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--neutral)}
+.lk-form-error.lk-wait::before{content:"";background:linear-gradient(var(--hl),var(--hl)) 9px 4px/2px 6px no-repeat,linear-gradient(var(--hl),var(--hl)) 9px 9px/5px 2px no-repeat;
+ box-shadow:inset 0 0 0 2px var(--hl)}
+/* ── end: errors ── */
+
 /* ── part: badges (step 28) ── */
 /* Glass word (one word, 64 × 22), status chip (the state's colour at 22% with a dot, and its word), count chip (gold),
    outline tag (1 px neutral). */

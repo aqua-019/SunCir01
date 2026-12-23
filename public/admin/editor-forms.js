@@ -91,7 +91,7 @@
   }
 
   function errBox(list) {
-    return h('div', { class: 'ed-msgs', 'aria-live': 'polite' }, list.map(function (e) { return h('p', { class: 'ed-err', text: e.message }); }));
+    return h('div', { class: 'ed-msgs', 'aria-live': 'polite' }, list.map(function (e) { return h('p', { class: 'lk-error ed-err', text: e.message }); }));
   }
 
   // One question: its title (the label), its type, Required and where it is asked; Up, Down, Duplicate and Delete; and
@@ -228,7 +228,7 @@
       var input = h('input', { id: oid, type: 'text', class: 'lk-field ed-box', 'data-k': okey, maxlength: L.option || 60, autocapitalize: 'sentences', spellcheck: 'true' });
       input.value = o && o.label != null ? String(o.label) : '';
       var oErr = errorsAt(form, C.ptr(f.path.concat([i, 'options', j])), false);
-      var msg = h('div', { class: 'ed-msgs', id: oid + '-m', 'aria-live': 'polite' }, oErr.map(function (e) { return h('p', { class: 'ed-err', text: e.message }); }));
+      var msg = h('div', { class: 'ed-msgs', id: oid + '-m', 'aria-live': 'polite' }, oErr.map(function (e) { return h('p', { class: 'lk-error ed-err', text: e.message }); }));
       input.setAttribute('aria-describedby', oid + '-m');
       if (oErr.length) input.setAttribute('aria-invalid', 'true');
       input.addEventListener('input', function () {
@@ -236,7 +236,7 @@
         api.change(okey, opath, v, { id: f.id, kind: 'label' });
         optionRenamed(form, i, j);
         msg.textContent = '';
-        if (!v.trim()) msg.appendChild(h('p', { class: 'ed-err', text: 'Write the option.' }));
+        if (!v.trim()) msg.appendChild(h('p', { class: 'lk-error ed-err', text: 'Write the option.' }));
       });
       input.addEventListener('blur', function () { api.closeHist(); });
       var name = String(o && o.label || '').trim() || 'option ' + (j + 1);
@@ -313,7 +313,7 @@
         : h('input', { id: id, type: 'date', class: 'lk-field ed-box', 'data-k': key });
       input.value = q[k] == null ? '' : String(q[k]);
       var errs = errorsAt(form, key, true);
-      var msg = h('div', { class: 'ed-msgs', id: id + '-m', 'aria-live': 'polite' }, errs.map(function (e) { return h('p', { class: 'ed-err', text: e.message }); }));
+      var msg = h('div', { class: 'ed-msgs', id: id + '-m', 'aria-live': 'polite' }, errs.map(function (e) { return h('p', { class: 'lk-error ed-err', text: e.message }); }));
       input.setAttribute('aria-describedby', id + '-m');
       input.addEventListener(kind === 'number' ? 'input' : 'change', function () {
         var t = input.value.trim(), v;
@@ -323,7 +323,7 @@
         api.change(key, path, v, { id: f.id, kind: kind });
         msg.textContent = '';
         var probs = C.checkQuestions(S, f, qs(form)).filter(function (e) { return e.pointer === key; });
-        probs.forEach(function (e) { msg.appendChild(h('p', { class: 'ed-err', text: e.message })); });
+        probs.forEach(function (e) { msg.appendChild(h('p', { class: 'lk-error ed-err', text: e.message })); });
       });
       input.addEventListener('blur', function () { api.closeHist(); });
       row.appendChild(h('div', { class: 'fld' }, [h('label', { for: id, text: names[n] }), input, msg]));

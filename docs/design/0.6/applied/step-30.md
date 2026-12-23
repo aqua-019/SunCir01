@@ -37,6 +37,7 @@ take in:
   a highlighted item (the sunset) in `--hl`. Step 33's event day may want it.
 - **An error under its field**: the message in `--err` with an alert icon, moved under the field (or fieldset) it is
   about. The kit has `lk-status lk-err` but no field error; step 31's windows have the same need.
+  **In the kit from step 44** (`docs/look.md`, "Errors").
 - **Segmented tabs that wrap.** `SCLOOK.init` slides the `lk-seg` indicator with `translateX` only, so a row that wraps
   (Who pays, on a phone; the crew's five events) breaks it. Step 30 does not initialise those two: they highlight the
   checked segment with `:has(>input:checked)`, which the kit's CSS already draws, and nothing slides.

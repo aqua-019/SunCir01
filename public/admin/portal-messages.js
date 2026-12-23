@@ -97,7 +97,7 @@
     var subject = h('input', { id: sid, type: 'text', maxlength: '120', autocomplete: 'off', value: (m.reply && m.reply.subject) || '' });
     var count = h('p', { class: 'hint', id: nid });
     var text = h('textarea', { id: bid, rows: '6', maxlength: '5000', 'aria-describedby': nid, oninput: counted });
-    var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
+    var err = h('p', { class: 'lk-form-error', role: 'alert', hidden: true });
     var send = h('button', { type: 'submit', class: 'lk-btn lk-ink lk-40', text: 'Send reply' });
     function counted() {
       count.textContent = text.value.length.toLocaleString('en-US') + ' of 5,000 characters. Plain text: line breaks are kept, and a web address ' +
@@ -187,7 +187,7 @@
     var startIn = h('input', { id: startId, type: 'time', step: '60', value: b.start || '' });
     var priceIn = h('input', { id: priceId, type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'Optional', value: b.price_cents != null ? (b.price_cents / 100).toFixed(2) : '' });
     var save = h('button', { type: 'submit', class: 'lk-btn lk-ink lk-40', text: m.stage === 'booked' ? 'Save the booking' : 'Book it' });
-    var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
+    var err = h('p', { class: 'lk-form-error', role: 'alert', hidden: true });
     var form = h('form', { class: 'pt-form booked-form', novalidate: true, hidden: cur !== 'booked', onsubmit: function (e) {
       e.preventDefault();
       if (!dayIn.value) { err.textContent = 'Choose the day it is booked for.'; err.hidden = false; return dayIn.focus(); }

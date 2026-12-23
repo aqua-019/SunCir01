@@ -2233,7 +2233,7 @@ const STEP36 = [
     await form.getByRole('button', { name: 'Sign in', exact: true }).dispatchEvent('click');
     const line = page.locator('[data-bind="signin-error"]');
     await expect(line).toHaveText('Too many tries for this email address. Wait 15 minutes and try again.');
-    await expect(line).toHaveClass(/\bis-wait\b/);
+    await expect(line).toHaveClass(/\blk-wait\b/);
     await expect(form.getByLabel('Password', { exact: true })).toBeFocused();
     return {};
   } },

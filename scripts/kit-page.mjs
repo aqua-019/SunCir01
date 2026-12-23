@@ -212,6 +212,10 @@ export function kitPage(setId, { motion = true } = {}) {
 <h2 class="lk-h2">Stats in wells</h2>
 <div class="kit-grid"><div class="lk-well lk-stat"><b>48</b><span>Going</span></div><div class="lk-well lk-stat"><b>12</b><span>Spots left</span></div><div class="lk-well lk-stat lk-owes"><b>$75</b><span>Owes</span></div><div><span class="lk-well lk-figure">24</span></div></div>
 
+<h2 class="lk-h2">Errors</h2>
+<div class="kit-two"><div class="kit-cell"><label class="kit-cap" for="k-er">Email</label><input id="k-er" class="lk-field" type="text" value="avery@" aria-invalid="true" aria-describedby="k-er-e"><p class="lk-error" id="k-er-e"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>Check the email address.</p></div>
+<div class="kit-cell"><p class="lk-form-error">That email and password do not match.</p><p class="lk-form-error lk-wait">Too many tries. Wait 10 minutes.</p></div></div>
+
 </main>
 </body>
 </html>
