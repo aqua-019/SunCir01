@@ -72,7 +72,7 @@ export const test = base.extend({
     const before = rows(`truncate table public.rate_limit_hits; ${june};`).map(([id]) => literal(id));
     await request.post('/__fakes/reset');
     await use();
-    await request.post('/__test/settings', { data: { email: true, paypal: true, blob: true, database: true, preview: false, media_storage_mb: null } });
+    await request.post('/__test/settings', { data: { email: true, paypal: true, blob: true, database: true, preview: false, media_storage_mb: null, clock: null } });
     if (journey) {
       const made = `${june} and g.id <> all (array[${before.join(', ')}]::uuid[])`;
       runSql(`delete from public.payments where registration_id in (${made}); delete from public.registrations where id in (${made});`);
@@ -84,6 +84,7 @@ export const test = base.extend({
    * settings({ database: false }): every request from the server to Supabase fails, as with the database stopped.
    * settings({ preview: true }): VERCEL_ENV=preview, as on a preview deployment.
    * settings({ media_storage_mb: 2 }): the photo store's size in MB (step 34); null puts back the one it started with.
+   * settings({ clock: '15:30' }): the time in New York that GET today answers for, today (step 48); null for the real one.
    */
   settings: async ({ request }, use) => {
     await use(async (s) => {

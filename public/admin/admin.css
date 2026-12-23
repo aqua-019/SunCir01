@@ -928,6 +928,47 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .hit-tags code{font-size:var(--fs-small);font-weight:700;letter-spacing:.03em;color:var(--ink-2)}
 /* ── end: search ── */
 
+/* ── part: today-band (step 48) ── */
+/* Today's band: on an event's day the sky (lk-sky), the next job (the screen's Sun) and who is in; on another day the
+   next event's own sunset beside its name and the days to it, with a job under it only when there is one. */
+.band{display:grid;gap:var(--s-3);margin-top:var(--s-3)}
+.band-do{display:grid;justify-items:start;gap:var(--s-1)}
+.band-nums{display:grid;grid-template-columns:1.5fr 1fr;gap:var(--s-2)}
+.band-nums>.lk-stat{align-content:center;padding:var(--s-3)}
+.band-in{grid-row:span 2}
+.band-in>.lk-dots,.band-in>.lk-bar{margin-top:var(--s-2)}
+.band-nums>:last-child:nth-child(2){grid-row:span 2}
+.band-next{overflow:hidden}
+.band-next>.lk-media{height:132px;border-radius:0}
+.band-next canvas{display:block;width:100%;height:100%;object-fit:cover}
+.band-w{padding:var(--s-3) 14px 14px}
+.band-w>.lk-num{font:800 var(--fs-num)/1 var(--font-d);text-transform:uppercase}
+.band-w>h2{margin-top:var(--s-1);font:800 var(--fs-name)/1.05 var(--font-d);text-transform:uppercase;overflow-wrap:anywhere}
+.band-w>.ev-when{margin-top:var(--s-1);color:var(--ink-2);font-size:var(--fs-small);font-weight:400}
+@media (min-width:640px){
+.band-nums{grid-template-columns:2fr 1fr 1fr}
+.band-nums>.lk-stat{grid-row:auto}
+.band-nums>:last-child:nth-child(2){grid-column:2/-1}
+}
+@media (min-width:1000px){
+.band{margin-top:0}
+.band>.lk-sky{height:264px}
+.band-next{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.band-next>.lk-media{height:196px}
+.band-w{align-self:center;padding:var(--s-5)}
+}
+/* A computer's width: the job under the sky, who is in beside both. */
+@media (min-width:1100px){
+.band-day{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+.band-day>.band-nums{grid-area:1/2/3;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto}
+.band-day>.band-nums>.band-in,.band-day>.band-nums>:last-child:nth-child(2){grid-column:1/-1}
+.band-day>.band-nums>.band-in{padding:var(--s-5)}
+.band-day .band-in>b{font-size:var(--fs-title)}
+.band-day .lk-dots{gap:var(--s-2)}
+.band-day .lk-dots>i{width:14px;height:14px}
+}
+/* ── end: today-band ── */
+
 /* ── part: today (step 32) ── */
 /* Today, as mockup-portal.html draws it: the headings as small labels in ink 3; what needs you as a panel of rows (the
    count in a pill, the line, a chevron), the next event as a raised card. */

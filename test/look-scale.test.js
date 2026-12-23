@@ -48,7 +48,7 @@ function countIn(file) {
 // What each stylesheet writes, at most: [text sizes in px, fluid sizes, radii, shadow shapes, spacings].
 const MOST = {
   'public/look.css': [10, 2, 10, 17, 23], // step 45: the Sun's and the Ledge's shadows are tokens of their own, so a hover adds light to them; and --soft, the edge of the quiet patch under words
-  'public/admin/kit.css': [8, 0, 8, 14, 17], // step 45: the portal's part of the kit, out of look.css
+  'public/admin/kit.css': [9, 0, 8, 14, 17], // step 45: the portal's part of the kit, out of look.css; step 48: the time on Today's sky, in --fs-title
   'public/ui.css': [13, 2, 7, 10, 24],
   'public/sections.css': [5, 3, 3, 3, 11],
   'public/admin/admin.css': [13, 2, 8, 9, 28],

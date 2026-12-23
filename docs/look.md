@@ -406,6 +406,7 @@ lines of a segmented row that wraps; a dock's own links are 44 px tall and wide.
 | Filter chips that are links or radios, a chosen chip nobody can press, and a row that slides on a phone (step 44) | `<nav class="lk-filters"><a aria-current="page" href="#">All</a>…</nav>`, `<label><input class="sr" type="radio">Paid</label>`, `<span class="lk-on">`, `lk-filters lk-scroll` |
 | A table whose rows are lines of words on a phone (step 44, from 37) | `<table class="lk-table lk-lines"><tr><th scope="row">Dec 19</th><td data-w="going">48</td></tr></table>`; `lk-off-phone` for what a phone leaves out |
 | A stat in a well, and a number alone in one (step 44) | `<div class="lk-well lk-stat"><b>48</b><span>Going</span></div>` (`lk-owes` rings it in gold), `<span class="lk-well lk-figure">24</span>` |
+| The sky at an hour, a job as a button, a dot a person (step 48, `public/admin/kit.css`) | `<div class="lk-sky">` with the picture `portal-sky.js` draws and words on it in `<div class="lk-sky-w">` (the time `lk-sky-t`); `lk-sky-edge`, today's sky as a strip beside another day's picture; `<a class="lk-btn lk-sun lk-job"><svg>…</svg><span><b>Check people in</b><small>19 still to come</small></span></a>`; `<span class="lk-dots" aria-hidden="true"><i class="lk-on"></i><i></i></span>` with the number beside it |
 | An error under its field, and at the top of a form (step 44) | `<input class="lk-field" aria-invalid="true"><p class="lk-error"><svg…/>Check the email address.</p>` (`lk-bad` on what holds a row of fields), `<p class="lk-form-error">…</p>`, `lk-form-error lk-wait` for too many tries |
 | A choice as a raised card, and a photo to pick (step 44) | `<label class="lk-raised lk-choice"><input type="radio" class="lk-radio">…</label>`, `<div class="lk-picks"><label class="lk-pick"><input type="radio"><span class="lk-media">…</span><span class="lk-pick-ck">✓</span>…</label></div>` |
 | The one card that is glass, and a glass pill with no blur of its own (step 44) | `<div class="lk-glass">…</div>` on the hero's sky; `<span class="lk-caption lk-flat">`. Glass inside a dock, a window, a toast, an alert, a sheet or that card never blurs again |
@@ -469,6 +470,7 @@ other part, and everything both layers share, is in `public/look.css`. What the 
 | The ground | The page's, `lk-eve` with `lk-band` | `lk-ground` |
 | Buttons, kickers, display type, segmented rows, media and captions, toasts, panels, the podium, steps | All of it | |
 | Wells and stats | `lk-well`, `lk-stat`, `lk-figure` | `lk-owes` |
+| The sky (step 48) | | `lk-sky`, `lk-sky-w`, `lk-sky-t`, `lk-sky-edge`, `lk-job`, `lk-dots` |
 | Fields and errors | `lk-field`, `lk-line`, `lk-search`, `lk-find`, `lk-select`, `lk-check`, `lk-error` | `lk-radio`, `lk-find-x`, `lk-reveal`, `lk-form-error` |
 | Choices | `lk-choice` | `lk-picks`, `lk-pick`, `lk-card`, `lk-dash` |
 | Chips and counts | `lk-word`, `lk-status`, `lk-count`, `lk-tag` | `lk-gold`, `lk-22`, `lk-24`, `lk-20`, `lk-tally`, `lk-filters` |

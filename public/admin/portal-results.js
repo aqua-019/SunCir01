@@ -685,6 +685,20 @@
     return box;
   }
 
+  // Step 48: where Today's next job asked to be, once the results are here: the first tie for a prize place (the first
+  // three of a challenge) or the button that puts them on the site.
+  function tied(c) {
+    return c.results.filter(function (r) { return r.place <= 3 && c.results.filter(function (x) { return x.place === r.place; }).length > 1; });
+  }
+  function arriveAt(b, row) {
+    var el = ev.at === 'ties' ? row && $('[data-res="' + row.id + '"]', b.list) : $('.res-pub:not(.live)', b.top);
+    var to = el && el.querySelector('button:not(:disabled)');
+    ev.at = null;
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    if (to) to.focus({ preventScroll: true });
+  }
+
   // The results part. Its parts are redrawn in their own boxes; the add form is kept while its challenge shows.
   function drawResults() {
     var host = bound('res')[0];
@@ -698,6 +712,8 @@
     }
     var b = ev.rbox, e = d.event;
     if (!ev.tab || e.challenges.indexOf(ev.tab) < 0) ev.tab = e.challenges[0] || null;
+    var tie = ev.at === 'ties' ? d.challenges.filter(function (x) { return tied(x).length; })[0] : null;
+    if (tie) ev.tab = tie.id;
     var c = resChallenge(ev.tab);
     var keep = keepPlace(b.list, 'data-res');
 
@@ -736,6 +752,7 @@
     b.foot.appendChild(h('p', { class: 'hint' + (ev.rstale ? ' stale' : ''), 'data-bind': 'res-updated' }));
     writeUpdated(ev);
     putBack(b.list, 'data-res', keep);
+    if (ev.at === 'ties' || ev.at === 'publish') arriveAt(b, tie && tied(tie)[0]);
   }
 
   P.add({ loadResults: loadResults, drawResults: drawResults });

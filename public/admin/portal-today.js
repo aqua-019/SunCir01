@@ -1,5 +1,5 @@
-/* Today (#today, step 23): what needs you, the next event and the search, and the waiting pass emails sent batch by
-   batch from their row (owners), moved here from the overview.
+/* Today (#today, step 23): what needs you, the next event and the search, the band of the sky with the next job (step
+   48), and the waiting pass emails sent batch by batch from their row (owners), moved here from the overview.
 
    One call draws it: GET today answers the rows (codes and numbers, lib/admin/today.js says which and in what order),
    the next event and the day; this file words them. The rows are kept by their id: a row the server answers the same
@@ -13,8 +13,12 @@
    Step 25 adds a row for an event whose waitlist has people waiting and a spot free (owners and staff), and two things
    to the search: people found by the words of their sign-up's team note (marked Note), and a Waitlist group.
 
+   Step 48: Today follows the sun. On an event's day the band shows the sky at this minute, the sun on its arc, the one
+   next job as the screen's Sun (GET today's band, lib/admin/today.js: jobOf) and who is in; on another day the next
+   event's own sunset and the days to it.
+
    Adds to SCPORTAL: openToday, loadToday, stopTodayTimer, clearToday. Takes from SCPORTAL: what portal.js adds, as
-   listed below. Shares: passRun (replaced here).
+   listed below, and sky, edge, picture and sunOn (portal-sky.js). Shares: passRun (replaced here).
 
    A classic script, after portal.js and before admin.js (admin.html loads them in order). Every call to the server
    goes through window.SCADMIN (api.js), and everything the server sends goes on the page as text, never as HTML. */
@@ -30,7 +34,7 @@
     resumeText = P.resumeText, limitText = P.limitText, pause = P.pause;
 
   // ---------------------------------------------------------------- what needs you
-  function freshToday() { return { gen: 0, timer: 0, saving: 0, busy: {}, data: null, rows: {}, empty: null, nextSig: null }; }
+  function freshToday() { return { gen: 0, timer: 0, saving: 0, busy: {}, data: null, rows: {}, empty: null, nextSig: null, band: null }; }
   var td = freshToday();
 
   function far(days) {
@@ -202,14 +206,131 @@
         e.crew ? stat('Crew', e.crew.confirmed, 'of ' + e.crew.needed) : stat('Volunteers', e.volunteers)
       ]),
       h('div', { class: 'next-acts' }, [
-        // Check-in opens the event's door screen (step 24), its find box ready: Today's one Sun.
-        h('a', { class: 'lk-btn lk-sun lk-48', href: '#event/' + e.slug + '/door', text: 'Check-in' }),
+        // Check-in opens the event's door screen (step 24), its find box ready. From step 48 the Sun is the band's next job.
+        h('a', { class: 'lk-btn lk-ledge lk-48', href: '#event/' + e.slug + '/door', text: 'Check-in' }),
         h('a', { class: 'lk-btn lk-clear lk-48', href: '#event/' + e.slug, text: 'Sign-ups' })
       ])
     ]));
   }
 
+  // ---------------------------------------------------------------- the band (step 48)
+  // Each job's words, its icon and where it opens. on: whether the event it is about is today's own; on another day its
+  // name comes first. The count is what the server sends with the job.
+  function names(e, on, words) { return on ? words : e.name + ': ' + words.charAt(0).toLowerCase() + words.slice(1); }
+  var RESULTS_AT = '/results?at=';
+  var JOB = {
+    doors: { title: 'Get the door list ready', icon: 'M9 4.5h6v3H9zM8 6H5.5v14.5h13V6H16M8.5 12h7M8.5 16h7',
+      small: function (j) { return j.count ? j.count + ' not paid' : 'Everyone has paid'; }, href: function (j) { return '?show=' + (j.count ? 'unpaid' : 'all'); } },
+    check_in: { title: 'Check people in', icon: 'M13.5 4h5v16h-5M4 12h10M10.5 8.5 14 12l-3.5 3.5',
+      small: function (j) { return j.count ? j.count + ' still to come' : 'Everyone is in'; }, href: function () { return '/door'; } },
+    results: { title: 'Enter results', icon: 'M12 6.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 10v3.5l2 1.5M10 3.5h4',
+      small: function (j) { return plural(j.count, 'challenge has', 'challenges have') + ' no results yet'; }, href: function () { return '/results'; } },
+    ties: { title: 'Check the ties', icon: 'M5 9.5h14M5 14.5h14',
+      small: function (j) { return j.count + ' level for a prize place, in ' + ((window.SCRULES.CHALLENGES[j.challenge] || {}).name || 'a challenge'); }, href: function () { return RESULTS_AT + 'ties'; } },
+    publish: { title: 'Put the results on the site', icon: 'M12 19V6M6.5 11.5 12 6l5.5 5.5M5 21h14',
+      small: function (j) { return plural(j.count, 'result is', 'results are') + ' in'; }, href: function () { return RESULTS_AT + 'publish'; } },
+    email: { title: 'Send everyone the results', icon: 'M3.5 6h17v12.5h-17zM4 6.5l8 6.5 8-6.5',
+      small: function (j) { return plural(j.count, 'person', 'people') + ' to email'; }, href: function () { return '?do=email'; } }
+  };
+  function icon(path) {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    pa.setAttribute('d', path);
+    svg.appendChild(pa);
+    return svg;
+  }
+  // The one Sun button, and under it a quieter way on for a job that can be left as it is.
+  function drawJob(box, j, on) {
+    var k = j && JOB[j.kind];
+    box.textContent = '';
+    box.hidden = !k;
+    if (!k) return;
+    var at = '#event/' + j.event.slug;
+    box.appendChild(h('a', { class: 'lk-btn lk-sun lk-job', href: at + k.href(j) }, [icon(k.icon), h('span', null, [h('b', { text: k.title }), h('small', { text: names(j.event, on, k.small(j)) })])]));
+    if (j.also) box.appendChild(h('a', { class: 'lk-link', href: at + JOB[j.also].href(j), text: JOB[j.also].title }));
+  }
+  // Who is in, of those going, as a number and a dot a person (over 60 a bar); what was taken today (owners); the waivers.
+  var DOTS_MAX = 60;
+  function drawIn(box, e) {
+    var dots;
+    box.textContent = '';
+    if (e.going > DOTS_MAX) {
+      dots = h('span', { class: 'lk-bar', 'aria-hidden': 'true' }, [h('i')]);
+      dots.firstChild.style.width = Math.round(100 * e.in / e.going) + '%';
+    } else {
+      dots = h('span', { class: 'lk-dots', 'aria-hidden': 'true' });
+      for (var i = 0; i < e.going; i++) dots.appendChild(h('i', { class: i < e.in ? 'lk-on' : null }));
+    }
+    box.appendChild(h('div', { class: 'lk-raised lk-stat band-in' }, [D.num(String(e.in), 'band-in:' + e.slug), h('span', { text: 'in, of ' + e.going + ' going' }), dots]));
+    if (e.taken_cents != null) box.appendChild(h('div', { class: 'lk-well lk-stat' }, [D.num(dollars(e.taken_cents).replace(/\.00$/, ''), 'band-taken:' + e.slug), h('span', { text: 'taken today' })]));
+    box.appendChild(h('div', { class: 'lk-well lk-stat' }, [D.num(String(e.unsigned), 'band-waivers:' + e.slug), h('span', { text: e.unsigned === 1 ? 'waiver to sign' : 'waivers to sign' })]));
+  }
+
+  function minuteNow() { return Math.min(1439, td.data.now + Math.floor((Date.now() - td.got) / 60000)); }
+  function hhmm(m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
+  function marksOf(e) {
+    return [[e.doors, 'Doors'], [e.start, 'Start']].map(function (m) { return { at: window.SCSUN.minutesOf(m[0]), name: m[1] }; }).filter(function (m) { return m.at != null; });
+  }
+
+  // The band is built once for a kind of day and then filled in place, so the minute's redraw moves no focus.
+  function drawBand() {
+    var box = bound('band')[0], d = td.data;
+    if (!box || !d || d.now == null) return;
+    var band = d.band || {}, next = d.next, here = band.event, unread = (d.unchecked || []).length > 0, e = here;
+    // The event day's own read failed: the sky without its numbers and its job.
+    if (!e && next && next.days === 0) e = { slug: next.slug, name: next.name, event_date: next.event_date, city: next.city, start: String(next.start_time || '').slice(0, 5), sunset: next.sunset_time };
+    var kind = e ? 'day' : next ? 'ahead' : 'none', b = td.band;
+    if (!b || b.kind !== kind || !box.firstChild) {
+      b = td.band = { kind: kind, sky: h('div', { class: kind === 'ahead' ? 'band-next lk-raised' : 'lk-sky' }), job: h('div', { class: 'band-do' }), nums: h('div', { class: 'band-nums' }), sig: {} };
+      box.textContent = '';
+      box.className = 'band band-' + kind;
+      [b.sky, b.job, b.nums].forEach(function (el) { box.appendChild(el); });
+      if (window.ResizeObserver && kind !== 'ahead') new ResizeObserver(function () { if (td.band === b && td.data && b.sky.clientWidth !== b.wide) paint(); }).observe(b.sky);
+    }
+    function once(name, value, draw) {
+      var sig = JSON.stringify(value) + document.documentElement.getAttribute('data-portal-set');
+      if (b.sig[name] === sig) return;
+      b.sig[name] = sig;
+      draw();
+    }
+    // Where today's own sunset is: the event's place, or the first place known.
+    var at = e ? { event_date: e.event_date, city: e.city, sunset_time: e.sunset } : { event_date: d.today };
+    var sun = P.sunOn(at), now = minuteNow();
+    function paint() { b.wide = b.sky.clientWidth; P.sky(b.sky, { now: minuteNow(), sun: sun, marks: e ? marksOf(e) : [] }); }
+    if (kind === 'ahead') {
+      once('sky', [next.slug, next.name, next.event_date, next.sunset_time, next.days, next.city, now], function () {
+        var pic = h('canvas', { width: '960', height: '256', 'aria-hidden': 'true' }), strip = h('i', { class: 'lk-sky-edge', 'aria-hidden': 'true' });
+        b.sky.textContent = '';
+        b.sky.appendChild(h('div', { class: 'lk-media' }, [pic, strip]));
+        b.sky.appendChild(h('div', { class: 'band-w' }, [
+          h('p', { class: 'lk-num', text: far(next.days) }),
+          h('h2', { text: next.name }),
+          h('p', { class: 'ev-when', text: day(next.event_date) + ' · sunset ' + clock(hhmm(P.sunOn(next).set)) })
+        ]));
+        P.picture(pic, next, next.days);
+        P.edge(strip, now, sun);
+      });
+    } else {
+      once('sky', [e, now, unread], function () {
+        var marks = e ? marksOf(e).concat({ at: sun.set, name: 'Sunset' }) : [{ at: sun.set, name: 'Sunset' }];
+        b.sky.textContent = '';
+        b.sky.appendChild(h('div', { class: 'lk-sky-w' }, [
+          h('p', { class: 'lk-sky-t', text: clock(hhmm(now)) }),
+          h('h2', { text: e ? e.name : unread ? 'Today' : 'Nothing planned yet' }),
+          h('p', { class: 'sr', text: marks.map(function (m) { return m.name + ' ' + clock(hhmm(m.at)); }).join(', ') + '.' })
+        ]));
+        paint();
+      });
+    }
+    once('job', [band.job, !!here], function () { drawJob(b.job, band.job, !!(here && band.job && band.job.event.slug === here.slug)); });
+    once('nums', here || null, function () { b.nums.hidden = !here; if (here) drawIn(b.nums, here); else b.nums.textContent = ''; });
+    box.hidden = false;
+  }
+
   function drawToday() {
+    drawBand();
     var d = td.data, box = bound('needs')[0];
     if (!d || !box) return;
     var role = state.me ? state.me.role : '', want = [], rows = {};
@@ -250,13 +371,16 @@
       if (d.new_messages != null) setNewCount(d.new_messages);
       if (typeof d.email_on === 'boolean') setEmailNotice(d.email_on);
       td.data = d;
+      td.got = Date.now();
       drawToday();
     });
   }
 
   function sending() { return !!(passRun && passRun.state === 'sending'); }
   function autoRefresh() {
-    if (state.screen !== 'today' || document.hidden || td.saving || sending()) return;
+    if (state.screen !== 'today' || document.hidden) return;
+    drawBand(); // the sun moves by the clock, with or without an answer
+    if (td.saving || sending()) return;
     loadToday(false);
   }
   function stopTodayTimer() { clearInterval(td.timer); td.timer = 0; }
@@ -392,9 +516,8 @@
     clearTimeout(sr.timer);
     sr.q = '';
     $all('[data-find]').forEach(function (i) { i.value = ''; });
-    ['needs', 'next', 'found'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; el.removeAttribute('aria-busy'); }); });
-    setHidden('found', true);
-    setHidden('unchecked', true);
+    ['needs', 'next', 'found', 'band'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; el.removeAttribute('aria-busy'); }); });
+    ['found', 'band', 'unchecked'].forEach(function (n) { setHidden(n, true); });
   }
 
   // ---------------------------------------------------------------- the waiting pass emails (owners)

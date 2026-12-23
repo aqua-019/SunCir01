@@ -101,6 +101,8 @@
    <input id="find-today" class="lk-search" name="q" type="search" data-find autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="Find a person, pass code or message">
   </form>
   <div class="found" data-bind="found" aria-live="polite" hidden></div>
+  <!-- Step 48: the sky at this hour with the next job, or the next event's own sunset (portal-today.js, portal-sky.js). -->
+  <section class="band" data-bind="band" aria-label="The day" hidden></section>
   <h2 class="sub" id="needs-h">What needs you</h2>
   <ul class="needs lk-rows" data-bind="needs" aria-labelledby="needs-h"></ul>
   <h2 class="sub" id="next-h">Next event</h2>
@@ -450,6 +452,7 @@
      admin.js the first time one of those screens opens, or once Today is drawn and idle (step 20). -->
 <script defer src="/admin/dom.js"></script>
 <script defer src="/admin/portal.js"></script>
+<script defer src="/admin/portal-sky.js"></script>
 <script defer src="/admin/portal-today.js"></script>
 <!-- Editor Mode's files (/site.js, editor-core, editor-tools, editor-layout, editor-forms, help, editor-help,
      editor-fields, editor-preview, editor-sheets, editor) are loaded by admin.js the first time #editor opens (step 17). -->

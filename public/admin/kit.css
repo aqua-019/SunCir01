@@ -18,6 +18,32 @@
 .lk-stat.lk-owes>b{background:none;-webkit-text-fill-color:currentColor;color:var(--hl)}
 /* ── end: stats ── */
 
+/* ── part: sky (step 48) ── */
+/* lk-sky: the sky at a minute of a day, drawn by portal-sky.js (its colours come from the clock, public/shared/sun.js),
+   with words on it (lk-sky-w, the time lk-sky-t) in the paper colour, which reads on it all day. lk-sky-edge: today's sky
+   as a strip down the side of another day's picture. lk-job, on an lk-btn: a job as a button, its icon, its name and a
+   line under it. lk-dots: a dot a person, filled (lk-on) or a ring. */
+.lk-sky{--quiet:transparent;--quiet-w:auto;position:relative;height:232px;overflow:hidden;border-radius:var(--r-raised);background:var(--sky-1);box-shadow:var(--depth-raised);color:var(--paper)}
+.lk-sky::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--depth-panel);pointer-events:none}
+.lk-sky>svg{position:absolute;inset:0;width:100%;height:100%}
+.lk-sky text{font:700 var(--fs-label)/1 var(--font-d);letter-spacing:.04em;fill:var(--paper)}
+.lk-sky-arc{fill:none;stroke:var(--paper);stroke-opacity:.5;stroke-width:1.5;stroke-dasharray:2 7;stroke-linecap:round}
+.lk-sky-mark{stroke:var(--paper);stroke-width:2;stroke-linecap:round}
+.lk-sky-sun{fill:var(--sun-1)}
+.lk-sky-w{position:absolute;z-index:1;top:var(--s-3);left:var(--s-4);right:var(--s-4)}
+.lk-sky-w>h2{margin-top:var(--s-1);font:600 var(--fs-label)/1.25 var(--font-b);letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
+.lk-sky-t{font:800 var(--fs-title)/.95 var(--font-d);font-variant-numeric:tabular-nums}
+.lk-sky-edge{position:absolute;top:0;bottom:0;right:0;width:10px}
+.lk-job{justify-content:flex-start;gap:14px;width:100%;min-height:64px;padding:10px var(--s-4);text-align:left}
+.lk-job>svg{flex:none;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lk-job>span{display:grid;gap:2px;min-width:0}
+.lk-job b{font-size:var(--fs-name);line-height:1.05}
+.lk-job small{font:600 var(--fs-label)/1.25 var(--font-b);letter-spacing:0;text-transform:none}
+.lk-dots{display:flex;flex-wrap:wrap;gap:6px}
+.lk-dots>i{width:10px;height:10px;border:2px solid var(--neutral);border-radius:var(--r-pill)}
+.lk-dots>.lk-on{border-color:var(--gold);background:var(--gold)}
+/* ── end: sky ── */
+
 /* ── part: fields (step 28) ── */
 .lk-radio{border-radius:var(--r-pill)}
 .lk-radio:checked{background:var(--tide);box-shadow:var(--ring) var(--tide),inset 0 0 0 6px var(--field)}

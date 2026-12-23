@@ -7,7 +7,7 @@
 // more than a minute.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sunsetAt, sunsetOf, placeOf, minutesOf, PLACES } from '../public/shared/sun.js';
+import { sunsetAt, sunriseAt, sunsetOf, placeOf, minutesOf, skyAt, PLACES } from '../public/shared/sun.js';
 
 const JAX = 'Jacksonville Beach, FL', TAMPA = 'Tampa, FL';
 const KNOWN = [
@@ -57,4 +57,32 @@ test('what is not a date, or not a time, is null', () => {
   for (const t of ['', null, '24:00', '7:52', '19:60', 'late']) assert.equal(minutesOf(t), null, String(t));
   assert.equal(minutesOf('19:52:00'), 1192);
   assert.equal(minutesOf('00:00'), 0);
+});
+
+test('the sunrise of the same day, for the picture (PyEphem again, within 2 minutes)', () => {
+  for (const [date, city, time] of [['2027-01-16', JAX, '07:23'], ['2027-06-21', JAX, '06:24'], ['2027-04-10', TAMPA, '07:10']]) {
+    const s = sunriseAt(date, city);
+    assert.ok(Math.abs(minutesOf(s.time) - minutesOf(time)) <= 2, `${date}: ${s.time}, not ${time}`);
+  }
+  assert.equal(sunriseAt('soon', JAX), null);
+});
+
+test('the sky at every minute of a day: words in --paper read on its top (4.5:1), and it changes little by little', () => {
+  const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const paper = lum([235, 233, 230]); // Graphite's, the darkest of the three sets that draw it
+  for (const date of ['2027-01-16', '2027-06-21']) {
+    const rise = minutesOf(sunriseAt(date, JAX).time), set = minutesOf(sunsetAt(date, JAX).time);
+    let was = null;
+    for (let m = 0; m < 1440; m++) {
+      const sky = skyAt(m, rise, set);
+      for (const part of ['top', 'water']) assert.ok((paper + 0.05) / (lum(sky[part]) + 0.05) >= 4.5, `${date} ${m}: ${part} ${sky[part]}`);
+      if (was) for (const part of ['top', 'mid', 'low', 'water']) sky[part].forEach((v, i) => assert.ok(Math.abs(v - was[part][i]) <= 6, `${date} ${m}: ${part} jumps`));
+      was = sky;
+    }
+    assert.equal(skyAt(0, rise, set).stars, 1, 'midnight');
+    assert.equal(skyAt(set, rise, set).stars, 0, 'the sun is just down');
+    assert.equal(skyAt(720, rise, set).stars, 0, 'noon');
+    assert.deepEqual(skyAt(rise - 30, rise, set), skyAt(set + 30, rise, set), 'the morning is the evening the other way round');
+  }
 });
