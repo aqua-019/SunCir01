@@ -103,8 +103,9 @@ const STEP28_ALL = [
   [/<link rel="stylesheet" href="(\/?)ui\.css">/, '<link rel="stylesheet" href="$1look.css">\n<link rel="stylesheet" href="$1ui.css">'],
   [/<script defer src="(\/?)(ui|pay\/pay)\.js"><\/script>/, '<script defer src="$1look.js"></script>\n<script defer src="$1$2.js"></script>'],
 ];
-// Step 45: the drift is behind the gallery and the pay page too, so both load the water's script, right after the kit's.
-const STEP45 = [['<script defer src="/look.js"></script>', '<script defer src="/look.js"></script><script defer src="/shore.js"></script>']];
+// Step 45: the drift is behind the gallery and the pay page too, so both load the water's script, after everything the page
+// itself needs.
+const STEP45 = [[/<script defer src="(\/gallery\/gallery|\/pay\/pay)\.js"><\/script>/, '<script defer src="$1.js"></script><script defer src="/shore.js"></script>']];
 const STEP28_HOME = [
   ['data-ev="dec19">Register now</button></div>',
     'data-ev="dec19">Register</button><!-- Step 28: the card\'s See the board words, kept hidden until step 29 draws its glass button. --><span hidden>See the board</span></div>'],

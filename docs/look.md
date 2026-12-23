@@ -192,7 +192,7 @@ drawings of it, from the same numbers (`DRIFT` in `public/shore.js`):
 | | The drift | The still picture |
 |---|---|---|
 | What | A fourth scene of the hero's field: 240,000 points on a computer, 60,000 on a phone, each placed from its index by the shader | `public/look/drift.webp`, a 512 px tile of 19 KB used as a mask, made by `node scripts/drift-tile.mjs` |
-| Where | One fixed canvas, `#drift`, behind the home page, the gallery and the pay page, made by `shore.js` when its turn first comes | `body::before` on every page, and a layer of its own in each `lk-ground` pane |
+| Where | One fixed canvas, `#drift`, behind the home page, the gallery and the pay page, made by `shore.js` when its turn first comes and the page is idle: on the gallery after the first photo, on the pay page after the sign-up | `body::before` on every page, and a layer of its own in each `lk-ground` pane |
 | When | Motion on | Until the drift's first frame, and wherever it does not run: reduced motion, Motion off, no WebGL, `prefers-reduced-data` or the browser's own data saver, a phone that cannot keep up, and the whole portal |
 | Colour | Each point between `--water-coral` and `--tide`, read again when a set's stylesheet comes in | The same two, as a gradient under the mask |
 

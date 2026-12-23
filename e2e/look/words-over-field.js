@@ -101,7 +101,7 @@ export function quietGround() {
     // A window's words are on the window or its curtain, and a field's mark is on the field beside it.
     if (!node.textContent.trim() || el.closest('.sr,option,svg,script,style,noscript,dialog,.lk-find') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const ink = getComputedStyle(el), clear = /^(transparent|rgba\(0, 0, 0, 0\))$/;
-    if (clear.test(ink.webkitTextFillColor) && !up(el, (s) => s.webkitBackgroundClip === 'text' && (s.backgroundImage !== 'none' || !clear.test(s.backgroundColor)))) unseen.add(path(el));
+    if (clear.test(ink.webkitTextFillColor) && !up(el, (s) => s.webkitBackgroundClip.split(', ').includes('text') && (s.backgroundImage !== 'none' || !clear.test(s.backgroundColor)))) unseen.add(path(el));
     if (!up(el, (s, e) => (e.matches('.lk-ground') ? null : filled(s) || patched(s)))) bare.add(path(el));
   }
   for (const el of document.body.querySelectorAll('*')) {

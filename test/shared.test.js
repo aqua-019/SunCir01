@@ -99,10 +99,10 @@ test('the load order holds on all three pages: the shared modules, then every sc
     ['shared/photos.js', 'ui.js'], ['shore.js', 'home.js'], ['ui.js', 'home.js'], ['look.js', 'ui.js']]);
   assert.deepEqual(home, ['shared/rich.js', 'shared/rules.js', 'shared/photos.js', 'site.js', 'data.js', 'shore.js', 'api.js', 'look.js', 'ui.js', 'home.js']);
   const gallery = holdsOrder('gallery', await renderedPage('gallery'), [
-    ['shared/rich.js', 'site.js'], ['shared/rules.js', 'site.js'], ['site.js', 'ui.js'], ['ui.js', 'gallery/gallery.js'], ['look.js', 'ui.js'], ['shore.js', 'gallery/gallery.js']]);
-  assert.deepEqual(gallery, ['shared/rich.js', 'shared/rules.js', 'shared/photos.js', 'site.js', 'data.js', 'api.js', 'look.js', 'shore.js', 'ui.js', 'gallery/gallery.js']);
+    ['shared/rich.js', 'site.js'], ['shared/rules.js', 'site.js'], ['site.js', 'ui.js'], ['ui.js', 'gallery/gallery.js'], ['look.js', 'ui.js'], ['gallery/gallery.js', 'shore.js']]);
+  assert.deepEqual(gallery, ['shared/rich.js', 'shared/rules.js', 'shared/photos.js', 'site.js', 'data.js', 'api.js', 'look.js', 'ui.js', 'gallery/gallery.js', 'shore.js']);
   const pay = holdsOrder('pay', await renderedPage('pay'), [['shared/rich.js', 'site.js'], ['site.js', 'pay/pay.js']]);
-  assert.deepEqual(pay, ['shared/rich.js', 'site.js', 'api.js', 'look.js', 'shore.js', 'pay/pay.js']);
+  assert.deepEqual(pay, ['shared/rich.js', 'site.js', 'api.js', 'look.js', 'pay/pay.js', 'shore.js']);
   // with the particle water off there is no shore.js, and home.js starts the page without it
   const doc = defaultDocument();
   doc.theme = { ...doc.theme, water: false };

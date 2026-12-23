@@ -716,3 +716,65 @@ The pages, as "Step 43" measured them, both from `dist/`, medians of five, on De
 `/` painted between 192 and 296 ms before and between 148 and 348 ms after, the slow ones between 576 and 716 and between
 568 and 636. In four of `main`'s first loads and two of the branch's, a photo below the fold came in time to be counted
 (138 KB, a 33rd request); the first row counts the loads without it.
+
+## Step 45: colour depth and particles
+
+What is sent, Brotli, in KB of 1,024 bytes, on `main` (`6c16867`) and on step 45's branch (`npm run build -- --sizes`):
+
+| | Before | After |
+|---|---|---|
+| Home page, the document (the default one) | 14.6 KB | 14.8 KB |
+| Home page, stylesheets | 15.5 KB | 13.7 KB |
+| Home page, scripts | 45.6 KB | 47.1 KB |
+| **Home page, all three** | **75.7 KB** | **75.6 KB** |
+| Portal, stylesheets | 32.9 KB | 35.2 KB |
+| Portal, all scripts | 187.3 KB | 187.3 KB |
+| The ground's picture, both layers | `tide.svg`, .4 KB | `drift.webp`, 18.8 KB |
+
+The kit in two files gave the home page back 2.5 KB; the fills and the quiet patches took .7 of it, and the drift 1.5 KB of
+script. The limits were 5 KB more on `/` and 4 in the portal, besides the picture. The gallery and the pay page load
+`shore.js` from this step: 5 KB of script they did not have.
+
+The pages, from `dist/`, `main` and the branch side by side on one machine and one database, as an iPhone 13, on December 23,
+2026: medians of five, of three for `/pay`.
+
+| Page | Load | Requests | Bytes (compressed) | First paint | Largest paint |
+|---|---|---|---|---|---|
+| `/` | first | 33 → 33 | 888 → 897 KB (661 → 679) | 148 → 152 ms | 148 → 152 ms |
+| `/` | slow | | | 568 → 552 ms | 568 → 552 ms |
+| `/` | returning | 16 → 16 over the network | 79 → 80 KB (26 → 26) | 176 → 116 ms | 176 → 116 ms |
+| `/gallery` | first | 32 → 33 | 938 → 961 KB (766 → 791) | 84 → 104 ms | 156 → 152 ms |
+| `/gallery` | slow | | | 432 → 440 ms | 1,204 → 1,212 ms |
+| `/pay` | first | 16 → 17 | 266 → 289 KB (170 → 195) | 88 → 96 ms | 88 → 96 ms |
+| `/pay` | slow | | | 432 → 440 ms | 572 → 572 ms |
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes (compressed) | Usable | Main thread busy |
+|---|---|---|---|---|
+| Sign-in, first | 28 → 29 | 470 → 494 KB (245 → 266) | 118 → 112 ms | 108 → 107 ms |
+| Signed in, first | 49 → 50 | 804 → 827 KB (386 → 408) | 143 → 157 ms | 153 → 165 ms |
+| Signed in, returning | 48 → 49 | 13 → 13 KB | 151 → 144 ms | 140 → 130 ms |
+| Editor Mode, opened | 38 → 38 | 607 → 612 KB (200 → 202) | 75 → 83 ms | 155 → 183 ms |
+
+**No first paint moved by more than single loads differ by.** The one more request is `admin/kit.css` in the portal and
+`shore.js` on the gallery and the pay page.
+
+**Where the drift starts matters.** At first the two smaller pages loaded `shore.js` before their own script and started the
+drift at `load`. On the slow profile the gallery's largest paint, its first photo, then came at 1,488 ms and the pay page's
+at 720: setting the field up holds a slow processor for about 175 ms, just when the list of photos came back. Now `shore.js` is each
+page's last file, the gallery starts the drift when its first photo is in, and the pay page when the sign-up is drawn.
+
+**What the drift costs.** Ten seconds of scrolling from under the hero to the end of the home page, on the slow profile's
+processor (four times slower), three runs, with the field moving and with the visit's pause on (the still picture alone):
+
+| | Moving | Still |
+|---|---|---|
+| Time between frames, median | 16.7 ms | 16.7 ms |
+| The same, 95th of 100 | 33.4 ms | 16.7 ms |
+| Frames over 50 ms, of about 500 | 1 to 4 | 0 |
+| Main thread, a frame | 17.7 to 18.1 ms | 5.0 to 5.3 ms |
+| Of it, script | .7 ms | .6 to .7 ms |
+
+The script is the same: a frame of the field is one draw call. The other 13 ms are this machine drawing the points in software, on
+the processor the profile slows; a phone's graphics chip does that part. Even so the field had to give up only its first two
+steps here (half the points, then a pixel ratio of 1) and not the third, the still picture. What a real phone does, and
+whether it warms, only a phone can say: that is on Aqua's list.

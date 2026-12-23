@@ -38,6 +38,9 @@ particles and the fills took .7 of it back.
   open window. depth.md's rule is about the page, and has one place in the code (`SCShore.field`).
 - **The visitor's pause is kept for the visit** in `sessionStorage`. The gallery and the pay page have no Pause of their own:
   they follow the one on the home page.
+- **The drift waits for what the page is for**: `shore.js` is the gallery's and the pay page's last file, and the drift starts
+  when the first photo is in, or the sign-up is drawn. Started at `load` it made the first photo 280 ms later on a slow
+  phone.
 - **The still picture has two strengths**, not the shader's many, and leaves out the faintest points: with three it was 27 KB,
   and the limit is 20. It is 19.
 - **Where a set has no strength** (High contrast) nothing is made: no canvas, no still picture.
