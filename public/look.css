@@ -294,7 +294,6 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
    outline tag (1 px neutral). */
 .lk-word,.lk-status,.lk-count,.lk-tag{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 var(--s-3);border-radius:var(--r-pill);
  font:700 var(--fs-kicker)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
-.lk-word{justify-content:center;min-width:64px;height:22px;padding:0 10px;font-size:var(--fs-kicker);color:var(--ink)}
 .lk-status{--tone:var(--tide);--lit:var(--tide-lit);--dim:var(--tide-shade);color:var(--ink);
  background:linear-gradient(152deg,color-mix(in oklab,var(--lit) 22%,transparent),color-mix(in oklab,var(--dim) 22%,transparent))}
 .lk-status::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--tone)}

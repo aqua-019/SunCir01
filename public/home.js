@@ -39,11 +39,11 @@
   if (!window.SCUI) return;
 
   SCUI.init();
-  var hero = document.querySelector('.hero'), meter = document.getElementById('meter'), paint;
+  var hero = document.querySelector('.hero'), meter = document.getElementById('meter');
   if (window.SCShore) {
     var sea = hero && SCShore.mount(document.getElementById('sea'), { mode: 1, horizon: .56, sunX: innerWidth > 900 ? .67 : .76, count: 3000000, countPhone: 750000, pointerHost: hero,
-      onStats: function () { if (paint) paint(); }, onLost: function () { meter.hidden = true; } });
-    if (sea) { if (!sea.ok) meter.hidden = true; else paint = SCShore.meter(sea, meter); }
+      onLost: function () { meter.hidden = true; } });
+    if (sea) { if (!sea.ok) meter.hidden = true; else SCShore.meter(sea, meter); }
     /* Behind the rest of the page, once the hero has left the screen (step 45). */
     SCShore.drift({ hero: sea, el: hero });
   }

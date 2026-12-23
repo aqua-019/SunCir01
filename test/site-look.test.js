@@ -18,6 +18,7 @@ import { THEMES, SWITCHES, THEME_DEFAULT, SCHEMA, WORDS, specJson } from '../lib
 import { DEFAULT_WORDS } from '../lib/site/default.js';
 import { THEME_LIST } from '../lib/site/themes.js';
 import { arrangedDocument } from './fixtures/arranged.js';
+import { asSchema11 } from './fixtures/schema-11.js';
 
 const templates = loadTemplates();
 const PAGES = ['home', 'gallery', 'pay'];
@@ -39,7 +40,7 @@ const barOf = (theme, page) => (page === 'home' ? theme.evening : theme.theme_co
 // A version saved under step 40: schema 9, without the Podcast section, its words and its links, and with the footer's
 // link to the old site's page.
 function asSchema9(doc) {
-  const out = { ...clone(doc), schema: 9 };
+  const out = { ...asSchema11(doc), schema: 9 };
   for (const k of WORDS_41) delete out.words[k];
   delete out.lists.podcast;
   out.sections = out.sections.filter((s) => s.type !== 'podcast');
@@ -113,11 +114,11 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
   assert.deepEqual(THEMES, ['dusk', 'graphite', 'sunrise', 'high-contrast']);
   assert.deepEqual(SWITCHES.map((w) => w.id), ['motion', 'water', 'sound']);
   assert.deepEqual({ ...THEME_DEFAULT }, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.equal(SCHEMA, 11);
+  assert.equal(SCHEMA, 12);
   assert.deepEqual(defaultDocument().theme, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.equal(defaultDocument().schema, 11);
+  assert.equal(defaultDocument().schema, 12);
   const spec = specJson();
-  assert.equal(spec.schema, 11);
+  assert.equal(spec.schema, 12);
   assert.deepEqual(spec.themes.map((t) => t.name), ['Dusk', 'Graphite', 'Sunrise', 'High contrast']);
   assert.deepEqual(spec.themes.map((t) => t.id), THEMES);
   assert.ok(spec.themes.every((t) => t.name && t.line && t.swatches.length === 5));
@@ -131,7 +132,7 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
 test('a schema 2 document (any step 13 version) upgrades to Dusk with every switch on, and draws as the default', () => {
   const two = asSchema2(defaultDocument());
   const up = upgrade(two);
-  assert.equal(up.schema, 11);
+  assert.equal(up.schema, 12);
   assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(two.theme, 'start-line', 'the upgrade leaves its argument alone');
   assert.deepEqual(up, defaultDocument());
@@ -144,7 +145,7 @@ test('a schema 2 document (any step 13 version) upgrades to Dusk with every swit
 
 test('production\'s version 1 (schema 1) comes up through every step, in Dusk, and draws exactly as the default', () => {
   const up = upgrade(clone(V1));
-  assert.equal(up.schema, 11);
+  assert.equal(up.schema, 12);
   assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(up.words['hero.board.see'], 'See the board');
   assert.ok(!('hero.board.register' in up.words), 'the card\'s own Register words are gone');
@@ -166,7 +167,7 @@ test('every schema from 2 to 9 comes up to the default document, and draws as it
     assert.equal(old.schema, n);
     assert.equal(validate(old).ok, false, `schema ${n} is not the current schema`);
     const up = upgrade(old);
-    assert.equal(up.schema, 11, `schema ${n}`);
+    assert.equal(up.schema, 12, `schema ${n}`);
     assert.deepEqual(up, def, `schema ${n}`);
     assert.equal(validate(up).ok, true, `schema ${n}`);
     for (const page of PAGES) assert.equal(draw(old, page), draw(def, page), `schema ${n} ${page}`);
@@ -229,9 +230,9 @@ test('schema 6: the five word changes, and a schema 5 document\'s own words are 
 test('schema 7: the words 0.6 left out are added at their defaults, the New tag\'s word goes, and the team\'s own are kept', () => {
   assert.deepEqual(WORDS_37, ['hero.board.days', 'hero.board.hours', 'hero.board.minutes', 'hero.board.seconds', 'reel.drone.soon']);
   assert.deepEqual(WORDS_37_GONE, ['events.card.new']);
-  assert.deepEqual(WORDS_37.map((k) => DEFAULT_WORDS[k]), ['days', 'hrs', 'min', 'sec', 'Soon']);
+  assert.deepEqual(WORDS_37.map((k) => DEFAULT_WORDS[k]), ['days', 'hrs', 'min', 'sec', undefined], 'Soon went with the drone\'s empty place (step 46)');
   assert.equal(DEFAULT_WORDS['events.card.spots_left'], '{n} of {total} left');
-  for (const k of WORDS_37) assert.ok(WORDS[k], `${k} is in the spec`);
+  for (const k of WORDS_37.slice(0, 4)) assert.ok(WORDS[k], `${k} is in the spec`);
   assert.ok(!('events.card.new' in WORDS) && !('events.card.new' in DEFAULT_WORDS), 'the New tag\'s word is gone');
   // a schema 6 document as step 28 to 36 saved it: 0.6's own default for the spots becomes the new one
   const six = asSchema6(defaultDocument());
@@ -247,7 +248,7 @@ test('schema 7: the words 0.6 left out are added at their defaults, the New tag\
   const kept = upgrade(own);
   assert.equal(kept.words['hero.title'], 'Our own title');
   assert.equal(kept.words['events.card.spots_left'], 'Only {n} left');
-  assert.equal(kept.words['reel.drone.soon'], 'Coming');
+  assert.ok(!('reel.drone.soon' in kept.words), 'nothing draws it since step 46');
   assert.ok(!('events.card.new' in kept.words));
   assert.equal(validate(kept).ok, true);
   // once saved as schema 7, the old words are the team's to type again
@@ -258,15 +259,13 @@ test('schema 7: the words 0.6 left out are added at their defaults, the New tag\
   assert.ok(codes(stale).some((c) => c.startsWith('/words/events.card.new ')), 'the removed word is not a word');
 });
 
-test('schema 7: the units stand under the countdown\'s wells, hidden from screen readers with them, and Soon beside the drone line\'s title', () => {
+test('schema 7: the units stand under the countdown\'s wells, hidden from screen readers with them', () => {
   const doc = defaultDocument();
-  Object.assign(doc.words, { 'hero.board.days': 'd', 'reel.drone.soon': 'Next month' });
+  doc.words['hero.board.days'] = 'd';
   const html = draw(doc);
   const wells = html.slice(html.indexOf('<span class="b-wells"'), html.indexOf('<span class="b-days"'));
   assert.match(wells, /^<span class="b-wells" data-sc-count aria-hidden="true">/);
   assert.deepEqual([...wells.matchAll(/<b class="num">–<\/b><small>([^<]*)<\/small>/g)].map((m) => m[1]), ['d', 'hrs', 'min', 'sec']);
-  for (const page of [html, draw(look({ sound: false }))]) assert.equal(page.split('<p class="slot lk-well" data-sc="drone"><span class="slot-h"><b>Drone footage slot</b><span class="lk-word">').length, 2);
-  assert.ok(html.includes('<span class="lk-word">Next month</span></span>'));
 });
 
 test('step 29 draws three of the four new words as controls, and step 30 the fourth, Back to the start line', () => {
@@ -389,7 +388,7 @@ test('Particle water off: no canvas, no particle meter and no shore.js; the pain
   assert.ok(doc.words['hero.meter.pause']);
 });
 
-test('Sound off: the reel\'s sound player is not drawn; the drone line stays, under the video', () => {
+test('Sound off: the reel\'s sound player is not drawn; the drone recap\'s place stays, under the video', () => {
   const doc = look({ sound: false });
   const html = draw(doc);
   for (const gone of [/data-sc-sound/, /wavebars/, /data-sc-vol/, /id="vol"/, /data-player/]) assert.doesNotMatch(html, gone);
@@ -398,7 +397,7 @@ test('Sound off: the reel\'s sound player is not drawn; the drone line stays, un
     assert.ok(doc.words[key], key + ' stays in the document');
   }
   const reel = html.slice(html.indexOf('id="reel"'), html.indexOf('</section>', html.indexOf('id="reel"')));
-  assert.match(reel, /<div class="watch-g one">\n   <div class="watch-v"><div data-sc="reel" data-rv><\/div>\n    <p class="slot lk-well" data-sc="drone"><span class="slot-h"><b>/);
+  assert.match(reel, /<div class="watch-g one">\n   <div class="watch-v"><div data-sc="reel" data-rv><\/div>\n    <p class="slot lk-well" data-sc="drone" hidden><\/p><\/div>/, 'empty until the team has a recap (step 46)');
   assert.match(html, /<link rel="stylesheet" href="sections.css">/, 'its one column is in sections.css');
   assert.equal(validate(doc).ok, true);
   for (const page of ['gallery', 'pay']) assert.equal(draw(doc, page), draw(defaultDocument(), page), page);
@@ -419,5 +418,5 @@ test('all three off, in every colour set: each leaves out its part, and the page
 test('the Editor\'s frame draws the switches too (marks and blocks together)', () => {
   const html = render(look({ water: false, sound: false }), 'home', { templates, today: '2026-12-12', preview: { frame: true } });
   assert.doesNotMatch(html, /<canvas|data-sc-sound|<!--sc:/);
-  assert.match(html, /data-sc-key="reel\.drone\.title"/);
+  assert.match(html, /data-sc-key="reel\.title"/);
 });

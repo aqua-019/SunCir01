@@ -273,6 +273,7 @@ a.spn-i:hover,a.spn-i:focus-visible{outline:2px solid var(--focus);outline-offse
 .has-fly>.spn{grid-column:2;margin-top:0}
 .ev .ld{background:color-mix(in oklab,var(--neutral) 35%,transparent);box-shadow:none}
 @media(max-width:720px){
+.evb+.evb{margin-top:var(--s-4)}
 .ev{grid-template-columns:58px minmax(0,1fr);padding:var(--s-3);gap:var(--s-3)}
 .ev{grid-template-rows:auto 1fr}
 .ev-m{grid-row:1/3;grid-column:2}
@@ -336,22 +337,30 @@ table.res{font-size:var(--fs-label)}
 /* ── end: board ── */
 
 /* ── part: podcast (step 41) ── */
-/* The Podcast section: the words and where to listen, and the winners' episodes in a panel beside them once there is one
-   (ui.js); one under the other on a phone. An episode: its event and day in ink 2, its title, Listen. */
+/* The Podcast section: the words and where to listen, and the winners' episodes beside them once there is one (ui.js);
+   one under the other on a phone. The latest episode is a raised card with its event's own sunset, the event and day in
+   ink 2, the title and Listen; the ones before it are rows in a panel. With no episode the section is a short one: the
+   words at the left, where to listen at the right (step 46). */
 .pcast{display:grid;gap:clamp(1.8rem,4vw,3rem)}
+.pcast-a{display:grid;align-content:start;gap:var(--s-part)}
 .pcast-a .lk-h2{margin-top:10px}
 .pcast-w{max-width:46ch;margin-top:1rem;font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.55;color:var(--ink-2);text-wrap:pretty}
 .pcast-h{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.pcast-a .pcast-h{margin-top:var(--s-part)}
 .pcast-on{margin-top:10px}
-.pcast-l{margin:10px 0 0;padding:var(--s-1) var(--s-4);list-style:none}
-.pcast-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px var(--s-4);padding:14px 0}
-.pcast-l li+li{box-shadow:inset 0 1px 0 var(--line)}
+.pcast-l{display:grid;gap:10px;margin:10px 0 0;padding:0;list-style:none}
+.pcast-l li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px var(--s-4);padding:14px var(--s-4)}
 .pcast-l p{font-size:var(--fs-small);line-height:1.45;color:var(--ink-2)}
 .pcast-l p span{white-space:nowrap}
 .pcast-l h4{margin-top:3px;font:700 var(--fs-lead)/1.25 var(--font-b);text-transform:none;letter-spacing:0;overflow-wrap:anywhere;color:var(--ink)}
+.pcast-l li:first-child{padding:0;overflow:hidden}
+.pcast-l li:first-child>canvas{grid-column:1/-1;display:block;width:100%;height:clamp(112px,16vw,184px);object-fit:cover}
+.pcast-l li:first-child>div{padding:0 0 18px 18px}
+.pcast-l li:first-child>a{margin:0 18px 18px 0}
+.pcast-l li:first-child h4{font:800 var(--fs-part)/1.1 var(--font-d)}
 @media(min-width:900px){
 .pcast:has(>.pcast-b:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+.pcast:has(>.pcast-b[hidden]) .pcast-a{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+#podcast:has(.pcast-b[hidden]){padding-bottom:44px}
 }
 /* ── end: podcast ── */
 
@@ -368,6 +377,9 @@ table.res{font-size:var(--fs-label)}
 :is(#book .q,#sc-contact,#sc-photo) .fld textarea{min-height:112px;padding:.625rem .75rem}
 #book .q .fld>label,#book .q legend.lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 #book .q legend.lbl{margin-bottom:10px}
+@media(max-width:720px){
+#book .q .fld{margin-top:var(--s-4)}
+}
 #book .picks{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 #book .pick{gap:var(--s-1);padding:14px var(--s-4)}
 #book .pick b{font:800 var(--fs-name)/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
@@ -394,7 +406,7 @@ table.res{font-size:var(--fs-label)}
 #book .est .tot{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 #book .est .tot span{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 #book .est .tot b{font-size:var(--fs-num);line-height:1}
-#book .est .smp{margin-top:10px}
+#book .est .hint{margin-top:10px}
 #book .q .err{line-height:inherit}
 #book .q .err svg{top:-1px}
 #book .q .row{margin-top:var(--s-5)}
@@ -426,7 +438,8 @@ table.res{font-size:var(--fs-label)}
 .volf .fld{margin:0;flex:1}
 .volf .fld>label,.vol-h .lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 @media(max-width:640px){
-.role>.lk-btn,.role>.ld{grid-column:1/-1;grid-row:auto;justify-self:start}
+.role-t{grid-column:1/-1}
+.role>.lk-btn,.role>.ld{grid-row:2}
 }
 .roles+.hint{margin-top:var(--s-3)}
 /* volunteers per event */

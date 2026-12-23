@@ -401,22 +401,22 @@
     }, { passive: true });
     conduct();
   }
-  /* A page-level meter: "3,000,000 particles" plus a pause control, wired the same way on every mockup. Its words come
-     from the site document through window.SCSITE (public/site.js, loaded first). */
+  /* The water's one control (step 46): a glass button that pauses it and plays it again, its name the site document's
+     (window.SCSITE, public/site.js, loaded first). */
+  var SIGNS = { pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 4.5 19 12 7 19.5z"/>' };
   function meter(api, root) {
-    if (!root) return;
-    var T = window.SCSITE.t;
-    var nEl = root.querySelector('[data-shore-n]'), note = root.querySelector('[data-shore-note]'), tg = root.querySelector('[data-shore-toggle]');
-    function paint() { if (nEl) nEl.textContent = api.n.toLocaleString('en-US');
-      if (note) note.textContent = api.reduced ? T('hero.meter.note.reduced') : api.phone ? T('hero.meter.note.phone') : T('hero.meter.note.fixed'); }
-    function lab() { if (!tg) return; tg.textContent = api.playing ? T('hero.meter.pause') : T('hero.meter.play'); tg.setAttribute('aria-pressed', String(!api.playing)); }
-    paint(); lab();
-    if (tg) tg.addEventListener('click', function () {
+    var tg = root && root.querySelector('[data-shore-toggle]'); if (!tg) return;
+    function lab() {
+      var now = api.playing ? 'pause' : 'play';
+      tg.setAttribute('aria-label', window.SCSITE.t(now === 'pause' ? 'hero.meter.pause' : 'hero.meter.play')); tg.setAttribute('data-now', now);
+      tg.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + SIGNS[now] + '</svg>';
+    }
+    lab();
+    tg.addEventListener('click', function () {
       paused = !api.toggle(); lab();
       try { if (paused) sessionStorage.setItem(KEPT, 'paused'); else sessionStorage.removeItem(KEPT); } catch (e) { /* as above */ }
       conduct();
     });
-    return paint;
   }
   window.SCShore = { mount: mount, meter: meter, drift: drift, all: all, stepper: stepper, field: field, DRIFT: DRIFT };
 })();

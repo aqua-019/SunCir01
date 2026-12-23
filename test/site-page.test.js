@@ -306,13 +306,15 @@ test('the Editor\'s frame: the marks and preview: true in the words block, no ba
   assert.match(html, /<script type="application\/json" id="sc-site">\{[^<]*"preview":true\}<\/script>/);
 });
 
-test('the marks only add attributes: the frame\'s page is the shared link\'s page with them taken out', async () => {
+test('the marks only add attributes: the frame\'s page is the shared link\'s page with them and the note to the team taken out', async () => {
   const templates = loadTemplates();
   const doc = defaultDocument();
   for (const p of ['home', 'gallery', 'pay']) {
     const plainHtml = render(doc, p, { templates, version: 3, preview: { banner: 'x' } }).replace('<div class="sc-preview-bar" role="note">x</div>\n', '');
     const framed = render(doc, p, { templates, version: 3, preview: { frame: true } });
-    assert.equal(framed.replace(MARK, '').replace(',"preview":true}</script>', '}</script>'), plainHtml, p);
+    const notes = /\n? *<p class="hint smp">[^<]*<\/p>/g; // drawn in the frame only (step 46)
+    assert.equal((framed.replace(MARK, '').match(notes) || []).length, p === 'home' ? 1 : 0, `the notes of the ${p} page`);
+    assert.equal(framed.replace(MARK, '').replace(notes, '').replace(',"preview":true}</script>', '}</script>'), plainHtml, p);
     assert.equal(render(doc, p, { templates, version: 3 }).match(MARK), null, `no marks on the live ${p} page`);
   }
 });

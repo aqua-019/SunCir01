@@ -75,12 +75,11 @@ section.l-carousel .strip>*{flex-basis:calc((100% - 24px)/2.5)}
 
 /* ── part: lanes (step 29) ── */
 /* lanes: three across */
+@media(min-width:901px){
 section.l-across .lanes{grid-template-columns:repeat(3,minmax(0,1fr))}
-section.l-across .lane{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto}
-section.l-across .lane .n{grid-row:auto}
-section.l-across .lane .lk-btn{grid-column:auto;justify-self:stretch}
-@media(max-width:900px){
-section.l-across .lanes{grid-template-columns:1fr}
+section.l-across .lane{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto auto}
+section.l-across .lane>*{grid-column:auto;grid-row:auto}
+section.l-across .lane .lk-btn{justify-self:stretch}
 }
 /* ── end: lanes ── */
 

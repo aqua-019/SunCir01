@@ -92,6 +92,11 @@ h1,h2,h3,h4{text-transform:uppercase;letter-spacing:.005em}
 h2{font-size:clamp(2.6rem,6vw,4.6rem);font-weight:800;line-height:.92}
 .lede{font-size:clamp(1.05rem,1.4vw,1.2rem);color:var(--ink-2);max-width:58ch;margin-top:1rem}
 .sec-h{margin-bottom:clamp(1.6rem,3vw,2.6rem)}
+@media(max-width:720px){
+.sec{--sec-t:2.5rem;padding-bottom:14px}
+.sec-h{margin-bottom:var(--s-4)}
+.lede{margin-top:10px}
+}
 h4.sub{font-size:var(--fs-part);margin:2rem 0 .8rem}
 /* ── end: shared ── */
 
@@ -220,9 +225,8 @@ body{--sc-bh:0px}
 .b-days{display:block;margin-top:6px;font:700 var(--fs-kicker)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .b-go{display:flex;align-items:center;gap:var(--s-2);margin-top:var(--s-3)}
 .b-go .lk-clear{flex:1}
-/* The particle meter: a glass pill, bottom right; its Pause is glass in glass, so it does not blur again. */
-.shore-meta{position:absolute;right:16px;bottom:16px;z-index:1;gap:10px;min-height:44px;padding:0 6px 0 var(--s-4);font-size:var(--fs-small);font-weight:600;color:var(--ink)}
-.shore-meta small{font-size:var(--fs-kicker);color:var(--ink)}
+/* The water's Pause and Play (step 46): one glass circle, bottom right, named for screen readers. */
+.shore-meta{position:absolute;right:16px;bottom:16px;z-index:1}
 @media(min-width:901px){
 .hero{min-height:clamp(820px,92svh,900px)}
 .sun{left:67%;top:44%}
@@ -285,19 +289,43 @@ body{--sc-bh:0px}
 /* ── end: records ── */
 
 /* ── part: lanes (step 29) ── */
-/* Pick your lane (step 29), on the alternate ground: three cards, the first a panel and the second and third raised;
-   each a big number, its title in Condensed 800, its words and its button (Clear glass, Start-line cut, Ledge; no Sun).
-   Stacked on a phone; side by side when the section's layout is "across" (sections.css). */
+/* Pick your lane (step 29): three raised cards, each a big number, its title in Condensed 800, its words, its button
+   (Clear glass, Start-line cut, Ledge; no Sun) and, from step 46, one thing of its own in a well: the next event, the
+   four records, the prize and who leads. One under another on a computer, the well at the right; three across with the
+   section's "across" layout (sections.css). On a phone the three are one row that slides sideways and stops at each
+   card, the next one showing at the edge; Tab brings each card's button, and the card with it. */
 .lanes{display:grid;gap:14px}
-.lane{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-content:start;padding:18px}
+.lane{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,23rem);grid-template-rows:auto 1fr auto;gap:6px 18px;padding:18px}
 .lane .n{grid-row:1/4;font-size:4rem;line-height:.9}
-.lane h3{font:800 var(--fs-head)/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
-.lane p{color:var(--ink-2);font-size:var(--fs-body);line-height:1.55}
+.lane h3{grid-column:2;font:800 var(--fs-head)/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
+.lane p{grid-column:2;color:var(--ink-2);font-size:var(--fs-body);line-height:1.55}
 .lane .lk-btn{grid-column:2;justify-self:start;margin-top:10px}
-@media(max-width:560px){
-.lane{grid-template-columns:1fr}
-.lane .n{grid-row:auto}
-.lane .lk-btn{grid-column:auto;justify-self:stretch}
+.lane-x{grid-column:3;grid-row:1/4;display:grid;align-content:center;gap:var(--s-2);margin:0;padding:var(--s-3) 14px}
+.lane-k{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.lane-next{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--s-3)}
+.lane-next>div:last-child{display:grid;gap:var(--s-1)}
+.lane-next b{display:flex;flex-wrap:wrap;gap:2px var(--s-2);font:800 var(--fs-part)/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
+.lane-next small{font-size:var(--fs-small);color:var(--ink-2)}
+.lane-m{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-1) var(--s-4);margin:0}
+.lane-m>div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-2)}
+.lane-m dt{font-size:var(--fs-small);color:var(--ink-2)}
+.lane-m dd{margin:0;font:800 var(--fs-part)/1 var(--font-d);font-variant-numeric:tabular-nums;color:var(--num)}
+.lane-win{grid-template-columns:auto minmax(0,1fr);gap:var(--s-6)}
+.lane-win dd{margin:6px 0 0;font:800 var(--fs-num)/1 var(--font-d);color:var(--ink)}
+.lane-win small{display:block;margin-top:2px;font:400 var(--fs-small)/1.2 var(--font-b);color:var(--ink-2)}
+@media(max-width:900px){
+.lane{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto}
+.lane .n{grid-row:1/5}
+.lane-x{grid-column:2;grid-row:auto;margin-top:6px}
+}
+@media(max-width:720px){
+.lanes{grid-auto-flow:column;grid-auto-columns:min(84%,330px);gap:var(--s-3);margin:0 -1.25rem -20px;padding:2px 1.25rem 20px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 1.25rem;scrollbar-width:none}
+.lanes::-webkit-scrollbar{display:none}
+.lane{scroll-snap-align:start;grid-template-rows:auto 1fr auto auto;column-gap:14px;padding:var(--s-4)}
+.lane .n{grid-row:1}
+.lane h3{align-self:center}
+.lane>:is(p,.lane-x,.lk-btn){grid-column:1/-1}
+.lane .lk-btn{justify-self:stretch}
 }
 /* ── end: lanes ── */
 
@@ -358,7 +386,6 @@ body{--sc-bh:0px}
 .pl-vol output{text-align:right}
 .slot{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:14px var(--s-4);font-size:var(--fs-small);line-height:1.45;color:var(--ink-2)}
 .slot b{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
-.slot-h{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) 10px}
 .slot.has{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-3)}
 @media(max-width:860px){
 .watch-g{grid-template-columns:1fr}
@@ -381,12 +408,13 @@ body{--sc-bh:0px}
 /* ── end: book ── */
 
 /* ── part: footer (step 30) ── */
-/* The footer (step 30): on the ground with its pattern. The logo and name; the tagline's first line in Condensed
+/* The footer (step 30): on the ground. The logo and name; the tagline's first line in Condensed
    capitals and the address under it small; each column's heading a label in ink 3, its links in ink 2 (ink and an
    underline on hover and focus). Under them a hairline, the small print, and Back to the start line, a Start-line cut
-   button to the top of the page. Below 360 px the columns follow the set's --foot-narrow (step 16). */
-footer.foot{--sec-t:clamp(4.25rem,9vw,8rem);padding:var(--sec-t) 0 7rem}
-.foot-g{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:var(--s-7)}
+   button to the top of the page. On a computer there is a column for each the team has, and no more (step 46).
+   Below 360 px the columns follow the set's --foot-narrow (step 16). */
+footer.foot{--sec-t:clamp(2.75rem,9vw,8rem);padding:var(--sec-t) 0 7rem}
+.foot-g{display:grid;grid-auto-flow:column;grid-template-columns:minmax(0,1.4fr);grid-auto-columns:minmax(0,1fr);gap:var(--s-7)}
 .foot-tag{margin-top:10px;font-size:var(--fs-small);line-height:1.55;color:var(--ink-2)}
 .foot-tag::first-line{font:700 var(--fs-body)/1.6 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .foot h3{margin-bottom:6px;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;color:var(--ink-3)}
@@ -405,7 +433,8 @@ footer.foot{--sec-t:clamp(4.25rem,9vw,8rem);padding:var(--sec-t) 0 7rem}
 .foot-g>.foot-soc{grid-column:1;grid-row:2}
 }
 @media(max-width:760px){
-.foot-g{grid-template-columns:1fr 1fr}
+.foot-g{grid-auto-flow:row;grid-template-columns:1fr 1fr;gap:var(--s-6)}
+.foot-g>:first-child{grid-column:1/-1}
 }
 @media(max-width:359px){
 .foot-g{grid-template-columns:var(--foot-narrow)}

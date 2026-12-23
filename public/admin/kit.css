@@ -77,6 +77,8 @@
 /* ── end: errors ── */
 
 /* ── part: badges (step 28) ── */
+/* The glass word (one word, 64 × 22): the portal's since step 46, when the reel's empty drone line went. */
+.lk-word{justify-content:center;min-width:64px;height:22px;padding:0 10px;font-size:var(--fs-kicker);color:var(--ink)}
 .lk-status.lk-gold{--tone:var(--gold);--lit:var(--gold-lit);--dim:var(--gold-shade)}
 /* The count's other sizes (step 44): lk-20, a small one on an icon. lk-tally: how many of a thing a row is about, or its
    sign, outlined; filled in the sun or the gold (lk-coral, lk-gold) where it cannot wait. */

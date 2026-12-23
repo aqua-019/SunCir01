@@ -119,10 +119,15 @@ const STEP28_HOME = [
 ];
 // Step 46: the home page's theme-color is the evening's first stop. A section's space is its own (--sec-t is the part above
 // its words, where the ground changes), and the page's two ends are the first and the last stop.
-const STEP46_HOME = [['<meta name="theme-color" content="#0F1423">', '<meta name="theme-color" content="#3F213C">']];
+// The title and the description no longer speak of the build.
+const STEP46_HOME = [['<meta name="theme-color" content="#0F1423">', '<meta name="theme-color" content="#3F213C">'],
+  ['<title>Sunset Circuit Start Line</title>', '<title>Sunset Circuit · Fitness on the sand at Jacksonville Beach</title>'],
+  ['content="Sunset Circuit: the Start Line build, in review. Nothing is charged yet."', 'content="A monthly fitness challenge on the sand at Jacksonville Beach, for kids and adults: four challenges, one sunset."']];
 const STEP46_STYLE = [
   [(rules) => rules.find((r) => r.startsWith('.sec{')), ['body{--ground:var(--eve-0);background:var(--eve-0)}', 'body[data-sc-past]{background:var(--eve-6)}',
-    '.sec{--sec-t:clamp(2.75rem,7vw,6rem);padding:var(--sec-t) 0 clamp(1.75rem,6vw,5rem)}']],
+    '.sec{--sec-t:clamp(2.75rem,7vw,6rem);padding:var(--sec-t) 0 clamp(1.75rem,6vw,5rem)}',
+    // less space between the parts on a phone
+    '@media(max-width:720px){.sec{--sec-t:2.5rem;padding-bottom:14px}}', '@media(max-width:720px){.sec-h{margin-bottom:var(--s-4)}}', '@media(max-width:720px){.lede{margin-top:10px}}']],
 ];
 
 // Step 17: the fonts come from the site, on all three pages. The same faces, so the same pixels.

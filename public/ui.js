@@ -253,10 +253,12 @@
                 (e.status === 'closed' ? '<span class="lk-status lk-quiet">' + esc(T('events.card.soon')) + '</span>' : '<button class="lk-btn lk-ledge lk-40" data-sc-open="reg" data-ev="' + esc(e.id) + '">' + esc(T('events.card.register')) + '</button>') + '</p>') + (fly ? '' : thanks) + '</div>' +
             (fly ? fly + thanks : '<canvas class="ev-art" data-sc-art="' + esc(e.id) + '" data-sun="' + sunOf(e) + '" width="224" height="152" role="img" aria-label="' + esc(T('events.card.art', { name: e.name })) + '"></canvas>') + '</article>';
         }).join('') + '</div>';
-      }).join('') + '<p class="hint smp">' + esc(T('events.sample')) + '</p>';
+      }).join('') + sample('events.sample');
     });
     art();
   }
+  /* A note to the team, "Sample" and what to know of the numbers beside it: drawn in Editor Mode's frame only (step 46). */
+  function sample(key, vars) { return window.SCSITE.editor() ? '<p class="hint smp">' + esc(T(key, vars)) + '</p>' : ''; }
   /* "15:30" -> "3:30": the running order shows 12-hour times without am or pm. */
   function hm12(t) { var p = String(t || '').split(':'); return p.length < 2 ? '' : (+p[0] % 12 || 12) + ':' + p[1]; }
   /* The featured event's running order as [time, title, note] rows: from /api/events, or the sample in data.js for
@@ -276,7 +278,7 @@
       host.hidden = !rows.length;
       host.innerHTML = rows.length ? '<ol class="lk-timeline lk-well">' + rows.map(function (r) {
         return '<li' + (r[1] === SUNSET_ROW ? ' class="lk-now"' : '') + '><time class="num">' + esc(r[0]) + '</time><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</li>'; }).join('') +
-        '</ol>' + (isSampleSchedule(rows) ? '<p class="hint smp">' + esc(T('events.schedule.sample', { date: dateText(ev) })) + '</p>' : '') : '';
+        '</ol>' + (isSampleSchedule(rows) ? sample('events.schedule.sample', { date: dateText(ev) }) : '') : '';
     });
   }
 
@@ -777,10 +779,10 @@
     var host = $('[data-sc="episodes"]'), by = {}, html; if (!host) return;
     S.events.forEach(function (e) { if (e.episode) by[e.id] = { name: e.name, iso: e.iso, ep: e.episode }; });
     Object.keys(S.past).forEach(function (k) { var e = S.past[k]; if (e.episode) by[k] = { name: e.title, iso: e.iso, ep: e.episode }; });
-    html = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : 0; }).slice(0, 6).map(function (x) {
-      return '<li><div><p>' + esc(x.name) + ' · <span>' + esc(dayLabel(x.iso)) + '</span></p><h4>' + esc(x.ep.title) + '</h4></div>' +
+    html = Object.keys(by).map(function (k) { by[k].id = k; return by[k]; }).sort(function (a, b) { return a.iso < b.iso ? 1 : a.iso > b.iso ? -1 : 0; }).slice(0, 6).map(function (x, i) {
+      return '<li class="' + (i ? 'lk-panel' : 'lk-raised') + '">' + (i ? '' : '<canvas data-sc-art="' + esc(x.id) + '" data-sun="' + sunOf(x) + '" width="1100" height="368" aria-hidden="true"></canvas>') + '<div><p>' + esc(x.name) + ' · <span>' + esc(dayLabel(x.iso)) + '</span></p><h4>' + esc(x.ep.title) + '</h4></div>' +
         listenTag(x.ep, 'lk-btn lk-clear', T('podcast.listen_to', { episode: x.ep.title })) + esc(T('podcast.listen')) + '</a></li>'; }).join('');
-    if (html !== EPS) { EPS = html; $('.pcast-l', host).innerHTML = html; }
+    if (html !== EPS) { EPS = html; $('.pcast-l', host).innerHTML = html; art(host); }
     host.hidden = !html;
     $$('[data-sc-podcast]').forEach(function (n) { n.hidden = !html; });
   }
@@ -796,7 +798,17 @@
     return '<svg class="rec-l" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="' + v.map(function (x, i) {
       return (i ? 'L' : 'M') + +(i * 100 / (n - 1)).toFixed(1) + ' ' + +(18 - 16 * Math.abs(x - v[0]) / most).toFixed(1); }).join('') + '"/></svg>';
   }
+  /* Pick your lane's two (step 46): the four records in the second card, and in the third who leads the latest board: the
+     most points there, each name of a tie. */
+  function renderLanes() {
+    var wait = RES.state === 'pending', C = RULES.CHALLENGES, last = wait ? null : S.past[Object.keys(S.past).sort(function (a, b) { return S.past[a].iso < S.past[b].iso ? 1 : -1; })[0]], all = last ? compute(last) : [];
+    $$('[data-sc="lanerecords"]').forEach(function (n) { n.innerHTML = (wait ? SC.records : S.records).map(function (r) {
+      return '<div><dt>' + esc(C[r.c].name) + '</dt><dd>' + (wait ? ld(r.v) : esc(r.v)) + '</dd></div>'; }).join(''); });
+    $$('[data-sc="leader"]').forEach(function (n) { n.innerHTML = wait || !all.length ? ld(T('results.ghost.athlete')) : all.filter(function (a) { return a.pts === all[0].pts; }).map(function (a) { return esc(a.name); }).join(' · ') +
+      '<small>' + esc(T('results.pts', { n: all[0].pts })) + ' · ' + esc(last.tab) + '</small>'; });
+  }
   function renderMarks() {
+    renderLanes();
     var host = document.getElementById('marks'); if (!host) return;
     var C = RULES.CHALLENGES;
     if (RES.state === 'pending') {
@@ -868,7 +880,7 @@
       all.map(function (a, i) { return '<tr class="' + (i < 3 ? 'pod' : '') + (a.flag ? ' unk' : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(a.name) + (a.flag ? unclaimedTag : '') + '</th>' +
         ev.order.map(function (k) { return '<td class="num r">' + (a.by[k] || '<span aria-label="' + esc(T('results.dnp')) + '">–</span>') + '</td>'; }).join('') +
         '<td class="barc"><span class="lk-bar" aria-hidden="true"><i data-w="' + Math.round(a.pts / top * 100) + '"></i></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
-      '</tbody></table></div><p class="hint smp">' + esc(T('results.sample')) + '</p></section>' +
+      '</tbody></table></div>' + sample('results.sample') + '</section>' +
       '<section class="res-card lk-panel" aria-label="' + esc(T('results.by_challenge')) + '"><div class="lk-seg lk-scroll ch-tabs" role="tablist" aria-label="' + esc(T('results.challenge')) + '">' + ev.order.map(function (k) {
         return '<button type="button" role="tab" aria-selected="' + (k === S.tab) + '" aria-controls="res-p" tabindex="' + (k === S.tab ? 0 : -1) + '" data-tab="' + k + '"' + (k === S.tab ? ' id="res-t"' : '') + '>' + C[k].name + '</button>'; }).join('') + '</div>' +
       '<div class="res-x" role="tabpanel" tabindex="0" aria-labelledby="res-t" id="res-p"><table class="res lk-table"><thead><tr>' + rankCols + '<th scope="col" class="r">' + esc(c.unit === 'time' ? T('results.col.time') : T('results.col.reps')) + '</th>' + ptsCol + '</tr></thead><tbody>' +
@@ -1017,8 +1029,10 @@
         : (ev.video ? [videoOf(ev.video)] : []).concat((ev.photos || []).map(photoOf));
       list = list.filter(function (m) { return m; });
       var n = list.length, ghosts = '';
-      for (var i = n; i < Math.max(3, n + 1) && i < 4; i++) ghosts += '<div class="ph ghost"><span><b>' + esc(n ? T('board.media.more') : i === 0 ? T('board.media.none') : i === 1 ? T('board.media.no_video') : T('board.media.add')) + '</b><small>' + esc(T('board.media.later')) + '</small></span></div>';
+      /* the empty cards speak to the team: the Editor's frame shows them, a visitor's page has no strip until there is a photo */
+      if (window.SCSITE.editor()) for (var i = n; i < Math.max(3, n + 1) && i < 4; i++) ghosts += '<div class="ph ghost"><span><b>' + esc(n ? T('board.media.more') : i === 0 ? T('board.media.none') : i === 1 ? T('board.media.no_video') : T('board.media.add')) + '</b><small>' + esc(T('board.media.later')) + '</small></span></div>';
       host.innerHTML = tiles(list) + ghosts;
+      var strip = host.closest('[data-sc="evphotos"]'); if (strip) strip.hidden = !host.innerHTML;
       kitMedia(host);
     });
     art();
@@ -1056,14 +1070,12 @@
   ['play', 'pause', 'ended'].forEach(function (t) {
     document.addEventListener(t, function (e) { var f = e.target && e.target.parentNode; if (f && f.classList && f.classList.contains('reel')) f.classList.toggle('on', t === 'play'); }, true);
   });
-  /* The drone slot: with a drone recap chosen, its caption and a Watch button that opens it in the viewer. */
-  var DRONE_WAS = null;
+  /* The drone recap, once one is chosen: its caption and a Watch button that opens it in the viewer. With none, nothing. */
   function renderDrone() {
+    var d = MEDIA.state === 'live' && MEDIA.data.drone ? itemFromApi(MEDIA.data.drone) : null;
     $$('[data-sc="drone"]').forEach(function (host) {
-      if (DRONE_WAS == null) DRONE_WAS = host.innerHTML;
-      var d = MEDIA.state === 'live' && MEDIA.data.drone ? itemFromApi(MEDIA.data.drone) : null;
-      host.innerHTML = d ? '<b>' + esc(d.cap) + '</b><button type="button" class="lk-btn lk-clear lk-40" data-light="' + esc(d.key) + '">' + esc(T('reel.drone.watch')) + '</button>' : DRONE_WAS;
-      host.classList.toggle('has', !!d);
+      host.innerHTML = d ? '<b>' + esc(d.cap) + '</b><button type="button" class="lk-btn lk-clear lk-40" data-light="' + esc(d.key) + '">' + esc(T('reel.drone.watch')) + '</button>' : '';
+      host.classList.toggle('has', !!d); host.hidden = !d;
     });
   }
   /* Step 13: the photos the library sections show (the server drew their tiles) open in the same viewer. */
@@ -1208,7 +1220,7 @@
         '<div class="two">' + field(p + 'name', esc(T('book.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') + field(p + 'em', esc(T('book.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + '</div>' +
         qDraw(bq, p + 'a-') +
         '<p class="err lk-error" role="alert" hidden></p>' + trap(p + 'hp') +
-        '<div class="row"><button type="button" class="lk-btn lk-cut lk-40" data-tampa>' + esc(T('book.form.tampa')) + '</button><button class="lk-btn lk-ink lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
+        '<div class="row"><button class="lk-btn lk-ink lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
       var f = $('form', host), last = null, att = { rid: newId(), trapOff: false, busy: false };
       /* Step 30: the kit's filled fields, and its slider's fill. */
       $$('input[type=text],input[type=email],input[type=date],select,textarea', f).forEach(function (n) { if (!n.closest('.trap, [aria-hidden="true"]')) n.classList.add('lk-field'); });
@@ -1226,7 +1238,7 @@
         last = { what: o ? o.id : '', date: dt, city: city, people: n, pay: pay, extras: ex.map(function (a) { return a.id; }), estimate_cents: Math.round(tot * 100) };
         $('.est', f).innerHTML = o ? '<h4>' + esc(T('book.est.title')) + '</h4>' + lines.map(function (l) { return '<p class="ln"><span>' + esc(l[0]) + '</span><b class="num">' + money(l[1]) + '</b></p>'; }).join('') +
             '<p class="tot"><span>' + esc(pay === 'host' ? T('book.est.host') : T('book.est.guest')) + '</span><b class="num lk-num">' + money(tot) + '</b></p>' +
-            '<p class="hint smp">' + esc((pay === 'guest' ? T('book.est.head', { price: money(Math.ceil(tot / n)), n: n }) + ' ' : '') + T('book.est.sample')) + '</p>'
+            '<p class="hint">' + esc((pay === 'guest' ? T('book.est.head', { price: money(Math.ceil(tot / n)), n: n }) + ' ' : '') + T('book.est.sample')) + '</p>'
           : '<p class="hint">' + esc(T('book.est.pick')) + '</p>';
         var what = o ? o.name : T('book.summary.event');
         if (city) what = T('book.summary.in', { what: what, city: city });
@@ -1234,11 +1246,6 @@
           (ex.length ? ' ' + T('book.summary.extras', { extras: ex.map(function (a) { return a.name; }).join(', ') }) : '') + (o ? ' ' + T('book.summary.estimate', { total: money(tot) }) : '');
       }
       f.addEventListener('input', sum); sum();
-      f.addEventListener('click', function (e) { if (!e.target.closest('[data-tampa]')) return;
-        var tp = SC.events.filter(function (x) { return x.id === 'tampa'; })[0];
-        $('input[value="conference"]', f).checked = true; $('#' + p + 'date', f).value = tp ? tp.iso : ''; $('#' + p + 'city', f).value = T('book.tampa.city'); $('#' + p + 'n', f).value = 120; $('input[value="host"]', f).checked = true;
-        $$('.chip input', f).forEach(function (x) { x.checked = x.value === 'dj' || x.value === 'drone'; }); $('#' + p + 'n', f).dispatchEvent(new Event('input', { bubbles: true }));
-        toast(T('book.tampa.toast')); });
       /* Where a server error belongs: the control to focus. */
       function at(fld) {
         var m = { 'details.what': 'input[name="' + p + 't"]', 'details.date': '#' + p + 'date', 'details.city': '#' + p + 'city', 'details.people': '#' + p + 'n',
@@ -1294,7 +1301,7 @@
               : v ? bar + '<span class="num">' + TR('crew.role.filled', { need: r.need }, { have: '<b>' + have + '</b>' }) + '</span>'
               : '<span class="num">' + TR('crew.role.needed', null, { need: '<b>' + r.need + '</b>' }) + '</span>') + '</div>' +
             (wait ? ld(T('crew.role.take'), 'lk-btn lk-ledge lk-40') : full ? '<button type="button" class="lk-btn lk-ledge lk-40" disabled>' + esc(T('crew.role.full')) + '</button>' : '<button type="button" class="lk-btn lk-ledge lk-40" data-vol="' + i + '">' + esc(T('crew.role.take')) + '</button>') + '</li>'; }).join('') +
-        '</ul><p class="hint smp">' + esc(T('crew.sample')) + '</p>';
+        '</ul>' + sample('crew.sample');
     });
     refresh();
   }
@@ -1350,13 +1357,13 @@
   function renderFaq() {
     $$('[data-sc="faq"]').forEach(function (host, hi) {
       host.innerHTML = '<div class="fld faq-s"><label for="fq' + hi + '">' + esc(T('faq.search')) + '</label><span class="lk-find">' + I.search + '<input id="fq' + hi + '" class="lk-search" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(T('faq.search.placeholder')) + '"></span></div><div class="faq-g"></div>' +
-        '<p class="hint smp">' + esc(T('faq.sample')) + '</p>';
+        sample('faq.sample');
       /* An answer may name the prize and how long a booked Circuit lasts: {prize} and {minutes}. */
       var vars = { prize: money(L('prize').amount), minutes: L('circuit').minutes };
       var groups = L('faq').map(function (g) { return { title: g.title, items: g.items.map(function (x) { return [x.q, window.SCSITE.fill(x.a, vars), x.src]; }) }; });
       function draw(q) { var any = 0, out = groups.map(function (g) { var items = g.items.filter(function (x) { return !q || (x[0] + ' ' + x[1]).toLowerCase().indexOf(q) >= 0; }); any += items.length;
           return items.length ? '<section class="faq-sec"><h3>' + esc(g.title) + '</h3>' + items.map(function (x) {
-            return '<details class="fq"' + (q ? ' open' : '') + '><summary><span>' + marked(x[0], q) + '</span></summary><div class="fq-a"><p>' + marked(x[1], q) + '</p><span class="tag src ' + esc(x[2]) + '">' + esc(T(SRC[x[2]] || 'faq.src.site')) + '</span></div></details>'; }).join('') + '</section>' : ''; }).join('');
+            return '<details class="fq"' + (q ? ' open' : '') + '><summary><span>' + marked(x[0], q) + '</span></summary><div class="fq-a"><p>' + marked(x[1], q) + '</p>' + (window.SCSITE.editor() ? '<span class="tag src ' + esc(x[2]) + '">' + esc(T(SRC[x[2]] || 'faq.src.site')) + '</span>' : '') + '</div></details>'; }).join('') + '</section>' : ''; }).join('');
         $('.faq-g', host).innerHTML = any ? out : '<p class="faq-0">' + TR('faq.none', { q: q }) + '</p>'; }
       draw(''); $('input', host).addEventListener('input', function (e) { draw(e.target.value.trim().toLowerCase()); });
     });
@@ -1364,9 +1371,12 @@
 
   /* ---------- the privacy window ---------- */
   function privacyOpen() {
-    var d = dlg('sc-priv', T('privacy.window.label'));
+    var d = dlg('sc-priv', T('privacy.window.label')), points = [T('privacy.point.1'), T('privacy.point.2'), T('privacy.point.3')].filter(Boolean).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
+    d.classList.add('mini');
     d.innerHTML = head(esc(T('privacy.kicker')), esc(T('privacy.title')), esc(T('privacy.close'))) + '</header><div class="lk-window-b dlg-b notes"><p>' + esc(T('privacy.intro')) + '</p>' +
-      '<ul class="dots-l"><li>' + esc(T('privacy.point.1')) + '</li><li>' + esc(T('privacy.point.2')) + '</li><li>' + esc(T('privacy.point.3')) + '</li></ul><p class="hint smp">' + esc(T('privacy.sample')) + '</p></div>';
+      (points ? '<ul class="dots-l">' + points + '</ul>' : '') + (T('privacy.sample') ? '<p class="hint">' + esc(T('privacy.sample')) + '</p>' : '') + '</div>' +
+      '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN1 + '" data-sc-open="contact">' + esc(T('privacy.ask')) + '</button></footer>';
+    $('[data-sc-open]', d).addEventListener('click', function () { d.close(); });
     d.showModal();
   }
 
