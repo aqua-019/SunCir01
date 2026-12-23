@@ -62,7 +62,9 @@ const css = read('public/look.css');
 const rules = (text) => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
 
 test('look.css: glass only on controls, never on a panel, a raised card, a well or a photo', () => {
-  const CONTROLS = ['.lk-clear', '.lk-search', '.lk-word', '.lk-seg', '.lk-caption', '.lk-dock', '.lk-tabbar', '.lk-toast', '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon'];
+  const CONTROLS = ['.lk-clear', '.lk-search', '.lk-word', '.lk-seg', '.lk-caption', '.lk-dock', '.lk-tabbar', '.lk-toast', '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon',
+    // Step 44: a pill with no blur of its own, and the hero's card, the one card that is glass.
+    '.lk-flat', '.lk-glass'];
   const glassy = rules(css).filter((r) => /backdrop-filter:\s*var|background-color:\s*var\(--glass(-solid)?\)|--glass-depth\)/.test(r.body));
   assert.ok(glassy.length >= 3, 'the recipe is there');
   for (const r of glassy) {

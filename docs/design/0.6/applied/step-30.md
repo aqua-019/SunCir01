@@ -45,6 +45,7 @@ take in:
 - **A glass pill without its blur**: `lk-caption`, `lk-word` and `lk-icon` on `--glass-solid` with no
   `backdrop-filter`, for glass that repeats on one screen (above, "Done differently"). A modifier (`lk-flat`?) would
   save each part its own rule.
+  **In the kit from step 44** (`docs/look.md`, "Glass in glass").
 - **The Sun status chip's glow.** Scoping the sheen fixed the band across the page; `lk-status lk-sun` still has the Sun
   button's glow (its box shadow). Step 30 uses no Sun chip (one Sun per view, the dock's), so nothing shows it.
   **In the kit from step 44** (`docs/look.md`, "Status chips").

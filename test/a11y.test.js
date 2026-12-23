@@ -25,7 +25,7 @@ test('known.json lists no problem, and the axe check still reads it', () => {
 
 test('the top\'s facts are a dl of dt and dd pairs; the card holds See the board and no Register (step 29)', () => {
   const html = render(defaultDocument(), 'home', { templates: loadTemplates() });
-  const board = /<div class="board"[^>]*>([\s\S]*?)<\/section>/.exec(html)[1];
+  const board = /<div class="board lk-glass"[^>]*>([\s\S]*?)<\/section>/.exec(html)[1];
   const dl = /<dl>([\s\S]*?)<\/dl>/.exec(board)[1];
   const groups = [...dl.matchAll(/<div class="b-[a-z]+">([\s\S]*?)<\/dd><\/div>/g)].map((m) => m[1] + '</dd>');
   assert.deepEqual(groups.map((g) => /<dt[^>]*>([^<]*)<\/dt>/.exec(g)[1]), ['Next Circuit', 'Start', 'Where', 'Entry', 'Countdown']);

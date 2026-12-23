@@ -375,7 +375,7 @@
   function removeAlert(r, k, paidWords) {
     var d = $('#rm-dlg');
     if (!d) {
-      d = h('dialog', { id: 'rm-dlg', class: 'adm-dlg rm-dlg', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' });
+      d = h('dialog', { id: 'rm-dlg', class: 'adm-dlg rm-dlg lk-window', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' });
       d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
       document.body.appendChild(d);
     }

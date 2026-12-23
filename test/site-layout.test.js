@@ -358,8 +358,8 @@ test('step 30: the library in the 0.6 kit: media cards with glass caption pills,
   const html = draw(arrangedDocument(IDS, { layouts: { cta: 'quiet' } }), 'home', { media: MEDIA });
   const photos = sectionHtml(html, 'photos-1');
   assert.match(photos, /<p class="lk-kicker">Moments<\/p><h2 class="lk-h2">From the last Circuit<\/h2>/);
-  assert.match(photos, /<button type="button" class="ph lk-media" data-light="m:[^"]+"><img [^>]+><span class="lk-caption lib-cap"><b>Caption 0<\/b><small>Dec 19<\/small><\/span><\/button>/);
-  assert.match(sectionHtml(html, 'video-1'), /<\/video><span class="lk-icon reel-go" aria-hidden="true"><svg aria-hidden="true"[^>]*>[^]*?<\/svg><\/span>/);
+  assert.match(photos, /<button type="button" class="ph lk-media" data-light="m:[^"]+"><img [^>]+><span class="lk-caption lk-flat lib-cap"><b>Caption 0<\/b><small>Dec 19<\/small><\/span><\/button>/);
+  assert.match(sectionHtml(html, 'video-1'), /<\/video><span class="lk-icon lk-flat reel-go" aria-hidden="true"><svg aria-hidden="true"[^>]*>[^]*?<\/svg><\/span>/);
   assert.match(sectionHtml(html, 'cta-1'), /<button type="button" class="lk-btn lk-cut lk-48" data-sc-open="reg" data-sc-feat>/);
   assert.match(sectionHtml(html, 'numbers-1'), /<div class="lk-well lk-stat"><dt>Races held<\/dt><dd class="num lk-num">24<\/dd><\/div>/);
   assert.match(sectionHtml(html, 'quote-1'), /<figcaption><b class="lk-label">/);

@@ -47,6 +47,8 @@ export function kitCss() {
 .kit .lk-iconlinks{margin-top:56px}
 .kit .kit-worded{margin-top:12px}
 .kit-tip>.lk-tip{display:block;left:0;transform:none}
+.kit-glass{border-radius:24px}
+.kit .kit-cap-in{position:static}
 @media (max-width:640px){
 .kit .kit-lines{margin-top:12px}
 }
@@ -219,6 +221,9 @@ export function kitPage(setId, { motion = true } = {}) {
 <h2 class="lk-h2">Choices</h2>
 <fieldset><legend class="kit-cap">A raised card each</legend><div class="kit-grid"><label class="lk-raised lk-choice kit-card"><input class="lk-radio" type="radio" name="k-c" checked><span>Dusk</span></label><label class="lk-raised lk-choice kit-card"><input class="lk-radio" type="radio" name="k-c"><span>Sunrise</span></label></div></fieldset>
 <fieldset><legend class="kit-cap">A photo each</legend><div class="lk-picks"><label class="lk-pick"><input type="radio" name="k-p" checked><span class="lk-media"><img src="/media/s7-ocean.jpg" alt=""></span><span class="lk-pick-ck" aria-hidden="true">✓</span><span>The ocean</span></label><label class="lk-pick"><input type="radio" name="k-p"><span class="lk-well">None</span><span>No photo</span></label></div></fieldset>
+
+<h2 class="lk-h2">Glass in glass</h2>
+<div class="kit-photo"><img src="/media/s7-groupbeach.jpg" alt=""><div class="kit-two"><div class="lk-glass kit-card kit-glass"><p class="lk-label">A glass card</p><p class="kit-text">The next event, on the sky.</p><button type="button" class="lk-btn lk-clear">See the board</button></div><div><span class="lk-caption lk-flat kit-cap-in">Heat 2, no blur</span></div></div></div>
 
 </main>
 </body>

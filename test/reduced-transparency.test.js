@@ -16,12 +16,12 @@ const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 // taken out of one fails here. A template is read for its <style> block.
 const ANSWERS = {
   'public/look.css': ['.lk-clear', '.lk-search', '.lk-word', '.lk-seg', '.lk-caption', '.lk-dock', '.lk-tabbar', '.lk-toast',
-    '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon'],
+    '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon', '.lk-glass'],
   'public/ui.css': ['dialog.sc-dlg'],
   'public/admin/admin.css': ['.help-q', '.status', '.pt-toast', '.adm-dlg-h', '.door-toast'],
   'public/admin/editor.css': ['.ed-bar', '.ed-hp-top'],
   'public/gallery/gallery.css': ['.gal .ph-c'],
-  'site/templates/home.html': ['.board', '.sc-menu::backdrop'],
+  'site/templates/home.html': ['.sc-menu::backdrop'],
 };
 // A curtain is not glass: it is a scrim with a blur. Its answer is 92% of the set's well, and no blur.
 const CURTAIN = /::backdrop$/;

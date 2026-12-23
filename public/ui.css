@@ -132,8 +132,6 @@ dialog.sc-dlg{margin:auto 0 0;width:100%;max-width:100%;height:calc(100dvh - 8px
 .dlg-k{display:flex;align-items:center;gap:10px;margin-bottom:8px;font:700 var(--fs-kicker)/1.25 var(--font-d);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
 .dlg-k::before{content:"";flex:none;width:22px;height:3px;border-radius:2px;background:var(--coral)}
 .dlg-h h2{font:800 1.75rem/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
-/* Glass on the window's glass: the tint, rim and highlight, no second blur (README, "Glass"). */
-dialog.sc-dlg .lk-icon,dialog.sc-dlg .lk-clear,dialog.sc-dlg .lk-seg,dialog.sc-dlg .lk-caption,dialog.sc-dlg .lk-toast{-webkit-backdrop-filter:none;backdrop-filter:none}
 .dlg-h .x{margin:-2px 0 0}
 .dlg-h .x svg{width:18px;height:18px}
 /* The body: opaque, raised, scrolling on its own. */
@@ -508,7 +506,6 @@ table.res{font-size:.875rem}
 .reel.on .reel-go{opacity:0}
 /* At most three glass layers on a screen: the play pill sits on the video beside the caption pill, so it keeps the
    glass's tint, rim and highlight on the solid tint, without a blur of its own (the dock and the caption have theirs). */
-.reel .reel-go{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* The wave bars (D6085): seven bars in --tide, each its own height at rest; while the set plays they step at seven
    tempos that never realign, and swell with the kick. */
 .wavebars{display:flex;align-items:flex-end;gap:6px;height:40px;color:var(--tide)}

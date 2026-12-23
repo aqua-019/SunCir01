@@ -82,6 +82,19 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
 .lk-clear,.lk-search,.lk-word,.lk-seg,.lk-caption,.lk-dock,.lk-tabbar,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-icon{
  background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
+/* Glass in glass (step 44): what lies on glass takes the tint, the rim and the shine, and no second blur. lk-flat: one
+   glass pill at the 92% tint with no blur of its own, where a screen shows many (a grid's captions) or it lies on a
+   video. lk-glass: the one card that is glass, on the hero's sky, its tint stronger, so that words read on it. */
+.lk-glass{position:relative;background-color:color-mix(in srgb,var(--glass-solid) 80%,transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth)}
+.lk-glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+:is(.lk-dock,.lk-toast,.lk-alert,.lk-sheet,.lk-glass,.lk-window) :is(.lk-clear,.lk-icon,.lk-seg,.lk-search,.lk-word,.lk-caption,.lk-toast){-webkit-backdrop-filter:none;backdrop-filter:none}
+.lk-flat{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.lk-glass{background-color:var(--glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce){
+.lk-glass{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 /* ── end: glass ── */
 
 /* ── part: type (step 28) ── */

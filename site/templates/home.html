@@ -106,7 +106,7 @@ figure.shot figcaption{font-size:.86rem;color:var(--ink-2)}
 .sc-nav a[aria-current],.sc-nav a:hover{color:var(--ink)}
 .sc-nav:hover a:not(:hover){color:var(--ink-3)}
 .sc-reg{flex:none}
-.sc-menu-btn{display:none;flex:none;-webkit-backdrop-filter:none;backdrop-filter:none} /* glass in the dock's glass: no second blur */
+.sc-menu-btn{display:none;flex:none}
 .sc-menu-btn svg,.sc-menu-x svg{width:20px;height:20px}
 @media(max-width:1060px){
 .sc-nav a{padding:0 .45rem}
@@ -161,18 +161,12 @@ body{--sc-bh:0px}
 /* The next event's card: the date tile (a tile, not a button), the facts, the countdown in four wells, See the board
    and the spots as a count chip. Its glass is the kit's recipe on a stronger tint; the glass inside it does not blur
    again. */
-.board{position:relative;margin-top:28px;max-width:560px;padding:14px;border-radius:24px;color:var(--ink);
- background-color:color-mix(in srgb,var(--glass-solid) 80%,transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth)}
-.board::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
-.board .lk-clear,.board .lk-well,.shore-meta .lk-clear{-webkit-backdrop-filter:none;backdrop-filter:none}
-/* No backdrop-filter, or reduced transparency (step 36: neither had an answer): the card goes to the 92% tint and its
-   blur goes, as the kit's glass; the phone menu's curtain goes to 92% of the well, and its blur goes. */
+.board{margin-top:28px;max-width:560px;padding:14px;border-radius:24px;color:var(--ink)}
+/* No backdrop-filter, or reduced transparency (step 36): the phone menu's curtain goes to 92% of the well, and its blur goes. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-.board{background-color:var(--glass-solid)}
 .sc-menu::backdrop{background:color-mix(in oklab,var(--well) 92%,transparent)}
 }
 @media (prefers-reduced-transparency:reduce){
-.board{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 .sc-menu::backdrop{background:color-mix(in oklab,var(--well) 92%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 .b-tile{position:absolute;left:14px;top:14px;display:grid;place-content:center;justify-items:center;width:54px;height:58px;border-radius:14px;background:var(--coral);color:var(--on-coral);text-align:center}
@@ -199,7 +193,7 @@ body{--sc-bh:0px}
 .b-go{display:flex;align-items:center;gap:8px;margin-top:12px}
 .b-go .lk-clear{flex:1}
 /* The particle meter: a glass pill, bottom right; its Pause is glass in glass, so it does not blur again. */
-.shore-meta{position:absolute;right:16px;bottom:16px;z-index:1;gap:10px;min-height:44px;padding:0 6px 0 16px;font-size:.8125rem;font-weight:600;color:var(--ink);background-color:color-mix(in srgb,var(--glass-solid) 80%,transparent)}
+.shore-meta{position:absolute;right:16px;bottom:16px;z-index:1;gap:10px;min-height:44px;padding:0 6px 0 16px;font-size:.8125rem;font-weight:600;color:var(--ink)}
 .shore-meta small{font-size:.75rem;color:var(--ink)}
 @media(min-width:901px){
 .hero{min-height:clamp(820px,92svh,900px)}

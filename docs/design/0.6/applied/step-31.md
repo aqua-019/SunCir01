@@ -62,6 +62,7 @@ take in:
   and above a window's footer, inside an open window so the top layer does not hide it) is `.sc-toast`.
 - **Glass in glass**: `lk-icon`, `lk-clear`, `lk-seg`, `lk-caption` and `lk-toast` inside a window keep glass's tint,
   rim and highlight on `--glass-solid` with no blur of their own. Step 30's `lk-flat?` would cover it.
+  **In the kit from step 44** (`docs/look.md`, "Glass in glass").
 - **The status chip with a sign**: the pay page's chip, a round sign (✓, !, a clock, i) in the state's tone at 22%,
   with the state's title where it has one. `lk-status` has no place for a sign.
   **In the kit from step 44** (`docs/look.md`, "Status chips").

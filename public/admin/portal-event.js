@@ -673,7 +673,7 @@
   function waiverOpen(id, version, k) {
     var d = $('#waiver-dlg');
     if (!d) {
-      d = h('dialog', { id: 'waiver-dlg', class: 'adm-dlg', 'aria-labelledby': 'waiver-dlg-h' });
+      d = h('dialog', { id: 'waiver-dlg', class: 'adm-dlg lk-window', 'aria-labelledby': 'waiver-dlg-h' });
       d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
       document.body.appendChild(d);
     }

@@ -524,7 +524,6 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 [data-screen="event"] .reg-answers .ans-kv,.rm-form .fld:first-of-type{margin-top:8px}
 .waiver-line{display:inline-flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 /* a glass button in the window's glass header takes the tint and the rim, not a second blur */
-#waiver-dlg .adm-dlg-h .lk-clear,.rm-dlg .lk-clear{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* the team's note: a filled field, Save as a Ledge */
 .reg-teamnote{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 /* as it was; section 3 mends it */ .reg-teamnote textarea.lk-field{min-height:48px;padding-block:0}

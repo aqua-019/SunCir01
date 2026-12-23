@@ -123,9 +123,6 @@ section.l-across .lanes{grid-template-columns:1fr}
 .lib .ph.lk-media:focus-visible,a.lib-logo:hover,a.lib-logo:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .lib .ph.lk-media img{transition:transform var(--spring-fx-t) var(--spring-fx)}
 .lib .ph.lk-media:hover img{transform:scale(1.03)}
-/* Every photo's caption pill is glass's tint, rim and highlight without a blur of its own: a grid shows up to eight at
-   once, and a screen keeps to three glass layers. */
-.lib .lk-caption{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 .lib-cap{display:grid;gap:2px;max-width:calc(100% - 20px);min-height:28px;padding:6px 12px;line-height:1.15;border-radius:14px}
 .lib-cap b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lib-cap small{font:600 .7rem/1.1 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink-2)}

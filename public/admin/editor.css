@@ -208,9 +208,7 @@ textarea.ed-box.lk-field{min-height:48px}
 .ed-more{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;gap:8px;min-width:min(20rem,100%);padding:10px;border-radius:var(--r-raised);
  background:var(--surface-2);box-shadow:var(--depth-raised)}
 .ed-more .lk-btn{justify-content:flex-start;white-space:normal;text-align:left}
-/* glass inside glass: no second blur */
-.ed-bar .lk-clear,.ed-toast .lk-clear,.ed-sheet .lk-clear,.ed-sheet .lk-search,.ed-lib-pick .lk-clear,.ed-hp-top .lk-clear,
-.ed-link-pick .lk-clear{-webkit-backdrop-filter:none;backdrop-filter:none}
+.ed-bar .lk-clear,.ed-hp-top .lk-clear{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* the toast: the kit's, above the bar; Undo in Clear glass */
 .ed-toast{position:fixed;z-index:36;left:12px;right:12px;bottom:calc(7.5rem + env(safe-area-inset-bottom));max-width:30rem;margin-inline:auto}
 .ed-toast .lk-toast-i .ed-ic{width:16px;height:16px;stroke-width:2.5}
