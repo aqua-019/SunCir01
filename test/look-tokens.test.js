@@ -67,6 +67,9 @@ const ROLES = {
   '--water-deep': 'particle water, deep', '--water-sea': 'particle water, sea', '--water-coral': 'particle water, coral', '--water-gold': 'particle water, gold',
   '--water-foam': 'particle water, foam', '--water-sand': 'particle water, sand', '--water-wet': 'particle water, wet',
 };
+// Step 45: a colour that has a surface has two neighbours, the lit side and the shaded side (docs/design/0.8/depth.md).
+const SIDED = ['--bg', '--bg-alt', '--surface', '--surface-2', '--well', '--coral', '--gold', '--ok', '--tide', '--mauve', '--num'];
+for (const name of SIDED) Object.assign(ROLES, { [`${name}-lit`]: `${ROLES[name]}, lit side`, [`${name}-shade`]: `${ROLES[name]}, shaded side` });
 // Written another way than oklch(), and why. Each gives its oklch() beside it.
 const WATER = ['--water-deep', '--water-sea', '--water-coral', '--water-gold', '--water-foam', '--water-sand', '--water-wet'];   // hex, always: shore.js reads a hex and nothing else
 const TRANSLUCENT = ['--glass', '--glass-p', '--glass-solid', '--glass-rim', '--shadow', '--pat'];   // rgba(), as tokens.md gives them

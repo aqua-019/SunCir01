@@ -23,6 +23,18 @@
  --num:oklch(.849 .135 84.9)/* big numbers · #F6C65B */;--tide:oklch(.66 .055 230.3)/* tide · #6F99AE */;
  --mauve:oklch(.639 .036 333.9)/* dusk · #9A8495 */;--ok:oklch(.757 .072 162.8)/* success · #86BFA3 */;
  --err:oklch(.8 .1 14.9)/* error · #F7A3A9 */;--focus:oklch(.8 .099 254.9)/* focus ring · #92C1FD */;
+ /* the lit side and the shaded side of each colour that has a surface (step 45): docs/design/0.8/depth.md */
+ --bg-lit:oklch(.213 .009 71)/* ground, lit side · #1C1815 */;--bg-shade:oklch(.167 .008 26.2)/* ground, shaded side · #120D0D */;
+ --bg-alt-lit:oklch(.232 .011 71)/* ground, alternate sections, lit side · #211D18 */;--bg-alt-shade:oklch(.186 .01 26.2)/* ground, alternate sections, shaded side · #171111 */;
+ --surface-lit:oklch(.249 .011 71)/* surface, lit side · #25211C */;--surface-shade:oklch(.203 .01 26.2)/* surface, shaded side · #1B1514 */;
+ --surface-2-lit:oklch(.296 .012 69.6)/* raised, lit side · #312C26 */;--surface-2-shade:oklch(.25 .011 24.8)/* raised, shaded side · #27201F */;
+ --well-lit:oklch(.162 .003 238.4)/* well, lit side · #0D0E0F */;--well-shade:oklch(.14 .003 283.2)/* well, shaded side · #09090A */;
+ --coral-lit:oklch(.762 .15 53.8)/* sun, lit side · #FA944C */;--coral-shade:oklch(.681 .15 25.8)/* sun, shaded side · #E66F67 */;
+ --gold-lit:oklch(.884 .135 93.3)/* gold, lit side · #F7D767 */;--gold-shade:oklch(.814 .135 69.5)/* gold, shaded side · #FAB158 */;
+ --ok-lit:oklch(.792 .072 144.6)/* success, lit side · #9FC89F */;--ok-shade:oklch(.708 .072 182.4)/* success, shaded side · #6BB0A4 */;
+ --tide-lit:oklch(.702 .055 209.3)/* tide, lit side · #76A9B2 */;--tide-shade:oklch(.611 .055 249.9)/* tide, shaded side · #6A86A4 */;
+ --mauve-lit:oklch(.681 .036 353.5)/* dusk, lit side · #AB909A */;--mauve-shade:oklch(.59 .036 312.9)/* dusk, shaded side · #85778D */;
+ --num-lit:oklch(.884 .135 93.3)/* big numbers, lit side · #F7D767 */;--num-shade:oklch(.814 .135 69.5)/* big numbers, shaded side · #FAB158 */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
  --paper:oklch(.935 .005 78.3)/* paper · #EBE9E6 */;--on-paper:oklch(.234 .016 53.8)/* on paper · #241C17 */;
  /* glass, shadow and the pattern */

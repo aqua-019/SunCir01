@@ -23,6 +23,18 @@
  --num:oklch(.52 .155 38.2)/* big numbers · #AF3F17 */;--tide:oklch(.5011 .0904 231.88)/* tide · #1E6C8E */;
  --mauve:oklch(.55 .089 335.4)/* dusk · #925D86 */;--ok:oklch(.4804 .0896 160.07)/* success · #256D4C */;
  --err:oklch(.499 .17 21.9)/* error · #AF2934 */;--focus:oklch(.5499 .1695 254.88)/* focus ring · #1570D1 */;
+ /* the lit side and the shaded side of each colour that has a surface (step 45): docs/design/0.8/depth.md */
+ --bg-lit:oklch(.975 .02 96.4)/* ground, lit side · #FAF7E8 */;--bg-shade:oklch(.949 .017 51.6)/* ground, shaded side · #F8EBE4 */;
+ --bg-alt-lit:oklch(.951 .025 97.1)/* ground, alternate sections, lit side · #F3EFDD */;--bg-alt-shade:oklch(.925 .022 52.3)/* ground, alternate sections, shaded side · #F3E3D9 */;
+ --surface-lit:oklch(.995 .012 101.7)/* surface, lit side · #FFFEF5 */;--surface-shade:oklch(.98 .012 56.9)/* surface, shaded side · #FFF7F1 */;
+ --surface-2-lit:oklch(.945 .026 99.2)/* raised, lit side · #F1EEDA */;--surface-2-shade:oklch(.919 .023 54.4)/* raised, shaded side · #F1E1D6 */;
+ --well-lit:oklch(.919 .029 49.9)/* well, lit side · #F5DFD4 */;--well-shade:oklch(.907 .028 94.7)/* well, shaded side · #E6E0CC */;
+ --coral-lit:oklch(.762 .15 53.8)/* sun, lit side · #FA944C */;--coral-shade:oklch(.681 .15 25.8)/* sun, shaded side · #E66F67 */;
+ --gold-lit:oklch(.836 .14 88.4)/* gold, lit side · #EFC450 */;--gold-shade:oklch(.766 .14 64.6)/* gold, shaded side · #F09E47 */;
+ --ok-lit:oklch(.515 .09 141.9)/* success, lit side · #487443 */;--ok-shade:oklch(.431 .079 179.7)/* success, shaded side · #005E51 */;
+ --tide-lit:oklch(.543 .09 210.9)/* tide, lit side · #137D8D */;--tide-shade:oklch(.452 .09 251.5)/* tide, shaded side · #2C5886 */;
+ --mauve-lit:oklch(.592 .089 355)/* dusk, lit side · #A86780 */;--mauve-shade:oklch(.501 .089 314.4)/* dusk, shaded side · #765387 */;
+ --num-lit:oklch(.555 .154 46.6)/* big numbers, lit side · #B84F01 */;--num-shade:oklch(.485 .155 22.8)/* big numbers, shaded side · #A52E33 */;
  /* paper: the pass, a switch's knob, a sponsor's logo */
  --paper:oklch(.986 .007 80.7)/* paper · #FDFAF5 */;--on-paper:oklch(.234 .016 53.8)/* on paper · #241C17 */;
  /* glass, shadow and the pattern */

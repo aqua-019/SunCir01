@@ -71,6 +71,19 @@ it, the chosen tab's ink against the others' `--ink-3` is 2.79:1 in Sunrise, so 
 `test/site-themes.test.js` holds `--coral-text` at 3:1 on every ground in every set, and `test/look.test.js` allows no
 `--coral` line, border, outline or icon on a chosen state.
 
+**The lit side and the shaded side** (step 45). A colour that has a surface has two near neighbours: `-lit`, a little
+lighter and turned toward the sun, and `-shade`, a little darker and turned toward the sea. The light comes from the top
+left. Eleven colours have them: the grounds and surfaces (`--bg`, `--bg-alt`, `--surface`, `--surface-2`, `--well`), the
+sun and gold (`--coral`, `--gold`), `--ok`, `--tide` and `--mauve`, and the big numbers' `--num`, which in Sunrise is not
+the gold. The values are [design/0.8/depth.md](design/0.8/depth.md)'s, written out in every set, so any browser draws them
+and a test reads them. In High contrast both are the colour itself, so everything drawn from them is flat there with no
+rule of its own. `test/site-themes.test.js` holds every word's colour at 4.5:1 on both sides of every ground, the words on
+the sun and on gold on both sides of each, and the numbers and the focus ring at 3:1. Two things it knows by name:
+
+- Sunrise's sun as text in a well (4.45:1 on the flat well, 4.49:1 on its shaded side) is for words of 24 px and up.
+- A control's border on a raised card's lit corner is 2.70:1 in Dusk and 2.77:1 in Graphite. There the border shows the
+  control against its own fill (`--field`, 3:1 or more).
+
 `public/look.css` adds what is the same in every set, in its `:root`:
 
 - **Motion**: `--spring` (what moves or scales, 226 ms) and `--spring-fx` (colour and opacity, 231 ms), as `linear()`
