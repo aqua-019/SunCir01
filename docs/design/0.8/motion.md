@@ -38,6 +38,8 @@ cannot be undone stays an alert with Cancel first.
 | One place of the portal to another | A chevron edge crosses, in the direction of the tab bar | V0420 (Chevron ground wipe with crumbling edge) |
 | A part of an event to another | The content fades through, 120 ms | |
 
+- Step 47 kept the portal's two and left out the first two, whose first frame came later than 150 ms after the press on a slow
+  phone ([step-47.md](step-47.md) has the numbers).
 - Built with the browser's own view transitions. Where it has none, the change is the cut it is today, and nothing else
   is different.
 - **Never two at once** (NOPAIR-427): no circle cover while a card is growing.

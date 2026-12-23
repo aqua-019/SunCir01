@@ -1,10 +1,10 @@
 /* Step 25 on the event screen: the Waitlist part (#event/<slug>/waitlist: who is waiting, offering a spot, removing
    with Undo, and for owners the waitlist's own CSV) and a sign-up's team note (the open sign-up's "Team note" box, and
    the mark on its row). Also the open sign-up's pass email line and its button to send the pass again, moved here from
-   portal-event.js in step 25 to keep that file under 1,000 lines, and from step 33 Remove's alert (removeAlert), for the
-   same reason.
+   portal-event.js in step 25 to keep that file under 1,000 lines, and from step 33 Remove's alert (removeAlert) and from
+   step 47 its PayPal lines (regFlags), for the same reason.
 
-   Adds to SCPORTAL: loadWaitlist, drawWaitlist, noteBox, noteTag, passBox, removeAlert. Takes from SCPORTAL: what portal.js adds, as
+   Adds to SCPORTAL: loadWaitlist, drawWaitlist, noteBox, noteTag, passBox, removeAlert, regFlags. Takes from SCPORTAL: what portal.js adds, as
    listed below; from portal-event.js, runReg and renderList. Shares: ev (portal-event.js; the Waitlist part keeps its own
    state in ev.wl, made here, and a note being typed in ev.drafts, as every box on the open sign-up does).
 
@@ -16,10 +16,10 @@
   var A = window.SCADMIN, S = window.SCSIGNUPS;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, h = D.h, when = D.when, plural = D.plural, mailto = D.mailto, lower = D.lower, keepPlace = D.keepPlace,
-    putBack = D.putBack, ask = D.ask;
+    putBack = D.putBack, ask = D.ask, dollars = D.dollars;
   var state = P.state, bound = P.bound, status = P.status, note = P.note, loading = P.loading, loaded = P.loaded,
     handled = P.handled, failed = P.failed, busy = P.busy, isOwner = P.isOwner, reasonText = P.reasonText,
-    resumeText = P.resumeText;
+    resumeText = P.resumeText, flagText = P.flagText, captureLine = P.captureLine;
   // From the other files, found in SCPORTAL when called.
   var runReg = P.late('runReg'), renderList = P.late('renderList');
   var ev;
@@ -140,7 +140,7 @@
         h('p', { class: 'hint', text: stateLine(e) }),
         offerMailLine(e),
         h('div', { class: 'row wl-row-acts' }, [
-          h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', 'data-k': 'wl:rm:' + e.id, disabled: w.saving, text: 'Remove',
+          h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', 'data-k': 'wl:rm:' + e.id, disabled: w.saving, text: 'Remove',
             'aria-label': 'Remove ' + e.name + ' from the waitlist', onclick: function () { removeEntry(e); } })
         ])
       ])
@@ -187,7 +187,7 @@
       if (r.waitlist) { w2.data = Object.assign({}, r.waitlist, { email: r.email }); w2.sig = null; } else w2.again = true;
       note(offerNote(r));
     }, {
-      offline: 'Not confirmed: the portal could not be reached, so the offer may or may not have gone. Look at the list once it reloads before you offer again.',
+      offline: P.noAnswer('the offer may or may not have gone. Look at the list once it reloads before you offer again.'),
       lead: 'Not offered.'
     });
   }
@@ -210,7 +210,7 @@
       w.sig = null;
       toast('Removed ' + e.name + ' from the waitlist.', function () { restore(e, mine); }, hadFocus);
     }, {
-      offline: 'Not confirmed: the portal could not be reached, so they may or may not have been removed. The list reloads when the connection is back.',
+      offline: P.noAnswer('they may or may not have been removed. The list reloads when the connection is back.'),
       lead: 'Not removed.'
     });
   }
@@ -222,27 +222,12 @@
       w.again = true;
       note('Put ' + e.name + ' back on the waitlist.');
     }, {
-      offline: 'Not confirmed: the portal could not be reached, so they may or may not be back on the list. It reloads when the connection is back.',
+      offline: P.noAnswer('they may or may not be back on the list. It reloads when the connection is back.'),
       lead: 'Not put back.'
     });
   }
 
-  function onExport(x) {
-    var btn = x.currentTarget;
-    busy(btn, true);
-    status('Preparing the CSV…');
-    A.waitlistExport(ev.slug).then(function (res) {
-      busy(btn, false);
-      if (!res.ok || !res.file) return failed(res);
-      var url = URL.createObjectURL(res.file.blob);
-      var a = h('a', { href: url, download: res.file.name, class: 'sr' });
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-      note('Downloaded ' + res.file.name + '.');
-    });
-  }
+  function onExport(x) { P.download(x.currentTarget, A.waitlistExport(ev.slug)); }
 
   // ---- the toast with Undo: one at a time, above the status line, for 10 seconds
   var toastEl = null, toastTimer = 0;
@@ -362,24 +347,17 @@
       return null;
     }, function (mine, res) {
       if (res.status === 0) {
-        return 'Not confirmed: the portal could not be reached, so the pass may or may not have gone. Look at the pass email line ' +
-          'once the list reloads before you press again.';
+        return P.noAnswer('the pass may or may not have gone. Look at the pass email line once the list reloads before you press again.');
       }
       return 'The pass was not sent. ' + (A.errorOf(res).message || 'Something went wrong.');
     });
   }
 
   // Step 33: Remove (owners), moved here from portal-event.js to keep that file under 1,000 lines. An alert, Cancel
-  // first and Remove last (Ink): what is lost, what was paid (paidWords, from portal-event.js), and the last four of the
+  // first and Remove last (a Ledge): what is lost, what was paid (paidWords, from portal-event.js), and the last four of the
   // pass code and why, as before.
   function removeAlert(r, k, paidWords) {
-    var d = $('#rm-dlg');
-    if (!d) {
-      d = h('dialog', { id: 'rm-dlg', class: 'adm-dlg rm-dlg lk-window lk-solid', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' });
-      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
-      document.body.appendChild(d);
-    }
-    d.onclose = function () { var b = $('[data-k="' + k + '"]'); if (b) b.focus(); };
+    var d = D.dialog({ id: 'rm-dlg', class: 'adm-dlg rm-dlg lk-window lk-solid', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' }, k);
     var n = r.people.length, last4 = window.SCENTRANTS.normCode(r.pass_code).slice(-4);
     var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
     var code = h('input', { id: 'rm-code', class: 'lk-field', type: 'text', maxlength: '20', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
@@ -409,7 +387,7 @@
         h('p', { class: 'hint', id: 'rm-reason-h', text: 'Kept in the team log with the pass code and the numbers, without names or contact details.' })]),
       h('div', { class: 'lk-alert-acts rm-acts' }, [
         h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Cancel', onclick: function () { d.close(); } }),
-        h('button', { type: 'submit', class: 'lk-btn lk-ink lk-48', text: 'Remove' })
+        h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-48', text: 'Remove' })
       ])
     ]);
     d.textContent = '';
@@ -428,6 +406,34 @@
     code.focus();
   }
 
+  // ---------------------------------------------------------------- the open sign-up's PayPal lines
+  // The sign-up's PayPal flags in plain words (owners mark one dealt with), and a payment still clearing.
+  function regFlags(r, owner) {
+    var out = [];
+    if (!r.paypal) return out;
+    r.paypal.flags.forEach(function (f) {
+      var k = r.id + ':flag:' + f.payment_id;
+      out.push(h('div', { class: 'lk-note flag-box', role: 'note' }, [
+        h('p', { class: 'flag-h' }, [h('span', { class: 'lk-status lk-err' }, [h('span', { class: 'lk-sign', 'aria-hidden': 'true', text: '!' }), 'PayPal flag']), h('span', { text: flagText(f) })]),
+        captureLine(f) ? h('p', { class: 'hint flag-cap', text: captureLine(f) }) : null,
+        owner ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-k': k, text: 'Mark as dealt with', onclick: function () {
+          ask({ title: 'Mark this PayPal payment as dealt with?', text: 'Nothing changes in PayPal or on the sign-up.', yes: 'Mark as dealt with', from: this }, function () {
+            runReg(r, k, function () { return A.resolvePayment(f.payment_id); }, function (mine, d) {
+              mine.again = true;
+              return d.changed ? 'Marked as dealt with.' : 'Already dealt with.';
+            });
+          });
+        } }) : null
+      ]));
+    });
+    var clearing = r.paypal.payments.filter(function (p) { return p.status === 'pending'; });
+    if (clearing.length && r.payment_status === 'unpaid') {
+      out.push(h('p', { class: 'lk-note', text: 'A PayPal payment of ' + dollars(clearing[0].amount_cents) +
+        ' is still clearing in PayPal. The sign-up is marked paid by itself once PayPal completes it: do not take money for it at check-in meanwhile.' }));
+    }
+    return out;
+  }
+
   P.add({ loadWaitlist: loadWaitlist, drawWaitlist: drawWaitlist, noteBox: noteBox, noteTag: noteTag, passBox: passBox,
-    removeAlert: removeAlert });
+    removeAlert: removeAlert, regFlags: regFlags });
 })();

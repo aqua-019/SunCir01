@@ -290,7 +290,9 @@ Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it 
 - 46, the home page as one evening: a ground for each section from the afterglow to first light, the hero's sun tied to the
   scroll, a sunset of its own for each event, the lanes and Podcast using their room, and the last words from the build off
   the page (schema 12; [design/0.8/step-46.md](design/0.8/step-46.md)). No migration.
-- 47, presses and page changes.
+- 47, presses and page changes: three ranks of button in place of five, every press felt with a finger, a hold for money marked by
+  hand, the In stamp, and the portal's changes of place; the public pages' two changes were measured and left out
+  ([design/0.8/step-47.md](design/0.8/step-47.md)). No migration, and no new schema number.
 - 48, the portal: Today follows the sun, Events is a timeline.
 - 49, the payments record: one list for every way of paying (migration 0020).
 - 50, PayPal, finished except for the keys.

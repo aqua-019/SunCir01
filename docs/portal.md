@@ -181,7 +181,7 @@ of rows (a small date tile, the state as a status chip with its word, the unpaid
 folded; Messages' filters as filter chips with their counts, a row's kind as an outline tag and its status as a dot with
 its word, an open message as a raised panel with its thread, Reply the Sun and a booking's stage as glass segmented
 tabs; More as a panel of rows with icons, Portal colours as four raised radio cards with their swatches and "On this
-browser", Change password and Sign out as Start-line cuts; How the site is set up, Payments, Team and How do I… as
+browser", Change password and Sign out as Ledges; How the site is set up, Payments, Team and How do I… as
 panels of rows, the temporary password in a well with Copy, a topic's steps in numbered wells. Nothing behaves
 differently: the same words, roles and names, the same addresses and the same calls. What was applied, left out or done
 differently: [design/0.6/applied/step-32.md](design/0.6/applied/step-32.md).
@@ -195,15 +195,15 @@ waitlist, Volunteers) are glass segmented tabs; on a phone the row scrolls sidew
 more, and the current part is always scrolled into view. Sign-ups: Email entrants as a panel row, Find as a sticky glass
 field, the filters as chips with their counts, and each row with its people and how they pay in ink 2, a status chip
 with its sign and word (✓ In, ◐ Owes in gold, ○ Paid) and a Note tag. A sign-up opens as a raised panel: its people
-with Check in, Owes as a gold chip over the methods as Ledge buttons and "Check in, still owes" as a Start-line cut, the
+with Check in, Owes as a gold chip over the methods as Ledge buttons to hold and "Check in, still owes" as one more, the
 payment and its changes (glass segmented tabs, a filled note), PayPal's block with its flags as chips with words, the
 answers and the waiver (Read it opens it as a sheet), the team note, corrections (owners) and Email the pass again.
-Remove (owners) is a Start-line cut that opens an alert: what is lost and what was paid, the pass code's last four and
+Remove (owners) is a Ledge that opens an alert: what is lost and what was paid, the pass code's last four and
 the reason, Cancel first and Remove last; Delete on a draft's Details is the same kind of alert. The door screen:
 "‹ Sign-ups" and a chip that shows while the phone has no signal or check-ins wait ("Offline · 2 to send"), its three
-numbers in wells, Find as a glass field with a clear button, Scan a pass (Clear glass) and Add a walk-up (Ledge) side
+numbers in wells, Find as a glass field with a clear button, Scan a pass and Add a walk-up (Ledges) side
 by side, the found sign-up as a raised card with Owes as a gold chip, "Paid, check in" over the methods as a grid of
-Ledge buttons, "Check in, still owes" as a cut, and a toast that says what was done with Undo for it. Scan is full
+Ledge buttons, "Check in, still owes" as one more, and a toast that says what was done with Undo for it. Scan is full
 screen and dark in every set, with a glass frame and "Close the camera"; the walk-up rises as a sheet. Results has a
 claim to check at the top, the challenges as glass tabs, Save as Ledge, the heat's rows in wells and Publish as the
 Sun; Details its groups in panels, warnings with a gold rule, "Someone else saved this event" as an alert and Save
@@ -218,7 +218,7 @@ else behaves differently. What was applied, left out or done differently:
 Photos and video (`#media`): the photo store's meter is a panel with the kit's bar in `--tide` and its words ("412 MB of
 1,000 MB"); from 80% a gold "Nearly full" chip, from 95% an `--err` chip with its sign, "Full: uploads stop" (the
 server stops uploads there, as before). Uploads that never finished are a panel with Clear unfinished uploads as a
-Start-line cut (owners; staff read that an owner can clear them). The filter is filter chips with their counts
+Ledge (owners; staff read that an owner can clear them). The filter is filter chips with their counts
 (Everything, Hidden, Not on an event, each event); the home page's strip is four numbered slots; the gallery's order is
 rows with Up and Down; the reel's and the drone's slots are media cards. Hiding or deleting a photo or video the site
 uses asks first in the kit's alert, Cancel first: "Keep it shown" (or "Keep it") and then "Hide it anyway" (or "Delete
@@ -236,7 +236,7 @@ refused; changing the message or who gets it takes the slide away until the next
 for an event's entrants and for Email the volunteers (step 26's audiences go through the same composer); it replaces
 the browser's "Send N emails?" confirm. One email (Send a test to me, Email the pass again, a reply) stays a button,
 and so do Today's waiting passes, which are each one sign-up's own email. Sending: the head says how it stands
-("Sending: 2 of 5 emails sent."), the kit's bar in `--tide` with "2 of 5", Stop a Start-line cut that asks in the kit's
+("Sending: 2 of 5 emails sent."), the kit's bar in `--tide` with "2 of 5", Stop a Ledge that asks in the kit's
 alert (Cancel, Stop), Continue the Sun, and a paused message's limit as a panel with a gold rule. The history: the kinds
 as filter chips, the unfinished first as panels with Continue and Stop, then a panel of rows (the subject, the kind as
 an outline tag, who sent it, the counts as chips with their words, the time in ink 3), and one message open with "Try
@@ -276,7 +276,7 @@ button's, and so lost; it now comes after them and names each. Editor Mode's hel
 
 **Every question is the kit's alert.** The 16 questions the portal still asked in the browser's own box now ask in the
 kit's alert: the question as its title, what will happen in a line under it, Cancel first and with the focus, the action
-last in Ink, as Remove's and Stop's are (never a second Sun). Escape is Cancel, focus goes back to the button that
+last as a Ledge, as Remove's and Stop's are (never a second Sun). Escape is Cancel, focus goes back to the button that
 asked, and leaving the screen closes it. The words and what each does are the same. They are drawn once, by
 `SCDOM.ask(question, yes)` in `dom.js`, which Stop on an email, Delete on a draft and hiding or deleting a photo in use
 now go through too. `test/portal-files.test.js` fails on any `confirm(`, `alert(` or `prompt(` call in `public/`.
@@ -523,7 +523,10 @@ event's card on the overview before), so a reload stays on it.
 - Check-in: `entrant_ids` left out means everyone on the sign-up; otherwise 1 to 8 of its people (409
   `people_changed` for anyone not on it). Checking in sets the time and who only for people not already in, so the
   first time stays; undoing clears both. It works whatever the payment status; the screen shows an unpaid sign-up's
-  debt in a gold box with "Paid, check in" (one tap per method) beside "Check in, still owes".
+  debt in a gold box with "Paid, check in" (press and hold the method, step 47) beside "Check in, still owes". In the payment
+  form paid and refunded are holds too ("Hold to mark paid", "Hold to mark refunded"); unpaid and comp are pressed, and
+  ask. A screen reader's click on a hold opens the alert with the same words ([look.md](look.md), "The hold"). Whoever is
+  in has **In** stamped on their row once the server has said so; Undo takes it off.
 - Corrections (owner): the contact email, the phone (empty removes it) and any of the people's names. Adult or youth,
   and adding or removing people, change the fee: a `division` key is refused (400 `people_fixed`) and the screen
   says to remove the sign-up and sign up again.
@@ -570,8 +573,9 @@ the walk-up and the pass lookup have routes of their own (above).
   that start with what was typed, then names that hold it; at most eight. The box has the focus when the screen opens.
   "No one on the list matches…" says to check the spelling, try the last four, or add them as a walk-up.
 - **A sign-up found** shows each person with **Check in** (one tap, and **Undo** after), and an unpaid sign-up what it
-  owes, with **Paid, check in** in one tap per method (cash first) and **Check in, still owes**, as on Sign-ups. A
-  sign-up never shows anyone in before the server says so.
+  owes, with **Paid, check in** in one tap per method (cash first) and **Check in, still owes**. The tap is the one
+  exception to the hold: a queue is waiting, and Undo is beside it. **Mark paid**, for a sign-up whose people are all in,
+  is held. A sign-up never shows anyone in before the server says so: then In is stamped on the row (step 47).
 - **Scan a pass** asks for the camera (the back one on a phone) and reads a few frames a second until one holds a pass
   code of the site's shape: with `BarcodeDetector` where the browser has it for QR codes (Chrome on Android), and
   elsewhere with the vendored decoder, `public/admin/vendor/qr/` (the `qr` package's decoder as it was
@@ -605,8 +609,8 @@ the public sign-up asks and no more, read by the public form's own rules (`valid
    from `GET walkup`. The walk-up names the site version it was drawn from, as the public form does, so the waiver
    saved with it is the one the person read, and a version it may no longer be sent from is refused (409
    `form_changed`), with the server's words.
-3. **Paying** (the team member): the price, from the event (nothing typed sets it), paid now with one tap per method
-   or **Pays later**, and **Check them in now**, on unless it is turned off. A free or hosted event skips paying.
+3. **Paying** (the team member): the price, from the event (nothing typed sets it), paid now by pressing and holding
+   the method (step 47), or **Pays later**, and **Check them in now**, on unless it is turned off. A free or hosted event skips paying.
 
 `admin_add_walk_up` (0014) saves it through `register_signup_v2`, with its lock, its capacity check and its rules
 unchanged, then the payment and the check-in, in one transaction, and marks the sign-up `walk_up`. One audit row,

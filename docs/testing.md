@@ -86,6 +86,12 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   Playwright's image (from step 24; WebKit had to be installed on a laptop before). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
   `drift.spec.js` (step 45) is the exception: it is about what moves, so motion is on, and each frame draws 2,000 points.
+- **June Circuit's 60 places** (step 47): every journey shares `jun15`, and its 60 places are in the pictures, so the seed
+  keeps them. Whatever sign-ups a journey makes there, by the API, the page or the door, go again when it ends, with their
+  payments (`resetEach` in `e2e/support/fixtures.js`; nothing to add to a journey). One that makes several has an event of
+  its own: `makeEvent(u, fields)`, and `dropEvent(slug)` after it, as in `portal-hold.spec.js`.
+- **The journeys' job has 40 minutes** (step 47; 25 before): 254 journeys on one database, one at a time, take 18 to 24, and
+  a slow runner was cut off at 25 on test 247 (run 51425492725).
 - **Speed** (`e2e/journeys/speed.spec.js`, steps 17 and 20): the reel's `src` only when near; Editor Mode's files on
   demand and Try again; from step 20 the portal's other screens' files only after the first screen is drawn (Today from
   step 23, the overview before; each once, and no `GET overview` for Today),
@@ -167,7 +173,7 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
 - **Editor Mode in the 0.6 look** (`e2e/journeys/portal-editor.spec.js` and `portal-look.spec.js`, step 35): `@phone`
   (also in WebKit), "← Portal" on a phone and the portal's places on a computer, every control of the bottom bar on
   the screen without overlapping, the save state in both bars ("Changes not saved yet", then "Saved …"), and "← Portal"
-  back to Today; the Publish and Discard sheets, Cancel first and the action last (Publish now the Sun, Discard Ink),
+  back to Today; the Publish and Discard sheets, Cancel first and the action last (Publish now the Sun, Discard a Ledge),
   Cancel changing nothing; and Graphite chosen in Look with the portal in Sunrise: the frame loads Graphite's file and
   draws its ground, while Editor Mode keeps Sunrise and loads no other set. Look's published set is "Dusk Live" (it was
   "Dusk Now on the site") and the banner's colour a radio in "Its colour" (it was a select): `portal-look.spec.js` and
@@ -645,7 +651,8 @@ Chromium ("Reduced transparency" in the list of journeys, above).
 
 ## The ASSERT checks (step 36)
 
-The design pack's contract for the look is sixteen ASSERT lines ([design/0.6/SP-06.md](design/0.6/SP-06.md)). From
+The design pack's contract for the look is sixteen ASSERT lines ([design/0.6/SP-06.md](design/0.6/SP-06.md)); step 47
+added a seventeenth. From
 step 36 each is a check. Most are read in a browser on every view, by the part `look`. The rest are held by unit
 tests: ASSERT 3, 15 and 16 from the stylesheets' own text, which no page shows, and ASSERT 5, contrast, by holding
 axe's gate in place. The verdicts are in SP-06's MEASURE block.
@@ -685,7 +692,7 @@ one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict 
 | 6 | Three glass layers at once, at most | The loop, by layer (below) |
 | 7 | The two springs are the only curves | The loop, as each view computes its transitions and animations, with three exceptions by name: the sheen, a busy button's ring and the radio's wave bars ([look.md](look.md), "Motion"); and `test/look-motion.test.js`, in the stylesheets' own text |
 | 8 | Nothing moves under reduced motion | The loop: no animation runs and no sheen is built. Beside it: under reduced motion the water draws its still frame and no frame after it, at 390 and 1440; and with Motion off, the site's own switch, nothing runs and no sheen is built on the home page, the gallery, the pay page and the kit, and the water stands still. From step 45 neither makes a canvas for the drift: the ground is its still picture |
-| 9 | A press shows within 150 ms | Beside the loop: a press on each kind of control the kit has, on the kit page, with motion on; and `test/look-motion.test.js`: each kind that presses has its `:active` rule |
+| 9 | A press shows within 150 ms | Beside the loop: a press on each kind of control the kit has, on the kit page, with motion on; and `test/look-motion.test.js`: each kind that presses has its `lk-down` rule (`:active` until step 47) |
 | 10 | No saturated fill on a navigation link | The loop |
 | 11 | Every target takes a touch of 44 by 44 px | The loop, by a true hit test (below) |
 | 12 | Shape by rank | The loop ([look.md](look.md), "The kit") |
@@ -693,6 +700,7 @@ one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict 
 | 14 | One set-piece, the particle water | The loop: nothing runs for ever but the sheen, a busy button's ring and the radio's wave bars. Beside it, the canvases, with motion on: the water draws on and no other canvas does on the home page, the drift alone does on the gallery and the pay page (step 45), and none does on Today and the kit |
 | 15 | No two sets share both ground and accent | A unit test in `test/look-asserts.test.js`, from the sets' own stylesheets |
 | 16 | Hover and pressed tints mixed from the base with `color-mix()` | A unit test, `test/look-motion.test.js` |
+| 17 | Every control changes something visible while it is pressed (step 47) | The loop: each control of the view is pressed and lost again, as a scroll would take it, and what it draws is read before, during and after ([look.md](look.md), "The press"). One that is disabled or busy may not go down |
 
 **The words over the particles** (step 45) are checked twice. The loop asks of every view, in the page
 (`e2e/look/words-over-field.js`), that a word on the bare ground has a quiet patch under it, that no part with a fill has

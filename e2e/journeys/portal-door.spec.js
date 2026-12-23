@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { test, expect, unique, signIn, registerByApi, adminCall, sql, BASE } from '../support/fixtures.js';
+import { holdOn } from '../support/portal.js';
 import { passCamera } from '../support/camera.js';
 import { FAKE_DOMAIN } from '../../scripts/fakes.mjs';
 
@@ -17,8 +18,8 @@ const checkedIn = (code) => sql.rows(`
 const payment = (code) => sql.rows(`select payment_status, coalesce(payment_method, '') from public.registrations where pass_code = ${sql.literal(code)}`)[0];
 const lastFour = (code) => code.replace(/-/g, '').slice(-4);
 
-// Every sign-up a journey here makes goes again once it ends, its people with it: these journeys run in Chromium and
-// again in WebKit, and would otherwise take 14 of June Circuit's 60 places from the journeys after them.
+// Every sign-up a journey here makes goes again once it ends, its people with it, on whichever event it is (June
+// Circuit's go by themselves: resetEach in fixtures.js).
 const made = [];
 const mine = (u) => { made.push(u); return u; };
 test.afterEach(() => {
@@ -202,7 +203,7 @@ test('a walk-up on a paid event: signed on the phone, paid by cash, checked in, 
   await expect(page.getByRole('heading', { name: 'Paying' })).toBeVisible();
   await expect(page.getByText('$30.00')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /^Check them in now/ })).toBeChecked();
-  await page.getByRole('button', { name: 'Paid by Cash: add the walk-up' }).click();
+  await holdOn(page, page.getByRole('button', { name: 'Paid by Cash: add the walk-up' }));
   await expect(said(page)).toHaveText(`Walk-up added: ${ivy}, ${ash}. Checked in. Pass emailed.`);
   await expect(page.getByRole('article', { name: `${ivy}, ${ash}` }).getByText(/walk-up$/)).toBeVisible();
 
@@ -241,7 +242,7 @@ test('a walk-up on a full event is refused, and an owner is shown where to raise
   await page.getByRole('checkbox', { name: 'I have read the waiver and agree to it for myself' }).check();
   await page.getByRole('textbox', { name: 'Type your full name to sign' }).fill(`Yan Full ${u}`);
   await page.getByRole('button', { name: 'Signed: hand the phone back' }).click();
-  await page.getByRole('button', { name: 'Paid by Cash: add the walk-up' }).click();
+  await holdOn(page, page.getByRole('button', { name: 'Paid by Cash: add the walk-up' }));
   await expect(page.getByRole('alert')).toContainText('This event is full.');
   await expect(page.getByRole('link', { name: 'Raise the capacity in Details' })).toHaveAttribute('href', '#event/jun29/details');
   expect(sql.value(`select count(*) from public.registrations where contact_email = ${sql.literal(email)}`)).toBe('0');

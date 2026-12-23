@@ -41,6 +41,76 @@ test('SCLOOK: slide to confirm goes 0 to 1 with the drag, and confirms past 90% 
   assert.equal(L.pure.confirms(L.pure.progress(271, 300)), true);
 });
 
+test('SCLOOK: a number that changes rolls the digits that changed, counted from the right (step 47)', () => {
+  assert.deepEqual(plain(L.pure.digits('47', '48')), [['4', '4'], ['7', '8']]);
+  assert.deepEqual(plain(L.pure.digits('9', '10')), [['', '1'], ['9', '0']], 'a new digit has none before it');
+  assert.deepEqual(plain(L.pure.digits('100', '99')), [['0', '9'], ['0', '9']]);
+});
+
+test('SCLOOK: a hold takes 0.9 seconds, its fill following the time, in four steps where nothing may move (step 47)', () => {
+  assert.equal(L.pure.HOLD_MS, 900);
+  assert.deepEqual([-5, 0, 225, 450, 899, 900, 2000].map((ms) => Math.round(L.pure.heldFor(ms) * 1000) / 1000), [0, 0, 0.25, 0.5, 0.999, 1, 1]);
+  assert.deepEqual([0, 224, 225, 449, 450, 674, 675, 899, 900].map((ms) => L.pure.heldFor(ms, 4)), [0, 0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1]);
+});
+
+/** A button held by SCLOOK.hold, on a clock the test moves a frame at a time. */
+function holding() {
+  let now = 0, frames = [], attrs = {}, disabled = false;
+  const heard = {}, onDoc = {}, style = {}, said = [];
+  const add = (to) => (type, fn) => { (to[type] = to[type] || []).push(fn); };
+  const document = { documentElement: { getAttribute: () => null }, addEventListener: add(onDoc), removeEventListener: (type, fn) => { onDoc[type] = (onDoc[type] || []).filter((f) => f !== fn); }, querySelectorAll: () => [] };
+  const window = {};
+  vm.runInNewContext(read('public/look.js'), { window, document, navigator: {}, performance: { now: () => now }, requestAnimationFrame: (fn) => frames.push(fn), setTimeout: (fn) => fn() }, { filename: 'look.js' });
+  const el = { isConnected: true, matches: () => disabled, getAttribute: (k) => attrs[k] || null, setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; },
+    style: { setProperty: (k, v) => { style[k] = v; } }, addEventListener: add(heard), getBoundingClientRect: () => ({ left: 0, right: 200, top: 0, bottom: 48 }) };
+  window.SCLOOK.hold(el, () => said.push('done'), () => said.push('asked'));
+  const send = (type, e = {}) => { const ev = { type, button: 0, isPrimary: true, width: 30, height: 30, pressure: 0.5, pointerType: 'touch', clientX: 100, clientY: 20, preventDefault() {}, stopPropagation() {}, ...e }; [...(onDoc[type] || []), ...(heard[type] || [])].forEach((fn) => fn(ev)); };
+  const pass = (ms) => { for (const end = now + ms; now < end;) { now = Math.min(end, now + 16); const due = frames; frames = []; due.forEach((fn) => fn()); } };
+  return { send, pass, said, el, held: () => 'data-lk-held' in attrs, fill: () => Number(style['--lk-p'] || 0), turnOff: () => { disabled = true; } };
+}
+
+test('SCLOOK.hold: held to the end it is done, once; let go, slid off or scrolled away early, nothing is (step 47)', () => {
+  const h = holding();
+  h.send('pointerdown'); h.pass(450);
+  assert.ok(h.held() && Math.abs(h.fill() - 0.5) < 0.03, `half way: ${h.fill()}`);
+  h.pass(470);
+  assert.deepEqual(h.said, ['done']);
+  h.send('pointerup'); h.send('click'); h.pass(2000);
+  assert.deepEqual(h.said, ['done'], 'the finger coming up, and its click, do nothing more');
+  for (const [why, end] of [['let go', 'pointerup'], ['left', 'pointerleave'], ['a scroll took it', 'pointercancel'], ['the window went', 'blur']]) {
+    const one = holding();
+    one.send('pointerdown'); one.pass(880); one.send(end);
+    assert.ok(!one.held() && one.fill() === 0, why);
+    one.pass(2000);
+    if (end === 'pointerup') one.send('click');
+    assert.deepEqual(one.said, end === 'pointerup' ? ['asked'] : [], why);
+  }
+  const slid = holding();
+  slid.send('pointerdown'); slid.pass(300); slid.send('pointermove', { clientX: 260 }); slid.pass(2000);
+  assert.deepEqual(slid.said, []);
+});
+
+test('SCLOOK.hold: the click a short press leaves says nothing; a click nobody held asks; a key holds; a control that is off does not (step 47)', () => {
+  const short = holding();
+  short.send('pointerdown'); short.pass(200); short.send('pointerup'); short.send('click');
+  assert.deepEqual(short.said, [], 'a tap');
+  // What VoiceOver sends before its click (no size), then TalkBack (a mouse with no pressure).
+  for (const by of [{ width: 0, height: 0 }, { pointerType: 'mouse', pressure: 0 }]) {
+    const reader = holding();
+    reader.pass(1000); reader.send('pointerdown', by); reader.pass(50); assert.ok(!reader.held()); reader.send('pointerup', by); reader.send('click');
+    assert.deepEqual(reader.said, ['asked']);
+  }
+  const key = holding();
+  key.send('keydown', { key: ' ' }); key.pass(500); assert.ok(key.held()); key.send('keydown', { key: ' ', repeat: true }); key.pass(420);
+  assert.deepEqual(key.said, ['done']);
+  const early = holding();
+  early.send('keydown', { key: 'Enter' }); early.pass(500); early.send('keyup', { key: 'Enter' }); early.pass(2000);
+  assert.deepEqual(early.said, []);
+  const off = holding();
+  off.turnOff(); off.send('pointerdown'); off.pass(2000); off.send('click');
+  assert.deepEqual(off.said, []);
+});
+
 test('SCLOOK: a slider\'s fill is its value\'s share of the range', () => {
   assert.equal(L.pure.share(70, 0, 120), 58.33);
   assert.equal(L.pure.share('5', '0', '10'), 50);
@@ -101,7 +171,7 @@ test('look.css: every motion is a spring; reduced motion and Motion off build no
   assert.match(css, /animation:lk-sheen 5s linear 1\.2s infinite/, 'the sheen every 5 s, after 1.2 s');
 });
 
-test('look.css: the ground is the drift\'s still picture, as a mask, behind everything, never printed; the press is .96', () => {
+test('look.css: the ground is the drift\'s still picture, as a mask, behind everything, never printed', () => {
   assert.match(css, /body::before,\.lk-ground::before\{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var\(--drift\);/);
   assert.match(css, /background:linear-gradient\(142deg,var\(--water-coral\),var\(--tide\)\);/, 'the particles\' two colours');
   assert.match(css, /-webkit-mask:url\(\/look\/drift\.webp\) 0 0\/512px 512px repeat;mask:url\(\/look\/drift\.webp\) 0 0\/512px 512px repeat/);
@@ -115,8 +185,6 @@ test('look.css: the ground is the drift\'s still picture, as a mask, behind ever
   assert.match(blend[1], /^var\(--eve-up\),/, 'it starts on the stop above');
   assert.match(blend[1], /,var\(--eve\) 90%$/, 'and is its own before the words begin');
   assert.doesNotMatch(css, /lk-alt/);
-  assert.match(css, /\.lk-btn:active\{transform:scale\(\.96\)/);
-  assert.match(css, /\.lk-ink:active,\.lk-ledge:active\{transform:translateY\(3px\)/);
 });
 
 test('drift.webp: 512 px, see-through, at most 20 KB; the tide tile it replaced is gone (step 45)', () => {
@@ -265,12 +333,12 @@ test('portal colours: nothing stored, an unknown value or a refusing browser is 
 test('every kit part docs/look.md names is drawn by the kit\'s CSS and shown on the kit page', () => {
   const doc = read('docs/look.md'), page = read('scripts/kit-page.mjs');
   const rows = doc.slice(doc.indexOf('\n## The kit\n'), doc.indexOf('\n## SCLOOK')).split('\n').filter((l) => /^\| .*\| `/.test(l));
-  assert.ok(rows.length >= 45, `${rows.length} rows`);
+  assert.ok(rows.length >= 44, `${rows.length} rows`);
   // Not on the page as they are written: what look.js or a screen's own state sets, and what is fixed to the screen's edges.
-  const ELSEWHERE = ['lk-say', 'lk-done-words', 'lk-more-start', 'lk-more-end', 'lk-bad', 'lk-scrim', 'lk-bottom', 'lk-full'];
+  const ELSEWHERE = ['lk-say', 'lk-done-words', 'lk-words', 'lk-more-start', 'lk-more-end', 'lk-bad', 'lk-scrim', 'lk-bottom', 'lk-full', 'lk-hit'];
   for (const row of rows) {
     for (const name of new Set([...row.matchAll(/\blk-[a-z0-9-]+/g)].map((m) => m[0]))) {
-      if (!['lk-say', 'lk-done-words'].includes(name)) assert.match(css, new RegExp(`\\.${name}(?![\\w-])`), `${name} is in the kit's CSS`);
+      if (!['lk-say', 'lk-done-words', 'lk-words'].includes(name)) assert.match(css, new RegExp(`\\.${name}(?![\\w-])`), `${name} is in the kit's CSS`);
       if (!ELSEWHERE.includes(name)) assert.match(page, new RegExp(`\\b${name}(?![\\w-])`), `${name} is on the kit page`);
     }
   }
@@ -281,6 +349,21 @@ test('SCLOOK: a row that scrolls sideways says at which edge there is more', () 
   assert.deepEqual(plain(L.pure.more(100, 500, 300)), { start: true, end: true });
   assert.deepEqual(plain(L.pure.more(200, 500, 300)), { start: true, end: false });
   assert.deepEqual(plain(L.pure.more(0, 300, 300)), { start: false, end: false }, 'the whole row is in view');
+});
+
+// Step 47, three ranks of button: Ink went into the Ledge and the start-line cut into the Ledge or a link with its arrow.
+test('three ranks of button: the names Ink and cut had may not come back', () => {
+  const files = [...readdirSync(new URL('../public', import.meta.url), { recursive: true }).map((f) => `public/${f}`), ...listed('site/templates'), ...listed('lib'),
+    'api/page.js', 'scripts/kit-page.mjs', 'docs/look.md', 'e2e/look/verdicts.js'].filter((f) => /\.(js|mjs|css|html|md)$/.test(f) && !f.includes('/vendor/'));
+  assert.ok(files.length > 100, `${files.length} files`);
+  assert.deepEqual(files.filter((f) => /\blk-(ink|cut)(?![\w-])/.test(read(f))), []);
+  // A button names one rank, whole: a rank picked at the moment it is drawn is still one of the three.
+  for (const f of files.filter((x) => /\.(js|html)$/.test(x))) {
+    for (const [, cls] of read(f).matchAll(/["'](lk-btn [^"']*)["']/g)) {
+      const ranks = cls.split(/\s+/).filter((c) => ['lk-sun', 'lk-clear', 'lk-ledge'].includes(c));
+      assert.ok(ranks.length === 1 || cls.endsWith(' '), `${f}: "${cls}" has ${ranks.length} ranks`);
+    }
+  }
 });
 
 // Step 45, the kit in two files: public/admin/kit.css holds the parts no public page draws. Decided by what the public

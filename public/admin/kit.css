@@ -134,18 +134,19 @@
 /* ── end: tabs ── */
 
 /* ── part: switches (step 28) ── */
-/* An input type=checkbox role=switch: 28 px; the track neutral at 45%, tide when on; a white knob that grows
-   1.55 times while pressed. */
+/* An input type=checkbox role=switch: 28 px, and a small sun (step 47, docs/design/0.8/motion.md): off, it is down and
+   pale, half in the water of a night; on, it is up and lit over a sunset. The track is both skies, one over the other, and
+   slides between them. Its word stays beside it. Pressed, the sun swells. */
 .lk-switch{-webkit-appearance:none;appearance:none;position:relative;flex:none;--h:28px;width:calc(var(--h) * 1.72);height:var(--h);margin:0;
- border-radius:var(--r-pill);background:color-mix(in oklab,var(--neutral) 45%,transparent);box-shadow:inset 0 1px 2px var(--shadow),var(--hair) var(--neutral);cursor:pointer;
- transition:background-color var(--spring-fx-t) var(--spring-fx)}
-.lk-switch::before{content:"";position:absolute;left:0;right:0;top:calc((var(--h) - 44px) / 2);bottom:calc((var(--h) - 44px) / 2)}
-.lk-switch::after{content:"";position:absolute;top:2px;left:2px;width:calc(var(--h) - 4px);height:calc(var(--h) - 4px);border-radius:var(--r-pill);
- background:#FFFFFF;box-shadow:0 2px 6px var(--shadow);transition:transform var(--spring-t) var(--spring)}
-.lk-switch:checked{background:var(--tide);box-shadow:inset 0 1px 2px var(--shadow)}
-.lk-switch:checked::after{transform:translateX(calc(var(--h) * .72))}
-.lk-switch:active::after{transform:scale(1.55)}
-.lk-switch:checked:active::after{transform:translateX(calc(var(--h) * .72)) scale(1.55)}
+ border-radius:var(--r-pill);background:linear-gradient(#12294C,#12294C) 0 100%/100% 8px no-repeat,linear-gradient(#0B1026,#1B2748 38%,#3A4C8C 62%,var(--water-coral) 84%,var(--water-gold)) 0 0/100% 260%;box-shadow:inset 0 1px 2px var(--shadow),var(--hair) var(--neutral);cursor:pointer;
+ transition:background-position var(--spring-fx-t) var(--spring-fx)}
+.lk-switch::before{content:"";position:absolute;inset:calc((var(--h) - 44px) / 2) 0}
+.lk-switch::after{content:"";position:absolute;top:4px;left:5px;width:calc(var(--h) - 8px);height:calc(var(--h) - 8px);border-radius:var(--r-pill);
+ background:#C3CBDD;clip-path:inset(-14px -14px 7px);transform:translateY(3px);transition:clip-path var(--spring-t) var(--spring),transform var(--spring-t) var(--spring),background-color var(--spring-fx-t) var(--spring-fx),box-shadow var(--spring-fx-t) var(--spring-fx)}
+.lk-switch:checked{background-position:0 100%,0 100%}
+.lk-switch:checked::after{background-color:#FFF1BF;clip-path:inset(-14px);box-shadow:0 0 calc(10px * var(--glass-fx)) calc(2px * var(--glass-fx)) color-mix(in oklab,var(--water-gold) 80%,transparent);transform:translate(calc(var(--h) * .65),-2px)}
+.lk-switch.lk-down::after{transform:translateY(3px) scale(1.2)}
+.lk-switch:checked.lk-down::after{transform:translate(calc(var(--h) * .65),-2px) scale(1.2)}
 .lk-switch:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 /* ── end: switches ── */
 
@@ -166,9 +167,27 @@
 .lk-confirm[data-lk-done] .lk-confirm-label{color:var(--ink)}
 /* ── end: confirm ── */
 
+/* ── part: hold (step 47) ── */
+/* Press and hold: the fill crosses the button in 0.9 s (SCLOOK.hold: --lk-p), and goes back on the spring when it is let
+   go early. The fill carries the button's words over again in the dark of a gold fill (data-lk-words), so that they read
+   on both sides of its edge; they are no part of the button's name. */
+.lk-hold{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lk-hold:not([aria-busy=true])::after{content:attr(data-lk-words);content:attr(data-lk-words)/"";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;
+ color:var(--on-gold);background:var(--fill-gold);clip-path:inset(0 calc(100% - 100% * var(--lk-p,0)) 0 0);transition:clip-path var(--spring-t) var(--spring)}
+.lk-hold[data-lk-held]::after{transition:none}
+/* ── end: hold ── */
+
+/* ── part: stamp (step 47) ── */
+/* "In", stamped on a person's row: it comes down once, on the spring, when the server has said they are in. */
+.lk-stamp{display:inline-block;margin-right:4px;padding:2px 6px;border:2px solid;border-radius:var(--r-tick);color:var(--ok);font:800 var(--fs-label)/1 var(--font-d);
+ letter-spacing:.08em;text-transform:uppercase;transform:rotate(-4deg)}
+.lk-stamp.lk-hit{animation:lk-hit .34s var(--spring) var(--at,0ms) backwards}
+@keyframes lk-hit{from{opacity:0;transform:scale(2.6) rotate(-4deg)}}
+/* ── end: stamp ── */
+
 /* ── part: press (step 37) ── */
 /* Slide to confirm's knob answers a press too, and keeps its place on the track. */
-.lk-confirm-knob:not(:disabled):active{transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px))) scale(.96)}
+.lk-confirm-knob.lk-down{transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px))) scale(.96)}
 /* ── end: press ── */
 
 /* ── part: bars (step 28) ── */

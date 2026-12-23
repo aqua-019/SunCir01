@@ -125,7 +125,7 @@ main{padding-bottom:5rem}
 .help-q::before{content:"";position:absolute;inset:-6px;border-radius:var(--r-pill)}
 .help-q::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
 .help-q:hover{background-color:color-mix(in oklab,var(--glass) 80%,var(--ink) 8%)}
-.help-q:active{transform:scale(.96);transition-duration:0ms}
+.help-q.lk-down{opacity:1;transform:scale(.96);transition-duration:0ms}
 /* the way back ("← Events", "← More"), in ink 2; positioned, so the heading under it, whose line reaches 2 px over the
    link, does not take that much of its 44 px touch */
 .ev-back{margin:0 0 .375rem}
@@ -400,7 +400,6 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .pp .pp-state{grid-column:1;display:flex;align-items:center;gap:6px;font-size:var(--fs-small);color:var(--ink-2)}
 .pp-sign{font-weight:800;color:var(--ink-3)}
 .pp.in .pp-state,.th-sort:hover,th[aria-sort] .th-sort{color:var(--ink)}
-.pp.in .pp-sign{color:var(--ok)}
 .pp .lk-btn{grid-column:2;grid-row:1/span 2;min-width:6.5rem}
 /* payment, details, corrections and removal */
 .reg-paybox{margin-top:14px}
@@ -488,7 +487,7 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .reg-teamnote .hint{margin:var(--s-1) 0;color:var(--ink-3)}
 .note-acts{justify-content:flex-start;align-items:center;gap:6px var(--s-3);margin-top:var(--s-2)}
 .g-names .has-note{margin-top:var(--s-1)}
-/* Remove (owners): the row's Start-line cut, and the alert it opens with its pass-code check, Cancel first */
+/* Remove (owners): the row's Ledge, and the alert it opens with its pass-code check, Cancel first */
 .rm-row{margin-top:14px;padding-top:var(--s-3);border-top:1px solid var(--line)}
 .lk-window.rm-dlg{width:min(28rem,100% - 1.5rem)}
 .rm-dlg .adm-dlg-h{justify-content:center;text-align:center}
@@ -504,7 +503,7 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
    places' bar floats over it, as over every screen); on a computer a panel of two columns, the form and the email as it
    will look. Who gets it is glass segmented tabs, the picks rows with the kit's checkboxes, the fields filled, the pass
    a switch, the preview a raised panel, the counts and the daily limit in ink 3, Send a test Clear glass and Send the
-   kit's slide to confirm. Sending: the kit's bar with its words, Continue the Sun, Stop a Start-line cut, a limit a
+   kit's slide to confirm. Sending: the kit's bar with its words, Continue the Sun, Stop a Ledge, a limit a
    panel with a gold rule. The history: the kinds as filter chips, the unfinished first as panels, then a panel of rows
    (subject, kind as an outline tag, who sent it, counts as chips, time in ink 3), and one email's recipients as the
    kit's table with their states as status chips. */
@@ -634,7 +633,7 @@ section.mail::before{content:none}
 /* Step 8: an event's three parts, a new event, its details and its results. Step 33: Details and New event in the 0.6
    look: the form in a panel, its fields filled, Free/Paid/Hosted and the state as glass segmented tabs, each warning a
    panel with a gold rule, its icon and its words, "changed elsewhere" as the kit's alert, Save as the screen's Sun,
-   Delete (a draft) a cut that asks in an alert; New event's earlier events as a list to choose from. */
+   Delete (a draft) a Ledge that asks in an alert; New event's earlier events as a list to choose from. */
 .narrow-ish{max-width:40rem;margin-inline:auto}
 .two,.three{display:grid;gap:0 var(--s-3)}
 .two,.three{grid-template-columns:1fr 1fr}
@@ -687,8 +686,8 @@ section.mail::before{content:none}
 /* ── end: details ── */
 
 /* ── part: results (step 33) ── */
-/* Results in the 0.6 look (step 33): open claims first, as panels with Assign (Ledge) and Dismiss (cut); whether the
-   results are on the site, with Publish as the screen's one Sun and Take down (owners) a cut; the challenges as glass
+/* Results in the 0.6 look (step 33): open claims first, as panels with Assign (Ledge) and Dismiss (Clear glass); whether the
+   results are on the site, with Publish as the screen's one Sun and Take down (owners) a Ledge; the challenges as glass
    segmented tabs; entering in filled fields with Save as a Ledge; each result's place and number in Condensed; a heat's
    rows in wells; a pasted list in a filled box. */
 .res-pub,.res-claims{margin:0 0 var(--s-3);padding:var(--s-4)}
@@ -852,7 +851,7 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
    with its words: --tide, gold with "Nearly full" from 80%, --err with its sign and "Full: uploads stop" from 95%. The
    reel and the drone recap are media cards with their slot's name, an empty slot a dashed well; the home strip four
    numbered slots, the number an outline tag; the gallery rows; Up, Down, Take off and Clear small Clear glass; the
-   unfinished uploads a warning panel with Clear as a Start-line cut; the filter chips with their counts. */
+   unfinished uploads a warning panel with Clear as a Ledge; the filter chips with their counts. */
 .md-meter,.md-slots,.md-places,.md-unf{margin:0 0 var(--s-3);padding:var(--s-4)}
 .md-meter-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2);margin-bottom:10px}
 .md .md-meter-h h2{margin:0}
@@ -1063,9 +1062,9 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 /* ── part: door (step 33) ── */
 /* step 24: the door screen (#event/<slug>/door), on a phone in one hand: nothing smaller than the body text but the
    kit's labels, and every target at least 48px. Step 33 outfits it in the 0.6 look: ‹ Sign-ups and the offline chip
-   in one row, the three numbers in wells, Find as a glass field with its clear button, Scan a pass (Clear glass) and
-   Add a walk-up (Ledge) 8px apart, the sign-up found as a raised card, the owed amount as a gold chip, the methods a
-   grid of Ledges, Check in still owes a Start-line cut, what was done as the kit's toast with Undo, the camera full
+   in one row, the three numbers in wells, Find as a glass field with its clear button, Scan a pass and
+   Add a walk-up (Ledges) 8px apart, the sign-up found as a raised card, the owed amount as a gold chip, the methods a
+   grid of Ledges, Check in still owes one under them, what was done as the kit's toast with Undo, the camera full
    screen and dark in every set, and the walk-up as a sheet. */
 .screen.door{max-width:42rem}
 .door .screen-h{margin-bottom:2px}
@@ -1132,7 +1131,6 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .door-who b{font-size:var(--fs-body);font-weight:600;overflow-wrap:anywhere}
 .door-who small{font:700 var(--fs-micro)/1 var(--font-d);color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
 .door-person>span:nth-child(2){grid-column:1;color:var(--ink-2);font-size:var(--fs-label)}
-.door-in::first-letter{color:var(--ok)}
 .door-waiting,.door-updated.stale{color:var(--hl);font-weight:700}
 .door-person>.lk-btn{grid-column:2;grid-row:1/span 2}
 .door-in-btn{min-width:7.5rem}
@@ -1181,7 +1179,7 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 
 /* ── part: portal-waitlist (step 33) ── */
 /* The Waitlist in the 0.6 look (step 33): its line in Condensed, the entries as rows of a panel each with its state as
-   a chip, Offer a spot as a Ledge, Remove a cut with Undo in the toast, and the owners' export Clear glass. */
+   a chip, Offer a spot as a Ledge, Remove a small one with Undo in the toast, and the owners' export Clear glass. */
 .wl-line{margin:0 0 var(--s-1);font:800 var(--fs-part)/1.05 var(--font-d);text-transform:uppercase;letter-spacing:.02em}
 .wl-line.free{color:var(--hl)}
 .wl-part>.hint,.wl-main .hint,.wl-export .hint{color:var(--ink-3);font-size:var(--fs-small)}
@@ -1350,3 +1348,19 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
 .ac-filter{grid-template-columns:repeat(3,1fr)}
 }
 /* ── end: activity ── */
+
+/* ── part: change (step 47) ── */
+/* The portal's changes of place: a chevron edge between its five places, in the direction of the bar, and a fade through
+   between the parts of an event. */
+html[data-lk-go=next]::view-transition-new(root){animation:lk-next .46s var(--spring) both}
+html[data-lk-go=back]::view-transition-new(root){animation:lk-back .46s var(--spring) both}
+@keyframes lk-next{from{clip-path:polygon(114% 0,140% 0,140% 100%,114% 100%,100% 50%)}to{clip-path:polygon(-16% 0,140% 0,140% 100%,-16% 100%,-30% 50%)}}
+@keyframes lk-back{from{clip-path:polygon(-14% 0,-40% 0,-40% 100%,-14% 100%,0 50%)}to{clip-path:polygon(116% 0,-40% 0,-40% 100%,116% 100%,130% 50%)}}
+html[data-lk-go=part] [data-ev-view]:not([hidden]){view-transition-name:lk-part}
+html[data-lk-go=part]::view-transition-old(root){display:none}
+html[data-lk-go=part]::view-transition-group(lk-part){animation:none}
+html[data-lk-go=part]::view-transition-old(lk-part){animation:lk-part-out .12s var(--spring) both;mix-blend-mode:normal}
+html[data-lk-go=part]::view-transition-new(lk-part){animation:lk-part-in .12s var(--spring) both;mix-blend-mode:normal}
+@keyframes lk-part-out{50%,to{opacity:0}}
+@keyframes lk-part-in{from,50%{opacity:0}}
+/* ── end: change ── */

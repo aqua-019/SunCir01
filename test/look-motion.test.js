@@ -87,7 +87,7 @@ test('ASSERT 16: hover and pressed colours in the kit are tokens mixed with colo
   const found = [];
   let seen = 0;
   for (const [file, r] of kitRules()) {
-    if (!/:hover|:active/.test(r.sel)) continue;
+    if (!/:hover|:active|\.lk-down/.test(r.sel)) continue;
     for (const d of decls(r.body)) {
       if (!PAINT.test(d.prop)) continue;
       seen++;
@@ -103,19 +103,20 @@ test('ASSERT 16: hover and pressed colours in the kit are tokens mixed with colo
 
 // ---------------------------------------------------------------- ASSERT 9, the cause
 // The pressed state appears within 150 ms (SP-06). The browser check times it on the kit page; this holds why it is
-// fast, so the verdict does not rest on a runner's speed: each kind whose answer is the press has an :active rule that
+// fast, so the verdict does not rest on a runner's speed: each kind whose answer is the press has a rule for lk-down (step 47: look.js puts it on at the press) that
 // changes its shape, the change is not eased in (the transform's own duration is 0 while pressed, or the knob springs
 // from the first frame), and nothing in the kit waits before a transition.
 const PRESSES = [
-  ['.lk-btn:active', 'transform:scale(.96)'], // Sun, Clear glass and the Start-line cut
-  ['.lk-ink:active', 'transform:translateY(3px)'], ['.lk-ledge:active', 'transform:translateY(3px)'],
-  ['.lk-switch:active::after', 'transform:scale(1.55)'],
+  ['.lk-btn.lk-down', 'transform:scale(.965)'], // Clear glass; the Sun and the Ledge go down onto their lips
+  ['.lk-sun:where(.lk-btn).lk-down', '--go:5px'], ['.lk-sun:where(.lk-btn).lk-down', 'transform:translateY(var(--go))'],
+  ['.lk-ledge.lk-down', '--go:4px;transform:translateY(var(--go))'],
+  ['.lk-switch.lk-down::after', 'scale(1.2)'],
   // Step 37: every other control presses as the ranks do, the knob where it stands on its track.
-  ...['.lk-icon:active', '.lk-seg>:active', '.lk-tabs>:active', '.lk-filters>:active', '.lk-check:active', '.lk-radio:active',
-    '.lk-slider:not(:disabled):active::-webkit-slider-thumb', '.lk-slider:not(:disabled):active::-moz-range-thumb'].map((sel) => [sel, 'transform:scale(.96)']),
-  ['.lk-confirm-knob:not(:disabled):active', 'transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px))) scale(.96)'],
+  ...['.lk-icon.lk-down', '.lk-seg>.lk-down', '.lk-tabs>.lk-down', '.lk-filters>.lk-down', '.lk-check.lk-down', '.lk-radio.lk-down',
+    '.lk-slider.lk-down::-webkit-slider-thumb', '.lk-slider.lk-down::-moz-range-thumb'].map((sel) => [sel, 'transform:scale(.96)']),
+  ['.lk-confirm-knob.lk-down', 'transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px))) scale(.96)'],
 ];
-test('ASSERT 9, the cause: each pressing kind has an :active rule, at once, and no transition in the kit waits', () => {
+test('ASSERT 9, the cause: each pressing kind has a rule for lk-down, at once, and no transition in the kit waits', () => {
   const file = 'public/look.css', found = [];
   const all = kitRules().map(([, r]) => r);
   const body = (sel) => all.filter((r) => r.sel.split(',').map((s) => s.trim()).includes(sel)).map((r) => r.body.trim()).join(';');
@@ -124,10 +125,10 @@ test('ASSERT 9, the cause: each pressing kind has an :active rule, at once, and 
     if (!body(sel)) finding(sel, `no rule for it: nothing changes its shape while it is held (the press is ${press})`);
     else if (!body(sel).includes(press)) finding(sel, `{ ${body(sel)} }: not the press (${press})`);
   }
-  // Each one's transition lists the transform first, and :active sets that item's duration to 0. (The knob's own
+  // Each one's transition lists the transform first, and lk-down sets that item's duration to 0. (The knob's own
   // transition is not there while it is held: SCLOOK says it moves.)
   for (const sel of ['.lk-btn', '.lk-icon', '.lk-seg>*', '.lk-tabs>*', '.lk-filters>*', '.lk-check', '.lk-radio', '.lk-slider::-webkit-slider-thumb', '.lk-slider::-moz-range-thumb']) {
-    const held = /^\.lk-slider::/.test(sel) ? sel.replace('.lk-slider', '.lk-slider:not(:disabled):active') : sel.replace(/\*?$/, ':active');
+    const held = /^\.lk-slider::/.test(sel) ? sel.replace('.lk-slider', '.lk-slider.lk-down') : sel.replace(/\*?$/, '.lk-down');
     if (!/transition:transform var\(--spring-t\) var\(--spring\)(,|;|$)/.test(body(sel))) finding(sel, 'the transform is not its first transition');
     if (!/transition-duration:0ms(,|;|$)/.test(body(held))) finding(held, 'the transform is eased in: its duration is not 0 while pressed');
   }

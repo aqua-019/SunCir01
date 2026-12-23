@@ -78,6 +78,36 @@
     if (on) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy');
   }
 
+  /** What a change that did not go through says. lost: the rest of the sentence when no answer came. */
+  function noAnswer(lost) { return 'Not confirmed: the portal could not be reached, so ' + lost; }
+  function unsaved(res, lost) {
+    return res.status === 0 ? noAnswer(lost || 'this may not have been saved. The list shows what was last confirmed. Pressing again is safe.')
+      : 'Not saved. ' + (A.errorOf(res).message || 'Something went wrong.');
+  }
+  /** The line over a list: when it was loaded (ms), and that a reload failed since. */
+  function updatedLine(line, at, ok) {
+    var clock = D.fmtClock, from = clock.format(new Date(at || Date.now()));
+    line.textContent = ok ? 'Updated ' + from + '.' : 'Could not reload at ' + clock.format(new Date()) + '. This list is from ' + from + '.';
+    line.classList.toggle('stale', !ok);
+  }
+
+  /** A CSV: the button is busy while it is made, and then the file is saved. asked: the call's promise. */
+  function download(btn, asked) {
+    busy(btn, true);
+    status('Preparing the CSV…');
+    asked.then(function (res) {
+      busy(btn, false);
+      if (!res.ok || !res.file) return failed(res);
+      var url = URL.createObjectURL(res.file.blob);
+      var a = h('a', { href: url, download: res.file.name, class: 'sr' });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      note('Downloaded ' + res.file.name + '.');
+    });
+  }
+
   function showError(name, text) {
     setText(name, text || '');
     setHidden(name, !text);
@@ -96,7 +126,7 @@
     // beside the label would be read with a space before the comma). The space before the badge in the page keeps
     // the words seen, "Messages 3", inside that name.
     bound('new-count').forEach(function (el) {
-      el.textContent = state.newCount ? String(state.newCount) : '';
+      window.SCLOOK.roll(el, state.newCount || '', 'new');
       var link = el.closest('a');
       if (!link) return;
       if (state.newCount) link.setAttribute('aria-label', 'Messages, ' + state.newCount + ' new');
@@ -194,7 +224,7 @@
   function pause(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
 
   P.add({ state: state, bound: bound, setText: setText, setHidden: setHidden, messageFor: messageFor, status: status,
-    note: note, loading: loading, loaded: loaded, handled: handled, failed: failed, busy: busy, showError: showError,
+    note: note, loading: loading, loaded: loaded, handled: handled, failed: failed, busy: busy, download: download, noAnswer: noAnswer, unsaved: unsaved, updatedLine: updatedLine, showError: showError,
     setEmailNotice: setEmailNotice, setNewCount: setNewCount, refreshCounts: refreshCounts,
     STATUS_LABEL: STATUS_LABEL, flagText: flagText, captureLine: captureLine, REFRESH_MS: REFRESH_MS, typing: typing,
     answerRows: answerRows, partHref: partHref, isOwner: isOwner, reasonText: reasonText, IDLE_MAX: IDLE_MAX,

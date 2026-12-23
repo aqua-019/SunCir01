@@ -193,18 +193,19 @@
         'Open the event in Events. (Check-in on Today\'s next event opens its door screen, made for the phone at the door.)',
         'Type a few letters of their name, or the last four characters of their pass code, in Find.',
         'Open their sign-up and press Check in beside each person, or Check in all.',
-        'If they still owe, press Paid, check in and choose how they paid. Undo puts it back.'
+        'If they still owe, press and hold how they paid under Paid, check in. Undo takes the check-in off again.'
       ],
       keywords: ['check in', 'check-in', 'checkin', 'arrive', 'door', 'pass', 'entrant', 'sign-up', 'night', 'here', 'undo all', 'mistake'] },
     { id: 'paid', title: 'How do I mark a sign-up paid?', go: '#events',
       steps: [
         'Open the event, and in Sign-ups choose Unpaid to see who still owes.',
-        'Open the sign-up and press Mark paid, or Paid, check in if they are here.',
-        'Choose how they paid: cash, card, PayPal, Venmo, Zelle, Bitcoin or other.',
+        'Open the sign-up. Under Mark paid (or Paid, check in, if they are here), press and hold how they paid: cash, card, PayPal, Venmo, Zelle, Bitcoin or other.',
+        'Keep holding until the gold has crossed the button, about a second. Let go early and nothing happens.',
+        'Given the money back? Owners: Change payment, choose Refunded, then press and hold Hold to mark refunded.',
         'Payments made online through PayPal are marked paid by themselves. Only an owner can change one.',
         'Marked by mistake? Open the sign-up, then Change payment, choose Unpaid and press Save payment. It asks before it clears how they paid.'
       ],
-      keywords: ['paid', 'pay', 'payment', 'owes', 'unpaid', 'cash', 'card', 'venmo', 'zelle', 'money', 'fee', 'comp', 'mistake', 'undo', 'wrong'] },
+      keywords: ['paid', 'pay', 'payment', 'owes', 'unpaid', 'cash', 'card', 'venmo', 'zelle', 'money', 'fee', 'comp', 'mistake', 'undo', 'wrong', 'hold'] },
     { id: 'email-entrants', title: 'How do I email the people signed up?', go: '#events',
       steps: [
         'Open the event. Owners see Email entrants above its sign-ups.',
@@ -292,7 +293,7 @@
       steps: [
         'Press Check-in on Today\'s next event, or Open the door screen on any event\'s Sign-ups.',
         'Type a name, the pass code or its last four. The list narrows as you type.',
-        'Tap Check in for each person, or Check in everyone. If they still owe, tap how they paid: Paid, check in.',
+        'Tap Check in for each person, or Check in everyone. If they still owe, tap how they paid: Paid, check in. Already in? Then press and hold how they paid.',
         'With no signal, a check-in waits and shows Waiting to send. It goes by itself when the signal is back. A payment needs a signal.'
       ],
       keywords: ['door', 'check in', 'check-in', 'arrive', 'pass', 'code', 'last four', 'signal', 'offline', 'queue', 'paid', 'cash', 'event day'] },
@@ -307,7 +308,7 @@
       steps: [
         'On the door screen, tap Add a walk-up and fill in each person, the email for the pass, and the questions.',
         'Hand them the phone to read the waiver, tick the boxes and sign with their name.',
-        'Tap how they paid (or Pays later). They are checked in and the pass is emailed.',
+        'Press and hold how they paid (or tap Pays later). They are checked in and the pass is emailed.',
         'If the event is full, an owner can raise the capacity in the event\'s Details.'
       ],
       keywords: ['walk-up', 'walk up', 'walkup', 'door', 'turn up', 'no sign-up', 'waiver', 'sign', 'add', 'pay', 'full', 'capacity'] },

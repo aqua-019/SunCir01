@@ -2,7 +2,7 @@
 // every view axe opens (every page, window and state, in each of the four colour sets), at each of its widths. One
 // test a view and width: the page is opened as every browser test opens it (reduced motion), read once for the
 // ASSERTs about size, glass, colour and what is built (1, 2, 4, 6, 8, 10, 11, 12, 13), then motion is put back and it
-// is read again for the curves (7) and for what never ends (14). in-page.js is what runs in the page; verdicts.js turns
+// is read again for the curves (7) and for what never ends (14), and last every control is pressed (17). in-page.js is what runs in the page; verdicts.js turns
 // a reading into findings, one soft expectation an ASSERT, each failure a line of
 //   ASSERT <n> · <view> · <set> · <width> · <element> · <measured>
 // ASSERT 5 and 15 are unit tests (test/look-asserts.test.js): axe measures the contrast, on these same views, and the
@@ -31,7 +31,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { test, expect, sql, signIn, adminCall, homeReady } from '../support/fixtures.js';
 import { VIEWS, WIDTHS } from '../support/views.js';
-import { look, countDraws, drawsAfter, armPress, pressSeen } from './in-page.js';
+import { look, countDraws, drawsAfter, armPress, pressSeen, pressEach } from './in-page.js';
 import { cfgFor, findingsOf, maximaOf, excuse, messageOf, knownLine, readingLine, setOf, nothingMoves, stillWater, onlyTheWater, pressedInTime, SETS, PRESS_MS, EVERY_VARIANT } from './verdicts.js';
 import { canaries } from './canaries.js';
 import { quietGround } from './words-over-field.js';
@@ -41,7 +41,7 @@ const RECORD = process.env.SC_LOOK_RECORD === '1';
 const COVERAGE = process.env.SC_LOOK_COVERAGE === '1';
 const GREY = process.env.SC_LOOK_GREY === '1';
 // The ASSERTs each visit of the loop reads, in the order a failure lists them.
-const LOOP = [1, 2, 4, 6, 7, 8, 10, 11, 12, 13, 14];
+const LOOP = [1, 2, 4, 6, 7, 8, 10, 11, 12, 13, 14, 17];
 const sized = (page, width) => page.setViewportSize({ width, height: width < 800 ? 844 : 900 });
 const viewOf = (name) => VIEWS.find((v) => v.name === name && v.only !== 'screens');
 
@@ -125,8 +125,7 @@ function stillGround() {
 // with the pointer already over it (what its sheen or its busy ring moves all the while is left out). Each kind of
 // control the kit has, on the kit page, with motion on.
 const PRESSES = [
-  ['Sun button', '.lk-btn.lk-sun.lk-48'], ['Ink button', '.lk-btn.lk-ink.lk-48'], ['Clear glass button', '.lk-btn.lk-clear.lk-48'],
-  ['Start-line cut button', '.lk-btn.lk-cut.lk-48'], ['Ledge button', '.lk-btn.lk-ledge.lk-48'], ['icon button', '.lk-icon'],
+  ['Sun button', '.lk-btn.lk-sun.lk-48'], ['Clear glass button', '.lk-btn.lk-clear.lk-48'], ['Ledge button', '.lk-btn.lk-ledge.lk-48'], ['link with its arrow', '.lk-link'], ['icon button', '.lk-icon'],
   ['switch', '.lk-switch:not(:disabled)'], ['field', '#k-f2'], ['slider', '#k-sl'],
   ['segment', '.lk-seg:not(.lk-40) > :not(.lk-seg-i):not([aria-selected="true"]):not([aria-pressed="true"])'],
   ['underline tab', '.lk-tabs > :not([aria-current]):not([aria-selected="true"])'], ['filter chip', '.lk-filters > :not([aria-pressed="true"]):not(:disabled)'],
@@ -268,7 +267,7 @@ function beside() {
     }
   });
 
-  canaries({ test, expect, readLook, pressOnce, sized });
+  canaries({ test, expect, readLook, pressOnce, pressAll: (page) => page.evaluate(pressEach, cfgFor({})), sized });
 
   // Step 45: the same for the quiet patch: each fault made on purpose on the home page, and found.
   test('the quiet patch: a bare word, a patch on a fill, an edge left on a fill, an edge over a word and a hidden colour are each found', async ({ page, request, settings }) => {
@@ -356,6 +355,7 @@ for (const view of LIST) {
       const opened = Date.now();
       try {
         const found = await readLook(page, shown);
+        found.pressed = await page.evaluate(pressEach, cfgFor(shown));
         const quiet = await page.evaluate(quietGround);
         // What the visit took, for the shards' sums: to open the view, and to read it.
         const ms = { open: opened - began, read: Date.now() - opened };

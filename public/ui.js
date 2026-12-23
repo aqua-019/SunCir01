@@ -182,6 +182,7 @@
       var k = n.getAttribute('data-sc-bind'), v = null;
       if (!feat && (k === 'price' || k === 'start')) v = '–';
       else if (k === 'featdate') v = feat ? dateText(feat) : T('hero.coming_soon');
+      else if (k === 'featmd') v = feat ? feat.md : '';
       else if (k === 'featspots') v = feat ? T('events.side.spots', { date: feat.md }) : '';
       else if (k === 'featsched') v = feat ? T('events.schedule.title', { date: dateText(feat) }) : '';
       else if (k === 'where') v = feat ? whereText(feat) : whereText(clone(SC.events[0]));
@@ -197,7 +198,8 @@
       else if (k === 'daysnum') { var dn = daysTo(ev); v = dn != null && dn > 1 ? String(dn) : '0'; }
       else if (k === 'videosrc') v = SC.videos[S.video].title;
       else if (k === 'regstate') v = S.reg ? T('intro.registered', { code: S.reg.code }) : '';
-      else if (k === 'spots') v = LIVE.state === 'pending' ? null : showSpots(ev) ? T('events.side.spots_left', { left: Math.max(0, ev.cap - going(ev)), cap: ev.cap }) : '–';
+      /* Step 47: drawn only when there is a number to give: not for a hosted event, or a list that cannot be read. */
+      else if (k === 'spots') { v = LIVE.state === 'pending' ? null : showSpots(ev) ? T('events.side.spots_left', { left: Math.max(0, ev.cap - going(ev)), cap: ev.cap }) : ''; n.parentNode.hidden = !feat || v === '' || ev.kind === 'hosted'; }
       else if (k === 'going') v = String(going(ev));
       else if (k === 'prize') v = money(L('prize').amount);
       else if (k === 'start') v = ev.start;
@@ -243,7 +245,7 @@
       host.innerHTML = (LIVE.state === 'down' ? '<p class="hint ev-down" role="status">' + esc(T('signup.unavailable')) + '</p>' : wait ? '<p class="sr" role="status">' + esc(T('events.loading')) + '</p>' : '') + buckets.map(function (b) {
         return '<div class="evb"' + (wait ? ' aria-hidden="true"' : '') + '><h3 class="evb-h">' + esc(b) + '</h3>' + map[b].map(function (e) {
           var fly = wait ? '' : flyerBox(e), thanks = sponsorsRow(e, 4, wait), p = e.md.split(' '), spots = e.cap && e.kind !== 'hosted', left = Math.max(0, e.cap - going(e));
-          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '"><div class="ev-d lk-date"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
+          return '<article class="ev lk-raised' + (fly ? ' has-fly' : '') + '" data-ev-card="' + esc(e.id) + '"><div class="ev-d lk-date"><b>' + esc(p[0]) + '</b><span class="num">' + esc(p[1] || '–') + '</span><small>' + esc(e.dow || '') + '</small></div>' +
             '<div class="ev-m"><h4>' + esc(e.name) + '</h4><p class="ev-w">' + esc(e.place) + (e.city ? ' · ' + esc(e.city) : '') +
             (e.start ? (wait ? ' · ' + ld(T('events.card.starts', { time: e.start })) : ' · <span>' + esc(T('events.card.starts', { time: e.start })) + '</span>') : '') + '</p>' +
             (wait ? (spots ? '<p class="ev-s"><span class="ld ev-bar" aria-hidden="true"></span>' + ld(T('events.card.spots_left', { n: '00', total: e.cap }), 'num') + '</p>' : '') +
@@ -409,12 +411,19 @@
   function stepTitle(s) { return T(['signup.step1.title', 'signup.step2.title', 'signup.step3.title', 'signup.step4.title'][s]); }
   /* The division a person is in, as the page shows it. 'Adult' and 'Youth' are the ids the server and the fees use. */
   function divName(d) { return d === 'Youth' ? T('signup.division.youth') : T('signup.division.adult'); }
+  /* Step 47: a press on Register that cannot open the sheet goes to the event's card, or to the events. */
+  function toCard(id) {
+    var card = $$('[data-ev-card]').filter(function (n) { return n.getAttribute('data-ev-card') === id; })[0] || $('#events');
+    if (!card) return;
+    $$('dialog[open]').forEach(function (d) { d.close(); });
+    card.setAttribute('tabindex', '-1'); card.focus({ preventScroll: true }); card.scrollIntoView({ block: card.id ? 'start' : 'center' });
+  }
   function regOpen(id) {
     if (LIVE.state === 'down') { toast(T('signup.unavailable')); if (Date.now() - LIVE.last > 10000) loadEvents(); return; }
-    if (!id && !FEAT) { toast(T('signup.toast.coming_soon')); return; }
+    if (!id && !FEAT) { toast(T('signup.toast.coming_soon')); toCard(); return; }
     var ev = evById(id || FEAT);
     if (ev.iso && ev.iso < venueToday()) { toast(T('signup.toast.past')); return; }
-    if (ev.status === 'closed') { toast(T('signup.toast.soon')); return; }
+    if (ev.status === 'closed') { toast(T('signup.toast.soon')); toCard(ev.id); return; }
     if (isFull(ev)) { wlOpen(ev); return; }
     R = { ev: ev, step: 0, people: [{ name: '', div: 'Adult', answers: {} }], email: '', phone: '', news: false, photo: false, photoAsked: false, photoNote: '', agree: false, guardian: false, sig: '',
       answers: {}, rid: newId(), trapOff: false, busy: false, done: null };
@@ -487,7 +496,7 @@
           '<div class="fld"><span class="lbl" id="pd' + i + '">' + esc(T('signup.step1.division')) + '</span>' + seg('div-seg', 'div' + i, [divName('Adult'), divName('Youth')], p.div, 'pd' + i, ['Adult', 'Youth']) + '</div>' +
           personQsHtml(p, i) +
           (i ? '<button type="button" class="lnk" data-rm="' + i + '">' + esc(T('signup.step1.remove')) + '</button>' : '') + '</div>'; }).join('') +
-        '</div><button type="button" class="lk-btn lk-cut add" data-add>' + I.plus + ' ' + esc(T('signup.step1.add')) + '</button>';
+        '</div><button type="button" class="lk-btn lk-ledge add" data-add>' + I.plus + ' ' + esc(T('signup.step1.add')) + '</button>';
     } else if (s === 1) {
       b = field('rg-em', esc(T('signup.step2.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email" enterkeyhint="next"', esc(T('signup.step2.email.hint')), R.email) +
         field('rg-ph', esc(T('signup.step2.phone')) + ' ' + OPT(), 'type="tel" maxlength="30" autocomplete="tel" inputmode="tel"', esc(T('signup.step2.phone.hint')), R.phone) +
@@ -529,7 +538,7 @@
     if (err) errAt(d, at, err);
   }
   /* A Change button on the review step: "Change", and for a screen reader what it changes. */
-  function change(step, key) { return '<button type="button" class="lk-btn lk-cut lk-32" data-go="' + step + '">' + esc(T('signup.step4.change')) + '<span class="sr"> ' + esc(T(key)) + '</span></button>'; }
+  function change(step, key) { return '<button type="button" class="lk-btn lk-ledge lk-32" data-go="' + step + '">' + esc(T('signup.step4.change')) + '<span class="sr"> ' + esc(T(key)) + '</span></button>'; }
   /* A review line's dd with its Change button inside it (step 21: a dl holds only dt and dd), the words and the button
      on the row's own columns (.rev dd.ch in ui.css), where the button stood when it followed the dd. */
   function changeable(html, step, key) { return '<dd class="ch"><div>' + html + '</div>' + change(step, key) + '</dd>'; }
@@ -848,12 +857,12 @@
   var CLAIM = {};       /* the attempt behind each claim, by result id: { rid, trapOff, busy } */
   /* While /api/results has not answered: the board, the podium and the event line as grey blocks of their size. */
   function renderResultsWaiting() {
-    var row = function (n) { var t = ''; for (var i = 0; i < n; i++) t += '<tr><td class="num rk">' + ld('0') + '</td><th scope="row">' + ld(T('results.ghost.name')) + '</th><td class="num r">' + ld('00') + '</td><td class="num r">' + ld('00') + '</td></tr>'; return t; };
+    var row = function (n, by) { var t = ''; for (var i = 0; i < n; i++) t += '<tr><td class="num rk">' + ld('0') + '</td><th scope="row">' + ld(T('results.ghost.name')) + (by ? '<small class="res-by">' + ld('000 000 000') + '</small>' : '') + '</th><td class="num r">' + ld('00') + '</td><td class="num r">' + ld('00') + '</td></tr>'; return t; };
     /* the grey tabs are the fallback events' own, so they take the space the live ones will */
     var ghostTabs = Object.keys(SC.past).map(function (k) { return SC.past[k].tab; });
     var html = '<p class="sr" role="status">' + esc(T('results.loading')) + '</p><div aria-hidden="true"><div class="res-h"><div class="lk-tabs ev-tabs">' + ghostTabs.map(function (t) { return '<label>' + ld(t) + '</label>'; }).join('') + '</div>' +
       '<p class="hint">' + esc(T('results.hint')) + '</p></div><div class="res-grid">' +
-      '<section class="res-card lk-panel"><h3>' + esc(T('results.overall')) + '</h3><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section>' +
+      '<section class="res-card lk-panel"><h3>' + esc(T('results.overall')) + '</h3><div class="res-x"><table class="res lk-table res-o"><tbody>' + row(8, true) + '</tbody></table></div></section>' +
       '<section class="res-card lk-panel"><div class="lk-seg lk-scroll ch-tabs">' + ld(RULES.CHALLENGES.squats.name) + '</div><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section></div></div>';
     $$('[data-sc="results"]').forEach(function (h) { h.innerHTML = html; });
     $$('[data-sc="podium"]').forEach(function (h) {
@@ -875,10 +884,12 @@
     var html = '<div class="res-h"><div class="lk-tabs ev-tabs" role="radiogroup" aria-label="' + esc(T('results.event')) + '">' + keys.map(function (k) {
         return '<label><input type="radio" name="res-ev" value="' + k + '"' + (k === S.evKey ? ' checked' : '') + '>' + esc(S.past[k].tab) + '</label>'; }).join('') + '</div>' +
       '<p class="hint">' + esc(T('results.hint')) + '</p></div>' + flag + '<div class="res-grid">' +
-      '<section class="res-card lk-panel"><h3 id="res-o">' + esc(T('results.overall')) + '</h3><div class="res-x" role="region" tabindex="0" aria-labelledby="res-o"><table class="res lk-table"><thead><tr>' + rankCols +
-      ev.order.map(function (k) { return '<th scope="col" class="r">' + C[k].short + '</th>'; }).join('') + ptsCol + '</tr></thead><tbody>' +
-      all.map(function (a, i) { return '<tr class="' + (i < 3 ? 'pod' : '') + (a.flag ? ' unk' : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(a.name) + (a.flag ? unclaimedTag : '') + '</th>' +
-        ev.order.map(function (k) { return '<td class="num r">' + (a.by[k] || '<span aria-label="' + esc(T('results.dnp')) + '">–</span>') + '</td>'; }).join('') +
+      '<section class="res-card lk-panel"><h3 id="res-o">' + esc(T('results.overall')) + '</h3><div class="res-x" role="region" tabindex="0" aria-labelledby="res-o"><table class="res lk-table res-o' + (ev.order.length > 3 ? ' res-4' : '') + '"><thead><tr>' + rankCols +
+      ev.order.map(function (k) { return '<th scope="col" class="r ch">' + C[k].short + '</th>'; }).join('') + ptsCol + '</tr></thead><tbody>' +
+      all.map(function (a, i) { return '<tr class="' + (i < 3 ? 'pod' : '') + (a.flag ? ' unk' : '') + '"><td class="num rk">' + (i + 1) + '</td><th scope="row">' + esc(a.name) + (a.flag ? unclaimedTag : '') +
+          /* Step 47: where the columns do not fit, the challenges are a second line under the name. */
+          '<small class="res-by">' + ev.order.map(function (k) { return '<span>' + C[k].short + ' <b class="num">' + (a.by[k] || '–') + '</b></span>'; }).join(' ') + '</small></th>' +
+        ev.order.map(function (k) { return '<td class="num r ch">' + (a.by[k] || '<span aria-label="' + esc(T('results.dnp')) + '">–</span>') + '</td>'; }).join('') +
         '<td class="barc"><span class="lk-bar" aria-hidden="true"><i data-w="' + Math.round(a.pts / top * 100) + '"></i></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
       '</tbody></table></div>' + sample('results.sample') + '</section>' +
       '<section class="res-card lk-panel" aria-label="' + esc(T('results.by_challenge')) + '"><div class="lk-seg lk-scroll ch-tabs" role="tablist" aria-label="' + esc(T('results.challenge')) + '">' + ev.order.map(function (k) {
@@ -891,24 +902,18 @@
         /* A claim goes to the team, who assign it or not. Nothing changes for anyone else, and there is no undo. */
         if (f === 'unknown') tr += '<tr class="unk-x"><td colspan="4"><div class="claim"><p><b>' + esc(T('results.claim.none')) + '</b> ' +
           esc(cand.length === 1 ? T('results.claim.likely', { name: cand[0], challenge: c.name }) : T('results.claim.or')) + '</p>' +
-          (claimOpen === i ? '<form class="volf" data-claim-form="' + i + '">' + field('claim-n', esc(T('results.claim.name')), 'type="text" maxlength="40" autocomplete="name"', '', '') + trap('claim-hp') + '<button class="lk-btn lk-ink lk-40">' + esc(T('results.claim.button')) + '</button></form>'
+          (claimOpen === i ? '<form class="volf" data-claim-form="' + i + '">' + field('claim-n', esc(T('results.claim.name')), 'type="text" maxlength="40" autocomplete="name"', '', '') + trap('claim-hp') + '<button class="lk-btn lk-ledge lk-48">' + esc(T('results.claim.button')) + '</button></form>'
             : '<div class="claim-a">' + (cand.length === 1 ? '<button type="button" class="lk-btn lk-clear lk-32" data-claim="' + esc(cand[0]) + '" data-claim-i="' + i + '">' + esc(T('results.claim.assign', { name: cand[0] })) + '</button>' : '') +
               '<button type="button" class="lk-btn lk-clear lk-32" data-claim-other="' + i + '">' + esc(cand.length === 1 ? T('results.claim.else') : T('results.claim.this')) + '</button></div>') + '</div></td></tr>';
         if (f === 'claimed') tr += '<tr class="unk-x ok"><td colspan="4"><div class="claim"><p>' + esc(T('results.claim.sent', { name: stop(r[0]) })) + '</p></div></td></tr>';
         return tr; }).join('') +
       '</tbody></table></div></section></div>' + (ev.episode ? '<p class="res-pod">' + listenTag(ev.episode, 'lk-btn lk-clear') + esc(T('board.listen')) + '</a></p>' : '') + sponsorsRow(ev);
     $$('[data-sc="results"]').forEach(function (h) {
-      /* Step 29: the challenge row is the kit's glass segmented row, its chip sliding from the challenge before. The
-         bars get their widths here (CSSOM, not a style attribute). */
-      var was = $('.ch-tabs', h), x = was && was.style.getPropertyValue('--lk-x'), wd = was && was.style.getPropertyValue('--lk-w');
+      /* Step 29: the challenge row is the kit's glass segmented row, its chip sliding from the challenge before (look.js).
+         The bars get their widths here (CSSOM, not a style attribute). */
       h.innerHTML = html;
       $$('.lk-bar i[data-w]', h).forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; });
-      if (!window.SCLOOK) return;
-      SCLOOK.init(h);
-      var row = $('.ch-tabs', h), chip = row && $('.lk-seg-i', row);
-      if (!chip || !x) return;
-      chip.style.transition = 'none'; row.style.setProperty('--lk-x', x); row.style.setProperty('--lk-w', wd);
-      getComputedStyle(chip).transform; chip.style.transition = ''; SCLOOK.place(row);
+      if (window.SCLOOK) SCLOOK.init(h);
     });
     $$('[data-sc="podium"]').forEach(function (h) {
       h.innerHTML = all.slice(0, 3).map(function (a, i) { return '<li><b>' + esc(a.name) + '</b><span class="num">' + esc(T('results.pts', { n: a.pts })) + '</span><span class="lk-step num' + (i ? ' lk-raised' : '') + '">' + (i + 1) + '</span></li>'; }).join('');
@@ -1220,7 +1225,7 @@
         '<div class="two">' + field(p + 'name', esc(T('book.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') + field(p + 'em', esc(T('book.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + '</div>' +
         qDraw(bq, p + 'a-') +
         '<p class="err lk-error" role="alert" hidden></p>' + trap(p + 'hp') +
-        '<div class="row"><button class="lk-btn lk-ink lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
+        '<div class="row"><button class="lk-btn lk-ledge lk-48" type="submit">' + esc(T('book.form.submit')) + '</button></div></form>';
       var f = $('form', host), last = null, att = { rid: newId(), trapOff: false, busy: false };
       /* Step 30: the kit's filled fields, and its slider's fill. */
       $$('input[type=text],input[type=email],input[type=date],select,textarea', f).forEach(function (n) { if (!n.closest('.trap, [aria-hidden="true"]')) n.classList.add('lk-field'); });
@@ -1240,6 +1245,7 @@
             '<p class="tot"><span>' + esc(pay === 'host' ? T('book.est.host') : T('book.est.guest')) + '</span><b class="num lk-num">' + money(tot) + '</b></p>' +
             '<p class="hint">' + esc((pay === 'guest' ? T('book.est.head', { price: money(Math.ceil(tot / n)), n: n }) + ' ' : '') + T('book.est.sample')) + '</p>'
           : '<p class="hint">' + esc(T('book.est.pick')) + '</p>';
+        if (o && window.SCLOOK) SCLOOK.roll($('.est .lk-num', f), money(tot), 'est');
         var what = o ? o.name : T('book.summary.event');
         if (city) what = T('book.summary.in', { what: what, city: city });
         return T('book.summary.main', { what: what, date: ds, n: n }) + ' ' + (pay === 'host' ? T('book.summary.host') : T('book.summary.guest')) +
@@ -1335,7 +1341,7 @@
     var li = b.closest('.role'), i = +b.getAttribute('data-vol');
     VOL[i] = { rid: newId(), trapOff: false, busy: false };
     b.outerHTML = '<form class="volf" data-vol-form="' + i + '" novalidate>' + field('v-' + i, esc(T('crew.form.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') +
-      field('v-em-' + i, esc(T('crew.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + volQs(i) + trap('v-hp-' + i) + '<button class="lk-btn lk-ink lk-48" data-vol-ok>' + esc(T('crew.form.confirm')) + '</button></form>';
+      field('v-em-' + i, esc(T('crew.form.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', '', '') + volQs(i) + trap('v-hp-' + i) + '<button class="lk-btn lk-ledge lk-48" data-vol-ok>' + esc(T('crew.form.confirm')) + '</button></form>';
     $$('.volf .fld input', li).forEach(function (n) { n.classList.add('lk-field'); });
     var inp = $('input', li); if (inp) inp.focus();
   });

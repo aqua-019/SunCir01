@@ -170,18 +170,6 @@
     return h('div', { class: 'lk-well lk-stat' }, [h('dt', { text: label }), h('dd', null, [String(value), small ? h('small', { text: small }) : null])]);
   }
   var fmtToday = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' });
-  var fmtMon = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
-  function ymdDate(ymd) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
-    return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
-  }
-  // The date tile: the month in the sun as text over the day's number, in a well (hidden from screen readers: the line
-  // under the name has the whole date).
-  function dateTile(ymd) {
-    var d = ymdDate(ymd);
-    return h('span', { class: 'lk-date', 'aria-hidden': 'true' }, d ? [h('span', { text: fmtMon.format(d) }), h('span', { text: String(d.getUTCDate()) })] : []);
-  }
-
   function drawNext(d) {
     var box = bound('next')[0], e = d.next, owner = !!(state.me && state.me.role === 'owner');
     var unread = (d.unchecked || []).indexOf('events') >= 0;
@@ -200,7 +188,7 @@
     }
     box.appendChild(h('article', { class: 'next-ev lk-raised st-' + e.status }, [
       h('div', { class: 'next-h' }, [
-        dateTile(e.event_date),
+        D.dateTile(e.event_date),
         h('div', { class: 'next-name' }, [
           h('h3', { text: e.name }),
           h('p', { class: 'ev-when' }, [[day(e.event_date), clock(e.start_time), e.venue || e.city].filter(Boolean).join(' · '), far(e.days) ? ' · ' : '', h('span', { class: 'far', text: far(e.days) })])

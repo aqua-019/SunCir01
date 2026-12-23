@@ -52,7 +52,8 @@ jobs:
   journeys:
     name: Database tests and journeys
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # 18 to 24 minutes since step 47 (254 journeys on one database, one at a time), and a retry adds up to one more.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

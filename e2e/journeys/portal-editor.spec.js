@@ -376,7 +376,7 @@ test('@phone the top bar and the bar at the bottom: "← Portal", the save state
 });
 
 // Step 35: the sheets put Cancel first and the action last: Publish (Publish now, the Sun) and Discard the draft (the
-// Ink button), each closed again with Cancel and nothing changed.
+// Ledge button), each closed again with Cancel and nothing changed.
 test('the publish and discard sheets: Cancel first, the action last', async ({ page }) => {
   await signIn(page, 'owner');
   await publishDefault(page);
@@ -400,7 +400,7 @@ test('the publish and discard sheets: Cancel first, the action last', async ({ p
   await page.getByRole('button', { name: 'Discard the draft' }).click();
   const discard = page.getByRole('dialog', { name: 'Discard the draft?' });
   expect((await names(discard)).slice(-2)).toEqual(['Cancel', 'Discard the draft']);
-  await expect(discard.getByRole('button', { name: 'Discard the draft' })).toHaveClass(/\blk-ink\b/);
+  await expect(discard.getByRole('button', { name: 'Discard the draft' })).toHaveClass(/\blk-ledge\b/);
   await discard.getByRole('button', { name: 'Cancel' }).click();
   await expect(discard).toBeHidden();
   expect((await adminCall(page, 'site')).data.draft.doc.words['hero.kicker']).toBe(line);

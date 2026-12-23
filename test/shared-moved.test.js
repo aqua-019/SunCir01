@@ -212,7 +212,8 @@ test('the portal checks those limits before it sends, with the server\'s words, 
   assert.ok(save.indexOf('overLimit(c.changed, keys)') > save.indexOf("note('Nothing changed.')"));
   assert.ok(save.indexOf('overLimit(c.changed, keys)') < save.indexOf('A.updateEvent('));
   assert.match(save, /mine\.dmsg = 'Not saved\. ' \+ over\.error;/);
-  assert.match(save, /mine\.dmsg = res\.status === 0[\s\S]*: 'Not saved\. ' \+ \(A\.errorOf\(res\)\.message/, 'the server\'s refusal reads the same way');
+  assert.match(save, /mine\.dmsg = P\.unsaved\(res, /, 'the server\'s refusal is said by the portal\'s one place for it (step 47)');
+  assert.match(read('../public/admin/portal.js'), /function unsaved\(res, lost\) \{[^}]*: 'Not saved\. ' \+ \(A\.errorOf\(res\)\.message/, 'and reads the same way');
   // A new draft: checked before A.createEvent, shown as the server's message is.
   const create = src.slice(src.indexOf('function createDraft()'));
   assert.ok(create.indexOf('overLimit(f, EVENT_FORM_FIELDS)') > 0 && create.indexOf('overLimit(f, EVENT_FORM_FIELDS)') < create.indexOf('A.createEvent('));

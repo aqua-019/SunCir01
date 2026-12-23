@@ -285,7 +285,7 @@ test('step 29 draws three of the four new words as controls, and step 30 the fou
   assert.equal(html.split('>Sign up</button>').length, 2, 'the header\'s Register once, in the dock');
   const foot = html.slice(html.indexOf('<footer class="foot lk-eve"'), html.indexOf('</footer>'));
   // Back to the start line (step 30): a Start-line cut button to the top of the page, after the small print.
-  assert.match(foot, /<small>[^<]*<\/small><a class="lk-btn lk-cut lk-40 foot-top" href="#top">Back to the start line<svg aria-hidden="true"/);
+  assert.match(foot, /<small>[^<]*<\/small><a class="lk-link lk-up foot-top" href="#top">Back to the start line<\/a>/);
   for (const text of ['Back to the start line']) assert.doesNotMatch(html, new RegExp(`<span hidden>${text}</span>`), text);
   for (const page of ['gallery', 'pay']) assert.doesNotMatch(draw(doc, page), /<span hidden>/, page);
 });

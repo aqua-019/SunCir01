@@ -1,4 +1,4 @@
-# Page speed (steps 17, 20, 23, 27, 28, 38, 42, 43 to 46)
+# Page speed (steps 17, 20, 23, 27, 28, 38, 42, 43 to 47)
 
 Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, then the image formats
 report, Today in place of the overview (step 23), Numbers (step 27), 0.6's foundation (step 28), the photos in WebP
@@ -809,3 +809,38 @@ Before and after, two rounds of three loads each, turn about on the same machine
 is `shared/sunset.js`.
 
 **The page is shorter.** With the test data at 390 it is 13,421 px tall, from 15,703; at 1440, 10,114.
+
+## Step 47: presses and page changes
+
+What the step added, as sent (Brotli, `npm run build -- --sizes`), against `main` at `05d0dec`:
+
+| | Before | After |
+|---|---|---|
+| Home page: document, stylesheets, scripts | 15.6 + 14.0 + 48.8 = 78.4 KB | 15.5 + 14.6 + 50.9 = 81.0 KB (+2.6) |
+| The portal: stylesheets, scripts | 35.6 + 187.5 KB | 36.6 + 189.4 KB (+2.9) |
+
+`look.js` is most of both: the press, the hold, the digits and the changes of place. The portal paid for part of it by writing
+once what two to four of its files each wrote (the CSV download, the payment methods, a list's "Updated" line, a change that did
+not go through, a field, a row of radios, a date tile, a dialog).
+
+Before and after, two rounds of three loads each, turn about on the same machine (both on `dist/`; medians of each round):
+
+| Page | Load | Requests | Bytes (compressed) | First paint and largest paint |
+|---|---|---|---|---|
+| `/` | first | 34 → 34 | 909 → 917 KB | 176, 180 → 160, 192 ms |
+| `/` | slow | 33 → 33 | 774 → 782 KB | 656, 700 → 692, 724 ms |
+| `/` | returning | 17 → 17 over the network | 85 → 84 KB | 148, 264 → 152, 156 ms |
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes (compressed) | Usable |
+|---|---|---|---|
+| Sign-in, first | 29 → 29 | 496 → 510 KB (267 → 272) | 169, 173 → 161, 168 ms |
+| Signed in, first | 50 → 50 | 829 → 838 KB (408 → 412) | 214, 211 → 215, 207 ms |
+| An event's Sign-ups, opened | 2 → 2 | 12 → 12 KB | 72, 77 → 91, 86 ms |
+| Editor Mode, opened | 39 → 39 | 621 → 620 KB (205 → 205) | 107, 105 → 117, 120 ms |
+
+**Sign-ups and Editor Mode take 10 to 19 ms more to open**: both are opened from Today here, so both are a change of place, and
+the browser takes a picture of the screen first. The slow page's paint is inside what two rounds of the same code differ by.
+
+**A change of place in the portal**, on the slow profile (CPU 4 times slower), from the press to the first frame: 91 to 122 ms
+from place to place (56 to 119 as a cut), 133 and 148 between an event's parts (110 and 149). The longest task is 0 to 56 ms (0 to
+82 as a cut). What was over 150 ms was left out: [design/0.8/step-47.md](design/0.8/step-47.md) has the numbers.

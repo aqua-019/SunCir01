@@ -100,14 +100,14 @@ Clear glass, the wave bars in `--tide` and the volume as the kit's slider with i
 Sound off; the drone line a panel. Book the Circuit's form has the offers as selectable raised cards (the chosen one
 ringed in `--coral` with a ✓), the kit's filled fields, Who pays as glass segmented tabs, the extras as the kit's
 checkboxes, an error under its field with an icon, the estimate in a well with its total big, and Request a quote as
-the Ink button. The crew's events are glass segmented tabs and its roles rows in a panel, each with "2 of 4 filled" and
+a Ledge at 48 px. The crew's events are glass segmented tabs and its roles rows in a panel, each with "2 of 4 filled" and
 a bar in `--tide` and Take a spot as a Ledge button (Full, disabled, when no spot is left). The FAQ's search is a glass
 field with an icon; what it finds is marked in `--hl` with an underline, and a question is a panel while closed and
 raised while open. The footer is on the ground with the pattern: links in ink 2, going to ink with an underline on
-hover and focus, and, after the small print, **Back to the start line** (`footer.top`), a Start-line cut button to
+hover and focus, and, after the small print, **Back to the start line** (`footer.top`), a link with its arrow to
 `#top`, in place of step 28's hidden stand-in. In the library a photo is a media card (its caption a glass pill, a tap
-opens the viewer), a video a media card with a glass play pill, the call to action's band raised with the Ink button
-and its quiet layout a panel with the Start-line cut button, sponsors on white tiles, a quote large in Barlow 500 with
+opens the viewer), a video a media card with a glass play pill, the call to action's band raised
+and its quiet layout a panel, each with a Ledge at 48 px, sponsors on white tiles, a quote large in Barlow 500 with
 its marks in `--hl`, and numbers each in a well, big in `--num`. No word was added, removed or changed. The journeys:
 `e2e/journeys/public-bottom.spec.js`.
 
@@ -122,7 +122,7 @@ opaque raised panel; the scrim is the set's own well colour at 80% (whole in Hig
 the footer puts Back, Cancel or Skip first in Clear glass and the window's main action last as the Sun. Sign-up heads
 each step with a progress row (a numbered circle and bar per step, the steps' words beside them on a computer, and
 "Step n of 4" under it), each person in a panel with their division as glass segmented tabs and "Add a child or family
-member" as a Start-line cut button, the waiver in a scrolling well, the signature on an underline, the review with
+member" as a Ledge, the waiver in a scrolling well, the signature on an underline, the review with
 each Change in its row, the total in a well, and an error under the field it is about (the field ringed in `--err` and
 described by it). The done screen has the pass in a panel with its code in a well. The forms' questions use the kit's
 fields, a choice of up to six as wrapping segmented tabs and more as a select, and a number's bounds beside its label.
@@ -130,8 +130,8 @@ A toast is the kit's glass toast at the bottom centre with a ✓, ! or i, one at
 on a phone. The viewer is dark (black at 92%) in every set, with its count and caption in a glass pill and Close, back
 and next as glass circles; its arrow keys keep working after the first press. The gallery has the dock as its header
 (the logo and Home), its title in the display type, its groups with their dates, the photos as media cards 2 across on
-a phone and 4 on a computer with their captions as glass pills, and "Back to Sunset Circuit" as a Start-line cut
-button at its foot. The pay page is one raised card (`docs/paypal.md`). A preview's bar is solid `--well`, and the
+a phone and 4 on a computer with their captions as glass pills, and "Back to Sunset Circuit" as a link with its
+arrow at its foot. The pay page is one raised card (`docs/paypal.md`). A preview's bar is solid `--well`, and the
 "This preview has ended" page is a raised card in Dusk. No word was added, removed or changed. The journeys:
 `e2e/journeys/windows.spec.js`.
 
@@ -210,6 +210,8 @@ before someone presses a link, which opens in the same tab with `rel="noopener n
   beside each challenge's winner, named "Listen to {name} on the podcast". The winner is the first place in a challenge's
   table, or each of them on a tie. An "Unknown Athlete", or a result this visitor has just claimed, has none. The board has
   no table by division, so there is none for a division's winner; the overall standings have none either.
+- **The overall standings** show rank, athlete and points without sliding from 360 px up (step 47). The table measures its own
+  card: where the challenges' columns do not fit, they are a second line under the name.
 - **The Podcast section** (`#podcast`), after the board: the old site's words, **Listen on** with the show's links (drawn on
   the server from the document, each the kit's icon link with its word), and **The latest episodes**, up to six, newest event
   first, each with its event, its day, its title and Listen. With no episode, only the show's links. With no link either, the
@@ -257,6 +259,11 @@ out any event dated before today itself, whatever `/api/events` answers.
 Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEvents`, `getResults`, `getMedia`,
 `register`, `sendMessage`, `payInfo`, `payStart`, `payCapture`, `newId`, `outcome`, `errorOf`). New markup should call those
 rather than `fetch` directly.
+
+**Step 47: what has no number is not drawn.** "{date} spots" in "Race day runs on one scan" is there only when the featured event
+has a number of spots left: not for a hosted event, nor before sign-up opens. The bar at a phone's foot says the date (`featmd`)
+over the price or "Hosted · guests register free". With no event open for sign-up, Register says "Sign-up opens soon." and
+takes the visitor to the event's card (`data-ev-card`), which takes the focus; with no event at all, to the events.
 
 **Step 46: the page is one evening.** The ground goes from the afterglow under the hero, through the night, to first light at the
 foot, one flat colour a section, and changes only in the space between two of them ([look.md](look.md), "The evening"). What

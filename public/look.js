@@ -6,6 +6,12 @@
      is lost. A row that may take a second line (lk-wrap, lk-long, step 44) keeps that chip: a slide is one line's;
    - a box whose row of links scrolls sideways (.lk-fade, step 44) keeps the current one in view and says at which edge
      there is more (lk-more-start, lk-more-end);
+   - a press (step 47): one listener for the page puts lk-down on the control under the finger, the pointer or the key
+     while it is down, with the point touched (--x, --y); look.css does the rest;
+   - a number that changes rolls its digits: SCLOOK.roll(el, text, name);
+   - a change of place: SCLOOK.change(kind, update), with the browser's own view transitions;
+   - a hold: SCLOOK.hold(button, done, asked). What moves money by hand takes 0.9 seconds of pressing, the fill crossing
+     the button; let go early and nothing happens. A click that nobody held (a screen reader's) calls asked instead;
    - a slider (.lk-slider) keeps its tide fill (--lk-v) with its value;
    - slide to confirm (.lk-confirm): dragging the knob past 90% of the track confirms; Enter or Space on the knob
      confirms; a click only nudges the knob, to show it slides. Confirming fires "lk-confirm" on the track and says
@@ -53,6 +59,20 @@
     }
     return null;
   }
+  /** Whether nothing should move: the visitor's own setting, or the site's Motion switch off. */
+  function still() {
+    return document.documentElement.getAttribute('data-motion') === 'off' || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  // Step 47: the chip stretches over both places, .86 as tall, and settles in the new one, all on one spring. A row that
+  // is drawn afresh as its choice changes (the board's challenges) goes on from where the row of the same name stood.
+  var stood = {};
+  function slide(row, chip, from, to) {
+    if (!chip.animate || still()) return;
+    var x = Math.min(from.x, to.x), css = getComputedStyle(row), at = function (o, y) { return { transform: 'translateX(' + o.x + 'px) scaleY(' + y + ')', width: o.w + 'px' }; };
+    var mid = at({ x: x, w: Math.max(from.x + from.w, to.x + to.w) - x }, 0.86);
+    mid.offset = 0.4;
+    try { chip.animate([at(from, 1), mid, at(to, 1)], { duration: 2 * parseFloat(css.getPropertyValue('--spring-t')), easing: css.getPropertyValue('--spring').trim() }); } catch (e) { /* no springs in this browser: it is there at once */ }
+  }
   function place(row) {
     var chip = row.querySelector(':scope > .lk-seg-i');
     var chosen = chosenOf(row);
@@ -63,6 +83,10 @@
     // The row's own left padding is part of the measure: the chip is placed from the row's left edge.
     row.style.setProperty('--lk-x', at.x + 'px');
     row.style.setProperty('--lk-w', at.w + 'px');
+    var name = row.getAttribute('aria-label'), was = row.__lkAt || (name && stood[name]), now = Date.now();
+    if (was && (row.__lkAt ? was.el !== chosen : now - was.t < 600 && was.x !== at.x)) slide(row, chip, was, at);
+    row.__lkAt = { el: chosen, x: at.x, w: at.w, t: now };
+    if (name) stood[name] = row.__lkAt;
   }
   function seg(row) {
     if (row.classList.contains('lk-wrap') || row.classList.contains('lk-long')) return;
@@ -130,13 +154,6 @@
     var knob = track.querySelector('.lk-confirm-knob');
     if (!knob) return;
     var say = track.querySelector('[data-lk-say]');
-    if (!say) {
-      say = document.createElement('span');
-      say.className = 'sr';
-      say.setAttribute('data-lk-say', '');
-      say.setAttribute('aria-live', 'polite');
-      track.appendChild(say);
-    }
     var travel = 0, startX = 0, p = 0, dragging = false, moved = false;
     function measure() {
       var t = track.getBoundingClientRect(), k = knob.getBoundingClientRect();
@@ -227,6 +244,184 @@
     });
   }
 
+  // ---------------------------------------------------------------- a press (step 47)
+  // The press shows on the pointer going down, never on the answer. A finger that starts to scroll cancels it (the
+  // browser says so: pointercancel), a pointer that leaves the control lifts it, and what is disabled or busy never goes
+  // down. A short tap is still seen: it stays down SHOWN ms. Under a label, the choice and its label both answer.
+  var BUTTONS = 'button,summary,[role=button]', LINKS = ',a[href]', CHOICES = ',[type=radio],[type=checkbox]';
+  var PRESSED = BUTTONS + LINKS + ',select,textarea,input,label';
+  var SHOWN = 90, SLOP = 6;
+  var down = null;
+  function off(el) { return el.matches(':disabled,[aria-disabled=true],[aria-busy=true]'); }
+  function parts(t) {
+    var el = t && t.closest && t.closest(PRESSED), label = el && el.matches('label' + CHOICES) && el.closest('label'), of = label ? label.control : el;
+    return !of || (label && !of.matches('i' + CHOICES)) || off(of) ? null : label ? [of, label] : [of];
+  }
+  function press(t, x, y) {
+    lift(true);
+    var els = parts(t);
+    if (!els) return;
+    var el = els[0], r = el.getBoundingClientRect();
+    // From the keyboard there is no point: the light spreads from the middle, as look.css has it.
+    if (el.matches('.lk-btn')) { el.style.setProperty('--x', x == null ? '' : x - r.left + 'px'); el.style.setProperty('--y', x == null ? '' : y - r.top + 'px'); }
+    els.forEach(function (el) { el.classList.add('lk-down'); });
+    down = { els: els, at: Date.now() };
+  }
+  function lift(now) {
+    if (!down) return;
+    var was = down, left = SHOWN - (Date.now() - was.at);
+    down = null;
+    var up = function () { was.els.forEach(function (el) { if (!down || down.els.indexOf(el) < 0) el.classList.remove('lk-down'); }); };
+    if (now === true || left <= 0) up(); else setTimeout(up, left);
+  }
+  /** Whether a pointer has left a control. */
+  function away(el, e) {
+    var r = el.getBoundingClientRect();
+    return e.clientX < r.left - SLOP || e.clientX > r.right + SLOP || e.clientY < r.top - SLOP || e.clientY > r.bottom + SLOP;
+  }
+  function presses() {
+    var on = function (type, fn) { document.addEventListener(type, fn, { capture: true, passive: true }); };
+    on('pointerdown', function (e) {
+      if (e.isPrimary === false || e.button > 0) return;
+      // During a change of place the browser gives a press to the picture (<html>), not to what stands under it: the
+      // press ends the change, and is passed on.
+      var at = e.target;
+      through = null;
+      if (settle() && at === document.documentElement) at = through = document.elementFromPoint(e.clientX, e.clientY);
+      press(at, e.clientX, e.clientY);
+    });
+    on('click', function (e) {
+      var el = through && through.closest(PRESSED);
+      through = null;
+      if (el && e.target === document.documentElement && el.contains(document.elementFromPoint(e.clientX, e.clientY))) el.click();
+    });
+    on('pointerup', lift);
+    on('pointercancel', function () { lift(true); });
+    on('pointermove', function (e) {
+      if (down && down.els[0].type !== 'range' && away(down.els[down.els.length - 1], e)) lift(true);
+    });
+    on('keydown', function (e) {
+      settle();
+      var of = e.key === ' ' ? CHOICES : e.key === 'Enter' && LINKS;
+      if (of && !(e.repeat || e.ctrlKey || e.metaKey || e.altKey) && e.target.matches && e.target.matches(BUTTONS + of)) press(e.target);
+    });
+    on('keyup', lift);
+    if (window.addEventListener) window.addEventListener('blur', function () { lift(true); });
+    // A light tick on the Sun, where the phone has one: when it does what it says, so never as a scroll begins.
+    on('click', function (e) { if (e.isTrusted && e.target.closest && e.target.closest('.lk-btn.lk-sun')) buzz(8); });
+  }
+  function buzz(ms) { try { if (navigator.vibrate && !still()) navigator.vibrate(ms); } catch (e) { /* no tick */ } }
+
+  // ---------------------------------------------------------------- a hold (step 47)
+  var HOLD_MS = 900;
+  /** How far a hold has gone after `ms`, 0 to 1; in `steps` equal steps where nothing may move smoothly. */
+  function heldFor(ms, steps) {
+    var p = Math.max(0, Math.min(1, ms / HOLD_MS));
+    return steps ? Math.floor(p * steps) / steps : p;
+  }
+  // A finger, a mouse, a pen, Enter and Space all hold. Letting go, leaving the button, a scroll and losing the window
+  // each end it. The button may be drawn afresh under the finger: a button that has left the page holds nothing.
+  /** Whether a press is a hand's. Before their click VoiceOver sends one of no size, TalkBack one of no pressure. */
+  function byHand(e) { return !!(e.width || e.height) && !(e.pointerType === 'mouse' && !e.pressure); }
+  function hold(el, done, asked) {
+    var from = null, hand = false, letGo = -1e4;
+    function end() {
+      if (from === null) return;
+      from = null;
+      el.removeAttribute('data-lk-held');
+      el.style.setProperty('--lk-p', '0');
+    }
+    function step() {
+      if (from === null) return;
+      if (!el.isConnected || off(el)) return end();
+      var ms = performance.now() - from;
+      el.style.setProperty('--lk-p', String(heldFor(ms, still() ? 4 : 0)));
+      if (ms < HOLD_MS) { requestAnimationFrame(step); return; }
+      end(); lift(true); buzz(8);
+      done();
+    }
+    function start() {
+      if (from !== null || off(el)) return;
+      from = performance.now();
+      el.setAttribute('data-lk-held', '');
+      requestAnimationFrame(step);
+    }
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button > 0 || e.isPrimary === false) return;
+      hand = byHand(e);
+      if (hand) start();
+    });
+    el.addEventListener('pointermove', function (e) { if (from !== null && away(el, e)) end(); });
+    el.addEventListener('pointerup', function () { if (hand) letGo = performance.now(); end(); });
+    ['pointerleave', 'pointercancel', 'blur'].forEach(function (t) { el.addEventListener(t, end); });
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    el.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (e.repeat) return;
+      start();
+      // The key is still down when the hold is over and the screen is drawn afresh: it presses nothing there.
+      var quiet = function (x) {
+        if (x.type === 'keydown' ? x.repeat : true) { x.preventDefault(); x.stopPropagation(); }
+        if (x.type === 'keyup') { end(); lift(true); document.removeEventListener('keydown', quiet, true); document.removeEventListener('keyup', quiet, true); }
+      };
+      document.addEventListener('keydown', quiet, true);
+      document.addEventListener('keyup', quiet, true);
+    });
+    // The click a hold leaves behind it says nothing. Any other is a screen reader's, which cannot hold: it asks.
+    el.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (performance.now() - letGo > 700 && !off(el)) asked();
+    });
+  }
+
+  // ---------------------------------------------------------------- a number that changes (step 47)
+  /** The digits of a number, before and after, from the right: [[was, is], …], `was` empty for what is new. */
+  function digits(was, is) {
+    var a = Array.from(String(was)), b = Array.from(String(is)), by = b.length - a.length;
+    return b.map(function (ch, i) { return [a[i - by] || '', ch]; });
+  }
+  /** Writes a number, and rolls each digit that changed since it was last written under this name (a screen that is drawn
+      afresh has a new element each time). The text is written once, and is the number's own. */
+  var known = {};
+  function roll(el, text, name) {
+    text = String(text);
+    var was = known[name];
+    known[name] = text;
+    if (el.textContent !== text) { el.textContent = text; el.classList.remove('lk-rolls'); }
+    if (!was || was === text || still() || !/\d/.test(was) || !/\d/.test(text)) return;
+    var copy = document.createElement('span');
+    copy.className = 'lk-roll';
+    copy.setAttribute('aria-hidden', 'true');
+    digits(was, text).forEach(function (d) {
+      if (d[0] === d[1] || !/\d/.test(d[1])) return copy.append(d[1]);
+      var i = document.createElement('i');
+      d.forEach(function (ch) { var b = document.createElement('b'); b.append(ch || ' '); i.append(b); });
+      copy.append(i);
+    });
+    el.classList.add('lk-rolls');
+    el.appendChild(copy);
+    setTimeout(function () { if (copy.parentNode !== el) return; el.removeChild(copy); el.classList.remove('lk-rolls'); }, 300);
+  }
+
+  // ---------------------------------------------------------------- a change of place (step 47)
+  // The browser's own view transitions, where it has them: `kind` goes on <html> as data-lk-go, and the CSS draws it
+  // (look.css and admin/admin.css, "part: change"). update() changes the page, focus and all, before the picture moves.
+  // Nothing where nothing may move, or where the browser has drawn the change itself (a swipe back); and never two: a
+  // second change, or any press, ends the one under way.
+  var under = null, drawn = false, through = null;
+  function settle() { if (under) under.skipTransition(); return !!under; }
+  function change(kind, update) {
+    var root = document.documentElement, own = drawn;
+    drawn = false;
+    settle();
+    if (!kind || own || !document.startViewTransition || still() || document.hidden) { update(); return; }
+    root.setAttribute('data-lk-go', kind);
+    var t = under = document.startViewTransition(update);
+    function over() { if (under === t) { under = null; root.removeAttribute('data-lk-go'); } }
+    t.ready.catch(function () { /* ended before it began */ });
+    t.finished.then(over, over);
+  }
   function init(root) {
     root = root || document;
     if (!root.querySelectorAll) return;
@@ -236,10 +431,12 @@
     Array.prototype.forEach.call(root.querySelectorAll('.lk-confirm'), slideConfirm);
   }
 
-  var api = { init: init, place: place, inView: inView, pure: { indicator: indicator, more: more, progress: progress, confirms: confirms, share: share, tipShift: tipShift, CONFIRM_AT: CONFIRM_AT } };
+  var api = { init: init, place: place, inView: inView, roll: roll, hold: hold, change: change, pure: { indicator: indicator, digits: digits, heldFor: heldFor, HOLD_MS: HOLD_MS, more: more, progress: progress, confirms: confirms, share: share, tipShift: tipShift, CONFIRM_AT: CONFIRM_AT } };
   window.SCLOOK = api;
   if (typeof document !== 'undefined' && document.readyState) {
     tips();
+    presses();
+    if (window.addEventListener) window.addEventListener('popstate', function (e) { drawn = !!e.hasUAVisualTransition; });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { init(document); });
     else init(document);
   }

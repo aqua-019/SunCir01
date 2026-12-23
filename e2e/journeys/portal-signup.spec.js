@@ -2,19 +2,12 @@
 // note saved; Remove (owners) asks first in an alert, Cancel first, wants the last four of the pass code and a reason,
 // and only then removes it; and the event's parts, tabs that scroll sideways on a phone, keep the current one in view.
 import { test, expect, unique, signIn, registerByApi, sql } from '../support/fixtures.js';
-import { openSignUp } from '../support/portal.js';
-
-// Every sign-up made here goes again once the journey ends, as on the door screen's journeys.
-const made = [];
-const mine = (u) => { made.push(u); return u; };
-test.afterEach(() => {
-  for (const u of made.splice(0)) sql.run(`delete from public.registrations where position(${sql.literal(u)} in contact_email) > 0`);
-});
+import { openSignUp, holdOn } from '../support/portal.js';
 
 const said = (page, text) => page.getByRole('status').filter({ hasText: text });
 
 test('a sign-up opened: its payment changed, a note saved, and Remove asks first, with Cancel first', { tag: '@phone' }, async ({ page, request }) => {
-  const u = mine(unique());
+  const u = unique();
   const name = `Tam Wren ${u}`;
   const reg = await registerByApi(request, { event: 'jun15', email: `tam.${u}@example.com`, people: [{ name, division: 'adult' }] });
   const payment = () => sql.rows(`select payment_status, coalesce(payment_method, '') from public.registrations where pass_code = ${sql.literal(reg.pass_code)}`)[0];
@@ -28,7 +21,7 @@ test('a sign-up opened: its payment changed, a note saved, and Remove asks first
   await page.getByText('Other payment changes', { exact: true }).click();
   await page.getByRole('group', { name: 'Status' }).getByRole('radio', { name: 'Paid', exact: true }).check();
   await page.getByRole('group', { name: 'How they paid' }).getByRole('radio', { name: 'Venmo' }).check();
-  await page.getByRole('button', { name: 'Save payment' }).click();
+  await holdOn(page, page.getByRole('button', { name: 'Hold to mark paid' }));
   await expect(said(page, 'Marked paid by Venmo.')).toBeVisible();
   expect(payment()).toEqual(['paid', 'venmo']);
 

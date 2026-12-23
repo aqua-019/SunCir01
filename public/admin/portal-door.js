@@ -16,7 +16,7 @@
   'use strict';
   var A = window.SCADMIN, C = window.SCDOORCORE;
   var D = window.SCDOM, P = window.SCPORTAL;
-  var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, dollars = D.dollars, fmtClock = D.fmtClock;
+  var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, dollars = D.dollars;
   var state = P.state, handled = P.handled, failed = P.failed, loading = P.loading, loaded = P.loaded;
   var show = P.late('show'), walkUp = P.late('walkUp');
   function clearWalkUp() { if (P.clearWalkUp) P.clearWalkUp(); }
@@ -24,9 +24,7 @@
   var DOOR_MS = 30000;
   var HITS_MAX = 8;
   // The methods in the order the door taps them: cash first.
-  var METHODS = [['cash', 'Cash'], ['card', 'Card'], ['paypal', 'PayPal'], ['venmo', 'Venmo'], ['zelle', 'Zelle'], ['bitcoin', 'Bitcoin'], ['other', 'Other']];
-  var METHOD_WORD = {};
-  METHODS.forEach(function (m) { METHOD_WORD[m[0]] = m[1]; });
+  var METHODS = D.METHODS, METHOD_WORD = D.METHOD_WORD;
   var DIV_WORD = { adult: 'Adult', youth: 'Youth' };
 
   var Q = C.queue((function () { try { return window.localStorage; } catch (x) { return null; } })());
@@ -59,7 +57,7 @@
       drawFound();
       ui.q.focus();
     } }, [h('span', { 'aria-hidden': 'true', text: '✕' })]);
-    ui.scanBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', onclick: startScan }, [h('span', { class: 'door-ic', 'aria-hidden': 'true', text: '▣' }), 'Scan a pass']);
+    ui.scanBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', onclick: startScan }, [h('span', { class: 'door-ic', 'aria-hidden': 'true', text: '▣' }), 'Scan a pass']);
     ui.walkBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', onclick: openWalkUp }, [h('span', { class: 'door-ic', 'aria-hidden': 'true', text: '＋' }), 'Add a walk-up']);
     // What was just done, as the kit's toast; after a check-in it carries Undo for the people just checked in.
     ui.said = h('p', { class: 'door-said', role: 'status' });
@@ -154,7 +152,7 @@
   }
 
   function tick() {
-    if (state.screen !== 'door' || document.hidden) return;
+    if (state.screen !== 'door' || document.hidden || D.held()) return;
     flush();
     if (dr.view === 'find' && !dr.sending && !dr.flushing) load(false);
   }
@@ -168,7 +166,7 @@
     var gen = ++mine.gen;
     if (manual) loading();
     A.eventDetail(mine.slug).then(function (res) {
-      if (dr !== mine || mine.gen !== gen || state.screen !== 'door') return;
+      if (dr !== mine || mine.gen !== gen || state.screen !== 'door' || (!manual && mine.data && D.held())) return;
       if (!res.ok || !res.data) {
         if (handled(res)) return;
         if (manual || !mine.data) failed(res);
@@ -197,18 +195,7 @@
   // A change's answer: the sign-up as saved and the event's totals.
   function apply(mine, d) {
     if (!mine.data || !d) return;
-    if (d.registration) {
-      var found = false;
-      mine.data.registrations = mine.data.registrations.map(function (x) {
-        if (x.id !== d.registration.id) return x;
-        found = true;
-        if (!('pass_email' in d.registration) && 'pass_email' in x) d.registration.pass_email = x.pass_email;
-        if (!('paypal' in d.registration) && 'paypal' in x) d.registration.paypal = x.paypal;
-        return d.registration;
-      });
-      if (!found) mine.data.registrations.push(d.registration);
-    }
-    if (d.totals) mine.data.totals = d.totals;
+    D.putIn(mine.data, d);
     mine.sig = null;
   }
 
@@ -235,7 +222,7 @@
     var c = C.counts(d.registrations);
     ui.tiles.textContent = '';
     [[c.in, 'checked in'], [c.to_come, 'still to come'], [c.walk_ups, c.walk_ups === 1 ? 'walk-up' : 'walk-ups']].forEach(function (t) {
-      ui.tiles.appendChild(h('p', { class: 'lk-well lk-stat' }, [h('b', { text: String(t[0]) }), h('span', { text: t[1] })]));
+      ui.tiles.appendChild(h('p', { class: 'lk-well lk-stat' }, [D.num(String(t[0]), dr.slug + ' ' + t[1].replace(/s$/, '')), h('span', { text: t[1] })]));
     });
   }
 
@@ -262,9 +249,7 @@
 
   function drawUpdated() {
     if (!dr.loadedAt) { ui.updated.textContent = ''; return; }
-    var at = fmtClock.format(new Date(dr.loadedAt));
-    ui.updated.textContent = dr.stale ? 'Could not reload at ' + fmtClock.format(new Date()) + '. This list is from ' + at + '.' : 'Updated ' + at + '.';
-    ui.updated.classList.toggle('stale', dr.stale);
+    P.updatedLine(ui.updated, dr.loadedAt, !dr.stale);
   }
 
   function say(text, onUndo) {
@@ -409,14 +394,14 @@
   function personRow(r, p, busy, waiting, owes) {
     var stateLine, btn = null;
     if (p.checked_in_at) {
-      stateLine = h('span', { class: 'door-in', text: '✓ In ' + when(p.checked_in_at) + (p.checked_in_by ? ' · ' + p.checked_in_by : '') });
+      stateLine = h('span', { class: 'door-in' }, D.inLine(p));
       btn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', 'data-k': 'undo:' + p.id, disabled: busy, text: 'Undo', 'aria-label': 'Undo check-in for ' + p.name,
         onclick: function () { undo(r, [p]); } });
     } else if (waiting) {
       stateLine = h('span', { class: 'door-waiting', text: 'Waiting to send' });
     } else {
       stateLine = h('span', { class: 'door-out', text: owes ? 'Not in · still owes' : 'Not checked in' });
-      btn = h('button', { type: 'button', class: 'lk-btn lk-40 door-in-btn ' + (owes ? 'lk-cut' : 'lk-ledge'), 'data-k': 'in:' + p.id, disabled: busy, text: 'Check in',
+      btn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40 door-in-btn', 'data-k': 'in:' + p.id, disabled: busy, text: 'Check in',
         'aria-label': 'Check in ' + p.name + (owes ? ', still owes' : ''), onclick: function () { checkIn(r, [p.id]); } });
     }
     return h('li', { class: 'door-person' + (p.checked_in_at ? ' in' : '') + (waiting ? ' waiting' : '') }, [
@@ -426,17 +411,19 @@
     ]);
   }
 
-  // An unpaid sign-up: what it owes, "Paid, check in" with the method in one tap (cash first), and "Check in, still owes".
+  // An unpaid sign-up: what it owes, "Paid, check in" with the method in one tap (cash first: a
+  // queue is waiting, and Undo is beside it), and "Check in, still owes". With everyone in, marking it paid is held.
   function owesBox(r, busy, out) {
     var lead = out.length ? 'Paid, check in' : 'Mark paid';
     return h('div', { class: 'owes door-owes', role: 'group', 'aria-label': 'Owes ' + dollars(r.total_cents) }, [
       h('p', { class: 'owes-h' }, [h('b', { class: 'lk-count owes-n', text: 'Owes ' + dollars(r.total_cents) }), h('span', { text: 'not paid yet' })]),
-      h('p', { class: 'owes-lbl', text: lead + ': how did they pay?' }),
+      h('p', { class: 'owes-lbl', text: lead + (out.length ? ': how did they pay?' : ': press and hold how they paid') }),
       h('div', { class: 'methods door-methods' }, METHODS.map(function (m) {
-        return h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', 'data-k': 'pay:' + m[0], disabled: busy, text: m[1], 'aria-label': lead + ', paid by ' + m[1],
-          onclick: function () { payIn(r, m[0]); } });
+        var b = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', 'data-k': 'pay:' + m[0], disabled: busy, text: m[1], 'aria-label': lead + ', paid by ' + m[1],
+          onclick: out.length ? function () { payIn(r, m[0]); } : null });
+        return out.length ? b : D.hold(b, function () { return D.paidWords(r.total_cents, m[1]); }, function () { payIn(r, m[0]); });
       })),
-      out.length ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-48 still-owes', 'data-k': 'owes-in:' + r.id, disabled: busy,
+      out.length ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48 still-owes', 'data-k': 'owes-in:' + r.id, disabled: busy,
         text: out.length < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes',
         onclick: function () { checkIn(r, out.length === r.people.length ? null : ids(out)); } }) : null
     ]);
@@ -668,11 +655,7 @@
   // package's decoder and its licence), loaded the first time Scan is pressed. Frames are read a few times a second
   // until one holds a pass code of this site's shape. The camera stops when a sign-up opens, the screen is left,
   // the phone is put away, or Stop is pressed.
-  var DPL = (function () {
-    var meta = document.querySelector('meta[name="sc-dpl"]'), id = meta && meta.getAttribute('content');
-    return id && /^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : null;
-  })();
-  var DECODER = '/admin/vendor/qr/decode.js' + (DPL ? '?dpl=' + DPL : '');
+  var DECODER = '/admin/vendor/qr/decode.js' + (P.DPL ? '?dpl=' + P.DPL : '');
   var decoder = null;
 
   function reader() {

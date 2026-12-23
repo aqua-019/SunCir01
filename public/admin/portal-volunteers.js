@@ -52,7 +52,7 @@
     });
   }
 
-  function tile(big, small) { return h('div', { class: 'lk-well lk-stat' }, [h('b', { text: big }), h('span', { text: small })]); }
+  function tile(big, small) { return h('div', { class: 'lk-well lk-stat' }, [D.num(big, ev.slug + ' ' + small.split(' confirmed')[0]), h('span', { text: small })]); }
 
   function drawVolunteers() {
     var box = bound('vol')[0], tiles = bound('vol-counts')[0], d = ev.vol;

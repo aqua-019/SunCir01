@@ -108,7 +108,6 @@ section.l-across .lane .lk-btn{justify-self:stretch}
 /* ---------------------------------------------------------------- library sections (step 30: the 0.6 look) */
 /* Every library section: the kit's kicker and h2, a rich body in ink 2. A word left empty is not drawn. */
 .lib .lk-kicker:empty,.lib h2:empty,.lib .lib-body:empty,.lib-q figcaption span:empty,.lib-cap small:empty{display:none}
-.lib .lk-kicker{margin-bottom:var(--s-3)}
 .lib h2+.lib-body{margin-top:var(--s-4)}
 .lib-body{font-size:clamp(1.05rem,1.4vw,1.2rem);line-height:1.55;color:var(--ink-2);max-width:62ch}
 .lib-body b{color:var(--ink)}
@@ -152,7 +151,7 @@ section.l-across .lane .lk-btn{justify-self:stretch}
 @media(min-width:901px){
 .lib-video.l-beside .lib-cols{grid-template-columns:1fr 1.6fr;align-items:center}
 }
-/* call to action: the band, raised and full width with the Ink button; quiet, a panel with the Start-line cut button */
+/* call to action: the band, raised and full width; quiet, a panel; its button a Ledge */
 .lib-cta{--sec-t:clamp(2.6rem,6vw,4.2rem);padding:var(--sec-t) 0}
 .lib-cta .wrap{display:grid;justify-items:start;gap:var(--s-4);padding-block:clamp(1.8rem,4vw,3rem)}
 .lib-cta:not(.l-quiet){--quiet:transparent;--quiet-w:auto;background:var(--fill-raised);box-shadow:var(--depth-raised)}

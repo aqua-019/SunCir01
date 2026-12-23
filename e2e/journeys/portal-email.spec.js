@@ -165,8 +165,11 @@ test('slide to send: a tap only nudges, a drag sends; a paused message goes on w
   await expect(row).toContainText('(3 emails)');
 });
 
-test('email off: the composer still previews, and says it cannot send', async ({ page, settings, fakes }) => {
+test('email off: the composer still previews, and says it cannot send', async ({ page, request, settings, fakes }) => {
   await settings({ email: false });
+  // Someone to write to: the seed's sign-ups all have test addresses, which no email goes to.
+  const u = unique();
+  await registerByApi(request, { event: 'jun15', email: `jacket.${u}@${FAKE_DOMAIN}`, people: [{ name: `Jo Jacket ${u}`, division: 'adult' }] });
   await signIn(page, 'owner');
   await page.goto('/admin/#event/jun15');
   await page.getByRole('button', { name: 'Email entrants' }).click();

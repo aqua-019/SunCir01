@@ -6,7 +6,7 @@
      2. the waiver (the person, holding the phone): the live version's waiver word for word, the guardian box when a
         youth is on it, photo permission, and their typed name. The words are the public sign-up's, from GET walkup;
      3. paying (the team member): the price comes from the event (the server works it out: nothing typed here sets it),
-        paid now with one tap per method or Pays later, and Check them in now, on unless it is turned off. A free or
+        paid now (press and hold the method) or Pays later, and Check them in now, on unless it is turned off. A free or
         hosted event skips paying.
    One request id per walk-up, so pressing again after no answer never adds it twice.
 
@@ -22,7 +22,6 @@
   var handled = P.handled, isOwner = P.isOwner;
 
   var MAX_PEOPLE = 8;
-  var METHODS = [['cash', 'Cash'], ['card', 'Card'], ['paypal', 'PayPal'], ['venmo', 'Venmo'], ['zelle', 'Zelle'], ['bitcoin', 'Bitcoin'], ['other', 'Other']];
   var NOT_READY = 'Walk-ups aren\'t ready yet.';
   var SIGN_FIELDS = ['waiver_agreed', 'guardian_confirmed', 'waiver_name', 'photo_permission'];
 
@@ -167,7 +166,7 @@
       fld('wu-n-' + i, 'Name', h('input', { id: 'wu-n-' + i, class: 'lk-field', type: 'text', maxlength: '80', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', value: p.name })),
       h('fieldset', { class: 'fld wu-div' }, [h('legend', { class: 'lbl', text: 'Adult or youth' }), div]),
       h('div', { class: 'wu-qs' }, personQs(p).map(function (q) { return qField(q, 'wu-p' + i + '-', p.answers[q.id]); })),
-      i > 0 ? h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Remove ' + (p.name.trim() || 'this person'), onclick: function () {
+      i > 0 ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Remove ' + (p.name.trim() || 'this person'), onclick: function () {
         readWho(wu.host.querySelector('form'));
         wu.people.splice(i, 1);
         draw();
@@ -335,12 +334,12 @@
     if (wu.busy) kids.push(h('p', { class: 'reg-saving', role: 'status', text: 'Saving the walk-up…' }));
     if (total > 0) {
       kids.push(h('div', { class: 'owes wu-pay', role: 'group', 'aria-label': 'Paid now' }, [
-        h('p', { class: 'owes-lbl', text: 'Paid now? One tap saves the walk-up:' }),
-        h('div', { class: 'methods door-methods' }, METHODS.map(function (m) {
-          return h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', id: 'wu-pay-' + m[0], disabled: wu.busy, text: m[1], 'aria-label': 'Paid by ' + m[1] + ': add the walk-up',
-            onclick: function () { send(m[0]); } });
+        h('p', { class: 'owes-lbl', text: 'Paid now? Press and hold how they paid, and the walk-up is saved:' }),
+        h('div', { class: 'methods door-methods' }, D.METHODS.map(function (m) {
+          return D.hold(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', id: 'wu-pay-' + m[0], 'data-k': 'wu-pay-' + m[0], disabled: wu.busy, text: m[1], 'aria-label': 'Paid by ' + m[1] + ': add the walk-up' }),
+            function () { return D.paidWords(total, m[1], 'The walk-up is saved with it.'); }, function () { send(m[0]); });
         })),
-        h('button', { type: 'button', class: 'lk-btn lk-cut lk-48 still-owes', id: 'wu-later', disabled: wu.busy, text: 'Pays later: add the walk-up', onclick: function () { send(null); } })
+        h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48 still-owes', id: 'wu-later', disabled: wu.busy, text: 'Pays later: add the walk-up', onclick: function () { send(null); } })
       ]));
     } else {
       kids.push(h('button', { type: 'button', class: 'lk-btn lk-sun lk-48 wu-add-now', id: 'wu-add', disabled: wu.busy, text: 'Add the walk-up', onclick: function () { send(null); } }));

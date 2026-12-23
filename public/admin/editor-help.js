@@ -43,7 +43,7 @@
         var t = H.byId(tid);
         return h('li', null, [h('button', { type: 'button', class: 'lnk', text: t.title, 'aria-haspopup': 'dialog', onclick: function (e) { open(t.id, e.currentTarget); } })]);
       })),
-      h('button', { type: 'button', class: 'lk-btn lk-cut lk-32', text: 'Got it', onclick: function () {
+      h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', text: 'Got it', onclick: function () {
         dismissed = true;
         remember();
         var next = box.parentNode && box.parentNode.querySelector('.ed-hp-open');
@@ -117,7 +117,7 @@
       body.appendChild(h('article', { class: 'ed-hp-topic', 'aria-labelledby': tid }, [
         heading,
         h('ol', { class: 'ed-hp-steps' }, t.steps.map(function (s) { return h('li', { text: s }); })),
-        h('p', null, [h('a', { href: t.go, class: 'lk-btn lk-ink lk-40', text: 'Take me there', onclick: function () { takeMeThere(t); } })])
+        h('p', null, [h('a', { href: t.go, class: 'lk-btn lk-ledge lk-48', text: 'Take me there', onclick: function () { takeMeThere(t); } })])
       ]));
       if (focus === 'topic') heading.focus();
       return;

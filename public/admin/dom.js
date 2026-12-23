@@ -69,13 +69,11 @@
   var fmtClock = new Intl.DateTimeFormat('en-US', { timeZone: NY, hour: 'numeric', minute: '2-digit' });
 
   // Before a redraw: the first row on screen and where it is, and the box that has the focus, so the redraw moves
-  // neither. rowAttr names the attribute that marks a row.
-  function keepPlace(box, rowAttr) {
+  // neither. rowAttr names the attribute that marks a row; pick is the row to keep where it is, if one is asked for.
+  function keepPlace(box, rowAttr, pick) {
     var keep = { id: null, top: 0, focus: null, start: null, end: null };
-    var rows = $all('[' + rowAttr + ']', box);
-    for (var i = 0; i < rows.length; i++) {
-      if (rows[i].getBoundingClientRect().bottom > 0) { keep.id = rows[i].getAttribute(rowAttr); keep.top = rows[i].getBoundingClientRect().top; break; }
-    }
+    pick = pick || $all('[' + rowAttr + ']', box).find(function (r) { return r.getBoundingClientRect().bottom > 0; });
+    if (pick) { keep.id = pick.getAttribute(rowAttr); keep.top = pick.getBoundingClientRect().top; }
     var a = document.activeElement;
     if (a && box.contains(a) && a.getAttribute('data-k')) {
       keep.focus = a.getAttribute('data-k');
@@ -107,6 +105,8 @@
       '?subject=' + encodeURIComponent(subject || 'Re: your message to Sunset Circuit');
   }
 
+  /** A number that rolls its digits when it changes (step 47). name: whose number it is, for the next time it is drawn. */
+  function num(text, name) { var b = h('b', { text: text }); window.SCLOOK.roll(b, text, name); return b; }
   function row(label, value) { return [h('dt', { text: label }), h('dd', null, [value])]; }
 
   // Step 20: makes the box's children the nodes given, in that order. A node already in its place is not touched (it
@@ -122,7 +122,7 @@
   }
 
   // The kit's alert (step 37; before it, the browser's own box in 16 places): the question as its title, what will
-  // happen in a line under it, Cancel first and the action last, in Ink (never a second Sun). yes() runs only when the
+  // happen in a line under it, Cancel first and the action last, a Ledge (never a second Sun). yes() runs only when the
   // action is pressed; Cancel, Escape and leaving the screen change nothing. The focus starts on Cancel and goes back to
   // what was pressed (o.from, or what has the focus), as it is drawn by then.
   //   o: { title, text, yes, no: 'Cancel', kicker: a small line over the title, from, id: 'ask-dlg' }
@@ -137,7 +137,7 @@
         h('div', { class: 'adm-dlg-b' }, [
           h('p', { id: id + '-s', text: o.text }),
           h('div', { class: 'lk-alert-acts rm-acts' }, [cancel,
-            h('button', { type: 'button', class: 'lk-btn lk-ink lk-48', text: o.yes, onclick: function () { dlg.close(); yes(); } })])
+            h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: o.yes, onclick: function () { dlg.close(); yes(); } })])
         ])
       ])
     ]);
@@ -154,7 +154,81 @@
     cancel.focus();
   }
 
+  /** A field with its label over it and its hint under it. */
+  function field(id, label, input, hint, bad) {
+    return h('div', { class: 'fld' + (bad ? ' lk-bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+  }
+  /** A segmented row of radios: options as [value, words], the one picked, and what a choice does. k: their data-k. */
+  function choices(k, options, picked, onpick, disabled) {
+    return h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg' }, options.map(function (o) {
+      return h('label', null, [h('input', { type: 'radio', name: k, value: o[0], checked: picked === o[0], disabled: disabled, 'data-k': k + ':' + o[0], onchange: function () { onpick(o[0]); } }), o[1]]);
+    }));
+  }
+  /** The date tile: the month over the day's number, in a well (hidden from screen readers: the line beside it has the
+   *  whole date). */
+  var fmtMon = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
+  function dateTile(ymd, cls) {
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(ymd || '') && new Date(ymd);
+    return h('span', { class: 'lk-date' + (cls || ''), 'aria-hidden': 'true' }, d ? [h('span', { text: fmtMon.format(d) }), h('span', { text: String(d.getUTCDate()) })] : []);
+  }
+  /** The page's own window of this id, made the first time: a click beside it closes it, and the focus goes back to the
+   *  button it came from (k: its data-k) as it is then, for the list may have been drawn again meanwhile. */
+  function dialog(attrs, k) {
+    var d = document.getElementById(attrs.id);
+    if (!d) {
+      d = h('dialog', attrs);
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+      document.body.appendChild(d);
+    }
+    d.onclose = function () { var b = $('[data-k="' + k + '"]'); if (b) b.focus(); };
+    return d;
+  }
+
+  /** What moves money by hand (step 47): the button is held for 0.9 seconds (SCLOOK.hold), and then yes() runs. words()
+   *  answers the alert that asks the same where nothing can be held (a screen reader's click), or null when something is
+   *  missing, which it has then said. */
+  function hold(b, words, yes) {
+    var asked = function () { var q = words(); if (q) { q.from = b; ask(q, yes); } };
+    b.classList.add('lk-hold');
+    b.setAttribute('data-lk-words', b.textContent);
+    window.SCLOOK.hold(b, function () { if (words()) yes(); }, asked);
+    return b;
+  }
+
+  // The In stamp (step 47). It comes down once, for the people the server has just said are in: a row drawn again within
+  // that third of a second goes on from where the stamp is, and every later one shows it standing.
+  var STAMP_MS = 340, cameIn = {};
+  /** A change's answer goes into the screen's list: the sign-up as saved, or a new one at its end, and the event's
+   *  totals. Who came in with it is stamped. */
+  function putIn(data, d) {
+    var is = d.registration, list = data.registrations;
+    if (d.totals) data.totals = d.totals;
+    if (!is) return;
+    var was = list.find(function (x) { return x.id === is.id; }) || { people: [] };
+    is.people.forEach(function (p) {
+      if (p.checked_in_at && !was.people.some(function (o) { return o.id === p.id && o.checked_in_at; })) cameIn[p.id] = Date.now();
+    });
+    // Its pass email line, and its PayPal payments unless they changed, are not in the answer: the ones on screen stay.
+    data.registrations = was.id ? list.map(function (x) { return x === was ? is : x; }) : list.concat(is);
+    ['pass_email', 'paypal'].forEach(function (k) { if (!(k in is) && k in was) is[k] = was[k]; });
+  }
+  /** "In", stamped, and when and by whom: what a checked-in person's row says. */
+  function inLine(p) {
+    var gone = Date.now() - (cameIn[p.id] || 0), s = h('span', { class: 'lk-stamp' + (gone < STAMP_MS ? ' lk-hit' : ''), text: 'In' });
+    if (gone < STAMP_MS) s.style.setProperty('--at', -gone + 'ms');
+    return [s, ' ' + when(p.checked_in_at) + (p.checked_in_by ? ' · ' + p.checked_in_by : '')];
+  }
+
+  function held() { return !!$('[data-lk-held]'); }
+  /** The ways of paying by hand, in the order they are asked, and each one's word. */
+  var METHODS = [['cash', 'Cash'], ['card', 'Card'], ['paypal', 'PayPal'], ['venmo', 'Venmo'], ['zelle', 'Zelle'], ['bitcoin', 'Bitcoin'], ['other', 'Other']];
+  /** The alert's words for money taken by hand. */
+  function paidWords(cents, method, also) {
+    return { title: 'Mark ' + dollars(cents) + ' paid by ' + method + '?', text: 'Do this once you have the money.' + (also ? ' ' + also : ''), yes: 'Mark paid' };
+  }
+
   window.SCDOM = { $: $, $all: $all, h: h, when: when, day: day, clock: clock, dollars: dollars, plural: plural,
     fmtClock: fmtClock, keepPlace: keepPlace, putBack: putBack, oneLine: oneLine, stop: stop, lower: lower,
-    mailto: mailto, row: row, place: place, ask: ask, photo: photo };
+    mailto: mailto, num: num, row: row, place: place, field: field, choices: choices, dateTile: dateTile, dialog: dialog, ask: ask, hold: hold, held: held, paidWords: paidWords, putIn: putIn, inLine: inLine, photo: photo,
+    METHODS: METHODS, METHOD_WORD: Object.fromEntries(METHODS) };
 })();

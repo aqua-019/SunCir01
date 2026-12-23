@@ -6,7 +6,7 @@
 // down, removed and a record by hand, and the team's roles.
 import { test, expect, unique, signIn, registerByApi, adminCall, sql } from '../support/fixtures.js';
 import { FAKE_DOMAIN } from '../../scripts/fakes.mjs';
-import { openSignUp, cancelThenDo, asked } from '../support/portal.js';
+import { openSignUp, cancelThenDo, asked, holdOn } from '../support/portal.js';
 
 const said = (page, text) => page.getByRole('status').filter({ hasText: text });
 const lit = sql.literal;
@@ -38,7 +38,7 @@ async function signUp(request, host = 'example.com') {
   return { u, name, code: reg.pass_code, payment };
 }
 
-test('a payment paid online asks about PayPal, then about the change: refunded, unpaid and comp', async ({ page, request }) => {
+test('a payment paid online asks about PayPal once the refund is held; unpaid and comp ask about the change', async ({ page, request }) => {
   const { u, name, code, payment } = await signUp(request);
   sql.run(`update public.registrations set payment_status = 'paid', payment_method = 'paypal', payment_ref = ${lit(`CAP${u.toUpperCase()}`)}, paid_at = now() where pass_code = ${lit(code)}`);
   payPal(u, code);
@@ -52,19 +52,21 @@ test('a payment paid online asks about PayPal, then about the change: refunded, 
     await page.getByRole('group', { name: 'Status' }).getByRole('radio', { name: word, exact: true }).check();
   };
 
+  // A refund by hand is held (step 47), and asks about PayPal; Escape is Cancel too, and leaves the payment as it was.
+  const paypal = { title: 'Save the change anyway?', yes: 'Save it anyway',
+    line: 'This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money, and a refund happens in PayPal.' };
   await pick('Refunded');
-  await cancelThenDo(page, save, { title: 'Save the change anyway?', yes: 'Save it anyway',
-    line: 'This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money, and a refund happens in PayPal.' });
-  // Its second question; Escape is Cancel too, and leaves the payment as it was.
-  const refund = { title: 'Mark $20.00 as refunded?', line: 'Do this once the money is back with them.', yes: 'Mark refunded' };
-  const second = await asked(page, null, refund);
+  const refund = page.getByRole('button', { name: 'Hold to mark refunded' });
+  await holdOn(page, refund);
+  const first = await asked(page, null, paypal);
   await page.keyboard.press('Escape');
-  await expect(second).toBeHidden();
-  await expect(save).toBeFocused();
+  await expect(first).toBeHidden();
+  await expect(refund).toBeFocused();
   expect(payment()).toBe('paid');
-  await save.click();
-  await page.getByRole('button', { name: 'Save it anyway' }).click();
-  await (await asked(page, null, refund)).getByRole('button', { name: 'Mark refunded' }).click();
+  // A screen reader's click asks what the hold says, then the same.
+  await refund.evaluate((b) => b.click());
+  await (await asked(page, null, { title: 'Mark $20.00 as refunded?', line: 'Do this once the money is back with them.', yes: 'Mark refunded' })).getByRole('button', { name: 'Mark refunded' }).click();
+  await (await asked(page, null, paypal)).getByRole('button', { name: 'Save it anyway' }).click();
   await expect.poll(payment).toBe('refunded');
 
   // Not paid online any more: only the change is asked about.
