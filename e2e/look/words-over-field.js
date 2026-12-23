@@ -87,7 +87,7 @@ export async function wordsOverField(page) {
  * that has a colour of its own (checked in is green), which the fill hides.
  * From step 46 each section of the home page has a ground of its own (lk-eve), so also:
  *   stained  a patch that is not the colour of the ground it lies on
- *   high   words above their section's flat ground, where it blends from the one before
+ *   high   words above their section's flat ground, where it blends from the one before, unless a fill covers it
  * A class or two names each, once.
  */
 export function quietGround() {
@@ -141,6 +141,8 @@ export function quietGround() {
     return patchOf.get(on);
   };
   for (const [el, at] of words) {
+    // Words on a fill (a card, or the full-colour call to action, which fills its section) have no blend behind them.
+    if (up(el, (s, e) => (ground(s, e) ? null : filled(s)))) continue;
     const band = el.closest('.lk-eve')?.querySelector(':scope>.lk-band');
     if (band && at.height > 0 && at.top < band.getBoundingClientRect().top + parseFloat(getComputedStyle(band, '::before').height) * .9) high.add(path(el));
   }

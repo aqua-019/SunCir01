@@ -55,6 +55,8 @@ numbers in [../../perf.md](../../perf.md) ("Step 46").
 - **Notes to the team stayed, in Editor Mode only.** They say which numbers are assumed, and that is still true.
 - **The privacy window makes no promise.** Aqua: no policy until Sasha sends one. The three points and the last line stay in the
   document, empty, as the place for it.
+- **The weather answer makes none either.** FAQ q9 told visitors that the rules page and the waiver disagree about refunds. It now
+  says to message the team, and stays marked "ask" in the Editor until Sasha picks a refund or a transfer.
 - **The photos' own words are in the database**, not in the document: each photo that came with the site has the credit "from the
   current Sunset Circuit gallery" in the viewer, and the reel's note says it is from the current site. The seeds no longer
   say so of the reel; what production holds is changed in Photos and video, or by a statement Aqua asks for.
@@ -63,5 +65,9 @@ numbers in [../../perf.md](../../perf.md) ("Step 46").
 
 - **One canary changed**: the water's meter was a glass pill with the dock's class, and is an icon button now, so its row among
   what may be glass went.
+- **A word on a fill is not held to the blend**: the full-colour call to action fills its section, so nothing of the blend shows
+  behind its heading (`quietGround`, `high`).
+- **The small windows** have a journey of their own (`windows.spec.js`): their height, and their bars and fields in the room a
+  keyboard leaves.
 - **The seasons' cards and the records' line are drawn from changed answers** (`page.route`), not from the database: the seed has
   neither.

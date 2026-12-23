@@ -115,7 +115,9 @@ its marks in `--hl`, and numbers each in a well, big in `--num`. No word was add
 Message the team, privacy, the viewer, and until step 43 the design notes) is a `dialog.sc-dlg` in the kit
 ([design/0.6/applied/step-31.md](design/0.6/applied/step-31.md)); what each says, and where its data comes from, is
 unchanged. On a computer a window is a glass dialog 560 to 640 px wide; on a phone (640 px and under) a glass sheet
-the full height of the screen, rising from the bottom with `--spring`. Its header and footer are glass, its body an
+the full height of the screen, rising from the bottom with `--spring`; the four small ones (`.mini`: privacy, Message the
+team, the photo question and the waitlist) are as tall as their words since step 46, never taller than the others. Its
+header and footer are glass, its body an
 opaque raised panel; the scrim is the set's own well colour at 80% (whole in High contrast). Close is a glass circle;
 the footer puts Back, Cancel or Skip first in Clear glass and the window's main action last as the Sun. Sign-up heads
 each step with a progress row (a numbered circle and bar per step, the steps' words beside them on a computer, and
@@ -262,8 +264,8 @@ else changed on the home page:
 
 - **The hero.** Where the browser ties an animation to the scroll, the sun sinks behind the water as the hero leaves and the
   thin line under the dock fills as the page goes by; elsewhere the sun stands on the horizon and the line is full. The
-  countdown's four wells are split-flap: a day, an hour or a minute that changes turns over, the seconds only change. The
-  water's meter is one glass button, Pause or Play.
+  countdown's four wells are split-flap: a day, an hour or a minute that changes turns over, the seconds only change; the fold is
+  a 1 px line. The water's meter is one glass button, Pause or Play.
 - **Records to beat.** Each number rolls to its value once, when first seen. Under it is a thin line of the best so far, event by
   event, from the published results (`SCRULES.bestSoFar`): only with three events or more, and only when it ends on the
   record itself. The podium is three steps with a top face, rising 3, 2, 1.

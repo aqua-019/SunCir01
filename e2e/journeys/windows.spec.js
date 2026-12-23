@@ -113,6 +113,62 @@ for (const w of WINDOWS) {
   });
 }
 
+// Step 46: the four small windows (.mini). A keyboard is played by the room it leaves: 844 px less its 336, and 380 for a
+// small phone, where the browser gives the page less height. An iPhone lays its keyboard over the page and moves the
+// field into view itself.
+test('@phone the small windows are as tall as their words, and keep their bars and every field over a keyboard', async ({ page }) => {
+  const small = async (d, what) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(d).toBeVisible();
+    const read = () => d.evaluate((el) => {
+      const box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }, body = el.querySelector('.lk-window-b');
+      return { ...box(el), screen: innerHeight, head: box(el.querySelector('.lk-window-h')), foot: box(el.querySelector('.lk-window-f')), over: body.scrollHeight - body.clientHeight, still: el.getAnimations().length === 0 };
+    });
+    await expect.poll(async () => (await read()).still).toBe(true);
+    const at = await read();
+    expect(Math.abs(at.bottom - at.screen), `${what}: at the foot of the screen`).toBeLessThanOrEqual(1);
+    if (at.top > 9) expect(at.over, `${what}: all its words show`).toBeLessThanOrEqual(1); // the waitlist's form is longer than the screen
+    expect(at.top, `${what}: never taller than the other windows`).toBeGreaterThanOrEqual(7);
+    for (const height of [508, 380]) {
+      await page.setViewportSize({ width: 390, height });
+      const low = await read();
+      expect(low.head.top, `${what} at ${height}: its header is on the screen`).toBeGreaterThanOrEqual(7);
+      expect(low.foot.bottom, `${what} at ${height}: and its footer`).toBeLessThanOrEqual(height + 1);
+      for (const field of await d.locator('input:not([tabindex="-1"]),select,textarea').all()) {
+        await field.focus();
+        await field.scrollIntoViewIfNeeded();
+        const r = await field.boundingBox();
+        expect(r.y, `${what} at ${height}: a field under the header`).toBeGreaterThanOrEqual(low.head.bottom - 1);
+        expect(Math.min(r.y + r.height, r.y + 44), `${what} at ${height}: and over the footer`).toBeLessThanOrEqual(low.foot.top + 1);
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    return at.bottom - at.top;
+  };
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openHome(page);
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Privacy', exact: true }).click();
+  const privacy = page.getByRole('dialog', { name: 'Privacy' });
+  expect(await small(privacy, 'privacy'), 'one line does not fill the screen').toBeLessThan(844 / 2);
+  await privacy.getByRole('button', { name: 'Message the team' }).click();
+  const contact = page.getByRole('dialog', { name: 'Message the team' });
+  await small(contact, 'contact');
+  await page.keyboard.press('Escape');
+  await eventCard(page, 'Sprint Heat').getByRole('button', { name: 'Register' }).click();
+  await small(page.getByRole('dialog', { name: 'Waitlist' }), 'waitlist');
+  await page.keyboard.press('Escape');
+  await eventCard(page, 'June Circuit').getByRole('button', { name: 'Register' }).click();
+  const d = regDialog(page);
+  await d.getByLabel('Your name', { exact: true }).fill(`Reed Shoal ${unique()}`);
+  await d.getByRole('button', { name: 'Continue' }).click();
+  await d.getByRole('textbox', { name: 'Email' }).fill(`reed.${unique()}@example.com`);
+  await d.getByRole('button', { name: 'Continue' }).click();
+  await d.getByRole('checkbox', { name: /I have read the waiver and agree/ }).check();
+  await d.getByRole('textbox', { name: 'Type your full name to sign' }).fill('Reed Shoal');
+  await d.getByRole('button', { name: 'Continue' }).click();
+  await small(page.getByRole('dialog', { name: 'Privacy concerns' }), 'photo');
+});
+
 test('photo permission left unticked: the privacy window, closed by Escape, goes on to the review', async ({ page }) => {
   await openHome(page);
   await eventCard(page, 'June Circuit').getByRole('button', { name: 'Register' }).click();

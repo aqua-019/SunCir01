@@ -244,6 +244,7 @@ anything the team wrote is kept as it is.
 | The home page's title and description | "Sunset Circuit · Fitness on the sand at Jacksonville Beach", and what the Circuit is in a sentence |
 | `footer.small`, `faq.lede`, `records.hint`, `results.hint`, `results.claim.none`, `sound.on`, `book.est.sample`, `events.side.photo.caption`, `crew.photo.caption`, `media.from_site` | The same without the build, the demo or the site before this one |
 | The answers to q2, q6, q10 and q12 | The rule, without the date that has passed; the numbers are as they were |
+| The answer to q9 (weather) | "…message the team about your entry", until the team picks a refund or a transfer. It keeps its "ask" tag in Editor Mode |
 | `privacy.kicker`, `privacy.intro` | "Questions about privacy go to the team." |
 | `privacy.point.1` to `.3`, `privacy.sample` | Empty, and an empty one is not drawn. They are the place for a policy once the team has one |
 | `hero.meter.pause`, `hero.meter.play` | What a screen reader calls the water's button, which is an icon now |

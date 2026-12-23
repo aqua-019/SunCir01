@@ -107,7 +107,7 @@ legend.lbl{margin-bottom:var(--s-2)}
 
 /* ── part: windows (step 31) ── */
 /* Step 31: every window (dialog.sc-dlg) in the 0.6 look. A centred dialog 560 to 640 px wide on a computer, a sheet
-   rising from the bottom to the screen's full height on a phone, with the same three parts: a glass header bar (the
+   rising from the bottom to the screen's full height on a phone (a small one, .mini, to its own), with the same three parts: a glass header bar (the
    kicker, the title, Close as a Clear glass circle), the content on an opaque raised body, and a glass footer bar with
    the actions, Back or Cancel first as Clear glass and the main action last, the window's one Sun. The glass is the
    dialog's own (the tint, a 14 px blur over the scrim, the rim and the shine); a control on it takes its tint, rim and
@@ -127,6 +127,11 @@ legend.lbl{margin-bottom:var(--s-2)}
 /* The footer bar: Back or Cancel first (Clear glass), the main action last (the Sun), 8 px apart or more. */
 @media(min-width:641px){
 dialog.sc-dlg.mini{width:min(560px,100% - 2rem)}
+}
+/* On a phone a small window is as tall as its words, at the foot of the screen, and never taller than the others: past
+   that, or over an open keyboard, its body scrolls between its two bars. */
+@media(max-width:640px){
+dialog.sc-dlg.mini{height:fit-content;max-height:calc(100dvh - 8px - env(safe-area-inset-top,0px))}
 }
 /* A form's error: under the field it is about, in --err with the alert icon and its words; the field it names is
    focused, as before. */

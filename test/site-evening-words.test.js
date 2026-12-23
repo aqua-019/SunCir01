@@ -69,7 +69,7 @@ test('schema 12: a document that cannot be read is left to the validator', () =>
 /* Words that speak of the build, in anything a visitor's page can say. The notes to the team are the exception: they are
    drawn in Editor Mode's frame only (public/ui.js, "sample"), and these are their keys. */
 const TEAM_ONLY = /\.sample$|^faq\.src\.|^board\.media\.(?:more|none|no_video|add|later)$/;
-const BUILD = /start line build|in review|current site|live site|new design|this design|the demo|for the demo|stand-in|does not exist|is not there|before launch|marked sample/i;
+const BUILD = /start line build|in review|current site|live site|new design|this design|the demo|for the demo|stand-in|does not exist|is not there|before launch|marked sample|needs? to pick one|currently says/i;
 test('no word a visitor reads speaks of the build, a demo or the site before this one', () => {
   const doc = defaultDocument();
   for (const [k, w] of Object.entries(doc.words)) if (!TEAM_ONLY.test(k)) assert.doesNotMatch(String(w), BUILD, k);
