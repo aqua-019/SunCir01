@@ -249,7 +249,7 @@
     if (!k) return;
     var at = '#event/' + j.event.slug;
     box.appendChild(h('a', { class: 'lk-btn lk-sun lk-job', href: at + k.href(j) }, [icon(k.icon), h('span', null, [h('b', { text: k.title }), h('small', { text: names(j.event, on, k.small(j)) })])]));
-    if (j.also) box.appendChild(h('a', { class: 'lk-link', href: at + JOB[j.also].href(j), text: JOB[j.also].title }));
+    if (j.also) box.appendChild(h('p', null, [h('a', { class: 'lk-link', href: at + JOB[j.also].href(j), text: JOB[j.also].title })]));
   }
   // Who is in, of those going, as a number and a dot a person (over 60 a bar); what was taken today (owners); the waivers.
   var DOTS_MAX = 60;

@@ -933,6 +933,7 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--fill
    next event's own sunset beside its name and the days to it, with a job under it only when there is one. */
 .band{display:grid;gap:var(--s-3);margin-top:var(--s-3)}
 .band-do{display:grid;justify-items:start;gap:var(--s-1)}
+.band-do>p{margin:0}
 .band-nums{display:grid;grid-template-columns:1.5fr 1fr;gap:var(--s-2)}
 .band-nums>.lk-stat{align-content:center;padding:var(--s-3)}
 .band-in{grid-row:span 2}
@@ -1463,6 +1464,7 @@ html[data-lk-go=part]::view-transition-new(lk-part){animation:lk-part-in .12s va
 .ms-two::before{content:"";position:absolute;z-index:-1;inset:0 calc(100% - 28rem) 0 0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel)}
 .ms-two>.msgs{padding-right:calc(100% - 28rem);background:none;box-shadow:none}
 .ms-two .msg{position:static;margin:0}
+.ms-two>.msgs>*{background:var(--surface)}
 .ms-two .msg:has(>details[open]){margin:0;border-radius:var(--r-box);background:var(--row);box-shadow:none}
 .ms-two .msg details[open]>summary::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--coral)}
 .ms-two .msg details[open]>summary{border-bottom:0;border-radius:inherit}
