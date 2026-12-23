@@ -38,8 +38,8 @@
 </header>
 <!-- Step 23: the five places; step 32: a glass bar at the bottom of a phone (under 1000 px), icon over word, and glass
      segmented tabs under the top bar on a computer. The current one is marked with aria-current, not colour alone. -->
-<nav class="ad-tabs lk-tabbar" aria-label="Portal" data-when="tabs" hidden>
- <div class="ad-tabs-in">
+<nav class="ad-tabs lk-tabbar lk-places" aria-label="Portal" data-when="tabs" hidden>
+ <div class="ad-tabs-in lk-places-in">
   <a href="#today" data-tab="today"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg><span class="t">Today</span></a>
   <a href="#events" data-tab="events"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 5.5h17v15h-17zM3.5 10h17M8 3v4.5M16 3v4.5"/></svg><span class="t">Events</span></a>
   <a href="#messages" data-tab="messages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 4.5h17v12h-10l-5 4v-4h-2z"/></svg><span class="t">Messages</span> <span class="count" data-bind="new-count" aria-hidden="true" hidden></span></a>
@@ -49,7 +49,7 @@
 </nav>
 
 <main id="main" class="wrap">
- <p class="status" role="status" aria-live="polite" data-bind="status"></p>
+ <p class="status lk-toast lk-bottom" role="status" aria-live="polite" data-bind="status"></p>
 
  <!-- Sign in. Step 32: a raised card on the patterned ground, the logo and the heading at its top. -->
  <section class="screen narrow si" data-screen="signin" hidden aria-labelledby="signin-h">

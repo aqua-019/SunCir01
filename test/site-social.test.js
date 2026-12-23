@@ -119,7 +119,7 @@ test('the upgrade adds the four where a document has no list, and keeps the team
 
 test('the footer and the phone menu draw each link with its name, its address and its network\'s glyph', () => {
   const html = draw(defaultDocument());
-  const foot = html.slice(html.indexOf('<footer class="foot">')), menu = html.slice(html.indexOf('<dialog class="sc-menu"'), html.indexOf('</dialog>'));
+  const foot = html.slice(html.indexOf('<footer class="foot">')), menu = html.slice(html.indexOf('<dialog class="sc-menu lk-curtain"'), html.indexOf('</dialog>'));
   assert.match(foot, /<div class="foot-soc"><h3>Find us<\/h3><ul class="lk-iconlinks" role="list"><li>/);
   assert.match(menu, /<\/nav>\s*<ul class="lk-iconlinks sc-menu-soc" role="list" aria-label="Find us"><li>/, 'at the foot of the menu, under its links');
   for (const part of [foot, menu]) {

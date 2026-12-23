@@ -673,7 +673,7 @@
   function waiverOpen(id, version, k) {
     var d = $('#waiver-dlg');
     if (!d) {
-      d = h('dialog', { id: 'waiver-dlg', class: 'adm-dlg lk-window', 'aria-labelledby': 'waiver-dlg-h' });
+      d = h('dialog', { id: 'waiver-dlg', class: 'adm-dlg lk-window lk-solid', 'aria-labelledby': 'waiver-dlg-h' });
       d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
       document.body.appendChild(d);
     }
@@ -682,7 +682,7 @@
     function fill(kids) {
       d.textContent = '';
       d.appendChild(h('div', { class: 'adm-dlg-in' }, [
-        h('header', { class: 'adm-dlg-h' }, [
+        h('header', { class: 'adm-dlg-h lk-head' }, [
           h('div', null, [h('p', { class: 'kicker', text: 'Waiver, version ' + version }), h('h2', { id: 'waiver-dlg-h', tabindex: '-1', text: 'The waiver they accepted' })]),
           h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Close', onclick: function () { d.close(); } })
         ]),

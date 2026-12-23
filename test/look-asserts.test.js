@@ -187,7 +187,7 @@ test('a computed colour is read in each form Chromium writes back, with its chro
 
 // ---------------------------------------------------------------- ASSERT 1
 test('ASSERT 1: glass is for a control, the hero card or a window\'s chrome; a panel, card, table or list with glass fails', () => {
-  assert.deepEqual(glassOnControls({ glass: [glass(0), glass(1, { allow: allowed('.board') }), glass(2, { allow: allowed('.lk-sheet') })] }), []);
+  assert.deepEqual(glassOnControls({ glass: [glass(0), glass(1, { allow: allowed('.lk-glass') }), glass(2, { allow: allowed('.lk-sheet') })] }), []);
   // High contrast's glass computes blur(0px): it is glass all the same, and judged.
   const flat = glass(0, { el: 'div.note', filter: 'blur(0px) saturate(1)', blur: 0, allow: -1 });
   assert.deepEqual(said(glassOnControls({ glass: [flat] })), ['glass on what is not a control, the hero card or a window\'s chrome: backdrop-filter blur(0px) saturate(1)']);
@@ -211,13 +211,13 @@ test('ASSERT 1: the list of what may be glass says what each is and why', () => 
     assert.ok(g.pseudo === undefined || g.pseudo === '::backdrop', `${g.sel}: only a window's scrim is named by a pseudo-element`);
   }
   assert.equal(new Set(GLASS.map((g) => g.sel + (g.pseudo || ''))).size, GLASS.length, 'none twice');
-  assert.deepEqual(GLASS.filter((g) => g.kind === 'hero card').map((g) => g.sel), ['.board'], 'one hero card');
+  assert.deepEqual(GLASS.filter((g) => g.kind === 'hero card').map((g) => g.sel), ['.lk-glass'], 'one hero card');
   // The water's meter carries the dock's class and is no bar: the dock's entry leaves it out, and its own entry puts
   // it with the page's own glass. Nothing else that makes a layer of its own (a bar, a toast, a window) names it.
   assert.deepEqual([GLASS[allowed(DOCK)].layer, GLASS[allowed(METER)].layer, GLASS[allowed(METER)].kind], ['bar', 'control', 'control']);
   assert.deepEqual(GLASS.filter((g) => /lk-dock/.test(g.sel)).map((g) => g.sel), [DOCK], 'the dock is named once, without the meter');
   assert.deepEqual(GLASS.filter((g) => /shore-meta/.test(g.sel)).map((g) => [g.sel, g.layer]), [[DOCK, 'bar'], [METER, 'control']]);
-  assert.deepEqual(cfgFor().glass.filter((g) => g.layer === 'bar').map((g) => g.sel), [DOCK, '.lk-tabbar', '.ed-bar'], 'what the page takes for a bar');
+  assert.deepEqual(cfgFor().glass.filter((g) => g.layer === 'bar').map((g) => g.sel), [DOCK, '.lk-tabbar'], 'what the page takes for a bar');
   // No panel, card, table or list is on it.
   for (const g of GLASS) assert.doesNotMatch(g.sel, /lk-panel|lk-raised|lk-well|lk-media|lk-table|\btable\b|\b[uod]l\b|\barticle\b/, g.sel);
   for (const o of OPAQUE) assert.ok(o.sel && o.what, JSON.stringify(o));
@@ -312,7 +312,7 @@ test(`ASSERT 6: ${LAYERS} glass layers at once pass, one more fails; a bar, a wi
   assert.deepEqual(said(glassAtOnce(read(stop(0, rows)))), ['5 glass layers at once, at scroll 0: 2 bars, 1 window, 1 toast, the page\'s own glass (3 elements); 11 glass elements in all']);
   // The home page with its phone menu open: the header's dock, the menu, and the page's own glass, which is the
   // hero's card and the water's meter together. The meter carries the dock's class, and is not a bar: three layers.
-  const card = glass(11, { el: 'div#board.board', allow: allowed('.board'), ...of('page', -1) }),
+  const card = glass(11, { el: 'div#board.board', allow: allowed('.lk-glass'), ...of('page', -1) }),
     meter = glass(12, { el: 'div#meter.shore-meta.lk-dock', allow: allowed(METER), ...of('page', -1) });
   const menu = { glass: [...rows, card, meter], hosts, walk: { stops: [stop(0, [dock, inDock, scrim, card, meter])] } };
   assert.deepEqual(glassAtOnce(menu), []);
@@ -478,7 +478,7 @@ test(`ASSERT 13: two glass controls side by side, or one above the other, are ${
   assert.deepEqual(apart(at(0, [0, 0, 100, 44]), at(1, [104, 0, 100, 44]), [stop(0, [glass(0)]), stop(844, [glass(1)])]), [], 'never drawn at one position');
   assert.deepEqual(apart(at(0, [0, 0, 100, 44]), at(1, [104, 0, 100, 44], { rel: undefined })), [], 'one of them never drawn');
   // A window, the hero card and a scrim are not controls beside one another.
-  for (const sel of ['.lk-sheet', '.lk-alert', '.board']) assert.deepEqual(apart(at(0, [0, 0, 100, 44]), at(1, [104, 0, 100, 44], { allow: allowed(sel) })), [], sel);
+  for (const sel of ['.lk-sheet', '.lk-alert', '.lk-glass']) assert.deepEqual(apart(at(0, [0, 0, 100, 44]), at(1, [104, 0, 100, 44], { allow: allowed(sel) })), [], sel);
   assert.deepEqual(apart(at(0, [0, 0, 100, 44]), at(1, [104, 0, 100, 44], { pseudo: '::backdrop' })), []);
   // A bar and a button beside it are.
   for (const sel of [DOCK, METER]) assert.equal(apart(at(0, [0, 0, 100, 44]), at(1, [104, 0, 100, 44], { allow: allowed(sel) })).length, 1, sel);

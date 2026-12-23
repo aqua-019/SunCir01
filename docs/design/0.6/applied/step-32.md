@@ -55,6 +55,7 @@ take in:
   the safe area, 30 px round), the icon over the word, the current one in ink with its icon in coral, and a count chip
   on an icon are `.ad-tabs` in the frame block. `lk-tabbar` sets `display:grid`, which beats `[hidden]`: the frame
   adds `.ad-tabs[hidden]{display:none}`.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **Places as segmented tabs**: the computer's five are links with `aria-current="page"`, an `lk-seg` look that the kit
   draws only for `aria-selected`, `aria-pressed` and a checked radio.
   **In the kit from step 44** (`docs/look.md`, "Segmented rows").

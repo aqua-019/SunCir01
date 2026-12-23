@@ -482,6 +482,36 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 .lk-dock [aria-current]:not([aria-current=false])::after,.lk-tabbar [aria-current]:not([aria-current=false])::after{content:"";position:absolute;
  left:calc(50% - 11px);bottom:8px;width:22px;height:2px;border-radius:2px;pointer-events:none;background:var(--coral-text)}
 .lk-tabbar [aria-current]:not([aria-current=false])::after{bottom:1px}
+/* lk-places (step 44): an app's places. A phone (under 1000 px): the bottom bar, 64 px tall, 12 px from the sides and
+   14 px above the phone's own bar, an icon over a word in ink 3; the current one in ink with its icon in the sun as
+   text, the short sun line under its word, and aria-current. A computer: glass segmented tabs of 40 px links, centred
+   under the top bar, the current one ink at 92% with ground words, told by its fill and not by a line. */
+.lk-places-in{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;width:100%;height:100%}
+.lk-places a{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:48px;padding:0 2px;
+ font:700 .65625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink-3);border-radius:24px;
+ transition:color var(--spring-fx-t) var(--spring-fx)}
+.lk-places svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lk-places span{white-space:nowrap}
+.lk-places a:hover{color:var(--ink-2)}
+.lk-places a[aria-current="page"]{color:var(--ink)}
+.lk-places a[aria-current="page"] svg{color:var(--coral-text)}
+.lk-places a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
+@media (max-width:999px){
+.lk-places{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));height:64px;min-height:64px;border-radius:30px;padding:0 4px}
+.lk-places a::before{content:"";position:absolute;inset:0 min(0px,calc((100% - 44px) / 2))}
+}
+@media (min-width:1000px){
+.lk-places{display:flex;justify-content:center;width:max-content;max-width:calc(100% - 2rem);height:auto;min-height:48px;margin:20px auto 0;padding:4px;gap:2px;border-radius:var(--r-pill)}
+.lk-places-in{display:flex;align-items:center;gap:2px;height:auto}
+.lk-places a{display:inline-flex;align-items:center;gap:8px;height:40px;min-height:40px;padding:0 18px;border-radius:var(--r-pill);font-size:.875rem;letter-spacing:.08em;color:var(--ink-2)}
+.lk-places a::before{content:"";position:absolute;inset:-2px 0}
+.lk-places svg{width:18px;height:18px}
+.lk-places a:hover{color:var(--ink)}
+.lk-places a[aria-current="page"]{color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow)}
+.lk-places a[aria-current="page"] svg{color:currentColor}
+.lk-places.lk-tabbar a[aria-current="page"]::after{content:none}
+.lk-places a:focus-visible{outline-offset:2px}
+}
 .lk-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 14px;background:var(--surface);box-shadow:var(--depth-panel)}
 /* ── end: bars ── */
 
@@ -499,6 +529,87 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 @keyframes lk-arrive{from{opacity:0;transform:translateY(8px) scale(.98)}}
 @keyframes lk-rise{from{transform:translateY(40px);opacity:0}}
 /* ── end: messages ── */
+
+/* ── part: windows (step 44) ── */
+/* What opens over a page, and what stays at the foot of the screen.
+   lk-window, a dialog, on a scrim keyed to the set's well: centred on a computer, a sheet to the screen's full height on
+   a phone. Glass at 14 px, with three parts: its header (lk-window-h), its opaque raised body (lk-window-b), and its
+   footer (lk-window-f: Back or Cancel first, the main action last). lk-solid: opaque, as tall as its words, with a
+   glass header (lk-head). lk-scrim: the same scrim under a sheet that is no dialog. */
+.lk-window::backdrop,dialog.lk-sheet::backdrop,.lk-scrim{background:color-mix(in oklab,var(--well) calc(80% + 20% * (1 - var(--glass-fx))),transparent)}
+.lk-window{width:min(600px,100% - 2rem);max-height:min(92dvh,880px);padding:0;border:0;border-radius:var(--r-alert);overflow:hidden;color:var(--ink);
+ background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg);box-shadow:var(--glass-depth),0 30px 80px -24px var(--shadow)}
+.lk-window::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+.lk-window[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;animation:lk-window-in var(--spring-t) var(--spring) backwards}
+.lk-window[open]:has(>.lk-window-b:first-child){grid-template-rows:minmax(0,1fr) auto}
+@keyframes lk-window-in{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.lk-head{background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg);box-shadow:var(--glass-depth)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.lk-window,.lk-head{background-color:var(--glass-solid)}
+}
+@media (prefers-reduced-transparency:reduce){
+.lk-window,.lk-head{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (max-width:640px){
+.lk-window{margin:auto 0 0;width:100%;max-width:100%;height:calc(100dvh - 8px - env(safe-area-inset-top,0px));max-height:none;border-radius:var(--r-alert) var(--r-alert) 0 0}
+@keyframes lk-window-in{from{transform:translateY(100%)}to{transform:none}}
+}
+.lk-window-h{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px 12px;padding:16px 14px 14px 22px}
+.lk-window-h h2{font:800 1.75rem/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
+.lk-window-b{position:relative;z-index:1;margin:0 8px;padding:20px 18px 22px;border-radius:16px;background:var(--surface-2);box-shadow:var(--depth-raised);overflow:auto;overscroll-behavior:contain}
+.lk-window-b:first-child{margin-top:8px}
+.lk-window-b:last-child{margin-bottom:8px}
+.lk-window-f{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+.lk-window-f>:last-child{flex:1;max-width:330px;margin-left:auto}
+.lk-window-f>span:first-child:empty{display:none}
+.lk-window.lk-solid{width:min(40rem,100% - 1.5rem);height:fit-content;max-height:min(44rem,100% - 2rem);background-color:var(--surface-2);-webkit-backdrop-filter:none;backdrop-filter:none;
+ box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge)}
+.lk-window.lk-solid::after{content:none}
+.lk-window.lk-solid[open]{display:block;animation-name:lk-arrive}
+@media (max-width:640px){
+.lk-window.lk-solid{width:100%;max-height:calc(100% - 8px - env(safe-area-inset-top))}
+.lk-window.lk-solid[open]{animation-name:lk-rise}
+}
+/* lk-viewer: the whole screen, dark in every set (black at 92%), for a photo or the camera: a window, or a panel over
+   the page. Its buttons and the pills with its words (lk-viewer-l) are solid: on black a see-through tint loses them. */
+.lk-window.lk-viewer{width:100%;max-width:100%;height:100dvh;max-height:none;margin:0;border-radius:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.lk-window.lk-viewer::after{content:none}
+.lk-window.lk-viewer::backdrop,.lk-viewer:not(dialog){background:color-mix(in oklab,black 92%,transparent)}
+.lk-window.lk-viewer[open]{animation-name:lk-viewer-in}
+@keyframes lk-viewer-in{from{opacity:0}to{opacity:1}}
+.lk-viewer .lk-icon{width:48px;height:48px;background-color:var(--glass-solid)}
+.lk-viewer-l{padding:6px 14px;border-radius:var(--r-pill);background:var(--glass-solid);box-shadow:var(--glass-depth);font-size:var(--fs-small);color:var(--ink-2)}
+/* lk-curtain, a dialog: a phone's menu over the whole page, on the scrim with an 18 px blur (none in High contrast), its
+   links large, its close button where the menu button was. It rises with the spring, or is there at once. */
+.lk-curtain{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:transparent;color:var(--ink);overflow:auto}
+.lk-curtain::backdrop{background:color-mix(in oklab,var(--well) 72%,transparent);-webkit-backdrop-filter:blur(calc(18px * var(--glass-fx)));backdrop-filter:blur(calc(18px * var(--glass-fx)))}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+.lk-curtain::backdrop{background:color-mix(in oklab,var(--well) 92%,transparent)}
+}
+@media (prefers-reduced-transparency:reduce){
+.lk-curtain::backdrop{background:color-mix(in oklab,var(--well) 92%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+.lk-curtain-in{position:relative;min-height:100%;display:grid;align-content:center;padding:84px 28px 48px}
+.lk-curtain[open]>.lk-curtain-in{animation:lk-curtain-in var(--spring-t) var(--spring) both}
+@keyframes lk-curtain-in{from{transform:translateY(28px)}}
+.lk-curtain nav{display:grid;gap:4px}
+.lk-curtain nav a{display:flex;align-items:center;min-height:56px;font:800 2rem/1 var(--font-d);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
+.lk-curtain nav a:hover{color:var(--hl)}
+/* lk-bottom: a dock, a bar of actions or a toast that floats at the foot of the screen, above the phone's own bar:
+   --side from the sides, --foot from the foot (12 px each, or as its page says). lk-menu: a short menu above the button
+   that opens it. lk-page-sheet: a sheet that is part of its page, with a grip. lk-full: a panel that takes a phone's
+   whole screen. */
+.lk-bottom{position:fixed;left:var(--side,12px);right:var(--side,12px);bottom:calc(var(--foot,12px) + env(safe-area-inset-bottom,0px))}
+.lk-menu{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;gap:8px;min-width:min(20rem,100%);padding:10px;border-radius:var(--r-raised);
+ background:var(--surface-2);box-shadow:var(--depth-raised)}
+.lk-menu .lk-btn{justify-content:flex-start;white-space:normal;text-align:left}
+.lk-page-sheet{position:relative;padding:22px 16px 24px;border-radius:var(--r-alert) var(--r-alert) 0 0;background:var(--surface-2);
+ box-shadow:0 18px 34px -18px var(--shadow),0 2px 6px -2px var(--shadow),0 0 0 1px var(--glass-edge);animation:lk-rise var(--spring-t) var(--spring) both}
+.lk-page-sheet::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;border-radius:3px;background:var(--neutral);transform:translateX(-50%)}
+@media (max-width:999px){
+.lk-full{position:fixed;inset:0;z-index:30;margin:0;overflow:auto;overscroll-behavior:contain}
+}
+/* ── end: windows ── */
 
 /* ── part: rows (step 44) ── */
 /* lk-rows: a list on one panel, a line between two rows; lk-opens: one of them opens past the panel's edge. lk-row: a

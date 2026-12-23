@@ -104,6 +104,7 @@ What step 34 built in its own blocks because the kit has no such component, for 
   **In the kit from step 44** (`docs/look.md`, "Filters and a table of lines").
 - **A full-screen panel on a phone**: the composer, fixed over the screen with its own solid top bar and focus kept
   inside, and a panel of two columns on a computer.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A stacked bar with a striped part**: How people paid, drawn as SVG with a pattern for the stripes, its parts in
   token colours, round at the ends; the kit has no bar of parts.
 - **A chart's key**: a line drawn with its colour and dash beside each name.

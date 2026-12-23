@@ -146,7 +146,7 @@ No class puts glass on a panel, a card, a table, a list or a block of text, and 
 checks which classes carry it).
 
 **What may be glass** is the list `GLASS` in `e2e/look/verdicts.js`: the kit's glass classes, and the same things under
-a part's own class (the hero's card and a public window among them), each row with what it is and why. On every view
+a part's own class (the map's buttons and a photo's caption among them), each row with what it is and why. On every view
 ASSERT 1 reports any other element that blurs what is behind it, and a panel, a card, a table or a list that does,
 whatever the list says. A new glass control needs a row there with its reason, or ASSERT 1 reports it. The row also
 says which layer the control belongs to for ASSERT 6, which counts layers and not elements: a bar or dock is one, a
@@ -220,6 +220,9 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | A choice as a raised card, and a photo to pick (step 44) | `<label class="lk-raised lk-choice"><input type="radio" class="lk-radio">…</label>`, `<div class="lk-picks"><label class="lk-pick"><input type="radio"><span class="lk-media">…</span><span class="lk-pick-ck">✓</span>…</label></div>` |
 | The one card that is glass, and a glass pill with no blur of its own (step 44) | `<div class="lk-glass">…</div>` on the hero's sky; `<span class="lk-caption lk-flat">`. Glass inside a dock, a window, a toast, an alert, a sheet or that card never blurs again |
 | Rows on a panel, a row with a chevron, a row alone, a folded group, one line in a list's place (step 44) | `<ul class="lk-rows"><li><a class="lk-row lk-go" href="#">…</a></li></ul>`, `<button class="lk-row lk-alone lk-go">`, `<details class="lk-fold"><summary>Past events (4)</summary>…</details>`, `<p class="lk-said">` |
+| Window, opaque window with a glass header, and the scrim behind them (step 44) | `<dialog class="lk-window"><header class="lk-window-h">…</header><div class="lk-window-b">…</div><footer class="lk-window-f">…</footer></dialog>`; `lk-window lk-solid` with `lk-head`; `lk-scrim` under a sheet that is no dialog |
+| Viewer, dark in every set, and the phone menu's curtain (step 44) | `<div class="lk-viewer">` or `<dialog class="lk-window lk-viewer">` with `lk-viewer-l`; `<dialog class="lk-curtain"><div class="lk-curtain-in"><nav>…</nav></div></dialog>` |
+| What floats at a screen's foot, an app's places, a menu above its button, a sheet in its page, a panel that fills a phone (step 44) | `lk-dock lk-bottom` or `lk-toast lk-bottom` (`--side`, `--foot`), `<nav class="lk-tabbar lk-places"><div class="lk-places-in">…</div></nav>`, `lk-menu`, `lk-page-sheet`, `lk-full` |
 | Tabular numbers | `<b class="lk-num">1:04.2</b>` |
 
 **Shape by rank.** Each rank of button has its shape, and ASSERT 12 holds it on every view (`shapeByRank` in

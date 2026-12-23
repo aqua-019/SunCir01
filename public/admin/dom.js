@@ -131,9 +131,9 @@
     var old = document.getElementById(id);
     if (old) old.remove();
     var cancel = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: o.no || 'Cancel', onclick: function () { dlg.close(); } });
-    var dlg = h('dialog', { id: id, class: 'adm-dlg rm-dlg lk-window', role: 'alertdialog', 'aria-labelledby': id + '-h', 'aria-describedby': id + '-s' }, [
+    var dlg = h('dialog', { id: id, class: 'adm-dlg rm-dlg lk-window lk-solid', role: 'alertdialog', 'aria-labelledby': id + '-h', 'aria-describedby': id + '-s' }, [
       h('div', { class: 'adm-dlg-in' }, [
-        h('header', { class: 'adm-dlg-h' }, [h('div', null, [o.kicker ? h('p', { class: 'kicker', text: o.kicker }) : null, h('h2', { id: id + '-h', text: o.title })])]),
+        h('header', { class: 'adm-dlg-h lk-head' }, [h('div', null, [o.kicker ? h('p', { class: 'kicker', text: o.kicker }) : null, h('h2', { id: id + '-h', text: o.title })])]),
         h('div', { class: 'adm-dlg-b' }, [
           h('p', { id: id + '-s', text: o.text }),
           h('div', { class: 'lk-alert-acts rm-acts' }, [cancel,

@@ -52,6 +52,7 @@ take in:
 - **The window**: `dialog.sc-dlg`, a glass header and footer round an opaque raised body, the dialog on a computer and
   the full-height sheet on a phone, and the scrim keyed to the set's well (`color-mix` with `--glass-fx`, so High
   contrast is opaque). Steps 32 to 35's portal dialogs want the same; a kit class (`lk-window`?) would carry it.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **An error under its field** (step 30 asked for it too): the message in `--err` with the alert icon, placed under
   its field, fieldset or tick, the field ringed in `--err` with `aria-invalid` and `aria-describedby` (`errAt` in
   `ui.js`). The kit has `lk-status lk-err` and no field error.
@@ -60,6 +61,7 @@ take in:
   the numbers only where there is room, and "Step n of 4" under it.
 - **The toast's place**: `lk-toast` is the look; where it stands (bottom centre, one at a time, above the phone's dock
   and above a window's footer, inside an open window so the top layer does not hide it) is `.sc-toast`.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **Glass in glass**: `lk-icon`, `lk-clear`, `lk-seg`, `lk-caption` and `lk-toast` inside a window keep glass's tint,
   rim and highlight on `--glass-solid` with no blur of their own. Step 30's `lk-flat?` would cover it.
   **In the kit from step 44** (`docs/look.md`, "Glass in glass").
@@ -74,6 +76,7 @@ take in:
   height that fits a phone.
 - **The dock as a page's header**: the gallery's header is the dock's shape with the logo and Home, sticky, for pages
   that have no nav of their own.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 
 ## Left out
 

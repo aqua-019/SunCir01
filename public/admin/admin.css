@@ -82,50 +82,20 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .logo::before{content:"";position:absolute;inset:min(0px,calc((100% - 44px) / 2)) 0}
 .logo:focus-visible,.help-q:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 .who-name{color:var(--ink-3);font-size:.8125rem;line-height:1.3;overflow-wrap:anywhere}
-/* The five places. A phone (under 1000 px): the kit's glass bottom bar (lk-tabbar), 64 px tall, 12 px from the sides
-   and 14 px above the phone's home bar, 30 px round; an icon over a word, Condensed 700 10.5 px in capitals, ink 3; the
-   current one in ink with its icon in the sun as text, the kit's short sun line under its word, and aria-current.
-   Messages' count is a count chip on its icon. */
-.ad-tabs[hidden]{display:none}
-.ad-tabs-in{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:stretch;width:100%;height:100%}
-.ad-tabs a{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:48px;padding:0 2px;
- font:700 .65625rem/1.1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink-3);border-radius:24px;
- transition:color var(--spring-fx-t) var(--spring-fx)}
-.ad-tabs .ic{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.ad-tabs .t{white-space:nowrap}
-.ad-tabs a:hover{color:var(--ink-2)}
-.ad-tabs a[aria-current="page"]{color:var(--ink)}
-.ad-tabs a[aria-current="page"] .ic{color:var(--coral-text)}
-.ad-tabs a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
+/* The five places are the kit's (lk-places). Messages' count is a count chip on its icon. */
 /* the count chip (the kit's lk-count, small): gold, its number; the link reads "Messages, 3 new" */
 .count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--gold);color:var(--on-gold);
  font:800 .6875rem/1 var(--font-b);letter-spacing:0;font-variant-numeric:tabular-nums}
 @media (max-width:999px){
-.ad-tabs{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));height:64px;min-height:64px;border-radius:30px;padding:0 4px}
 .ad-tabs .count{position:absolute;top:6px;left:calc(50% + 4px)}
-/* a place's link is as wide as its word, some 30 px: its touch is 44 px wide, inside its fifth of the bar */
-.ad-tabs a::before{content:"";position:absolute;inset:0 min(0px,calc((100% - 44px) / 2))}
 /* the content leaves room for the bar: its last line is never under it */
 main{padding-bottom:calc(64px + 14px + 2rem + env(safe-area-inset-bottom))}
 /* Editor Mode has its own bar at the bottom (Save, Publish): the portal's is hidden while it is open */
 body[data-now="editor"] .ad-tabs{display:none}
 }
-/* A computer (1000 px and wider): the five as the kit's glass segmented tabs (40 px), centred under the top bar; the
-   chosen one ink at 92% with ground words. The content is at most 1152 px wide. */
+/* A computer: the content is at most 1152 px wide. */
 @media (min-width:1000px){
 .wrap{width:min(72rem,100% - 4rem)}
-.ad-tabs{display:flex;justify-content:center;width:max-content;max-width:calc(100% - 2rem);height:auto;min-height:48px;margin:20px auto 0;padding:4px;gap:2px;border-radius:var(--r-pill)}
-.ad-tabs[hidden]{display:none}
-.ad-tabs-in{display:flex;align-items:center;gap:2px;height:auto}
-.ad-tabs a{display:inline-flex;align-items:center;gap:8px;height:40px;min-height:40px;padding:0 18px;border-radius:var(--r-pill);font-size:.875rem;letter-spacing:.08em;color:var(--ink-2)}
-.ad-tabs a::before{content:"";position:absolute;inset:-2px 0}
-.ad-tabs .ic{width:18px;height:18px}
-.ad-tabs a:hover{color:var(--ink)}
-.ad-tabs a[aria-current="page"]{color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow)}
-.ad-tabs a[aria-current="page"] .ic{color:currentColor}
-/* on a computer the chosen place is told by its fill: no line under its word */
-.ad-tabs.lk-tabbar a[aria-current="page"]::after{content:none}
-.ad-tabs a:focus-visible{outline-offset:2px}
 main{padding-bottom:5rem}
 }
 /* Screen titles: Condensed 800 at 40 px, the date or a line beside them in ink 3, and the "?" as a 32 px Clear glass
@@ -150,50 +120,36 @@ main{padding-bottom:5rem}
 .ev-back a:hover{color:var(--ink)}
 /* The status line ("Loading…", what was done, what went wrong) and the Undo toast: the kit's toast, glass at 20 px, one
    at a time, at the foot of the screen above the bar. */
-.status,.pt-toast{position:fixed;z-index:31;left:12px;right:12px;bottom:calc(1rem + env(safe-area-inset-bottom));max-width:34rem;margin-inline:auto;
- display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;border-radius:var(--r-toast);color:var(--ink);font-weight:600;
- background-color:var(--glass-solid);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth);
- animation:lk-arrive var(--spring-t) var(--spring) both}
-.status::after,.pt-toast::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+.status,.pt-toast{z-index:31;max-width:34rem;min-height:52px;margin-inline:auto;padding:10px 14px;font-weight:600;background-color:var(--glass-solid)}
+.status{--foot:1rem}
 .status::before{content:"i" / "";flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
  background:color-mix(in oklab,var(--tide) 30%,transparent);font:800 .95rem/1 var(--font-d)}
 .status:empty,.pt-toast:empty{display:none}
-.pt-toast{justify-content:space-between;bottom:calc(1rem + 64px + env(safe-area-inset-bottom))}
+.pt-toast{--foot:calc(1rem + 64px);justify-content:space-between}
 .pt-toast>span,.pt-toast>button{position:relative;z-index:1}
 @media (max-width:999px){
-.status{bottom:calc(64px + 14px + 12px + env(safe-area-inset-bottom))}
-.pt-toast{bottom:calc(64px + 14px + 12px + 64px + env(safe-area-inset-bottom))}
+.status{--foot:calc(64px + 14px + 12px)}
+.pt-toast{--foot:calc(64px + 14px + 12px + 64px)}
 }
 /* "Opening…" while a screen's files come: a well with its word. */
 [data-bind="opening"]>p.hint{display:flex;align-items:center;justify-content:center;min-height:88px;margin-top:1.5rem;padding:1rem;border-radius:16px;
  background:var(--well);box-shadow:var(--depth-well);color:var(--ink-3);font:700 .875rem/1.2 var(--font-d);letter-spacing:.12em;text-transform:uppercase}
 /* The portal's windows (the waiver): a sheet that rises from the bottom on a phone, a centred dialog on a computer, as
    step 31's public windows: a glass header over an opaque raised body, the scrim keyed to the set's well. */
-.adm-dlg{width:min(40rem,100% - 1.5rem);max-height:min(44rem,100% - 2rem);padding:0;border:0;border-radius:var(--r-alert);overflow:hidden;
- background:var(--surface-2);color:var(--ink);box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge)}
-.adm-dlg[open]{animation:lk-arrive var(--spring-t) var(--spring) backwards}
-.adm-dlg::backdrop{background:color-mix(in oklab,var(--well) calc(80% + 20% * (1 - var(--glass-fx))),transparent)}
 .adm-dlg-in{display:flex;flex-direction:column;max-height:inherit}
-.adm-dlg-h{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:16px 18px;
- background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg);box-shadow:var(--glass-depth)}
-/* No backdrop-filter, or reduced transparency: the glass goes to 92% and the blur goes (the kit's fallback). The answer
-   comes after every rule it answers and names each of their selectors, so that it wins (step 36: before, it lost to
-   the status line, the Undo toast and the window's header, which came after it). */
+.adm-dlg-h{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:16px 18px}
+/* No backdrop-filter, or reduced transparency: the "?" goes to the 92% tint and its blur goes, as the kit's glass. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-.help-q,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid)}
+.help-q{background-color:var(--glass-solid)}
 }
 @media (prefers-reduced-transparency:reduce){
-.help-q,.status,.pt-toast,.adm-dlg-h{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+.help-q{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 .adm-dlg-h h2{font:800 1.5rem/1 var(--font-d);margin:0}
 .adm-dlg-h .kicker{margin:0 0 .3rem;color:var(--ink-3);font:700 .75rem/1.2 var(--font-d);letter-spacing:.14em;text-transform:uppercase}
 .adm-dlg-b{padding:16px 18px 22px;overflow:auto}
 .adm-dlg-b h3{font-size:1.05rem;margin:0 0 .6rem}
 .adm-dlg-b p{margin:0 0 .9rem}
-@media (max-width:640px){
-.adm-dlg{width:100%;max-width:100%;max-height:calc(100% - 8px - env(safe-area-inset-top));margin:auto 0 0;border-radius:var(--r-alert) var(--r-alert) 0 0}
-.adm-dlg[open]{animation:lk-rise var(--spring-t) var(--spring) backwards}
-}
 /* ── end: frame ── */
 
 /* ── part: sign-in (step 32) ── */
@@ -529,12 +485,12 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .g-names .has-note{margin-top:4px}
 /* Remove (owners): the row's Start-line cut, and the alert it opens with its pass-code check, Cancel first */
 .rm-row{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.rm-dlg{width:min(28rem,100% - 1.5rem)}
+.lk-window.rm-dlg{width:min(28rem,100% - 1.5rem)}
 .rm-dlg .adm-dlg-h{justify-content:center;text-align:center}
 .rm-dlg .adm-dlg-b{padding-top:14px}
 .rm-acts{margin-top:18px}
 @media (max-width:640px){
-.rm-dlg{width:100%}
+.lk-window.rm-dlg{width:100%}
 }
 /* ── end: sign-ups ── */
 
@@ -605,7 +561,7 @@ section.mail{margin:0 0 16px;padding:0 16px 20px}
 .check{display:flex;align-items:center;gap:.7rem;min-height:48px;margin-top:.9rem;font-weight:700;cursor:pointer}
 .check input{flex:0 0 auto;width:22px;height:22px;margin:0;accent-color:var(--tide)}
 @media (max-width:999px){
-section.mail{position:fixed;inset:0;z-index:30;margin:0;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+section.mail{margin:0;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .mail-top{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)}
 }
 @media (min-width:1000px){
@@ -1158,13 +1114,9 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .door-acts:has(.lk-btn[hidden]){grid-template-columns:1fr}
 .door-ic{font-size:1rem;line-height:1}
 /* what was just done: the kit's toast, glass, with Undo as a Ledge (no second blur inside the glass) */
-.door-toast{position:relative;display:none;align-items:center;gap:10px;margin:12px 0;padding:10px 12px;border-radius:var(--r-toast);color:var(--ink);
- background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth);
- animation:lk-arrive var(--spring-t) var(--spring) both}
-.door-toast::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+.door-toast{display:none;gap:10px;margin:12px 0;padding:10px 12px}
 .door-toast.on{display:flex}
-.door-toast-i{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
- background:color-mix(in oklab,var(--ok) 30%,transparent);font-size:.8125rem}
+.door-toast-i{position:relative;z-index:1;width:26px;height:26px;background:color-mix(in oklab,var(--ok) 30%,transparent);font-size:.8125rem}
 .door-toast.bad .door-toast-i{background:color-mix(in oklab,var(--err) 30%,transparent)}
 .door-toast.bad .door-toast-i::after{content:"!"}
 .door-toast.bad .door-toast-i{font-size:0}
@@ -1172,22 +1124,14 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .door-said{position:relative;z-index:1;flex:1;margin:0;font-size:.875rem;font-weight:600}
 .door-said.bad{color:var(--ink)}
 .door-toast>.lk-btn{z-index:1;flex:none}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-.door-toast{background-color:var(--glass-solid)}
-}
-@media (prefers-reduced-transparency:reduce){
-.door-toast{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
-}
 /* the camera: the whole screen, dark in every set (black at 92%, as the viewer), the pass held in a glass frame */
 .door-scan{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:16px;
- padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:color-mix(in oklab,black 92%,transparent);
- animation:lk-arrive var(--spring-t) var(--spring) both}
-.door-scan-x{justify-self:end;width:48px;height:48px;background-color:var(--glass-solid);font-size:1.1rem}
+ padding:calc(14px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));animation:lk-arrive var(--spring-t) var(--spring) both}
+.door-scan-x{justify-self:end;font-size:1.1rem}
 .door-frame{align-self:center;width:min(100%,26rem);padding:10px;border-radius:calc(var(--r-media) + 10px);
  background-color:var(--glass-solid);box-shadow:var(--glass-depth)}
 .door-video{display:block;width:100%;max-height:60vh;aspect-ratio:1;object-fit:cover;border-radius:var(--r-media);background:var(--well)}
-.door-scan-l{max-width:26rem;margin:0;padding:8px 16px;border-radius:var(--r-pill);background:var(--glass-solid);box-shadow:var(--glass-depth);
- color:var(--ink);font-size:.875rem;text-align:center}
+.door-scan-l{max-width:26rem;margin:0;padding:8px 16px;color:var(--ink);font-size:.875rem;text-align:center}
 /* the sign-ups found, and the one opened */
 .door-count{margin:0 0 8px;font:700 .75rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .door-hit{display:grid;align-items:stretch;gap:2px;min-height:56px;padding-block:10px}
@@ -1227,10 +1171,7 @@ li.heat-row{padding:8px;border-radius:var(--r-well);background:var(--well);box-s
 .door-in-btn{min-width:6.5rem}
 }
 /* the walk-up: a sheet, opaque and raised, rising from the foot of the door; adult or youth as glass segmented tabs */
-.door-walk{position:relative;margin:4px -16px 0;padding:22px 16px 24px;border-radius:var(--r-alert) var(--r-alert) 0 0;background:var(--surface-2);
- box-shadow:0 18px 34px -18px var(--shadow),0 2px 6px -2px var(--shadow),0 0 0 1px var(--glass-edge);animation:lk-rise var(--spring-t) var(--spring) both}
-.door-walk::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;border-radius:3px;background:var(--neutral);transform:translateX(-50%)}
-.door-walk[hidden]{display:none}
+.door-walk{margin:4px -16px 0}
 .door-walk h2{margin:6px 0 0;font:800 1.5rem/1 var(--font-d);text-transform:uppercase}
 .door-walk .wu-rail{margin:6px 0 4px;font:700 .6875rem/1.2 var(--font-d);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
 .door-walk>.hint{color:var(--ink-2);font-size:.875rem}

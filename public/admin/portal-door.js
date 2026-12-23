@@ -64,7 +64,7 @@
     // What was just done, as the kit's toast; after a check-in it carries Undo for the people just checked in.
     ui.said = h('p', { class: 'door-said', role: 'status' });
     ui.undo = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-32', hidden: true, text: 'Undo' });
-    ui.toast = h('div', { class: 'door-toast' }, [h('span', { class: 'door-toast-i', 'aria-hidden': 'true', text: '✓' }), ui.said, ui.undo]);
+    ui.toast = h('div', { class: 'door-toast lk-toast' }, [h('span', { class: 'door-toast-i lk-toast-i', 'aria-hidden': 'true', text: '✓' }), ui.said, ui.undo]);
     ui.scan = h('div', { class: 'door-scan-box' });
     ui.found = h('div', { class: 'door-found' });
     ui.updated = h('p', { class: 'hint door-updated' });
@@ -78,7 +78,7 @@
       ui.scan,
       ui.found
     ]);
-    ui.walk = h('div', { class: 'door-walk', hidden: true });
+    ui.walk = h('div', { class: 'door-walk lk-page-sheet', hidden: true });
     ui.section = h('section', { class: 'screen door', 'data-screen': 'door', hidden: true, 'aria-labelledby': 'door-h' }, [
       h('div', { class: 'ev-back door-top' }, [ui.back, ui.net]),
       // The "?" opens the door's help topic, as every screen's does (step 23).
@@ -715,7 +715,7 @@
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return noCamera('This browser cannot use the camera here.');
     var video = h('video', { class: 'door-video', autoplay: true, muted: true, playsinline: true, 'aria-label': 'What the camera sees' });
     video.muted = true;
-    var line = h('p', { class: 'door-scan-l', role: 'status', text: 'Starting the camera…' });
+    var line = h('p', { class: 'door-scan-l lk-viewer-l', role: 'status', text: 'Starting the camera…' });
     var sc = dr.scan = { video: video, stream: null, timer: 0, line: line, stopped: false };
     ui.scanBtn.hidden = true;
     ui.scan.textContent = '';
@@ -723,7 +723,7 @@
     // It holds the focus while it is open, and Escape closes it as Close does.
     var close = h('button', { type: 'button', class: 'lk-icon door-scan-x', 'aria-label': 'Close the camera', 'data-k': 'stop', onclick: function () { stopScan(); ui.q.focus(); } },
       [h('span', { 'aria-hidden': 'true', text: '✕' })]);
-    ui.scan.appendChild(h('div', { class: 'door-scan', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Scan a pass', onkeydown: function (e) {
+    ui.scan.appendChild(h('div', { class: 'door-scan lk-viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Scan a pass', onkeydown: function (e) {
       if (e.key === 'Escape') { e.preventDefault(); stopScan(); ui.q.focus(); } else if (e.key === 'Tab') { e.preventDefault(); close.focus(); }
     } }, [
       close,

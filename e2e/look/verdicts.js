@@ -29,19 +29,15 @@ export const GLASS = [
   { sel: '.lk-alert', kind: 'window', layer: 'sheet', why: 'an alert' },
   { sel: '.lk-sheet', kind: 'window', layer: 'sheet', why: 'a sheet\'s chrome, over its opaque body' },
   // the same things under a part's own class
-  { sel: '.board', kind: 'hero card', layer: 'hero card', why: 'the hero\'s next-event card (PAIR-965)' },
   // The water's meter (#meter) carries the dock's class for its shape, and is no bar: it is of the page's own glass.
   { sel: '.shore-meta', kind: 'control', layer: 'control', why: 'the water\'s meter, a glass pill on the hero with its Pause' },
-  { sel: 'dialog.sc-dlg', kind: 'window', layer: 'sheet', why: 'a public window' },
-  { sel: 'dialog.sc-menu', pseudo: '::backdrop', kind: 'window', layer: 'sheet', why: 'the phone menu\'s scrim' },
-  { sel: '.adm-dlg-h', kind: 'window', layer: 'sheet', why: 'a portal window\'s header bar' },
+  { sel: '.lk-glass', kind: 'hero card', layer: 'hero card', why: 'the one card that is glass: the hero\'s next event (PAIR-965)' },
+  { sel: '.lk-window', kind: 'window', layer: 'sheet', why: 'a window: its chrome, over its opaque body' },
+  { sel: '.lk-head', kind: 'window', layer: 'sheet', why: 'the header bar of an opaque window' },
+  { sel: '.lk-curtain', pseudo: '::backdrop', kind: 'window', layer: 'sheet', why: 'the scrim of a menu over the whole page' },
   { sel: '.ed-hp.full > .ed-hp-top', kind: 'window', layer: 'sheet', why: 'the header bar of Editor Mode\'s help, where the help is a full sheet (a phone)' },
   { sel: '.help-q', kind: 'control', layer: 'control', why: 'the portal\'s "?", a round glass button' },
   { sel: '.gal .ph-c', kind: 'control', layer: 'control', why: 'the gallery\'s caption pill on a photo' },
-  { sel: '.status', kind: 'control', layer: 'toast', why: 'the portal\'s status line, a toast' },
-  { sel: '.pt-toast', kind: 'control', layer: 'toast', why: 'the portal\'s Undo toast' },
-  { sel: '.door-toast', kind: 'control', layer: 'toast', why: 'the door\'s toast' },
-  { sel: '.ed-bar', kind: 'control', layer: 'bar', why: 'Editor Mode\'s bar' },
 ];
 // A panel, a card, a table or a list with glass fails whatever the list above says.
 export const OPAQUE = [

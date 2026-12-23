@@ -110,43 +110,17 @@ legend.lbl{margin-bottom:8px}
    highlight and no second blur. The scrim follows the set: the well at 80% (dark in Dusk and Graphite, a light veil in
    Sunrise; D4674), solid in High contrast (--glass-fx is 0 there). It rises with --spring, at once under reduced motion
    or Motion off; the page behind is inert, so the dock's Sun is out of view. */
-dialog.sc-dlg{border:0;padding:0;color:var(--ink);background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg);
- box-shadow:var(--glass-depth),0 30px 80px -24px var(--shadow);width:min(600px,100% - 2rem);max-height:min(92dvh,880px);border-radius:var(--r-alert);overflow:hidden}
-dialog.sc-dlg::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
-dialog.sc-dlg::backdrop{background:color-mix(in oklab,var(--well) calc(80% + 20% * (1 - var(--glass-fx))),transparent)}
-dialog.sc-dlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;animation:dlgIn var(--spring-t) var(--spring) backwards}
-dialog.sc-dlg[open]:has(>.dlg-b:first-child){grid-template-rows:minmax(0,1fr) auto}
-@keyframes dlgIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-dialog.sc-dlg{background-color:var(--glass-solid)}
-}
-@media (prefers-reduced-transparency:reduce){
-dialog.sc-dlg{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
-}
-@media(max-width:640px){
-dialog.sc-dlg{margin:auto 0 0;width:100%;max-width:100%;height:calc(100dvh - 8px - env(safe-area-inset-top,0px));max-height:none;border-radius:var(--r-alert) var(--r-alert) 0 0}
-@keyframes dlgIn{from{transform:translateY(100%)}to{transform:none}}
-}
 /* The header bar: the kicker with the sun dash, the title as a display heading, Close at its end. */
-.dlg-h{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px 12px;padding:16px 14px 14px 22px}
-.dlg-k{display:flex;align-items:center;gap:10px;margin-bottom:8px;font:700 var(--fs-kicker)/1.25 var(--font-d);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
-.dlg-k::before{content:"";flex:none;width:22px;height:3px;border-radius:2px;background:var(--coral)}
-.dlg-h h2{font:800 1.75rem/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase;color:var(--ink)}
+.dlg-k{margin-bottom:8px;line-height:1.25}
 .dlg-h .x{margin:-2px 0 0}
 .dlg-h .x svg{width:18px;height:18px}
 /* The body: opaque, raised, scrolling on its own. */
-.dlg-b{position:relative;z-index:1;margin:0 8px;padding:20px 18px 22px;border-radius:16px;background:var(--surface-2);box-shadow:var(--depth-raised);overflow:auto;overscroll-behavior:contain}
-.dlg-b:first-child{margin-top:8px}
-.dlg-b:last-child{margin-bottom:8px}
 .dlg-b>.fld:first-child,.dlg-b>.err+.fld,.dlg-b>form>.fld:first-child{margin-top:0}
 .dlg-b .note{color:var(--ink-2);font-size:var(--fs-body)}
 .dlg-b .hint{color:var(--ink-3)}
 .dlg-b .safe{color:var(--ink-3);font-size:var(--fs-small)}
 .dlg-b .safe svg{flex:none;color:var(--ink-2)}
 /* The footer bar: Back or Cancel first (Clear glass), the main action last (the Sun), 8 px apart or more. */
-.dlg-f{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
-.dlg-f>:last-child{flex:1;max-width:330px;margin-left:auto}
-.dlg-f>span:first-child:empty{display:none}
 @media(min-width:641px){
 dialog.sc-dlg.mini{width:min(560px,100% - 2rem)}
 }
@@ -257,7 +231,7 @@ dialog.sc-dlg .waiver.photo{max-height:none}
 /* Step 31: the kit's toast at the bottom centre, one at a time, four seconds (D3685), above the phone's Register bar
    once it shows. It slides in with --spring and fades with --spring-fx; under reduced motion it is there at once.
    Inside a window (whose glass makes it the toast's frame) it sits above the footer, solid, with no second blur. */
-.sc-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;width:max-content;max-width:min(480px,calc(100% - 32px));
+.sc-toast{--foot:16px;left:50%;right:auto;z-index:90;width:max-content;max-width:min(480px,calc(100% - 32px));
  transform:translate(-50%,16px);opacity:0;pointer-events:none;animation:none;transition:opacity var(--spring-fx-t) var(--spring-fx),transform var(--spring-t) var(--spring)}
 .sc-toast.on{opacity:1;transform:translate(-50%,0)}
 .sc-toast .lk-toast-l{font-size:.9375rem;font-weight:600;line-height:1.35;color:var(--ink)}
@@ -265,9 +239,9 @@ dialog.sc-dlg .waiver.photo{max-height:none}
 .sc-toast.ok .lk-toast-i{background:color-mix(in oklab,var(--ok) 30%,transparent)}
 .sc-toast.bad .lk-toast-i{background:color-mix(in oklab,var(--err) 28%,transparent)}
 @media(max-width:900px){
-body[data-sc-past] .sc-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body[data-sc-past] .sc-toast{--foot:84px}
 }
-dialog.sc-dlg .sc-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px));background-color:var(--glass-solid)}
+dialog.sc-dlg .sc-toast{--foot:84px;background-color:var(--glass-solid)}
 /* ── end: toasts ── */
 
 /* ── part: events (step 30) ── */
@@ -531,20 +505,14 @@ table.res{font-size:.875rem}
 /* Step 31: the viewer, dark in every set (black at 92%, as the design asks), the whole screen. The count and caption
    sit in a glass pill, the date and credit in another under the photo; Close, back and next are Clear glass circles,
    solid here (on black a see-through tint would lose its words). The arrow keys step through as before. */
-dialog.sc-dlg.wide{width:100%;max-width:100%;height:100dvh;max-height:none;margin:0;border-radius:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
-dialog.sc-dlg.wide::after,.wide .dlg-k::before{content:none}
-dialog.sc-dlg.wide::backdrop{background:color-mix(in oklab,black 92%,transparent)}
-dialog.sc-dlg.wide[open]{animation-name:lbIn}
-@keyframes lbIn{from{opacity:0}to{opacity:1}}
+.wide .dlg-k::before{content:none}
 .wide .dlg-h{align-items:center;padding:14px 16px}
 .wide .dlg-h>div{justify-self:start;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;max-width:100%;padding:10px 18px;border-radius:var(--r-alert);background:var(--glass-solid);box-shadow:var(--glass-depth)}
 .wide .dlg-k{margin:0}
 .wide .dlg-h h2{font:700 1rem/1.3 var(--font-b);letter-spacing:0;text-transform:none}
-dialog.sc-dlg.wide .lk-icon{width:48px;height:48px;background-color:var(--glass-solid)}
 .wide .lk-icon::before{inset:-2px}
 .lb-b{display:grid;place-content:center;justify-items:center;gap:12px;margin:0;padding:0 12px;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
 .lb{display:block;max-width:min(100%,1200px);max-height:calc(100dvh - 210px);width:auto;height:auto;border-radius:var(--r-media);background:var(--well)}
-.lb-l{padding:6px 14px;border-radius:var(--r-pill);background:var(--glass-solid);box-shadow:var(--glass-depth);font-size:var(--fs-small);color:var(--ink-2)}
 .wide .dlg-f{justify-content:center;gap:16px}
 .wide .dlg-f>:last-child{flex:none;max-width:none;margin-left:0}
 /* Step 40: a flyer's Download and Share, between back and next: Clear glass, solid here as the circles are. */

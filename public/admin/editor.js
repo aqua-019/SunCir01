@@ -245,21 +245,21 @@
     ui.saveBtn = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40 ed-save', text: 'Save', onclick: function () { save('button'); } });
     ui.publishBtn = h('button', { type: 'button', class: 'lk-btn lk-sun lk-40 ed-publish', text: 'Publish', onclick: openPublish });
     ui.moreBtn = h('button', { type: 'button', class: 'lk-btn lk-clear lk-40 ed-more-btn', text: 'More', 'aria-expanded': 'false', 'aria-controls': 'ed-more', onclick: toggleMore });
-    ui.more = h('div', { id: 'ed-more', class: 'ed-more', hidden: true }, [
+    ui.more = h('div', { id: 'ed-more', class: 'ed-more lk-menu', hidden: true }, [
       h('a', { href: '#editor/history', class: 'lk-btn lk-ledge lk-40', text: 'History', onclick: closeMore }),
       h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Copy a preview link (24 hours)', onclick: function () { closeMore(); shareLink(ed.draft ? ed.draft.id : (ed.pubVersion && ed.pubVersion.id)); } }),
       h('button', { type: 'button', class: 'lk-btn lk-cut lk-40', 'data-act': 'discard', text: 'Discard the draft', onclick: function () { closeMore(); openSheet('discard'); } })
     ]);
-    ui.bar = h('div', { class: 'ed-bar', role: 'region', 'aria-label': 'Save and publish' }, [
+    ui.bar = h('div', { class: 'ed-bar lk-dock lk-bottom', role: 'region', 'aria-label': 'Save and publish' }, [
       h('div', { class: 'ed-bar-in' }, [
         h('div', { class: 'ed-bar-state' }, [ui.state, ui.count]),
         h('div', { class: 'ed-bar-acts' }, [ui.undo, ui.redo, ui.previewBtn, ui.saveBtn, ui.publishBtn, ui.moreBtn]),
         ui.more
       ])
     ]);
-    ui.toast = h('div', { class: 'ed-toast', role: 'status', 'aria-live': 'polite' });
+    ui.toast = h('div', { class: 'ed-toast lk-bottom', role: 'status', 'aria-live': 'polite' });
     // the toast's glass card, drawn only while it says something (an empty live region stays, for screen readers)
-    ui.sheet = h('div', { class: 'ed-sheet', hidden: true });
+    ui.sheet = h('div', { class: 'ed-sheet lk-scrim', hidden: true });
     // Step 16: what someone else saved, published or discarded. A status screen readers hear; it stays until it is
     // closed or the next such line replaces it.
     ui.elsewhere = h('div', { class: 'ed-else', role: 'status', 'aria-live': 'polite' });

@@ -123,15 +123,8 @@ figure.shot figcaption{font-size:.86rem;color:var(--ink-2)}
 }
 /* The phone menu: a curtain of the set's scrim with an 18 px blur (none in High contrast), the links large, the close
    button where the menu button was. It rises with the spring; under reduced motion or Motion off it is there at once. */
-.sc-menu{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;background:transparent;color:var(--ink);overflow:auto}
-.sc-menu::backdrop{background:color-mix(in oklab,var(--well) 72%,transparent);-webkit-backdrop-filter:blur(calc(18px * var(--glass-fx)));backdrop-filter:blur(calc(18px * var(--glass-fx)))}
-.sc-menu-in{position:relative;min-height:100%;display:grid;align-content:center;padding:calc(var(--sc-bh) + 84px) 28px 48px}
-.sc-menu[open] .sc-menu-in{animation:sc-menu-rise var(--spring-t) var(--spring) both}
-@keyframes sc-menu-rise{from{transform:translateY(28px)}}
+.sc-menu-in{padding-top:calc(var(--sc-bh) + 84px)}
 .sc-menu-x{position:absolute;top:calc(var(--sc-bh) + 18px);right:18px}
-.sc-menu nav{display:grid;gap:4px}
-.sc-menu nav a{display:flex;align-items:center;min-height:56px;font:800 2rem/1 var(--font-d);letter-spacing:.02em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
-.sc-menu nav a:hover{color:var(--hl)}
 .sc-menu-soc{margin-top:24px} /* step 39: the icon links, at the foot of the menu */
 /* ── end: header ── */
 
@@ -162,13 +155,6 @@ body{--sc-bh:0px}
    and the spots as a count chip. Its glass is the kit's recipe on a stronger tint; the glass inside it does not blur
    again. */
 .board{margin-top:28px;max-width:560px;padding:14px;border-radius:24px;color:var(--ink)}
-/* No backdrop-filter, or reduced transparency (step 36): the phone menu's curtain goes to 92% of the well, and its blur goes. */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-.sc-menu::backdrop{background:color-mix(in oklab,var(--well) 92%,transparent)}
-}
-@media (prefers-reduced-transparency:reduce){
-.sc-menu::backdrop{background:color-mix(in oklab,var(--well) 92%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
-}
 .b-tile{position:absolute;left:14px;top:14px;display:grid;place-content:center;justify-items:center;width:54px;height:58px;border-radius:14px;background:var(--coral);color:var(--on-coral);text-align:center}
 .b-tile span{font:700 .6875rem/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
 .b-tile b{font:800 1.75rem/.95 var(--font-d)}
@@ -387,7 +373,7 @@ footer.foot{padding-bottom:56px}
    the left, Register (Sun) on the right. One Register at a time: it rises once the hero has scrolled away (home.js sets data-sc-past
    on the body) and the dock's Register hides (header); with the hero on screen it is out of sight and out of
    the tab order. No event ahead: no bar (data-sc-feat). Under reduced motion or Motion off it is there at once. */
-.dock{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:45;display:none;justify-content:space-between;gap:12px;min-height:58px;padding:0 9px 0 18px;border-radius:26px;
+.dock{z-index:45;display:none;justify-content:space-between;gap:12px;min-height:58px;padding:0 9px 0 18px;border-radius:26px;
  visibility:hidden;transform:translateY(calc(100% + 24px + env(safe-area-inset-bottom,0px)));transition:transform var(--spring-t) var(--spring),visibility 0s linear var(--spring-t)}
 .dock>div{display:grid;gap:2px;min-width:0}
 .dock small{font:700 .6875rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
@@ -410,7 +396,7 @@ body[data-sc-past] .dock{visibility:visible;transform:none;transition:transform 
 {{x sections}}
 </main>
 
-{{x footer}}<div class="dock lk-dock" data-sc-feat><div><small data-sc-bind="featspots"></small><b data-sc-bind="price">{{t initial.price}}</b></div><button class="lk-btn lk-sun lk-40" data-sc-open="reg" data-ev="dec19">{{t dock.register}}</button></div>
+{{x footer}}<div class="dock lk-dock lk-bottom" data-sc-feat><div><small data-sc-bind="featspots"></small><b data-sc-bind="price">{{t initial.price}}</b></div><button class="lk-btn lk-sun lk-40" data-sc-open="reg" data-ev="dec19">{{t dock.register}}</button></div>
 
 {{x site_data}}<script defer src="data.js"></script>
 <!--sc:water-->

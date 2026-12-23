@@ -105,6 +105,7 @@ in:
   tag at none.
 - **A floating action bar**: the kit has the tab bar; the editor's bar is glass with the state, the count and six
   buttons, two rows on a phone, a centred pill from 700 px.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **Radio cards**: the banner's tones and Look's sets, raised cards ringed in tide when chosen
   (`lk-raised:has(:checked)`, as steps 30 and 32 listed).
   **In the kit from step 44** (`docs/look.md`, "Choices").
@@ -116,7 +117,9 @@ in:
 - **A panel with a rule at its start**: Someone else (tide), a checklist item (coral, gold), the outline's current row
   (coral).
 - **An inline sheet**: the link picker, the kit's sheet without the scrim, under its toolbar.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A menu above its button**: More, a raised list of actions over the bar.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A sticky glass header inside a panel**: the help's top.
 - **The kit's field inside `.fld`**: ui.css's shared `.fld input`, `.fld select` (32's shared block) square off
   `lk-field`; the editor block sets them back for Editor Mode's fields, as `ui.css` does for the dialogs. The kit

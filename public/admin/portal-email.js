@@ -299,7 +299,7 @@
     text.value = m.body;
     var pass = vol() ? null : h('input', { type: 'checkbox', role: 'switch', class: 'lk-switch', id: 'mail-pass', 'aria-describedby': 'mail-pass-h', onchange: function (e) { m.includePass = e.target.checked; edited(); } });
     if (pass) pass.checked = m.includePass;
-    var box = h('section', { class: 'mail lk-ground', 'aria-labelledby': id('mail-h'), onkeydown: trap }, [
+    var box = h('section', { class: 'mail lk-ground lk-full', 'aria-labelledby': id('mail-h'), onkeydown: trap }, [
       h('div', { class: 'mail-top' }, [h('h2', { id: id('mail-h'), tabindex: '-1', text: x.title }), h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Close', onclick: toggleCompose })]),
       h('div', { class: 'mail-cols' }, [
         h('div', { class: 'mail-form' }, [

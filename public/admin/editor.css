@@ -9,7 +9,7 @@
    (the bar, a sheet's frame, the toast) keeps its tint, rim and highlight with no second blur. Every colour is a
    token; the preview's frame shows the site in the site's own colours, the rest the person's portal colours. */
 body[data-now="editor"] main.wrap{width:calc(100% - 2rem);max-width:110rem;padding-bottom:9rem}
-body[data-now="editor"] .status{bottom:calc(8.5rem + env(safe-area-inset-bottom))}
+body[data-now="editor"] .status{--foot:8.5rem}
 
 /* the top bar: "← Portal" (phones; admin.css hides it from 1000 px), the title, the save state as a chip */
 .ed-head{flex-wrap:wrap;justify-content:flex-start;gap:8px 12px;margin:0 -1rem;padding:8px 14px}
@@ -186,9 +186,7 @@ textarea.ed-box.lk-field{min-height:48px}
 
 /* the bar: glass, floating at the bottom; the state and the count as chips, Undo and Redo Clear glass (small), Save a
    Ledge, Publish the Sun, More Clear glass */
-.ed-bar{position:fixed;z-index:35;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));border-radius:24px;color:var(--ink);
- background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth)}
-.ed-bar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
+.ed-bar{--side:8px;--foot:8px;z-index:35;display:block;min-height:0;padding:0;border-radius:24px;color:var(--ink)}
 .ed-bar-in{position:relative;z-index:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px}
 .ed-bar-state{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
 .ed-state{margin:0;line-height:1.15}
@@ -200,20 +198,16 @@ textarea.ed-box.lk-field{min-height:48px}
 .ed-bar-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ed-ur{gap:6px}
 .ed-ur .ed-ic{width:16px;height:16px}
-.ed-more{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;gap:8px;min-width:min(20rem,100%);padding:10px;border-radius:var(--r-raised);
- background:var(--surface-2);box-shadow:var(--depth-raised)}
-.ed-more .lk-btn{justify-content:flex-start;white-space:normal;text-align:left}
-.ed-bar .lk-clear,.ed-hp-top .lk-clear{-webkit-backdrop-filter:none;backdrop-filter:none}
+.ed-hp-top .lk-clear{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* the toast: the kit's, above the bar; Undo in Clear glass */
-.ed-toast{position:fixed;z-index:36;left:12px;right:12px;bottom:calc(7.5rem + env(safe-area-inset-bottom));max-width:30rem;margin-inline:auto}
+.ed-toast{--foot:7.5rem;z-index:36;max-width:30rem;margin-inline:auto}
 .ed-toast .lk-toast-i .ed-ic{width:16px;height:16px;stroke-width:2.5}
 .ed-toast-l{flex:1 1 auto;font-size:.875rem;font-weight:600;color:var(--ink)}
 
 /* sheets: the changes, publish, discard, two people at once, restore, a preview link. The kit's sheet: its title on
    the glass chrome, the rest on an opaque body; Cancel first, the action last. A sheet from the bottom on a phone,
    centred from 700 px; the scrim the set's well. */
-.ed-sheet{position:fixed;z-index:50;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0;
- background:color-mix(in oklab,var(--well) calc(80% + 20% * (1 - var(--glass-fx))),transparent)}
+.ed-sheet{position:fixed;z-index:50;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0}
 .ed-sheet-in{display:flex;flex-direction:column;width:min(42rem,100%);max-height:92dvh;margin:0;padding:0 8px calc(8px + env(safe-area-inset-bottom))}
 .ed-sheet-h{position:relative;z-index:1;padding:14px 12px 12px}
 .ed-sheet-h h2{margin:0;font:800 1.5rem/1 var(--font-d);text-transform:uppercase;color:var(--ink)}
@@ -286,7 +280,7 @@ textarea.ed-box.lk-field{min-height:48px}
 .ed-pair>legend,.ed-pair>.ed-where{grid-column:1/-1}
 .ed-bar{left:50%;right:auto;width:min(110rem,calc(100% - 2rem));transform:translateX(-50%);border-radius:var(--r-pill)}
 .ed-bar-in{flex-wrap:nowrap;padding:8px 8px 8px 14px}
-.ed-toast,body[data-now="editor"] .status{bottom:calc(5.5rem + env(safe-area-inset-bottom))}
+.ed-toast,body[data-now="editor"] .status{--foot:5.5rem}
 body[data-now="editor"] main.wrap{padding-bottom:6.5rem}
 }
 @media (min-width:1024px){
@@ -302,14 +296,6 @@ body[data-now="editor"] main.wrap{padding-bottom:6.5rem}
 @media (prefers-reduced-motion:no-preference){
 .ed-hit{transition:outline-color var(--spring-fx-t) var(--spring-fx)}
 }
-/* No backdrop-filter, or reduced transparency: the bar's tint goes to 92% and its blur goes, as the kit's glass. */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-.ed-bar{background-color:var(--glass-solid)}
-}
-@media (prefers-reduced-transparency:reduce){
-.ed-bar{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
-}
-
 /* ---------- step 13: arranging the home page, the library picker, the banner and the sharing previews */
 .ed-arr{list-style:none;margin:14px 0;padding:0;display:grid;gap:0}
 .ed-arr-item{display:grid}
@@ -341,7 +327,6 @@ body[data-now="editor"] main.wrap{padding-bottom:6.5rem}
 /* the library picker and the question picker: the kit's sheet, its cards raised, each drawing in a well */
 .ed-lib-pick{width:min(46rem,calc(100vw - 2rem));max-width:none;max-height:min(48rem,calc(100dvh - 2rem));padding:0 8px 8px;border:0;border-radius:var(--r-alert);color:var(--ink);overflow:hidden}
 .ed-lib-pick[open]{display:flex;flex-direction:column;animation-name:lk-arrive}
-.ed-lib-pick::backdrop{background:color-mix(in oklab,var(--well) calc(80% + 20% * (1 - var(--glass-fx))),transparent)}
 .ed-lib-pick .ed-sheet-b>.hint{margin:0}
 .ed-lib-grid{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:12px}
 .ed-lib-o{display:grid;align-content:start;gap:8px;width:100%;height:100%;padding:10px;border:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer;

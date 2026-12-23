@@ -248,7 +248,7 @@
   var toastEl = null, toastTimer = 0;
   function toast(text, undo, focusIt) {
     if (!toastEl) {
-      toastEl = h('div', { class: 'pt-toast', role: 'status' });
+      toastEl = h('div', { class: 'pt-toast lk-toast lk-bottom', role: 'status' });
       document.body.appendChild(toastEl);
     }
     clearTimeout(toastTimer);
@@ -375,7 +375,7 @@
   function removeAlert(r, k, paidWords) {
     var d = $('#rm-dlg');
     if (!d) {
-      d = h('dialog', { id: 'rm-dlg', class: 'adm-dlg rm-dlg lk-window', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' });
+      d = h('dialog', { id: 'rm-dlg', class: 'adm-dlg rm-dlg lk-window lk-solid', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' });
       d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
       document.body.appendChild(d);
     }
@@ -414,7 +414,7 @@
     ]);
     d.textContent = '';
     d.appendChild(h('div', { class: 'adm-dlg-in' }, [
-      h('header', { class: 'adm-dlg-h' }, [h('div', null, [
+      h('header', { class: 'adm-dlg-h lk-head' }, [h('div', null, [
         h('p', { class: 'kicker', text: 'Pass …' + last4 + ' · ' + plural(n, 'person', 'people') }),
         h('h2', { id: 'rm-dlg-h', text: 'Remove this sign-up?' })
       ])]),

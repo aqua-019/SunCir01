@@ -33,18 +33,18 @@ test('the progress row carries its words, not colour alone: a number or a tick, 
 
 test('a window\'s footer puts the Clear glass button first and the Sun last', () => {
   assert.match(ui, /var BTN2 = 'lk-btn lk-clear lk-48', BTN1 = 'lk-btn lk-sun lk-48';/);
-  const footers = ui.match(/<footer class="dlg-f">[^\n]*/g) || [];
+  const footers = ui.match(/<footer class="lk-window-f dlg-f">[^\n]*/g) || [];
   assert.ok(footers.length >= 6, 'sign-up, done, photo, waitlist, contact and their done screens');
   for (const f of footers.filter((x) => x.includes('BTN1'))) {
     const two = f.indexOf('BTN2'), one = f.indexOf('BTN1');
     if (two >= 0) assert.ok(two < one, 'Clear glass before the Sun: ' + f.slice(0, 90));
   }
-  assert.doesNotMatch(ui, /<footer class="dlg-f">[^\n]*class="btn/, 'no window keeps the old buttons');
+  assert.doesNotMatch(ui, /<footer class="lk-window-f dlg-f">[^\n]*class="btn/, 'no window keeps the old buttons');
 });
 
 test('the toast is the kit\'s, one at a time, for four seconds (D3685)', () => {
   const toast = /function toast\(msg, kind\) \{[\s\S]*?\n {2}\}\n/.exec(ui)[0];
-  assert.match(toast, /class="sc-toast lk-toast" role="status" aria-live="polite"/);
+  assert.match(toast, /class="sc-toast lk-toast lk-bottom" role="status" aria-live="polite"/);
   assert.match(toast, /, 4000\);/);
   assert.match(toast, /lk-toast-i/);
 });

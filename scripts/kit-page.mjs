@@ -47,6 +47,14 @@ export function kitCss() {
 .kit .lk-iconlinks{margin-top:56px}
 .kit .kit-worded{margin-top:12px}
 .kit-tip>.lk-tip{display:block;left:0;transform:none}
+.kit .kit-still{position:relative;inset:auto;z-index:auto;width:100%;min-width:0;height:auto;max-height:none;margin:0;animation:none}
+.kit-still>.lk-curtain-in{min-height:0;padding:20px;animation:none}
+.kit .kit-dark{border-radius:var(--r-panel)}
+.kit .lk-page-sheet{animation:none}
+.kit .lk-places{margin-top:14px;width:max-content;max-width:100%}
+@media (max-width:999px){
+.kit .lk-places{width:100%}
+}
 .kit-pad{padding:12px 16px}
 .kit-glass{border-radius:24px}
 .kit .kit-cap-in{position:static}
@@ -229,6 +237,15 @@ export function kitPage(setId, { motion = true } = {}) {
 <h2 class="lk-h2">Rows</h2>
 <div class="kit-two"><ul class="lk-rows"><li><a class="lk-row lk-go" href="#r1">Photos and video</a></li><li><button type="button" class="lk-row lk-go">Email entrants</button></li></ul>
 <div class="kit-cell"><button type="button" class="lk-row lk-alone lk-go">Dec 19, 48 going</button><details class="lk-fold" open><summary>Past events (4)</summary><p class="kit-text kit-pad">Folded away until asked for.</p></details><p class="lk-said">No events yet.</p></div></div>
+
+<h2 class="lk-h2">Windows and bars</h2>
+<div class="kit-two"><dialog class="lk-window kit-still" open aria-labelledby="k-w1"><header class="lk-window-h"><div><p class="lk-kicker">Round 4</p><h2 id="k-w1">Sign up</h2></div><button type="button" class="lk-icon" aria-label="Close the window">×</button></header><div class="lk-window-b"><p class="kit-text">The opaque body of a window.</p></div><footer class="lk-window-f"><button type="button" class="lk-btn lk-clear">Back</button><button type="button" class="lk-btn lk-ink">Next</button></footer></dialog>
+<dialog class="lk-window lk-solid kit-still" open aria-labelledby="k-w2"><div class="lk-head kit-pad"><p class="lk-label" id="k-w2">An opaque window</p></div><p class="kit-text kit-pad">Its header alone is glass.</p></dialog>
+<div class="lk-viewer kit-pad kit-dark"><button type="button" class="lk-icon" aria-label="Close the viewer">×</button> <span class="lk-viewer-l">Photo 2 of 8</span></div>
+<dialog class="lk-curtain kit-still" open aria-label="The phone menu"><div class="lk-curtain-in"><nav aria-label="Menu links"><a href="#m1">Results</a><a href="#m2">Events</a></nav></div></dialog>
+<div class="lk-menu kit-still"><button type="button" class="lk-btn lk-clear">See the live site</button><button type="button" class="lk-btn lk-clear">Versions</button></div>
+<div class="lk-page-sheet"><p class="lk-label">A sheet in its page</p></div></div>
+<nav class="lk-tabbar lk-places kit-still" aria-label="Places"><div class="lk-places-in"><a href="#p1" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg><span>Today</span></a><a href="#p2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v13H4zM4 10h16"/></svg><span>Events</span></a><a href="#p3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M5 7h14M5 17h14"/></svg><span>More</span></a></div></nav>
 
 </main>
 </body>

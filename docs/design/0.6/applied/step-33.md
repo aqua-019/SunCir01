@@ -86,8 +86,10 @@ What step 33 built in its own blocks because the kit has no such component, for 
   buttons; `lk-alert` is words and buttons only.
 - **A sheet that is part of the page**: the walk-up is a bottom sheet drawn in place (not a dialog), opaque, with the
   grabber and the rise.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A dark full-screen viewer for a camera**: as step 31's photo viewer, black at 92% in every set, with a glass frame
   and a Clear glass close circle.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **A grid of Ledge buttons**: the payment methods, 3 across at the door, and in an open sign-up 3 across on a phone and 6 on a computer.
 - **A stat in a well** (step 32 listed it): the door's three, and an event's totals, with Owes ringed in gold.
   **In the kit from step 44** (`docs/look.md`, "Stats in wells").

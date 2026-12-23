@@ -64,7 +64,9 @@ const rules = (text) => [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{
 test('look.css: glass only on controls, never on a panel, a raised card, a well or a photo', () => {
   const CONTROLS = ['.lk-clear', '.lk-search', '.lk-word', '.lk-seg', '.lk-caption', '.lk-dock', '.lk-tabbar', '.lk-toast', '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon',
     // Step 44: a pill with no blur of its own, and the hero's card, the one card that is glass.
-    '.lk-flat', '.lk-glass'];
+    '.lk-flat', '.lk-glass',
+    // Step 44: the windows, the glass header of an opaque one, and a viewer's buttons and words, solid on black.
+    '.lk-window', '.lk-head', '.lk-viewer .lk-icon', '.lk-viewer-l'];
   const glassy = rules(css).filter((r) => /backdrop-filter:\s*var|background-color:\s*var\(--glass(-solid)?\)|--glass-depth\)/.test(r.body));
   assert.ok(glassy.length >= 3, 'the recipe is there');
   for (const r of glassy) {

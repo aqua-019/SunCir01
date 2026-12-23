@@ -108,7 +108,7 @@
      the same one, so a screen reader hears each new line; only its look arrives again. */
   var toastEl;
   function toast(msg, kind) {
-    if (!toastEl) toastEl = el('<div class="sc-toast lk-toast" role="status" aria-live="polite"></div>');
+    if (!toastEl) toastEl = el('<div class="sc-toast lk-toast lk-bottom" role="status" aria-live="polite"></div>');
     (document.querySelector('dialog[open]') || document.body).appendChild(toastEl);
     toastEl.classList.remove('on', 'ok', 'bad');
     if (kind === 'ok' || kind === 'err') toastEl.classList.add(kind === 'ok' ? 'ok' : 'bad');
@@ -124,7 +124,7 @@
   }
   /* A window's header bar: the kicker, the title, Close as a Clear glass circle (step 31). The caller closes it. */
   function head(kicker, title, closeLabel) {
-    return '<header class="dlg-h"><div><p class="dlg-k">' + kicker + '</p><h2 data-title tabindex="-1">' + title + '</h2></div><button type="button" class="x lk-icon" data-close aria-label="' + closeLabel + '">' + I.x + '</button>';
+    return '<header class="dlg-h lk-window-h"><div><p class="dlg-k lk-kicker">' + kicker + '</p><h2 data-title tabindex="-1">' + title + '</h2></div><button type="button" class="x lk-icon" data-close aria-label="' + closeLabel + '">' + I.x + '</button>';
   }
   /* A window's two footer buttons (step 31): the Clear glass one first, the Sun last. */
   var BTN2 = 'lk-btn lk-clear lk-48', BTN1 = 'lk-btn lk-sun lk-48';
@@ -521,8 +521,8 @@
         trap('rg-hp');
     }
     d.innerHTML = head(esc(ev.name) + ' · ' + esc(dateText(ev)), esc(stepTitle(s)), esc(T('signup.close'))) + railHtml(s) + '</header>' +
-      '<div class="dlg-b">' + b + '</div>' +
-      '<footer class="dlg-f">' + (s ? '<button type="button" class="' + BTN2 + '" data-back>' + esc(T('signup.back')) + '</button>' : '<span></span>') +
+      '<div class="lk-window-b dlg-b">' + b + '</div>' +
+      '<footer class="lk-window-f dlg-f">' + (s ? '<button type="button" class="' + BTN2 + '" data-back>' + esc(T('signup.back')) + '</button>' : '<span></span>') +
       '<button type="button" class="' + BTN1 + '" data-next' + (s === 3 && R.busy ? ' disabled aria-busy="true"' : '') + '>' + esc(s < 3 ? T('signup.continue') : T('signup.register')) + '</button></footer>';
     if (err) errAt(d, at, err);
   }
@@ -542,10 +542,10 @@
     var d = dlg('sc-photo', T('photo.window.label'));
     d.classList.add('mini');
     d.innerHTML = head(esc(T('photo.kicker')), esc(T('photo.title')), esc(T('photo.close'))) + '</header>' +
-      '<div class="dlg-b"><p class="note">' + esc(T('photo.note')) + '</p>' +
+      '<div class="lk-window-b dlg-b"><p class="note">' + esc(T('photo.note')) + '</p>' +
       '<div class="fld"><label for="ph-note">' + esc(T('photo.message')) + ' ' + OPT() + '</label><textarea class="lk-field" id="ph-note" rows="4" maxlength="600">' + esc(R.photoNote) + '</textarea></div>' +
       '<p class="safe">' + I.lock + ' ' + esc(T('photo.safe')) + '</p></div>' +
-      '<footer class="dlg-f"><button type="button" class="' + BTN2 + '" data-skip>' + esc(T('photo.skip')) + '</button><button type="button" class="' + BTN1 + '" data-send>' + esc(T('photo.send')) + '</button></footer>';
+      '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN2 + '" data-skip>' + esc(T('photo.skip')) + '</button><button type="button" class="' + BTN1 + '" data-send>' + esc(T('photo.send')) + '</button></footer>';
     d.onclick = function (e) {
       if (e.target.closest('[data-skip]')) { d.close(); return; }
       if (!e.target.closest('[data-send]')) return;
@@ -622,7 +622,7 @@
     var ev = R.ev, reg = res.registration, n = reg.people, code = reg.pass_code;
     if (res.event && typeof res.event.going === 'number') { ev.going = res.event.going; if (res.event.capacity != null) ev.cap = res.event.capacity; }
     S.reg = { code: code, n: n, label: (R.people[0].name || T('signup.done.you')) + (n > 1 ? ' + ' + (n - 1) : ''), ev: ev.id };
-    d.innerHTML = '<div class="dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('signup.done.title')) + '</h2>' +
+    d.innerHTML = '<div class="lk-window-b dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('signup.done.title')) + '</h2>' +
       '<p class="lead">' + esc(T('signup.done.lead', { n: n, event: ev.name, date: dateText(ev) })) + '</p>' +
       '<div class="pass lk-panel"><canvas width="168" height="168" role="img" aria-label="' + esc(T('signup.done.code', { code: code })) + '"></canvas><div><p class="pk">' + esc(T('signup.done.pass')) + '</p><p class="pc lk-well num">' + esc(code) + '</p>' +
       '<p class="pw">' + esc(names(R.people)) + '</p><p>' + esc(ev.place) + '<br>' + esc(ev.city) + (ev.checkin ? '<br>' + esc(T('signup.done.checkin', { time: ev.checkin })) : '') + '</p></div></div>' +
@@ -633,7 +633,7 @@
         '<p class="pay-go"><a class="lk-btn lk-clear lk-48" href="/pay#' + esc(reg.pay_token) + '" target="_blank" rel="noopener">' + esc(T('signup.done.pay')) + '</a></p>' : '') +
       '<h3>' + esc(T('signup.done.next')) + '</h3><ol class="nextl"><li>' + esc(T('signup.done.next1')) + '</li>' +
       '<li>' + esc(T('signup.done.next2', { n: n })) + '</li><li>' + esc(T('signup.done.next3')) + '</li></ol></div>' +
-      '<footer class="dlg-f"><button type="button" class="' + BTN2 + '" data-copy>' + esc(T('signup.done.copy')) + '</button><button type="button" class="' + BTN1 + '" data-close>' + esc(T('signup.done.done')) + '</button></footer>';
+      '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN2 + '" data-copy>' + esc(T('signup.done.copy')) + '</button><button type="button" class="' + BTN1 + '" data-close>' + esc(T('signup.done.done')) + '</button></footer>';
     drawCode($('canvas', d), code); renderEvents(); refresh();
   }
   /* Step 15: a new division asks that division's questions, so step 1 is drawn again, keeping every answer given. */
@@ -675,7 +675,7 @@
     var d = dlg('sc-wait', T('waitlist.window.label')), att = { rid: newId(), trapOff: false, busy: false };
     d.classList.add('mini');
     d.innerHTML = head(esc(ev.name) + ' · ' + esc(dateText(ev)), esc(T('waitlist.title')), esc(T('signup.close'))) + '</header>' +
-      '<div class="dlg-b"><form id="wl-f" novalidate>' +
+      '<div class="lk-window-b dlg-b"><form id="wl-f" novalidate>' +
       '<p class="note">' + esc(T('waitlist.note')) + '</p>' +
       '<fieldset class="fld"><legend class="lbl">' + esc(T('waitlist.people')) + '</legend><div class="two">' +
       wlCount('wl-ad', T('waitlist.adults'), 1) + wlCount('wl-yo', T('waitlist.youth'), 0) + '</div><span class="hint" id="wl-n-h">' + esc(T('waitlist.people.hint')) + '</span></fieldset>' +
@@ -684,7 +684,7 @@
       field('wl-ph', esc(T('waitlist.phone')) + ' ' + OPT(), 'type="tel" maxlength="30" autocomplete="tel" inputmode="tel"', esc(T('waitlist.phone.hint')), '') +
       '<label class="chk"><input type="checkbox" class="lk-check" id="wl-news"><span><b>' + esc(T('waitlist.news')) + '</b></span></label>' + trap('wl-hp') +
       '</form><p class="safe">' + I.lock + ' ' + esc(T('waitlist.safe')) + '</p></div>' +
-      '<footer class="dlg-f"><button type="button" class="' + BTN2 + '" data-close>' + esc(T('waitlist.cancel')) + '</button><button type="submit" class="' + BTN1 + '" form="wl-f">' + esc(T('waitlist.join')) + '</button></footer>';
+      '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN2 + '" data-close>' + esc(T('waitlist.cancel')) + '</button><button type="submit" class="' + BTN1 + '" form="wl-f">' + esc(T('waitlist.join')) + '</button></footer>';
     var f = $('#wl-f', d), btn = $('[form="wl-f"]', d);
     function bad(msg, n) { errAt(d, n || null, msg); if (n) n.focus(); }
     f.onsubmit = function (e) {
@@ -703,8 +703,8 @@
         if (!d.contains(f)) return;
         var how = API.outcome(res, 'message'), x = API.errorOf(res);
         if (how === 'done') {
-          d.innerHTML = '<div class="dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('waitlist.done.title')) + '</h2><p class="lead sent">' + esc(T('waitlist.done.lead', { event: ev.name })) + '</p></div>' +
-            '<footer class="dlg-f"><span></span><button type="button" class="' + BTN1 + '" data-close>' + esc(T('waitlist.done.done')) + '</button></footer>';
+          d.innerHTML = '<div class="lk-window-b dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('waitlist.done.title')) + '</h2><p class="lead sent">' + esc(T('waitlist.done.lead', { event: ev.name })) + '</p></div>' +
+            '<footer class="lk-window-f dlg-f"><span></span><button type="button" class="' + BTN1 + '" data-close>' + esc(T('waitlist.done.done')) + '</button></footer>';
           var t = $('[data-title]', d); if (t) t.focus(); return;
         }
         if (how === 'dropped') trapClear('wl-hp', att);
@@ -1086,8 +1086,8 @@
       /* Step 31: dark in every set; the count and caption, and the date and credit, in glass pills; Close, back and
          next as Clear glass circles. */
       var many = !ev || n > 1;
-      d.innerHTML = head('<span class="num">' + esc(T(ev ? 'viewer.flyer' : 'viewer.count', { n: i + 1, total: n })) + '</span>', esc(ev ? ev.name : m.cap), esc(T('viewer.close'))) + '</header><div class="dlg-b lb-b">' + body + (m.line && !ev ? '<p class="lb-l">' + esc(m.line) + '</p>' : '') + '</div>' +
-        '<footer class="dlg-f">' + (many ? '<button type="button" class="lk-icon" data-lp aria-label="' + esc(T('viewer.prev')) + '">' + I.prev + '</button>' : '') + (ev ? flyerActs(m) : '') + (many ? '<button type="button" class="lk-icon" data-ln aria-label="' + esc(T('viewer.next')) + '">' + I.next + '</button>' : '') + '</footer>'; art();
+      d.innerHTML = head('<span class="num">' + esc(T(ev ? 'viewer.flyer' : 'viewer.count', { n: i + 1, total: n })) + '</span>', esc(ev ? ev.name : m.cap), esc(T('viewer.close'))) + '</header><div class="lk-window-b dlg-b lb-b">' + body + (m.line && !ev ? '<p class="lk-viewer-l">' + esc(m.line) + '</p>' : '') + '</div>' +
+        '<footer class="lk-window-f dlg-f">' + (many ? '<button type="button" class="lk-icon" data-lp aria-label="' + esc(T('viewer.prev')) + '">' + I.prev + '</button>' : '') + (ev ? flyerActs(m) : '') + (many ? '<button type="button" class="lk-icon" data-ln aria-label="' + esc(T('viewer.next')) + '">' + I.next + '</button>' : '') + '</footer>'; art();
       if (ev) flyerFile(ev, m);
       if (m.kind === 'video' && m.src) PH.watchPoster($('video.lb', d), m.thumb, window.Image);
       if (again) { var to = (keep && $(keep, d)) || $('[data-title]', d); if (to) to.focus(); } }
@@ -1095,7 +1095,7 @@
     var step = function (by) { if (n < 2 && ev) return; i = (i + by + n) % n; draw(true); };
     d.onclick = function (e) { if (e.target.closest('[data-lp]')) step(-1); if (e.target.closest('[data-ln]')) step(1); if (e.target.closest('[data-share]')) flyerShare(ev, item(i)); };
     d.onkeydown = function (e) { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
-    d.classList.add('wide'); d.showModal();
+    d.classList.add('wide', 'lk-viewer'); d.showModal();
   }
 
   /* ---------- an event's flyers (step 40) ---------- */
@@ -1347,7 +1347,7 @@
   /* ---------- the privacy window ---------- */
   function privacyOpen() {
     var d = dlg('sc-priv', T('privacy.window.label'));
-    d.innerHTML = head(esc(T('privacy.kicker')), esc(T('privacy.title')), esc(T('privacy.close'))) + '</header><div class="dlg-b notes"><p>' + esc(T('privacy.intro')) + '</p>' +
+    d.innerHTML = head(esc(T('privacy.kicker')), esc(T('privacy.title')), esc(T('privacy.close'))) + '</header><div class="lk-window-b dlg-b notes"><p>' + esc(T('privacy.intro')) + '</p>' +
       '<ul class="dots-l"><li>' + esc(T('privacy.point.1')) + '</li><li>' + esc(T('privacy.point.2')) + '</li><li>' + esc(T('privacy.point.3')) + '</li></ul><p class="hint smp">' + esc(T('privacy.sample')) + '</p></div>';
     d.showModal();
   }
@@ -1358,12 +1358,12 @@
     var d = dlg('sc-contact', T('contact.window.label')), att = { rid: newId(), trapOff: false, busy: false }, cq = questionsOf('contact');
     d.classList.add('mini');
     d.innerHTML = head(esc(T('contact.kicker')), esc(T('contact.title')), esc(T('contact.close'))) + '</header>' +
-      '<div class="dlg-b"><form id="ct-f" novalidate>' +
+      '<div class="lk-window-b dlg-b"><form id="ct-f" novalidate>' +
       field('ct-name', esc(T('contact.name')), 'type="text" maxlength="80" autocomplete="name"', '', '') +
       field('ct-em', esc(T('contact.email')), 'type="email" maxlength="254" autocomplete="email" inputmode="email"', esc(T('contact.email.hint')), '') +
       '<div class="fld"><label for="ct-msg">' + esc(T('contact.message')) + '</label><textarea class="lk-field" id="ct-msg" rows="5" maxlength="2000"></textarea></div>' + qDraw(cq, 'ct-a-') + trap('ct-hp') +
       '</form><p class="safe">' + I.lock + ' ' + esc(T('contact.safe')) + '</p></div>' +
-      '<footer class="dlg-f"><button type="button" class="' + BTN2 + '" data-close>' + esc(T('contact.cancel')) + '</button><button type="submit" class="' + BTN1 + '" form="ct-f">' + esc(T('contact.send')) + '</button></footer>';
+      '<footer class="lk-window-f dlg-f"><button type="button" class="' + BTN2 + '" data-close>' + esc(T('contact.cancel')) + '</button><button type="submit" class="' + BTN1 + '" form="ct-f">' + esc(T('contact.send')) + '</button></footer>';
     var f = $('#ct-f', d), btn = $('[form="ct-f"]', d);
     function bad(msg, n) { errAt(d, n || null, msg); if (n) n.focus(); }
     f.onsubmit = function (e) {
@@ -1380,8 +1380,8 @@
         if (!d.contains(f)) return;
         var how = API.outcome(res, 'message'), x = API.errorOf(res);
         if (how === 'done') {
-          d.innerHTML = '<div class="dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('contact.done.title')) + '</h2><p class="lead sent">' + esc(T('contact.done.reply', { email: to })) + '</p></div>' +
-            '<footer class="dlg-f"><span></span><button type="button" class="' + BTN1 + '" data-close>' + esc(T('contact.done.done')) + '</button></footer>';
+          d.innerHTML = '<div class="lk-window-b dlg-b done"><div class="pop">' + I.check + '</div><h2 data-title tabindex="-1">' + esc(T('contact.done.title')) + '</h2><p class="lead sent">' + esc(T('contact.done.reply', { email: to })) + '</p></div>' +
+            '<footer class="lk-window-f dlg-f"><span></span><button type="button" class="' + BTN1 + '" data-close>' + esc(T('contact.done.done')) + '</button></footer>';
           var t = $('[data-title]', d); if (t) t.focus(); return;
         }
         if (how === 'dropped') trapClear('ct-hp', att);

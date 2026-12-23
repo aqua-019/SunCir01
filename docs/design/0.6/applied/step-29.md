@@ -45,8 +45,10 @@ take in:
 - **The menu curtain**: a modal `<dialog>` filling the screen, its `::backdrop` the scrim with an 18 px blur (none in
   High contrast), its links large in 56 px rows, rising with `--spring`. The portal's phone menu (step 32) may want the
   same.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **The bottom bar**: `lk-dock` used as a fixed bar at the bottom of a phone's screen, hidden until a condition, rising
   with `--spring`. A variant (`lk-dock lk-bottom`) would save each page its own copy.
+  **In the kit from step 44** (`docs/look.md`, "Windows and bars").
 - **The podium**: three steps of a raised surface, the winner's coral with `--on-coral`, in the order 2, 1, 3. Step 33's
   event results may reuse it.
 - **The score bar**: an 8 px track of `--neutral` at 35%, filled in coral to the score's share of the best. The kit has

@@ -204,7 +204,7 @@ test('reduced transparency: nothing blurs and glass goes to its 92% tint, on the
   await signIn(page, 'owner');
   await page.goto('/admin/#today');
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
-  const STAND_INS = ['adm-dlg-h', 'pt-toast', 'door-toast', 'ed-bar', 'ed-hp-top'];
+  const STAND_INS = ['lk-head', 'lk-toast', 'lk-dock', 'ed-hp-top'];
   await page.evaluate((names) => {
     for (const n of names) document.body.append(Object.assign(document.createElement('div'), { className: n }));
   }, STAND_INS);
@@ -214,5 +214,5 @@ test('reduced transparency: nothing blurs and glass goes to its 92% tint, on the
 
   await transparency(page, client, 'reduce');
   expect(await blurring(page), 'the portal under reduced transparency').toEqual([]);
-  expect(await page.locator('div.adm-dlg-h').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(30, 38, 58, 0.92)');
+  expect(await page.locator('div.lk-head').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(30, 38, 58, 0.92)');
 });
