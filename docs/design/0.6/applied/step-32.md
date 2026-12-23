@@ -70,7 +70,9 @@ take in:
   **In the kit from step 44** (`docs/look.md`, "Stats in wells").
 - **A row with a chevron**: a link row of a panel (48 px at least, a hover tint, the chevron in ink 3), used by Today,
   the search, Events, Messages, More and the help.
+  **In the kit from step 44** (`docs/look.md`, "Rows").
 - **A folded group**: "Past events (N)" and "Past bookings (N)" as an accordion row with a chevron that turns.
+  **In the kit from step 44** (`docs/look.md`, "Rows").
 - **A raised radio card**: Portal colours' four sets, the chosen one ringed in tide with "On this browser"
   (`lk-raised:has(:checked)`, as step 30 listed for a selectable card).
   **In the kit from step 44** (`docs/look.md`, "Choices").

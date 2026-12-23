@@ -47,6 +47,7 @@ export function kitCss() {
 .kit .lk-iconlinks{margin-top:56px}
 .kit .kit-worded{margin-top:12px}
 .kit-tip>.lk-tip{display:block;left:0;transform:none}
+.kit-pad{padding:12px 16px}
 .kit-glass{border-radius:24px}
 .kit .kit-cap-in{position:static}
 @media (max-width:640px){
@@ -224,6 +225,10 @@ export function kitPage(setId, { motion = true } = {}) {
 
 <h2 class="lk-h2">Glass in glass</h2>
 <div class="kit-photo"><img src="/media/s7-groupbeach.jpg" alt=""><div class="kit-two"><div class="lk-glass kit-card kit-glass"><p class="lk-label">A glass card</p><p class="kit-text">The next event, on the sky.</p><button type="button" class="lk-btn lk-clear">See the board</button></div><div><span class="lk-caption lk-flat kit-cap-in">Heat 2, no blur</span></div></div></div>
+
+<h2 class="lk-h2">Rows</h2>
+<div class="kit-two"><ul class="lk-rows"><li><a class="lk-row lk-go" href="#r1">Photos and video</a></li><li><button type="button" class="lk-row lk-go">Email entrants</button></li></ul>
+<div class="kit-cell"><button type="button" class="lk-row lk-alone lk-go">Dec 19, 48 going</button><details class="lk-fold" open><summary>Past events (4)</summary><p class="kit-text kit-pad">Folded away until asked for.</p></details><p class="lk-said">No events yet.</p></div></div>
 
 </main>
 </body>

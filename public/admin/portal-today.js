@@ -127,7 +127,7 @@
     }
     if (r.kind === 'mark_past') {
       var e = r.event;
-      li.appendChild(h('div', { class: 'need-in' }, [
+      li.appendChild(h('div', { class: 'need-in lk-row' }, [
         pill(r),
         h('span', { class: 'need-txt' }, [
           h('b', { class: 'need-t', text: e.name + ': its day has passed' }),
@@ -140,10 +140,10 @@
     }
     var w = (WORDS[r.kind] || function () { return null; })(r);
     if (!w) return li;
-    li.appendChild(h('a', { class: 'need-in', href: w.href }, [
+    li.appendChild(h('a', { class: 'need-in lk-row', href: w.href }, [
       pill(r),
       h('span', { class: 'need-txt' }, [h('b', { class: 'need-t', text: w.title }), w.sub ? h('span', { class: 'need-s', text: w.sub }) : null]),
-      h('span', { class: 'need-go', 'aria-hidden': 'true', text: '›' })
+      h('span', { class: 'need-go lk-row-go', 'aria-hidden': 'true', text: '›' })
     ]));
     return li;
   }
@@ -289,7 +289,7 @@
   var STATUS = { draft: 'Draft', open: 'Open', closed: 'Closed', past: 'Past' };
   var WAIT = { waiting: ['Waiting', 'wl-waiting'], offered: ['Spot offered', 'wl-offered'], signed_up: ['Signed up', 'wl-signed'] };
 
-  function hit(href, kids) { return h('li', null, [h('a', { class: 'hit', href: href }, kids)]); }
+  function hit(href, kids) { return h('li', null, [h('a', { class: 'hit lk-row lk-go', href: href }, kids)]); }
   function personHit(p) {
     return hit(p.open || '#events', [
       h('b', { class: 'hit-t', text: p.name }),
@@ -325,7 +325,7 @@
     if (!g || !g.total) return null;
     return h('section', { class: 'hits' }, [
       h('h3', { text: title }),
-      h('ul', null, g.items.map(draw)),
+      h('ul', { class: 'lk-rows' }, g.items.map(draw)),
       g.more ? h('p', { class: 'hint', text: g.more + ' more. Type more of it to narrow the search.' }) : null
     ]);
   }
@@ -338,14 +338,14 @@
     if (!res.ok || !res.data) {
       if (handled(res)) return;
       var notReady = A.errorOf(res).code === 'search_not_ready';
-      box.appendChild(h('p', { class: notReady ? 'hint' : 'msg-err', text: notReady ? 'Search isn\'t ready yet.' : messageFor(res) }));
+      box.appendChild(h('p', { class: notReady ? 'hint lk-said' : 'msg-err', text: notReady ? 'Search isn\'t ready yet.' : messageFor(res) }));
       return;
     }
     var d = res.data;
     box.appendChild(h('h2', { class: 'sr', text: 'Search results' }));
     var wl = d.waitlist || { total: 0 };
     if (!d.people.total && !d.messages.total && !d.events.total && !wl.total) {
-      box.appendChild(h('p', { class: 'hint', text: 'Nothing found. Check the spelling, or try the last four characters of a pass code.' }));
+      box.appendChild(h('p', { class: 'hint lk-said', text: 'Nothing found. Check the spelling, or try the last four characters of a pass code.' }));
       return;
     }
     [group('People', d.people, personHit), group('Waitlist', wl, waitHit), group('Messages', d.messages, messageHit), group('Events', d.events, eventHit)]
@@ -450,7 +450,7 @@
       kids.push(h('div', { class: 'row' }, [h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: resume ? 'Continue' : 'Send the waiting pass emails', onclick: startPasses })]));
       if (!resume) kids.push(h('p', { class: 'hint', text: 'They go out a few at a time while this page is open. Test addresses are never sent to.' }));
     }
-    box.appendChild(h('div', { class: 'need-in passes-in', 'aria-live': 'polite' }, kids));
+    box.appendChild(h('div', { class: 'need-in lk-row passes-in', 'aria-live': 'polite' }, kids));
   }
 
   function startPasses() {

@@ -312,12 +312,12 @@
       var d = res.data;
       box.textContent = '';
       box.appendChild(h('h2', { class: 'sub', text: 'Coming up' }));
-      if (!d.upcoming.length) box.appendChild(h('p', { class: 'hint', text: 'No bookings coming up. Move a booking request to Booked in Messages.' }));
-      else box.appendChild(h('ul', { class: 'msgs' }, d.upcoming.map(function (m) { return messageItem(m); })));
+      if (!d.upcoming.length) box.appendChild(h('p', { class: 'hint lk-said', text: 'No bookings coming up. Move a booking request to Booked in Messages.' }));
+      else box.appendChild(h('ul', { class: 'msgs lk-rows lk-opens' }, d.upcoming.map(function (m) { return messageItem(m); })));
       if (d.past.length) {
-        box.appendChild(h('details', { class: 'bk-past' }, [
+        box.appendChild(h('details', { class: 'bk-past lk-fold' }, [
           h('summary', { text: 'Past bookings (' + d.past_count + ')' }),
-          h('ul', { class: 'msgs' }, d.past.map(function (m) { return messageItem(m); })),
+          h('ul', { class: 'msgs lk-rows lk-opens' }, d.past.map(function (m) { return messageItem(m); })),
           d.past_count > d.past.length ? h('p', { class: 'hint', text: 'The latest ' + d.past.length + ' are shown.' }) : null
         ]));
       }

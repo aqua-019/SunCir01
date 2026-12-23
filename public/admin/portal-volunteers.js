@@ -77,7 +77,7 @@
       if (!g.offers.length) return;
       box.appendChild(h('section', { class: 'vol-role', 'aria-label': g.name }, [
         h('h2', { class: 'sub' }, [g.name, ' ', h('span', { class: 'hint', text: g.counts.confirmed + ' confirmed' + (g.need ? ' of ' + g.need + ' needed' : '') })]),
-        h('ul', { class: 'msgs vol-list' }, g.offers.map(offerItem))
+        h('ul', { class: 'msgs lk-rows lk-opens vol-list' }, g.offers.map(offerItem))
       ]));
     });
   }

@@ -718,7 +718,7 @@
     var list = h('ul', { class: 'ed-results' });
     res.forEach(function (r) {
       var g = ed.model.byGroup[r.group];
-      list.appendChild(h('li', null, [h('button', { type: 'button', class: 'ed-result', onclick: function () { goField(r.id, r.path); } }, [
+      list.appendChild(h('li', null, [h('button', { type: 'button', class: 'ed-result lk-row lk-alone lk-go', onclick: function () { goField(r.id, r.path); } }, [
         h('b', { text: r.label }),
         h('span', { class: 'ed-where', text: (r.place || g.label) }),
         h('span', { class: 'ed-snip', text: r.text.length > 140 ? r.text.slice(0, 140) + '…' : r.text })

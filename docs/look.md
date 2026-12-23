@@ -219,6 +219,7 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | An error under its field, and at the top of a form (step 44) | `<input class="lk-field" aria-invalid="true"><p class="lk-error"><svg…/>Check the email address.</p>` (`lk-bad` on what holds a row of fields), `<p class="lk-form-error">…</p>`, `lk-form-error lk-wait` for too many tries |
 | A choice as a raised card, and a photo to pick (step 44) | `<label class="lk-raised lk-choice"><input type="radio" class="lk-radio">…</label>`, `<div class="lk-picks"><label class="lk-pick"><input type="radio"><span class="lk-media">…</span><span class="lk-pick-ck">✓</span>…</label></div>` |
 | The one card that is glass, and a glass pill with no blur of its own (step 44) | `<div class="lk-glass">…</div>` on the hero's sky; `<span class="lk-caption lk-flat">`. Glass inside a dock, a window, a toast, an alert, a sheet or that card never blurs again |
+| Rows on a panel, a row with a chevron, a row alone, a folded group, one line in a list's place (step 44) | `<ul class="lk-rows"><li><a class="lk-row lk-go" href="#">…</a></li></ul>`, `<button class="lk-row lk-alone lk-go">`, `<details class="lk-fold"><summary>Past events (4)</summary>…</details>`, `<p class="lk-said">` |
 | Tabular numbers | `<b class="lk-num">1:04.2</b>` |
 
 **Shape by rank.** Each rank of button has its shape, and ASSERT 12 holds it on every view (`shapeByRank` in

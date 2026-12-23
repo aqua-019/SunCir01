@@ -16,11 +16,11 @@
   // What was typed stays while the page is open; sign-out clears it.
   var hp = { q: '', box: null, find: null, list: null, input: null, count: null, topic: null };
 
-  function topicLink(t) { return h('li', null, [h('a', { class: 'hp-item', href: '#help/' + t.id, text: t.title })]); }
+  function topicLink(t) { return h('li', null, [h('a', { class: 'hp-item lk-row lk-go', href: '#help/' + t.id, text: t.title })]); }
 
   function group(title, topics) {
     if (!topics.length) return null;
-    return h('section', { class: 'hp-group' }, [h('h2', { class: 'sub', text: title }), h('ul', { class: 'hp-list' }, topics.map(topicLink))]);
+    return h('section', { class: 'hp-group' }, [h('h2', { class: 'sub', text: title }), h('ul', { class: 'hp-list lk-rows' }, topics.map(topicLink))]);
   }
 
   function drawList() {
@@ -34,7 +34,7 @@
     hp.list.textContent = '';
     if (q) {
       // A search lists the best matches first, whichever part of the portal they are about.
-      if (found.length) hp.list.appendChild(h('ul', { class: 'hp-list' }, found.map(topicLink)));
+      if (found.length) hp.list.appendChild(h('ul', { class: 'hp-list lk-rows' }, found.map(topicLink)));
       return;
     }
     [group('The portal', portal), group('Editor Mode', editor)].forEach(function (g) { if (g) hp.list.appendChild(g); });

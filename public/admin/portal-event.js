@@ -275,7 +275,7 @@
         L.head.textContent = '';
         L.head.appendChild(gridHead(picks));
       }
-    } else L.body.className = 'regs' + (picks ? ' picking' : '');
+    } else L.body.className = 'regs lk-rows lk-opens' + (picks ? ' picking' : '');
 
     var want = [], rows = {};
     regs.forEach(function (r) {

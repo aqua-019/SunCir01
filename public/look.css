@@ -500,6 +500,37 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
 @keyframes lk-rise{from{transform:translateY(40px);opacity:0}}
 /* ── end: messages ── */
 
+/* ── part: rows (step 44) ── */
+/* lk-rows: a list on one panel, a line between two rows; lk-opens: one of them opens past the panel's edge. lk-row: a
+   row to choose, a link or a button; lk-go gives it the chevron at its end (lk-row-go: the same, as a sign in the
+   row). lk-alone: a row that is a small panel of its own. lk-fold: a group folded away under its heading. lk-said: one
+   line in the list's place ("No events yet."). */
+.lk-rows{list-style:none;margin:0;padding:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);overflow:hidden}
+.lk-rows.lk-opens{overflow:visible}
+.lk-rows>:where(li:not([hidden]))~:where(li:not([hidden])){border-top:1px solid var(--line)}
+.lk-row{position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 16px;color:inherit;text-decoration:none;
+ transition:background-color var(--spring-fx-t) var(--spring-fx)}
+button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer}
+:is(a,button).lk-row:hover{background-color:color-mix(in oklab,var(--ink) 4%,transparent)}
+.lk-row:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px;border-radius:var(--r-panel)}
+.lk-row.lk-go{padding-right:40px}
+.lk-go::after{content:"›" / "";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.2rem;color:var(--ink-3)}
+.lk-row-go{flex:none;font-size:1.2rem;color:var(--ink-3)}
+:where(.lk-alone){--row:var(--surface)}
+.lk-row.lk-alone{border-radius:12px;background:var(--row);box-shadow:var(--depth-panel)}
+.lk-row.lk-alone:hover{background-color:color-mix(in oklab,var(--row) 92%,var(--ink))}
+.lk-row.lk-alone:focus-visible{border-radius:12px;outline-offset:2px}
+.lk-alone.lk-go::after{content:"";right:18px;width:7px;height:7px;border:solid var(--ink-3);border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
+.lk-fold>summary{display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);
+ font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);cursor:pointer;list-style:none}
+.lk-fold>summary::-webkit-details-marker{display:none}
+.lk-fold>summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid var(--ink-3);border-width:0 2px 2px 0;transform:rotate(45deg);
+ transition:transform var(--spring-t) var(--spring)}
+.lk-fold[open]>summary::after{transform:rotate(-135deg)}
+.lk-fold>summary:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.lk-said.lk-said{margin:0;padding:14px 16px;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);color:var(--ink-3)}
+/* ── end: rows ── */
+
 /* ── part: tables (step 28) ── */
 /* Labels in condensed capitals in ink 3, rows striped at ink 4%, numbers tabular. */
 .lk-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}

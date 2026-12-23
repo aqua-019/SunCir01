@@ -90,7 +90,7 @@
           text: w.saving ? 'Saving…' : n ? 'Offer a spot to ' + plural(n, 'person', 'people') : 'Offer a spot', onclick: function () { offer(this); } }),
         h('span', { class: 'hint', text: n ? '' : 'Tick the people to offer a spot to.' })
       ]));
-      kids.push(h('ul', { class: 'wl-list' }, entries.map(function (e) { return entryRow(e, w); })));
+      kids.push(h('ul', { class: 'wl-list lk-rows' }, entries.map(function (e) { return entryRow(e, w); })));
     }
     if (isOwner() && entries.length) {
       kids.push(h('div', { class: 'row wl-export' }, [

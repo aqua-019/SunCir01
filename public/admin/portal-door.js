@@ -333,7 +333,7 @@
       var shown = hits.slice(0, HITS_MAX);
       return [
         h('p', { class: 'door-count', text: hits.length + ' sign-ups match. Pick one:' }),
-        h('ul', { class: 'door-hits' }, shown.map(function (hit) { return h('li', null, [hitButton(hit.reg)]); })),
+        h('ul', { class: 'door-hits lk-rows' }, shown.map(function (hit) { return h('li', null, [hitButton(hit.reg)]); })),
         hits.length > HITS_MAX ? h('p', { class: 'hint', text: (hits.length - HITS_MAX) + ' more: type more of the name.' }) : null
       ];
     }
@@ -352,7 +352,7 @@
     var bits = ['Pass …' + C.normCode(r.pass_code).slice(-4), inCount(r) + ' of ' + r.people.length + ' in'];
     if (unpaid(r)) bits.push('owes ' + dollars(r.total_cents));
     if (Q.list(dr.slug).some(function (it) { return it.r === r.id; })) bits.push('waiting to send');
-    return h('button', { type: 'button', class: 'door-hit', 'data-k': 'hit:' + r.id, onclick: function () { openReg(r.id); } }, [
+    return h('button', { type: 'button', class: 'door-hit lk-row', 'data-k': 'hit:' + r.id, onclick: function () { openReg(r.id); } }, [
       h('b', { text: namesOf(r) }), h('span', { text: bits.join(' · ') })
     ]);
   }

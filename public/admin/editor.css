@@ -167,12 +167,7 @@ textarea.ed-box.lk-field{min-height:48px}
 .ed-hist-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 /* Find any text: the results as rows */
 .ed-results{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}
-.ed-result{display:grid;gap:3px;width:100%;min-height:48px;padding:12px 40px 12px 14px;position:relative;border:0;border-radius:12px;
- background:var(--surface-2);box-shadow:var(--depth-panel);color:var(--ink);font:inherit;text-align:left;line-height:1.35;cursor:pointer;
- transition:background-color var(--spring-fx-t) var(--spring-fx)}
-.ed-result::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;border:solid var(--ink-3);border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
-.ed-result:hover{background-color:color-mix(in oklab,var(--surface-2) 92%,var(--ink))}
-.ed-result:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.ed-result{display:grid;align-items:stretch;gap:3px;padding-left:14px;--row:var(--surface-2);font:inherit;line-height:1.35}
 .ed-snip{color:var(--ink-2);font-size:.875rem;overflow-wrap:anywhere}
 /* the changes list */
 .ed-changes{list-style:none;margin:8px 0 14px;padding:0;display:grid;gap:8px;max-height:50vh;overflow:auto}
@@ -443,11 +438,7 @@ body.ed-hp-on{overflow:hidden}
 .ed-hp-find{display:grid;gap:8px;margin:8px 0 14px}
 .ed-hp-list{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}
 .ed-hp-list h3{margin:0;font:inherit;letter-spacing:0;text-transform:none}
-.ed-hp-item{position:relative;display:block;width:100%;min-height:48px;padding:12px 40px 12px 14px;border:0;border-radius:12px;background:var(--surface);
- box-shadow:var(--depth-panel);color:var(--ink);font:700 .9375rem/1.35 var(--font-b);text-align:left;cursor:pointer;transition:background-color var(--spring-fx-t) var(--spring-fx)}
-.ed-hp-item::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;border:solid var(--ink-3);border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
-.ed-hp-item:hover{background-color:color-mix(in oklab,var(--surface) 92%,var(--ink))}
-.ed-hp-item:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.ed-hp-item{display:block;padding-left:14px;font:700 .9375rem/1.35 var(--font-b)}
 .ed-hp-topic{display:grid;gap:8px;justify-items:start}
 .ed-hp-title{margin:4px 0 0;font:800 1.375rem/1.05 var(--font-d);text-transform:uppercase}
 .ed-hp-steps{margin:4px 0 8px;padding-left:1.6rem;display:grid;gap:8px;line-height:1.45;list-style:decimal}

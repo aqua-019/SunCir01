@@ -131,7 +131,7 @@
     var ul = h('ul', { class: 'ed-hp-list' });
     var back = null;
     list.forEach(function (t) {
-      var b = h('button', { type: 'button', class: 'ed-hp-item', text: t.title, onclick: function () { state.topic = t.id; drawBody(body, 'topic'); } });
+      var b = h('button', { type: 'button', class: 'ed-hp-item lk-row lk-alone lk-go', text: t.title, onclick: function () { state.topic = t.id; drawBody(body, 'topic'); } });
       if (t.id === fromTopic) back = b;
       ul.appendChild(h('li', null, [h('h3', null, [b])]));
     });
