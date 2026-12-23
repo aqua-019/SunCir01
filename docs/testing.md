@@ -249,6 +249,9 @@ would.
 - **PayPal** makes orders and captures; an order waits for approval, which says how its capture goes: approved,
   pending or declined. The same `PayPal-Request-Id` answers the first result, so nothing is captured twice.
 - **Blob** signs uploads, keeps the bytes sent to the presigned URL and answers `head()` truthfully.
+- **The clock** (step 48): `POST /__test/settings {"clock":"15:30"}` makes that hour of today the time `GET today` works with, and
+  `{"clock":null}` gives it back (`settings({ clock })` in a journey, given back after each). Only that route takes it: the event
+  has to be dated today, which `makeNight` in `e2e/support/night.js` sees to.
 - **The optimizer** (step 38): `/_vercel/image` on the dev server, with or without the fakes, answers an address that
   `vercel.json`'s `images` allows with the original file, so the screenshots show the same photos, and 400 to any other. A photo on Blob's
   host comes from the Blob fake. `e2e/journeys/photos.spec.js` makes it refuse (402) to see the fallback.
@@ -353,7 +356,8 @@ afterwards), `portal-events`, `portal-messages-volunteers`, `portal-more`, `port
 were new on every run, so `portal-search` masked them; from step 25 they are fixed (each sign-up's `pass_code` in
 `test/fixtures/seed.json`) and shown. How far off the next event is ("In 156 days") is counted by the
 server from its own day, which the browser's fixed clock does not reach: every portal view pins `GET today`'s
-`next.days` to the fixed clock's day in New York (`pinDaysAway` in `views.js`), so the date line is photographed whole.
+`next.days` to the fixed clock's day in New York (`pinDaysAway` in `views.js`), so the date line is photographed whole; from step 48
+its `now` (noon) and `today` too, and `GET overview`'s `today`, for the sky and for Events' line.
 At phone width the five places are a bar fixed to the screen's bottom, which in a full-length picture would sit at
 844 px over the page: `e2e/visual/portal-still.css` draws it once at the end of the page instead, in the room `main`
 keeps for it, in every portal picture at 390 (the real screen keeps it fixed). The portal's CSP (`style-src 'self'`)

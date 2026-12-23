@@ -293,7 +293,9 @@ Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it 
 - 47, presses and page changes: three ranks of button in place of five, every press felt with a finger, a hold for money marked by
   hand, the In stamp, and the portal's changes of place; the public pages' two changes were measured and left out
   ([design/0.8/step-47.md](design/0.8/step-47.md)). No migration, and no new schema number.
-- 48, the portal: Today follows the sun, Events is a timeline.
+- 48, the portal follows the sun: the sunset worked out for a date and a place, Today's sky with the next job through an event's
+  day, Events as a line in time, and a computer's whole width
+  ([design/0.8/step-48.md](design/0.8/step-48.md)). No migration, and no new schema number.
 - 49, the payments record: one list for every way of paying (migration 0020).
 - 50, PayPal, finished except for the keys.
 - 51, Bitcoin invoices (migration 0021).

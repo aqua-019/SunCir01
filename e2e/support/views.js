@@ -137,12 +137,20 @@ async function payPage(page, request, settings, { paid = false, online = true } 
  *  the browser's fixed clock does not reach. Every portal view pins it to the fixed clock's day in New York (NOW), so
  *  the date line is photographed whole (step 23). */
 const NOW_DAY = NOW.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); // 2030-01-10
+// From step 48 Today also draws the hour, and Events the days: the hour is noon in New York, and the day the same one.
+const pinned = (body) => {
+  if (body?.next?.event_date) body.next.days = daysBetween(NOW_DAY, body.next.event_date);
+  if (body && 'now' in body) Object.assign(body, { now: 12 * 60, today: NOW_DAY });
+  return body;
+};
 async function pinDaysAway(page) {
   await page.route('**/api/admin/today', async (route) => {
     const response = await route.fetch();
-    const body = await response.json();
-    if (body?.next?.event_date) body.next.days = daysBetween(NOW_DAY, body.next.event_date);
-    await route.fulfill({ response, json: body });
+    await route.fulfill({ response, json: pinned(await response.json()) });
+  });
+  await page.route('**/api/admin/overview', async (route) => {
+    const response = await route.fetch(), body = await response.json();
+    await route.fulfill({ response, json: body?.today ? { ...body, today: NOW_DAY } : body });
   });
 }
 
@@ -1636,7 +1644,7 @@ const STEP32 = [
 const shotInSet = (view, id, kind) => ({ ...inPortalSet(view, id), kind, only: 'screens' });
 const today32 = VIEWS.find((v) => v.name === 'portal-today');
 owns(32, [...MINE_32, ...STEP32, ...THEMES_14.flatMap((id) => STEP32.map((v) => inPortalSet(v, id))),
-  ...THEMES_14.map((id) => shotInSet(today32, id, 'portal')), shotInSet(STEP32[3], 'sunrise', 'portal-wide')]);
+  ...THEMES_14.map((id) => shotInSet(today32, id, 'portal-places')), shotInSet(STEP32[3], 'sunrise', 'portal-wide')]);
 // ── end: step 32 ──
 
 // ── views: step 33 (an event, and event day) ──
@@ -1785,7 +1793,7 @@ for (const v of STEP33) {
 const named33 = (name) => VIEWS.find((v) => v.name === name);
 owns(33, [...MINE_33, ...STEP33, ...THEMES_14.flatMap((id) => STEP33.map((v) => inPortalSet(v, id))),
   ...['sunrise', 'high-contrast'].flatMap((id) => ['portal-door', 'portal-door-found'].map((n) => shotInSet(named33(n), id, 'portal'))),
-  shotInSet(named33('portal-event-signups'), 'graphite', 'portal')]);
+  ...THEMES_14.map((id) => shotInSet(named33('portal-event-signups'), id, 'portal-places'))]);
 // ── end: step 33 ──
 
 // ── views: step 34 (More's working screens) ──
@@ -2115,6 +2123,7 @@ async function today36(page, change) {
   await page.route('**/api/admin/today', async (route) => {
     const response = await route.fetch();
     const body = await response.json();
+    pinned(body);
     change(body);
     if (body.next?.event_date) body.next.days = daysBetween(NOW_DAY, body.next.event_date);
     await route.fulfill({ response, json: body });
@@ -2709,6 +2718,49 @@ const HELD_47 = { name: 'portal-signup-held', kind: 'portal', known: 'portal-eve
 } };
 owns(47, [...Object.keys(KIT_SETS).map(pressed47), HELD_47, ...THEMES_14.map((id) => ({ ...inPortalSet(HELD_47, id), only: undefined }))]);
 // ── end: step 47 ──
+
+// ── views: step 48 (the portal follows the sun) ──
+// New: Today at four hours of an event's day (portal-day-noon, -doors, -start and -sunset, each with its job), an open message
+// (portal-messages-open: beside the list at 1440) and Today with nothing planned (portal-day-none), at 390 and 1440. Axe and
+// ASSERT read the first three hours and the message in the other three sets as well. Pictures in the four sets, at both widths:
+// Events, an open message and an event (step 33's block), and Today (step 32's); the doors' hour at 390.
+const DAY_48 = { slug: 'jun15', name: 'June Circuit', event_date: NOW_DAY, city: 'Jacksonville Beach, FL', doors: '15:00', start: '16:00', sunset: '17:49', going: 48, in: 0, unsigned: 3, taken_cents: 0 };
+const HOURS_48 = {
+  noon: { now: 12 * 60, event: { taken_cents: 16000 }, job: { kind: 'doors', count: 5 } },
+  doors: { now: 15 * 60 + 30, event: { in: 29, taken_cents: 24000 }, job: { kind: 'check_in', count: 19 } },
+  start: { now: 16 * 60 + 40, event: { in: 46, unsigned: 0, taken_cents: 26000 }, job: { kind: 'results', count: 2, also: 'publish' } },
+  sunset: { now: 17 * 60 + 49, event: { in: 46, unsigned: 0, taken_cents: 26000 }, job: { kind: 'ties', count: 2, challenge: 'pushups', also: 'publish' } },
+};
+const day48 = (name) => ({ name: `portal-day-${name}`, kind: 'portal-places', known: 'portal-today', open: async ({ page }) => {
+  const { now, event, job } = HOURS_48[name];
+  await today36(page, (body) => {
+    const e = { ...DAY_48, ...event };
+    Object.assign(body, { now, band: { event: e, job: { ...job, event: { slug: e.slug, name: e.name, event_date: e.event_date } } } });
+  });
+  await expect(page.locator('[data-bind="band"] .lk-job')).toBeVisible();
+  await settle(page);
+  return {};
+} });
+const DAYS_48 = Object.keys(HOURS_48).map(day48);
+const NONE_48 = { name: 'portal-day-none', kind: 'portal-places', known: 'portal-today', open: async ({ page }) => {
+  await today36(page, (body) => { Object.assign(body, { next: null, band: { event: null, job: null } }); });
+  await expect(page.getByRole('heading', { name: 'Nothing planned yet' })).toBeVisible();
+  await settle(page);
+  return {};
+} };
+const OPEN_48 = { name: 'portal-messages-open', kind: 'portal-places', known: 'portal-messages', open: async ({ page }) => {
+  await places(page, '#messages/all');
+  const item = page.locator('[data-bind="messages"] .msg').filter({ hasText: 'Hal Brenner' });
+  await item.locator('summary').click();
+  await expect(item.getByRole('button', { name: 'Reply', exact: true })).toBeVisible();
+  await settle(page);
+  return {};
+} };
+const events48 = VIEWS.find((v) => v.name === 'portal-events');
+owns(48, [...DAYS_48, NONE_48, OPEN_48,
+  ...THEMES_14.flatMap((id) => [...DAYS_48.slice(0, 3), OPEN_48].map((v) => inPortalSet(v, id))),
+  ...THEMES_14.flatMap((id) => [shotInSet(OPEN_48, id, 'portal-places'), shotInSet(events48, id, 'portal-places'), shotInSet(DAYS_48[1], id, 'portal')])]);
+// ── end: step 48 ──
 
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);

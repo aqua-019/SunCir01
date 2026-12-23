@@ -59,7 +59,32 @@ Step 23 put the portal in five places, each one tap away: **Today**, **Events**,
 
 ### Today
 
-`#today`, from `GET today`: what needs you, the next event, and the search.
+`#today`, from `GET today`: the day (step 48), what needs you, the next event, and the search.
+
+**The day** (step 48, `public/admin/portal-sky.js` draws it, `portal-today.js` words it), a band at the top:
+
+- **On an event's day**: the sky at this hour over New York, the sun on its arc from sunrise to sunset, the marks Doors,
+  Start and Sunset, and the time. It moves on by itself each minute. Beside it how many are in, of those going, with a dot a
+  person up to 60 and a bar after that; what was taken today (owners; sign-ups marked or paid today, in New York); and the
+  waivers still to sign.
+- **On another day**: the next event's own sunset (step 46's `sunset.js`), how many days off it is, and today's sky as a strip
+  at its edge. With nothing planned: today's sky and "Nothing planned yet".
+
+Under it, one Sun button at most, the next job, from the clock and from what is done (`jobOf` in `lib/admin/today.js`, pure and
+tested by the minute):
+
+| When | The job | Opens |
+|---|---|---|
+| Before the doors | "Get the door list ready", with how many are not paid | Its Sign-ups, the unpaid ones (`#event/<slug>?show=unpaid`) |
+| From the doors to the start | "Check people in", with how many are still to come | Its door (`/door`) |
+| From the start, a challenge with no results | "Enter results", with how many challenges | Its Results; "Put the results on the site" as a quiet link once one result is in |
+| Results in, two level for one of a challenge's first three places | "Check the ties" | Results, the first tied row (`/results?at=ties`); the quiet link again, for a tie can be a true one |
+| Results in | "Put the results on the site" | Results, its button (`/results?at=publish`) |
+| Results on the site, and nobody emailed since | "Send everyone the results" (owners, while email is on) | Email entrants, open (`#event/<slug>?do=email`) |
+
+The last four go on for seven days after the event, so results entered the next morning still have their job. An event with no
+check-in time opens its doors at its start; a published event nobody signed up for has no email to send. Staff are never given the
+email's job, and never see what was taken: neither is in their answer.
 
 **What needs you** lists only what is waiting, each with how many, each a row that opens its place already filtered.
 The rows and their order come from `lib/admin/today.js` (pure, and unit tested); `public/admin/portal-today.js` words
@@ -93,7 +118,8 @@ venue (step 37; its city where it has none) and how many days away, going, spots
 "3 of 17", the volunteers the team has confirmed for it (step 26) of the spots the site's crew roles offer in all
 (step 37; the volunteers who offered, as before, where either number cannot be read). Then **Check-in** (from step 24
 its door screen, `#event/<slug>/door`, with the find box focused; its Sign-ups with Find focused before) and
-**Sign-ups**. With none: "No event coming up.", and for owners **New event**.
+**Sign-ups**; from step 48 Check-in is a Ledge, for the day's job is the screen's Sun. With none: "No event coming up.", what
+will be there, and for owners **New event**.
 
 **Search**: one box, "Find a person, pass code or message", at the top of Today on a phone and in the header on a
 computer (typing there opens Today). Two letters or more: people (by name with or without accents, email, phone or
@@ -116,9 +142,20 @@ step 23 made it, with no Waitlist group and no notes, and until 0016 is applied 
 
 ### Events, Messages and More
 
-- **Events** (`#events`, from `GET overview`): one row per event with its status, date ("its day has passed" when it
-  has), going, spots left and unpaid. Coming up first (soonest first), then "Drafts · not on the site", then "Past
-  events (N)" folded. **New event** for owners, and from step 26 **Bookings** (`#bookings`, the booked requests). An
+- **Events** (`#events`, from `GET overview`, and from step 48 `GET timeline` beside it): a line in time down the side, with
+  the sun where we are now. A row is an event with its status, date ("its day has passed" when it has), going, spots left and
+  unpaid, and opens it.
+  - **Past**, sunk into wells, oldest first: also who won (the most points over the challenges; two level are both named, more
+    are counted) and how many came (checked in, or before the door list the people its results name); a past event says no
+    spots left. The latest three show, the rest are folded in "Earlier events (N)". One whose day has passed and is not marked
+    past is among them, never folded.
+  - **Today**, with the sun.
+  - **The next event**, the one the home page features, raised: its own sunset, the days to it, its numbers, and what is ready,
+    each a link with a word and a mark: Page (it has a time and a place; to its Details), Flyer (Photos), Volunteers (confirmed,
+    of the crew's spots) and Reminder (owners: an email to everyone in its last seven days; Email entrants).
+  - **Later** and **Drafts · not on the site**, outlined, soonest first.
+
+  When `GET timeline` cannot be read the rows are whole and say less. **New event** for owners, and from step 26 **Bookings** (`#bookings`, the booked requests). An
   event's screen shows, under its name, what the old overview's card
   showed and its parts do not, each a link: volunteers (to `#messages/volunteers`, and from step 26 to the event's Volunteers), new messages, the results state
   and claims to check (to its Results), and its photos and videos (to its Photos).
@@ -142,9 +179,28 @@ step 23 made it, with no Waitlist group and no notes, and until 0016 is applied 
   the topics whose title has every word typed come first, then those with every word in the title or the keywords, then
   the rest; a curly apostrophe and a straight one are the same.
 
+### A computer's width (step 48)
+
+From 1100 px every place takes up to 1280 px; from 390 to 1099 all is as before, and a line of words stays under 75
+characters (`admin.css`, part "widths").
+
+- **Today**: the band across, then what needs you beside the next event.
+- **Events**: the line, with the next event's card beside it, which stays in view while the line scrolls.
+- **Messages**: the list beside the open message. The message stays in its own row in the page, so Tab and a screen reader meet it
+  right after the row that opened it; one is open at a time, a coral edge marks its row, and one longer than the window scrolls
+  by itself. Until one is open: "Choose a message to read it here…".
+- **An event**: its parts in the same width (1536 px before), and its table takes the room.
+
+### Empty places and Numbers (step 48)
+
+An empty place says what will be there, with the one thing to do as a link (`SCDOM.empty`, the kit's `lk-empty`). On **Numbers**
+one well leads: the number that changed most since the last event before it, by how many and not by percent, with "5 more than
+at November Circuit" (`leading` in `charts.js`). Before its day an event is compared by its people, sign-ups and volunteers;
+after it by who came as well. With no event before it, how many are going leads. The other wells are quieter.
+
 ### Where the overview's numbers went
 
-`GET overview` stays as it was. Events, Payments, How the site is set up and the event screen's line read it, and so do
+`GET overview` stays as it was. Events (with `GET timeline` from step 48), Payments, How the site is set up and the event screen's line read it, and so do
 the number on Messages and Messages' "Email is off" when the portal opens on another screen than Today
 (`refreshCounts`) and, as before, Editor Mode's publish checklist and Forms group (the events). Today does not.
 
@@ -168,7 +224,7 @@ place an icon over its word; the current one is in ink with its icon in coral, a
 37, so it is told without colour) and `aria-current="page"`, and Messages
 carries its count on its icon, read as "Messages, 3 new". The page keeps room under its last line, so the bar never
 covers it. On a computer the five are glass segmented tabs (40 px) under the top bar, centred, and the content is at
-most 1152 px wide. Each screen's title is Condensed 800 at 40 px with its date or line beside it in ink 3, and its "?"
+most 1152 px wide (from step 48 1280, from 1100 px). Each screen's title is Condensed 800 at 40 px with its date or line beside it in ink 3, and its "?"
 a 32 px Clear glass circle with a 44 px hit area. "Opening…" is a well with its word, the status line a glass toast
 above the bar, the portal's windows a centred dialog on a computer and a sheet rising from the bottom on a phone.
 
@@ -400,7 +456,8 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST logout` | signed in | Ends this session at Supabase and clears both cookies |
 | `GET me` | signed in | `{ me }` |
 | `POST password` | signed in | `{ current, new }`. Clears `must_change_password` and signs every other session out |
-| `GET today` | owner, staff | Step 23: everything Today shows, in one answer: `{ today, rows, next, unchecked, new_messages }`, and `email_on` for owners. `rows` are codes and numbers only (`lib/admin/today.js` says which, in what order and for whom), `next` the next event with `days`, `going`, `spots_left`, `capacity`, `volunteers` and from step 37 `venue`, `city` and `crew` (`{ confirmed, needed }`, null without both; each null, and nothing unchecked, where it cannot be read), and `unchecked` the sources that could not be read. Each source is read on its own; one that fails leaves its rows out and is logged as a code. From step 25 the waitlists too (`admin_waitlist_today`, 0015): before 0015 there is no such row and nothing unchecked. From step 26 the rows `mine`, `bookings` and `volunteers` (`admin_messages_today`, 0016, for the one asking; `inbox` in `unchecked` when it fails): before 0016 there are no such rows and nothing unchecked |
+| `GET today` | owner, staff | Step 23: everything Today shows, in one answer: `{ today, rows, next, unchecked, new_messages }`, and `email_on` for owners. `rows` are codes and numbers only (`lib/admin/today.js` says which, in what order and for whom), `next` the next event with `days`, `going`, `spots_left`, `capacity`, `volunteers` and from step 37 `venue`, `city` and `crew` (`{ confirmed, needed }`, null without both; each null, and nothing unchecked, where it cannot be read), and `unchecked` the sources that could not be read. Each source is read on its own; one that fails leaves its rows out and is logged as a code. From step 25 the waitlists too (`admin_waitlist_today`, 0015): before 0015 there is no such row and nothing unchecked. From step 26 the rows `mine`, `bookings` and `volunteers` (`admin_messages_today`, 0016, for the one asking; `inbox` in `unchecked` when it fails): before 0016 there are no such rows and nothing unchecked. From step 48 `now`, the minutes after midnight in New York, and `band`, `{ event, job }`: today's own event with its times and numbers (`going`, `in`, `unsigned`, and for owners `taken_cents`) or null, and the next job (`{ kind, count, challenge?, also?, event }`) or null; `band` null when it cannot be read |
+| `GET timeline` | owner, staff | Step 48: what Events' line adds to `GET overview`, as `{ next, past }`. `next`: the next event's `slug`, `sunset_time`, and what is ready: `page`, `flyer` (null when it cannot be told), `crew: { confirmed, needed }`, and for owners `reminder` (when an email to everyone went in its last seven days, or null). `past`, by slug: `winners` (names), `came` (null when nobody was checked in) and `results` (how many people they name) |
 | `GET search` | owner, staff | Step 23: the words in the `x-search` header (URI-encoded, 2 to 80 characters), never in the address (400 `search_in_address`; 400 `too_short`, `too_long`, `invalid`). `{ people, messages, events }`, each `{ total, more, items }`, at most 10 items each, each with the portal address it opens (`open`). From step 25 (0015) also `waitlist` (`{ id, name, state, joined_at, event, open }`, opening the event's Waitlist), and each person `has_note`, found by every word of the note too. From step 26 (0016) a message is found by every word of a reply the team sent to it too. Never logged or audited: the log has the counts. 503 `search_not_ready` until 0013 is applied |
 | `GET overview` | owner, staff | Every event (drafts and past included) with status, date, capacity, sign-ups, people going (adults, youth), unpaid sign-ups and what they owe in cents, volunteers and new messages, and from step 8 `updated_at`, `results` (how many), `results_published_at`, `open_claims` and `date_passed` (open or closed after its date), and from step 9 `media` (how many items); also whether email is on, `pass_emails: { waiting, test_addresses, undeliverable }`, `paypal: { configured, env, webhook, links_in_email }`, `media: { configured }` and, for owners only, `payment_flags` (the flagged PayPal payments nobody has dealt with, or null if they could not be read) |
 | `GET messages` | owner, staff | Newest first, 50 at a time: `{ messages, next, counts }`. Pass `next` back as `?before=` for the following 50. A claim carries `claim: { result_id, challenge, challenge_name, value, shown }`. From step 15 every message carries `answers` (its saved answers, `[]` for none). From step 23 `?kind=` (`contact`, `privacy`, `booking`, `volunteer`, `claim`) and `?status=` (`new`, `read`, `done`) filter it in the database (400 `invalid` for another value), and `counts` is `{ all: { total, new }, <kind>: { total, new } }`. Before 0013 is applied: the whole list as before with `counts` null, and 503 `filters_not_ready` when a filter is asked for. From step 26 `?mine=1` (400 `invalid` for another value) lists the messages handed to the one asking and not done (`admin_list_messages_v2`, 0016), `counts` gains `mine: { total, new }`, and each message carries `assigned` (`{ to, by, at }` with `to` and `by` as `{ id, name }`, or null), `stage` and `booked` (a booking request), `volunteer_state` (a volunteer offer), `replies` (the thread: `{ id, at, by, subject, body, email: { status, reason } }`, oldest first) and `reply_subject`. Before 0016: as step 23 answers it, without them, and 503 `not_ready` for `?mine=1` |
@@ -667,6 +724,10 @@ sign-up's card, "Team note: …", before anyone is checked in (the door's queue 
 owners' CSV has a "Team note" column, last. It is never emailed, never on the site, never in a log, and its audit row,
 `registration_note`, says only that it changed, on which event. Until 0015 is applied, saving says "Notes aren't ready
 yet."
+
+**The sunset, worked out** (step 48). On New event and on an event's Details, an empty Sunset time offers "Use 7:52 pm, worked out
+for this date": the sunset at Jacksonville Beach or Tampa, whichever the city names; for any other city Jacksonville Beach's,
+and it says so. It is pressed, never filled in by itself, and an event's own time always comes first (`public/shared/sun.js`).
 
 **Make a new event from this one** (owners, on an event's Details): New event opens filled from it, with "From <event>.
 Pick its date…": its name, check-in, start and sunset times, venue, address and city, kind, fees, capacity, the host fields,
