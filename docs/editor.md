@@ -416,5 +416,5 @@ Look, so with the portal in Sunrise and Graphite chosen, the frame is Graphite a
 - The toast is the kit's, with its sign: 4 seconds, 9 with Undo, as before.
 
 With Motion off or reduced motion nothing rises or slides; without backdrop-filter, or with reduced transparency, the
-glass is `--glass-solid`; High contrast has no pattern and no blur. A glass control inside a glass surface (the bar's
+glass is `--glass-solid`; High contrast has no particles and no blur. A glass control inside a glass surface (the bar's
 buttons, a sheet's) keeps the tint and rim with no second blur.

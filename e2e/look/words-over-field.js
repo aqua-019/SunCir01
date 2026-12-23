@@ -80,25 +80,28 @@ export async function wordsOverField(page) {
  * In the page: where the quiet patch (--quiet, public/look.css "ground") is missing or in the wrong place.
  *   bare  words on the bare ground with no patch under them
  *   over  a patch laid on something with a fill of its own, where it would show as a stain
+ * and `unseen`: a big number drawn as its fill (lk-num and the like) that has lost the fill, so nothing is drawn at all.
  * A class or two names each, once.
  */
 export function quietGround() {
   const probe = document.createElement('i'); probe.style.background = 'var(--quiet)'; document.body.append(probe);
   const quiet = getComputedStyle(probe).backgroundColor; probe.remove();
   const alpha = (/\/ ([\d.]+)\)$/.exec(quiet) || [])[1];
-  if (!alpha) return { bare: ['--quiet is not set'], over: [] };
+  if (!alpha) return { bare: ['--quiet is not set'], over: [], unseen: [] };
   const name = (el) => el.tagName.toLowerCase() + [...el.classList].slice(0, 3).map((c) => '.' + c).join('');
   const path = (el) => { const out = []; for (; el && el !== document.body && out.length < 3; el = el.parentElement) out.unshift(name(el)); return out.join(' > '); };
   const patched = (s) => s.backgroundColor.endsWith(`/ ${alpha})`);
   const filled = (s) => (s.backgroundImage !== 'none' && s.webkitBackgroundClip !== 'text') || (!!s.backdropFilter && s.backdropFilter !== 'none')
     || (!patched(s) && !/^(transparent|rgba\(0, 0, 0, 0\)|.*\/ 0\))$/.test(s.backgroundColor));
   const up = (el, what) => { for (; el && el !== document.body; el = el.parentElement) { const found = what(getComputedStyle(el), el); if (found) return found; } return null; };
-  const bare = new Set(), over = new Set();
+  const bare = new Set(), over = new Set(), unseen = new Set();
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walk.nextNode(); node; node = walk.nextNode()) {
     const el = node.parentElement;
     // A window's words are on the window or its curtain, and a field's mark is on the field beside it.
     if (!node.textContent.trim() || el.closest('.sr,option,svg,script,style,noscript,dialog,.lk-find') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const ink = getComputedStyle(el), clear = /^(transparent|rgba\(0, 0, 0, 0\))$/;
+    if (clear.test(ink.webkitTextFillColor) && !up(el, (s) => s.webkitBackgroundClip === 'text' && (s.backgroundImage !== 'none' || !clear.test(s.backgroundColor)))) unseen.add(path(el));
     if (!up(el, (s, e) => (e.matches('.lk-ground') ? null : filled(s) || patched(s)))) bare.add(path(el));
   }
   for (const el of document.body.querySelectorAll('*')) {
@@ -106,5 +109,5 @@ export function quietGround() {
     const on = up(el.parentElement, (s, e) => (e.matches('.lk-ground') ? 'ground' : filled(s) ? name(e) : null));
     if (on && on !== 'ground') over.add(`${path(el)} on ${on}`);
   }
-  return { bare: [...bare], over: [...over] };
+  return { bare: [...bare], over: [...over], unseen: [...unseen] };
 }

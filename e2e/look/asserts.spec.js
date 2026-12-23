@@ -350,6 +350,7 @@ for (const view of LIST) {
         // Step 45: no particle shows behind a word (docs/look.md, "The particles").
         if (!EVERY_VARIANT.test(view.name)) expect.soft(quiet.bare, 'words on the bare ground lay a quiet patch under themselves').toEqual([]);
         expect.soft(quiet.over, 'and nothing with a fill of its own has one laid on it').toEqual([]);
+        expect.soft(quiet.unseen, 'a number drawn as its fill has the fill').toEqual([]);
       } finally {
         shown.done?.();
       }

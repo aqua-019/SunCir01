@@ -172,7 +172,7 @@ most 1152 px wide. Each screen's title is Condensed 800 at 40 px with its date o
 a 32 px Clear glass circle with a 44 px hit area. "Opening…" is a well with its word, the status line a glass toast
 above the bar, the portal's windows a centred dialog on a computer and a sheet rising from the bottom on a phone.
 
-The quick places, in the kit ([look.md](look.md)): sign-in and setting a password as a raised card on the patterned
+The quick places, in the kit ([look.md](look.md)): sign-in and setting a password as a raised card on the page's
 ground, with filled fields and the error at the top of the form in `--err` with its icon (too many tries is an alert
 line with a clock); Today's What needs you as a panel of rows (the count in a pill, coral for new messages, gold for
 claims, outlined for the rest), the next event as a raised card with its date tile, three stats in wells, Check-in (the

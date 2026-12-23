@@ -85,6 +85,7 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
 - **The journeys** run in Chromium at 1440 wide; those tagged `@phone` also in WebKit as an iPhone, both in
   Playwright's image (from step 24; WebKit had to be installed on a laptop before). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
+  `drift.spec.js` (step 45) is the exception: it is about what moves, so motion is on, and each frame draws 2,000 points.
 - **Speed** (`e2e/journeys/speed.spec.js`, steps 17 and 20): the reel's `src` only when near; Editor Mode's files on
   demand and Try again; from step 20 the portal's other screens' files only after the first screen is drawn (Today from
   step 23, the overview before; each once, and no `GET overview` for Today),
@@ -682,13 +683,13 @@ one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict 
 | 5 | Body, label and caption text at 4.5:1 or more | axe measures it, on these same views ("Accessibility", above); a unit test in `test/look-asserts.test.js` holds axe's gate on `color-contrast` in place |
 | 6 | Three glass layers at once, at most | The loop, by layer (below) |
 | 7 | The two springs are the only curves | The loop, as each view computes its transitions and animations, with three exceptions by name: the sheen, a busy button's ring and the radio's wave bars ([look.md](look.md), "Motion"); and `test/look-motion.test.js`, in the stylesheets' own text |
-| 8 | Nothing moves under reduced motion | The loop: no animation runs and no sheen is built. Beside it: under reduced motion the water draws its still frame and no frame after it, at 390 and 1440; and with Motion off, the site's own switch, nothing runs and no sheen is built on the home page, the gallery, the pay page and the kit, and the water stands still |
+| 8 | Nothing moves under reduced motion | The loop: no animation runs and no sheen is built. Beside it: under reduced motion the water draws its still frame and no frame after it, at 390 and 1440; and with Motion off, the site's own switch, nothing runs and no sheen is built on the home page, the gallery, the pay page and the kit, and the water stands still. From step 45 neither makes a canvas for the drift: the ground is its still picture |
 | 9 | A press shows within 150 ms | Beside the loop: a press on each kind of control the kit has, on the kit page, with motion on; and `test/look-motion.test.js`: each kind that presses has its `:active` rule |
 | 10 | No saturated fill on a navigation link | The loop |
 | 11 | Every target takes a touch of 44 by 44 px | The loop, by a true hit test (below) |
 | 12 | Shape by rank | The loop ([look.md](look.md), "The kit") |
 | 13 | Two separate glass controls 8 px apart or more | The loop |
-| 14 | One set-piece, the particle water | The loop: nothing runs for ever but the sheen, a busy button's ring and the radio's wave bars. Beside it, the canvases, with motion on: the water draws on and no other canvas does on the home page, and none does on the gallery, the pay page, Today and the kit |
+| 14 | One set-piece, the particle water | The loop: nothing runs for ever but the sheen, a busy button's ring and the radio's wave bars. Beside it, the canvases, with motion on: the water draws on and no other canvas does on the home page, the drift alone does on the gallery and the pay page (step 45), and none does on Today and the kit |
 | 15 | No two sets share both ground and accent | A unit test in `test/look-asserts.test.js`, from the sets' own stylesheets |
 | 16 | Hover and pressed tints mixed from the base with `color-mix()` | A unit test, `test/look-motion.test.js` |
 

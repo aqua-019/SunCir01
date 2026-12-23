@@ -284,7 +284,9 @@ Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it 
   code out, a shorter `CLAUDE.md` ([design/0.8/step-43.md](design/0.8/step-43.md)). No migration.
 - 44, one kit: what steps 29 to 35 each built for themselves is in the kit, one scale each for type, corners, shadows and
   space, and the checks' known list is empty ([design/0.8/step-44.md](design/0.8/step-44.md)). No migration.
-- 45, colour depth and particles, on both layers.
+- 45, colour depth and particles, on both layers: a lit and a shaded side on every raised part and well, fine points that
+  drift behind the three public pages and stand still in the portal, and the kit in two files, so the home page no longer
+  loads the portal's parts ([design/0.8/step-45.md](design/0.8/step-45.md)). No migration, and no new schema number.
 - 46, the home page as one evening.
 - 47, presses and page changes.
 - 48, the portal: Today follows the sun, Events is a timeline.

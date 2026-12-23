@@ -116,12 +116,14 @@ LAW-53 (natural-looking density is shaped by an exponent).
 
 - **How many**: 240,000 on a computer, 60,000 on a phone, through the stepper the hero already uses. Sizes are 1 to 3.3 px
   by a power of 2.6, so nearly all are the smallest.
-- **How strong**: alpha .10 to .72 by size, times .22 to 1.17 by how near a point is to a tide line, times .55. Under words
-  the field may lower a word's contrast by no more than .3 (measured on the drawn page, not on the tokens).
+- **How strong**: alpha .10 to .72 by size, times .22 to 1.17 by how near a point is to a tide line, times .55 (`--drift`;
+  step 45: .45 in Graphite). Under words the field may lower a word's contrast by no more than .3 (measured on the drawn
+  page, not on the tokens): at that strength it would take up to 1.9 from a heading, so step 45 lays a quiet patch of the
+  ground under the words, and the most any word loses is about .2.
 - **Colour**: between `--water-coral` and `--tide`, each point turned a little either way.
 - **Slow**: a point crosses the screen in two minutes or more. A touch on bare ground sends one ripple through the field.
 - **One field at a time.** The drift starts when the hero has left the screen, and the hero's field stops then. With the tab
   hidden, a window open or the page still for 20 seconds, nothing is drawn.
-- **A still picture of it**, `public/look/drift.webp` (a tile of 512 px, at most 20 KB, used as a mask like `tide.svg`), is
+- **A still picture of it**, `public/look/drift.webp` (a tile of 512 px, at most 20 KB, used as a mask like step 28's `tide.svg`, which it replaced), is
   what shows with reduced motion, Motion off, no WebGL, on a phone that saves data, and everywhere in the portal. Particle
   water off: neither.

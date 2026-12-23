@@ -33,7 +33,8 @@ part of the CSS each rule belongs to: [docs/look.md](docs/look.md). A change sta
 - **The kit**: `public/look.css` and `public/look.js` (`window.SCLOOK`), for both layers, every class `lk-`; the parts only
   the portal draws are in `public/admin/kit.css`. Glass is for
   controls only; what may be glass is listed in `e2e/look/verdicts.js`.
-- **The tide pattern** on every ground, never in High contrast; **two springs** for every motion, none under reduced
+- **The particles** on every ground, never in High contrast, and quiet under words: a part with a fill of its own sets
+  `--quiet:transparent`; **two springs** for every motion, none under reduced
   motion or Motion off.
 - Every page works with each switch off, in each set, on a phone and a computer. No new font, no new library, no inline
   style where the CSP applies.
@@ -105,7 +106,7 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 | The site document, drawing and caching the pages, versions | [docs/site-document.md](docs/site-document.md) |
 | Editor Mode, help, the publish checklist, two editors | [docs/editor.md](docs/editor.md) |
 | The site's colour set and switches, the hero's words on the sky | [docs/themes.md](docs/themes.md) |
-| The look: sets, tokens, pattern, kit, contrast, whose CSS is whose | [docs/look.md](docs/look.md) |
+| The look: sets, tokens, particles, kit, contrast, whose CSS is whose | [docs/look.md](docs/look.md) |
 | The forms' questions and the waiver | [docs/forms.md](docs/forms.md) |
 | The team portal: routes and every screen | [docs/portal.md](docs/portal.md) |
 | Tests, the fakes, screenshots, axe, the ASSERT checks, CI | [docs/testing.md](docs/testing.md) |

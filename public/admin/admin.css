@@ -62,7 +62,7 @@
 /* The portal's glass is 4 points stronger than the public pages' (tokens.md): every screen sits over denser content. */
 body{--glass:var(--glass-p)}
 /* The portal's own parts with a fill: no quiet patch under the words in them (look.css, "ground"). */
-.door-wait,.mail-prog,.mail-top,.md-item,.owes,.reg,.reg-panel,.reply,.th-in,.th-out,.waiver,.wu-hand,.wu-person{--quiet:transparent}
+.door-wait,.grid-wrap,.mail-prog,.md-item,.owes,.reg,.reg-body,.reg-panel,.reply,.th-in,.th-out,.waiver,.wu-hand,.wu-person{--quiet:transparent}
 h1,h2,h3,h4{text-transform:uppercase;letter-spacing:.005em}
 h1{font-size:clamp(2.1rem,9vw,3.2rem);font-weight:800}
 h2{font-size:var(--fs-part);font-weight:800}
@@ -563,7 +563,7 @@ section.mail{margin:0 0 var(--s-4);padding:0 var(--s-4) var(--s-5)}
 .check input{flex:0 0 auto;width:22px;height:22px;margin:0;accent-color:var(--tide)}
 @media (max-width:999px){
 section.mail{margin:0;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
-.mail-top{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)}
+.mail-top{--quiet:transparent;position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)}
 }
 @media (min-width:1000px){
 section.mail{background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--depth-panel);clip-path:none}

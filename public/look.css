@@ -88,7 +88,7 @@ body::before,.lk-ground::before{content:"";position:fixed;inset:0;z-index:-1;poi
 body,.lk-ground{--quiet:color-mix(in oklab,var(--bg) 91%,transparent)}
 .lk-alt{--quiet:color-mix(in oklab,var(--bg-alt) 91%,transparent)}
 :where(h1,h2,h3,h4,p,dt,dd,label,legend,summary,figcaption,table,.hint,.lbl,.lk-tabs,.lk-podium>li>:not(.lk-step),.lk-steps.lk-bare,.lk-rail,.ghost>span,.foot-g>div,.foot-end){background:var(--quiet);box-shadow:var(--soft) var(--quiet)}
-dialog,.lk-panel,.lk-raised,.lk-well,.lk-tip,.lk-btn,.lk-media:not(.ghost),.lk-glass,.lk-dock,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-window-b{--quiet:transparent}
+dialog,.lk-panel,.lk-raised,.lk-well,.lk-tip,.lk-media:not(.ghost),.lk-glass,.lk-dock,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-window-b{--quiet:transparent}
 /* Particle water off (Editor Mode, Look): no particle and no still picture. */
 html[data-water=off] body::before{display:none}
 @media print{
