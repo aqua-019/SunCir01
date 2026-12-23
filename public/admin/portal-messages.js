@@ -219,7 +219,7 @@
         done(res.data.message);
       });
     }
-    var seg = h('div', { class: 'lk-seg lk-40 stages' }, STAGES.map(function (s) {
+    var seg = h('div', { class: 'lk-seg lk-40 lk-wrap' }, STAGES.map(function (s) {
       return h('label', null, [h('input', { type: 'radio', name: name, value: s[0], checked: cur === s[0], onchange: function (e) {
         form.hidden = s[0] !== 'booked';
         if (s[0] === 'booked') { if (!dayIn.value) dayIn.focus(); else startIn.focus(); return; }

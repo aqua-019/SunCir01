@@ -455,7 +455,7 @@
     var k = r.id + ':' + name, picked = draft(k, current);
     return h('fieldset', { class: 'fld' }, [
       h('legend', { class: 'lbl', text: label }),
-      h('div', { class: 'lk-seg lk-40 ev-seg ' + name }, options.map(function (o) {
+      h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg ' + name }, options.map(function (o) {
         return h('label', null, [h('input', { type: 'radio', name: k, value: o[0], checked: picked === o[0], 'data-k': k + ':' + o[0], onchange: function () {
           ev.drafts[k] = o[0];
           if (onpick) onpick(o[0]);
@@ -912,10 +912,6 @@
     });
     $('[data-act="export"]').addEventListener('click', onExport);
     $('[data-act="compose"]').addEventListener('click', toggleCompose);
-    $all('.ev-parts-box').forEach(function (nav) {
-      nav.addEventListener('scroll', function () { edges(nav); }, { passive: true });
-      window.addEventListener('resize', function () { if (state.screen === 'event') inView(nav); });
-    });
     var onWide = function () { if (state.screen === 'event') renderList(); };
     if (WIDE.addEventListener) WIDE.addEventListener('change', onWide); else if (WIDE.addListener) WIDE.addListener(onWide);
     document.addEventListener('visibilitychange', function () {
@@ -953,26 +949,9 @@
       a.hidden = p !== 'waitlist' && !(ev.data && ev.data.waitlist && ev.data.waitlist.entries);
       a.parentNode.classList.toggle('six', !a.hidden);
     });
-    $all('.ev-parts-box').forEach(inView);
+    if (window.SCLOOK) $all('.ev-parts-box').forEach(window.SCLOOK.inView); // the part open is in view on a phone
   }
 
-  // Step 33: on a phone the parts scroll sideways: the current one is always in view (centred where it can be), and
-  // an edge with more beyond it fades (ev-more-start, ev-more-end), so the row says there is more. The box around the
-  // tabs scrolls, not the tabs' own row, so the kit's sliding chip measures them where they are.
-  function inView(nav) {
-    var cur = $('[aria-current="page"]', nav);
-    if (cur && nav.scrollWidth > nav.clientWidth + 1) {
-      var cr = cur.getBoundingClientRect(), nr = nav.getBoundingClientRect();
-      var want = nav.scrollLeft + (cr.left - nr.left) - (nav.clientWidth - cr.width) / 2;
-      nav.scrollLeft = Math.max(0, Math.min(want, nav.scrollWidth - nav.clientWidth));
-    }
-    edges(nav);
-  }
-  function edges(nav) {
-    var more = nav.scrollWidth - nav.clientWidth;
-    nav.classList.toggle('ev-more-start', more > 1 && nav.scrollLeft > 1);
-    nav.classList.toggle('ev-more-end', more > 1 && nav.scrollLeft < more - 1);
-  }
   // Step 23: the topic the "?" beside the title opens, for each part.
   var PART_HELP = { signups: ['checkin', 'check someone in'], results: ['results', 'enter results and publish them'],
     details: ['event-status', 'open, close or mark an event past'], photos: ['photos', 'add or replace a photo or a video'],

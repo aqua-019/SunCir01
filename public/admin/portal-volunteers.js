@@ -89,7 +89,7 @@
     var st = o.volunteer_state || 'offered';
     var panel = h('div', { class: 'msg-panel' });
     var name = 'vs-' + o.id;
-    var seg = h('div', { class: 'lk-seg lk-40 ev-seg vol-state' }, STATES.map(function (s) {
+    var seg = h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg' }, STATES.map(function (s) {
       return h('label', null, [h('input', { type: 'radio', name: name, value: s[0], checked: st === s[0], onchange: function (e) { setState(o, s[0], e.currentTarget); } }), s[1]]);
     }));
     var kv = [];

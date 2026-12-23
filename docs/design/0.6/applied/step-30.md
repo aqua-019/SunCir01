@@ -40,6 +40,7 @@ take in:
 - **Segmented tabs that wrap.** `SCLOOK.init` slides the `lk-seg` indicator with `translateX` only, so a row that wraps
   (Who pays, on a phone; the crew's five events) breaks it. Step 30 does not initialise those two: they highlight the
   checked segment with `:has(>input:checked)`, which the kit's CSS already draws, and nothing slides.
+  **In the kit from step 44** (`docs/look.md`, "Segmented rows").
 - **A glass pill without its blur**: `lk-caption`, `lk-word` and `lk-icon` on `--glass-solid` with no
   `backdrop-filter`, for glass that repeats on one screen (above, "Done differently"). A modifier (`lk-flat`?) would
   save each part its own rule.

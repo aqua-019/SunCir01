@@ -212,6 +212,7 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Kicker with the sun dash, display headings | `<p class="lk-kicker">Round 4</p>`, `<h1 class="lk-display">Run the shore</h1>`, `lk-h2`, `lk-label` |
 | Search with its icon, and with a clear button (step 44) | `<span class="lk-find"><svg…/><input type="search" class="lk-search"><button class="lk-find-x" aria-label="Clear the search">✕</button></span>` |
 | Status chip in gold or tide, with a sign in place of its dot, small, or on two lines (step 44) | `<span class="lk-status lk-gold">Owes</span>`, `lk-tide`, `<span class="lk-status lk-ok"><span class="lk-sign" aria-hidden="true">✓</span>Paid</span>`, `lk-24`, `lk-22`, `lk-wraps` |
+| Segmented links; wrapped, with long words, filling its row, or scrolling sideways (step 44) | `<nav class="lk-seg"><a aria-current="page" href="#">All</a>…</nav>`, with `lk-wrap`, `lk-long`, `lk-fill` or `lk-scroll`; `<div class="lk-fade"><nav class="lk-seg">…</nav></div>` scrolls on a phone and fades where there is more (`SCLOOK` keeps `lk-more-start` and `lk-more-end`; `SCLOOK.inView` brings the chosen one into view) |
 | Tabular numbers | `<b class="lk-num">1:04.2</b>` |
 
 **Shape by rank.** Each rank of button has its shape, and ASSERT 12 holds it on every view (`shapeByRank` in

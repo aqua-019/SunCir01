@@ -67,6 +67,7 @@ take in:
 - **Segmented tabs that wrap**: a question with up to six choices is an `lk-seg` that wraps on a phone; as in step 30,
   it is not initialised by `SCLOOK.init` (its indicator slides on one row only) and shows the chosen one with
   `:has(>input:checked)`.
+  **In the kit from step 44** (`docs/look.md`, "Segmented rows").
 - **The scrolling well**: the waiver's well scrolls on its own (focusable, as a group named by its heading), with a
   height that fits a phone.
 - **The dock as a page's header**: the gallery's header is the dock's shape with the logo and Home, sticky, for pages

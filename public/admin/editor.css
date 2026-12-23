@@ -91,7 +91,7 @@ textarea.ed-box.lk-field{min-height:48px}
 .ed-hit{outline:var(--focus-w) solid var(--focus);outline-offset:6px;border-radius:6px}
 /* rich text: Bold, Gold highlight, Link and Line break as glass segmented tabs; "As it will look" in a well */
 .ed-rich{display:grid;gap:8px}
-.ed-tools{flex-wrap:wrap;justify-self:start;max-width:100%}
+.ed-tools{justify-self:start}
 .ed-link-pick{border-radius:var(--r-alert);animation:none}
 .ed-link-pick[hidden]{display:none}
 .ed-link-pick .lk-sheet-body{display:grid;gap:10px}

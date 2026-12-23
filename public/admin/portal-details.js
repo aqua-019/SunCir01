@@ -155,7 +155,7 @@
     var picked = dget(name);
     return h('fieldset', { class: 'fld' + (ev.dfield === name ? ' bad' : '') }, [
       h('legend', { class: 'lbl', text: label }),
-      h('div', { class: 'lk-seg lk-40 ev-seg' }, options.map(function (o) {
+      h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg' }, options.map(function (o) {
         return h('label', null, [h('input', { type: 'radio', name: 'd-' + name, value: o[0], checked: picked === o[0], disabled: disabled, 'data-k': 'd:' + name + ':' + o[0], onchange: function () {
           ev.dd[name] = o[0];
           drawDetails();
@@ -566,7 +566,7 @@
         'Lower-case letters, digits and dashes, such as jan16. It names the event in the portal\'s links and never changes.'),
       h('fieldset', { class: 'fld' + (nev.field === 'kind' ? ' bad' : '') }, [
         h('legend', { class: 'lbl', text: 'Free, paid or hosted' }),
-        h('div', { class: 'lk-seg lk-40 ev-seg' }, [['free', 'Free'], ['paid', 'Paid'], ['hosted', 'Hosted']].map(function (o) {
+        h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg' }, [['free', 'Free'], ['paid', 'Paid'], ['hosted', 'Hosted']].map(function (o) {
           return h('label', null, [h('input', { type: 'radio', name: 'n-kind', value: o[0], checked: kind === o[0], 'data-k': 'n:kind:' + o[0], onchange: function () { nev.dd.kind = o[0]; drawNewEvent(); } }), o[1]]);
         }))
       ]),

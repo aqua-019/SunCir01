@@ -57,6 +57,7 @@ take in:
   adds `.ad-tabs[hidden]{display:none}`.
 - **Places as segmented tabs**: the computer's five are links with `aria-current="page"`, an `lk-seg` look that the kit
   draws only for `aria-selected`, `aria-pressed` and a checked radio.
+  **In the kit from step 44** (`docs/look.md`, "Segmented rows").
 - **Filter chips that are links**: `lk-filters` draws the chosen chip for `aria-pressed` and `aria-selected`; Messages'
   filters are links with `aria-current`, drawn the same way in the messages block.
 - **A search field with its icon**: the magnifier inside `lk-search` (steps 29 and 30 asked for it too).

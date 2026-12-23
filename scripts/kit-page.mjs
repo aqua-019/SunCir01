@@ -193,6 +193,13 @@ export function kitPage(setId, { motion = true } = {}) {
 </div>
 <div class="kit-narrow"><span class="lk-status lk-gold lk-wraps">Not saved: 2 things need fixing first, then save again</span></div>
 
+<h2 class="lk-h2">Segmented rows</h2>
+<div class="kit-cell kit-narrow"><nav class="lk-seg lk-wrap" aria-label="Challenges, wrapped"><a href="#s0">400m</a><a href="#s1" aria-current="page">Pushups</a><a href="#s2">Squats</a><a href="#s3">Plank</a><a href="#s4">Total</a></nav></div>
+<div class="kit-cell kit-narrow"><nav tabindex="0" class="lk-seg lk-scroll" aria-label="Challenges, scrolling"><a href="#s0">400m</a><a href="#s1" aria-current="page">Pushups</a><a href="#s2">Squats</a><a href="#s3">Plank</a><a href="#s4">Total</a></nav></div>
+<div class="kit-cell kit-narrow"><nav class="lk-seg lk-fill" aria-label="Two halves"><a href="#s0" aria-current="page">Men</a><a href="#s1">Women</a></nav></div>
+<div class="kit-cell kit-narrow"><nav class="lk-seg lk-long" aria-label="Long answers"><a href="#s0" aria-current="page">A team of four</a><a href="#s1">Just me</a><a href="#s2">We are not sure yet</a></nav></div>
+<div class="kit-cell kit-narrow"><div class="lk-fade"><nav class="lk-seg" aria-label="An event's parts"><a href="#s0">Sign-ups</a><a href="#s1">Email</a><a href="#s2" aria-current="page">Results</a><a href="#s3">Photos</a><a href="#s4">Details</a></nav></div></div>
+
 </main>
 </body>
 </html>

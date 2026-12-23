@@ -360,11 +360,7 @@ a.spn-i:hover,a.spn-i:focus-visible{outline:2px solid var(--focus);outline-offse
 .res-card{padding:16px 10px;min-width:0}
 .res-card h3{padding:0 12px;margin-bottom:.4rem;font:800 1.25rem/1 var(--font-d);text-transform:uppercase}
 .res-card .hint{margin-top:.8rem;padding:0 12px}
-/* The row scrolls, and what scrolls cuts a touch at its own edge: 6 px over and under the 32 px tabs, so that each is
-   44 px to the touch, and the chip that slides keeps to the tabs (step 37). */
-.ch-tabs{max-width:100%;overflow-x:auto;margin:0 4px .6rem}
-.lk-seg.ch-tabs{padding-block:6px}
-.lk-seg.ch-tabs[data-lk-slide]>.lk-seg-i{top:6px;bottom:6px}
+.ch-tabs{margin:0 4px .6rem}
 .res-x{overflow-x:auto}
 table.res{font-size:.875rem}
 .res th,.res td,.res tbody th{padding:9px 8px}
@@ -444,8 +440,7 @@ table.res{font-size:.875rem}
 #book .q-n label{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #book .q-n output{float:none;display:inline-grid;place-items:center;min-width:64px;height:40px;padding:0 10px;border-radius:12px;font:800 1.375rem/1 var(--font-d);font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--ink)}
 #book .q-n input.lk-slider{min-height:44px}
-#book .q-pay{display:flex;flex-wrap:wrap;width:100%;border-radius:24px}
-#book .q-pay>label{flex:1 1 220px;min-height:40px;padding:8px 14px;text-align:center;line-height:1.2;white-space:normal;text-transform:none;letter-spacing:.02em;font-size:.875rem;border-radius:20px}
+#book .q-pay>label{flex-basis:220px;padding-inline:14px;font-size:.875rem;letter-spacing:.02em;text-transform:none}
 #book .chips{gap:8px}
 #book .chip{gap:10px;min-height:44px;padding:0 14px 0 10px;border:0;border-radius:var(--r-pill);font:600 .875rem/1.2 var(--font-b);color:var(--ink);box-shadow:inset 0 0 0 1px var(--neutral)}
 #book .chip .lk-check{width:22px;height:22px}
@@ -495,7 +490,8 @@ table.res{font-size:.875rem}
 .roles+.hint{margin-top:12px}
 /* volunteers per event */
 .vol-h{display:grid;gap:10px;justify-items:start;margin-bottom:16px}
-.vol-seg,.role .volf{flex-wrap:wrap}
+.vol-h>.lk-wrap>*{flex:0 1 auto}
+.role .volf{flex-wrap:wrap}
 .vol-n{color:var(--ink-2);font-size:var(--fs-small)}
 .vol-n b{font:800 1.25rem/1 var(--font-d);color:var(--ink)}
 .dots-l{display:grid;gap:.45rem}
@@ -652,8 +648,6 @@ dialog.sc-dlg.wide .lk-icon{width:48px;height:48px;background-color:var(--glass-
 .qn>legend+.hint{display:block;margin:-4px 0 4px}
 :is(dialog.sc-dlg,#book,#crew) .qn>legend+.hint{margin-bottom:6px}
 :is(dialog.sc-dlg,#book,#crew) .qn .hint{font-size:var(--fs-small);color:var(--ink-3)}
-.q-seg{display:flex;flex-wrap:wrap;width:100%;border-radius:24px}
-.q-seg>label{flex:1 1 auto;min-height:40px;padding:8px 16px;line-height:1.2;white-space:normal;text-align:center;border-radius:20px}
 .q-lim{float:right;margin-left:12px;font:600 var(--fs-small)/1.2 var(--font-b);letter-spacing:.02em;text-transform:none;color:var(--ink-3)}
 .qn .chk input.lk-check{width:22px;height:22px}
 .volf .vq{flex:1 0 100%;display:grid;gap:12px}

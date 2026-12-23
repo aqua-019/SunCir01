@@ -227,7 +227,7 @@
     // Step 35: the link picker is the kit's sheet, under the bar: a glass frame round an opaque body.
     var pickBody = h('div', { class: 'lk-sheet-body' });
     var picker = h('div', { class: 'ed-link-pick lk-sheet', hidden: true }, [pickBody]);
-    var bar = h('div', { class: 'ed-tools lk-seg', role: 'toolbar', 'aria-label': 'Marks for ' + f.label }, [
+    var bar = h('div', { class: 'ed-tools lk-seg lk-wrap', role: 'toolbar', 'aria-label': 'Marks for ' + f.label }, [
       h('button', { type: 'button', text: 'Bold', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '**', 'bold words')); } }),
       f.marks && f.marks.indexOf('g') < 0 ? null : h('button', { type: 'button', text: 'Gold highlight', onclick: function () { apply(C.wrap(input.value, input.selectionStart, input.selectionEnd, '==', 'gold words')); } }),
       h('button', { type: 'button', text: 'Link', 'aria-expanded': 'false', onclick: function (e) {

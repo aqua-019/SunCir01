@@ -70,8 +70,10 @@ What step 33 built in its own blocks because the kit has no such component, for 
 - **Segmented tabs that scroll**: `lk-seg` is one row that does not scroll, and `look.js` measures the sliding chip with
   `getBoundingClientRect`, which leaves out a row's own `scrollLeft`. The parts' tabs sit in a box that scrolls
   (`.ev-parts-box`), with the fading edges as a mask on the side that has more, and the current tab kept in view.
+  **In the kit from step 44** (`docs/look.md`, "Segmented rows").
 - **Segmented tabs that are links**: as step 32 found for the places, `lk-seg` draws the chosen one for
   `aria-current`; the parts are links with `aria-current="page"`.
+  **In the kit from step 44** (`docs/look.md`, "Segmented rows").
 - **A status chip with a sign of its own**: `lk-status` always draws its dot; the sign-ups' chips (✓ In, ◐ Owes, ○ Paid,
   ↺ Refunded) put the sign in the words and take the dot away (`::before{content:none}`), and Owes is gold
   (`--tone:var(--gold)`), which the kit has no variant for.

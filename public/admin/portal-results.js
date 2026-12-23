@@ -177,7 +177,7 @@
   function resTabs(d) {
     return h('fieldset', { class: 'res-tabs-f' }, [
       h('legend', { class: 'sr', text: 'Challenge' }),
-      h('div', { class: 'lk-seg lk-40 res-tabs' }, d.challenges.map(function (c) {
+      h('div', { class: 'lk-seg lk-40 lk-wrap res-tabs' }, d.challenges.map(function (c) {
         return h('label', null, [h('input', { type: 'radio', name: 'res-tab', value: c.id, checked: ev.tab === c.id, onchange: function () {
           ev.tab = c.id;
           ev.ropen = null;

@@ -371,7 +371,7 @@ main{padding-bottom:5rem}
 [data-screen="event"] h1{font:800 2.125rem/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase;overflow-wrap:anywhere}
 .ev-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;color:var(--ink-2);font-size:.8125rem;font-weight:500}
 .ev-at{margin:2px 0 0;color:var(--ink-3);font-size:.8125rem}
-.ev-at:empty,.ev-parts.lk-seg>a[hidden]{display:none}
+.ev-at:empty{display:none}
 [data-screen="event"] .ev-also{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 [data-screen="event"] .ev-also a.lk-tag{position:relative;min-height:0;height:28px;color:var(--ink-2);font-weight:700;text-decoration:none}
 /* a tag is 28 px tall with a 44 px touch: 8 px over and under it, of the 12 px above the row and the 16 px under it */
@@ -396,16 +396,9 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
  font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 :is([data-screen="event"],[data-screen="door"],[data-screen="new-event"],.rm-dlg) .fld:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *) .hint{font-size:.8125rem;color:var(--ink-3)}
 /* the parts: one glass bar of segmented tabs; on a phone it scrolls sideways and its edges fade where there is more */
-.ev-parts-box{margin:14px -16px 16px;padding:0 16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding:0 24px}
-.ev-parts-box::-webkit-scrollbar{display:none}
-.ev-parts.lk-seg{display:inline-flex;width:max-content;min-width:100%;vertical-align:top}
-.ev-parts.lk-seg>a{flex:1 0 auto;white-space:nowrap;text-decoration:none}
-.ev-parts-box.ev-more-end{-webkit-mask-image:linear-gradient(90deg,var(--ink) calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,var(--ink) calc(100% - 32px),transparent)}
-.ev-parts-box.ev-more-start{-webkit-mask-image:linear-gradient(90deg,transparent,var(--ink) 32px);mask-image:linear-gradient(90deg,transparent,var(--ink) 32px)}
-.ev-parts-box.ev-more-start.ev-more-end{-webkit-mask-image:linear-gradient(90deg,transparent,var(--ink) 32px,var(--ink) calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,var(--ink) 32px,var(--ink) calc(100% - 32px),transparent)}
+.ev-parts-box{margin:14px -16px 16px;padding:0 16px}
 @media (min-width:700px){
-.ev-parts-box{margin:14px 0 16px;padding:0;overflow:visible}
-.ev-parts.lk-seg{min-width:0}
+.ev-parts-box{margin:14px 0 16px;padding:0}
 }
 /* ── end: event ── */
 
@@ -496,8 +489,6 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .reg-panel form{padding-bottom:8px}
 .reg-panel form>.fld:first-child{margin-top:0}
 /* payment methods and states: glass segmented tabs that wrap */
-.ev-seg.lk-seg{display:flex;flex-wrap:wrap;max-width:100%;border-radius:22px}
-.ev-seg.lk-seg>label{flex:1 0 auto;cursor:pointer}
 .fixed{margin-top:12px}
 .warn-box{margin:.25rem 0 .9rem;padding:.7rem .9rem;border-left:4px solid var(--gold);background:var(--surface-2);font-weight:600}
 :is([data-screen="event"],[data-screen="door"],.rm-dlg) .warn-box:not(:is([data-bind="ev-mail"],[data-bind="vol-mail"]) *){
@@ -805,8 +796,6 @@ section.mail::before{content:none}
 .claim b{overflow-wrap:anywhere}
 .claim .row{justify-content:flex-start;margin-top:10px;gap:8px}
 .res-tabs-f{border:0;padding:0;margin:0 0 12px;min-width:0}
-.res-tabs.lk-seg{display:flex;flex-wrap:wrap;max-width:100%;border-radius:22px}
-.res-tabs.lk-seg>label{flex:1 0 auto;cursor:pointer}
 .res-tabs label span{display:inline-flex;align-items:baseline;gap:6px}
 .res-tabs small{font:700 .75rem/1 var(--font-b);font-variant-numeric:tabular-nums;opacity:.8}
 .res-add{margin:0 0 12px;padding:16px}
@@ -1348,8 +1337,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .wu-person>.fld:first-of-type,.wu-sum p+p{margin-top:4px}
 .wu-person>.lk-btn{margin-top:12px}
 .wu-div{border:0;padding:0;min-width:0}
-.wu-seg.lk-seg{display:flex}
-.wu-seg.lk-seg>label{flex:1;cursor:pointer}
 .wu-add{width:100%}
 .wu-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .wu-acts .lk-btn:not(.lk-clear){flex:1 1 12rem;white-space:normal}
@@ -1402,8 +1389,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
    Events): the rows by stage, each stage a status chip with its word (messages' block), past ones folded. */
 .stage-box{margin-top:14px;border:0;padding:0;min-width:0}
 .stage-box>legend.lbl{margin-bottom:6px;font:700 .78125rem/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
-.stage-box .stages{display:flex;flex-wrap:wrap;max-width:100%;border-radius:22px}
-.stage-box .stages>label{flex:1 1 auto}
 .booked-form{margin-top:12px}
 .booked-form[hidden]{display:none}
 .bk-grid{display:grid;gap:0 .8rem}
@@ -1438,7 +1423,6 @@ a.need-in:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset
 .vol-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .vol .fld{margin-top:12px;border:0;padding:0;min-width:0}
 .vol .msg-acts{margin-top:10px}
-.vol .lk-seg{max-width:100%}
 /* ── end: volunteers ── */
 
 /* ── part: numbers (step 34) ── */

@@ -313,7 +313,7 @@
       /* One choice: glass segmented, as the division is chosen, wrapping when the options do not fit on one line.
          Several: one kit checkbox a row. */
       var side = !many;
-      out = '<fieldset class="fld qn" data-qf="' + id + '"' + d + '><legend class="lbl">' + qLabel(q) + '</legend>' + qHelp(q, id) + (side ? '<div class="lk-seg q-seg">' : '') + opts.map(function (o) {
+      out = '<fieldset class="fld qn" data-qf="' + id + '"' + d + '><legend class="lbl">' + qLabel(q) + '</legend>' + qHelp(q, id) + (side ? '<div class="lk-seg lk-long">' : '') + opts.map(function (o) {
         var on = many ? got.indexOf(o.id) >= 0 : got === o.id, inp = '<input type="' + (many ? 'checkbox" class="lk-check' : 'radio') + '" name="' + id + '" id="' + id + '-' + esc(o.id) + '" value="' + esc(o.id) + '"' + (on ? ' checked' : '') + '>';
         return side ? '<label>' + inp + esc(o.label) + '</label>' : '<label class="chk">' + inp + '<span><b>' + esc(o.label) + '</b></span></label>'; }).join('') + (side ? '</div>' : '') + '</fieldset>';
       return out;
@@ -829,7 +829,7 @@
     var html = '<p class="sr" role="status">' + esc(T('results.loading')) + '</p><div aria-hidden="true"><div class="res-h"><div class="lk-tabs ev-tabs">' + ghostTabs.map(function (t) { return '<label>' + ld(t) + '</label>'; }).join('') + '</div>' +
       '<p class="hint">' + esc(T('results.hint')) + '</p></div><div class="res-grid">' +
       '<section class="res-card lk-panel"><h3>' + esc(T('results.overall')) + '</h3><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section>' +
-      '<section class="res-card lk-panel"><div class="lk-seg ch-tabs">' + ld(RULES.CHALLENGES.squats.name) + '</div><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section></div></div>';
+      '<section class="res-card lk-panel"><div class="lk-seg lk-scroll ch-tabs">' + ld(RULES.CHALLENGES.squats.name) + '</div><div class="res-x"><table class="res lk-table"><tbody>' + row(8) + '</tbody></table></div></section></div></div>';
     $$('[data-sc="results"]').forEach(function (h) { h.innerHTML = html; });
     $$('[data-sc="podium"]').forEach(function (h) {
       h.innerHTML = [1, 2, 3].map(function (i) { return '<li class="pd p' + i + '" aria-hidden="true"><b>' + ld(T('results.ghost.athlete')) + '</b><span class="num pd-p">' + ld(T('results.pts', { n: '00' })) + '</span><span class="pd-s' + (i === 1 ? '' : ' lk-raised') + '"><span class="pd-r num">' + i + '</span></span></li>'; }).join('');
@@ -856,7 +856,7 @@
         ev.order.map(function (k) { return '<td class="num r">' + (a.by[k] || '<span aria-label="' + esc(T('results.dnp')) + '">–</span>') + '</td>'; }).join('') +
         '<td class="barc"><span class="bar" aria-hidden="true"><i data-w="' + Math.round(a.pts / top * 100) + '"></i></span><b class="num">' + a.pts + '</b></td></tr>'; }).join('') +
       '</tbody></table></div><p class="hint smp">' + esc(T('results.sample')) + '</p></section>' +
-      '<section class="res-card lk-panel" aria-label="' + esc(T('results.by_challenge')) + '"><div class="lk-seg ch-tabs" role="tablist" aria-label="' + esc(T('results.challenge')) + '">' + ev.order.map(function (k) {
+      '<section class="res-card lk-panel" aria-label="' + esc(T('results.by_challenge')) + '"><div class="lk-seg lk-scroll ch-tabs" role="tablist" aria-label="' + esc(T('results.challenge')) + '">' + ev.order.map(function (k) {
         return '<button type="button" role="tab" aria-selected="' + (k === S.tab) + '" aria-controls="res-p" tabindex="' + (k === S.tab ? 0 : -1) + '" data-tab="' + k + '"' + (k === S.tab ? ' id="res-t"' : '') + '>' + C[k].name + '</button>'; }).join('') + '</div>' +
       '<div class="res-x" role="tabpanel" tabindex="0" aria-labelledby="res-t" id="res-p"><table class="res lk-table"><thead><tr>' + rankCols + '<th scope="col" class="r">' + esc(c.unit === 'time' ? T('results.col.time') : T('results.col.reps')) + '</th>' + ptsCol + '</tr></thead><tbody>' +
       rows.map(function (r, i) { var v = secs(r[1]), w = c.best === 'low' ? mn / v : v / mx, f = r[2];
@@ -1182,7 +1182,7 @@
           return '<label class="pick lk-raised"><input type="radio" name="' + p + 't" value="' + esc(o.id) + '"><b>' + esc(o.name) + '</b><small>' + esc(o.line) + '</small><small class="num pr">' + esc(T('book.form.offer_price', { price: money(o.base), n: o.incl })) + '</small></label>'; }).join('') + '</div><span class="hint">' + esc(T('book.form.circuit', { minutes: mins })) + '</span></fieldset>' +
         '<div class="two">' + field(p + 'date', esc(T('book.form.date')), 'type="date" min="' + venueToday() + '"', '', '') + field(p + 'city', esc(T('book.form.city')), 'type="text" maxlength="80" autocomplete="address-level2"', '', '') + '</div>' +
         '<div class="fld q-n"><label for="' + p + 'n">' + esc(T('book.form.people')) + ' <output class="num lk-well" for="' + p + 'n">60</output></label><input id="' + p + 'n" class="lk-slider" type="range" min="10" max="300" step="10" value="60"></div>' +
-        '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.who_pays')) + '</legend><div class="lk-seg q-pay"><label><input type="radio" name="' + p + 'pay" value="host" checked>' + esc(T('book.form.host')) + '</label>' +
+        '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.who_pays')) + '</legend><div class="lk-seg lk-long q-pay"><label><input type="radio" name="' + p + 'pay" value="host" checked>' + esc(T('book.form.host')) + '</label>' +
         '<label><input type="radio" name="' + p + 'pay" value="guest">' + esc(T('book.form.guest')) + '</label></div></fieldset>' +
         '<fieldset class="fld"><legend class="lbl">' + esc(T('book.form.extras')) + '</legend><div class="chips">' + L('extras').map(function (a) {
           return '<label class="chip"><input type="checkbox" class="lk-check" value="' + esc(a.id) + '">' + esc(a.name) + ' <span class="num">' + esc(a.each ? T('book.form.each', { price: money(a.price) }) : money(a.price)) + '</span></label>'; }).join('') + '</div></fieldset>' +
@@ -1267,7 +1267,7 @@
       /* Waiting: grey blocks, no numbers. Counts unavailable: how many each role needs. */
       /* Step 30: the events as glass segmented (radios), the roles in a panel, each row its name, what it is, a bar in
          --tide with "2 of 4 filled" beside it and Take a spot as a Ledge button; a full role's button is Full, disabled. */
-      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">' + esc(T('crew.board.event')) + '</span>' + seg('vol-seg', 'vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })) +
+      host.innerHTML = '<div class="vol-h"><span class="lbl" id="vl' + hi + '">' + esc(T('crew.board.event')) + '</span>' + seg('lk-wrap', 'vol-ev' + hi, S.events.map(function (e) { return e.md; }), S.volEv, 'vl' + hi, S.events.map(function (e) { return e.id; })) +
         '<p class="num vol-n">' + (wait ? ld(T('crew.board.filled', { have: '00', need: vc[1], event: ev.name })) : v ? TR('crew.board.filled', { need: vc[1], event: ev.name }, { have: '<b>' + vc[0] + '</b>' })
           : TR('crew.board.to_fill', { event: ev.name }, { need: '<b>' + vc[1] + '</b>' })) + '</p></div><ul class="roles lk-panel">' + L('roles').map(function (r, i) {
           var have = v ? Math.min(v[r.id] || 0, r.need) : 0, full = !!v && have >= r.need, bar = '<meter class="lk-meter lk-tide" min="0" max="' + r.need + '" value="' + have + '" aria-hidden="true"></meter>';

@@ -249,6 +249,33 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:44px}
  transform:translateX(var(--lk-x,0));background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:0 4px 12px -4px var(--shadow);
  pointer-events:none;transition:transform var(--spring-t) var(--spring),width var(--spring-t) var(--spring)}
 .lk-seg[data-lk-slide]>.lk-seg-i::before{content:none}
+/* Step 44, more of the row. Links as segments. lk-wrap: the segments go to a second line where they do not fit;
+   lk-long: so do a segment's own words (a question's answers). lk-fill: the row fills its box in equal parts.
+   lk-scroll: the row scrolls sideways, and since what scrolls cuts a touch at its own edge, it keeps 6 px over and
+   under its 32 px tabs, 44 px in all. */
+.lk-seg>a{text-decoration:none}
+.lk-seg>[hidden]{display:none}
+.lk-seg.lk-wrap{display:flex;flex-wrap:wrap;max-width:100%;border-radius:22px}
+.lk-wrap>*{flex:1 0 auto}
+.lk-seg.lk-long{display:flex;flex-wrap:wrap;width:100%;border-radius:24px}
+.lk-seg.lk-long>*{flex:1 1 auto;min-height:40px;padding:8px 16px;border-radius:20px;line-height:1.2;text-align:center;white-space:normal}
+.lk-seg.lk-fill{display:flex}
+.lk-fill>*{flex:1}
+.lk-seg.lk-scroll{max-width:100%;padding-block:6px;overflow-x:auto}
+.lk-seg.lk-scroll[data-lk-slide]>.lk-seg-i{top:6px;bottom:6px}
+/* lk-fade: on a phone, a box that scrolls a row of links sideways and fades at the edge with more beyond it
+   (lk-more-start, lk-more-end: SCLOOK). The box scrolls and not the row, so the sliding chip measures the segments
+   where they are; from 700 px the whole row is in view. */
+.lk-fade>.lk-seg{vertical-align:top}
+.lk-fade>.lk-seg>*{flex:1 0 auto;white-space:nowrap}
+@media (max-width:699px){
+.lk-fade{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding:0 24px;-webkit-mask-image:var(--lk-more,none);mask-image:var(--lk-more,none)}
+.lk-fade::-webkit-scrollbar{display:none}
+.lk-fade>.lk-seg{width:max-content;min-width:100%}
+.lk-more-end{--lk-more:linear-gradient(90deg,var(--ink) calc(100% - 32px),transparent)}
+.lk-more-start{--lk-more:linear-gradient(90deg,transparent,var(--ink) 32px)}
+.lk-more-start.lk-more-end{--lk-more:linear-gradient(90deg,transparent,var(--ink) 32px,var(--ink) calc(100% - 32px),transparent)}
+}
 .lk-tabs{display:flex;gap:18px;border:0}
 .lk-tabs>*{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;
  font:700 .875rem/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-decoration:none;cursor:pointer;
