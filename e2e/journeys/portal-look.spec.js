@@ -170,7 +170,7 @@ test('@phone the particle water turned off on a phone: no WebGL context is ever 
   await openEditor(page, 'look');
   const water = page.getByRole('switch', { name: 'Particle water' });
   await expect(water).toBeChecked();
-  await expect(page.getByText('Off: the top shows a still painted sunset. Lighter on phones.')).toBeVisible();
+  await expect(page.getByText('Off: the top shows a still painted sunset, and no particles are behind the pages. Lighter on phones.')).toBeVisible();
   await water.uncheck();
   await expect(said(page, 'Particle water: off')).toBeAttached();
   await saved(page);
@@ -193,6 +193,16 @@ test('@phone the particle water turned off on a phone: no WebGL context is ever 
   await expect(page.locator('.hero .sun')).toBeVisible();
   await expect(page.locator('.hero .sea-mask')).toBeAttached();
   expect(await page.evaluate(() => typeof window.SCShore)).toBe('undefined');
+  // Step 45: nor any particle behind the pages, moving or still, on this page or the other two.
+  const ground = () => page.evaluate(() => ({ water: document.documentElement.dataset.water, picture: getComputedStyle(document.body, '::before').display, shore: typeof window.SCShore, canvas: document.querySelectorAll('#drift').length }));
+  const NOTHING = { water: 'off', picture: 'none', shore: 'undefined', canvas: 0 };
+  expect(await ground()).toEqual(NOTHING);
+  for (const path of ['/gallery', '/pay']) {
+    await page.goto(path);
+    expect(await ground(), path).toEqual(NOTHING);
+  }
+  await page.goto('/');
+  await homeReady(page);
 
   const u = unique();
   await eventCard(page, 'June Circuit').getByRole('button', { name: 'Register' }).click();

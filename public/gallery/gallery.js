@@ -61,4 +61,5 @@
     host.innerHTML = html;
     if (window.SCUI.art) window.SCUI.art();
   });
+  if (window.SCShore) window.SCShore.drift(); /* the particles behind the page (step 45) */
 })();

@@ -1,0 +1,110 @@
+// Step 45: how much the particles behind the page take from the contrast of the words on it, read from the drawn page.
+// docs/design/0.8/depth.md: "Under words the field may lower a word's contrast by no more than .3 (measured on the drawn
+// page, not on the tokens)".
+//
+// A word on bare ground is one with nothing filled between it and the page: a word on a card, a button or a photo has
+// that behind it, and the field is under those. (The quiet patch under a word is no fill: it is what is measured.) For each line of such words the page is photographed twice with every
+// word left out, once with the field and once without; the ground is the mean of the pixels in the line's box, and the
+// contrast is WCAG's, of the word's own colour with each ground. Single points are smaller than a letter's stroke, so it
+// is the mean that a word is read against.
+
+/** In the page: each line of words on bare ground inside the screen, with its colour and its box. */
+function lines() {
+  const probe = document.createElement('i'); probe.style.background = 'var(--quiet)'; document.body.append(probe);
+  const alpha = (/\/ [\d.]+\)$/.exec(getComputedStyle(probe).backgroundColor) || ['none'])[0]; probe.remove();
+  const out = [], bareGround = (el) => {
+    for (; el && el !== document.body; el = el.parentElement) {
+      const s = getComputedStyle(el);
+      if (s.backgroundImage !== 'none' && s.webkitBackgroundClip !== 'text') return false;
+      if (!/^(transparent|rgba\(0, 0, 0, 0\)|.*\/ 0\))$/.test(s.backgroundColor) && !s.backgroundColor.endsWith(alpha)) return false;
+      if (s.position === 'fixed' || s.position === 'sticky' || Number(s.opacity) < 1) return false;
+    }
+    return !!el;
+  };
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const el = node.parentElement;
+    if (!node.textContent.trim() || /^(SCRIPT|STYLE|NOSCRIPT)$/.test(el.tagName) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (!bareGround(el)) continue;
+    const range = document.createRange(); range.selectNodeContents(node);
+    for (const r of range.getClientRects()) {
+      if (r.width < 8 || r.height < 8 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) continue;
+      const over = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (!over || !(over === el || el.contains(over) || over.contains(el))) continue; // under the dock, say
+      out.push({ words: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 40), color: getComputedStyle(el).color, box: [r.left, r.top, r.width, r.height].map(Math.round) });
+    }
+  }
+  return out;
+}
+
+/** In the page: the two photographs as pixels, and each line's contrast on the ground with the field and without. */
+async function read({ rows, withField, without }) {
+  const linear = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+  const lum = ([r, g, b]) => .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+  const pixels = async (b64) => {
+    const image = new Image(); image.src = 'data:image/png;base64,' + b64; await image.decode();
+    const c = document.createElement('canvas'); c.width = image.naturalWidth; c.height = image.naturalHeight;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(image, 0, 0); return x;
+  };
+  const dot = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgb = (color) => { dot.clearRect(0, 0, 1, 1); dot.fillStyle = color; dot.fillRect(0, 0, 1, 1); return [...dot.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+  const [a, b] = [await pixels(withField), await pixels(without)];
+  const mean = (x, [l, t, w, h]) => { const d = x.getImageData(l, t, w, h).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += lum([d[i], d[i + 1], d[i + 2]]); return sum / (d.length / 4); };
+  const ratio = (p, q) => (Math.max(p, q) + .05) / (Math.min(p, q) + .05);
+  return rows.map((row) => {
+    const word = lum(rgb(row.color)), on = ratio(word, mean(a, row.box)), off = ratio(word, mean(b, row.box));
+    return { ...row, on, off, lost: off - on };
+  });
+}
+
+const NO_WORDS = '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important;caret-color:transparent!important}';
+const NO_FIELD = '#drift,body::before,.lk-ground::before{visibility:hidden!important}';
+
+/** Every line of words on bare ground on the screen as it stands, each with its contrast over the field (`on`), without
+ *  it (`off`) and the difference (`lost`). Nothing may move meanwhile: rest the field first. */
+export async function wordsOverField(page) {
+  const rows = await page.evaluate(lines);
+  if (!rows.length) return [];
+  const put = (css) => page.evaluate((css) => { const s = new CSSStyleSheet(); s.replaceSync(css); document.adoptedStyleSheets = [...document.adoptedStyleSheets, s]; return document.adoptedStyleSheets.length; }, css);
+  const take = () => page.evaluate(() => { document.adoptedStyleSheets = document.adoptedStyleSheets.slice(0, -1); });
+  const photo = async () => (await page.screenshot({ scale: 'css' })).toString('base64');
+  await put(NO_WORDS);
+  const withField = await photo();
+  await put(NO_FIELD);
+  const without = await photo();
+  await take(); await take();
+  return page.evaluate(read, { rows, withField, without });
+}
+
+/**
+ * In the page: where the quiet patch (--quiet, public/look.css "ground") is missing or in the wrong place.
+ *   bare  words on the bare ground with no patch under them
+ *   over  a patch laid on something with a fill of its own, where it would show as a stain
+ * A class or two names each, once.
+ */
+export function quietGround() {
+  const probe = document.createElement('i'); probe.style.background = 'var(--quiet)'; document.body.append(probe);
+  const quiet = getComputedStyle(probe).backgroundColor; probe.remove();
+  const alpha = (/\/ ([\d.]+)\)$/.exec(quiet) || [])[1];
+  if (!alpha) return { bare: ['--quiet is not set'], over: [] };
+  const name = (el) => el.tagName.toLowerCase() + [...el.classList].slice(0, 3).map((c) => '.' + c).join('');
+  const path = (el) => { const out = []; for (; el && el !== document.body && out.length < 3; el = el.parentElement) out.unshift(name(el)); return out.join(' > '); };
+  const patched = (s) => s.backgroundColor.endsWith(`/ ${alpha})`);
+  const filled = (s) => (s.backgroundImage !== 'none' && s.webkitBackgroundClip !== 'text') || (!!s.backdropFilter && s.backdropFilter !== 'none')
+    || (!patched(s) && !/^(transparent|rgba\(0, 0, 0, 0\)|.*\/ 0\))$/.test(s.backgroundColor));
+  const up = (el, what) => { for (; el && el !== document.body; el = el.parentElement) { const found = what(getComputedStyle(el), el); if (found) return found; } return null; };
+  const bare = new Set(), over = new Set();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const el = node.parentElement;
+    // A window's words are on the window or its curtain, and a field's mark is on the field beside it.
+    if (!node.textContent.trim() || el.closest('.sr,option,svg,script,style,noscript,dialog,.lk-find') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (!up(el, (s, e) => (e.matches('.lk-ground') ? null : filled(s) || patched(s)))) bare.add(path(el));
+  }
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el.closest('.sr') || !patched(getComputedStyle(el)) || !el.checkVisibility()) continue;
+    const on = up(el.parentElement, (s, e) => (e.matches('.lk-ground') ? 'ground' : filled(s) ? name(e) : null));
+    if (on && on !== 'ground') over.add(`${path(el)} on ${on}`);
+  }
+  return { bare: [...bare], over: [...over] };
+}

@@ -81,7 +81,7 @@ change what is behind the words. `SC_CONTRAST=1` prints every ratio. Axe checks 
 - After "Header and footer" in the outline, on phones too. Four set cards in one radio group ("Colours"): name, line,
   five swatches and the glass word "Live" on the published one (from step 35; it said "Now on the site"); choosing one
   is announced in the toast. Three switches (`role="switch"`), each with its line: Motion "Off: nothing moves or fades
-  in, for everyone.", Particle water "Off: the top shows a still painted sunset. Lighter on phones.", Sound "Off: the
+  in, for everyone.", Particle water "Off: the top shows a still painted sunset, and no particles are behind the pages. Lighter on phones.", Sound "Off: the
   sound player is not shown, and no sound can start."
 - A change is structural, as in step 13: it saves one second after the last change, and the preview reloads in the
   chosen set. Undo and redo cover it.

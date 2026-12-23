@@ -5,9 +5,11 @@
    disabled control. docs/look.md says which part is in which file. */
 
 /* ── part: ground (step 28) ── */
-/* A pane that covers the page with the ground: its pattern is its own layer (look.css, "ground"). */
+/* A pane that covers the page with the ground: its picture is its own layer (look.css, "ground"). */
 .lk-ground{background:var(--bg);isolation:isolate;clip-path:inset(0)}
 :where(.lk-ground){position:relative}
+/* These have a fill of their own: no quiet patch under the words in them (look.css, "ground"). */
+.lk-rows,.lk-note,.lk-topbar,.lk-page-sheet{--quiet:transparent}
 /* ── end: ground ── */
 
 /* ── part: stats (step 44) ── */
@@ -238,6 +240,8 @@
 .lk-menu{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;gap:var(--s-2);min-width:min(20rem,100%);padding:10px;border-radius:var(--r-raised);
  background:var(--fill-raised);box-shadow:var(--depth-raised)}
 .lk-menu .lk-btn{justify-content:flex-start;white-space:normal;text-align:left}
+/* A row in it is flat: it lies on the menu's own fill, and a navigation link has none of its own (ASSERT 10). */
+.lk-menu .lk-ledge{background:var(--surface-2)}
 .lk-page-sheet{position:relative;padding:22px var(--s-4) var(--s-6);border-radius:var(--r-alert) var(--r-alert) 0 0;background:var(--fill-raised);
  box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge);animation:lk-rise var(--spring-t) var(--spring) both}
 .lk-page-sheet::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;border-radius:var(--r-tick);background:var(--neutral);transform:translateX(-50%)}

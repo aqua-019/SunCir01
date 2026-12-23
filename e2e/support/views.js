@@ -1533,7 +1533,7 @@ async function steadyWindow(page, onItsOwn) {
   await page.evaluate(async (onItsOwn) => {
     const sheet = [...document.styleSheets].find((s) => { try { return s.cssRules && s.href && new URL(s.href).origin === location.origin; } catch { return false; } });
     const rules = ['#sea{visibility:hidden!important}'];
-    if (onItsOwn) rules.push('.top,.dock{visibility:hidden!important}', 'body::before,.lk-alt::before,.lk-ground::before{visibility:hidden!important}');
+    if (onItsOwn) rules.push('.top,.dock{visibility:hidden!important}', 'body::before,.lk-ground::before{visibility:hidden!important}');
     for (const rule of rules) sheet.insertRule(rule, sheet.cssRules.length);
     const running = [];
     for (const d of document.querySelectorAll('dialog.sc-dlg[open]')) {

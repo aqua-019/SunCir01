@@ -27,6 +27,18 @@ html{scroll-behavior:auto}
 /* The site's Motion switch off (step 14): the same as reduced motion, for every visitor. */
 html[data-motion=off],html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important}
 html[data-motion=off]{scroll-behavior:auto}
+/* ── part: drift (step 45) ── */
+/* The particles behind the page (public/shore.js, mode 3): one canvas fixed to the screen, over the ground and its bands
+   and under everything else, as tall as the screen without a phone's address bar, so a scroll never resizes it.
+   data-drift is on <html> from its first frame: the still picture (look.css, "ground") gives way to it. */
+#drift{position:fixed;inset:0;z-index:-1;width:100%;height:100vh;height:100lvh;pointer-events:none;opacity:0}
+body::before,#drift{transition:opacity var(--spring-fx-t) var(--spring-fx)}
+html[data-drift] #drift{opacity:1}
+html[data-drift] body::before{opacity:0}
+@media print{
+#drift{display:none}
+}
+/* ── end: drift ── */
 /* buttons: colour-only hover, pressed state is instant */
 .lnk{background:none;border:0;padding:.55rem .25rem;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
 .tag{display:inline-flex;align-items:center;min-height:26px;padding:0 .625rem;border-radius:0;background:var(--fill-gold);color:var(--on-gold);font-size:var(--fs-small);font-weight:700}
@@ -519,7 +531,7 @@ table.res{font-size:var(--fs-label)}
 .faq-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--s-5) var(--s-7);align-items:start}
 .faq-sec{display:grid;gap:var(--s-2)}
 .faq-sec h3{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;color:var(--ink-3)}
-.faq-g .fq{border:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);transition:background-color var(--spring-fx-t) var(--spring-fx)}
+.faq-g .fq{--quiet:transparent;border:0;border-radius:var(--r-panel);background:var(--surface);box-shadow:var(--depth-panel);transition:background-color var(--spring-fx-t) var(--spring-fx)}
 .faq-g .fq[open]{background:var(--fill-raised);box-shadow:var(--depth-raised)}
 .faq-g .fq summary>span{min-width:0}
 .faq-g .fq summary{min-height:52px;padding:var(--s-3) var(--s-4);border-radius:inherit;font-weight:600;line-height:1.35}

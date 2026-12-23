@@ -70,7 +70,7 @@ test('one file in, one file out: every file of public/ is in dist/ under its own
     assert.equal(kinds['ui.css'], 'css');
     assert.equal(kinds['fonts/v1/fonts.css'], 'css');
     assert.equal(kinds['shared/rules.js'], 'js');
-    for (const path of ['admin/vendor/qr/index.js', 'admin/vendor/qr/decode.js', 'admin/vendor/qr/LICENSE', 'look/tide.svg', 'media/logo.jpg', 'fonts/v1/barlow-400-latin.woff2']) assert.equal(kinds[path], 'copy', path);
+    for (const path of ['admin/vendor/qr/index.js', 'admin/vendor/qr/decode.js', 'admin/vendor/qr/LICENSE', 'look/drift.webp', 'media/logo.jpg', 'fonts/v1/barlow-400-latin.woff2']) assert.equal(kinds[path], 'copy', path);
   });
 });
 

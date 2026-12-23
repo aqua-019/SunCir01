@@ -61,7 +61,7 @@ const ROLES = {
   '--num': 'big numbers', '--tide': 'tide', '--mauve': 'dusk', '--ok': 'success', '--err': 'error', '--focus': 'focus ring',
   '--paper': 'paper', '--on-paper': 'on paper',
   '--glass': 'glass tint', '--glass-p': 'glass tint, portal', '--glass-solid': 'glass tint, solid', '--glass-rim': 'glass rim', '--glass-edge': 'glass edge',
-  '--shadow': 'shadow', '--pat': 'pattern',
+  '--shadow': 'shadow',
   '--sky-1': 'sky 1', '--sky-2': 'sky 2', '--sky-3': 'sky 3', '--sky-4': 'sky 4', '--sky-5': 'sky 5',
   '--water-1': 'water, near', '--water-2': 'water, far', '--sun-1': 'sun disc',
   '--water-deep': 'particle water, deep', '--water-sea': 'particle water, sea', '--water-coral': 'particle water, coral', '--water-gold': 'particle water, gold',
@@ -72,8 +72,8 @@ const SIDED = ['--bg', '--bg-alt', '--surface', '--surface-2', '--well', '--cora
 for (const name of SIDED) Object.assign(ROLES, { [`${name}-lit`]: `${ROLES[name]}, lit side`, [`${name}-shade`]: `${ROLES[name]}, shaded side` });
 // Written another way than oklch(), and why. Each gives its oklch() beside it.
 const WATER = ['--water-deep', '--water-sea', '--water-coral', '--water-gold', '--water-foam', '--water-sand', '--water-wet'];   // hex, always: shore.js reads a hex and nothing else
-const TRANSLUCENT = ['--glass', '--glass-p', '--glass-solid', '--glass-rim', '--shadow', '--pat'];   // rgba(), as tokens.md gives them
-const MAY_BE_NOTHING = ['--glass-edge', '--shadow', '--pat'];   // transparent: a set with no edge, no shadow or no pattern
+const TRANSLUCENT = ['--glass', '--glass-p', '--glass-solid', '--glass-rim', '--shadow'];   // rgba(), as tokens.md gives them
+const MAY_BE_NOTHING = ['--glass-edge', '--shadow'];   // transparent: a set with no edge or no shadow
 
 // Where a set's tokens are written: [file, the block's selector].
 const SETS = [['site/templates/home.html', ':root'], ['public/gallery/gallery.css', ':root'], ['public/pay/pay.css', ':root'], ['public/admin/admin.css', ':where(:root)'],

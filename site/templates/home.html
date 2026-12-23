@@ -58,7 +58,7 @@
  /* glass, shadow and the pattern */
  --glass:rgba(30,38,58,.46)/* glass tint · oklch(.271 .039 267.1 / .46) */;--glass-p:rgba(30,38,58,.50)/* glass tint, portal · oklch(.271 .039 267.1 / .50) */;--glass-solid:rgba(30,38,58,.92)/* glass tint, solid · oklch(.271 .039 267.1 / .92) */;
  --glass-rim:rgba(255,255,255,.30)/* glass rim · oklch(1 0 0 / .30) */;--glass-hi:.34;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(4,1,18,.55)/* shadow · oklch(.1 .05 289.3 / .55) */;
- --pat:rgba(240,234,225,.075)/* pattern · oklch(.939 .014 78.3 / .075) */;
+ --drift:.55;
  /* the sky, the sun and the water */
  --sky-1:oklch(.228 .064 266)/* sky 1 · #0E1A3A */;--sky-2:oklch(.364 .082 254)/* sky 2 · #1C3F68 */;
  --sky-3:oklch(.511 .061 328.5)/* sky 3 · #7A5A78 */;--sky-4:oklch(.696 .144 38.5)/* sky 4 · #E77A57 */;
@@ -147,7 +147,7 @@ figure.shot figcaption{font-size:var(--fs-label);color:var(--ink-2)}
    off the painted sea is what shows. High contrast: a plain dark sky, a gold sun, no blur. The words sit on the sky
    (test/site-themes.test.js holds the heading at 3:1 on every stop behind it); the next event's card is the one glass
    card, its tint strong enough that its words (all in --ink) pass on every sky stop, on the sun and on the sea. */
-.hero{position:relative;isolation:isolate;overflow:hidden;min-height:690px;display:flex;flex-direction:column;
+.hero{--quiet:transparent;position:relative;isolation:isolate;overflow:hidden;min-height:690px;display:flex;flex-direction:column;
  background:linear-gradient(180deg,var(--sky-1) 0%,var(--sky-2) 30%,var(--sky-3) 55%,var(--sky-4) 74%,var(--sky-5) 82%)}
 .sea-mask{position:absolute;left:0;right:0;top:56%;bottom:0;z-index:-3;
  background:repeating-linear-gradient(180deg,color-mix(in srgb,var(--sun-1) 12%,transparent) 0 1px,transparent 1px 9px),linear-gradient(180deg,color-mix(in srgb,var(--sky-5) 50%,var(--water-1)) 0%,var(--water-1) 20%,var(--water-2) 100%);

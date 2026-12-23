@@ -103,7 +103,8 @@ inside the fill. A big number is clipped only where the browser clips a fill to 
 colours; its `color` stays `--num`, which is what shows everywhere else.
 
 **What stays flat, and why**: a panel (it is the ground the raised parts stand on), and what is drawn as one (a note, a
-tip, Editor Mode's items); a table and its open rows; a photo, a video and the place one is loading into; the printed pass
+tip, Editor Mode's items); a menu's rows (they lie on
+the menu's own fill); a table and its open rows; a photo, a video and the place one is loading into; the printed pass
 and the emails; a field, a checkbox, a radio and a switch (small controls whose colour changes on the spring, which a
 gradient cannot do); the Ink button and a chosen segment (ink is a word's colour and has no sides); an error's red, which
 has none either; a rule, a dot or a dash under 5 px; the numbers screen's charts (SVG, whose bars are read against each

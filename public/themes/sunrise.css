@@ -40,7 +40,7 @@
  /* glass, shadow and the pattern */
  --glass:rgba(253,250,245,.58)/* glass tint · oklch(.986 .007 80.7 / .58) */;--glass-p:rgba(253,250,245,.62)/* glass tint, portal · oklch(.986 .007 80.7 / .62) */;--glass-solid:rgba(253,250,245,.92)/* glass tint, solid · oklch(.986 .007 80.7 / .92) */;
  --glass-rim:rgba(255,255,255,.95)/* glass rim · oklch(1 0 0 / .95) */;--glass-hi:.70;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(5,3,0,.22)/* shadow · oklch(.1 .021 95.4 / .22) */;
- --pat:rgba(36,28,23,.075)/* pattern · oklch(.234 .016 53.8 / .075) */;
+ --drift:.55;
  /* the sky, the sun and the water */
  --sky-1:oklch(.926 .028 70.9)/* sky 1 · #F3E4D3 */;--sky-2:oklch(.891 .053 56.7)/* sky 2 · #F7D3BA */;
  --sky-3:oklch(.811 .09 47.6)/* sky 3 · #F2B08F */;--sky-4:oklch(.74 .119 40.3)/* sky 4 · #EA9070 */;

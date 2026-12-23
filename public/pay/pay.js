@@ -312,4 +312,5 @@
     if (t && t !== page.token) { page.token = t; page.signup = null; loadInfo(null); }
   });
   start();
+  if (window.SCShore) window.SCShore.drift(); /* the particles behind the page (step 45) */
 })();

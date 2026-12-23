@@ -210,9 +210,9 @@ for (const theme of THEME_LIST) {
   });
 }
 
-test('High contrast: no pattern, no blur, solid controls with a white edge, larger type, underlined links, a 4 px ring', () => {
+test('High contrast: no particles, no blur, solid controls with a white edge, larger type, underlined links, a 4 px ring', () => {
   const hc = tokensOf('high-contrast');
-  assert.equal(hc['--pat'], 'transparent');
+  assert.equal(hc['--drift'], '0', 'no particle and no still picture (step 45)');
   assert.equal(hc['--glass-fx'], '0', 'no blur, no fringe');
   assert.equal(hc['--glass-hi'], '0', 'no specular');
   assert.equal(hexOf(colorOf(hc, '--glass')), '#111111', 'solid glass');
@@ -225,7 +225,7 @@ test('High contrast: no pattern, no blur, solid controls with a white edge, larg
     const t = tokensOf(id);
     assert.equal(t['--glass-fx'], '1', `${id} blurs`);
     assert.equal(colorOf(t, '--glass-edge')[3], 0, `${id}: no edge`);
-    assert.ok(colorOf(t, '--pat')[3] > 0, `${id} draws the pattern`);
+    assert.ok(Number(t['--drift']) > 0 && Number(t['--drift']) <= .55, `${id} draws the drift, no stronger than depth.md's .55`);
   }
 });
 

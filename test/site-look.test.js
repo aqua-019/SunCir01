@@ -122,7 +122,7 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
   assert.ok(spec.themes.every((t) => t.name && t.line && t.swatches.length === 5));
   assert.deepEqual(spec.switches.map((w) => w.line), [
     'Off: nothing moves or fades in, for everyone.',
-    'Off: the top shows a still painted sunset. Lighter on phones.',
+    'Off: the top shows a still painted sunset, and no particles are behind the pages. Lighter on phones.',
     'Off: the sound player is not shown, and no sound can start.',
   ]);
 });
@@ -374,7 +374,14 @@ test('Particle water off: no canvas, no particle meter and no shore.js; the pain
   assert.match(html, /<div class="sea-mask" aria-hidden="true"><\/div><div class="sun" aria-hidden="true"><\/div>/);
   assert.match(html, /<h1>/);
   assert.match(html, /<script defer src="home.js"><\/script>/, 'the page script still runs (public/home.js starts the water only with shore.js)');
-  for (const page of ['gallery', 'pay']) assert.equal(draw(look({ water: false }), page), draw(defaultDocument(), page), page);
+  // Step 45: the particles are behind the gallery and the pay page too, and data-water takes the still picture away.
+  assert.match(html, /^<!DOCTYPE html>\n<html lang="en" data-water="off">\n/);
+  assert.doesNotMatch(on, /data-water/);
+  for (const page of ['gallery', 'pay']) {
+    const tag = '<script defer src="/shore.js"></script>\n', full = draw(defaultDocument(), page);
+    assert.ok(full.includes(tag), page);
+    assert.equal(draw(look({ water: false }), page).replace(' data-water="off"', ''), full.replace(tag, ''), page);
+  }
   // the words stay in the document
   const doc = look({ water: false });
   assert.equal(validate(doc).ok, true);
@@ -402,7 +409,7 @@ test('all three off, in every colour set: each leaves out its part, and the page
     assert.equal(validate(doc).ok, true, id);
     for (const page of PAGES) {
       const html = draw(doc, page);
-      assert.match(html, /<html lang="en" data-motion="off">/, `${id} ${page}`);
+      assert.match(html, /<html lang="en" data-motion="off" data-water="off">/, `${id} ${page}`);
       assert.doesNotMatch(html, /shore\.js|<canvas|data-sc-sound/, `${id} ${page}`);
     }
   }

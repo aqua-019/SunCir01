@@ -38,7 +38,7 @@
  /* glass, shadow and the pattern */
  --glass:rgba(30,38,58,.46)/* glass tint · oklch(.271 .039 267.1 / .46) */;--glass-p:rgba(30,38,58,.50)/* glass tint, portal · oklch(.271 .039 267.1 / .50) */;--glass-solid:rgba(30,38,58,.92)/* glass tint, solid · oklch(.271 .039 267.1 / .92) */;
  --glass-rim:rgba(255,255,255,.30)/* glass rim · oklch(1 0 0 / .30) */;--glass-hi:.34;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(4,1,18,.55)/* shadow · oklch(.1 .05 289.3 / .55) */;
- --pat:rgba(240,234,225,.075)/* pattern · oklch(.939 .014 78.3 / .075) */;
+ --drift:.55;
  /* the sky, the sun and the water */
  --sky-1:oklch(.228 .064 266)/* sky 1 · #0E1A3A */;--sky-2:oklch(.364 .082 254)/* sky 2 · #1C3F68 */;
  --sky-3:oklch(.511 .061 328.5)/* sky 3 · #7A5A78 */;--sky-4:oklch(.696 .144 38.5)/* sky 4 · #E77A57 */;
@@ -57,7 +57,7 @@
    at 22% and its sign) with its line under it, and the one Sun, Pay with PayPal, at 48 px. The sandbox note is an
    outline tag. Back to Sunset Circuit is a Start-line cut. The CSP has no 'unsafe-inline': classes only. */
 .pay-bar-in{display:flex;align-items:center;justify-content:center;min-height:64px;padding:env(safe-area-inset-top) var(--s-4) 0}
-.logo{display:inline-flex;align-items:center;gap:.55rem;min-height:44px;font:800 var(--fs-lead)/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
+.logo{background:var(--quiet);display:inline-flex;align-items:center;gap:.55rem;min-height:44px;font:800 var(--fs-lead)/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);text-decoration:var(--link-deco)}
 .logo img{display:block;width:32px;height:32px;border-radius:var(--r-pill)}
 
 .pay{display:grid;justify-items:center;gap:var(--s-6);width:min(30rem,100% - 2rem);margin-inline:auto;padding:var(--s-4) 0 var(--s-foot)}

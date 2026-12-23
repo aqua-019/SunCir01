@@ -47,7 +47,7 @@ function countIn(file) {
 
 // What each stylesheet writes, at most: [text sizes in px, fluid sizes, radii, shadow shapes, spacings].
 const MOST = {
-  'public/look.css': [10, 2, 10, 16, 23], // step 45: the Sun's and the Ledge's shadows are tokens of their own, so a hover adds light to them
+  'public/look.css': [10, 2, 10, 17, 23], // step 45: the Sun's and the Ledge's shadows are tokens of their own, so a hover adds light to them; and --soft, the edge of the quiet patch under words
   'public/admin/kit.css': [8, 0, 8, 14, 17], // step 45: the portal's part of the kit, out of look.css
   'public/ui.css': [13, 2, 7, 10, 24],
   'public/sections.css': [5, 3, 3, 3, 11],
@@ -56,7 +56,7 @@ const MOST = {
   'public/gallery/gallery.css': [3, 2, 4, 2, 13],
   'public/pay/pay.css': [5, 1, 4, 0, 13],
   'site/templates/home.html': [11, 5, 4, 0, 22],
-  all: [17, 14, 11, 24, 44],
+  all: [17, 14, 11, 25, 44],
 };
 const KINDS = ['sizes', 'fluid', 'radii', 'shadows', 'spacings'];
 

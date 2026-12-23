@@ -5,7 +5,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { THEME_LIST } from '../lib/site/themes.js';
 
@@ -101,16 +101,38 @@ test('look.css: every motion is a spring; reduced motion and Motion off build no
   assert.match(css, /animation:lk-sheen 5s linear 1\.2s infinite/, 'the sheen every 5 s, after 1.2 s');
 });
 
-test('look.css: the pattern is the tile, as a mask, behind everything, never printed; the press is .96', () => {
-  assert.match(css, /body::before,\.lk-alt::before,\.lk-ground::before\{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var\(--pat\);/);
-  assert.match(css, /-webkit-mask:url\(\/look\/tide\.svg\) 0 0\/168px 168px repeat;mask:url\(\/look\/tide\.svg\) 0 0\/168px 168px repeat/);
-  assert.match(css, /@media print\{\s*body::before,\.lk-alt::before,\.lk-ground::before\{display:none\}/);
+test('look.css: the ground is the drift\'s still picture, as a mask, behind everything, never printed; the press is .96', () => {
+  assert.match(css, /body::before,\.lk-ground::before\{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var\(--drift\);/);
+  assert.match(css, /background:linear-gradient\(142deg,var\(--water-coral\),var\(--tide\)\);/, 'the particles\' two colours');
+  assert.match(css, /-webkit-mask:url\(\/look\/drift\.webp\) 0 0\/512px 512px repeat;mask:url\(\/look\/drift\.webp\) 0 0\/512px 512px repeat/);
+  assert.match(css, /html\[data-water=off\] body::before\{display:none\}/, 'Particle water off: no still picture either');
+  assert.match(css, /@media print\{\s*body::before,\.lk-ground::before\{display:none\}/);
+  // An alternate band is under the one fixed layer: its colour is an element of its own, below the field.
+  assert.match(css, /\.lk-band\{position:absolute;inset:0;z-index:-2;background:var\(--bg-alt\)\}/);
+  for (const f of ['lanes', 'events', 'book', 'faq']) {
+    assert.match(read(`site/templates/sections/${f}.html`), /^<section class="[^"]*\blk-alt\b[^"]*" id="\w+">\n <i class="lk-band" aria-hidden="true"><\/i>\n/, f);
+  }
   assert.match(css, /\.lk-btn:active\{transform:scale\(\.96\)/);
   assert.match(css, /\.lk-ink:active,\.lk-ledge:active\{transform:translateY\(3px\)/);
-  const tile = read('public/look/tide.svg');
-  assert.match(tile, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="168" height="168"/);
-  assert.match(tile, /stroke-width="1\.2" stroke-linecap="round"/);
-  assert.doesNotMatch(tile, /<script|on\w+=|href=/i, 'a plain drawing');
+});
+
+test('drift.webp: 512 px, see-through, at most 20 KB; the tide tile it replaced is gone (step 45)', () => {
+  const file = readFileSync(new URL('../public/look/drift.webp', import.meta.url));
+  assert.ok(file.length <= 20 * 1024, `${file.length} bytes`);
+  assert.equal(file.toString('latin1', 0, 4) + file.toString('latin1', 8, 12), 'RIFFWEBP');
+  const at = file.indexOf('VP8L');
+  assert.ok(at > 0, 'packed without loss');
+  const bits = file.readUInt32LE(at + 9); // after the chunk's name, its length and the signature byte
+  assert.deepEqual([(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1, (bits >> 28) & 1], [512, 512, 1], 'width, height, alpha');
+  assert.equal(existsSync(new URL('../public/look/tide.svg', import.meta.url)), false);
+});
+
+test('nothing bright passes behind words: words on the bare ground lay a patch of it; what has a fill turns the patch off', () => {
+  assert.match(css, /:where\(h1,h2,h3,h4,p,[^{}]*\)\{background:var\(--quiet\);box-shadow:var\(--soft\) var\(--quiet\)\}/, 'no weight, so any rule of a part\'s own wins');
+  assert.match(css, /body,\.lk-ground\{--quiet:color-mix\(in oklab,var\(--bg\) 91%,transparent\)\}/);
+  assert.match(css, /\.lk-alt\{--quiet:color-mix\(in oklab,var\(--bg-alt\) 91%,transparent\)\}/);
+  const off = rules(css).filter((r) => r.body.includes('--quiet:transparent')).map((r) => r.sel).join(',').split(',');
+  for (const part of ['dialog', '.lk-panel', '.lk-raised', '.lk-well', '.lk-glass', '.lk-window-b']) assert.ok(off.includes(part), part);
 });
 
 test('look.css: a line, mark or icon that is a state\'s only sign is --coral-text, never --coral', () => {
@@ -162,7 +184,7 @@ test('look.css: no shadow in High contrast: every blurred drop is --shadow or dr
 });
 
 test('look.css: no style here needs an inline style or a font that is not the site\'s', () => {
-  assert.doesNotMatch(css, /@import|url\((?!\/look\/tide\.svg\))/, 'the tile is the only file it names');
+  assert.doesNotMatch(css, /@import|url\((?!\/look\/drift\.webp\))/, 'the still picture is the only file it names');
   assert.doesNotMatch(css, /font-family:(?!var\(--font-[db]\))|font:[^;]*?(Arial|Helvetica|serif)/);
 });
 

@@ -51,7 +51,7 @@
  /* step 44: the rest of the scale (docs/look.md, "The scales"). A page's plain text is 1rem, the browser's own. */
  --fs-micro:.6875rem;--fs-lead:1.125rem;--fs-name:1.25rem;--fs-part:1.4375rem;--fs-head:1.6875rem;--fs-num:1.875rem;--fs-figure:2.0625rem;
  /* a shadow's shape, its colour after it: a hairline, a ring, a rule at the start; and the small lift of a chosen segment */
- --hair:inset 0 0 0 1px;--ring:inset 0 0 0 2px;--edge:inset 4px 0 0;--lift:0 4px 12px -4px var(--shadow);
+ --hair:inset 0 0 0 1px;--ring:inset 0 0 0 2px;--edge:inset 4px 0 0;--lift:0 4px 12px -4px var(--shadow);--soft:0 0 8px 4px;
  /* spacing, on a 4 px grid */
  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:20px;--s-6:24px;--s-7:28px;--s-8:32px;--s-10:40px;--s-12:48px;
  /* and three the parts share: over a part of a screen, under the last thing on a page, an icon's room in a field */
@@ -71,15 +71,28 @@
 /* ── end: kit tokens ── */
 
 /* ── part: ground (step 28) ── */
-/* The tide pattern on every ground: a fixed layer behind everything, filled with --pat through the tile as a mask.
-   High contrast's --pat is transparent. An alternate ground (lk-alt) or a pane that covers the page (lk-ground) draws
-   its own layer. Never inside a photo, a video or a table, and never printed. (lk-ground itself: public/admin/kit.css.) */
-body::before,.lk-alt::before,.lk-ground::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--pat);
- -webkit-mask:url(/look/tide.svg) 0 0/168px 168px repeat;mask:url(/look/tide.svg) 0 0/168px 168px repeat}
-.lk-alt{background:var(--bg-alt);clip-path:inset(0)}
-:where(.lk-alt){position:relative;isolation:isolate}
+/* The drift's still picture on every ground (step 45): a fixed layer behind everything, the sun to the tide through the
+   picture as a mask, at the set's own strength (--drift, 0 in High contrast). Where the particles move they take its
+   place (ui.css, "drift"). A pane that covers the page (lk-ground) draws its own layer. An alternate band lies under the
+   one layer: its colour is lk-band's, the section's first child, so the field runs on over its edges. Never inside a
+   photo, a video or a table, and never printed. (lk-ground itself: public/admin/kit.css.) */
+body::before,.lk-ground::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--drift);
+ background:linear-gradient(142deg,var(--water-coral),var(--tide));
+ -webkit-mask:url(/look/drift.webp) 0 0/512px 512px repeat;mask:url(/look/drift.webp) 0 0/512px 512px repeat}
+:where(.lk-alt){position:relative}
+.lk-band{position:absolute;inset:0;z-index:-2;background:var(--bg-alt)}
+/* Nothing bright passes behind words: words on the bare ground lay a soft patch of that ground under themselves, and the
+   field is quiet there (depth.md: no word loses more than .3 of its contrast; e2e/look/field.spec.js measures it). What
+   has a fill of its own turns the patch off for the words in it: here the kit's parts, and in each other stylesheet its
+   own. e2e/look/asserts.spec.js finds a word with no patch, and a patch on a fill, on every view. */
+body,.lk-ground{--quiet:color-mix(in oklab,var(--bg) 91%,transparent)}
+.lk-alt{--quiet:color-mix(in oklab,var(--bg-alt) 91%,transparent)}
+:where(h1,h2,h3,h4,p,dt,dd,label,legend,summary,figcaption,table,.hint,.lbl,.lk-tabs,.lk-podium>li>:not(.lk-step),.lk-steps.lk-bare,.lk-rail,.ghost>span,.foot-g>div,.foot-end){background:var(--quiet);box-shadow:var(--soft) var(--quiet)}
+dialog,.lk-panel,.lk-raised,.lk-well,.lk-tip,.lk-btn,.lk-media:not(.ghost),.lk-glass,.lk-dock,.lk-toast,.lk-alert,.lk-sheet,.lk-confirm,.lk-window-b{--quiet:transparent}
+/* Particle water off (Editor Mode, Look): no particle and no still picture. */
+html[data-water=off] body::before{display:none}
 @media print{
-body::before,.lk-alt::before,.lk-ground::before{display:none}
+body::before,.lk-ground::before{display:none}
 }
 /* ── end: ground ── */
 

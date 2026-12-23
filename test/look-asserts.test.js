@@ -46,7 +46,7 @@ test('the checks open the views axe opens, at its widths, compare no picture and
   assert.match(SPEC, /page\.setViewportSize\(\{ width, height: width < 800 \? 844 : 900 \}\)/, 'the screen is axe\'s');
   assert.match(read('e2e/a11y/axe.spec.js'), /page\.setViewportSize\(\{ width, height: width < 800 \? 844 : 900 \}\)/);
   const files = readdirSync(new URL('../e2e/look/', import.meta.url)).sort();
-  assert.deepEqual(files, ['asserts.spec.js', 'canaries.js', 'in-page.js', 'known.json', 'verdicts.js']);
+  assert.deepEqual(files, ['asserts.spec.js', 'canaries.js', 'field.spec.js', 'in-page.js', 'known.json', 'verdicts.js', 'words-over-field.js']);
   for (const f of files) {
     const text = read('e2e/look/' + f);
     assert.doesNotMatch(text, /toHaveScreenshot|toMatchSnapshot/, `${f} compares no picture`);

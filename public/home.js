@@ -1,7 +1,8 @@
 /* The home page's start (step 19): what the inline script at the end of home.html did before, moved into a file so it
    can be deferred like every other script on the page and run after them, in document order (the shared modules, then
    site.js, data.js, shore.js when the particle water is on, api.js, look.js and ui.js). It starts the page (SCUI.init),
-   the particle water when the hero is there and shore.js was drawn (the Particle water switch leaves shore.js out), and
+   the particle water when the hero is there and shore.js was drawn (the Particle water switch leaves shore.js out), the
+   drift behind the rest of the page with it (step 45: one field at a time), and
    the header's "stuck" look once the page scrolls past 40 px.
 
    Step 29 adds the top half's working parts:
@@ -39,10 +40,12 @@
 
   SCUI.init();
   var hero = document.querySelector('.hero'), meter = document.getElementById('meter'), paint;
-  if (hero && window.SCShore) {
-    var sea = SCShore.mount(document.getElementById('sea'), { mode: 1, horizon: .56, sunX: innerWidth > 900 ? .67 : .76, count: 3000000, countPhone: 750000, pointerHost: hero,
+  if (window.SCShore) {
+    var sea = hero && SCShore.mount(document.getElementById('sea'), { mode: 1, horizon: .56, sunX: innerWidth > 900 ? .67 : .76, count: 3000000, countPhone: 750000, pointerHost: hero,
       onStats: function () { if (paint) paint(); }, onLost: function () { meter.hidden = true; } });
-    if (!sea.ok) meter.hidden = true; else paint = SCShore.meter(sea, meter);
+    if (sea) { if (!sea.ok) meter.hidden = true; else paint = SCShore.meter(sea, meter); }
+    /* Behind the rest of the page, once the hero has left the screen (step 45). */
+    SCShore.drift({ hero: sea, el: hero });
   }
   var top = document.querySelector('.top');
   function st() { top.classList.toggle('stuck', scrollY > 40); }
