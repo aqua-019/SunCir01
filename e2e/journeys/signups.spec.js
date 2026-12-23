@@ -2,7 +2,7 @@
 // finding entries with the search, offering a spot and signing up through the offer's link, removing with Undo, the
 // owners' export), the team's note on a sign-up (found by the search, shown on the door screen), and a new event made
 // from an earlier one.
-import { test, expect, unique, signIn, sql, homeReady, registerByApi, BASE } from '../support/fixtures.js';
+import { test, expect, unique, signIn, sql, homeReady, registerByApi, makeEvent, BASE } from '../support/fixtures.js';
 import { FAKE_DOMAIN } from '../../scripts/fakes.mjs';
 import { eventCard, regDialog, fillSignUp, submitSignUp } from '../support/site.js';
 import { openSignUp, cancelThenDo } from '../support/portal.js';
@@ -12,18 +12,6 @@ const waitDialog = (page) => page.getByRole('dialog', { name: 'Waitlist' });
 const finder = (page) => page.getByRole('searchbox', { name: 'Find a person, pass code or message' }).filter({ visible: true });
 const found = (page) => page.locator('[data-bind="found"]');
 const TEAM = `team@${FAKE_DOMAIN}`;
-
-/** A free event with one place, open, in December 2030 (after every seeded event, so never the featured one). */
-function makeEvent(u, fields = {}) {
-  const e = {
-    slug: `wl-${u}`, name: `Tideline Circuit ${u}`, event_date: '2030-12-07', checkin_time: '15:00', start_time: '15:30',
-    venue: 'Oceanfront Park', address: '429 1st St S', city: 'Jacksonville Beach, FL', kind: 'free', fee_adult_cents: 0,
-    fee_youth_cents: 0, capacity: 1, status: 'open', challenges: '{run,pushups}', ...fields,
-  };
-  const cols = Object.keys(e);
-  sql.run(`insert into public.events (${cols.join(', ')}) values (${cols.map((c) => sql.literal(e[c])).join(', ')});`);
-  return e;
-}
 
 /** Joins an event's waitlist through POST /api/message, as the page does. Answers the status. */
 async function joinByApi(request, { event, name, email, adults = 1, youth = 0 }) {

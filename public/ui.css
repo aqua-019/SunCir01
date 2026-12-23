@@ -326,7 +326,7 @@ table.res{font-size:var(--fs-label)}
 .res .lk-status{margin-left:.375rem;vertical-align:middle}
 /* On a phone a name may wrap, its status chip goes under it (and wraps too), and the bar is shorter: rank, name, bar
    and score fit at 320 and 390. */
-@media(max-width:560px){.res tbody th{white-space:normal}.res tbody th .lk-status{display:flex;width:auto;max-width:100%;height:auto;min-height:24px;margin:.375rem 0 0;padding-block:var(--s-1);line-height:1.25;white-space:normal}.barc{min-width:92px}}
+@media(max-width:560px){.res tbody th{white-space:normal}.res tbody th .lk-status{display:flex;width:fit-content;max-width:100%;height:auto;min-height:24px;margin:.375rem 0 0;padding-block:var(--s-1);line-height:1.25;white-space:normal}.barc{min-width:92px}}
 /* The overall standings (step 47): where the columns do not fit the card, rank, athlete and points stay, and the
    challenges are a second line under the name. Four challenges need more room than three. */
 .res-by{flex-wrap:wrap;gap:2px var(--s-2);margin-top:3px;font-weight:400;font-size:var(--fs-small);color:var(--ink-3)}

@@ -63,11 +63,20 @@ export const test = base.extend({
     await use();
   }, { auto: true }],
 
-  resetEach: [async ({ request }, use) => {
-    runSql('truncate table public.rate_limit_hits;');
+  // June Circuit (jun15) has 60 places, which the pictures show, and every journey shares it: whatever sign-ups a journey
+  // makes there, by the API, the page, the door or a walk-up, go again when it ends. A journey that makes many has an
+  // event of its own (makeEvent). The views of the screenshots, axe and the ASSERT checks clear up after themselves.
+  resetEach: [async ({ request }, use, info) => {
+    const journey = ['chromium', 'webkit'].includes(info.project.name);
+    const june = "select g.id from public.registrations g join public.events e on e.id = g.event_id where e.slug = 'jun15'";
+    const before = rows(`truncate table public.rate_limit_hits; ${june};`).map(([id]) => literal(id));
     await request.post('/__fakes/reset');
     await use();
     await request.post('/__test/settings', { data: { email: true, paypal: true, blob: true, database: true, preview: false, media_storage_mb: null } });
+    if (journey) {
+      const made = `${june} and g.id <> all (array[${before.join(', ')}]::uuid[])`;
+      runSql(`delete from public.payments where registration_id in (${made}); delete from public.registrations where id in (${made});`);
+    }
   }, { auto: true }],
 
   /**
@@ -128,6 +137,25 @@ export async function registerByApi(request, { event, people, email, photo = tru
   const data = await r.json();
   expect(r.status(), JSON.stringify(data?.error || {})).toBe(201);
   return data.registration;
+}
+
+/**
+ * An open event of a journey's own: free with one place, unless `fields` say otherwise, in December 2030 (after every
+ * seeded event, so never the featured one). dropEvent takes it away again, with its sign-ups.
+ */
+export function makeEvent(u, fields = {}) {
+  const e = {
+    slug: `wl-${u}`, name: `Tideline Circuit ${u}`, event_date: '2030-12-07', checkin_time: '15:00', start_time: '15:30',
+    venue: 'Oceanfront Park', address: '429 1st St S', city: 'Jacksonville Beach, FL', kind: 'free', fee_adult_cents: 0,
+    fee_youth_cents: 0, capacity: 1, status: 'open', challenges: '{run,pushups}', ...fields,
+  };
+  const cols = Object.keys(e);
+  runSql(`insert into public.events (${cols.join(', ')}) values (${cols.map((c) => literal(e[c])).join(', ')});`);
+  return e;
+}
+export function dropEvent(slug) {
+  runSql(`delete from public.registrations where event_id = (select id from public.events where slug = ${literal(slug)});
+    delete from public.events where slug = ${literal(slug)};`);
 }
 
 // ------------------------------------------------------------------ browser-side fakes

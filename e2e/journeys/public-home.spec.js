@@ -122,4 +122,20 @@ test('the overall standings show rank, athlete and points without sliding, with 
       expect(head.x + head.width, `the points at ${width}`).toBeLessThanOrEqual(box.x + box.width + 0.5);
     }
   }
+  // On a phone a name's chip goes under the name, no wider than its words.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const chips = [];
+  for (const event of [0, 1]) {
+    await pick.nth(event).check();
+    chips.push(...await board.locator('tbody th .lk-status').evaluateAll((all) => all.map((el) => {
+      const words = el.cloneNode(true);
+      words.style.cssText = 'position:absolute;width:max-content';
+      el.after(words);
+      const over = el.offsetWidth - words.offsetWidth;
+      words.remove();
+      return over;
+    })));
+  }
+  expect(chips.length, 'a chip to measure').toBeGreaterThan(0);
+  for (const over of chips) expect(over).toBeLessThanOrEqual(1);
 });

@@ -86,6 +86,10 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   Playwright's image (from step 24; WebKit had to be installed on a laptop before). Every page runs in New York time with reduced motion, which the site supports:
   the particle water renders in software on CI runners and would otherwise hold the main thread.
   `drift.spec.js` (step 45) is the exception: it is about what moves, so motion is on, and each frame draws 2,000 points.
+- **June Circuit's 60 places** (step 47): every journey shares `jun15`, and its 60 places are in the pictures, so the seed
+  keeps them. Whatever sign-ups a journey makes there, by the API, the page or the door, go again when it ends, with their
+  payments (`resetEach` in `e2e/support/fixtures.js`; nothing to add to a journey). One that makes several has an event of
+  its own: `makeEvent(u, fields)`, and `dropEvent(slug)` after it, as in `portal-hold.spec.js`.
 - **Speed** (`e2e/journeys/speed.spec.js`, steps 17 and 20): the reel's `src` only when near; Editor Mode's files on
   demand and Try again; from step 20 the portal's other screens' files only after the first screen is drawn (Today from
   step 23, the overview before; each once, and no `GET overview` for Today),

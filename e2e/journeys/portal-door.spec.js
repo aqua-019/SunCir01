@@ -18,8 +18,8 @@ const checkedIn = (code) => sql.rows(`
 const payment = (code) => sql.rows(`select payment_status, coalesce(payment_method, '') from public.registrations where pass_code = ${sql.literal(code)}`)[0];
 const lastFour = (code) => code.replace(/-/g, '').slice(-4);
 
-// Every sign-up a journey here makes goes again once it ends, its people with it: these journeys run in Chromium and
-// again in WebKit, and would otherwise take 14 of June Circuit's 60 places from the journeys after them.
+// Every sign-up a journey here makes goes again once it ends, its people with it, on whichever event it is (June
+// Circuit's go by themselves: resetEach in fixtures.js).
 const made = [];
 const mine = (u) => { made.push(u); return u; };
 test.afterEach(() => {

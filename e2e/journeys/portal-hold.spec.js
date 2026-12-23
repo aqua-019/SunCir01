@@ -2,22 +2,24 @@
 // pressing: with a finger, a mouse and the keyboard, held to the end and let go early; what a screen reader's click does
 // in its place; and where a tap is still enough (the door's "Paid, check in", in portal-door.spec.js). Then the stamp:
 // In comes down on a person's row once the server has said they are in, and not before.
-import { test, expect, unique, signIn, registerByApi, sql } from '../support/fixtures.js';
+import { test, expect, unique, signIn, registerByApi, makeEvent, dropEvent, sql } from '../support/fixtures.js';
 import { openSignUp, holdOn, asked } from '../support/portal.js';
 
 const lit = sql.literal;
-// Every sign-up made here goes again once the journey ends: June Circuit has 60 places, and the journeys share them.
+// These journeys have an event of their own each ($20 an adult), so they take none of June Circuit's 60 places.
 const made = [];
-test.afterEach(() => {
-  for (const u of made.splice(0)) sql.run(`delete from public.registrations where position(${lit(u)} in contact_email) > 0`);
-});
-async function signUp(request) {
+test.afterEach(() => { for (const slug of made.splice(0)) dropEvent(slug); });
+function ownEvent() {
+  const u = unique();
+  made.push(`hold-${u}`);
+  return makeEvent(u, { slug: `hold-${u}`, name: `Breakwater Circuit ${u}`, kind: 'paid', fee_adult_cents: 2000, fee_youth_cents: 1000, capacity: 20 }).slug;
+}
+async function signUp(request, event = ownEvent()) {
   const u = unique(), name = `Hollis Reed ${u}`;
-  const reg = await registerByApi(request, { event: 'jun15', email: `hollis.${u}@example.com`, people: [{ name, division: 'adult' }] });
-  made.push(u);
+  const reg = await registerByApi(request, { event, email: `hollis.${u}@example.com`, people: [{ name, division: 'adult' }] });
   const row = () => sql.rows(`select payment_status, coalesce(payment_method, ''), (select count(*) from public.entrants p where p.registration_id = r.id and p.checked_in_at is not null)
     from public.registrations r where pass_code = ${lit(reg.pass_code)}`)[0];
-  return { name, row };
+  return { event, name, row };
 }
 const said = (page, text) => page.getByRole('status').filter({ hasText: text });
 /** Everything the page sends that changes something. */
@@ -28,9 +30,9 @@ function changes(page) {
 }
 
 test('a hold marks a sign-up paid: let go early nothing is sent, held to the end it is', { tag: '@phone' }, async ({ page, request }) => {
-  const { name, row } = await signUp(request);
+  const { event, name, row } = await signUp(request);
   await signIn(page, 'owner');
-  await page.goto('/admin/#event/jun15');
+  await page.goto(`/admin/#event/${event}`);
   await openSignUp(page, name);
   const sent = changes(page);
   const cash = page.getByRole('button', { name: 'Paid, check in, paid by Cash' });
@@ -50,9 +52,9 @@ test('a hold marks a sign-up paid: let go early nothing is sent, held to the end
 });
 
 test('a hold by the keyboard: Enter or Space held does it, let go early it does nothing, and the key presses nothing after', async ({ page, request }) => {
-  const { name, row } = await signUp(request);
+  const { event, name, row } = await signUp(request);
   await signIn(page, 'owner');
-  await page.goto('/admin/#event/jun15');
+  await page.goto(`/admin/#event/${event}`);
   await openSignUp(page, name);
   const sent = changes(page);
   const card = page.getByRole('button', { name: 'Paid, check in, paid by Card' });
@@ -85,9 +87,9 @@ test('a hold by the keyboard: Enter or Space held does it, let go early it does 
 });
 
 test('a screen reader\'s click cannot hold: it opens the alert with the same words, Cancel first', async ({ page, request }) => {
-  const { name, row } = await signUp(request);
+  const { event, name, row } = await signUp(request);
   await signIn(page, 'owner');
-  await page.goto('/admin/#event/jun15');
+  await page.goto(`/admin/#event/${event}`);
   await openSignUp(page, name);
   const sent = changes(page);
   const venmo = page.getByRole('button', { name: 'Paid, check in, paid by Venmo' });
@@ -121,13 +123,14 @@ async function watchStamps(page) {
 
 test('the stamp: In comes down on the row once the server has said yes, a screen reader hears it once, and Undo takes it off', { tag: '@phone' }, async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  for (const where of ['#event/jun15/door', '#event/jun15']) {
-    const { name } = await signUp(request);
-    if (where.endsWith('door')) await signIn(page, 'staff');
+  const event = ownEvent();
+  await signIn(page, 'staff');
+  for (const part of ['/door', '']) {
+    const { name } = await signUp(request, event);
     await page.unrouteAll();
-    await page.goto('/admin/' + where);
+    await page.goto(`/admin/#event/${event}${part}`);
     await page.reload();
-    if (where.endsWith('door')) await page.getByRole('searchbox', { name: 'Find someone' }).fill(name);
+    if (part) await page.getByRole('searchbox', { name: 'Find someone' }).fill(name);
     else await openSignUp(page, name);
     const stamps = await watchStamps(page);
     const held = await heldCheckIns(page);
