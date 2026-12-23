@@ -90,6 +90,14 @@
     links.forEach(function (a) { var s = document.getElementById(a.getAttribute('href').slice(1)); if (s) spy.observe(s); });
   }
 
+  /* The lanes on a phone are one row that slides (step 46): a button the keyboard reaches brings its lane with it, which the
+     row's resting places would otherwise undo. Not for a press, whose button must stay under the finger. */
+  var lanes = document.querySelector('.lanes');
+  if (lanes) lanes.addEventListener('focusin', function (e) {
+    var lane = e.target.closest('.lane');
+    if (lane && e.target.matches(':focus-visible')) lane.scrollIntoView({ block: 'nearest', inline: 'start' });
+  });
+
   /* The countdown: four split-flap wells (days, hours, minutes, seconds), written each second. A day, an hour or a minute
      that changes turns over (step 46); the seconds only change, and under reduced motion or with Motion off so do the
      rest. No event ahead, or no start time: "–". */

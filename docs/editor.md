@@ -161,6 +161,10 @@ changes list's wording) in `editor-core.js`. Nothing about publishing, conflicts
   (`<type>-<n>`), and its fields open: "Added Text below The FAQ. Write its words here." **Duplicate** copies a library
   section below itself with a new id. A page with 20 library sections or 30 in all says "The page holds as many
   sections as it can."
+- **The ground follows the order** (step 46). The page goes from the afterglow under the hero to first light at the footer, and
+  each section takes its colour from where it stands, not from what it is: move one, hide one or add one, and the rest take
+  their new places, with no seam and nothing to choose. A section on phones only or on computers only takes the colour of
+  the one above it, so there is no gap on the screens without it. A Call to action keeps the card or the band it is drawn on.
 - **Phones** (under 768 px) get Show only, with "Reorder, layouts and new sections are on a tablet or computer." The
   page's own split is different: Show's "phones" are screens up to 900 px, "computers" 901 px and up.
 - **Saving**: a change to the arrangement saves one second after the last one (`SOON_MS` in `SCEDITCORE.saver`), then

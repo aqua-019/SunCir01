@@ -287,7 +287,9 @@ Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it 
 - 45, colour depth and particles, on both layers: a lit and a shaded side on every raised part and well, fine points that
   drift behind the three public pages and stand still in the portal, and the kit in two files, so the home page no longer
   loads the portal's parts ([design/0.8/step-45.md](design/0.8/step-45.md)). No migration, and no new schema number.
-- 46, the home page as one evening.
+- 46, the home page as one evening: a ground for each section from the afterglow to first light, the hero's sun tied to the
+  scroll, a sunset of its own for each event, the lanes and Podcast using their room, and the last words from the build off
+  the page (schema 12; [design/0.8/step-46.md](design/0.8/step-46.md)). No migration.
 - 47, presses and page changes.
 - 48, the portal: Today follows the sun, Events is a timeline.
 - 49, the payments record: one list for every way of paying (migration 0020).

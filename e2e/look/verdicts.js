@@ -23,14 +23,12 @@ export const GLASS = [
   { sel: '.lk-confirm', kind: 'control', layer: 'control', why: 'slide to confirm' },
   { sel: '.lk-word', kind: 'control', layer: 'control', why: 'a one-word badge over a photo' },
   { sel: '.lk-caption', kind: 'control', layer: 'control', why: 'a caption pill over a photo or a video' },
-  { sel: '.lk-dock:not(.shore-meta)', kind: 'control', layer: 'bar', why: 'the floating dock: navigation' },
+  { sel: '.lk-dock', kind: 'control', layer: 'bar', why: 'the floating dock: navigation' },
   { sel: '.lk-tabbar', kind: 'control', layer: 'bar', why: 'the bottom bar: navigation' },
   { sel: '.lk-toast', kind: 'control', layer: 'toast', why: 'a toast' },
   { sel: '.lk-alert', kind: 'window', layer: 'sheet', why: 'an alert' },
   { sel: '.lk-sheet', kind: 'window', layer: 'sheet', why: 'a sheet\'s chrome, over its opaque body' },
   // the same things under a part's own class
-  // The water's meter (#meter) carries the dock's class for its shape, and is no bar: it is of the page's own glass.
-  { sel: '.shore-meta', kind: 'control', layer: 'control', why: 'the water\'s meter, a glass pill on the hero with its Pause' },
   { sel: '.lk-glass', kind: 'hero card', layer: 'hero card', why: 'the one card that is glass: the hero\'s next event (PAIR-965)' },
   { sel: '.lk-window', kind: 'window', layer: 'sheet', why: 'a window: its chrome, over its opaque body' },
   { sel: '.lk-head', kind: 'window', layer: 'sheet', why: 'the header bar of an opaque window' },

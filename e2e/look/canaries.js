@@ -72,17 +72,17 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
     expect(about(after, 4, 'canary-chosen')).toEqual([expect.stringContaining('chosen by colour alone')]);
   });
 
-  test('canary: ASSERT 6 passes three glass layers and finds a fourth; the glass a layer holds is not one more, and the water\'s meter is the page\'s own', async ({ page }) => {
+  test('canary: ASSERT 6 passes three glass layers and finds a fourth; the glass a layer holds is not one more, and the water\'s Pause is the page\'s own', async ({ page }) => {
     await kit(page);
-    // Three bars to come, each holding a glass button of its own; one more glass thing of the page's own; and a pill
-    // that carries the dock's class as the water's meter does (.shore-meta), which is no bar. An empty block a screen
+    // Three bars to come, each holding a glass button of its own; one more glass thing of the page's own; and an
+    // icon button on the page itself, as the water's Pause is, which is no bar. An empty block a screen
     // tall goes in first, at the top of the body: the kit's own glass is then below the first screen, however long the
     // page is.
     await page.evaluate(() => {
       const clear = document.createElement('div');
       clear.style.setProperty('height', '100vh');
       document.body.prepend(clear);
-      [['canary-bar-1', 'lk-dock'], ['canary-bar-2', 'lk-dock'], ['canary-bar-3', 'lk-dock'], ['canary-own', ''], ['canary-meter', 'shore-meta lk-dock']].forEach(([id, classes], n) => {
+      [['canary-bar-1', 'lk-dock'], ['canary-bar-2', 'lk-dock'], ['canary-bar-3', 'lk-dock'], ['canary-own', ''], ['canary-meter', 'lk-icon']].forEach(([id, classes], n) => {
         const el = document.createElement('div');
         el.id = id;
         el.className = classes;
@@ -118,7 +118,7 @@ export function canaries({ test, expect, readLook, pressOnce, sized }) {
     const four = await atTop();
     expect(four.findings.map((f) => [f.count, f.measured])).toEqual([[4, expect.stringMatching(/^4 glass layers at once, at scroll 0: 3 bars, the page's own glass \(2 elements\); 8 glass elements in all$/)]]);
     expect(four.findings[0].element).toContain('canary-bar-3');
-    expect(four.findings[0].element).toContain('the page\'s own glass: div#canary-own + div#canary-meter.shore-meta.lk-dock');
+    expect(four.findings[0].element).toContain('the page\'s own glass: div#canary-own + div#canary-meter.lk-icon');
   });
 
   test('canary: ASSERT 7 finds a curve that is not a spring', async ({ page }) => {

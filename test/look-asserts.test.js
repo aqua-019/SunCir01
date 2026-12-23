@@ -28,7 +28,7 @@ const said = (findings) => findings.map((f) => f.measured);
 
 // A reading's rows, as e2e/look/in-page.js makes them, with only what a test changes spelled out.
 const allowed = (sel) => { const i = GLASS.findIndex((g) => g.sel === sel); assert.notEqual(i, -1, `${sel} is on the list of what may be glass`); return i; };
-const DOCK = '.lk-dock:not(.shore-meta)', METER = '.shore-meta';
+const DOCK = '.lk-dock', METER = '.lk-icon'; // the water's Pause is a glass icon button on the page itself (step 46)
 const glass = (i, more = {}) => ({ i, el: `button#g${i}.lk-clear`, tag: 'button', pseudo: '', filter: 'blur(24px) saturate(1.8)', blur: 24,
   allow: allowed('.lk-clear'), opaque: -1, scope: true, frame: 'page', rel: [0, i * 60, 120, 44], inside: false, ...more });
 const stop = (y, rows, suns = []) => ({ y, glass: rows.map((r) => ({ i: r.i, box: [0, 0, 10, 10], hit: true })), there: rows.map((r) => r.i), suns });
@@ -216,7 +216,6 @@ test('ASSERT 1: the list of what may be glass says what each is and why', () => 
   // it with the page's own glass. Nothing else that makes a layer of its own (a bar, a toast, a window) names it.
   assert.deepEqual([GLASS[allowed(DOCK)].layer, GLASS[allowed(METER)].layer, GLASS[allowed(METER)].kind], ['bar', 'control', 'control']);
   assert.deepEqual(GLASS.filter((g) => /lk-dock/.test(g.sel)).map((g) => g.sel), [DOCK], 'the dock is named once, without the meter');
-  assert.deepEqual(GLASS.filter((g) => /shore-meta/.test(g.sel)).map((g) => [g.sel, g.layer]), [[DOCK, 'bar'], [METER, 'control']]);
   assert.deepEqual(cfgFor().glass.filter((g) => g.layer === 'bar').map((g) => g.sel), [DOCK, '.lk-tabbar'], 'what the page takes for a bar');
   // No panel, card, table or list is on it.
   for (const g of GLASS) assert.doesNotMatch(g.sel, /lk-panel|lk-raised|lk-well|lk-media|lk-table|\btable\b|\b[uod]l\b|\barticle\b/, g.sel);
@@ -311,16 +310,16 @@ test(`ASSERT 6: ${LAYERS} glass layers at once pass, one more fails; a bar, a wi
   assert.deepEqual(said(glassAtOnce(read(stop(0, [dock, tabbar, scrim, toast])))), ['4 glass layers at once, at scroll 0: 2 bars, 1 window, 1 toast; 4 glass elements in all'], 'each bar is one');
   assert.deepEqual(said(glassAtOnce(read(stop(0, rows)))), ['5 glass layers at once, at scroll 0: 2 bars, 1 window, 1 toast, the page\'s own glass (3 elements); 11 glass elements in all']);
   // The home page with its phone menu open: the header's dock, the menu, and the page's own glass, which is the
-  // hero's card and the water's meter together. The meter carries the dock's class, and is not a bar: three layers.
+  // hero's card and the water's Pause together: three layers.
   const card = glass(11, { el: 'div#board.board', allow: allowed('.lk-glass'), ...of('page', -1) }),
-    meter = glass(12, { el: 'div#meter.shore-meta.lk-dock', allow: allowed(METER), ...of('page', -1) });
+    meter = glass(12, { el: 'button.lk-icon "Pause the water"', allow: allowed(METER), ...of('page', -1) });
   const menu = { glass: [...rows, card, meter], hosts, walk: { stops: [stop(0, [dock, inDock, scrim, card, meter])] } };
   assert.deepEqual(glassAtOnce(menu), []);
   assert.deepEqual(layersOf([dock, inDock, scrim, card, meter], hosts).map((l) => [l.layer, l.rows.map((r) => r.el)]),
-    [['bar', ['nav.lk-dock', 'nav.lk-dock button.lk-icon "Menu"']], ['sheet', ['dialog.sc-dlg::backdrop']], ['page', ['div#board.board', 'div#meter.shore-meta.lk-dock']]]);
+    [['bar', ['nav.lk-dock', 'nav.lk-dock button.lk-icon "Menu"']], ['sheet', ['dialog.sc-dlg::backdrop']], ['page', ['div#board.board', 'button.lk-icon "Pause the water"']]]);
   assert.deepEqual(maximaOf({ still: menu })[6], { layers: 3, elements: 5 });
   // Were the meter a bar (a host of its own), the same screen would show four.
-  assert.deepEqual(said(glassAtOnce({ ...menu, hosts: [...hosts, 'div#meter.shore-meta.lk-dock'], glass: [...rows, card, { ...meter, ...of('bar', 4) }],
+  assert.deepEqual(said(glassAtOnce({ ...menu, hosts: [...hosts, 'button.lk-icon "Pause the water"'], glass: [...rows, card, { ...meter, ...of('bar', 4) }],
     walk: { stops: [stop(0, [dock, inDock, scrim, card, { ...meter, ...of('bar', 4) }])] } })), ['4 glass layers at once, at scroll 0: 2 bars, 1 window, the page\'s own glass (1 element); 5 glass elements in all']);
   // A reading with no layers named (every element the page's own) is one layer, whatever it holds.
   assert.deepEqual(glassAtOnce({ glass: [glass(0), glass(1), glass(2), glass(3)], walk: { stops: [stop(0, [glass(0), glass(1), glass(2), glass(3)])] } }), []);

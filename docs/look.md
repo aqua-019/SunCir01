@@ -208,7 +208,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;op
 - **One field at a time.** `SCShore.field()` is the one rule for the hero's field and the drift: the hero's while the hero
   is on the screen, the drift after it, and none while the visitor paused them, the tab is hidden, a window is open or the
   page has been still for 20 seconds. Moving, touching or typing starts it again, and a field that rests leaves its last
-  frame on the screen. Pause (the hero's meter) stops both and is kept for the visit (`sessionStorage`, `sc-water`).
+  frame on the screen. Pause (the glass button on the hero) stops both and is kept for the visit (`sessionStorage`, `sc-water`).
 - **It steps down** as the hero's does (half the points, then a pixel ratio of 1) and then has a third step: it stops for
   good, its canvas goes, and the still picture is back.
 - **A ripple** from a touch on bare ground, one a touch. A control, a photo or anything with a fill of its own never
@@ -280,8 +280,7 @@ ASSERT 1 reports any other element that blurs what is behind it, and a panel, a 
 whatever the list says. A new glass control needs a row there with its reason, or ASSERT 1 reports it. The row also
 says which layer the control belongs to for ASSERT 6, which counts layers and not elements: a bar or dock is one, a
 window or sheet is one with all it holds, a toast is one, and the page's own glass controls, all together, are one.
-Three at most are drawn at once. The water's meter on the home page belongs to the page's own glass, though it carries
-the dock's class ([testing.md](testing.md), "The ASSERT checks").
+Three at most are drawn at once. The water's Pause on the home page, an icon button, belongs to the page's own glass.
 
 **Behind a window, glass is solid** (step 44). While a modal window is open, or one of Editor Mode's sheets, the glass
 behind it takes the 92% tint and no blur: it lies under the scrim, where a blur says nothing. So the window, a toast

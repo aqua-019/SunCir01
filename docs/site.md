@@ -256,6 +256,33 @@ Every call from the page goes through `window.SCAPI` in `public/api.js` (`getEve
 `register`, `sendMessage`, `payInfo`, `payStart`, `payCapture`, `newId`, `outcome`, `errorOf`). New markup should call those
 rather than `fetch` directly.
 
+**Step 46: the page is one evening.** The ground goes from the afterglow under the hero, through the night, to first light at the
+foot, one flat colour a section, and changes only in the space between two of them ([look.md](look.md), "The evening"). What
+else changed on the home page:
+
+- **The hero.** Where the browser ties an animation to the scroll, the sun sinks behind the water as the hero leaves and the
+  thin line under the dock fills as the page goes by; elsewhere the sun stands on the horizon and the line is full. The
+  countdown's four wells are split-flap: a day, an hour or a minute that changes turns over, the seconds only change. The
+  water's meter is one glass button, Pause or Play.
+- **Records to beat.** Each number rolls to its value once, when first seen. Under it is a thin line of the best so far, event by
+  event, from the published results (`SCRULES.bestSoFar`): only with three events or more, and only when it ends on the
+  record itself. The podium is three steps with a top face, rising 3, 2, 1.
+- **Pick your lane.** Three raised cards, each with what belongs to it: the next event with its date and places, the four
+  records, the prize and the leader (the most points on the newest board, every name of a tie). On a phone they are one row
+  that slides sideways and rests on a card; a button the keyboard reaches brings its card with it.
+- **Podcast.** The latest episode is a raised card with its event's sunset, the earlier ones rows under it. With no episode the
+  section is a short band: the words, and where to listen.
+- **Every event has its own sunset** (`public/shared/sunset.js`, `window.SCSUNSET`; `art()` in `public/ui.js`): the sky from
+  the month and the sunset time, the sun's height from how far off the event is (on the water on the day itself), the
+  water from its name. Each colour set gives its own colours. A flyer still comes first.
+- **No word from the build.** The notes to the team ("Sample…", where an answer came from, the empty photo cards) are drawn in
+  Editor Mode's frame only, and the privacy window says that questions go to the team, with a button to write to them
+  ([site-document.md](site-document.md), "Schema 12").
+- **The footer** has a column for each the team has, and no more.
+
+At 390 the page is 13,421 px tall with the test data, from 15,703. What was decided is in
+[design/0.8/step-46.md](design/0.8/step-46.md).
+
 ## Calling the server (step 19)
 
 Every call the browser makes to the server, from the public pages, the pay page and the portal, goes through one
@@ -349,11 +376,11 @@ From step 9 the photos and videos come from `GET /api/media`, in the same four p
 the page changed but two quiet links:
 
 - **The home strip** shows the four photos in the home positions, 1 to 4.
-- **The board's photo cards** show the items of the event the board has open, in that event's order; the placeholder
-  cards stay when there are fewer.
+- **The board's photo cards** show the items of the event the board has open, in that event's order. With none, neither the
+  strip nor its heading is drawn (step 46); in Editor Mode's frame the empty cards still say what goes there.
 - **The reel** plays the video in the `reel` slot (with none chosen, the reel in `data.js`).
-- **The drone line**: a video in the `drone` slot turns "Drone footage slot" into its caption and a "Watch" button that
-  opens it in the viewer. With none, the line stays as it was.
+- **The drone line**: a video in the `drone` slot shows its caption and a "Watch" button that opens it in the viewer. With
+  none, nothing is drawn (step 46).
 - Tiles use the thumbnails and posters; the full file loads only in the viewer, and videos have `preload="metadata"`.
   From step 17 the reel and the library videos are drawn with `data-src` and get their `src` about a screen away
   (`lazyVideo` in `ui.js`; at once without IntersectionObserver). Playing on view is unchanged, and never with reduced

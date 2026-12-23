@@ -282,8 +282,8 @@ test('a version saved before step 13 is restored, arranged and published', async
   await page.getByRole('button', { name: 'Restore version 1' }).click();
   await expect(page.getByText('Version 1 is now the draft. Publish it to put it back on the site.')).toBeVisible();
   const draft = (await adminCall(page, 'site')).data.draft;
-  // Brought up to the current schema (from step 43 that is 11), in Dusk with every switch on, and no questions.
-  expect(draft.doc.schema).toBe(11);
+  // Brought up to the current schema (from step 46 that is 12), in Dusk with every switch on, and no questions.
+  expect(draft.doc.schema).toBe(12);
   expect(draft.doc.theme).toEqual({ id: 'dusk', motion: true, water: true, sound: true });
   expect(Object.values(draft.doc.forms).map((f) => f.questions)).toEqual([[], [], [], []]);
   expect(draft.doc.sections.map((s) => s.show)).toEqual(Array(11).fill('all'));

@@ -562,7 +562,7 @@
       h('h2', { text: 'Reel and drone recap' }),
       h('div', { class: 'md-feats' }, [
         slot('reel', 'The reel', 'None chosen: the site plays the promo reel that came with it. Pick a video below with "Use as the reel".'),
-        slot('drone', 'Drone recap', 'None chosen: the site keeps its "Drone footage slot" line. Pick a video below with "Use as the drone recap".')
+        slot('drone', 'Drone recap', 'None chosen: the site shows none. Pick a video below with "Use as the drone recap".')
       ]),
       placeErr('reel') || placeErr('drone')
     ]);

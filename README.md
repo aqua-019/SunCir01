@@ -461,7 +461,7 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 
 - Results, records, photos, logo and the venue address are real, from the current site. From step 8 the results and
   records live in the database (seeded from `public/data.js`), and `data.js` keeps them only as the fallback. Prices, start times,
-  how many volunteers each role needs and booking prices are samples and are labelled "Sample" on the page.
+  how many volunteers each role needs and booking prices are samples. Editor Mode says so beside each; the site itself does not (step 46).
 - The photos, logo and video belong to Sunset Circuit and show real people. Keep this repository and its
   deployment to the review group until the site launches.
 - Photos uploaded from the portal are in a public Blob store: hidden ones are off the site but not secret.
