@@ -449,7 +449,7 @@ test('words with placeholders show the starting values 0.2 showed before its scr
   doc.lists.circuit.minutes = 90;
   const html = render(doc, 'home', { templates: T });
   assert.ok(html.includes('The prize is a flat <span data-sc-bind="prize">$2,500</span>.'));
-  assert.ok(html.includes('<dd class="num" data-sc-bind="prize">$2,500</dd>'));
+  assert.ok(html.includes('<dd class="num lk-num" data-sc-bind="prize">$2,500</dd>'));
   assert.ok(html.includes('Every booking is one 90-minute Circuit.'));
 });
 

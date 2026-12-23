@@ -1508,7 +1508,7 @@
   /* Book the Circuit: what can be booked and its starting price. */
   function renderOffers() {
     var host = document.getElementById('offers'); if (!host) return;
-    host.innerHTML = L('offers').map(function (o) { return '<li class="lk-panel"><b>' + esc(o.name) + '</b><span>' + esc(o.line) + '</span><em class="num">' + esc(T('book.offers.from', { price: money(o.base) })) + '</em></li>'; }).join('');
+    host.innerHTML = L('offers').map(function (o) { return '<li class="lk-panel"><b>' + esc(o.name) + '</b><span>' + esc(o.line) + '</span><em class="num lk-num">' + esc(T('book.offers.from', { price: money(o.base) })) + '</em></li>'; }).join('');
   }
   function init() { libMedia(); lazyVideos(); carousel(); renderOffers(); renderMarks(); renderEvents(); renderSchedule(); renderResults(); renderQuote(); renderVol(); renderMedia(); renderReel(); renderDrone(); renderFaq(); art(); refresh(); reveals(); loadEvents(); loadResults(); loadMedia(); }
   /* media: the tiles and the viewer, for the gallery page (gallery.js), which loads this file without init() */

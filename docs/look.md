@@ -84,6 +84,31 @@ the sun and on gold on both sides of each, and the numbers and the focus ring at
 - A control's border on a raised card's lit corner is 2.70:1 in Dusk and 2.77:1 in Graphite. There the border shows the
   control against its own fill (`--field`, 3:1 or more).
 
+**Where they go** (step 45): once each, in `look.css`'s `:root`, and a part takes the token. A fill ends in the colour
+itself, so it is one value for `background`, and High contrast shows that colour alone.
+
+| Fill | Angle, from → to | On |
+|---|---|---|
+| `--fill-raised` | 152°, lit → the colour at 42% → shade | `lk-raised`; the raised body of a window, a menu, a tooltip, an open row; the Ledge button; a filter chip |
+| `--fill-well` | 160°, shade → lit | `lk-well`, and every part drawn as a well |
+| `--fill-sun` | 168°, lit → the colour at 46% → shade | The Sun button, the score bar and every meter in the sun, the winner's step, the form's rail, the Coral banner |
+| `--fill-gold`, `--fill-tide` | The same, in gold and in the tide | Count chips, tags, the Gold banner; a bar or meter in the tide |
+| `--fill-num` | 170°, `--num` between its sides | A big number (`lk-num`, `lk-stat`, `lk-figure`), clipped to its digits |
+
+A status chip takes 22% of its colour's two sides; a slider's fill goes from the shaded side to the lit one. The edges are
+in `--depth-raised` (gold at 34% on top, mauve at 21% at the left, tide at 24% at the foot) and `--depth-well` (an inner
+shadow, tide at 33% at the foot), 1 px each, and none in High contrast (`--lit-edge`), where a well keeps its hairline. The
+Sun has a cream line on top and a 5 px lip in its shaded side's colour, darker by .2; in the 40 px size the lip is 3 px,
+inside the fill. A big number is clipped only where the browser clips a fill to text, on a screen, with no forced
+colours; its `color` stays `--num`, which is what shows everywhere else.
+
+**What stays flat, and why**: a panel (it is the ground the raised parts stand on), and what is drawn as one (a note, a
+tip, Editor Mode's items); a table and its open rows; a photo, a video and the place one is loading into; the printed pass
+and the emails; a field, a checkbox, a radio and a switch (small controls whose colour changes on the spring, which a
+gradient cannot do); the Ink button and a chosen segment (ink is a word's colour and has no sides); an error's red, which
+has none either; a rule, a dot or a dash under 5 px; the numbers screen's charts (SVG, whose bars are read against each
+other).
+
 `public/look.css` adds what is the same in every set, in its `:root`:
 
 - **Motion**: `--spring` (what moves or scales, 226 ms) and `--spring-fx` (colour and opacity, 231 ms), as `linear()`
@@ -120,10 +145,12 @@ iPhone zooms the page in on what is being typed, and that field is typed into al
 10, `--r-field` 12, `--r-box` 15 (a box inside a panel: its corner follows the panel's), `--r-well` and `--r-media` 18,
 `--r-panel`, `--r-raised` and `--r-toast` 20, `--r-sun` 22, `--r-alert` 24 and `--r-pill`.
 
-**Depth.** Eight: `--depth-panel`, `--depth-raised`, `--depth-well`, `--glass-depth`, and four that are a shape and take
-their colour after them: `--hair` (a 1 px line inside the edge), `--ring` (2 px: chosen, or wrong), `--edge` (a 4 px
-rule at the start, a note's) and `--lift` (what a chosen segment stands on). A Sun, Ink and Ledge button, a switch's
-knob and a window each have a shadow of their own, written once in the kit.
+**Depth.** Ten: `--depth-panel`, `--depth-raised`, `--depth-well`, `--glass-depth`; `--depth-sun` and `--depth-ledge`,
+the two buttons' own, tokens from step 45 so that a hover adds its light (`--light`) to them and changes nothing else; and
+four that are a shape and take their colour after them: `--hair` (a 1 px line inside the edge), `--ring` (2 px: chosen,
+or wrong), `--edge` (a 4 px rule at the start, a note's) and `--lift` (what a chosen segment stands on). An Ink button, a
+switch's knob and a window each have a shadow of their own, written once in the kit. A drop is `--shadow`: the ground's
+hue turned 20° at lightness .1 (step 45), never grey, and transparent in High contrast.
 
 **Spacing.** Tokens on a 4 px grid: `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 20, `--s-6` 24, `--s-7` 28,
 `--s-8` 32, `--s-10` 40 and `--s-12` 48. A gap in rem (`1rem`) is one that grows with High contrast's larger type, and

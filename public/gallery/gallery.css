@@ -37,7 +37,7 @@
  --paper:oklch(.939 .014 78.3)/* paper · #F0EAE1 */;--on-paper:oklch(.234 .016 53.8)/* on paper · #241C17 */;
  /* glass, shadow and the pattern */
  --glass:rgba(30,38,58,.46)/* glass tint · oklch(.271 .039 267.1 / .46) */;--glass-p:rgba(30,38,58,.50)/* glass tint, portal · oklch(.271 .039 267.1 / .50) */;--glass-solid:rgba(30,38,58,.92)/* glass tint, solid · oklch(.271 .039 267.1 / .92) */;
- --glass-rim:rgba(255,255,255,.30)/* glass rim · oklch(1 0 0 / .30) */;--glass-hi:.34;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(0,0,0,.55)/* shadow · oklch(0 0 0 / .55) */;
+ --glass-rim:rgba(255,255,255,.30)/* glass rim · oklch(1 0 0 / .30) */;--glass-hi:.34;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(4,1,18,.55)/* shadow · oklch(.1 .05 289.3 / .55) */;
  --pat:rgba(240,234,225,.075)/* pattern · oklch(.939 .014 78.3 / .075) */;
  /* the sky, the sun and the water */
  --sky-1:oklch(.228 .064 266)/* sky 1 · #0E1A3A */;--sky-2:oklch(.364 .082 254)/* sky 2 · #1C3F68 */;
@@ -94,7 +94,7 @@ h2{text-transform:uppercase;letter-spacing:.005em}
 .gal .ph-c{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 .gal .ph-play{border-radius:var(--r-pill);background-color:var(--glass-solid);color:var(--ink);box-shadow:var(--glass-depth)}
-.gal .ph.ld{background:var(--well);box-shadow:var(--depth-well)}
+.gal .ph.ld{background:var(--fill-well);box-shadow:var(--depth-well)}
 .gal-ld{display:block;width:12rem;max-width:60%;height:1.8rem;margin-top:44px;border-radius:var(--r-small);background:var(--well)}
 .gal-msg{margin-top:var(--s-8);padding:var(--s-4) 18px;font-weight:600;color:var(--ink-2)}
 .gal-foot{margin-top:var(--s-12);padding-top:var(--s-5);border-top:1px solid var(--line)}

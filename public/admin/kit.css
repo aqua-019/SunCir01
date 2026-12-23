@@ -13,7 +13,7 @@
 /* ── part: stats (step 44) ── */
 /* lk-owes rings a stat in gold, for money still to come. */
 .lk-stat.lk-owes{box-shadow:var(--depth-well),var(--ring) var(--gold)}
-.lk-stat.lk-owes>b{color:var(--hl)}
+.lk-stat.lk-owes>b{background:none;-webkit-text-fill-color:currentColor;color:var(--hl)}
 /* ── end: stats ── */
 
 /* ── part: fields (step 28) ── */
@@ -33,13 +33,13 @@
 .lk-pick:has(>input:checked)>:is(.lk-media,.lk-well){box-shadow:0 0 0 3px var(--coral)}
 .lk-pick:has(>input:focus-visible)>:is(.lk-media,.lk-well){outline:var(--focus-w) solid var(--focus);outline-offset:5px}
 .lk-pick-ck{position:absolute;z-index:1;top:8px;right:8px;display:none;place-items:center;width:26px;height:26px;border-radius:var(--r-pill);
- background:var(--coral);color:var(--on-coral);box-shadow:var(--depth-raised)}
+ background:var(--fill-sun);color:var(--on-coral);box-shadow:var(--depth-raised)}
 .lk-pick:has(>input:checked)>.lk-pick-ck{display:grid}
 /* lk-card, on lk-raised: a media card with its words under the picture (lk-media in it goes square, to the card's edge).
    lk-card-n: its number in a row of places. lk-dash: an empty place, or where one more can go, in a dashed line. */
 .lk-card{display:grid;align-content:start;border-radius:var(--r-raised);overflow:hidden}
 .lk-card>.lk-media{border-radius:0}
-.lk-tag.lk-card-n{position:absolute;left:8px;top:8px;justify-content:center;min-width:28px;height:24px;padding:0 var(--s-2);background:var(--surface-2);font-size:var(--fs-kicker)}
+.lk-tag.lk-card-n{position:absolute;left:8px;top:8px;justify-content:center;min-width:28px;height:24px;padding:0 var(--s-2);background:var(--fill-raised);font-size:var(--fs-kicker)}
 .lk-dash{border:1.5px dashed var(--neutral);border-radius:var(--r-well)}
 /* ── end: choices ── */
 
@@ -75,14 +75,14 @@
 /* ── end: errors ── */
 
 /* ── part: badges (step 28) ── */
-.lk-status.lk-gold{--tone:var(--gold)}
+.lk-status.lk-gold{--tone:var(--gold);--lit:var(--gold-lit);--dim:var(--gold-shade)}
 /* The count's other sizes (step 44): lk-20, a small one on an icon. lk-tally: how many of a thing a row is about, or its
    sign, outlined; filled in the sun or the gold (lk-coral, lk-gold) where it cannot wait. */
 .lk-count.lk-20{justify-content:center;min-width:20px;height:20px;padding:0 6px;font:800 var(--fs-micro)/1 var(--font-b);letter-spacing:0;font-variant-numeric:tabular-nums}
 .lk-tally{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 var(--s-2);border-radius:var(--r-pill);
  font:700 var(--fs-kicker)/1 var(--font-d);letter-spacing:.1em;font-variant-numeric:tabular-nums;color:var(--ink);box-shadow:var(--hair) var(--neutral)}
-.lk-tally.lk-coral{background:var(--coral);color:var(--on-coral);box-shadow:none}
-.lk-tally.lk-gold{background:var(--gold);color:var(--on-gold);box-shadow:none}
+.lk-tally.lk-coral{background:var(--fill-sun);color:var(--on-coral);box-shadow:none}
+.lk-tally.lk-gold{background:var(--fill-gold);color:var(--on-gold);box-shadow:none}
 .lk-tally.lk-ok{color:var(--ok)}
 /* The two small heights, for a chip in a row of a list */
 .lk-24{height:24px;padding:0 10px;font-size:var(--fs-micro)}
@@ -109,7 +109,7 @@
 /* Filter chips, with counts. */
 .lk-filters{display:flex;flex-wrap:wrap;gap:var(--s-2)}
 .lk-filters>*{display:inline-flex;align-items:center;gap:var(--s-2);min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pill);
- font:700 var(--fs-small)/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:var(--surface-2);
+ font:700 var(--fs-small)/1 var(--font-d);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);background:var(--fill-raised);
  box-shadow:var(--hair) var(--line);cursor:pointer;position:relative;
  transition:transform var(--spring-t) var(--spring)}
 .lk-filters>*::before{content:"";position:absolute;inset:-4px 0}
@@ -133,12 +133,12 @@
 /* An input type=checkbox role=switch: 28 px; the track neutral at 45%, tide when on; a white knob that grows
    1.55 times while pressed. */
 .lk-switch{-webkit-appearance:none;appearance:none;position:relative;flex:none;--h:28px;width:calc(var(--h) * 1.72);height:var(--h);margin:0;
- border-radius:var(--r-pill);background:color-mix(in oklab,var(--neutral) 45%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),var(--hair) var(--neutral);cursor:pointer;
+ border-radius:var(--r-pill);background:color-mix(in oklab,var(--neutral) 45%,transparent);box-shadow:inset 0 1px 2px var(--shadow),var(--hair) var(--neutral);cursor:pointer;
  transition:background-color var(--spring-fx-t) var(--spring-fx)}
 .lk-switch::before{content:"";position:absolute;left:0;right:0;top:calc((var(--h) - 44px) / 2);bottom:calc((var(--h) - 44px) / 2)}
 .lk-switch::after{content:"";position:absolute;top:2px;left:2px;width:calc(var(--h) - 4px);height:calc(var(--h) - 4px);border-radius:var(--r-pill);
- background:#FFFFFF;box-shadow:0 calc(2px * var(--glass-fx)) calc(6px * var(--glass-fx)) rgba(0,0,0,.35);transition:transform var(--spring-t) var(--spring)}
-.lk-switch:checked{background:var(--tide);box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+ background:#FFFFFF;box-shadow:0 2px 6px var(--shadow);transition:transform var(--spring-t) var(--spring)}
+.lk-switch:checked{background:var(--tide);box-shadow:inset 0 1px 2px var(--shadow)}
 .lk-switch:checked::after{transform:translateX(calc(var(--h) * .72))}
 .lk-switch:active::after{transform:scale(1.55)}
 .lk-switch:checked:active::after{transform:translateX(calc(var(--h) * .72)) scale(1.55)}
@@ -152,7 +152,7 @@
 .lk-confirm-fill{position:absolute;inset:0;width:calc(52px + var(--lk-p,0) * (100% - 56px));border-radius:var(--r-pill);pointer-events:none;
  background:linear-gradient(90deg,color-mix(in oklab,var(--coral) 15%,transparent),color-mix(in oklab,var(--coral) 55%,transparent))}
 .lk-confirm-knob{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:var(--r-pill);
- background:#FFFFFF;color:#22110B;font:800 var(--fs-part)/1 var(--font-d);box-shadow:0 calc(4px * var(--glass-fx)) calc(14px * var(--glass-fx)) rgba(0,0,0,.35);
+ background:#FFFFFF;color:#22110B;font:800 var(--fs-part)/1 var(--font-d);box-shadow:0 4px 14px var(--shadow);
  cursor:grab;touch-action:none;
  transform:translateX(calc(var(--lk-p,0) * var(--lk-travel,0px)))}
 .lk-confirm[data-lk-moving] .lk-confirm-knob{cursor:grabbing}
@@ -225,7 +225,7 @@
 @media (prefers-reduced-transparency:reduce){
 .lk-head{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
-.lk-window.lk-solid{width:min(40rem,100% - 1.5rem);height:fit-content;max-height:min(44rem,100% - 2rem);background-color:var(--surface-2);-webkit-backdrop-filter:none;backdrop-filter:none;
+.lk-window.lk-solid{width:min(40rem,100% - 1.5rem);height:fit-content;max-height:min(44rem,100% - 2rem);background:var(--fill-raised);-webkit-backdrop-filter:none;backdrop-filter:none;
  box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge)}
 .lk-window.lk-solid::after{content:none}
 .lk-window.lk-solid[open]{display:block;animation-name:lk-arrive}
@@ -236,9 +236,9 @@
 /* lk-menu: a short menu above the button that opens it. lk-page-sheet: a sheet that is part of its page, with a grip.
    lk-full: a panel that takes a phone's whole screen. */
 .lk-menu{position:absolute;right:0;bottom:calc(100% + 10px);display:grid;gap:var(--s-2);min-width:min(20rem,100%);padding:10px;border-radius:var(--r-raised);
- background:var(--surface-2);box-shadow:var(--depth-raised)}
+ background:var(--fill-raised);box-shadow:var(--depth-raised)}
 .lk-menu .lk-btn{justify-content:flex-start;white-space:normal;text-align:left}
-.lk-page-sheet{position:relative;padding:22px var(--s-4) var(--s-6);border-radius:var(--r-alert) var(--r-alert) 0 0;background:var(--surface-2);
+.lk-page-sheet{position:relative;padding:22px var(--s-4) var(--s-6);border-radius:var(--r-alert) var(--r-alert) 0 0;background:var(--fill-raised);
  box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge);animation:lk-rise var(--spring-t) var(--spring) both}
 .lk-page-sheet::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;border-radius:var(--r-tick);background:var(--neutral);transform:translateX(-50%)}
 @media (max-width:999px){
@@ -287,7 +287,7 @@ button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:le
 .lk-note:has(>.lk-note-i){display:flex;align-items:flex-start;gap:10px}
 .lk-note.lk-err{--rule:var(--err)}
 .lk-note.lk-tide{--rule:var(--tide)}
-.lk-note-i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:var(--r-pill);background:var(--gold);color:var(--on-gold);font:800 var(--fs-small)/1 var(--font-d)}
+.lk-note-i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:var(--r-pill);background:var(--fill-gold);color:var(--on-gold);font:800 var(--fs-small)/1 var(--font-d)}
 .lk-tip-line{display:flex;align-items:flex-start;gap:10px;margin:var(--s-3) 0;padding:var(--s-3) 14px;border:0;border-radius:var(--r-field);background:var(--surface-2);box-shadow:var(--depth-panel);color:var(--ink);font-size:var(--fs-body);line-height:1.45}
 /* ── end: dates and notes ── */
 
@@ -309,7 +309,7 @@ button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:le
 /* ── end: tables ── */
 
 /* ── part: meters (step 28) ── */
-.lk-meter.lk-gold{color:var(--gold)}
+.lk-meter.lk-gold{color:var(--gold);--of:var(--fill-gold)}
 .lk-meter-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--s-3)}
 /* ── end: meters ── */
 

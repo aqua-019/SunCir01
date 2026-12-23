@@ -32,9 +32,9 @@
 /* A link's 44 px touch stands 2 px above the screen where the banner is one line of 40 px: it hangs 3 px below too. */
 .sc-banner a{position:relative}
 .sc-banner a::after{content:"";position:absolute;inset:100% 0 -3px}
-.sc-banner.t-gold{background:var(--gold);color:var(--on-gold)}
-.sc-banner.t-coral{background:var(--coral);color:var(--on-coral)}
-.sc-banner.t-night{background:var(--well);color:var(--ink)}
+.sc-banner.t-gold{background:var(--fill-gold);color:var(--on-gold)}
+.sc-banner.t-coral{background:var(--fill-sun);color:var(--on-coral)}
+.sc-banner.t-night{background:var(--fill-well);color:var(--ink)}
 .sc-banner.t-night a{color:var(--hl)}
 @media(min-width:901px){
 .sc-banner{min-height:40px}
@@ -156,7 +156,7 @@ section.l-across .lanes{grid-template-columns:1fr}
 /* call to action: the band, raised and full width with the Ink button; quiet, a panel with the Start-line cut button */
 .lib-cta{padding:clamp(2.6rem,6vw,4.2rem) 0}
 .lib-cta .wrap{display:grid;justify-items:start;gap:var(--s-4);padding-block:clamp(1.8rem,4vw,3rem)}
-.lib-cta:not(.l-quiet){background:var(--surface-2);box-shadow:var(--depth-raised)}
+.lib-cta:not(.l-quiet){background:var(--fill-raised);box-shadow:var(--depth-raised)}
 .lib-cta:not(.l-quiet) .wrap{padding-block:0}
 .lib-cta .lib-body{margin-top:0}
 .lib-cta.l-quiet .wrap{background:var(--surface);border-radius:var(--r-panel);box-shadow:var(--depth-panel);padding-inline:clamp(1.25rem,4vw,2.5rem)}

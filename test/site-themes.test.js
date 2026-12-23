@@ -322,6 +322,9 @@ export const PAIRS = [
     // the control there is the same border against its own fill (--field, above).
     ...(bg === '--surface-2-lit' ? [] : [['--neutral', bg, UI, 'control borders on a lit or shaded side']])]),
   ...['--coral', '--gold'].flatMap((fill) => ['-lit', '-shade'].map((side) => [`--on-${fill.slice(2)}`, fill + side, TEXT, `words on a side of ${fill}`])),
+  // A status chip's words, on 22% of each side of its colour (step 45), over the grounds a chip lies on and their sides.
+  ...['--tide', '--ok', '--coral', '--gold'].flatMap((tone) => ['-lit', '-shade'].flatMap((side) => ['--bg', '--surface', '--surface-2', '--surface-2-lit', '--surface-2-shade', '--well-lit', '--well-shade']
+    .map((bg) => ['--ink', `${tone}${side}@22|${bg}`, TEXT, `a status chip (${tone}), ${side.slice(1)} side`]))),
   // Not held: the sun (--coral) on a ground. It is the same in every set (D3373), and on Sunrise's light grounds it is
   // about 2.1 to 2.5:1; nothing depends on it: --coral is for fills with their own words on them (the Sun button is
   // known by its words, --on-coral on --coral, above), and the kicker's dash is decoration beside its words.

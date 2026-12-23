@@ -39,7 +39,7 @@
  --paper:oklch(.935 .005 78.3)/* paper · #EBE9E6 */;--on-paper:oklch(.234 .016 53.8)/* on paper · #241C17 */;
  /* glass, shadow and the pattern */
  --glass:rgba(40,38,37,.48)/* glass tint · oklch(.27 .003 48.6 / .48) */;--glass-p:rgba(40,38,37,.52)/* glass tint, portal · oklch(.27 .003 48.6 / .52) */;--glass-solid:rgba(40,38,37,.92)/* glass tint, solid · oklch(.27 .003 48.6 / .92) */;
- --glass-rim:rgba(255,255,255,.24)/* glass rim · oklch(1 0 0 / .24) */;--glass-hi:.30;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(0,0,0,.60)/* shadow · oklch(0 0 0 / .60) */;
+ --glass-rim:rgba(255,255,255,.24)/* glass rim · oklch(1 0 0 / .24) */;--glass-hi:.30;--glass-fx:1;--glass-edge:transparent/* glass edge · oklch(0 0 0 / 0) */;--shadow:rgba(5,3,1,.60)/* shadow · oklch(.1 .012 68.6 / .60) */;
  --pat:rgba(235,233,230,.065)/* pattern · oklch(.935 .005 78.3 / .065) */;
  /* the sky, the sun and the water */
  --sky-1:oklch(.159 0 0)/* sky 1 · #0D0D0D */;--sky-2:oklch(.223 .002 67.7)/* sky 2 · #1C1B1A */;

@@ -174,10 +174,10 @@ test('ASSERT 3, public/look.css: what every set shares holds no colour token, so
   for (const [name] of decls) assert.ok(!(name in ROLES), `${name} is the kit's, not a set's`);
 });
 
-test('ASSERT 3: look.css\'s :root writes no colour of its own but the glass recipe\'s six, inside its shadows and its shine', () => {
+test('ASSERT 3: look.css\'s :root writes no colour of its own but the glass recipe\'s five, inside its shadows and its shine', () => {
   // The kit's tokens follow the set (var(), color-mix()). The only colours written out are parts of the recipe
-  // (tokens.md, "Glass"): the well's inner shade, the lower rim, the two fringe colours and the two lights of the shine.
-  const RECIPE = ['rgba(0,0,0,.3)', 'rgba(255,255,255,.05)', 'rgb(255 138 108 / calc(.16 * var(--glass-fx)))', 'rgb(120 170 255 / calc(.16 * var(--glass-fx)))',
+  // (tokens.md, "Glass"): the lower rim, the two fringe colours and the two lights of the shine.
+  const RECIPE = ['rgba(255,255,255,.05)', 'rgb(255 138 108 / calc(.16 * var(--glass-fx)))', 'rgb(120 170 255 / calc(.16 * var(--glass-fx)))',
     'rgb(255 255 255 / var(--glass-hi))', 'rgb(255 255 255 / calc(.06 * var(--glass-fx)))'];
   const body = stripComments(rawBlocks(read('public/look.css'), ':root')[0]);
   const found = [];

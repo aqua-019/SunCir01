@@ -318,7 +318,7 @@
       } }, [
         h('span', { class: 'res-place', text: String(r.place) }),
         h('span', { class: 'res-name' }, [nameOf(r), r.name == null ? h('span', { class: 'lk-tag lk-24 unclaimed', text: 'Unclaimed' }) : null]),
-        h('span', { class: 'res-val', text: r.shown })
+        h('span', { class: 'res-val lk-num', text: r.shown })
       ])
     ];
     if (busyNow) kids.push(h('p', { class: 'reg-saving', text: 'Saving…' }));

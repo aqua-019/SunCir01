@@ -158,7 +158,7 @@ test('look.css: no shadow in High contrast: every blurred drop is --shadow or dr
     }
   }
   assert.ok(drops >= 6, 'the drops are there');
-  assert.match(css, /0 calc\(10px \* var\(--glass-fx\)\) calc\(24px \* var\(--glass-fx\)\) calc\(-8px \* var\(--glass-fx\)\) color-mix\(in oklab,var\(--coral\) 70%,transparent\)/, 'the Sun\'s glow');
+  assert.match(css, /0 calc\(18px \* var\(--glass-fx\)\) calc\(28px \* var\(--glass-fx\)\) calc\(-12px \* var\(--glass-fx\)\) color-mix\(in oklab,var\(--coral\) 60%,transparent\)/, 'the Sun\'s glow');
 });
 
 test('look.css: no style here needs an inline style or a font that is not the site\'s', () => {
