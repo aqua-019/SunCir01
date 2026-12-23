@@ -2195,7 +2195,8 @@ const STEP36 = [
     const media = board.locator('[data-sc="evmedia"]');
     await expect(media.locator('button.ph.vid')).toHaveCount(1);
     await expect(media.locator('button.ph:not(.vid)')).toHaveCount(1);
-    await expect(media.getByText('Add more photos')).toBeVisible();
+    // The empty card beside them is a note to the team (step 46).
+    await expect(media.getByText('Add more photos')).toHaveCount(0);
     await page.evaluate(() => document.activeElement?.blur());
     await page.mouse.move(0, 0); // off the tab it chose
     await settle(page); // the two pictures the event brought

@@ -1,4 +1,4 @@
-# Page speed (steps 17, 20, 23, 27, 28, 38, 42, 43 and 44)
+# Page speed (steps 17, 20, 23, 27, 28, 38, 42, 43 to 46)
 
 Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, then the image formats
 report, Today in place of the overview (step 23), Numbers (step 27), 0.6's foundation (step 28), the photos in WebP
