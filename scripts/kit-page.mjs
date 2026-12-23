@@ -50,6 +50,7 @@ export function kitCss() {
 .kit-70>i{width:70%}
 .kit-40>i{width:40%}
 .kit .kit-still{position:relative;inset:auto;z-index:auto;width:100%;min-width:0;height:auto;max-height:none;margin:0;animation:none}
+.kit dialog.kit-still[open]{animation:none}
 .kit-still>.lk-curtain-in{min-height:0;padding:20px;animation:none}
 .kit .kit-dark{border-radius:var(--r-panel)}
 .kit-gaps{display:grid;gap:12px;margin:12px 0}
@@ -217,7 +218,7 @@ export function kitPage(setId, { motion = true } = {}) {
 <div class="kit-cell kit-narrow"><nav tabindex="0" class="lk-seg lk-scroll" aria-label="Challenges, scrolling"><a href="#s0">400m</a><a href="#s1" aria-current="page">Pushups</a><a href="#s2">Squats</a><a href="#s3">Plank</a><a href="#s4">Total</a></nav></div>
 <div class="kit-cell kit-narrow"><nav class="lk-seg lk-fill" aria-label="Two halves"><a href="#s0" aria-current="page">Men</a><a href="#s1">Women</a></nav></div>
 <div class="kit-cell kit-narrow"><nav class="lk-seg lk-long" aria-label="Long answers"><a href="#s0" aria-current="page">A team of four</a><a href="#s1">Just me</a><a href="#s2">We are not sure yet</a></nav></div>
-<div class="kit-cell kit-narrow"><div class="lk-fade"><nav class="lk-seg" aria-label="An event's parts"><a href="#s0">Sign-ups</a><a href="#s1">Email</a><a href="#s2" aria-current="page">Results</a><a href="#s3">Photos</a><a href="#s4">Details</a></nav></div></div>
+<div class="kit-cell kit-narrow"><div class="lk-fade"><nav class="lk-seg lk-40" aria-label="An event's parts"><a href="#s0">Sign-ups</a><a href="#s1">Email</a><a href="#s2" aria-current="page">Results</a><a href="#s3">Photos</a><a href="#s4">Details</a></nav></div></div>
 
 <h2 class="lk-h2">Filters and a table of lines</h2>
 <div class="kit-gaps"><nav class="lk-filters" aria-label="Filter by links"><a href="#f1" aria-current="page">All <b>48</b></a><a href="#f2">New <b>6</b></a><a href="#f3">Mine <b>3</b></a></nav>

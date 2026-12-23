@@ -293,7 +293,7 @@ main{padding-bottom:5rem}
 .ev-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;color:var(--ink-2);font-size:var(--fs-small);font-weight:500}
 .ev-at{margin:2px 0 0;color:var(--ink-3);font-size:var(--fs-small)}
 .ev-at:empty{display:none}
-[data-screen="event"] .ev-also{display:flex;flex-wrap:wrap;gap:var(--s-2);margin:var(--s-3) 0 0}
+[data-screen="event"] .ev-also{display:flex;flex-wrap:wrap;gap:var(--s-4) var(--s-2);margin:var(--s-3) 0 0}
 [data-screen="event"] .ev-also a.lk-tag{position:relative;min-height:0;height:28px;color:var(--ink-2);font-weight:700;text-decoration:none}
 /* a tag is 28 px tall with a 44 px touch: 8 px over and under it, of the 12 px above the row and the 16 px under it */
 [data-screen="event"] .ev-also a.lk-tag::before{content:"";position:absolute;inset:-8px 0}
@@ -332,7 +332,6 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 .ev-mailrow-l{flex:1 1 100%;margin:-8px 0 var(--s-2);color:var(--ink-3);font-size:var(--fs-small)}
 /* Find: the kit's glass field; the strip it sits on is the patterned ground, so the glass bends over the pattern */
 .ev-tools{position:sticky;top:0;z-index:5;margin:0 -16px;padding:var(--s-2) var(--s-4)}
-/* as it was; section 3 mends it */ .ev-tools .lk-find>svg{left:0}
 .ev-filter{margin-top:10px}
 .ev-filter fieldset{border:0;padding:0;margin:0;min-width:0}
 .ev-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-4);margin:var(--s-3) 0}
@@ -438,7 +437,6 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 @media (min-width:700px){
 .tiles{grid-template-columns:repeat(4,1fr)}
 .ev-tools{margin:0;padding:var(--s-2) 0}
-.ev-tools .lk-find>svg{left:16px}
 .methods{grid-template-columns:repeat(6,auto);justify-content:start}
 .methods .lk-btn{padding:0 18px}
 .ev-seg.lk-seg{display:inline-flex;flex-wrap:nowrap}
@@ -468,7 +466,7 @@ body[data-now="event"] main.wrap{width:min(96rem,100% - 3rem)}
 /* a glass button in the window's glass header takes the tint and the rim, not a second blur */
 /* the team's note: a filled field, Save as a Ledge */
 .reg-teamnote{margin-top:14px;padding-top:var(--s-3);border-top:1px solid var(--line)}
-/* as it was; section 3 mends it */ .reg-teamnote textarea.lk-field{min-height:48px;padding-block:0}
+.reg-teamnote textarea.lk-field{min-height:5.5rem}
 .reg-teamnote .hint{margin:var(--s-1) 0;color:var(--ink-3)}
 .note-acts{justify-content:flex-start;align-items:center;gap:6px var(--s-3);margin-top:var(--s-2)}
 .g-names .has-note{margin-top:var(--s-1)}
@@ -696,7 +694,7 @@ section.mail::before{content:none}
 .res-add{margin:0 0 var(--s-3);padding:var(--s-4)}
 .res-add-row{display:grid;grid-template-columns:1fr 7rem;gap:0 10px}
 .res-add .fld{margin-top:10px}
-.res-add .res-v input,.res-edit .res-v input{text-align:center}
+.res-add .res-v input,.res-edit .res-v input,.res-heat .heat-row .heat-v{text-align:center}
 .res-save{width:100%;margin-top:14px}
 .res-shown{margin:6px 0 0;font-weight:700;color:var(--ink)}
 .res-add>.msg-err,.res-failed{margin:10px 0 0}
@@ -739,17 +737,14 @@ section.mail::before{content:none}
 .heat-row{display:grid;grid-template-columns:minmax(0,1fr) 6.5rem;gap:var(--s-1) var(--s-2);align-items:end}
 li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--well);box-shadow:var(--depth-well)}
 .heat-row .fld{margin:0}
-.res-heat .heat-row .heat-v{text-align:center}
 .heat-row .heat-said{grid-column:1/-1;margin:0;font-size:var(--fs-small);font-weight:600}
 .heat-row.saved .heat-said{color:var(--ink-2)}
 .heat-row.saved .heat-said::before{content:"✓ ";color:var(--ok)}
-/* as it was; section 3 mends it */ .res-heat .heat-row.lk-bad input{box-shadow:var(--hair) var(--neutral)}
 .heat-row.lk-bad .heat-said{color:var(--ink)}
 .heat-row.lk-bad .heat-said::before{content:"! ";color:var(--err);font-weight:800}
 .heat-row .heat-said .lk-btn{margin-left:var(--s-2)}
 .heat-acts{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:14px}
 .heat-paste{margin-top:14px}
-/* as it was; section 3 mends it */ .res-heat .heat-paste textarea{display:inline-block;min-height:48px;padding-block:0;line-height:1.3}
 .heat-paste .lk-btn{margin-top:10px}
 /* Step 41: the winners' episode, under the results: a panel with its title, its link and where they show. */
 .res-episode{margin:var(--s-4) 0 0;padding:var(--s-4)}
@@ -772,7 +767,7 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--well
 .md-perm.warn{box-shadow:var(--depth-panel),var(--edge) var(--gold)}
 .md-names{color:var(--hl);font-weight:700}
 .md-up>.notice,.md-up .fld{margin:2px 0 var(--s-3)}
-.md-up label.md-choose{width:100%;cursor:pointer}
+.md-up label.md-choose,.md-flyers>label.md-choose{width:100%;cursor:pointer}
 .md-up label.md-choose:focus-within,.md-flyers>label.md-choose:focus-within{outline:var(--focus-w) solid var(--focus);outline-offset:3px}
 .md-up label.md-choose.disabled{cursor:not-allowed;filter:saturate(.2);opacity:.6}
 .md-up>.hint{margin-top:var(--s-3);color:var(--ink-3);font-size:var(--fs-small)}
@@ -781,7 +776,6 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--well
 .md-q{display:grid;grid-template-columns:56px 1fr;gap:var(--s-3);align-items:start;padding:var(--s-3) 0;border-top:1px solid var(--line)}
 .md-q .md-mini-img{width:56px;height:56px;border-radius:var(--r-field);object-fit:cover;background:var(--well)}
 .md-q p{margin:0}
-.md-q .hint{color:var(--ink-2);font-size:var(--fs-small)}
 .md-q-name{font-weight:600;font-size:var(--fs-label);overflow-wrap:anywhere}
 .md-q .md-q-bar{margin-top:var(--s-2);background:var(--well);box-shadow:var(--depth-well)}
 .md-q .md-q-bar>span{transition:width var(--spring-fx-t) var(--spring-fx)}
@@ -794,10 +788,8 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--well
 .md-item.hidden-item .md-thumb,.md-fly.hidden-item .md-fly-img{opacity:.55}
 .md-body{padding:14px var(--s-4) var(--s-4)}
 .md-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
-.md-ev{font-size:var(--fs-small);color:var(--ink-2)}
+.md-q .hint,.md-ev{font-size:var(--fs-small);color:var(--ink-2)}
 .md-fields .fld{margin-top:10px}
-/* as it was; section 3 mends it */ [data-screen="media"] .fld :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select){padding:.55rem .75rem;border:1.5px solid var(--line-strong);border-radius:0}
-/* as it was; section 3 mends it */ #md-target{box-shadow:none;font:inherit}
 .md-fields .hint,.md-fly-b .fld .hint{margin-top:2px;color:var(--ink-3);font-size:var(--fs-small)}
 .md-acts{display:flex;flex-wrap:wrap;gap:var(--s-2);align-items:center;margin-top:14px}
 .md-vis{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-right:6px;font:700 var(--fs-small)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
@@ -817,7 +809,6 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--well
    Ledge: Choose photos or videos is the screen's Sun. */
 .md-flyers{margin:0 0 var(--s-3);padding:var(--s-4)}
 .md-flyers>.hint{margin:0 0 var(--s-3);color:var(--ink-3);font-size:var(--fs-small)}
-.md-flyers>label.md-choose{width:100%;cursor:pointer}
 .md-flyers>label.md-choose.disabled{cursor:not-allowed;opacity:.6}
 .md-fly-none{margin:0 0 var(--s-3);padding:var(--s-5) var(--s-4);color:var(--ink-2);font-size:var(--fs-label);text-align:center}
 .md-fly-list{list-style:none;margin:0;padding:0}
@@ -871,7 +862,7 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--well
 .md-empty-w{color:var(--ink-3);font:700 var(--fs-kicker)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase}
 .md-strip-b{display:grid;gap:var(--s-2);padding:10px var(--s-3) var(--s-3)}
 .md-strip-s.hidden-item .md-strip-img,.md-row.hidden-item .md-mini-img{opacity:.55}
-.md-mini-acts{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.md-mini-acts{display:flex;flex-wrap:wrap;gap:var(--s-3) var(--s-2)}
 .md-order{list-style:none;margin:10px 0 0;padding:0}
 .md-row{display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--s-2) var(--s-3);align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .md-row:first-child{border-top:0}
@@ -999,12 +990,11 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--well
 .mo-ic{flex:none;width:22px;height:22px;fill:none;stroke:var(--ink-2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .mo-t{flex:1;min-width:0;display:grid;gap:2px}
 .mo-t b{font-size:var(--fs-body);font-weight:700}
-.mo-t span{color:var(--ink-3);font-size:var(--fs-small)}
+.mo-t span,.more-out .hint{color:var(--ink-3);font-size:var(--fs-small)}
 .mo-go{flex:none;color:var(--ink-3);font-size:var(--fs-name)}
 .more-out{display:grid;gap:10px;margin-top:var(--s-part)}
 .more-out p{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0}
 .more-out [hidden]{display:none}
-.more-out .hint{font-size:var(--fs-small);color:var(--ink-3)}
 /* Portal colours (step 28; step 32 styles it): the four sets as one radio group, each a raised card. */
 .more-set{margin-top:var(--s-part)}
 .set-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:10px;min-width:0;margin:0;padding:0;border:0}
@@ -1074,7 +1064,6 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--well
 .door-find{display:grid;gap:6px}
 .door-find .lk-find-i{left:15px;transform:translateY(-52%);font-size:var(--fs-part);line-height:1}
 .door-find .lk-find>.lk-search{padding-left:var(--s-icon);font-size:1rem}
-.door-person.in .door-in{color:var(--ink)}
 .door-find .hint{margin:0;font-size:var(--fs-small);color:var(--ink-3)}
 .door-acts{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2);margin:10px 0 var(--s-3)}
 .door-acts .lk-btn{min-width:0;padding:0 var(--s-3);white-space:normal}
@@ -1089,7 +1078,7 @@ li.heat-row{padding:var(--s-2);border-radius:var(--r-well);background:var(--well
 .door-toast.bad .door-toast-i{font-size:0}
 .door-toast.bad .door-toast-i::after{font-size:var(--fs-label);font-weight:800}
 .door-said{position:relative;z-index:1;flex:1;margin:0;font-size:var(--fs-label);font-weight:600}
-.door-said.bad{color:var(--ink)}
+.door-person.in .door-in,.door-said.bad{color:var(--ink)}
 .door-toast>.lk-btn{z-index:1;flex:none}
 /* the camera: the whole screen, dark in every set (black at 92%, as the viewer), the pass held in a glass frame */
 .door-scan{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:var(--s-4);

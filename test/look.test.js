@@ -70,6 +70,10 @@ test('look.css: glass only on controls, never on a panel, a raised card, a well 
     '.lk-reveal-b[aria-pressed="true"]'];
   const glassy = rules(css).filter((r) => /backdrop-filter:\s*var|background-color:\s*var\(--glass(-solid)?\)|--glass-depth\)/.test(r.body));
   assert.ok(glassy.length >= 3, 'the recipe is there');
+  // Behind a modal window the same controls are solid (step 44): one rule names them all, and nothing else.
+  const behind = glassy.findIndex((r) => r.sel.startsWith(':root:has(dialog:modal,.lk-scrim:not([hidden])) :is('));
+  assert.ok(behind >= 0, 'the glass behind a window is solid');
+  for (const one of /:is\(([^)]*)\)/.exec(glassy.splice(behind, 1)[0].sel)[1].split(',')) assert.ok(CONTROLS.some((c) => c === one || c.startsWith(one + ':') || c.startsWith(one + '[')), `${one} is a control`);
   for (const r of glassy) {
     for (const sel of r.sel.split(',').map((s) => s.trim())) {
       assert.ok(CONTROLS.some((c) => sel === c || sel.startsWith(c + ':') || sel.startsWith(c + '::')), `${sel} is a control`);

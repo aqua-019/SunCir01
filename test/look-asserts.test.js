@@ -330,16 +330,20 @@ test(`ASSERT 6: ${LAYERS} glass layers at once pass, one more fails; a bar, a wi
 });
 
 // ---------------------------------------------------------------- ASSERT 7
-test('ASSERT 7: every curve is one of the two springs; the sheen is the one exception, and only as it is written', () => {
+test('ASSERT 7: every curve is one of the two springs; the sheen, the busy ring and the wave bars are the exceptions, and only as they are written', () => {
   assert.deepEqual(springsOnly(moves({}, { timing: SPRING_FX, name: 'opacity' })), []);
   assert.deepEqual(springsOnly(moves({ kind: 'animation', name: 'lk-sheen', timing: 'linear', duration: 5, delay: 1.2, iterations: 'infinite' })), [], 'the sheen');
   assert.deepEqual(said(springsOnly(moves({ kind: 'animation', name: 'lk-sheen', timing: 'ease', duration: 5, iterations: 'infinite' }))), ['animation lk-sheen: ease over 5s, infinite times'],
     'the sheen on another curve is not the exception');
   assert.deepEqual(said(springsOnly(moves({ kind: 'transition', name: 'lk-sheen', timing: 'linear' }))), ['transition lk-sheen: linear over 0.226s'], 'nor a transition of that name');
-  assert.deepEqual(said(springsOnly(moves({ kind: 'animation', name: 'lk-turn', timing: 'linear', duration: 0.8, iterations: 'infinite', n: 5 }))), ['animation lk-turn: linear over 0.8s, infinite times (5 such)'],
-    'the busy ring turns on a plain line');
-  // A wait is a curve too: nothing takes time, and it still comes late.
-  assert.deepEqual(said(springsOnly(moves({ name: 'visibility', timing: 'linear', duration: 0, delay: 0.226 }))), ['transition visibility: linear over 0s, after 0.226s']);
+  // Step 44: a busy button's ring and the radio's wave bars, by name, each only as it is written.
+  assert.deepEqual(springsOnly(moves({ kind: 'animation', name: 'lk-turn', timing: 'linear', duration: 0.8, iterations: 'infinite', n: 5 })), [], 'the busy ring');
+  assert.deepEqual(springsOnly(moves({ kind: 'animation', name: 'radioWave', timing: 'steps(5)', duration: 1, iterations: 'infinite', n: 7 })), [], 'the wave bars');
+  assert.deepEqual(said(springsOnly(moves({ kind: 'animation', name: 'lk-turn', timing: 'ease', duration: 0.8, iterations: 'infinite' }, { kind: 'animation', name: 'radioWave', timing: 'linear', duration: 1, iterations: 'infinite' }))),
+    ['animation lk-turn: ease over 0.8s, infinite times', 'animation radioWave: linear over 1s, infinite times'], 'neither on another curve');
+  // A change of no length has no curve, whenever it comes; one that takes time has.
+  assert.deepEqual(springsOnly(moves({ name: 'visibility', timing: 'linear', duration: 0, delay: 0.226 })), []);
+  assert.deepEqual(said(springsOnly(moves({ name: 'visibility', timing: 'linear', duration: 0.1 }))), ['transition visibility: linear over 0.1s']);
   assert.deepEqual(said(springsOnly(moves({ timing: 'cubic-bezier(0.4, 0, 0.2, 1)', duration: 0.2 }))), ['transition transform: cubic-bezier(0.4, 0, 0.2, 1) over 0.2s']);
   assert.equal(springsOnly(moves({ timing: 'ease' }))[0].element, 'button.lk-btn');
   // A page where the springs are not set cannot be judged by them: that is said once, and every curve fails.
@@ -486,10 +490,11 @@ test(`ASSERT 13: two glass controls side by side, or one above the other, are ${
 });
 
 // ---------------------------------------------------------------- ASSERT 14
-test('ASSERT 14: nothing runs for ever but the sheen, and only the water\'s canvas moves', () => {
+test('ASSERT 14: nothing runs for ever but the sheen and what works or plays, and only the water\'s canvas moves', () => {
   const endless = (name, more = {}) => moves({ kind: 'animation', name, timing: 'linear', duration: 0.8, iterations: 'infinite', ...more });
   assert.deepEqual(nothingEndless(endless('lk-sheen', { duration: 5 })), []);
-  assert.deepEqual(said(nothingEndless(endless('lk-turn', { n: 5 }))), ['an animation that never ends: lk-turn, 0.8s a turn (5 such)']);
+  assert.deepEqual(nothingEndless(endless('lk-turn', { n: 5 })), [], 'a busy button\'s ring stops when the answer comes (step 44)');
+  assert.deepEqual(said(nothingEndless(endless('lk-spin', { n: 5 }))), ['an animation that never ends: lk-spin, 0.8s a turn (5 such)']);
   assert.deepEqual(nothingEndless(moves({ kind: 'animation', name: 'lk-in', iterations: '1' }, { kind: 'transition', name: 'opacity', iterations: '' })), [], 'what ends is not a set-piece');
   assert.deepEqual(nothingEndless({}), []);
   const first = [{ el: 'canvas#sea', draws: 10 }, { el: 'canvas#meter', draws: 1 }];

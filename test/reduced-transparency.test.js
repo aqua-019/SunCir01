@@ -19,7 +19,6 @@ const ANSWERS = {
     '.lk-alert', '.lk-sheet', '.lk-confirm', '.lk-icon', '.lk-glass',
     '.lk-window', '.lk-head', '.lk-curtain::backdrop'],
   'public/admin/admin.css': ['.help-q'],
-  'public/admin/editor.css': ['.ed-hp-top'],
   'public/gallery/gallery.css': ['.gal .ph-c'],
 };
 // A curtain is not glass: it is a scrim with a blur. Its answer is 92% of the set's well, and no blur.

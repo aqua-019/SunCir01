@@ -35,7 +35,6 @@ export const GLASS = [
   { sel: '.lk-window', kind: 'window', layer: 'sheet', why: 'a window: its chrome, over its opaque body' },
   { sel: '.lk-head', kind: 'window', layer: 'sheet', why: 'the header bar of an opaque window' },
   { sel: '.lk-curtain', pseudo: '::backdrop', kind: 'window', layer: 'sheet', why: 'the scrim of a menu over the whole page' },
-  { sel: '.ed-hp.full > .ed-hp-top', kind: 'window', layer: 'sheet', why: 'the header bar of Editor Mode\'s help, where the help is a full sheet (a phone)' },
   { sel: '.help-q', kind: 'control', layer: 'control', why: 'the portal\'s "?", a round glass button' },
   { sel: '.gal .ph-c', kind: 'control', layer: 'control', why: 'the gallery\'s caption pill on a photo' },
 ];
@@ -71,6 +70,15 @@ export const PASSING = ['stuck', 'lk-more-start', 'lk-more-end', 'dip', 'ed-hit'
 export const RANKS = ['lk-sun', 'lk-ink', 'lk-clear', 'lk-cut', 'lk-ledge'];
 /** The one listed exception to "every curve is a spring" and to "nothing runs for ever": the Sun button's sheen. */
 export const SHEEN = { name: 'lk-sheen', timing: 'linear' };
+/** Step 44, two more, by name. A busy button's ring turns at a constant rate until the answer comes: that is how
+ *  "working" looks, and it is a still ring under reduced motion and with Motion off. The radio's wave bars step, each at
+ *  its own tempo, while a set plays, and stop with it. */
+export const TURN = { name: 'lk-turn', timing: 'linear' };
+export const WAVES = { name: 'radioWave', timing: /^steps\(/ };
+const constant = (row) => row.kind === 'animation' && [SHEEN, TURN, WAVES].some((x) => row.name === x.name && (x.timing instanceof RegExp ? x.timing.test(row.timing) : row.timing === x.timing));
+/** The kit page shows every variant at once, by design: the five ranks in their sizes, a bar, a window and a toast side
+ *  by side. So what counts how many stand on one screen (ASSERT 2 and 6) is not asked of it (step 44). */
+export const EVERY_VARIANT = /^kit-/;
 /** The two springs, as a reading names a curve that computes to one of them. */
 export const SPRINGS = ['var(--spring)', 'var(--spring-fx)'];
 export const TARGET = 44;       // px, each way (D0551)
@@ -275,7 +283,9 @@ export function springsOnly(motion) {
   for (const row of moves) {
     // The page writes a curve that computes to a spring by the spring's name (in-page.js).
     if (SPRINGS.includes(row.timing)) continue;
-    if (row.kind === 'animation' && row.name === SHEEN.name && row.timing === SHEEN.timing) continue;
+    if (constant(row)) continue;
+    // A change of no length has no curve: it is a step, whenever it comes (the bottom bar's visibility, step 44).
+    if (row.kind === 'transition' && !row.duration) continue;
     out.push({ assert: 7, element: row.el, measured: `${row.kind} ${row.name}: ${short(row.timing, 40)} over ${row.duration}s${row.delay ? `, after ${row.delay}s` : ''}${row.iterations && row.iterations !== '1' ? `, ${row.iterations} times` : ''}${row.n > 1 ? ` (${row.n} such)` : ''}` });
   }
   return out;
@@ -401,11 +411,11 @@ export function glassApart(still) {
 }
 
 // ---------------------------------------------------------------- ASSERT 14
-/** Nothing runs for ever but the sheen (the stylesheets' half, read with motion on). */
+/** Nothing runs for ever but the sheen, a busy button's ring and the radio's bars (the stylesheets' half, read with motion on). */
 export function nothingEndless(motion) {
   const out = [];
   for (const row of motion.moves || []) {
-    if (row.kind !== 'animation' || row.iterations !== 'infinite' || row.name === SHEEN.name) continue;
+    if (row.kind !== 'animation' || row.iterations !== 'infinite' || constant(row)) continue;
     out.push({ assert: 14, element: row.el, measured: `an animation that never ends: ${row.name}, ${row.duration}s a turn${row.n > 1 ? ` (${row.n} such)` : ''}` });
   }
   return out;

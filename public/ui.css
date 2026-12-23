@@ -80,7 +80,7 @@ legend.lbl{margin-bottom:var(--s-2)}
 .tag.src{min-height:22px;font-size:var(--fs-kicker);background:transparent;color:var(--ink-2);border:1.5px solid var(--line-strong);margin-top:.5rem}
 .tag.src.ask{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
 .tag.src.sample{border-style:dashed}
-.lnk.in{display:inline-block;min-height:44px;padding:.625rem .25rem;margin:-.625rem 0;font-size:inherit;line-height:1.3;vertical-align:baseline}
+.lnk.in{position:relative;display:inline-block;min-height:44px;padding:.625rem .25rem;margin:-.625rem 0;font-size:inherit;line-height:1.3;vertical-align:baseline}
 .sq{display:inline-block;width:10px;height:10px;background:var(--gold);margin-right:.5rem;outline:2px solid var(--ink);outline-offset:-2px}
 /* price lines */
 .ln{display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0;font-size:var(--fs-body)}
@@ -110,7 +110,7 @@ legend.lbl{margin-bottom:var(--s-2)}
 .dlg-b>.fld:first-child,.dlg-b>.err+.fld,.dlg-b>form>.fld:first-child{margin-top:0}
 .dlg-b .note{color:var(--ink-2);font-size:var(--fs-body)}
 .dlg-b .hint{color:var(--ink-3)}
-.dlg-b .safe{color:var(--ink-3);font-size:var(--fs-small)}
+.dlg-b .safe,dialog.sc-dlg .fld .hint{color:var(--ink-3);font-size:var(--fs-small)}
 .dlg-b .safe svg{flex:none;color:var(--ink-2)}
 /* The footer bar: Back or Cancel first (Clear glass), the main action last (the Sun), 8 px apart or more. */
 @media(min-width:641px){
@@ -119,7 +119,6 @@ dialog.sc-dlg.mini{width:min(560px,100% - 2rem)}
 /* A form's error: under the field it is about, in --err with the alert icon and its words; the field it names is
    focused, as before. */
 dialog.sc-dlg .err:not([hidden]):first-child{margin:0 0 14px}
-dialog.sc-dlg .fld .hint{font-size:var(--fs-small);color:var(--ink-3)}
 dialog.sc-dlg .fld>label,dialog.sc-dlg .fld>.lbl,dialog.sc-dlg legend.lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 dialog.sc-dlg .fld .opt{font:500 var(--fs-small)/1 var(--font-b);letter-spacing:0;text-transform:none;color:var(--ink-3)}
 dialog.sc-dlg .chk{grid-template-columns:22px 1fr;align-items:start;gap:var(--s-3);padding:14px var(--s-4);border:0;border-radius:var(--r-field);background:var(--surface);box-shadow:var(--depth-panel)}
@@ -353,7 +352,6 @@ table.res{font-size:var(--fs-label)}
 #book .q .fld{gap:var(--s-2);margin-top:var(--s-5)}
 :is(#book .q,.role .volf) .fld:not(.qn) :is(input:not([type=checkbox],[type=radio]),select).lk-field{padding:.55rem .75rem}
 :is(#book .q,#sc-contact,#sc-photo) .fld textarea{min-height:112px;padding:.625rem .75rem}
-/* as it was; section 3 mends it */ .role .volf .fld .lk-check{border-radius:var(--r-field)}
 #book .q .fld>label,#book .q legend.lbl{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 #book .q legend.lbl{margin-bottom:10px}
 #book .picks{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
@@ -420,7 +418,6 @@ table.res{font-size:var(--fs-label)}
 /* volunteers per event */
 .vol-h{display:grid;gap:10px;justify-items:start;margin-bottom:var(--s-4)}
 .vol-h>.lk-wrap>*{flex:0 1 auto}
-/* as it was; section 3 mends it */ .vol-h>.lk-seg{border-radius:var(--r-pill)}
 .role .volf{flex-wrap:wrap}
 .vol-n{color:var(--ink-2);font-size:var(--fs-small)}
 .vol-n b{font:800 var(--fs-name)/1 var(--font-d);color:var(--ink)}
@@ -519,7 +516,6 @@ table.res{font-size:var(--fs-label)}
 .faq-s>label{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .faq-s .lk-search{padding-left:var(--s-icon);padding-right:.75rem}
 .faq-s .lk-find>svg{width:18px;height:18px;stroke-width:2.2}
-/* as it was; section 3 mends it */ .faq-s .lk-find>svg{stroke-linecap:square}
 .faq-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--s-5) var(--s-7);align-items:start}
 .faq-sec{display:grid;gap:var(--s-2)}
 .faq-sec h3{font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;color:var(--ink-3)}
@@ -552,8 +548,11 @@ table.res{font-size:var(--fs-label)}
    is ever on the live site. Step 31: the line a solid bar in the well's colour; the ended page the ground with its
    pattern and one raised card, always in Dusk (it links /pay/pay.css for Dusk's tokens: it has no site document and
    so no set). */
-.sc-preview-bar{position:sticky;top:0;z-index:100;display:block;min-height:28px;padding:.3rem 1rem;background:var(--well);color:var(--ink);font:600 var(--fs-label)/1.35 var(--font-b);text-align:center;box-shadow:inset 0 -1px 0 var(--line)}
-.sc-preview-bar~.top{top:28px}
+.sc-preview-bar{--pv-h:1.75rem;position:sticky;top:0;z-index:100;display:grid;place-items:center;box-sizing:border-box;min-height:var(--pv-h);padding:var(--s-1) var(--s-4);background:var(--well);color:var(--ink);font:600 var(--fs-label)/1.35 var(--font-b);text-align:center;box-shadow:inset 0 -1px 0 var(--line)}
+.sc-preview-bar~:is(.top,.gal-bar){--pv-h:1.75rem;top:var(--pv-h)}
+@media (max-width:640px){
+.sc-preview-bar,.sc-preview-bar~:is(.top,.gal-bar){--pv-h:3rem}
+}
 .sc-preview-end{display:grid;place-items:center;min-height:100vh;min-height:100dvh;margin:0;padding:var(--s-5)}
 .sc-preview-end main{width:min(34rem,100%);padding:var(--s-7) 26px 26px}
 .sc-preview-end h1{margin-bottom:14px;font:800 2.25rem/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase}

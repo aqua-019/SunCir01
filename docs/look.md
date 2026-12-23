@@ -195,6 +195,12 @@ window or sheet is one with all it holds, a toast is one, and the page's own gla
 Three at most are drawn at once. The water's meter on the home page belongs to the page's own glass, though it carries
 the dock's class ([testing.md](testing.md), "The ASSERT checks").
 
+**Behind a window, glass is solid** (step 44). While a modal window is open, or one of Editor Mode's sheets, the glass
+behind it takes the 92% tint and no blur: it lies under the scrim, where a blur says nothing. So the window, a toast
+and what the page holds are never more than three layers. One rule in `look.css` (the windows part) names the
+controls; what is inside the window keeps its own recipe. The head of Editor Mode's help is opaque: it is a panel's
+head, not a control.
+
 ## Motion
 
 One voice: the two springs, and nothing else. A press scales to .96 at once and springs back; the Ink and Ledge buttons
@@ -206,8 +212,17 @@ Under `prefers-reduced-motion` or the site's Motion off switch (`data-motion="of
 animation and transition, and `look.css` does not draw the sheen at all, so the Sun button has no animation
 (`getAnimations()` is empty: a journey checks it). The first frame is what ships.
 
-ASSERT 7 reads every transition and animation a view computes, and allows the two springs and one exception: the
-sheen, as it is written (`SHEEN` in `e2e/look/verdicts.js`). ASSERT 8 finds no animation and no sheen under reduced
+ASSERT 7 reads every transition and animation a view computes, and allows the two springs and three exceptions, each by
+name and only as it is written (`e2e/look/verdicts.js`):
+
+| Allowed | Where | Why |
+|---|---|---|
+| `lk-sheen`, linear (`SHEEN`) | The light that crosses the Sun button | It is a glint, not a move |
+| `lk-turn`, linear (`TURN`, step 44) | A busy button's ring | A constant turn is how "working" looks. It stops when the answer comes, and is a still ring under reduced motion and with Motion off |
+| `radioWave`, in steps (`WAVES`, step 44) | The radio's wave bars | They are drawn while a set plays, and stop with it |
+
+A change of no length has no curve (step 44): the bottom bar's `visibility` waits for the spring and then changes at
+once, `0s step-end`. ASSERT 14, that nothing runs for ever, allows the same three. ASSERT 8 finds no animation and no sheen under reduced
 motion or Motion off, and the water drawing its still frame and no frame after it.
 
 ## The kit
@@ -220,7 +235,8 @@ and `lk-40` (segmented rows; 32 is the default). A switch is 28 px. Step 43 took
 Anything under 44 px still takes a 44 px touch: a pseudo-element on the control, never a bigger box. A cut button's
 `clip-path` cuts the touch with the paint, so under 44 px its path runs past the top and the bottom by what the touch
 hangs there, short of the chevron, and a tab narrower than 44 px takes its touch from the gap at each side (step 36).
-The controls that still fall short are on the checks' known list ("The ASSERT checks" in [testing.md](testing.md)).
+A row of 32 px buttons that may wrap keeps 12 px between its lines, so each has its 44 px (step 44), and so do the
+lines of a segmented row that wraps; a dock's own links are 44 px tall and wide.
 
 | Component | Class, one example |
 |---|---|
@@ -253,7 +269,7 @@ The controls that still fall short are on the checks' known list ("The ASSERT ch
 | Kicker with the sun dash, display headings | `<p class="lk-kicker">Round 4</p>`, `<h1 class="lk-display">Run the shore</h1>`, `lk-h2`, `lk-label` |
 | Search with its icon, and with a clear button (step 44) | `<span class="lk-find"><svg…/><input type="search" class="lk-search"><button class="lk-find-x" aria-label="Clear the search">✕</button></span>` |
 | Status chip in gold or tide, with a sign in place of its dot, small, or on two lines (step 44) | `<span class="lk-status lk-gold">Owes</span>`, `lk-tide`, `<span class="lk-status lk-ok"><span class="lk-sign" aria-hidden="true">✓</span>Paid</span>`, `lk-24`, `lk-22`, `lk-wraps` |
-| Segmented links; wrapped, with long words, filling its row, or scrolling sideways (step 44) | `<nav class="lk-seg"><a aria-current="page" href="#">All</a>…</nav>`, with `lk-wrap`, `lk-long`, `lk-fill` or `lk-scroll`; `<div class="lk-fade"><nav class="lk-seg">…</nav></div>` scrolls on a phone and fades where there is more (`SCLOOK` keeps `lk-more-start` and `lk-more-end`; `SCLOOK.inView` brings the chosen one into view) |
+| Segmented links; wrapped, with long words, filling its row, or scrolling sideways (step 44) | `<nav class="lk-seg"><a aria-current="page" href="#">All</a>…</nav>`, with `lk-wrap`, `lk-long`, `lk-fill` or `lk-scroll`; `<div class="lk-fade"><nav class="lk-seg lk-40">…</nav></div>` scrolls on a phone and fades where there is more (`SCLOOK` keeps `lk-more-start` and `lk-more-end`; `SCLOOK.inView` brings the chosen one into view) |
 | Filter chips that are links or radios, a chosen chip nobody can press, and a row that slides on a phone (step 44) | `<nav class="lk-filters"><a aria-current="page" href="#">All</a>…</nav>`, `<label><input class="sr" type="radio">Paid</label>`, `<span class="lk-on">`, `lk-filters lk-scroll` |
 | A table whose rows are lines of words on a phone (step 44, from 37) | `<table class="lk-table lk-lines"><tr><th scope="row">Dec 19</th><td data-w="going">48</td></tr></table>`; `lk-off-phone` for what a phone leaves out |
 | A stat in a well, and a number alone in one (step 44) | `<div class="lk-well lk-stat"><b>48</b><span>Going</span></div>` (`lk-owes` rings it in gold), `<span class="lk-well lk-figure">24</span>` |
@@ -387,7 +403,9 @@ in Sunrise too: the comment above the rule gives its ratios.
 With the fakes on (`SC_FAKES=1`, as in `npm run dev:local` and the tests), the local server answers
 `/__test/kit?set=<id>`: every component, variant, size and state on one page, in the chosen set
 (`scripts/kit-page.mjs`). It is never deployed. The screenshots `kit-dusk`, `kit-graphite`, `kit-sunrise` and
-`kit-high-contrast` (390 and 1440) and axe run on it, and so do the ASSERT checks' presses and canaries.
+`kit-high-contrast` (390 and 1440) and axe run on it, and so do the ASSERT checks' presses and canaries. It
+shows every variant side by side, so ASSERT 2 (one Sun) and ASSERT 6 (three glass layers) are not asked of it, by name
+(`EVERY_VARIANT` in `e2e/look/verdicts.js`, step 44); all the others are.
 
 ## Parts and their owners
 

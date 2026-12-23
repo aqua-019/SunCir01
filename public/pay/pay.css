@@ -70,7 +70,7 @@
 .pay-state{display:grid;gap:var(--s-3);margin-top:var(--s-5)}
 .pay-state:empty{display:none}
 .pay-msg{display:grid;gap:var(--s-2)}
-.pay-chip{justify-self:start;gap:var(--s-2);height:auto;min-height:32px;padding:0 14px 0 var(--s-1);white-space:normal;box-shadow:none;corner-shape:round}
+.pay-chip{justify-self:start;gap:var(--s-2);height:auto;min-height:32px;padding:0 14px 0 var(--s-1);white-space:normal}
 .pay-chip:not(:has(b)){padding-right:var(--s-1)}
 .pay-chip b{font:800 var(--fs-lead)/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase}
 .pay-mark{display:grid;place-items:center;width:26px;height:26px;border-radius:var(--r-pill);background:var(--tone);color:var(--bg)}

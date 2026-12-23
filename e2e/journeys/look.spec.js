@@ -204,7 +204,7 @@ test('reduced transparency: nothing blurs and glass goes to its 92% tint, on the
   await signIn(page, 'owner');
   await page.goto('/admin/#today');
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
-  const STAND_INS = ['lk-head', 'lk-toast', 'lk-dock', 'ed-hp-top'];
+  const STAND_INS = ['lk-head', 'lk-toast', 'lk-dock'];
   await page.evaluate((names) => {
     for (const n of names) document.body.append(Object.assign(document.createElement('div'), { className: n }));
   }, STAND_INS);

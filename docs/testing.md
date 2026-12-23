@@ -681,14 +681,14 @@ one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict 
 | 4 | No state by colour alone | The loop: a chip has a word or a sign, a bar has words, a chart's lines differ by more than colour, a chosen item by more than the colour of its words. For a person's eye, the greyscale pictures (`SC_LOOK_GREY`, below) |
 | 5 | Body, label and caption text at 4.5:1 or more | axe measures it, on these same views ("Accessibility", above); a unit test in `test/look-asserts.test.js` holds axe's gate on `color-contrast` in place |
 | 6 | Three glass layers at once, at most | The loop, by layer (below) |
-| 7 | The two springs are the only curves | The loop, as each view computes its transitions and animations, the sheen the one exception; and `test/look-motion.test.js`, in the stylesheets' own text |
+| 7 | The two springs are the only curves | The loop, as each view computes its transitions and animations, with three exceptions by name: the sheen, a busy button's ring and the radio's wave bars ([look.md](look.md), "Motion"); and `test/look-motion.test.js`, in the stylesheets' own text |
 | 8 | Nothing moves under reduced motion | The loop: no animation runs and no sheen is built. Beside it: under reduced motion the water draws its still frame and no frame after it, at 390 and 1440; and with Motion off, the site's own switch, nothing runs and no sheen is built on the home page, the gallery, the pay page and the kit, and the water stands still |
 | 9 | A press shows within 150 ms | Beside the loop: a press on each kind of control the kit has, on the kit page, with motion on; and `test/look-motion.test.js`: each kind that presses has its `:active` rule |
 | 10 | No saturated fill on a navigation link | The loop |
 | 11 | Every target takes a touch of 44 by 44 px | The loop, by a true hit test (below) |
 | 12 | Shape by rank | The loop ([look.md](look.md), "The kit") |
 | 13 | Two separate glass controls 8 px apart or more | The loop |
-| 14 | One set-piece, the particle water | The loop: nothing runs for ever but the sheen. Beside it, the canvases, with motion on: the water draws on and no other canvas does on the home page, and none does on the gallery, the pay page, Today and the kit |
+| 14 | One set-piece, the particle water | The loop: nothing runs for ever but the sheen, a busy button's ring and the radio's wave bars. Beside it, the canvases, with motion on: the water draws on and no other canvas does on the home page, and none does on the gallery, the pay page, Today and the kit |
 | 15 | No two sets share both ground and accent | A unit test in `test/look-asserts.test.js`, from the sets' own stylesheets |
 | 16 | Hover and pressed tints mixed from the base with `color-mix()` | A unit test, `test/look-motion.test.js` |
 
@@ -739,9 +739,13 @@ A finding the list covers is not skipped. It is still read, recorded in `look.js
 and printed as its `look-known` line; only a finding the list does not cover fails. `test/look-asserts.test.js` holds
 the list's shape, so an entry that names no view, or has no measured value or no reason, fails the unit tests.
 
-Step 36 made the list from its first full runs on CI. Step 37 fixed seven common causes of what was on it
-([design/0.7/step-37.md](design/0.7/step-37.md)) and made it again from its own CI run; what is left stays there, and an
-entry goes when its finding is fixed. It has one entry for each ASSERT and item (the element a finding names, without
+**It is empty from step 44**, and stays empty: a finding is mended, or the check is taught what is allowed, by name and
+with its reason in [look.md](look.md). What each of its last 36 entries became is in
+[design/0.8/step-44.md](design/0.8/step-44.md), "The known faults".
+
+How it was made: step 36 made the list from its first full runs on CI. Step 37 fixed seven common causes of what was on it
+([design/0.7/step-37.md](design/0.7/step-37.md)) and made it again from its own CI run; what was left stayed there until step 44.
+It had one entry for each ASSERT and item (the element a finding names, without
 its words), with a view of `*`, the worst value read, how many findings the run had of it, and one reason for all.
 `scripts/look-known.mjs` writes them from the ten jobs' logs (and takes a later run's logs beside the first's, to leave
 out what is fixed since: its header says how). The entries with a `file` are the unit tests' own, each with its reason.

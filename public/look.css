@@ -79,8 +79,7 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
  position:relative;background-color:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
  box-shadow:var(--glass-depth)}
 .lk-alert,.lk-sheet{-webkit-backdrop-filter:var(--glass-blur-lg);backdrop-filter:var(--glass-blur-lg)}
-.lk-clear::after,.lk-search::after,.lk-word::after,.lk-seg::after,.lk-caption::after,.lk-dock::after,.lk-tabbar::after,
-.lk-toast::after,.lk-alert::after,.lk-sheet::after,.lk-confirm::after,.lk-icon::after{
+.lk-clear::after,.lk-search::after,.lk-word::after,.lk-seg::after,.lk-caption::after,.lk-dock::after,.lk-tabbar::after, .lk-toast::after,.lk-alert::after,.lk-sheet::after,.lk-confirm::after,.lk-icon::after,.lk-glass::after{
  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
 /* No backdrop-filter, or reduced transparency: the tint goes to 92% and the blur goes; nothing else changes. */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -94,7 +93,6 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
    glass pill at the 92% tint with no blur of its own, where a screen shows many (a grid's captions) or it lies on a
    video. lk-glass: the one card that is glass, on the hero's sky, its tint stronger, so that words read on it. */
 .lk-glass{position:relative;background-color:color-mix(in srgb,var(--glass-solid) 80%,transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-depth)}
-.lk-glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:var(--glass-shine)}
 :is(.lk-dock,.lk-toast,.lk-alert,.lk-sheet,.lk-glass,.lk-window) :is(.lk-clear,.lk-icon,.lk-seg,.lk-search,.lk-word,.lk-caption,.lk-toast){-webkit-backdrop-filter:none;backdrop-filter:none}
 .lk-flat{background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -147,7 +145,7 @@ body::before,.lk-alt::before,.lk-ground::before{display:none}
 @supports (corner-shape:squircle){
 .lk-sun{corner-shape:squircle}
 }
-.lk-sun:hover{background-color:color-mix(in oklab,var(--coral) 88%,white)}
+.lk-sun:hover{background-color:color-mix(in oklab,var(--coral) 88%,var(--sun-1))}
 /* The sheen is the button's alone: :where(.lk-btn) keeps it as specific as before, and a status chip in the Sun's
    tone (lk-status lk-sun), which is not positioned, has none (step 30). It is clipped to the button, which would clip a
    small Sun's wider touch too: under 44 px its touch is a clear border instead, and the fill stays inside it. */
@@ -298,7 +296,8 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-status::before{content:"";width:8px;height:8px;border-radius:var(--r-pill);background:var(--tone)}
 .lk-status.lk-ok{--tone:var(--ok)}
 .lk-status.lk-err{--tone:var(--err)}
-.lk-status.lk-sun{--tone:var(--coral)}
+/* the tone alone: the Sun button shares the name, and its glow, corners and hover are not a chip's (step 44) */
+.lk-status.lk-sun{--tone:var(--coral);background:color-mix(in oklab,var(--tone) 22%,transparent);box-shadow:none;corner-shape:round}
 .lk-status.lk-quiet{--tone:var(--neutral)}
 .lk-status.lk-gold{--tone:var(--gold)}
 /* lk-sign: a sign of the chip's own (✓ ◑ ◐ !, or a drawn one) in place of its dot (step 44) */
@@ -332,22 +331,23 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-seg>[aria-selected=true],.lk-seg>[aria-pressed=true],.lk-seg>[aria-current]:not([aria-current=false]),.lk-seg>:has(>input:checked){
  color:var(--bg);background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:var(--lift)}
 .lk-seg>:has(>input) input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
-.lk-seg>:focus-visible,.lk-seg>:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
+.lk-seg>:focus-visible,.lk-seg>:has(>input:focus-visible),.lk-filters>a:focus-visible,.lk-filters>:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
 /* SCLOOK's indicator: one chip that slides to the chosen segment (--lk-x, --lk-w); the segments themselves go clear */
 .lk-seg[data-lk-slide]>*{background:transparent;box-shadow:none}
 .lk-seg[data-lk-slide]>.lk-seg-i{position:absolute;z-index:-1;top:4px;bottom:4px;left:0;min-height:0;padding:0;width:var(--lk-w,0);
  transform:translateX(var(--lk-x,0));background:color-mix(in oklab,var(--ink) 92%,transparent);box-shadow:var(--lift);
  pointer-events:none;transition:transform var(--spring-t) var(--spring),width var(--spring-t) var(--spring)}
 .lk-seg[data-lk-slide]>.lk-seg-i::before{content:none}
-/* Step 44, more of the row. Links as segments. lk-wrap: the segments go to a second line where they do not fit;
-   lk-long: so do a segment's own words (a question's answers). lk-fill: the row fills its box in equal parts.
+/* Step 44, more of the row. Links as segments. lk-wrap: the segments go to a second line where they do not fit, with
+   room between the lines for 44 px to the touch; lk-long: so do a segment's own words (a question's answers). lk-fill: the row fills its box in equal parts.
    lk-scroll: the row scrolls sideways, and since what scrolls cuts a touch at its own edge, it keeps 6 px over and
    under its 32 px tabs, 44 px in all. */
-.lk-seg>a{text-decoration:none}
-.lk-seg>[hidden]{display:none}
-.lk-seg.lk-wrap{display:flex;flex-wrap:wrap;max-width:100%;border-radius:var(--r-sun)}
+.lk-seg>a,.lk-filters>a{text-decoration:none}
+.lk-seg>[hidden],.lk-filters b:empty{display:none}
+.lk-seg.lk-wrap{display:flex;flex-wrap:wrap;row-gap:var(--s-3);max-width:100%;border-radius:var(--r-sun)}
 .lk-wrap>*{flex:1 0 auto}
 .lk-seg.lk-long{display:flex;flex-wrap:wrap;width:100%;border-radius:var(--r-alert)}
+.lk-seg:is(.lk-40,.lk-long){row-gap:var(--s-1)}
 .lk-seg.lk-long>*{flex:1 1 auto;min-height:40px;padding:var(--s-2) var(--s-4);border-radius:var(--r-panel);line-height:1.2;text-align:center;white-space:normal}
 .lk-seg.lk-fill{display:flex}
 .lk-fill>*{flex:1}
@@ -385,11 +385,8 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 /* Step 44: chips that are links (a chosen one is aria-current) or radios (each a label round its input), a count still
    to come takes no room, lk-on is a chosen chip nobody can press, and lk-scroll, on a phone, puts them on one line
    that slides sideways to the screen's edges. */
-.lk-filters>a{text-decoration:none}
 .lk-filters>a:not([aria-current=true]):hover,.lk-filters>:has(>input:not(:checked)){box-shadow:var(--hair) var(--neutral)}
 .lk-filters>*>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.lk-filters>a:focus-visible,.lk-filters>:has(>input:focus-visible){outline:var(--focus-w) solid var(--focus);outline-offset:2px}
-.lk-filters b:empty{display:none}
 .lk-filters>.lk-on{font-weight:800}
 @media (max-width:699px){
 .lk-filters.lk-scroll{flex-wrap:nowrap;margin-inline:-16px;padding:var(--s-1) var(--s-4);overflow-x:auto;scrollbar-width:none}
@@ -502,7 +499,6 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;min-height:58px;border-radius:var(--r-alert)}
 .lk-tabbar>*{display:grid;justify-items:center;gap:2px;min-height:48px;align-content:center;font:700 var(--fs-kicker)/1 var(--font-d);letter-spacing:.1em;
  text-transform:uppercase;color:var(--ink-2);text-decoration:none}
-.lk-tabbar>[aria-current]:not([aria-current=false]){color:var(--ink)}
 /* The chosen place in a bar or a dock is told without colour too (step 37): the underline tabs' sun line, short, under
    its word. */
 .lk-dock [aria-current]:not([aria-current=false]),.lk-tabbar [aria-current]:not([aria-current=false]){position:relative}
@@ -520,7 +516,7 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-places svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lk-places span{white-space:nowrap}
 .lk-places a:hover{color:var(--ink-2)}
-.lk-places a[aria-current="page"]{color:var(--ink)}
+.lk-tabbar>[aria-current]:not([aria-current=false]),.lk-places a[aria-current="page"]{color:var(--ink)}
 .lk-places a[aria-current="page"] svg{color:var(--coral-text)}
 .lk-places a:focus-visible{outline:var(--focus-w) solid var(--focus);outline-offset:-3px}
 @media (max-width:999px){
@@ -540,6 +536,8 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-places a:focus-visible{outline-offset:2px}
 }
 .lk-topbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:58px;padding:0 14px;background:var(--surface);box-shadow:var(--depth-panel)}
+/* A dock's own links take 44 px to the touch, both ways (step 44): a page that draws them in another way says so itself. */
+:where(.lk-dock) :where(a:not([class])){display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px}
 /* ── end: bars ── */
 
 /* ── part: messages (step 28) ── */
@@ -591,7 +589,7 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 .lk-window-f>span:first-child:empty{display:none}
 .lk-window.lk-solid{width:min(40rem,100% - 1.5rem);height:fit-content;max-height:min(44rem,100% - 2rem);background-color:var(--surface-2);-webkit-backdrop-filter:none;backdrop-filter:none;
  box-shadow:var(--depth-raised),0 0 0 1px var(--glass-edge)}
-.lk-window.lk-solid::after{content:none}
+.lk-window.lk-solid::after,.lk-window.lk-viewer::after{content:none}
 .lk-window.lk-solid[open]{display:block;animation-name:lk-arrive}
 @media (max-width:640px){
 .lk-window.lk-solid{width:100%;max-height:calc(100% - 8px - env(safe-area-inset-top))}
@@ -600,7 +598,6 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 /* lk-viewer: the whole screen, dark in every set (black at 92%), for a photo or the camera: a window, or a panel over
    the page. Its buttons and the pills with its words (lk-viewer-l) are solid: on black a see-through tint loses them. */
 .lk-window.lk-viewer{width:100%;max-width:100%;height:100dvh;max-height:none;margin:0;border-radius:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
-.lk-window.lk-viewer::after{content:none}
 .lk-window.lk-viewer::backdrop,.lk-viewer:not(dialog){background:color-mix(in oklab,black 92%,transparent)}
 .lk-window.lk-viewer[open]{animation-name:lk-viewer-in}
 @keyframes lk-viewer-in{from{opacity:0}to{opacity:1}}
@@ -636,6 +633,9 @@ select.lk-field{-webkit-appearance:none;appearance:none;padding-right:var(--s-ic
 @media (max-width:999px){
 .lk-full{position:fixed;inset:0;z-index:30;margin:0;overflow:auto;overscroll-behavior:contain}
 }
+/* While a modal window is open, or a sheet on its scrim, the glass behind it is solid (step 44): the 92% tint and no blur. It lies under the
+   scrim, where a blur says nothing, and the window, its header and a toast are then all the glass there is. */
+:root:has(dialog:modal,.lk-scrim:not([hidden])) :is(.lk-dock,.lk-tabbar,.lk-toast,.lk-glass,.lk-clear,.lk-icon,.lk-search,.lk-word,.lk-seg,.lk-caption):not(dialog *,.lk-scrim *){background-color:var(--glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* ── end: windows ── */
 
 /* ── part: rows (step 44) ── */

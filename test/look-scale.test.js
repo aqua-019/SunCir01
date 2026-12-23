@@ -48,9 +48,9 @@ function countIn(file) {
 // What each stylesheet writes, at most: [text sizes in px, fluid sizes, radii, shadow shapes, spacings].
 const MOST = {
   'public/look.css': [12, 2, 10, 21, 28],
-  'public/ui.css': [13, 2, 7, 10, 25],
+  'public/ui.css': [13, 2, 7, 10, 24],
   'public/sections.css': [5, 3, 3, 3, 11],
-  'public/admin/admin.css': [13, 2, 8, 9, 29],
+  'public/admin/admin.css': [13, 2, 8, 9, 28],
   'public/admin/editor.css': [9, 0, 8, 7, 17],
   'public/gallery/gallery.css': [3, 2, 4, 2, 13],
   'public/pay/pay.css': [5, 1, 4, 0, 13],

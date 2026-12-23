@@ -363,7 +363,7 @@ footer.foot{padding-bottom:var(--s-foot)}
    on the body) and the dock's Register hides (header); with the hero on screen it is out of sight and out of
    the tab order. No event ahead: no bar (data-sc-feat). Under reduced motion or Motion off it is there at once. */
 .dock{z-index:45;display:none;justify-content:space-between;gap:var(--s-3);min-height:58px;padding:0 var(--s-2) 0 18px;border-radius:var(--r-alert);
- visibility:hidden;transform:translateY(calc(100% + 24px + env(safe-area-inset-bottom,0px)));transition:transform var(--spring-t) var(--spring),visibility 0s linear var(--spring-t)}
+ visibility:hidden;transform:translateY(calc(100% + 24px + env(safe-area-inset-bottom,0px)));transition:transform var(--spring-t) var(--spring),visibility 0s step-end var(--spring-t)}
 .dock>div{display:grid;gap:2px;min-width:0}
 .dock small{font:700 var(--fs-micro)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
 .dock b{font:700 var(--fs-body)/1.2 var(--font-b);color:var(--ink)}
