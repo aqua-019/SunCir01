@@ -121,7 +121,7 @@ figure.shot figcaption{font-size:var(--fs-label);color:var(--ink-2)}
 .top.stuck::before{opacity:1}
 .dock-row{padding:var(--s-3) var(--s-4) 0;pointer-events:none}
 .sc-dock{position:relative;max-width:1180px;margin-inline:auto;gap:var(--s-2);pointer-events:auto}
-.sc-line{position:absolute;inset:auto 26px 0;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--gold),var(--coral),var(--mauve),var(--tide));transform-origin:0 0;pointer-events:none}
+.sc-line{position:absolute;inset:auto 22px 0;height:2px;border-radius:var(--r-pill);background:linear-gradient(90deg,var(--gold),var(--coral),var(--mauve),var(--tide));transform-origin:0 0;pointer-events:none}
 @supports ((animation-timeline:scroll()) and (animation-range:0% 1%)){@media(prefers-reduced-motion:no-preference){
 .sc-line{animation:eveFills linear both;animation-timeline:scroll(root)}
 }}
@@ -184,8 +184,9 @@ body{--sc-bh:0px}
 .hero-k{color:var(--ink-2)}
 .hero h1{margin-top:14px;font:800 var(--fs-hero)/.9 var(--font-d);letter-spacing:.01em;color:var(--ink)}
 .hero h1 span{display:block;color:var(--hl)}
-/* The next event's card: the date tile (a tile, not a button), the facts, the countdown in four wells, See the board
-   and the spots as a count chip. Its glass is the kit's recipe on a stronger tint; the glass inside it does not blur
+/* The next event's card: the date tile (a tile, not a button), the facts, the countdown in four split-flap wells
+   (step 46: the minute, the hour and the day turn over, the seconds only change), See the board and the spots as a count
+   chip. Its glass is the kit's recipe on a stronger tint; the glass inside it does not blur
    again. */
 .board{margin-top:var(--s-7);max-width:560px;padding:14px;border-radius:var(--r-alert);color:var(--ink)}
 .b-tile{position:absolute;left:14px;top:14px;width:54px;height:58px;background:var(--fill-sun);box-shadow:none;text-align:center}
@@ -205,9 +206,16 @@ body{--sc-bh:0px}
 .b-entry dd{font-size:var(--fs-small);color:var(--ink)}
 .board .b-count{grid-column:1/-1;margin-top:var(--s-3)}
 .b-wells{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.b-wells .lk-well{display:grid;place-items:center;padding:var(--s-2) 0;border-radius:var(--r-field)}
-.b-wells .num{font:800 var(--fs-num)/1 var(--font-d);color:var(--ink);transition:opacity var(--spring-fx-t) var(--spring-fx)}
-.b-wells .num.dip{opacity:.3;transition:none}
+.b-wells .lk-well{display:grid;padding:0 0 var(--s-2);background:var(--well);border-radius:var(--r-field);text-align:center}
+.b-wells .num,.b-wells .num i{border-radius:var(--r-field) var(--r-field) 0 0;background:linear-gradient(color-mix(in oklab,var(--surface) 70%,var(--well)) 50%,var(--well) 0)}
+.b-wells .num{position:relative;display:block;border:1px solid transparent;border-bottom:0;background-clip:padding-box;perspective:240px;font:800 var(--fs-num)/42px var(--font-d);color:var(--ink)}
+.b-wells .num::after{content:"";position:absolute;inset:20px 0 auto;height:2px;background:var(--well)}
+.b-wells .num i{position:absolute;inset:0;font-style:normal;backface-visibility:hidden}
+.b-wells .f-was{clip-path:inset(50% 0 0)}
+.b-wells .f-fall{clip-path:inset(0 0 50%);animation:flapFalls var(--spring-t) var(--spring) both}
+.b-wells .f-land{clip-path:inset(50% 0 0);animation:flapLands var(--spring-t) var(--spring) var(--spring-t) both}
+@keyframes flapFalls{to{transform:rotateX(-90deg)}}
+@keyframes flapLands{from{transform:rotateX(90deg)}}
 .b-wells small{margin-top:var(--s-1);font:700 var(--fs-micro)/1 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
 .b-days{display:block;margin-top:6px;font:700 var(--fs-kicker)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
 .b-go{display:flex;align-items:center;gap:var(--s-2);margin-top:var(--s-3)}
@@ -251,13 +259,15 @@ body{--sc-bh:0px}
 /* ── end: intro ── */
 
 /* ── part: records (step 29) ── */
-/* Records to beat (step 29): the kicker, four records in wells (the challenge, the big number, who and when in ink 3),
-   two by two on a phone and four across on a computer; then the home strip's four photos as media cards with glass
+/* Records to beat (step 29): the kicker, four records in wells (the challenge, the big number, under it the line of its
+   history once three events have one (step 46), who and when in ink 3), two by two on a phone and four across on a computer; then the home strip's four photos as media cards with glass
    caption pills, and the plain link to the gallery. */
 .marks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
 .rec.lk-stat{gap:var(--s-2);padding:14px;min-width:0}
 .rec span{font-size:var(--fs-micro)}
 .rec>b{font-size:clamp(2.875rem,2rem + 2.4vw,3.5rem);font-variant-numeric:normal}
+.rec-l{display:block;width:100%;height:18px;overflow:visible;fill:none;stroke:var(--coral);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.rec-l path{vector-effect:non-scaling-stroke}
 .rec small{font-size:var(--fs-kicker);color:var(--ink-3)}
 .rec small b{font-weight:700;color:var(--ink-2)}
 .recs-hint{margin-top:10px}
@@ -293,12 +303,21 @@ body{--sc-bh:0px}
 
 /* ── part: board (step 29) ── */
 /* The board (step 29): the kicker "Event page · {event} · {date}" and the title, the podium (raised steps, first in
-   the middle and highest, on the sun), the event tabs and the challenge row (ui.css), and the photos from the night. */
+   the middle and highest, on the sun), the event tabs and the challenge row (ui.css), and the photos from the night.
+   The steps rise out of the ground as the board arrives, third, second, first (step 46): tied to the scroll as the hero's
+   sun is, and in their places from the start where that is not so. */
 .page-h{display:flex;flex-wrap:wrap;gap:22px 2rem;align-items:end;justify-content:space-between;margin-bottom:18px}
 .page-h .lk-h2{margin-top:10px}
 .lk-podium .ld{display:inline-block}
 .band .ph{border-radius:var(--r-media)}
 .board-sub{margin:2rem 0 .8rem;font:800 var(--fs-part)/1 var(--font-d);text-transform:uppercase}
+@supports ((animation-timeline:scroll()) and (animation-range:0% 1%)){@media(prefers-reduced-motion:no-preference){
+.lk-podium{view-timeline:--podium;clip-path:inset(-12px -12px 0)}
+.lk-podium>li{animation:stepRises linear both;animation-timeline:--podium;animation-range:cover 14% cover 36%}
+.lk-podium>:nth-child(2){animation-range:cover 8% cover 30%}
+.lk-podium>:nth-child(3){animation-range:cover 2% cover 24%}
+}}
+@keyframes stepRises{from{transform:translateY(105%)}}
 /* ── end: board ── */
 
 /* ── part: events (step 30) ── */

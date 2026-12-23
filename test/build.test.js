@@ -104,7 +104,7 @@ test('each script parses, sets the globals its source sets under their own names
       assert.equal(check.status, 0, `${path}: ${check.stderr}`);
     }
   });
-  for (const name of ['SCAPI', 'SCADMIN', 'SCSITE', 'SCUI', 'SCLOOK', 'SCSET', 'SCDOM', 'SCRULES', 'SCRICH', 'SCPHOTO', 'SCSOCIAL', 'SCPODCAST']) assert.ok(all.has(name), `window.${name}`);
+  for (const name of ['SCAPI', 'SCADMIN', 'SCSITE', 'SCUI', 'SCLOOK', 'SCSET', 'SCDOM', 'SCRULES', 'SCRICH', 'SCPHOTO', 'SCSOCIAL', 'SCPODCAST', 'SCSUNSET']) assert.ok(all.has(name), `window.${name}`);
 });
 
 test('a file that does not parse stops the build, says which and where, and leaves the last build as it was', async () => {

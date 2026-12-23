@@ -235,8 +235,8 @@ dialog.sc-dlg .sc-toast{--foot:84px;background-color:var(--glass-solid)}
 /* Events (step 30): the buckets' names as labels; each event a raised card (D3754), the date tile a panel inside it
    (the month in the sun's text colour, the day big, the weekday), the name in Condensed 800 with New as a glass word,
    where and when in ink 2, the spots as the kit's 8 px bar with its count beside it, then the price as an outline tag
-   and Register as a Ledge button, or a quiet status chip while sign-up is not open. The generated art sits at the right
-   on a computer, as before not on a phone. */
+   and Register as a Ledge button, or a quiet status chip while sign-up is not open. The event's own sunset (step 46:
+   public/shared/sunset.js) sits at the right on a computer, and on a phone under the date, in the room that is there. */
 .evb+.evb{margin-top:var(--s-5)}
 .evb-h{margin-bottom:10px;font:700 var(--fs-label)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
 .ev{display:grid;grid-template-columns:64px minmax(0,1fr) 112px;gap:14px;align-items:start;padding:14px}
@@ -274,7 +274,9 @@ a.spn-i:hover,a.spn-i:focus-visible{outline:2px solid var(--focus);outline-offse
 .ev .ld{background:color-mix(in oklab,var(--neutral) 35%,transparent);box-shadow:none}
 @media(max-width:720px){
 .ev{grid-template-columns:58px minmax(0,1fr);padding:var(--s-3);gap:var(--s-3)}
-.ev-art{display:none}
+.ev{grid-template-rows:auto 1fr}
+.ev-m{grid-row:1/3;grid-column:2}
+.ev-art{contain:size;grid-row:2;width:100%;height:auto;min-height:44px;align-self:stretch;object-fit:cover}
 .ev.has-fly{grid-template-columns:58px minmax(0,1fr)}
 .has-fly>.ev-f{grid-row:auto;grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .ev-f img{width:72px;height:90px}

@@ -90,20 +90,27 @@
     links.forEach(function (a) { var s = document.getElementById(a.getAttribute('href').slice(1)); if (s) spy.observe(s); });
   }
 
-  /* The countdown: four wells (days, hours, minutes, seconds), ticking each second. The seconds well dips and comes back
-     with the spring; nothing moves under reduced motion or with Motion off. No event ahead, or no start time: "–". */
+  /* The countdown: four split-flap wells (days, hours, minutes, seconds), written each second. A day, an hour or a minute
+     that changes turns over (step 46); the seconds only change, and under reduced motion or with Motion off so do the
+     rest. No event ahead, or no start time: "–". */
   var count = document.querySelector('[data-sc-count]');
   if (count) {
-    var wells = [].slice.call(count.querySelectorAll('.num')), last = '';
+    var wells = [].slice.call(count.querySelectorAll('.num')), shown = [];
+    /* The new number is under three flaps until the last has landed: the old one's lower half, its upper half falling, and
+       the new one's lower half coming down over the first. */
+    var turn = function (w, was, now) {
+      [['f-was', was], ['f-fall', was], ['f-land', now]].forEach(function (x) { var f = document.createElement('i'); f.className = x[0]; f.textContent = x[1]; w.appendChild(f); });
+      w.lastChild.addEventListener('animationend', function () { w.textContent = now; });
+    };
     var tick = function () {
       var at = venueMs(count.getAttribute('data-sc-when')), v = at == null ? null : parts(at - Date.now());
       var txt = v ? [pad(v.d), pad(v.h), pad(v.m), pad(v.s)] : ['–', '–', '–', '–'];
       wells.forEach(function (w, i) {
-        if (w.textContent === txt[i]) return;
-        w.textContent = txt[i];
-        if (i === 3 && last && !SCSITE.reduced()) { w.classList.add('dip'); void w.offsetWidth; w.classList.remove('dip'); }
+        var was = shown[i];
+        if (was === txt[i]) return;
+        w.textContent = shown[i] = txt[i];
+        if (i < 3 && was && was !== '–' && v && !document.hidden && !SCSITE.reduced()) turn(w, was, txt[i]);
       });
-      last = txt.join('');
       setTimeout(tick, 1000 - Date.now() % 1000 || 1000);
     };
     tick();
