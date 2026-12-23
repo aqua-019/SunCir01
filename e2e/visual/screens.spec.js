@@ -21,7 +21,8 @@ const ON_ITS_OWN = [...PAGE, join(import.meta.dirname, 'on-its-own.css')];
 // The portal's at phone width (step 23): its CSP refuses the <style> element stylePath makes, so this one is adopted as
 // a constructable stylesheet, which the CSP does not cover. The page is closed after the test, and the sheet with it.
 const PORTAL_PHONE = readFileSync(join(import.meta.dirname, 'portal-still.css'), 'utf8');
-const PORTAL_WHOLE = readFileSync(join(import.meta.dirname, 'whole-page.css'), 'utf8');
+// The kit page has a CSP of its own, so its whole page is adopted in the same way.
+const ADOPTED_WHOLE = readFileSync(join(import.meta.dirname, 'whole-page.css'), 'utf8');
 const adopt = (page, css) => page.evaluate((text) => {
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(text);
@@ -98,7 +99,7 @@ for (const view of VIEWS.filter((v) => v.only !== 'a11y')) {
         if (view.kind.startsWith('editor')) await relayPanes(page);
         if (view.kind.startsWith('editor')) await relayCard(page);
         if (view.kind.startsWith('portal') && width < 1000) await adopt(page, PORTAL_PHONE);
-        if (view.kind.startsWith('portal') && whole) await adopt(page, PORTAL_WHOLE);
+        if ((view.kind.startsWith('portal') || view.known === 'kit') && whole) await adopt(page, ADOPTED_WHOLE);
         if (shown.target) await relaySegs(page);
         if (shown.target) await expect(shown.target).toHaveScreenshot(name, opts);
         else await expect(page).toHaveScreenshot(name, opts);
