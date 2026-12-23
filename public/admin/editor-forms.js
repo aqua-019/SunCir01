@@ -429,31 +429,16 @@
   function openPicker(form) {
     var S = spec();
     picking = form;
-    // Step 35: the kit's sheet, as the library picker: the title on its glass chrome, the kinds as raised cards
-    var dlg = h('dialog', { class: 'ed-lib-pick ed-q-pick lk-sheet', 'aria-labelledby': 'ed-q-pick-h' });
-    var body = h('div', { class: 'ed-sheet-b lk-sheet-body' });
-    dlg.appendChild(h('div', { class: 'ed-sheet-h' }, [h('h2', { id: 'ed-q-pick-h', text: 'Add a question' })]));
-    dlg.appendChild(body);
-    body.appendChild(h('p', { class: 'hint', text: 'It goes last in ' + C.formName(S, form) + '. You can move it afterwards.' }));
-    var grid = h('ul', { class: 'ed-lib-grid ed-q-grid' });
-    (S.question_types || []).forEach(function (t) {
-      var info = (S.question_type_info || {})[t] || { label: t, line: '' };
-      grid.appendChild(h('li', null, [h('button', { type: 'button', class: 'ed-lib-o lk-raised', onclick: function () { dlg.close(); add(form, t); } }, [
-        h('b', { text: info.label }), h('span', { class: 'hint', text: info.line })
-      ])]));
-    });
-    body.appendChild(grid);
-    body.appendChild(h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: function () { dlg.close(); } })]));
-    dlg.addEventListener('close', function () {
-      picking = null;
-      if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
-      var back = document.querySelector('[data-k="' + cssEsc(listKey(form) + '#add') + '"]');
-      if (back && !document.querySelector('.ed-q.open [data-k$="/label"]:focus')) back.focus();
-    });
-    document.body.appendChild(dlg);
-    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
-    var first = dlg.querySelector('.ed-lib-o');
-    if (first) first.focus();
+    api.pickSheet({ id: 'ed-q-pick-h', cls: ' ed-q-pick', grid: ' ed-q-grid', title: 'Add a question', hint: 'It goes last in ' + C.formName(S, form) + '. You can move it afterwards.',
+      kinds: (S.question_types || []).map(function (t) {
+        var info = (S.question_type_info || {})[t] || { label: t, line: '' };
+        return { add: function () { add(form, t); }, kids: [h('b', { text: info.label }), h('span', { class: 'hint', text: info.line })] };
+      }),
+      gone: function () {
+        picking = null;
+        var back = document.querySelector('[data-k="' + cssEsc(listKey(form) + '#add') + '"]');
+        if (back && !document.querySelector('.ed-q.open [data-k$="/label"]:focus')) back.focus();
+      } });
   }
   function add(form, type) {
     var S = spec(), list = qs(form).slice(), key = listKey(form);

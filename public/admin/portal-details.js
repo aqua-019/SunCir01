@@ -149,18 +149,13 @@
     Object.keys(attrs || {}).forEach(function (x) { a[x] = attrs[x]; });
     var input = h('input', a);
     input.value = dget(name);
-    return h('div', { class: 'fld' + (ev.dfield === name ? ' lk-bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+    return D.field(id, label, input, hint, ev.dfield === name);
   }
   function dchoice(name, label, options, hint, disabled) {
     var picked = dget(name);
     return h('fieldset', { class: 'fld' + (ev.dfield === name ? ' lk-bad' : '') }, [
       h('legend', { class: 'lbl', text: label }),
-      h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg' }, options.map(function (o) {
-        return h('label', null, [h('input', { type: 'radio', name: 'd-' + name, value: o[0], checked: picked === o[0], disabled: disabled, 'data-k': 'd:' + name + ':' + o[0], onchange: function () {
-          ev.dd[name] = o[0];
-          drawDetails();
-        } }), o[1]]);
-      })),
+      D.choices('d:' + name, options, picked, function (to) { ev.dd[name] = to; drawDetails(); }, disabled),
       hint ? h('p', { class: 'hint', 'data-hint': name, text: hint }) : null
     ]);
   }
@@ -412,9 +407,7 @@
         mine.dmsg = A.errorOf(res).message;
         status(mine.dmsg);
       } else if (!handled(res)) {
-        mine.dmsg = res.status === 0
-          ? 'Not confirmed: the portal could not be reached, so this may not have been saved. What you typed is still here; pressing Save again is safe.'
-          : 'Not saved. ' + (A.errorOf(res).message || 'Something went wrong.');
+        mine.dmsg = P.unsaved(res, 'this may not have been saved. What you typed is still here; pressing Save again is safe.');
         mine.dfield = A.errorOf(res).field || null;
         status(mine.dmsg);
       }
@@ -554,7 +547,7 @@
       Object.keys(attrs).forEach(function (x) { a[x] = attrs[x]; });
       var input = h('input', a);
       input.value = nget(name, '');
-      return h('div', { class: 'fld' + (nev.field === name ? ' lk-bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+      return D.field(id, label, input, hint, nev.field === name);
     }
     var kind = nget('kind', 'free');
     var kids = [
@@ -566,9 +559,7 @@
         'Lower-case letters, digits and dashes, such as jan16. It names the event in the portal\'s links and never changes.'),
       h('fieldset', { class: 'fld' + (nev.field === 'kind' ? ' lk-bad' : '') }, [
         h('legend', { class: 'lbl', text: 'Free, paid or hosted' }),
-        h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg' }, [['free', 'Free'], ['paid', 'Paid'], ['hosted', 'Hosted']].map(function (o) {
-          return h('label', null, [h('input', { type: 'radio', name: 'n-kind', value: o[0], checked: kind === o[0], 'data-k': 'n:kind:' + o[0], onchange: function () { nev.dd.kind = o[0]; drawNewEvent(); } }), o[1]]);
-        }))
+        D.choices('n:kind', [['free', 'Free'], ['paid', 'Paid'], ['hosted', 'Hosted']], kind, function (to) { nev.dd.kind = to; drawNewEvent(); })
       ]),
       kind === 'paid' ? h('div', { class: 'two' }, [
         field('fee_adult_cents', 'Adult fee ($)', { type: 'text', inputmode: 'decimal' }),
@@ -626,7 +617,7 @@
       if (handled(res)) return;
       var err = A.errorOf(res);
       nev.msg = res.status === 0
-        ? 'Not confirmed: the portal could not be reached, so the draft may not have been saved. Pressing Save again is safe.'
+        ? P.noAnswer('the draft may not have been saved. Pressing Save again is safe.')
         : (err.message || 'Something went wrong.') + (err.code === 'slug_taken' ? ' If you just pressed Save, it was saved: find it in Events.' : '');
       nev.field = err.field || null;
       if (state.screen === 'new-event') drawNewEvent();

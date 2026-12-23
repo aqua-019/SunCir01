@@ -13,7 +13,7 @@
   'use strict';
   var A = window.SCADMIN, R = window.SCRULES, POD = window.SCPODCAST;
   var D = window.SCDOM, P = window.SCPORTAL;
-  var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, fmtClock = D.fmtClock, keepPlace = D.keepPlace,
+  var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, keepPlace = D.keepPlace,
     putBack = D.putBack, oneLine = D.oneLine, stop = D.stop, ask = D.ask;
   var state = P.state, bound = P.bound, status = P.status, note = P.note, loading = P.loading, loaded = P.loaded,
     handled = P.handled, failed = P.failed, isOwner = P.isOwner;
@@ -44,12 +44,8 @@
     writeUpdated(mine);
   }
   function writeUpdated(mine) {
-    var ok = !mine.rstale;
     var line = $('[data-bind="res-updated"]');
-    if (!line) return;
-    var at = fmtClock.format(new Date(mine.rloadedAt || Date.now()));
-    line.textContent = ok ? 'Updated ' + at + '.' : 'Could not reload at ' + fmtClock.format(new Date()) + '. This list is from ' + at + '.';
-    line.classList.toggle('stale', !ok);
+    if (line) P.updatedLine(line, mine.rloadedAt, !mine.rstale);
   }
 
   function loadResults(manual) {
@@ -97,9 +93,7 @@
         var text = done(mine, res.data);
         if (text) note(text);
       } else if (!handled(res)) {
-        var why = (onFail && onFail(mine, res)) || (res.status === 0
-          ? 'Not confirmed: the portal could not be reached, so this may not have been saved. The list shows what was last confirmed. Pressing again is safe.'
-          : 'Not saved. ' + (A.errorOf(res).message || 'Something went wrong.'));
+        var why = (onFail && onFail(mine, res)) || P.unsaved(res);
         if (why !== true) { mine.rerr[key] = why; status(why); }
         mine.ragain = true;
       }
@@ -256,7 +250,7 @@
     }, function (m, res) {
       delete m.rpending[entry.key];
       var why = res.status === 0
-        ? 'Not confirmed: the portal could not be reached, so ' + (entry.name || 'this result') + ' · ' + entry.text + ' may not have been saved. Pressing Save again is safe.'
+        ? P.noAnswer((entry.name || 'this result') + ' · ' + entry.text + ' may not have been saved. Pressing Save again is safe.')
         : 'Not saved: ' + (entry.name || 'Unknown Athlete') + ' · ' + entry.text + '. ' + (A.errorOf(res).message || 'Something went wrong.');
       if (A.errorOf(res).code === 'request_conflict') { status(why); return true; }
       // back in the boxes if they are empty and still for this challenge, with the same request id; else it waits

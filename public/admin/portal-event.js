@@ -21,7 +21,7 @@
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, clock = D.clock, dollars = D.dollars,
-    plural = D.plural, fmtClock = D.fmtClock, mailto = D.mailto, row = D.row, place = D.place, ask = D.ask, hold = D.hold;
+    plural = D.plural, mailto = D.mailto, row = D.row, place = D.place, ask = D.ask, hold = D.hold;
   var state = P.state, bound = P.bound, setText = P.setText, setHidden = P.setHidden, status = P.status,
     note = P.note, loading = P.loading, loaded = P.loaded, handled = P.handled, failed = P.failed, busy = P.busy,
     STATUS_LABEL = P.STATUS_LABEL, REFRESH_MS = P.REFRESH_MS,
@@ -44,9 +44,7 @@
   // always safe, because every change is idempotent on the server.
   var E = window.SCENTRANTS;
   var WIDE = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
-  var METHODS = [['cash', 'Cash'], ['card', 'Card'], ['paypal', 'PayPal'], ['venmo', 'Venmo'], ['zelle', 'Zelle'], ['bitcoin', 'Bitcoin'], ['other', 'Other']];
-  var METHOD_WORD = {};
-  METHODS.forEach(function (m) { METHOD_WORD[m[0]] = m[1]; });
+  var METHODS = D.METHODS, METHOD_WORD = D.METHOD_WORD;
   var PAY_WORD = { free: 'Free', unpaid: 'Unpaid', paid: 'Paid', comp: 'Comp', refunded: 'Refunded' };
   var DIV_WORD = { adult: 'Adult', youth: 'Youth' };
   // How a sign-up paid is on its Paid tag ("Paid · Cash"), so it has no column of its own: every column fits at 1024 px.
@@ -177,10 +175,7 @@
   }
 
   function updated(mine, ok) {
-    var at = fmtClock.format(new Date(mine.loadedAt || Date.now()));
-    var line = bound('ev-updated')[0];
-    line.textContent = ok ? 'Updated ' + at + '.' : 'Could not reload at ' + fmtClock.format(new Date()) + '. This list is from ' + at + '.';
-    line.classList.toggle('stale', !ok);
+    P.updatedLine(bound('ev-updated')[0], mine.loadedAt, ok);
   }
 
   // ---- drawing
@@ -290,40 +285,25 @@
 
   // Before a redraw: which row is on screen and where, and which control has the focus, so the redraw changes neither.
   function remember(box) {
-    var keep = { id: null, top: 0, focus: null, start: null, end: null };
     var pick = ev.anchor ? $('[data-reg="' + ev.anchor + '"]', box) : null;
     ev.anchor = null;
     if (!pick && ev.openId) {
       var open = $('[data-reg="' + ev.openId + '"]', box);
       if (open) { var o = open.getBoundingClientRect(); if (o.bottom > 0 && o.top < window.innerHeight) pick = open; }
     }
-    if (!pick) {
-      var rows = $all('[data-reg]', box);
-      for (var i = 0; i < rows.length; i++) if (rows[i].getBoundingClientRect().bottom > 0) { pick = rows[i]; break; }
-    }
-    if (pick) { keep.id = pick.getAttribute('data-reg'); keep.top = pick.getBoundingClientRect().top; }
+    var keep = D.keepPlace(box, 'data-reg', pick);
     var a = document.activeElement;
-    if (a && box.contains(a) && a.getAttribute('data-k')) {
-      keep.focus = a.getAttribute('data-k');
-      if (/^(text|search|email|tel)$/.test(a.type)) { keep.start = a.selectionStart; keep.end = a.selectionEnd; }
-    } else if (ev.lastKey && (!a || a === document.body)) keep.focus = ev.lastKey;
+    if (!keep.focus && ev.lastKey && (!a || a === document.body)) keep.focus = ev.lastKey;
     return keep;
   }
 
   function restore(box, keep) {
-    if (keep.id && window.scrollY > 0) {
-      var el = $('[data-reg="' + keep.id + '"]', box);
-      if (el) window.scrollBy(0, el.getBoundingClientRect().top - keep.top);
-    }
-    if (keep.focus) {
+    if (keep.focus && keep.focus === ev.lastKey) {
       var f = $('[data-k="' + keep.focus + '"]', box);
-      if (f && f.disabled) return; // busy: the answer's redraw puts it back
-      if (!f && keep.focus === ev.lastKey) f = $('[data-k="' + keep.focus.split(':')[0] + ':toggle"]', box);
-      if (keep.focus === ev.lastKey) ev.lastKey = null;
-      if (!f) return;
-      f.focus({ preventScroll: true });
-      if (keep.start != null && f.setSelectionRange) f.setSelectionRange(keep.start, keep.end);
+      if (!f) keep.focus = keep.focus.split(':')[0] + ':toggle';
+      if (!f || !f.disabled) ev.lastKey = null; // busy: the answer's redraw puts it back
     }
+    D.putBack(box, 'data-reg', keep);
   }
 
   // Step 33: a sign-up's state as status chips, each a sign and a word, so no state is told by colour alone: ✓ in
@@ -447,7 +427,7 @@
     a.class = 'lk-field' + (a.class ? ' ' + a.class : '');
     var input = h('input', a);
     input.value = draft(k, attrs.value == null ? '' : attrs.value);
-    return h('div', { class: 'fld' }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+    return D.field(id, label, input, hint);
   }
 
   // A row of radio buttons whose choice survives a redraw.
@@ -455,12 +435,7 @@
     var k = r.id + ':' + name, picked = draft(k, current);
     return h('fieldset', { class: 'fld' }, [
       h('legend', { class: 'lbl', text: label }),
-      h('div', { class: 'lk-seg lk-40 lk-wrap ev-seg ' + name }, options.map(function (o) {
-        return h('label', null, [h('input', { type: 'radio', name: k, value: o[0], checked: picked === o[0], 'data-k': k + ':' + o[0], onchange: function () {
-          ev.drafts[k] = o[0];
-          if (onpick) onpick(o[0]);
-        } }), o[1]]);
-      }))
+      D.choices(k, options, picked, function (to) { ev.drafts[k] = to; if (onpick) onpick(to); })
     ]);
   }
 
@@ -672,14 +647,7 @@
 
   // The waiver window: a dialog with the title, the short text and the full text, as plain text with line breaks.
   function waiverOpen(id, version, k) {
-    var d = $('#waiver-dlg');
-    if (!d) {
-      d = h('dialog', { id: 'waiver-dlg', class: 'adm-dlg lk-window lk-solid', 'aria-labelledby': 'waiver-dlg-h' });
-      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
-      document.body.appendChild(d);
-    }
-    // The list may have been drawn again meanwhile: focus goes back to the button as it is now.
-    d.onclose = function () { var b = $('[data-k="' + k + '"]'); if (b) b.focus(); };
+    var d = D.dialog({ id: 'waiver-dlg', class: 'adm-dlg lk-window lk-solid', 'aria-labelledby': 'waiver-dlg-h' }, k);
     function fill(kids) {
       d.textContent = '';
       d.appendChild(h('div', { class: 'adm-dlg-in' }, [
@@ -781,10 +749,9 @@
 
   function failText(res) {
     if (!res || res.status === 0) {
-      return 'Not confirmed: the portal could not be reached, so this change may not have been saved. The sign-up shows what was last ' +
-        'confirmed, and the list reloads when the connection is back. Pressing again is safe.';
+      return P.noAnswer('this change may not have been saved. The sign-up shows what was last confirmed, and the list reloads when the connection is back. Pressing again is safe.');
     }
-    return 'Not saved. ' + (A.errorOf(res).message || 'Something went wrong.') + ' The sign-up shows what was last saved. Pressing again is safe.';
+    return P.unsaved(res) + ' The sign-up shows what was last saved. Pressing again is safe.';
   }
 
   // Sends one change for a sign-up. call() answers like any SCADMIN call; done(mine, data) returns the note to show.
@@ -820,18 +787,7 @@
   }
 
   function apply(mine, d) {
-    if (d.registration) {
-      mine.data.registrations = mine.data.registrations.map(function (x) {
-        if (x.id !== d.registration.id) return x;
-        D.markIn(x, d.registration);
-        // A change answers the sign-up without its pass email line: keep the one on screen until the next reload.
-        if (!('pass_email' in d.registration) && 'pass_email' in x) d.registration.pass_email = x.pass_email;
-        // Only a payment change answers its PayPal payments: keep the ones on screen otherwise.
-        if (!('paypal' in d.registration) && 'paypal' in x) d.registration.paypal = x.paypal;
-        return d.registration;
-      });
-    }
-    if (d.totals) mine.data.totals = d.totals;
+    D.putIn(mine.data, d);
   }
 
   function checkin(r, ids, on, key) {
@@ -881,22 +837,7 @@
     });
   }
 
-  function onExport(e) {
-    var btn = e.currentTarget;
-    busy(btn, true);
-    status('Preparing the CSV…');
-    A.exportCsv(ev.slug).then(function (res) {
-      busy(btn, false);
-      if (!res.ok || !res.file) return failed(res);
-      var url = URL.createObjectURL(res.file.blob);
-      var a = h('a', { href: url, download: res.file.name, class: 'sr' });
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-      note('Downloaded ' + res.file.name + '.');
-    });
-  }
+  function onExport(e) { P.download(e.currentTarget, A.exportCsv(ev.slug)); }
 
   function bindEvent() {
     var tools = $('[data-form="ev-tools"]');

@@ -22,7 +22,6 @@
   var handled = P.handled, isOwner = P.isOwner;
 
   var MAX_PEOPLE = 8;
-  var METHODS = [['cash', 'Cash'], ['card', 'Card'], ['paypal', 'PayPal'], ['venmo', 'Venmo'], ['zelle', 'Zelle'], ['bitcoin', 'Bitcoin'], ['other', 'Other']];
   var NOT_READY = 'Walk-ups aren\'t ready yet.';
   var SIGN_FIELDS = ['waiver_agreed', 'guardian_confirmed', 'waiver_name', 'photo_permission'];
 
@@ -336,7 +335,7 @@
     if (total > 0) {
       kids.push(h('div', { class: 'owes wu-pay', role: 'group', 'aria-label': 'Paid now' }, [
         h('p', { class: 'owes-lbl', text: 'Paid now? Press and hold how they paid, and the walk-up is saved:' }),
-        h('div', { class: 'methods door-methods' }, METHODS.map(function (m) {
+        h('div', { class: 'methods door-methods' }, D.METHODS.map(function (m) {
           return D.hold(h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', id: 'wu-pay-' + m[0], 'data-k': 'wu-pay-' + m[0], disabled: wu.busy, text: m[1], 'aria-label': 'Paid by ' + m[1] + ': add the walk-up' }),
             function () { return D.paidWords(total, m[1], 'The walk-up is saved with it.'); }, function () { send(m[0]); });
         })),

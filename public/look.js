@@ -68,9 +68,10 @@
   var stood = {};
   function slide(row, chip, from, to) {
     if (!chip.animate || still()) return;
-    var x = Math.min(from.x, to.x), css = getComputedStyle(row), at = function (o) { return { transform: 'translateX(' + o.x + 'px)', width: o.w + 'px' }; };
-    var mid = { transform: 'translateX(' + x + 'px) scaleY(.86)', width: Math.max(from.x + from.w, to.x + to.w) - x + 'px', offset: 0.4 };
-    try { chip.animate([at(from), mid, at(to)], { duration: 2 * parseFloat(css.getPropertyValue('--spring-t')), easing: css.getPropertyValue('--spring').trim() }); } catch (e) { /* no springs in this browser: it is there at once */ }
+    var x = Math.min(from.x, to.x), css = getComputedStyle(row), at = function (o, y) { return { transform: 'translateX(' + o.x + 'px) scaleY(' + y + ')', width: o.w + 'px' }; };
+    var mid = at({ x: x, w: Math.max(from.x + from.w, to.x + to.w) - x }, 0.86);
+    mid.offset = 0.4;
+    try { chip.animate([at(from, 1), mid, at(to, 1)], { duration: 2 * parseFloat(css.getPropertyValue('--spring-t')), easing: css.getPropertyValue('--spring').trim() }); } catch (e) { /* no springs in this browser: it is there at once */ }
   }
   function place(row) {
     var chip = row.querySelector(':scope > .lk-seg-i');
@@ -153,13 +154,6 @@
     var knob = track.querySelector('.lk-confirm-knob');
     if (!knob) return;
     var say = track.querySelector('[data-lk-say]');
-    if (!say) {
-      say = document.createElement('span');
-      say.className = 'sr';
-      say.setAttribute('data-lk-say', '');
-      say.setAttribute('aria-live', 'polite');
-      track.appendChild(say);
-    }
     var travel = 0, startX = 0, p = 0, dragging = false, moved = false;
     function measure() {
       var t = track.getBoundingClientRect(), k = knob.getBoundingClientRect();
@@ -254,28 +248,22 @@
   // The press shows on the pointer going down, never on the answer. A finger that starts to scroll cancels it (the
   // browser says so: pointercancel), a pointer that leaves the control lifts it, and what is disabled or busy never goes
   // down. A short tap is still seen: it stays down SHOWN ms. Under a label, the choice and its label both answer.
-  var PRESSED = 'a[href],button,summary,select,textarea,input,label,[role="button"]';
+  var BUTTONS = 'button,summary,[role=button]', LINKS = ',a[href]', CHOICES = ',[type=radio],[type=checkbox]';
+  var PRESSED = BUTTONS + LINKS + ',select,textarea,input,label';
   var SHOWN = 90, SLOP = 6;
   var down = null;
-  function off(el) { return el.matches(':disabled') || el.getAttribute('aria-disabled') === 'true' || el.getAttribute('aria-busy') === 'true'; }
+  function off(el) { return el.matches(':disabled,[aria-disabled=true],[aria-busy=true]'); }
   function parts(t) {
-    var el = t && t.closest && t.closest(PRESSED);
-    if (!el) return null;
-    var label = el.tagName === 'LABEL' ? el : /^(radio|checkbox)$/.test(el.type) ? el.closest('label') : null;
-    var of = label ? label.control : el;
-    if (!of || (label && !/^(radio|checkbox)$/.test(of.type))) return null;
-    if (off(of)) return null;
-    return label ? [of, label] : [of];
+    var el = t && t.closest && t.closest(PRESSED), label = el && el.matches('label' + CHOICES) && el.closest('label'), of = label ? label.control : el;
+    return !of || (label && !of.matches('i' + CHOICES)) || off(of) ? null : label ? [of, label] : [of];
   }
   function press(t, x, y) {
     lift(true);
     var els = parts(t);
     if (!els) return;
-    var r = els[0].getBoundingClientRect();
-    if (els[0].classList.contains('lk-btn')) {
-      els[0].style.setProperty('--x', Math.round(x == null ? r.width / 2 : x - r.left) + 'px');
-      els[0].style.setProperty('--y', Math.round(y == null ? r.height / 2 : y - r.top) + 'px');
-    }
+    var el = els[0], r = el.getBoundingClientRect();
+    // From the keyboard there is no point: the light spreads from the middle, as look.css has it.
+    if (el.matches('.lk-btn')) { el.style.setProperty('--x', x == null ? '' : x - r.left + 'px'); el.style.setProperty('--y', x == null ? '' : y - r.top + 'px'); }
     els.forEach(function (el) { el.classList.add('lk-down'); });
     down = { els: els, at: Date.now() };
   }
@@ -314,9 +302,8 @@
     });
     on('keydown', function (e) {
       settle();
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      var el = e.target, choice = /^(radio|checkbox)$/.test(el.type);
-      if (e.key === ' ' ? choice || (el.matches && el.matches('button,summary,[role="button"]')) : e.key === 'Enter' && !choice && el.matches && el.matches('a[href],button,summary,[role="button"]')) press(el);
+      var of = e.key === ' ' ? CHOICES : e.key === 'Enter' && LINKS;
+      if (of && !(e.repeat || e.ctrlKey || e.metaKey || e.altKey) && e.target.matches && e.target.matches(BUTTONS + of)) press(e.target);
     });
     on('keyup', lift);
     if (window.addEventListener) window.addEventListener('blur', function () { lift(true); });
@@ -402,16 +389,15 @@
     var was = known[name];
     known[name] = text;
     if (el.textContent !== text) { el.textContent = text; el.classList.remove('lk-rolls'); }
-    if (was === text) return;
-    if (!was || still() || !/\d/.test(was) || !/\d/.test(text)) return;
+    if (!was || was === text || still() || !/\d/.test(was) || !/\d/.test(text)) return;
     var copy = document.createElement('span');
     copy.className = 'lk-roll';
     copy.setAttribute('aria-hidden', 'true');
     digits(was, text).forEach(function (d) {
-      var one = document.createElement(d[0] !== d[1] && /\d/.test(d[1]) ? 'i' : 'span');
-      if (one.tagName === 'I') [d[0] || ' ', d[1]].forEach(function (ch) { var b = document.createElement('b'); b.textContent = ch; one.appendChild(b); });
-      else one.textContent = d[1];
-      copy.appendChild(one);
+      if (d[0] === d[1] || !/\d/.test(d[1])) return copy.append(d[1]);
+      var i = document.createElement('i');
+      d.forEach(function (ch) { var b = document.createElement('b'); b.append(ch || ' '); i.append(b); });
+      copy.append(i);
     });
     el.classList.add('lk-rolls');
     el.appendChild(copy);

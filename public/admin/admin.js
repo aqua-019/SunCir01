@@ -172,7 +172,7 @@
   // ---------------------------------------------------------------- files loaded on demand (steps 17 and 20)
   // Step 20: the deployment's id, when the page carries it (api/page.js draws it with Skew Protection on), goes on every
   // file loaded here, as on the page's own: the same deployment's file, which the browser keeps a year.
-  var DPL = (function () {
+  var DPL = P.DPL = (function () {
     var meta = document.querySelector('meta[name="sc-dpl"]'), id = meta && meta.getAttribute('content');
     return id && /^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : null;
   })();

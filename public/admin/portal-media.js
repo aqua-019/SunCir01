@@ -10,7 +10,7 @@
   'use strict';
   var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
-  var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, plural = D.plural, fmtClock = D.fmtClock,
+  var $ = D.$, $all = D.$all, h = D.h, when = D.when, day = D.day, plural = D.plural,
     keepPlace = D.keepPlace, putBack = D.putBack, oneLine = D.oneLine, ask = D.ask;
   var state = P.state, bound = P.bound, status = P.status, note = P.note, loading = P.loading, loaded = P.loaded,
     handled = P.handled, failed = P.failed, REFRESH_MS = P.REFRESH_MS, typing = P.typing, partHref = P.partHref,
@@ -85,9 +85,7 @@
   function writeMediaUpdated() {
     var line = $('[data-bind="media-updated"]', mediaHost() || document);
     if (!line) return;
-    var at = fmtClock.format(new Date(md.loadedAt || Date.now()));
-    line.textContent = md.stale ? 'Could not reload at ' + fmtClock.format(new Date()) + '. This list is from ' + at + '.' : 'Updated ' + at + '.';
-    line.classList.toggle('stale', md.stale);
+    P.updatedLine(line, md.loadedAt, !md.stale);
   }
 
   // An item or the places as the server answered them, put in the list on screen.
@@ -140,9 +138,7 @@
         var text = done(res.data);
         if (text) note(text);
       } else if (!handled(res)) {
-        var why = res.status === 0
-          ? 'Not confirmed: the portal could not be reached, so this may not have been saved. The list shows what was last confirmed. Pressing again is safe.'
-          : 'Not saved. ' + (A.errorOf(res).message || 'Something went wrong.');
+        var why = P.unsaved(res);
         mine.err[key] = why;
         status(why);
       }
@@ -251,7 +247,7 @@
     var input = h(rows ? 'textarea' : 'input', { id: id, class: 'lk-field', type: rows ? null : 'text', rows: rows || null, maxlength: max, autocomplete: 'off', 'data-k': 'md:' + m.id + ':' + k,
       oninput: function (e) { mdrafts[m.id + ':' + k] = e.target.value.replace(/[\r\n]+/g, ' '); markDirty(m); } });
     input.value = mval(m, k);
-    return h('div', { class: 'fld' }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+    return D.field(id, label, input, hint);
   }
   function eventPicker(m, d) {
     var id = 'md-' + m.id + '-event', cur = mval(m, 'event');

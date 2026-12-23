@@ -222,29 +222,12 @@
     return svg;
   }
   function openPicker(at) {
-    var S = spec(), doc = ed().doc;
-    // Step 35: the kit's sheet: the title on its glass chrome, the cards on an opaque body
-    var dlg = h('dialog', { class: 'ed-lib-pick lk-sheet', 'aria-labelledby': 'ed-lib-h' });
-    var types = S.library_types || Object.keys(S.library || {});
-    var body = h('div', { class: 'ed-sheet-b lk-sheet-body' });
-    dlg.appendChild(h('div', { class: 'ed-sheet-h' }, [h('h2', { id: 'ed-lib-h', text: 'Add a section' })]));
-    dlg.appendChild(body);
-    body.appendChild(h('p', { class: 'hint', text: 'It goes below ' + C.sectionName(S, doc.sections[at - 1]) + '. You can move it afterwards.' }));
-    var grid = h('ul', { class: 'ed-lib-grid' });
-    types.forEach(function (t) {
-      var L = S.library[t];
-      var b = h('button', { type: 'button', class: 'ed-lib-o lk-raised', onclick: function () { dlg.close(); add(t, at); } }, [
-        h('span', { class: 'ed-lib-w lk-well' }, [drawing(t)]), h('b', { text: L.label }), h('span', { class: 'hint', text: L.description })
-      ]);
-      grid.appendChild(h('li', null, [b]));
-    });
-    body.appendChild(grid);
-    body.appendChild(h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: function () { dlg.close(); } })]));
-    dlg.addEventListener('close', function () { if (dlg.parentNode) dlg.parentNode.removeChild(dlg); });
-    document.body.appendChild(dlg);
-    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
-    var first = dlg.querySelector('.ed-lib-o');
-    if (first) first.focus();
+    var S = spec();
+    api.pickSheet({ id: 'ed-lib-h', title: 'Add a section', hint: 'It goes below ' + C.sectionName(S, ed().doc.sections[at - 1]) + '. You can move it afterwards.',
+      kinds: (S.library_types || Object.keys(S.library || {})).map(function (t) {
+        var L = S.library[t];
+        return { add: function () { add(t, at); }, kids: [h('span', { class: 'ed-lib-w lk-well' }, [drawing(t)]), h('b', { text: L.label }), h('span', { class: 'hint', text: L.description })] };
+      }) });
   }
   function add(type, at) {
     var r = C.addSection(spec(), ed().doc, type, at);

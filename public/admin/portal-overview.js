@@ -46,16 +46,11 @@
 
   // Step 32: a row is a small date tile, the name with its state as a chip with its word (Draft and Past outlined, Open
   // with a tide dot, Closed neutral), the date, going and spots, the unpaid as a gold count chip, and a chevron.
-  var MON = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
-  function tile(ymd) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || ''), d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
-    return h('span', { class: 'lk-date lk-small', 'aria-hidden': 'true' }, d ? [h('span', { text: MON.format(d) }), h('span', { text: String(d.getUTCDate()) })] : []);
-  }
   var CHIP = { draft: 'lk-tag', open: 'lk-status', closed: 'lk-status lk-quiet', past: 'lk-tag' };
   function eventRow(e) {
     var spots = e.capacity == null ? 'No limit' : plural(Math.max(0, e.capacity - e.going), 'spot left', 'spots left');
     return h('li', null, [h('a', { class: 'ev-row lk-row st-' + e.status, href: '#event/' + e.slug }, [
-      tile(e.event_date),
+      D.dateTile(e.event_date, ' lk-small'),
       h('span', { class: 'ev-row-m' }, [
         h('span', { class: 'ev-row-h' }, [
           h('b', { class: 'ev-row-n', text: e.name }),

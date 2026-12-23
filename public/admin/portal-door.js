@@ -16,7 +16,7 @@
   'use strict';
   var A = window.SCADMIN, C = window.SCDOORCORE;
   var D = window.SCDOM, P = window.SCPORTAL;
-  var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, dollars = D.dollars, fmtClock = D.fmtClock;
+  var $ = D.$, h = D.h, when = D.when, day = D.day, plural = D.plural, dollars = D.dollars;
   var state = P.state, handled = P.handled, failed = P.failed, loading = P.loading, loaded = P.loaded;
   var show = P.late('show'), walkUp = P.late('walkUp');
   function clearWalkUp() { if (P.clearWalkUp) P.clearWalkUp(); }
@@ -24,9 +24,7 @@
   var DOOR_MS = 30000;
   var HITS_MAX = 8;
   // The methods in the order the door taps them: cash first.
-  var METHODS = [['cash', 'Cash'], ['card', 'Card'], ['paypal', 'PayPal'], ['venmo', 'Venmo'], ['zelle', 'Zelle'], ['bitcoin', 'Bitcoin'], ['other', 'Other']];
-  var METHOD_WORD = {};
-  METHODS.forEach(function (m) { METHOD_WORD[m[0]] = m[1]; });
+  var METHODS = D.METHODS, METHOD_WORD = D.METHOD_WORD;
   var DIV_WORD = { adult: 'Adult', youth: 'Youth' };
 
   var Q = C.queue((function () { try { return window.localStorage; } catch (x) { return null; } })());
@@ -197,19 +195,7 @@
   // A change's answer: the sign-up as saved and the event's totals.
   function apply(mine, d) {
     if (!mine.data || !d) return;
-    if (d.registration) {
-      var found = false;
-      mine.data.registrations = mine.data.registrations.map(function (x) {
-        if (x.id !== d.registration.id) return x;
-        found = true;
-        D.markIn(x, d.registration);
-        if (!('pass_email' in d.registration) && 'pass_email' in x) d.registration.pass_email = x.pass_email;
-        if (!('paypal' in d.registration) && 'paypal' in x) d.registration.paypal = x.paypal;
-        return d.registration;
-      });
-      if (!found) { D.markIn(null, d.registration); mine.data.registrations.push(d.registration); }
-    }
-    if (d.totals) mine.data.totals = d.totals;
+    D.putIn(mine.data, d);
     mine.sig = null;
   }
 
@@ -263,9 +249,7 @@
 
   function drawUpdated() {
     if (!dr.loadedAt) { ui.updated.textContent = ''; return; }
-    var at = fmtClock.format(new Date(dr.loadedAt));
-    ui.updated.textContent = dr.stale ? 'Could not reload at ' + fmtClock.format(new Date()) + '. This list is from ' + at + '.' : 'Updated ' + at + '.';
-    ui.updated.classList.toggle('stale', dr.stale);
+    P.updatedLine(ui.updated, dr.loadedAt, !dr.stale);
   }
 
   function say(text, onUndo) {
@@ -671,11 +655,7 @@
   // package's decoder and its licence), loaded the first time Scan is pressed. Frames are read a few times a second
   // until one holds a pass code of this site's shape. The camera stops when a sign-up opens, the screen is left,
   // the phone is put away, or Stop is pressed.
-  var DPL = (function () {
-    var meta = document.querySelector('meta[name="sc-dpl"]'), id = meta && meta.getAttribute('content');
-    return id && /^[A-Za-z0-9_-]{1,100}$/.test(id) ? id : null;
-  })();
-  var DECODER = '/admin/vendor/qr/decode.js' + (DPL ? '?dpl=' + DPL : '');
+  var DECODER = '/admin/vendor/qr/decode.js' + (P.DPL ? '?dpl=' + P.DPL : '');
   var decoder = null;
 
   function reader() {

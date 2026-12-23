@@ -15,8 +15,8 @@
   var A = window.SCADMIN, C = window.SCCHARTS;
   var D = window.SCDOM, P = window.SCPORTAL;
   var $ = D.$, h = D.h, day = D.day, dollars = D.dollars, plural = D.plural;
-  var state = P.state, bound = P.bound, status = P.status, note = P.note, loading = P.loading, loaded = P.loaded,
-    failed = P.failed, busy = P.busy, messageFor = P.messageFor;
+  var state = P.state, bound = P.bound, loading = P.loading, loaded = P.loaded,
+    failed = P.failed, messageFor = P.messageFor;
   var SVG = 'http://www.w3.org/2000/svg';
   var COMPARE_MAX = 3;
 
@@ -410,20 +410,7 @@
     ]);
   }
   function onCsv(e) {
-    var btn = e.currentTarget;
-    busy(btn, true);
-    status('Preparing the CSV…');
-    A.numbersExport(nb.data.signups.chosen.slug, nb.data.signups.compare.map(function (c) { return c.slug; })).then(function (res) {
-      busy(btn, false);
-      if (!res.ok || !res.file) return failed(res);
-      var url = URL.createObjectURL(res.file.blob);
-      var a = h('a', { href: url, download: res.file.name, class: 'sr' });
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-      note('Downloaded ' + res.file.name + '.');
-    });
+    P.download(e.currentTarget, A.numbersExport(nb.data.signups.chosen.slug, nb.data.signups.compare.map(function (c) { return c.slug; })));
   }
 
   // The chart follows the screen's width.

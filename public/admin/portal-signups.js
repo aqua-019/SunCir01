@@ -187,7 +187,7 @@
       if (r.waitlist) { w2.data = Object.assign({}, r.waitlist, { email: r.email }); w2.sig = null; } else w2.again = true;
       note(offerNote(r));
     }, {
-      offline: 'Not confirmed: the portal could not be reached, so the offer may or may not have gone. Look at the list once it reloads before you offer again.',
+      offline: P.noAnswer('the offer may or may not have gone. Look at the list once it reloads before you offer again.'),
       lead: 'Not offered.'
     });
   }
@@ -210,7 +210,7 @@
       w.sig = null;
       toast('Removed ' + e.name + ' from the waitlist.', function () { restore(e, mine); }, hadFocus);
     }, {
-      offline: 'Not confirmed: the portal could not be reached, so they may or may not have been removed. The list reloads when the connection is back.',
+      offline: P.noAnswer('they may or may not have been removed. The list reloads when the connection is back.'),
       lead: 'Not removed.'
     });
   }
@@ -222,27 +222,12 @@
       w.again = true;
       note('Put ' + e.name + ' back on the waitlist.');
     }, {
-      offline: 'Not confirmed: the portal could not be reached, so they may or may not be back on the list. It reloads when the connection is back.',
+      offline: P.noAnswer('they may or may not be back on the list. It reloads when the connection is back.'),
       lead: 'Not put back.'
     });
   }
 
-  function onExport(x) {
-    var btn = x.currentTarget;
-    busy(btn, true);
-    status('Preparing the CSV…');
-    A.waitlistExport(ev.slug).then(function (res) {
-      busy(btn, false);
-      if (!res.ok || !res.file) return failed(res);
-      var url = URL.createObjectURL(res.file.blob);
-      var a = h('a', { href: url, download: res.file.name, class: 'sr' });
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-      note('Downloaded ' + res.file.name + '.');
-    });
-  }
+  function onExport(x) { P.download(x.currentTarget, A.waitlistExport(ev.slug)); }
 
   // ---- the toast with Undo: one at a time, above the status line, for 10 seconds
   var toastEl = null, toastTimer = 0;
@@ -362,8 +347,7 @@
       return null;
     }, function (mine, res) {
       if (res.status === 0) {
-        return 'Not confirmed: the portal could not be reached, so the pass may or may not have gone. Look at the pass email line ' +
-          'once the list reloads before you press again.';
+        return P.noAnswer('the pass may or may not have gone. Look at the pass email line once the list reloads before you press again.');
       }
       return 'The pass was not sent. ' + (A.errorOf(res).message || 'Something went wrong.');
     });
@@ -373,13 +357,7 @@
   // first and Remove last (a Ledge): what is lost, what was paid (paidWords, from portal-event.js), and the last four of the
   // pass code and why, as before.
   function removeAlert(r, k, paidWords) {
-    var d = $('#rm-dlg');
-    if (!d) {
-      d = h('dialog', { id: 'rm-dlg', class: 'adm-dlg rm-dlg lk-window lk-solid', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' });
-      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
-      document.body.appendChild(d);
-    }
-    d.onclose = function () { var b = $('[data-k="' + k + '"]'); if (b) b.focus(); };
+    var d = D.dialog({ id: 'rm-dlg', class: 'adm-dlg rm-dlg lk-window lk-solid', role: 'alertdialog', 'aria-labelledby': 'rm-dlg-h', 'aria-describedby': 'rm-dlg-s' }, k);
     var n = r.people.length, last4 = window.SCENTRANTS.normCode(r.pass_code).slice(-4);
     var err = h('p', { class: 'msg-err', role: 'alert', hidden: true });
     var code = h('input', { id: 'rm-code', class: 'lk-field', type: 'text', maxlength: '20', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });

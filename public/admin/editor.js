@@ -824,10 +824,30 @@
     if (!ui.more.contains(e.target) && e.target !== ui.moreBtn) closeMore();
   });
 
+  // The kit's sheet, asking which kind to add (a section, a question): the title on its glass chrome, the kinds as
+  // raised cards on an opaque body. o: { id, title, hint, kinds: [{ kids, add }], cls, grid, gone }.
+  function pickSheet(o) {
+    var dlg = h('dialog', { class: 'ed-lib-pick lk-sheet' + (o.cls || ''), 'aria-labelledby': o.id }, [
+      h('div', { class: 'ed-sheet-h' }, [h('h2', { id: o.id, text: o.title })]),
+      h('div', { class: 'ed-sheet-b lk-sheet-body' }, [
+        h('p', { class: 'hint', text: o.hint }),
+        h('ul', { class: 'ed-lib-grid' + (o.grid || '') }, o.kinds.map(function (k) {
+          return h('li', null, [h('button', { type: 'button', class: 'ed-lib-o lk-raised', onclick: function () { dlg.close(); k.add(); } }, k.kids)]);
+        })),
+        h('div', { class: 'ed-acts' }, [h('button', { type: 'button', class: 'lk-btn lk-clear lk-40', text: 'Cancel', onclick: function () { dlg.close(); } })])
+      ])
+    ]);
+    dlg.addEventListener('close', function () { dlg.remove(); if (o.gone) o.gone(); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    var first = dlg.querySelector('.ed-lib-o');
+    if (first) first.focus();
+  }
+
   L.init({
     ed: function () { return ed; }, nextId: nextId, toast: toast, valueOf: valueOf, writeMsgs: writeMsgs,
     change: change, closeHist: function () { ed.hist.close(); }, structural: structural, redraw: drawMain, loadMedia: loadMedia,
-    rememberBack: rememberBack, backToOutline: backToOutline, groupTitle: groupTitle, icon: icon
+    rememberBack: rememberBack, backToOutline: backToOutline, groupTitle: groupTitle, icon: icon, pickSheet: pickSheet
   });
 
   HP.init({ wide: wide, viewPane: function () { return ui && ui.view; }, root: function () { return ui && ui.root; }, rememberBack: rememberBack });
@@ -843,7 +863,7 @@
 
   F.init({
     ed: function () { return ed; }, nextId: nextId, toast: toast, change: change, structural: structural, redraw: drawMain,
-    control: control, closeHist: function () { ed.hist.close(); }, openForm: openForm, icon: icon
+    control: control, closeHist: function () { ed.hist.close(); }, openForm: openForm, icon: icon, pickSheet: pickSheet
   });
 
   window.SCEDITOR = {
