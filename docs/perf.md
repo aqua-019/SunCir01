@@ -1,4 +1,4 @@
-# Page speed (steps 17, 20, 23, 27, 28, 38, 42, 43 to 48)
+# Page speed (steps 17, 20, 23, 27, 28, 38, 42, 43 to 50)
 
 Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, then the image formats
 report, Today in place of the overview (step 23), Numbers (step 27), 0.6's foundation (step 28), the photos in WebP
@@ -910,3 +910,33 @@ is slower than step 48's, so only the pairs compare:
 
 Payments opened for the first time, on an iPhone 13 with the CPU 4 times slower, its two files and two answers included, until its total is
 drawn: **116 ms** (median of 6). `GET payments` answers in 15 ms on the local stack (median of 40).
+
+## Step 50: PayPal, ready for its keys
+
+What the step added, as sent (Brotli, `npm run build -- --sizes`), against `main` at `db4cdb2`:
+
+| | Before | After |
+|---|---|---|
+| Home page: document, stylesheets, scripts | 15.5 + 14.6 + 50.9 KB | the same |
+| The portal: stylesheets, scripts | 38.2 + 199.8 KB | 38.2 + 200.5 KB (+0.7) |
+| Payments' own files, the first time it opens | 5.8 KB | 9.4 KB: `paypal.js` 3.4, `payments.js` 5.2, `payments.css` 0.8 |
+| The pay page: `pay.js`, `pay.css`, and the sunset (`shared/sunset.js`) | 3.2 + 1.6 KB | 4.0 + 1.6 + 1.1 KB |
+
+`paypal.js` is the refund's alert and the card, and is a file of Payments' group (`fileGroup` in `admin.js`): a sign-up with a payment
+to give back loads it when it is opened. What every screen loads grew by the lines that ask for it, Activity's words and the help
+topics. **Steps 44 to 50 have added 18.4 of the portal's 20 KB, and Payments' own files are 9.4 of the 15 KB that steps 49 to 51 have
+between them**, so step 51 has 1.6 and 5.6.
+
+Before and after, two rounds of three loads each, turn about on the same machine (both on `dist/`; medians of each round):
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes (compressed) | Usable |
+|---|---|---|---|
+| Sign-in, first | 32 → 32 | 539 → 540 KB (283 → 283) | 121, 130 → 140, 130 ms |
+| Signed in, first (Today) | 53 → 53 | 873 → 874 KB (425 → 426) | 158, 171 → 165, 148 ms |
+| Signed in, returning | 53 → 53 (9 from the cache) | 14 → 14 KB | 182, 169 → 180, 159 ms |
+| An event's Sign-ups, opened | 2 → 2 | 13 → 13 KB | 66, 69 → 69, 75 ms |
+| Editor Mode, opened | 39 → 39 | 622 → 626 KB | 77, 84 → 93, 87 ms |
+
+On an iPhone 13 with the CPU 4 times slower, medians of 6, three rounds: **Payments opened for the first time until its total is drawn,
+121, 147, 156 → 143, 152, 168 ms**, with one file more and the card. The pay page until its state is drawn, not slowed down: 88, 122, 107
+→ 97, 108, 113 ms.
