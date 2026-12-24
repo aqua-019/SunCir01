@@ -1,6 +1,6 @@
 // An event's day (step 48): an event of a test's own, dated today in New York, with as many sign-ups of one person each
 // as it asks for, so that the portal's Today has a day to follow. The clock is set with settings({ clock: '15:30' }).
-import { runSql, literal } from '../../scripts/sql.mjs';
+import { runSql, literal, entriesGoneSql } from '../../scripts/sql.mjs';
 import { makeEvent, dropEvent } from './fixtures.js';
 
 /** A day in New York, `add` days from today: YYYY-MM-DD. */
@@ -40,7 +40,8 @@ export function publish(slug, on = true) {
 }
 
 export function dropNight(slug) {
-  runSql(`delete from public.payments where registration_id in (select g.id from public.registrations g join public.events e on e.id = g.event_id where e.slug = ${literal(slug)});
+  runSql(`begin; ${entriesGoneSql(`e.event_id = (select v.id from public.events as v where v.slug = ${literal(slug)})`)} commit;
+    delete from public.payments where registration_id in (select g.id from public.registrations g join public.events e on e.id = g.event_id where e.slug = ${literal(slug)});
     delete from public.results where event_id = (select id from public.events where slug = ${literal(slug)});`);
   dropEvent(slug);
 }

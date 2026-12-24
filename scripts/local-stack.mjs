@@ -2,7 +2,7 @@
 // The Supabase CLI's local stack (Docker) for the tests and local work. Changes nothing about the hosted project.
 //
 //   node scripts/local-stack.mjs          start it (the database, Auth, the REST API and its gateway), apply
-//                                         supabase/migrations/0001 to 0012 if the database is new, and write the
+//                                         supabase/migrations/ if the database is new, and write the
 //                                         connection values to .env.test
 //   node scripts/local-stack.mjs --reset  start it if needed, then drop the database and apply every migration again
 //   node scripts/local-stack.mjs --stop   stop it and throw its data away

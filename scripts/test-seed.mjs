@@ -25,7 +25,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnvFile, updateEnvFile } from './env-file.mjs';
-import { runSql, literal } from './sql.mjs';
+import { runSql, literal, entriesSql } from './sql.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ENV_FILE = join(ROOT, '.env.test');
@@ -193,6 +193,10 @@ export async function seed({ log = console } = {}) {
            changed_at = case when x.changed_at is null then null else ${literal(FIXED_MOMENT)}::timestamptz end,
            first_shown_at = case when x.first_shown_at is null then null else ${literal(FIXED_MOMENT)}::timestamptz end
       from m where m.id = x.id;
+    -- The payments record (0020): each payment at its sign-up's own time.
+    begin;
+    ${entriesSql('update public.payment_entries x set happened_at = r.paid_at, created_at = r.paid_at from public.registrations r where r.id = x.registration_id')}
+    commit;
     truncate table public.rate_limit_hits;
     truncate table public.audit_log;
   `);
