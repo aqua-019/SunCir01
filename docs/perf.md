@@ -889,10 +889,24 @@ What the step added, as sent (Brotli, `npm run build -- --sizes`), against `main
 | | Before | After |
 |---|---|---|
 | Home page: document, stylesheets, scripts | 15.5 + 14.6 + 50.9 KB | the same |
-| The portal: stylesheets, scripts | 38.1 + 199.4 KB | 38.2 + 200.0 KB (+0.8) |
-| Payments' own files, `payments.js` and `payments.css`, the first time it opens | | 6.4 KB (5.6 + 0.8) |
+| The portal: stylesheets, scripts | 38.1 + 199.4 KB | 38.2 + 199.8 KB (+0.6) |
+| Payments' own files, `payments.js` and `payments.css`, the first time it opens | | 5.8 KB (5.1 + 0.7) |
 
-The portal's 0.8 KB is what is left when Payments' old box went (0.8 off `portal-overview.js`): four help topics 0.8, which load with
-Help, and a receipt's lines and words 0.5, for a sign-up shows them too. **Steps 44 to 49 have added 17.9 of the portal's 20 KB.**
-From this step the 20 KB are for what every screen loads, and Payments has a budget of its own: **6.4 of the 15 KB that steps 49 to 51
-have between them.**
+Payments' old box went, 0.8 off `portal-overview.js`. What came is four help topics, 0.7, which load with Help, and 0.7 for the rest, most
+of it a receipt's lines and their words, for a sign-up shows them too. **Steps 44 to 49 have added 17.7 of the portal's 20 KB.** From
+this step the 20 KB are for what every screen loads, and Payments has a budget of its own: **5.8 of the 15 KB that steps 49 to 51 have
+between them.**
+
+Before and after, two rounds of three loads each, turn about on the same machine (both on `dist/`; medians of each round). This machine
+is slower than step 48's, so only the pairs compare:
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes (compressed) | Usable |
+|---|---|---|---|
+| Sign-in, first | 32 → 32 | 537 → 539 KB (282 → 283) | 140, 162 → 150, 162 ms |
+| Signed in, first (Today) | 53 → 53 | 873 → 873 KB (425 → 425) | 201, 212 → 210, 202 ms |
+| Signed in, returning | 52 → 52 (8 from the cache) | 14 → 14 KB | 201, 225 → 199, 207 ms |
+| An event's Sign-ups, opened | 2 → 2 | 12 → 13 KB | 70, 80 → 68, 74 ms |
+| Editor Mode, opened | 39 → 39 | 619 → 622 KB | 99, 113 → 102, 96 ms |
+
+Payments opened for the first time, on an iPhone 13 with the CPU 4 times slower, its two files and two answers included, until its total is
+drawn: **116 ms** (median of 6). `GET payments` answers in 15 ms on the local stack (median of 40).

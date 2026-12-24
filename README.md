@@ -217,6 +217,10 @@ they owe, and how many places are left.
   "Check in, still owes".
 - **Payments** are marked by hand, for the sign-up's whole total: paid (with how, and an optional note), or back to
   unpaid. Free and hosted sign-ups have nothing to pay. Owners can also mark a sign-up comp or refunded.
+- **How this was paid** is on each sign-up: every payment, refund and change, in order, with who did it and when. Nothing in
+  it can be changed or deleted; a mistake is put right by a new line. **Payments** (owners) has all of it for every event:
+  the total by way of paying, a receipt for each sign-up, recording a payment or a refund (hold), and a download for the
+  books.
 - **Paid online**: a sign-up paid through the pay page shows "Paid online with PayPal" with the amount, the time and
   PayPal's capture id. Nobody needs to mark it. Only an owner can change it, and the screen first warns that the
   money is still in PayPal: a refund is made in PayPal, not here.

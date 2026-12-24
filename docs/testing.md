@@ -488,6 +488,13 @@ The episodes are made up (`e2e/support/podcast.js`), and each view takes them ou
 ASSERT checks in all four sets at both widths; what they measured is in
 [design/0.7/README.md](design/0.7/README.md). Step 42 added no view, and no baseline changed or was added: 376.
 
+From step 49 the screenshots, axe and the ASSERT checks also take Payments with a list, with one way of paying, with a receipt open,
+empty and not ready (`portal-payments-list`, `-one`, `-receipt`, `-empty`, `-not-ready`) and a sign-up's "How this was paid"
+(`portal-signup-paid`), each at 390 and 1440 in the four sets, and the window that records a payment (`portal-payments-record`) at
+390, photographed in Dusk and checked in all four. Their events, sign-ups and moments are made for each view and taken away again
+(`e2e/support/books.js`). An entry cannot be deleted, not even with its event, so what takes test data away takes its entries too, with
+the table's trigger off for that one statement, on the local stack only (`entriesGoneSql` in `scripts/sql.mjs`).
+
 ### Playwright's image (step 22, and from step 24 every browser test)
 
 The screenshots are made and compared inside Playwright's own Docker image, `mcr.microsoft.com/playwright:v<version>-noble`,
