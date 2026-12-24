@@ -1,8 +1,8 @@
-# Page speed (steps 17, 20, 23, 27, 28, 38, 42, 43 to 50)
+# Page speed (steps 17, 20, 23, 27, 28, 38, 42 to 52)
 
 Step 17's measurements come first; step 20's are in "Step 20: speed, second pass" below, then the image formats
 report, Today in place of the overview (step 23), Numbers (step 27), 0.6's foundation (step 28), the photos in WebP
-and AVIF (step 38), and 0.6 and 0.7 together against the site before them (step 42).
+and AVIF (step 38), and 0.6 and 0.7 together against the site before them (step 42). 0.8 is step by step from "Step 43", and together in "Step 52".
 
 ## How it is measured
 
@@ -628,7 +628,7 @@ the photo's own rule, a day (read on `/_vercel/image` on December 22, 2026); the
 such copy, and the portal for one, once (Editor Mode's preview).
 
 What would win some of it back, for 0.8's clean-up: the rules no view uses, and the comments in the stylesheets, which are 9 of
-the 24 KB of `look.css` and `ui.css` compressed, and 20 of the portal's 61 (Vercel sends the files as they are written).
+the 24 KB of `look.css` and `ui.css` compressed, and 20 of the portal's 61 (Vercel sent the files as they were written, until step 43).
 
 ## Step 43: lighter files
 
@@ -959,3 +959,86 @@ the lines that ask for the code, Activity's words and the two help topics. A sig
 
 A code is an SVG inside the answer, 18 KB for a Lightning invoice and 8.5 for an address, which is 2.9 and 1.6 KB as sent. It comes only when
 there is a new one to show: the questions in between are answered without it.
+
+## Step 52: 0.8 together
+
+The site before 0.8 (`18bb88f`, served from `public/` as it shipped) and step 52's branch (from `dist/`), on December 24, 2026, side by side
+as step 42 did it: two servers on one machine and one database, taking turns, as an iPhone 13. Before → after.
+
+What is sent, Brotli, in KB of 1,024 bytes:
+
+| | Before 0.8 | Now |
+|---|---|---|
+| Home page, the document (the default one) | 25.4 KB | 15.5 KB |
+| Home page, stylesheets | 21.1 KB | 14.6 KB |
+| Home page, scripts | 68.6 KB | 50.9 KB |
+| **Home page, all three** | **115.1 KB** | **81.0 KB** (goal: under 90) |
+| Portal, stylesheets | 51.2 KB | 38.2 KB |
+| Portal, all scripts | 259.6 KB | 201.5 KB |
+| Payments, its own files, the first time it opens | | 13.1 KB |
+| Payments, a guide, when one is opened | | 2.5 KB |
+
+Medians, of nine loads for `/` and of five for the rest:
+
+| Page | Load | Requests | Bytes (compressed) | First paint | Largest paint |
+|---|---|---|---|---|---|
+| `/` | first | 33 → 34 | 1,026 → 917 KB (709 → 685) | 212 → 224 ms | 212 → 224 ms |
+| `/` | slow | | | 644 → 648 ms | 644 → 648 ms |
+| `/` | returning | 4 → 4 over the network | 113 → 81 KB (35 → 23) | 252 → 236 ms | 252 → 236 ms |
+| `/gallery` | first | 32 → 34 | 1,035 → 976 KB (801 → 796) | 120 → 128 ms | 200 → 180 ms |
+| `/gallery` | slow | | | 496 → 480 ms | 1,252 → 1,316 ms |
+| `/gallery` | returning | 2 → 2 over the network | 11 → 11 KB | 72 → 92 ms | 144 → 148 ms |
+| `/pay` | first | 16 → 21 | 304 → 328 KB (187 → 210) | 104 → 132 ms | 116 → 384 ms |
+| `/pay` | slow | | | 452 → **580 ms** | 584 → **864 ms** |
+| `/pay` | returning | 1 → 1 over the network | 7 → 11 KB (3 → 4) | 76 → 76 ms | 76 → 364 ms |
+
+| The portal (`/admin`, `--portal`) | Requests | Bytes (compressed) | Usable | Main thread busy |
+|---|---|---|---|---|
+| Sign-in, first | 28 → 32 | 626 → 541 KB (296 → 283) | 180 → 179 ms | 165 → 167 ms |
+| Sign-in, returning | 2 → 2 over the network | 1 → 1 KB | 131 → 118 ms | 137 → 127 ms |
+| Signed in, first | 49 → 53 | 1,116 → 878 KB (475 → 426) | 213 → 209 ms | 235 → 240 ms |
+| Signed in, returning | 3 → 3 over the network | 2 → 2 KB | 225 → 223 ms | 190 → 214 ms |
+| Refresh | 1 → 1 | 1 → 1 KB | 69 → 67 ms | 23 → 29 ms |
+| An event's Sign-ups, opened | 2 → 2 | 12 → 13 KB | 77 → 99 ms | 83 → 126 ms |
+| Editor Mode, opened | 22 → 22 over the network | 840 → 640 KB (262 → 206) | 114 → 118 ms | 238 → 287 ms |
+
+**The two goals are met.** The home page is 81.0 KB, of 90. Its slow first paint is level: 644 → 648 ms over nine loads, and 708 → 692 over
+fifteen more, taken only for this, in turns; single loads of one version differ by up to 230 ms. The home page paints
+its largest thing, the headline, in the first paint. The portal opens as fast as it did, with a tenth less to
+download, though an open event's Sign-ups takes 22 ms more.
+
+**What did get slower: `/pay`, on this server.** Its own state is painted 280 ms later on the slow profile. It asks for five files more,
+three of them Bitcoin's (the lab has Bitcoin on; with it off the first paint is 548 ms and the largest 892, so they are not why).
+This server speaks HTTP/1.1, over which a browser opens six connections and queues the rest: `shared/sunset.js` takes the
+place `pay.js` had, and `pay.js` comes one round trip later (at 669 ms, not 540). Vercel's HTTP/2 has no such queue, so what of
+this is left on the live site has to be read there. The particles are not why either: starting them after the state was painted changed
+nothing (892 → 904 ms), and was taken back. If the live site shows it too, the first thing to cut is `sunset.js` from the page's first load: only
+a receipt draws a sunset.
+
+**Two minutes of scrolling** the home page, down and up, on the slow profile's processor, twice each:
+
+| | Before 0.8 | Now | Now, particles paused |
+|---|---|---|---|
+| Frames drawn | 6,801, 6,787 | 4,813, 4,937 | 2,645 in 45 s |
+| **Frames over 16.7 ms** | **1.0, 1.1%** | **38.3, 34.9%** | **1.8%** |
+| Over 33.3 ms | .8, .8% | 4.2, 3.8% | .2% |
+| Over 50 ms | .8, .8% | 1.7, 1.8% | 0 |
+| Median, 95th of 100 | 16.7, 16.8 ms | 16.7, 33.4 ms | 16.7, 16.8 ms |
+| Main thread, a frame | 7.2, 7.3 ms | 24.7, 24.0 ms | 8.8 ms |
+| Of it, script | .7 ms | .9 ms | 1.0 ms |
+
+**All of it is the particles behind the page**, new in 0.8: paused, the page scrolls as it did. The script is under 1 ms a frame; the
+rest is this machine drawing the points in software, on the slowed processor, which a phone's graphics chip does ("Step 45"). No goal was set for it, and nothing
+was cut. If a real phone stutters, the first cut would be the field's frame rate while the page is being scrolled (every other frame: nobody follows a
+point while the page moves), and after that its points.
+
+**Still to measure, by Aqua, from a computer** (Vercel's firewall turns this container away): the live site's largest paint and bytes.
+
+```bash
+npm run perf -- https://suncirc.vercel.app/ --runs 5
+npm run perf -- https://suncirc.vercel.app/gallery --runs 5
+npm run perf -- https://suncirc.vercel.app/pay --runs 5
+```
+
+Read `LCP` in the `slow` rows, and `KB` in the `first` rows. The largest paint should be under 2,500 ms on `slow`; `/pay` beside `/gallery` says whether the
+queue above was this server's alone.
