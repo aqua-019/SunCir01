@@ -79,7 +79,7 @@ export const test = base.extend({
     if (journey) {
       const made = `${june} and g.id <> all (array[${before.join(', ')}]::uuid[])`;
       runSql(`begin; ${entriesGoneSql(`e.id <> all (array[${kept.join(', ')}]::uuid[])`)} commit;
-        delete from public.payments where registration_id in (${made}); delete from public.registrations where id in (${made});`);
+        delete from public.payments where registration_id in (${made}); delete from public.bitcoin_invoices where registration_id in (${made}); delete from public.registrations where id in (${made});`);
     }
   }, { auto: true }],
 

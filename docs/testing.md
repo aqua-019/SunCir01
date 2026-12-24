@@ -256,6 +256,10 @@ would.
   From step 50 it takes refunds, whole or in part, and `POST /__fakes/paypal/refunds` says how the next ones go: sent at once,
   on their way, failed, refused with one of PayPal's codes, or answered late. `POST /__fakes/paypal/webhook` changes what it
   says of the webhook: another address, events missing, or none with that ID.
+- **The Bitcoin service** (step 51) is a stand-in for the four things `lib/bitcoin/` asks of one, at $100,000 a bitcoin. `POST
+  /__fakes/bitcoin` does to an invoice what a person or time would: pay it, pay too little of it, pay late, be seen on its way,
+  run out, fail or go back; `{ down: true }` takes the service away. It answers with the notifications to send on, none, one or
+  two, so that a journey (`wallet()` in `e2e/support/bitcoin.js`) can have one come first, last or twice.
 - **Blob** signs uploads, keeps the bytes sent to the presigned URL and answers `head()` truthfully.
 - **The clock** (step 48): `POST /__test/settings {"clock":"15:30"}` makes that hour of today the time `GET today` works with, and
   `{"clock":null}` gives it back (`settings({ clock })` in a journey, given back after each). Only that route takes it: the event
@@ -272,6 +276,7 @@ would.
   environment variables the code reads (fake values). Each is tested both ways; after every test all three are on.
   From step 50 `paypal` can also be `'half'` (no webhook ID, no `SITE_URL`), `'refused'` (keys PayPal does not take) or
   `'live'` (`PAYPAL_ENV=live` against the same stand-in, so that payments are in the record).
+  From step 51 `bitcoin` can be `true` (`dev`) or `'live'`. It is off before and after every test, so nothing else sees it.
   From step 12 `{ preview: true }` sets `VERCEL_ENV=preview`, so publishing is refused as on a preview deployment;
   after every test it is off again.
   `{ database: false }` makes every request from the server to Supabase fail as with the database stopped (the stack

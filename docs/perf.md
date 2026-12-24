@@ -940,3 +940,22 @@ Before and after, two rounds of three loads each, turn about on the same machine
 On an iPhone 13 with the CPU 4 times slower, medians of 6, three rounds: **Payments opened for the first time until its total is drawn,
 121, 147, 156 → 143, 152, 168 ms**, with one file more and the card. The pay page until its state is drawn, not slowed down: 88, 122, 107
 → 97, 108, 113 ms.
+
+## Step 51: Bitcoin invoices
+
+What the step added, as sent (Brotli, `npm run build -- --sizes`), against `main` at `41eb9db`:
+
+| | Before | After |
+|---|---|---|
+| Home page: document, stylesheets, scripts | 15.5 + 14.6 + 50.9 KB | the same |
+| The portal: stylesheets, scripts | 38.2 + 200.5 KB | 38.2 + 201.3 KB (+0.8) |
+| Payments' and Bitcoin's own files, the first time they are needed | 9.4 KB | 12.9 KB: `payments.js` 5.2, `paypal.js` 3.5, `bitcoin.js` 3.0, `payments.css` 0.8, `bitcoin.css` 0.4 |
+| The pay page with no key: `pay.js`, `pay.css` | 4.0 + 1.6 KB | 4.6 + 1.6 KB |
+| The pay page with bitcoin on, on top of that | | 5.1 KB: `bitcoin.js` 3.6, `bitcoin.css` 1.1, `shared/bitcoin.js` 0.4 |
+
+**Steps 44 to 51 have added 19.2 of the portal's 20 KB, and the files of its own are 12.9 of the 15 KB.** What every screen loads grew by
+the lines that ask for the code, Activity's words and the two help topics. A sign-up that owes loads only `bitcoin.js` and
+`bitcoin.css` (3.4 KB), and only once Bitcoin is pressed. The two cards on Payments share one drawing (`readyCard` in `paypal.js`).
+
+A code is an SVG inside the answer, 18 KB for a Lightning invoice and 8.5 for an address, which is 2.9 and 1.6 KB as sent. It comes only when
+there is a new one to show: the questions in between are answered without it.

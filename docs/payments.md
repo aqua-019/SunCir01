@@ -43,15 +43,17 @@ Each in the same transaction that changes the sign-up, under its row lock, so tw
 | A new note only, or the same again | nothing |
 | PayPal takes a payment (`pay_capture_record`) | a payment, at PayPal's capture time |
 | PayPal gives back all of it, or a part (`pay_refund_record`) | a refund of that amount, and never more than is left |
+| A bitcoin invoice is paid (`bitcoin_change`, step 51) | a payment, `source` bitcoin, `recorded_by` null, at the time the service gives |
 | The sign-up is removed | nothing: its entries stay, without it |
 
-- **A sandbox payment is never in the record**, nor what is done to it later.
-- **PayPal money a sign-up did not owe** (it had already paid another way, or the amount was not the sign-up's) waits for an
+- **A sandbox payment is never in the record**, nor what is done to it later. The same holds for bitcoin's `dev` (step 51).
+- **PayPal or bitcoin money a sign-up did not owe** (it had already paid another way, or the amount was not the sign-up's) waits for an
   owner under "Payments to check", and is not in the record or in any total. Refunded in full in PayPal, both the
   payment and its refund go in. Money for a sign-up that was removed is in it from the start: it was paid and is still held.
 - **Refund a sign-up before you remove it.** Once it is gone, nobody can mark a payment by hand on it; PayPal's own refunds
   still arrive.
-- **Part payments** are not possible: a payment is always the sign-up's whole amount.
+- **Part payments** are not possible: a payment is always the sign-up's whole amount. A bitcoin payment that came short is not in the
+  record until the rest arrives; an owner sees it under "Payments to check" ([bitcoin.md](bitcoin.md)).
 
 **The start rows.** 0020 made one payment for each sign-up that was paid or refunded when it ran, and for each live PayPal
 payment whose sign-up had been removed, with its own time and person, and beside it a refund for what had gone back. Its
@@ -60,11 +62,13 @@ select skips whatever has an entry already, so running it again adds nothing.
 ## The screen
 
 `#payments`, owners. Its files load the first time it opens (`PAY_FILES` in `admin.js`): `public/admin/payments.js` and
-`payments.css`, and from step 50 `paypal.js`, which a sign-up paid online loads on its own the first time one opens.
+`payments.css`, from step 50 `paypal.js`, which a sign-up paid online loads on its own the first time one opens, and from step 51
+`bitcoin.js` and `bitcoin.css`, which Bitcoin at the door or in Sign-ups loads on its own.
 
-- **Payments to check**, first, whenever there is one.
+- **Payments to check**, first, whenever there is one: PayPal's, and from step 51 bitcoin's, the latest first.
 - **Is PayPal ready?** (step 50): a card with a line for each part of paying online, and Check now
   ([paypal.md](paypal.md)).
+- **Is Bitcoin ready?** (step 51): the same for bitcoin, with See a sample invoice ([bitcoin.md](bitcoin.md)).
 - **The total** of what is shown, with a bar of its parts by method. Each part is a button in words, with its amount: press
   one to see only that way of paying. The bar and the parts stay whole while one is chosen.
 - **The filters** are in the address: `#payments?method=cash&event=dec19&when=month`. `when` is `month` or `year`, in New

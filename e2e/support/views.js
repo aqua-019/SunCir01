@@ -31,6 +31,7 @@ import { JUNE, addFlyers, dropFlyers } from './flyers.js';
 import { EPISODES, addEpisodes, dropEpisodes } from './podcast.js';
 import { makeBooks, dropBooks } from './books.js';
 import { RECORD_NOT_READY } from '../../lib/admin/record.js';
+import { stateOf } from '../../lib/pay/bitcoin.js';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
 const AFTER_ALL = new Date('2031-01-10T17:00:00Z'); // no test event ahead: "Coming soon"
@@ -2927,6 +2928,117 @@ for (const v of [...VIEWS, ...BY_STEP.flatMap((b) => b.views)].filter((v) => v.t
 owns(50, [...PORTAL_50, PART_50, ...PAY_50,
   ...THEMES_14.flatMap((id) => [...PORTAL_50.map((v) => ({ ...inPortalSet(v, id), only: undefined })), ...PAY_50.map((v) => boxOnly(themed(v, id)))])]);
 // ── end: step 50 ──
+
+// ── views: step 51 (Bitcoin invoices) ──
+// New, at 390 and 1440, whole in Dusk and the box alone in the other sets: the pay page with both ways to pay (pay-btc-choice)
+// and each state of an invoice: pay-btc-lightning, -onchain, -seen, -short, -short-desk (no way to send the rest), -expired,
+// -receipt, and the team's sample (-sample). In Dusk alone: a test payment on a real sign-up (-test), and the receipt for two
+// more numbers (-receipt-143 and -144), for each number has a sunset of its own. The portal's, in the four sets: the two ways
+// at the door and the code (portal-btc-ways, -code), and "Is Bitcoin ready?" off and ready (portal-btc-off, -ready). In Dusk:
+// a receipt in bitcoin on Payments (portal-btc-receipt).
+//
+// The answers are made here with the server's own stateOf(), for an invoice of the stand-in's has another text each time.
+const NOW_51 = NOW.getTime(), BTC_51 = { lightning: `lnbc300u1p${'5vj3k9x0q8wz7r2ydgtmn4s6fhcae'.repeat(9)}`, address: 'bc1q5vj3k9x0q8wz7r2ydgtmn4s6fhcaelpu3t7m0' };
+const invoice51 = (status, { number = 142, network = null, missing = null, rest = true, flag = null, env = 'live', cents = 3000, sats = 31250 } = {}) => ({
+  ...stateOf({ number, status, environment: env, amount_cents: cents, amount_sats: sats, missing_sats: missing, network, expires_at: new Date(NOW_51 + 612000).toISOString(), paid_at: '2030-01-10T16:58:00Z', paid_this: !flag, flag },
+    { now: NOW_51, passCode: 'SC-SKYP-AYWE-LL51', said: { lightning: status === 'waiting' ? BTC_51.lightning : null, address: rest ? BTC_51.address : null } }),
+});
+/** The pay page of a sign-up of $30: what the press answers first, and what the page finds when it asks again. */
+const pay51 = (name, { then = null, first = invoice51('waiting'), press = null, words, sign = {} } = {}) => ({ name: `pay-btc-${name}`, kind: 'public', open: async ({ page, request, settings }) => {
+  await settings({ bitcoin: true });
+  const reg = await registerByApi(request, { event: 'jun15', email: 'pay.page@example.com', people: [{ name: 'Sky Paywell', division: 'adult' }, { name: 'Bay Paywell', division: 'youth' }] });
+  const done = () => sql.run(`delete from public.registrations where pass_code = ${sql.literal(reg.pass_code)}`);
+  try {
+    let body = null, started = false;
+    await page.route('**/api/pay/info', async (route) => { const response = await route.fetch(); body = await response.json(); await route.fulfill({ response }); });
+    const answer = (invoice) => ({ json: { ...body, invoice, signup: { ...body.signup, ...(invoice && invoice.status === 'paid' ? { status: 'paid' } : {}), ...sign } } });
+    await page.route('**/api/pay/bitcoin/start', (route) => { started = true; return route.fulfill(answer(first)); });
+    await page.route('**/api/pay/bitcoin/status', (route) => route.fulfill(answer(started ? then || first : null)));
+    await page.clock.setFixedTime(NOW);
+    await page.goto(`/pay#${reg.pay_token}`);
+    const button = page.getByRole('button', { name: 'Pay with Bitcoin' });
+    await expect(button).toBeVisible();
+    if (name !== 'choice') await button.click();
+    if (press) await page.getByRole('button', { name: press, exact: true }).click();
+    if (words) await expect(page.locator('main')).toContainText(words);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.mouse.move(0, 0);
+    await settle(page);
+    return { done };
+  } catch (err) { done(); throw err; }
+} });
+const short51 = (rest) => invoice51('underpaid', { network: 'onchain', missing: 9375, rest });
+const receipt51 = (name, number, network) => pay51(name, { then: invoice51('paid', { number, network }), words: 'Paid with Bitcoin' });
+const PAY_51 = [
+  pay51('choice'), pay51('lightning', { words: '10:12' }), pay51('onchain', { press: 'On-chain', words: 'On-chain takes about ten minutes' }),
+  pay51('seen', { then: invoice51('seen', { network: 'onchain' }), words: 'It is final after one confirmation' }),
+  pay51('short', { then: short51(true), words: 'Send the rest to this code.' }), pay51('short-desk', { then: short51(false), words: 'Show this to the team at check-in.' }),
+  pay51('expired', { then: invoice51('expired'), words: 'The price ran out.' }), receipt51('receipt', 142, 'lightning'),
+  { name: 'pay-btc-sample', kind: 'public', open: async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    await page.goto('/pay?sample=bitcoin'); // it opens on its invoice
+    await expect(page.locator('[data-bind="invoice"]').getByRole('img')).toBeVisible();
+    await page.evaluate(() => document.activeElement.blur());
+    await page.mouse.move(0, 0);
+    await settle(page);
+    return {};
+  } },
+];
+const PAY_51_DUSK = [receipt51('receipt-143', 143, 'onchain'), receipt51('receipt-144', 144, 'lightning'),
+  pay51('test', { then: invoice51('paid', { flag: 'dev_real_signup', env: 'dev' }), words: 'test payment' })];
+
+/** The Delgado sign-up at June Circuit's door, with Bitcoin pressed. */
+const door51 = (name, open) => ({ name: `portal-btc-${name}`, kind: 'portal-places', known: 'portal-door', open: async ({ page, settings }) => {
+  await settings({ bitcoin: true });
+  await page.route('**/api/admin/bitcoin/code', (route) => route.fulfill({ json: { ok: true, invoice: invoice51('waiting', { cents: 4000, sats: 41667 }) } }));
+  await places(page, '#event/jun15/door');
+  await page.getByRole('searchbox', { name: 'Find someone' }).fill('Delgado');
+  await page.getByRole('button', { name: 'Bitcoin', exact: true }).click();
+  const box = page.getByRole('dialog', { name: / in bitcoin$/ });
+  await expect(box).toBeVisible();
+  if (open) await open(box);
+  await page.evaluate(() => document.activeElement.blur());
+  await page.mouse.move(0, 0);
+  await settle(page);
+  return { target: box, scope: '#btc-dlg' };
+} });
+const ready51 = (name, bitcoin, word) => ({ name: `portal-btc-${name}`, kind: 'portal-places', known: 'portal-payments', open: async ({ page, settings }) => {
+  await settings({ bitcoin });
+  await page.route('**/api/admin/bitcoin/check', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), checked_at: '2030-01-10T16:58:00.000Z' } });
+  });
+  await places(page, '#payments');
+  const card = page.locator('[data-bind="bitcoin-state"] details');
+  if (!await card.evaluate((d) => d.open)) await card.locator('summary').click();
+  if (bitcoin) {
+    await card.getByRole('button', { name: 'Check now' }).click();
+    await expect(card).toContainText('Asked the service');
+    await page.evaluate(() => { document.activeElement.blur(); document.querySelector('[data-bind="status"]').textContent = ''; });
+  }
+  await expect(card.locator('summary')).toContainText(word);
+  await page.mouse.move(0, 0);
+  await relay49(page);
+  return { target: card, scope: '[data-bind="bitcoin-state"]' };
+} });
+const PORTAL_51 = [door51('ways'), door51('code', async (box) => {
+  await box.getByRole('button', { name: 'Show a code' }).click();
+  await expect(box.getByRole('img', { name: 'The Lightning code to scan' })).toBeVisible();
+  await expect(box.getByRole('status')).toHaveText('Waiting for the payment.');
+}), ready51('off', false, 'Not yet'), ready51('ready', true, 'Ready')];
+// Step 49's own sign-up that paid in bitcoin, as if by an invoice.
+const RECEIPT_51 = { name: 'portal-btc-receipt', kind: 'portal-places', known: 'portal-payments', open: with49(`#payments?method=bitcoin&event=wl-${BOOKS_49}-d`, async (page) => {
+  await page.route('**/api/admin/payments/entry*', async (route) => {
+    const response = await route.fetch(), body = await response.json();
+    const entries = body.entries.map((e) => ({ ...e, source: 'bitcoin', by: null }));
+    await route.fulfill({ response, json: { ...body, entries, bitcoin: ['41,667 sats · 1 BTC = $96,000 · Lightning · invoice SC-0142'] } });
+  });
+  await entries49(page).first().getByRole('button').click();
+  await expect(page.getByRole('region', { name: 'Receipt' })).toContainText('In bitcoin: 41,667 sats');
+}) };
+owns(51, [...PAY_51, ...PAY_51_DUSK, ...PORTAL_51, RECEIPT_51,
+  ...THEMES_14.flatMap((id) => [...PAY_51.map((v) => boxOnly(themed(v, id))), ...PORTAL_51.map((v) => ({ ...inPortalSet(v, id), only: undefined }))])]);
+// ── end: step 51 ──
 
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);

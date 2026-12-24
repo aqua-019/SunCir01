@@ -29,7 +29,7 @@ payment and says how it stands. The site keeps the ids, the amounts and the time
 | `underpaid` | What came, what is missing, and the code for the rest; or "Show this to the team at check-in" | Nothing. An owner sees it under Payments to check, until the rest comes |
 | `expired` | The code blurs. "The price ran out. Nothing was taken." One press gets a new one | Nothing |
 | `failed` | "The payment did not go through. Nothing was taken." | Nothing |
-| `refunded` | The pay page as the sign-up is | Marked on the invoice. The sign-up is changed by an owner |
+| `refunded` | The pay page as the sign-up is | Refunded, with its entry in the record, when this invoice is what paid it |
 
 **A notification is a nudge.** Its `hashed_order` proves the charge's id and nothing else, not the status. It is compared in
 constant time, and then the charge is read.
@@ -75,6 +75,21 @@ cents and the satoshis, what is missing, the network, the status, the times, and
 **Not kept, and never logged**: the invoice's text, the address, and anything about who paid. The text and the address go from the
 service to the page that shows them, and nowhere else.
 
+## Turning it on
+
+Not possible yet: see ["What is left"](#what-is-left). Once it is, an owner does this, first for Preview and then for Production:
+
+1. Open an account with the service. Its `dev` environment is an account of its own, with keys of its own and test bitcoin.
+2. Make an API key there that can create invoices and read them.
+3. In the Vercel project, add `OPENNODE_API_KEY` and `OPENNODE_ENV`: the `dev` key and `dev` for **Preview only**, the live key and
+   `live` for **Production only**. Leave `BITCOIN_SETTLE` out until the choice below is made.
+4. Redeploy, open Payments and press **Check now** on "Is Bitcoin ready?". Every line should say Ready.
+5. On a preview, sign up with an address that ends in `@example.com`, open its pay link and pay the code from a test wallet. The page
+   shows it paid. On the live site, pay a small sign-up of your own, and send it back.
+
+The service is told where to send its notifications with each invoice, so nothing is set up there by hand. A preview behind Vercel's
+sign-in cannot be reached by them: the page's own questions show the payment there.
+
 ## The settings
 
 | Variable | What it is | Without it |
@@ -87,3 +102,10 @@ service to the page that shows them, and nowhere else.
 
 **Whether the bitcoin is kept or turned into dollars is Sasha's**, and has not been made. Until it is, `BITCOIN_SETTLE` stays unset and
 the bitcoin is kept. It can be changed at any time; it holds for the invoices made after.
+
+## What is left
+
+**The part that talks to OpenNode is not written** (`ADAPTER` in `lib/bitcoin/index.js`). Its documentation could not be read from where
+step 51 was built, and a client for money is not written from memory. Until it is there bitcoin stays off, whatever the settings say,
+and the card on Payments says so on its Service line. Everything else works against the stand-in in `scripts/fakes.mjs`, which does what
+the interface asks: make an invoice, read one, check a notification, say whether it is set up.

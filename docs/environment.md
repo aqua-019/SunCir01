@@ -18,6 +18,9 @@ Variables live in the Vercel project. Pull them into `.env.local` (git-ignored) 
 | `PAYPAL_CLIENT_SECRET` | `lib/paypal.js`: the app's secret. Server only. Paying online is off without it |
 | `PAYPAL_ENV` | `sandbox` or `live`, matching the app the two values above come from. Anything else, or unset, is off. **`sandbox` in Preview, `live` in Production**: the other way round, "Is PayPal ready?" says so |
 | `PAYPAL_WEBHOOK_ID` | The id PayPal gives the webhook made for this site. Unset: every webhook event is refused (503) and changes nothing; paying still works through the return to the pay page. A refund PayPal does not send at once then needs "Ask PayPal again" |
+| `OPENNODE_API_KEY` | `lib/bitcoin/`: the Bitcoin payment service's key (step 51). Server only. Paying in bitcoin is off without it, and no public page mentions it. A `dev` key and a `live` one are different keys. [bitcoin.md](bitcoin.md), "Turning it on" |
+| `OPENNODE_ENV` | `dev` or `live`, matching the key. Anything else, or unset, is off. **`dev` in Preview, `live` in Production, never the other way round**: the other way round bitcoin is off, and "Is Bitcoin ready?" says so |
+| `BITCOIN_SETTLE` | Optional. `bitcoin`: what is paid stays bitcoin, with the service. `dollars`: the service turns it into dollars, which needs a bank account set up with it. Unset: `bitcoin`. The choice is Sasha's |
 | `BLOB_READ_WRITE_TOKEN` | `lib/blob.js`: the Vercel Blob store's read-write token. Server only. Uploading is off without it (or `BLOB_STORE_ID`) |
 | `BLOB_STORE_ID` | Set by a store connection that uses OIDC, Vercel's default. `lib/blob.js` then uses the function's OIDC token instead of a static one. With both set, the token is used |
 | `MEDIA_STORAGE_MB` | Optional. The store's size in MB, for the meter and the 95% stop. Unset or not a whole number: 1000. `0`: no limit |

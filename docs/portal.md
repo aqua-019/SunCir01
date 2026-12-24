@@ -168,7 +168,7 @@ step 23 made it, with no Waitlist group and no notes, and until 0016 is applied 
   yet."
 - **More** (`#more`): Photos and video; Email, Team and Payments (owners); How the site is set up; How do I…; Portal
   colours (step 28); Change password; Sign out.
-- **Payments** (`#payments`, owners): "Is PayPal ready?" with Check now (step 50); the payments to check, with Open
+- **Payments** (`#payments`, owners): "Is PayPal ready?" with Check now (step 50); "Is Bitcoin ready?" beside it, with See a sample invoice (step 51); the payments to check, with Open
   the event, the refund and Mark as dealt with, whenever there is one; and from step 49 the payments record: the total by way of paying, filters
   kept in the address, the list with each sign-up's receipt, Record a payment, Record a refund and Download. What it is
   and how it adds up: [payments.md](payments.md).
@@ -344,7 +344,7 @@ now go through too. `test/portal-files.test.js` fails on any `confirm(`, `alert(
 | A sign-up | Undo check-in for everyone on this sign-up? | Undo all |
 | A sign-up's payment, paid online | Save the change anyway? (then the change's own question) | Save it anyway |
 | A sign-up's payment | Mark this sign-up unpaid? · Mark $40.00 as refunded? · Mark this sign-up comp? | Mark unpaid · Mark refunded · Mark comp |
-| A sign-up, and Payments | Mark this PayPal payment as dealt with? | Mark as dealt with |
+| A sign-up, and Payments | Mark this PayPal payment as dealt with? · Mark this bitcoin payment as dealt with? (Payments only) | Mark as dealt with |
 | A sign-up, its receipt and a payment to check, paid online (step 50) | Refund through PayPal? (all of it or a part, who it goes to, that it cannot be undone) | Hold to refund $40: the one place with an alert and a hold |
 | Payments, held (a screen reader's click asks) | Mark $40.00 paid by Cash? · Record a refund of $40.00? | Mark paid · Record the refund |
 | Today | Email 3 waiting passes now? | Email now |
@@ -499,7 +499,9 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `GET payments` | owner | Step 49: `?method=&event=&when=&before=`, the payments record 50 at a time with its total and its parts by way of paying, or `?unpaid=1`, who a payment can be recorded for. 503 `payments_not_ready` until 0020 is applied. The shapes of these three are in [payments.md](payments.md), "The routes" |
 | `GET payments/entry?id=` | owner | Step 49: one sign-up's receipt, by any of its entries |
 | `GET payments/export` | owner | Step 49: the CSV of what the same filters leave, with an audit row `payments_export` first |
-| `POST payments/resolve` | owner | `{ id }` of a flagged PayPal payment: it has been dealt with in PayPal. Answers `{ changed, payment_flags }` |
+| `POST payments/resolve` | owner | `{ id }` of a flagged PayPal payment: it has been dealt with in PayPal. From step 51 `{ id, service: 'bitcoin' }` for a bitcoin one. Answers `{ changed, payment_flags }` |
+| `POST bitcoin/code` | owner, staff | Step 51: `{ registration_id, make, have }`. The sign-up's Bitcoin invoice and its codes, to show on the screen: made with `make: true`, else how it stands, with the codes only when `have` is not what it is now. Answers `{ invoice }`, or null. 409 `not_payable`; 503 `bitcoin_off`, or `bitcoin_not_ready` until 0021 is applied; 502 when the service cannot be reached |
+| `POST bitcoin/check` | owner | Step 51: asks the Bitcoin service whether it answers and takes the key, and reads every open invoice again. Six an hour for the team. Answers `{ checked_at, state, lines, caught }` |
 | `POST payments/refund` | owner | Step 50: `{ id, refunded_cents, amount_cents, only_ask }`: sends money back through PayPal. `refunded_cents` is how much had gone back when the owner looked; `amount_cents` only for a part; `only_ask` asks how the one on its way stands and sends nothing. `{ outcome, amount_cents, refunded_cents, of_cents }`, `outcome` being `refunded`, `part` or `pending`. 400 `invalid`, 404 `not_found`, 409 `refund_changed`, `refund_refused`, `refund_failed`, `refund_by_hand`, `not_refundable` or `other_environment`, 502 `paypal_unavailable` or `paypal_keys`, 503 `paypal_off` or `refund_not_saved` ([paypal.md](paypal.md), "Refunds") |
 | `POST payments/check` | owner | Step 50: asks PayPal whether it takes the keys and how its webhook is set up. `{ checked_at, state, address, lines }`: a code for each line, never a value. 429 after 6 in an hour ([paypal.md](paypal.md), "Is PayPal ready?") |
 | `GET walkup?event=` | owner, staff | Step 24: what Add a walk-up asks, as the public sign-up asks it: `{ ready, today, event, site_version, questions, waiver, consent }`: the event's name, fees and status, the live site version's number, its sign-up questions for the event, its waiver word for word with its sha256 (the public form's `waiverOf`), and the consent lines' words. `ready` is false until 0014 is applied |
