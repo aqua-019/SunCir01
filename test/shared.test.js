@@ -101,8 +101,8 @@ test('the load order holds on all three pages: the shared modules, then every sc
   const gallery = holdsOrder('gallery', await renderedPage('gallery'), [
     ['shared/rich.js', 'site.js'], ['shared/rules.js', 'site.js'], ['site.js', 'ui.js'], ['ui.js', 'gallery/gallery.js'], ['look.js', 'ui.js'], ['gallery/gallery.js', 'shore.js']]);
   assert.deepEqual(gallery, ['shared/rich.js', 'shared/rules.js', 'shared/photos.js', 'shared/sunset.js', 'site.js', 'data.js', 'api.js', 'look.js', 'ui.js', 'gallery/gallery.js', 'shore.js']);
-  const pay = holdsOrder('pay', await renderedPage('pay'), [['shared/rich.js', 'site.js'], ['site.js', 'pay/pay.js']]);
-  assert.deepEqual(pay, ['shared/rich.js', 'site.js', 'api.js', 'look.js', 'pay/pay.js', 'shore.js']);
+  const pay = holdsOrder('pay', await renderedPage('pay'), [['shared/rich.js', 'site.js'], ['site.js', 'pay/pay.js'], ['shared/sunset.js', 'pay/pay.js']]);
+  assert.deepEqual(pay, ['shared/rich.js', 'shared/sunset.js', 'site.js', 'api.js', 'look.js', 'pay/pay.js', 'shore.js']);
   // with the particle water off there is no shore.js, and home.js starts the page without it
   const doc = defaultDocument();
   doc.theme = { ...doc.theme, water: false };

@@ -19,6 +19,10 @@ test('pay now online: approved at PayPal, the sign-up shows paid in the portal',
   await pay.getByRole('button', { name: 'Pay $20 with PayPal' }).click();
   await expect(pay.getByText('You’re paid.')).toBeVisible();
   await expect(pay).toHaveURL(/\/pay#[0-9a-f]{64}$/);
+  // Step 50: it is the receipt now, under the event's own sunset.
+  await expect(pay.getByRole('heading', { name: 'Your receipt', level: 1 })).toBeVisible();
+  await expect(pay.getByRole('region', { name: 'Your sign-up' })).toContainText('Paid with PayPal');
+  expect(await pay.locator('canvas.pay-sun').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return new Set(Array.from({ length: 200 }, (_, n) => d.slice(n * 4000, n * 4000 + 3).join())).size; })).toBeGreaterThan(8);
   expect((await fakes.state()).paypal.charges).toBe(1);
 
   await signIn(page, 'owner');
@@ -34,6 +38,9 @@ test('declined at PayPal: the page says nothing was charged and offers to try ag
   await page.goto(`/pay#${reg.pay_token}`);
   await page.getByRole('button', { name: 'Pay $20 with PayPal' }).click();
   await expect(page.getByText('PayPal could not take that payment, so nothing was charged.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('Declined');
+  await expect(page.getByRole('heading', { name: 'Pay for your sign-up', level: 1 })).toBeVisible();
+  await expect(page.locator('canvas.pay-sun')).toHaveCount(0);
   expect((await fakes.state()).paypal.charges).toBe(0);
 
   paypal.outcome = 'approve';

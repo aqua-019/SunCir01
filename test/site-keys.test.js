@@ -108,6 +108,7 @@ const ALLOWED = new Set([
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', // reading data.js's English date labels
   'Unknown Athlete',             // data.js's past results mark an unclaimed result by this name (data)
   'ArrowRight', 'ArrowLeft',     // key names
+  'America/New_York',            // the venue's time zone (pay.js, step 50)
   'AbortError',                  // what the browser calls a share sheet closed without sharing (step 40)
 ]);
 

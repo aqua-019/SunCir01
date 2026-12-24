@@ -10,6 +10,7 @@ import { skip, rows, value, run, lit, uid, actors, makeEvent, makeSignup, cleanu
 
 const { db } = skip ? {} : await import('../../lib/db.js');
 const { supabaseStore } = skip ? {} : await import('../../lib/admin/store.js');
+const { payStore } = skip ? {} : await import('../../lib/pay/store.js');
 
 const MIGRATION = readFileSync(new URL('../../supabase/migrations/0020_payments_record.sql', import.meta.url), 'utf8');
 const START = MIGRATION.slice(MIGRATION.indexOf('-- start rows: begin'), MIGRATION.indexOf('-- start rows: end'));
@@ -256,6 +257,16 @@ test('a refund from the portal reads its payment and its notes, and writes PayPa
   await rpc('admin_remove_registration', { p_actor: owner, p_registration_id: s.id }).catch(() => run(`delete from public.registrations where id = ${lit(s.id)}`));
   const left = await store.paypalPaymentsOf(o.passCode);
   assert.deepEqual(left.map((x) => [x.id, x.registrations, x.refunded_cents]), [[o.id, null, 500]]);
+});
+
+test('the pay page’s receipt: its event’s address and sunset, by the pay token and by PayPal’s order (step 50)', { skip }, async () => {
+  const ev = makeEvent(), s = makeSignup(ev), store = payStore();
+  run(`update public.events set sunset_time = '20:28' where id = ${lit(ev.id)}`);
+  const o = await order(s.id), slug = value(`select slug from public.events where id = ${lit(ev.id)}`);
+  const token = value(`select pay_token from public.registrations where id = ${lit(s.id)}`), orderId = value(`select order_id from public.payments where id = ${lit(o.id)}`);
+  assert.deepEqual(await store.sunsetOf({ token }), { slug, sunset_time: '20:28:00' });
+  assert.deepEqual(await store.sunsetOf({ orderId }), { slug, sunset_time: '20:28:00' });
+  assert.equal(await store.sunsetOf({ token: '0'.repeat(64) }), null);
 });
 
 test('a sandbox payment is never in the record, nor its refund, nor what the team does to it', { skip }, async () => {

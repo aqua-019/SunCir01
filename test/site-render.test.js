@@ -13,10 +13,10 @@ const T = loadTemplates();
 const fixture = (page) => readFileSync(new URL(`./fixtures/v0.2/${page}.html`, import.meta.url), 'utf8');
 // Whitespace between tags does not count.
 const norm = (s) => s.replace(/>\s+</g, '><').trim();
-// What the renderer adds to every page: the words block, the shared modules (step 19, and step 38's photos.js, and step 46's sunset.js: only
-// rich.js on the pay page) and
+// What the renderer adds to every page: the words block, the shared modules (step 19, and step 38's photos.js, and step 46's sunset.js: the
+// pay page has rich.js, and from step 50 sunset.js for its receipt) and
 // site.js, before the page's first script.
-const DATA_BLOCK = /<script type="application\/json" id="sc-site">[^<]*<\/script>\n<script type="module" src="\/?shared\/rich\.js"><\/script>\n(<script type="module" src="\/?shared\/rules\.js"><\/script>\n<script type="module" src="\/?shared\/photos\.js"><\/script>\n<script type="module" src="\/?shared\/sunset\.js"><\/script>\n)?<script defer src="\/?site\.js"><\/script>\n/;
+const DATA_BLOCK = /<script type="application\/json" id="sc-site">[^<]*<\/script>\n<script type="module" src="\/?shared\/rich\.js"><\/script>\n(<script type="module" src="\/?shared\/rules\.js"><\/script>\n<script type="module" src="\/?shared\/photos\.js"><\/script>\n)?<script type="module" src="\/?shared\/sunset\.js"><\/script>\n<script defer src="\/?site\.js"><\/script>\n/;
 
 // Step 12: every page names the version drawn, 0 for the default document, right before its description.
 const VERSION_LINE = /<meta name="sc-version" content="0">\n/;
@@ -369,7 +369,7 @@ test('the words block sits right before the first page script, with site.js', ()
   const gallery = render(defaultDocument(), 'gallery', { templates: T });
   assert.match(gallery, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script type="module" src="\/shared\/rules\.js"><\/script>\n<script type="module" src="\/shared\/photos\.js"><\/script>\n<script type="module" src="\/shared\/sunset\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/data\.js"><\/script>/);
   const pay = render(defaultDocument(), 'pay', { templates: T });
-  assert.match(pay, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/api\.js"><\/script>/);
+  assert.match(pay, /<script type="module" src="\/shared\/rich\.js"><\/script>\n<script type="module" src="\/shared\/sunset\.js"><\/script>\n<script defer src="\/site\.js"><\/script>\n<script defer src="\/api\.js"><\/script>/);
   for (const html of [home, gallery, pay]) assert.equal(html.split('id="sc-site"').length, 2);
 });
 

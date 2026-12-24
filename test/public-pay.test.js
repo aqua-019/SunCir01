@@ -55,7 +55,7 @@ test('pay page: the token only from after #, and PayPal\'s return read from the 
 test('pay page: what each sign-up is told, and when there is a button', () => {
   const v = (s, outcome, o = {}) => P.view(s, o.online ?? true, o.sandbox ?? false, outcome ?? null, o.flag ?? null);
   // PayPal off
-  assert.deepEqual(v(signup(), null, { online: false }), { tone: '', mark: 'info', title: '', text: 'Online payment is not available. Pay at check-in.', also: [], button: null });
+  assert.deepEqual(v(signup(), null, { online: false }), { tone: '', mark: 'info', title: 'Pay at check-in', text: 'Online payment is not available. Pay at check-in.', also: [], button: null, receipt: false });
   // unpaid
   let x = v(signup());
   assert.deepEqual(x.button, { act: 'pay', label: 'Pay $30 with PayPal' });
@@ -109,13 +109,33 @@ test('pay page: each state\'s status chip (step 31)', () => {
   assert.match(js, /'pay-also pay-test lk-tag'/, 'the sandbox note is an outline tag');
 });
 
+test('pay page: every state has its name on its chip, and only a paid one is a receipt (step 50)', () => {
+  const v = (s, outcome, o = {}) => P.view(s, o.online ?? true, false, outcome ?? null, o.flag ?? null);
+  const names = [
+    [v(signup()), ''], [v(signup(), 'declined'), 'Declined'], [v(signup(), 'expired'), 'Not finished'], [v(signup(), 'not_approved'), 'Not finished'], [v(signup(), 'cancel'), 'Not paid yet'],
+    [v(signup(), 'pending'), 'Clearing'], [v(signup(), 'test'), 'A test payment'], [v(signup(), 'flagged'), 'Being checked'], [v(signup({ status: 'comp' })), 'Nothing to pay'],
+    [v(signup({ status: 'free' })), 'Nothing to pay'], [v(signup({ total_cents: 0 })), 'Nothing to pay'], [v(signup({ status: 'refunded' })), 'Refunded'],
+    [v(signup({ event_over: true })), 'It has taken place'], [v(null), 'Not found'], [v(signup(), null, { online: false }), 'Pay at check-in'],
+  ];
+  for (const [y, title] of names) assert.deepEqual([y.title, y.receipt], [title, false], title);
+  for (const outcome of ['paid', 'already', null]) assert.deepEqual([v(signup({ status: 'paid' }), outcome).title, v(signup({ status: 'paid' }), outcome).receipt], ['You’re paid.', true]);
+});
+
+test('pay page: the receipt\'s sunset is the one the event\'s card has on the home page (step 50)', () => {
+  const of = (e, today) => JSON.parse(JSON.stringify(P.sunOf(e, today)));
+  assert.deepEqual(of({ name: 'December Circuit', date: '2026-12-19', slug: 'dec19', sunset_time: '17:28:00' }, '2026-12-09'), { month: 12, minutes: 1048, days: 10, seed: 'dec19' });
+  assert.deepEqual(of({ name: 'December Circuit', date: '2026-12-19' }, '2026-12-19'), { month: 12, minutes: null, days: 0, seed: 'December Circuit 2026-12-19' }, 'the server could not say which event');
+  const tokens = (file, name) => new RegExp(`${name} = (\\{[^}]+\\})`).exec(read(file))[1];
+  assert.equal(tokens('public/pay/pay.js', 'SUN'), tokens('public/ui.js', 'SUN_TOKENS'), 'the same ten colours of the set');
+});
+
 test('pay page markup: noindex, no referrer, no PayPal script, absolute paths, calls through SCAPI', async () => {
   const html = await renderedPage('pay');
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
   assert.match(html, /<meta name="referrer" content="no-referrer">/);
   assert.ok(!/paypalobjects|paypal\.com\/sdk|<script[^>]+paypal/i.test(html), 'no PayPal JavaScript SDK');
   const scripts = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(scripts, ['/shared/rich.js', '/site.js', '/api.js', '/look.js', '/pay/pay.js', '/shore.js']);
+  assert.deepEqual(scripts, ['/shared/rich.js', '/shared/sunset.js', '/site.js', '/api.js', '/look.js', '/pay/pay.js', '/shore.js']);
   assert.ok(!/<script>(?!<\/script>)/.test(html) && !/style="/.test(html), 'nothing inline: the CSP allows none');
   // the one script without src is the words, a data block the browser never runs
   const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>/g)].map((m) => m[1].trim());

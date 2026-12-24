@@ -66,6 +66,8 @@
 
 .pay{display:grid;justify-items:center;gap:var(--s-6);width:min(30rem,100% - 2rem);margin-inline:auto;padding:var(--s-4) 0 var(--s-foot)}
 .pay-box{width:100%;padding:var(--s-6) var(--s-5) 22px}
+/* Step 50: the receipt's sunset, the event's own, over the box once it is paid */
+.pay-sun{display:block;width:100%;height:auto;margin-bottom:var(--s-5);border-radius:var(--r-well)}
 .pay h1{margin-bottom:18px;font:800 clamp(2rem,8.5vw,2.75rem)/.95 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
 .pay-ev{display:grid;gap:var(--s-1)}
 .pay-ev b{font:800 var(--fs-part)/1.05 var(--font-d);letter-spacing:.01em;text-transform:uppercase}
@@ -85,7 +87,7 @@
 
 .pay-state{display:grid;gap:var(--s-3);margin-top:var(--s-5)}
 .pay-state:empty{display:none}
-.pay-msg{display:grid;gap:var(--s-2)}
+.pay-msg{display:grid;gap:var(--s-2);animation:lk-arrive var(--spring-t) var(--spring)}
 .pay-chip{justify-self:start;gap:var(--s-2);height:auto;min-height:32px;padding:0 14px 0 var(--s-1);white-space:normal}
 .pay-chip:not(:has(b)){padding-right:var(--s-1)}
 .pay-chip b{font:800 var(--fs-lead)/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase}
