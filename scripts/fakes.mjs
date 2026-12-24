@@ -1,4 +1,4 @@
-// Fakes for the three outside services, for the dev server under SC_FAKES=1 only. Never deployed, never imported by
+// Fakes for the outside services, for the dev server under SC_FAKES=1 only. Never deployed, never imported by
 // anything under api/, lib/ or public/.
 //
 // The process's fetch is wrapped. Requests to these hosts are answered here, in the shapes the real services use:
@@ -19,12 +19,18 @@
 //   vercel.com/api/blob            signed-token, head and delete, for the store named in BLOB_READ_WRITE_TOKEN. Files
 //                                  arrive through POST /__fakes/blob/put (the browser tests forward the presigned PUT
 //                                  there) and are kept in memory, so head() tells the truth.
+//   the Bitcoin service (step 51)  Not a host: a stand-in for the four things lib/bitcoin/ asks of a service, put in
+//                                  place of the real one. It makes invoices at $100,000 a bitcoin, and POST
+//                                  /__fakes/bitcoin does to one what a person or time would ({ id, how: 'pay', 'seen',
+//                                  'short', 'late' or 'expire', network, cents, rest, notify }): see pay() below. Its
+//                                  answer holds the notifications to send on, none, one or two of them. { down: true }
+//                                  stops it answering. Its invoices and addresses are nobody's and cannot be paid.
 //   ok.links.example               Editor Mode's link check (step 16): 200 to anything. missing.links.example: 404.
 // Requests to the Supabase host (SUPABASE_URL) and to loopback go through. Every other host is refused with a
 // TypeError, as a network failure would be, so no test can reach a real service.
 //
 // /__fakes/* (what the fakes saw, PayPal's approval, Blob's files) and /__test/settings (email, PayPal and Blob on or
-// off, PayPal set up in part ('half'), with a key PayPal refuses ('refused') or as live ('live'), the database reachable or not, VERCEL_ENV=preview or not, and from step 34 MEDIA_STORAGE_MB) and /__test/kit?set=<id>[&motion=off] (step 28:
+// off, PayPal set up in part ('half'), with a key PayPal refuses ('refused') or as live ('live'), Bitcoin on or off, as live, with a key refused or turned into 'dollars', the database reachable or not, VERCEL_ENV=preview or not, and from step 34 MEDIA_STORAGE_MB) and /__test/kit?set=<id>[&motion=off] (step 28:
 // the kit page, scripts/kit-page.mjs) are added to the dev server. Settings are the environment variables the code
 // already reads, set to fake values: nothing about them is secret, and none of them works anywhere real.
 
@@ -32,6 +38,8 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { Readable } from 'node:stream';
 import { sendBytes } from './serve-bytes.mjs';
+import { useStandIn, noticeHash, noticeId, invoiceOf } from '../lib/bitcoin/index.js';
+import { satsFor } from '../public/shared/bitcoin.js';
 
 export const FAKE_HOSTS = Object.freeze({
   resend: 'api.resend.com',
@@ -42,6 +50,9 @@ export const FAKE_HOSTS = Object.freeze({
 export const PAYPAL_APPROVAL_HOST = 'www.sandbox.paypal.com';
 // The setups of /__test/settings { paypal }: true is all of it, for the sandbox.
 export const PAYPAL_SETUPS = Object.freeze(['half', 'refused', 'live']);
+// The same for { bitcoin }: true is the dev environment, keeping the bitcoin.
+export const BITCOIN_SETUPS = Object.freeze(['live', 'refused', 'dollars']);
+export const BITCOIN_RATE_CENTS = 10_000_000;
 export const PAYPAL_EVENTS = Object.freeze([
   'CHECKOUT.ORDER.APPROVED', 'CHECKOUT.ORDER.COMPLETED', 'CHECKOUT.PAYMENT-APPROVAL.REVERSED',
   'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.CAPTURE.PENDING', 'PAYMENT.CAPTURE.DENIED', 'PAYMENT.CAPTURE.DECLINED', 'PAYMENT.CAPTURE.REFUNDED',
@@ -75,6 +86,12 @@ export function settingValues(name, siteOrigin, setup = true) {
         PAYPAL_ENV: setup === 'live' ? 'live' : 'sandbox',
         ...(setup === 'half' ? {} : { PAYPAL_WEBHOOK_ID: `FAKEWEBHOOK${alnum(8)}`, SITE_URL: siteOrigin }),
       };
+    case 'bitcoin':
+      return {
+        OPENNODE_API_KEY: `${setup === 'refused' ? 'fake-refused' : 'fake-opennode'}-${lower(24)}`,
+        OPENNODE_ENV: setup === true ? 'dev' : 'live',
+        ...(setup === 'dollars' ? { BITCOIN_SETTLE: 'dollars' } : {}),
+      };
     case 'blob':
       return { BLOB_READ_WRITE_TOKEN: `vercel_blob_rw_${FAKE_STORE_ID}_${lower(24)}` };
     default:
@@ -84,6 +101,7 @@ export function settingValues(name, siteOrigin, setup = true) {
 const SETTING_VARS = {
   email: ['RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'TEAM_INBOX'],
   paypal: ['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_ENV', 'PAYPAL_WEBHOOK_ID', 'SITE_URL'],
+  bitcoin: ['OPENNODE_API_KEY', 'OPENNODE_ENV', 'BITCOIN_SETTLE'],
   blob: ['BLOB_READ_WRITE_TOKEN', 'BLOB_STORE_ID'],
 };
 
@@ -124,6 +142,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     resendKeys: new Map(), // idempotency key -> response body
     resendFailures: [], // error names to answer next, one per email
     paypal: { tokens: new Set(), orders: new Map(), captures: new Map(), requests: new Map(), charges: 0, refunds: new Map(), next: [], held: [], webhook: {} },
+    bitcoin: { charges: new Map(), down: false },
     blob: { files: new Map() },
   };
 
@@ -363,6 +382,70 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     return { location: back.href };
   }
 
+  // ------------------------------------------------------------ the Bitcoin service (step 51)
+
+  const bc = state.bitcoin;
+  const bech = (n) => Array.from(randomBytes(n), (b) => 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'[b % 32]).join('');
+  const isoIn = (ms) => new Date(Date.now() + ms).toISOString();
+
+  // What lib/bitcoin/index.js asks of a service, with the service's own words for how a charge stands.
+  function bitcoinStandIn(config) {
+    const no = (status, issue) => ({ ok: false, status, issue, invoice: null });
+    const refused = /^fake-refused/.test(config.key);
+    const shut = () => (bc.down ? no(0, 'network_error') : refused ? no(401, 'unauthorized') : null);
+    const said = (c) => ({ ok: true, status: 200, issue: null, invoice: invoiceOf(c) });
+    return {
+      async make(asked) {
+        if (shut()) return shut();
+        const c = {
+          id: randomUUID(), orderId: asked.invoiceId, status: 'unpaid', amountCents: asked.amountCents, amountSats: satsFor(asked.amountCents, BITCOIN_RATE_CENTS),
+          missingSats: null, network: null, expiresAt: isoIn(asked.minutes * 60_000), paidAt: null,
+          // as long as a real one, and nobody's: "standin" is in both, and neither has a checksum
+          lightning: `lntb${asked.amountCents}standin${bech(270)}`, address: `tb1qstandin${bech(31)}`,
+          asked: Object.keys(asked).sort(), minutes: asked.minutes, settle: config.settle, callbackUrl: asked.callbackUrl, key: config.key, held: null,
+        };
+        bc.charges.set(c.id, c);
+        return said(c);
+      },
+      async read(id) {
+        if (shut()) return shut();
+        const c = bc.charges.get(id);
+        if (!c) return no(404, 'not_found');
+        if (c.status === 'unpaid' && Date.parse(c.expiresAt) <= Date.now()) c.status = 'expired';
+        const answer = said(c);
+        if (c.held) { Object.assign(c, c.held); c.held = null; }
+        return answer;
+      },
+      notice: (text) => noticeId(text, config.key),
+      check: async () => ({ ok: !shut(), refused: !bc.down && refused }),
+    };
+  }
+
+  // What a person, or time, does to a charge. how: pay (Lightning: paid; on-chain: seen, then paid at the next 'pay'), seen,
+  // short (cents of it came; rest: false when the service gives no way to send the rest), late (paid after it ran out),
+  // expire, fail or refund. notify: last (the default: it has happened, and here is the notification), first (the service
+  // says so before a read shows it: the change waits for the read after next), twice, or never.
+  function pay({ id, how = 'pay', network, cents = 0, rest = true, notify = 'last' }) {
+    const c = bc.charges.get(String(id || '')) || [...bc.charges.values()].at(-1);
+    if (!c) return null;
+    const net = network || c.network || 'lightning', now = new Date().toISOString();
+    const to = {
+      pay: { status: 'paid', network: net, paidAt: now, missingSats: null },
+      late: { status: 'paid', network: 'onchain', paidAt: now, missingSats: null, expiresAt: isoIn(-60_000) },
+      seen: { status: 'processing', network: 'onchain' },
+      short: { status: 'underpaid', network: 'onchain', missingSats: c.amountSats - satsFor(cents, BITCOIN_RATE_CENTS), ...(rest ? {} : { address: null }) },
+      expire: { status: 'expired', expiresAt: isoIn(-1000) },
+      fail: { status: 'failed' },
+      refund: { status: 'refunded' },
+    }[how];
+    if (!to) return null;
+    if (notify === 'first') c.held = to;
+    else Object.assign(c, to);
+    const form = new URLSearchParams({ id: c.id, callback_url: c.callbackUrl, status: to.status, order_id: c.orderId, price: String(c.amountSats),
+      ...(to.missingSats ? { missing_amt: String(to.missingSats) } : {}), hashed_order: noticeHash(c.key, c.id) }).toString();
+    return { id: c.id, notices: { never: [], twice: [form, form] }[notify] || [form] };
+  }
+
   // ------------------------------------------------------------ Vercel Blob
 
   const blobUrl = (pathname) => `${FAKE_BLOB_ORIGIN}/${pathname}`;
@@ -517,6 +600,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
       media_storage_mb: env.MEDIA_STORAGE_MB === undefined ? null : Number(env.MEDIA_STORAGE_MB),
       email: Boolean(env.RESEND_API_KEY && env.EMAIL_FROM),
       paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_ENV),
+      bitcoin: Boolean(env.OPENNODE_API_KEY && env.OPENNODE_ENV),
       blob: Boolean(env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID),
       database: !databaseDown,
       preview: env.VERCEL_ENV === 'preview',
@@ -535,6 +619,8 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     pp.next.length = 0;
     pp.webhook = {};
     pp.held.splice(0).forEach((go) => go());
+    bc.charges.clear();
+    bc.down = false;
     state.blob.files.clear();
   }
 
@@ -549,6 +635,8 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
         // keys: what the request's body held: nothing, or the amount
         refunds: [...pp.refunds.values()].map((r) => ({ id: r.id, capture: r.captureId, status: r.status, cents: r.cents, total: r.total, keys: r.keys })),
       },
+      // asked: the names of what the site sent, and how long, how it settles and where to notify
+      bitcoin: { charges: [...bc.charges.values()].map((c) => ({ id: c.id, order_id: c.orderId, status: c.status, cents: c.amountCents, sats: c.amountSats, asked: c.asked, minutes: c.minutes, settle: c.settle, callback: c.callbackUrl })) },
       blob: { files: [...state.blob.files.entries()].map(([pathname, f]) => ({ pathname, url: blobUrl(pathname), size: f.bytes.length, type: f.type })) },
     };
   }
@@ -566,7 +654,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     return { ok: true };
   }
 
-  return { state, refunds, webhookAt, fakeFetch, realFetch, approve, putFile, setting, storageLimit, setClock, atClock, settings, reset, snapshot, blobFile: (p) => state.blob.files.get(p) };
+  return { state, bitcoinStandIn, pay, refunds, webhookAt, fakeFetch, realFetch, approve, putFile, setting, storageLimit, setClock, atClock, settings, reset, snapshot, blobFile: (p) => state.blob.files.get(p) };
 }
 
 // ---------------------------------------------------------------- the dev server's side
@@ -591,9 +679,10 @@ export function installFakes({ log = console, siteOrigin } = {}) {
   routeBlobThroughGlobalFetch();
   const fakes = createFakes({ siteOrigin });
   globalThis.fetch = fakes.fakeFetch;
+  useStandIn(fakes.bitcoinStandIn);
 
   // On at start-up, so local work with `npm run dev:local` sees everything. Tests set what they need.
-  for (const name of ['email', 'paypal', 'blob']) {
+  for (const name of ['email', 'paypal', 'bitcoin', 'blob']) {
     if (process.env.SC_FAKES_DEFAULT !== 'off') fakes.setting(name, true);
   }
 
@@ -604,8 +693,9 @@ export function installFakes({ log = console, siteOrigin } = {}) {
       if (p === '/__test/settings') {
         if (req.method === 'POST') {
           const b = JSON.parse((await bodyOf(req, 10_000)).toString('utf8') || '{}');
-          for (const name of ['email', 'paypal', 'blob', 'database', 'preview']) if (typeof b[name] === 'boolean') fakes.setting(name, b[name]);
+          for (const name of ['email', 'paypal', 'bitcoin', 'blob', 'database', 'preview']) if (typeof b[name] === 'boolean') fakes.setting(name, b[name]);
           if (PAYPAL_SETUPS.includes(b.paypal)) fakes.setting('paypal', b.paypal);
+          if (BITCOIN_SETUPS.includes(b.bitcoin)) fakes.setting('bitcoin', b.bitcoin);
           if (Object.hasOwn(b, 'media_storage_mb')) fakes.storageLimit(b.media_storage_mb);
           if (Object.hasOwn(b, 'clock')) fakes.setClock(b.clock);
         }
@@ -648,6 +738,13 @@ export function installFakes({ log = console, siteOrigin } = {}) {
       if ((p === '/__fakes/paypal/refunds' || p === '/__fakes/paypal/webhook') && req.method === 'POST') {
         const b = JSON.parse((await bodyOf(req, 10_000)).toString('utf8') || '{}');
         sendJson(res, 200, p.endsWith('refunds') ? fakes.refunds(b) : fakes.webhookAt(b));
+        return true;
+      }
+      if (p === '/__fakes/bitcoin' && req.method === 'POST') {
+        const b = JSON.parse((await bodyOf(req, 10_000)).toString('utf8') || '{}');
+        if (typeof b.down === 'boolean') fakes.state.bitcoin.down = b.down;
+        const r = b.how ? fakes.pay(b) : { ok: true };
+        sendJson(res, r ? 200 : 404, r || { error: 'no such charge' });
         return true;
       }
       if (p === '/__fakes/blob/put' && (req.method === 'PUT' || req.method === 'POST')) {

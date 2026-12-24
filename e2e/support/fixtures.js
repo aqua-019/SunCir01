@@ -74,7 +74,7 @@ export const test = base.extend({
     const kept = journey ? rows('select id from public.payment_entries').map(([id]) => literal(id)) : [];
     await request.post('/__fakes/reset');
     await use();
-    await request.post('/__test/settings', { data: { email: true, paypal: true, blob: true, database: true, preview: false, media_storage_mb: null, clock: null } });
+    await request.post('/__test/settings', { data: { email: true, paypal: true, bitcoin: false, blob: true, database: true, preview: false, media_storage_mb: null, clock: null } });
     if (journey) {
       const made = `${june} and g.id <> all (array[${before.join(', ')}]::uuid[])`;
       runSql(`begin; ${entriesGoneSql(`e.id <> all (array[${kept.join(', ')}]::uuid[])`)} commit;
@@ -85,6 +85,7 @@ export const test = base.extend({
   /**
    * settings({ email: false }): turns a fake service off (or on) through the variables the code already reads.
    * settings({ database: false }): every request from the server to Supabase fails, as with the database stopped.
+   * settings({ bitcoin: true }): Bitcoin on, in the dev environment, with the stand-in service (step 51). Off without it.
    * settings({ preview: true }): VERCEL_ENV=preview, as on a preview deployment.
    * settings({ media_storage_mb: 2 }): the photo store's size in MB (step 34); null puts back the one it started with.
    * settings({ clock: '15:30' }): the time in New York that GET today answers for, today (step 48); null for the real one.

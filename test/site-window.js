@@ -7,7 +7,7 @@ import { defaultDocument } from '../lib/site/default.js';
 
 // The globals the shared modules (public/shared/, step 19) set in a browser, made the way a page makes them: each file
 // imported afresh (a query of its own) with a window present, so its last line runs. { SCRULES, SCRICH, SCPHOTO, SCSOCIAL,
-// SCPODCAST, SCSUNSET }.
+// SCPODCAST, SCSUNSET, SCSUN, SCBTC }.
 let fresh = 0;
 export async function sharedGlobals() {
   const had = Object.prototype.hasOwnProperty.call(globalThis, 'window'), saved = globalThis.window;
@@ -21,6 +21,7 @@ export async function sharedGlobals() {
     await import(new URL(`../public/shared/podcast.js?browser=${fresh}`, import.meta.url));
     await import(new URL(`../public/shared/sunset.js?browser=${fresh}`, import.meta.url));
     await import(new URL(`../public/shared/sun.js?browser=${fresh}`, import.meta.url));
+    await import(new URL(`../public/shared/bitcoin.js?browser=${fresh}`, import.meta.url));
     return globalThis.window;
   } finally {
     if (had) globalThis.window = saved; else delete globalThis.window;
@@ -30,7 +31,7 @@ export const SHARED = await sharedGlobals();
 
 // A window with the shared globals, as site.js and the page's other scripts find it.
 export function pageWindow(extra = {}) {
-  return { SCRULES: SHARED.SCRULES, SCRICH: SHARED.SCRICH, SCPHOTO: SHARED.SCPHOTO, SCSOCIAL: SHARED.SCSOCIAL, SCPODCAST: SHARED.SCPODCAST, SCSUNSET: SHARED.SCSUNSET, SCSUN: SHARED.SCSUN, ...extra };
+  return { SCRULES: SHARED.SCRULES, SCRICH: SHARED.SCRICH, SCPHOTO: SHARED.SCPHOTO, SCSOCIAL: SHARED.SCSOCIAL, SCPODCAST: SHARED.SCPODCAST, SCSUNSET: SHARED.SCSUNSET, SCSUN: SHARED.SCSUN, SCBTC: SHARED.SCBTC, ...extra };
 }
 
 export function siteWindow(page, doc = defaultDocument()) {

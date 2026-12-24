@@ -11,7 +11,7 @@ const ROOT = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
 const FILES = readdirSync(new URL('public/shared/', ROOT)).filter((f) => f.endsWith('.js')).sort();
 // Each file's browser global, the name the classic scripts already read.
-const GLOBALS = { 'photos.js': 'SCPHOTO', 'podcast.js': 'SCPODCAST', 'rich.js': 'SCRICH', 'rules.js': 'SCRULES', 'social.js': 'SCSOCIAL', 'sun.js': 'SCSUN', 'sunset.js': 'SCSUNSET' };
+const GLOBALS = { 'bitcoin.js': 'SCBTC', 'photos.js': 'SCPHOTO', 'podcast.js': 'SCPODCAST', 'rich.js': 'SCRICH', 'rules.js': 'SCRULES', 'social.js': 'SCSOCIAL', 'sun.js': 'SCSUN', 'sunset.js': 'SCSUNSET' };
 
 // The code without its comments: block comments, whole-line comments and comments after code (" // ").
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, '')).join('\n');
