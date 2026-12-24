@@ -281,7 +281,7 @@ const HOUR = 3600 * 1000;
 
 // ---------------------------------------------------------------- the routes
 
-test('the route table: seventy-eight routes, login the only public one', () => {
+test('the route table: seventy-nine routes, login the only public one', () => {
   assert.deepEqual(Object.keys(ROUTES).sort(), [
     'GET email', 'GET emails', 'GET event', 'GET export', 'GET me', 'GET media', 'GET messages', 'GET overview', 'GET pass',
     'GET results', 'GET search', 'GET site', 'GET site/media', 'GET site/state', 'GET site/version', 'GET staff', 'GET today', 'GET waitlist', 'GET waitlist/export', 'GET waiver', 'GET walkup', 'POST checkin', 'POST claims/assign', 'POST claims/dismiss', 'POST email/continue',
@@ -298,6 +298,8 @@ test('the route table: seventy-eight routes, login the only public one', () => {
     'POST message/volunteer',
     // step 27
     'GET activity', 'GET numbers', 'GET numbers/export',
+    // step 48
+    'GET timeline',
   ].sort());
   for (const [k, r] of Object.entries(ROUTES)) assert.equal(r.access === 'public', k === 'POST login', k);
   const ownerOnly = Object.entries(ROUTES).filter(([, r]) => r.roles && !r.roles.includes('staff')).map(([k]) => k).sort();

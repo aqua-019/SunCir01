@@ -106,9 +106,9 @@
     var door = /^event\/([a-z0-9][a-z0-9-]{0,63})\/door$/.exec(tab);
     if (door) return openDoor(door[1]);
     // An event's parts (from step 25 also its Waitlist, from step 26 its Volunteers); from step 23 also one sign-up (from the search) and a filter
-    // (from Today).
-    var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos|waitlist|volunteers)|\/signup\/([0-9a-f-]{36}))?(?:\?show=(all|not_in|unpaid|no_photos))?$/.exec(tab);
-    if (m) return openEvent(m[1], m[2] || 'signups', { signup: m[3] || null, show: m[4] || null });
+    // (from Today), from step 48 a place in Results and the email to an event's people (Today's next job).
+    var m = /^event\/([a-z0-9][a-z0-9-]{0,63})(?:\/(results|details|photos|waitlist|volunteers)|\/signup\/([0-9a-f-]{36}))?(?:\?show=(all|not_in|unpaid|no_photos)|\?(do=email)|\?at=(ties|publish))?$/.exec(tab);
+    if (m) return openEvent(m[1], m[2] || 'signups', { signup: m[3] || null, show: m[4] || null, mail: !!m[5], at: m[6] || null });
     // Editor Mode (editor.js) has its own addresses: #editor, #editor/<group>, #editor/history, #editor/search?q=.
     var ed = /^editor(?:\/(.*))?$/.exec(tab);
     // Photos and video at one of its places, from Editor Mode's "Change" (or the unfinished uploads, from Today).

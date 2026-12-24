@@ -28,13 +28,13 @@
   // with "Filters aren't ready yet." From step 26, Mine: the messages handed to you and not done (?mine=1), shown once
   // the counts have it (migration 0016).
   var FILTERS = [
-    { id: 'new', label: 'New', ask: { status: 'new' }, count: function (c) { return c.all['new']; }, none: 'No new messages.' },
-    { id: 'mine', label: 'Mine', ask: { mine: 1 }, count: function (c) { return c.mine ? c.mine.total : 0; }, none: 'Nothing is handed to you.' },
-    { id: 'bookings', label: 'Bookings', ask: { kind: 'booking' }, count: function (c) { return c.booking.total; }, none: 'No bookings yet.' },
-    { id: 'volunteers', label: 'Volunteers', ask: { kind: 'volunteer' }, count: function (c) { return c.volunteer.total; }, none: 'No volunteers yet.' },
-    { id: 'claims', label: 'Claims', ask: { kind: 'claim' }, count: function (c) { return c.claim.total; }, none: 'No result claims yet.' },
-    { id: 'contact', label: 'Messages', ask: { kind: 'contact' }, count: function (c) { return c.contact.total; }, none: 'No messages from the contact form yet.' },
-    { id: 'all', label: 'All', ask: null, count: function (c) { return c.all.total; }, none: 'No messages yet.' }
+    { id: 'new', label: 'New', ask: { status: 'new' }, count: function (c) { return c.all['new']; }, none: 'No new messages. What people send from the site shows here first.', to: ['See all messages', '#messages/all'] },
+    { id: 'mine', label: 'Mine', ask: { mine: 1 }, count: function (c) { return c.mine ? c.mine.total : 0; }, none: 'Nothing is handed to you. A message you take, or are handed, shows here.', to: ['See new messages', '#messages/new'] },
+    { id: 'bookings', label: 'Bookings', ask: { kind: 'booking' }, count: function (c) { return c.booking.total; }, none: 'No bookings yet. Requests from the site’s booking form show here.', to: ['See what is booked', '#bookings'] },
+    { id: 'volunteers', label: 'Volunteers', ask: { kind: 'volunteer' }, count: function (c) { return c.volunteer.total; }, none: 'No volunteers yet. Offers from the site’s volunteer form show here.', to: ['See all messages', '#messages/all'] },
+    { id: 'claims', label: 'Claims', ask: { kind: 'claim' }, count: function (c) { return c.claim.total; }, none: 'No result claims yet. When someone says a result is theirs, it shows here.', to: ['See all messages', '#messages/all'] },
+    { id: 'contact', label: 'Messages', ask: { kind: 'contact' }, count: function (c) { return c.contact.total; }, none: 'No messages from the contact form yet. They show here with the email to answer.', to: ['See all messages', '#messages/all'] },
+    { id: 'all', label: 'All', ask: null, count: function (c) { return c.all.total; }, none: 'No messages yet. Everything sent from the site’s forms shows here.', to: ['See Events', '#events'] }
   ];
   function filterOf(id) { return FILTERS.filter(function (f) { return f.id === id; })[0] || null; }
   // filter: the one showing; ready: false once the server said it cannot filter; open: a message to open once listed.
@@ -70,6 +70,22 @@
     drawFilters();
   }
   function isMine(m) { return !!(m.assigned && m.assigned.to && state.me && m.assigned.to.id === state.me.id && m.status !== 'done'); }
+
+  // Step 48: from 1100 px one message is open at a time, beside the list, and the list is as tall as it at least.
+  var BESIDE = window.matchMedia ? window.matchMedia('(min-width: 1100px)') : { matches: false };
+  var tall = window.ResizeObserver ? new ResizeObserver(function (all) {
+    all.forEach(function (x) {
+      var list = x.target.closest('[data-bind="messages"]');
+      if (list) list.style.minHeight = x.target.offsetHeight ? x.target.offsetHeight + 'px' : '';
+    });
+  }) : null;
+  function beside(e) {
+    var det = e.target, list = det.closest('[data-bind="messages"]'), body = $('.msg-body', det);
+    if (!list || det.parentNode.parentNode !== list || !tall) return;
+    if (!det.open) { tall.unobserve(body); if (!$('details[open] .msg-side', list)) list.style.minHeight = ''; return; }
+    tall.observe(body);
+    if (BESIDE.matches) D.$all('.msg > details[open]', list).forEach(function (o) { if (o !== det) o.open = false; });
+  }
 
   function messageItem(m) {
     var preview = (m.text || '').replace(/\s+/g, ' ').trim();
@@ -160,14 +176,16 @@
         h('b', { class: 'msg-name', text: m.name || '(no name)' }),
         preview ? h('span', { class: 'msg-line', text: preview }) : null
       ]),
-      h('div', { class: 'msg-body' }, [
+      // Step 48: on a computer the open message stands beside the list (msg-side, admin.css "widths").
+      h('div', { class: 'msg-side' }, [h('div', { class: 'msg-body' }, [
         m.text ? h('p', { class: 'msg-text', text: m.text }) : null,
         // Step 15: the answers to the form's questions, as they were asked.
         m.answers && m.answers.length ? h('section', { class: 'reg-answers', 'aria-label': 'Answers' }, [h('h3', { class: 'ans-h', text: 'Answers' }), answerRows(m.answers)]) : null,
         h('dl', { class: 'kv' }, kv),
         acts
-      ])
+      ])])
     ]));
+    li.firstChild.addEventListener('toggle', beside);
     if (P.decorateMessage) P.decorateMessage(li, m); // step 26 (portal-messages.js)
     return li;
   }
@@ -177,7 +195,7 @@
   function loadMessages(more, to) {
     var list = bound('messages')[0], moreBtn = $('[data-act="more-messages"]');
     if (!more) {
-      list.textContent = ''; state.next = null; moreBtn.hidden = true; claimItems = [];
+      list.textContent = ''; list.style.minHeight = ''; state.next = null; moreBtn.hidden = true; claimItems = [];
       if (to) {
         var f = filterOf(to.filter);
         ms.filter = f ? f.id : state.newCount > 0 ? 'new' : 'all';
@@ -223,7 +241,7 @@
         if (d.counts) setNewCount(d.counts.all['new']);
       }
       d.messages.forEach(function (m) { list.appendChild(messageItem(m)); });
-      if (!list.children.length) list.appendChild(h('li', { class: 'hint', text: shown.none }));
+      if (!list.children.length) list.appendChild(D.empty(shown.none, shown.to, 'li'));
       state.next = d.next;
       moreBtn.hidden = !state.next;
       if (ms.open) openListed(list);

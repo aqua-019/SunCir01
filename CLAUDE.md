@@ -5,7 +5,7 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 ## Where things stand
 
 - 0.3 to 0.7 are complete (steps 1 to 42). What each step did, and what comes next: [docs/roadmap.md](docs/roadmap.md).
-- 0.8 is under way (steps 43 to 52, done to 47): lighter files, one kit, colour depth and motion, the portal, and payments. Its steps
+- 0.8 is under way (steps 43 to 52, done to 48): lighter files, one kit, colour depth and motion, the portal, and payments. Its steps
   and the rules each one keeps: [docs/design/0.8/README.md](docs/design/0.8/README.md).
 - Migrations 0012 to 0019 are applied to production: [docs/database.md](docs/database.md).
 

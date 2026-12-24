@@ -401,7 +401,8 @@ export async function startServer({ port = Number(process.env.SC_PORT || 3443), 
       if (!found) return notFound(req, res, extra);
       if (found.target.kind === 'file') return sendFile(req, res, found.target.file, extra);
       const handler = await loadFunction(found.target.name);
-      const response = await handler.fetch(webRequest(req, found.url));
+      const call = () => handler.fetch(webRequest(req, found.url));
+      const response = await (control && url.pathname === '/api/admin/today' ? control.fakes.atClock(call) : call());
       await sendWebResponse(res, response, extra, req.method);
     } catch (err) {
       log.error(`dev-server: ${req.method} ${url.pathname} failed:`, err?.code || err?.name || 'error');

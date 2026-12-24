@@ -45,7 +45,7 @@ test('on a phone: the bar floats at the bottom, marks the current place, and cov
   expect(lastBox.y + lastBox.height, 'the last line ends above the bar').toBeLessThanOrEqual(barBox.y);
 });
 
-test('on a computer: the five places as glass segmented tabs under the top bar, centred, the content at most 1152 px', async ({ page }) => {
+test('on a computer: the five places as glass segmented tabs under the top bar, centred, the content at most 1280 px', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, 'owner');
   await open(page, '', 'Today');
@@ -61,7 +61,10 @@ test('on a computer: the five places as glass segmented tabs under the top bar, 
   // The search is in the top bar on a computer, as a glass field.
   await expect(page.locator('header.ad-bar').getByRole('searchbox', { name: 'Find a person, pass code or message' })).toBeVisible();
   const main = await page.locator('main .screen:not([hidden])').boundingBox();
-  expect(main.width).toBeLessThanOrEqual(1152);
+  expect(main.width, 'from 1100 px, up to 1280 (step 48)').toBe(1280);
+  // 390 to 1099 px: as it was
+  await page.setViewportSize({ width: 1099, height: 900 });
+  expect((await page.locator('main .screen:not([hidden])').boundingBox()).width).toBe(1035);
 });
 
 test('every screen opens from its place or from More, in the new look', async ({ page }) => {

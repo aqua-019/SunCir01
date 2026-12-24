@@ -418,8 +418,30 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     }
     if (Number.isInteger(mb) && mb >= 0) env.MEDIA_STORAGE_MB = String(mb);
   }
+  // Step 48: the time on New York's clocks that GET today answers for ("15:30", the day staying today), so a journey can
+  // walk through an event's day; null for the real one. A handler takes Date.now as its clock when it is called, before
+  // it waits for anything, so the clock is put back at once and nothing else in the server sees another time.
+  let clock = null;
+  function atClock(call) {
+    if (clock === null) return call();
+    const real = Date.now;
+    const [hour, minute] = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+      .formatToParts(real()).filter((p) => p.type !== 'literal').map((p) => Number(p.value));
+    const moved = (clock - hour * 60 - minute) * 60_000;
+    Date.now = () => real() + moved;
+    try {
+      return call();
+    } finally {
+      Date.now = real;
+    }
+  }
+  function setClock(hhmm) {
+    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hhmm ?? '');
+    clock = m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  }
   function settings() {
     return {
+      clock,
       media_storage_mb: env.MEDIA_STORAGE_MB === undefined ? null : Number(env.MEDIA_STORAGE_MB),
       email: Boolean(env.RESEND_API_KEY && env.EMAIL_FROM),
       paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_ENV),
@@ -453,7 +475,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     };
   }
 
-  return { state, fakeFetch, realFetch, approve, putFile, setting, storageLimit, settings, reset, snapshot, blobFile: (p) => state.blob.files.get(p) };
+  return { state, fakeFetch, realFetch, approve, putFile, setting, storageLimit, setClock, atClock, settings, reset, snapshot, blobFile: (p) => state.blob.files.get(p) };
 }
 
 // ---------------------------------------------------------------- the dev server's side
@@ -493,6 +515,7 @@ export function installFakes({ log = console, siteOrigin } = {}) {
           const b = JSON.parse((await bodyOf(req, 10_000)).toString('utf8') || '{}');
           for (const name of ['email', 'paypal', 'blob', 'database', 'preview']) if (typeof b[name] === 'boolean') fakes.setting(name, b[name]);
           if (Object.hasOwn(b, 'media_storage_mb')) fakes.storageLimit(b.media_storage_mb);
+          if (Object.hasOwn(b, 'clock')) fakes.setClock(b.clock);
         }
         sendJson(res, 200, fakes.settings());
         return true;

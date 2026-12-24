@@ -84,7 +84,8 @@
   }
 
   // to (step 23): { signup: a sign-up's id to open and show, show: a filter (all, not_in, unpaid, no_photos) }, from the
-  // address. (Today's Check-in opened Sign-ups with the focus in Find until step 24; it opens the door screen now.)
+  // address. From step 48 also { mail: true, the email to its people open; at: 'ties' or 'publish', a place in Results
+  // (portal-results.js) }. (Today's Check-in opened Sign-ups with the focus in Find until step 24; it opens the door screen now.)
   function openEvent(slug, part, to) {
     if (ev.slug !== slug) {
       clearEvent();
@@ -110,6 +111,8 @@
   // Where the address asks the Sign-ups to be: the search and filter set so the sign-up shows, and it opens.
   var SHOWS = ['all', 'not_in', 'unpaid', 'no_photos'];
   function arrive(to) {
+    ev.at = to.at || null;
+    if (to.mail && state.me && state.me.role === 'owner') { ev.mail.open = true; ev.at = 'mail'; }
     if (!to.signup && !to.show) return;
     ev.query = '';
     var q = $('#ev-q');
@@ -217,6 +220,8 @@
     box.appendChild(h('p', { class: 'door-link' }, [h('a', { class: 'lk-btn lk-ledge lk-48', href: '#event/' + ev.slug + '/door', text: 'Open the door screen' })]));
     drawMail();
     renderList();
+    var mh = ev.at === 'mail' && $('#mail-h');
+    if (mh) { ev.at = null; ev.mail.box.scrollIntoView({ block: 'start' }); mh.focus({ preventScroll: true }); }
   }
 
   function visibleRegs() { return E.sort(E.filter(ev.data.registrations, ev.query, ev.filter), ev.sort, ev.dir); }
@@ -233,7 +238,8 @@
     else {
       ev.list = null;
       box.textContent = '';
-      box.appendChild(h('p', { class: 'hint', text: all ? 'No sign-up matches. Check the spelling, or try the last four characters of the pass code.' : 'No sign-ups yet.' }));
+      box.appendChild(all ? h('p', { class: 'hint', text: 'No sign-up matches. Check the spelling, or try the last four characters of the pass code.' })
+        : D.empty('No sign-ups yet. Each one shows here with its people, its pass and what it owes.', ['Check its Details', partHref(ev.slug, 'details')]));
     }
     restore(box, keep);
     if (ev.reveal) reveal(box);

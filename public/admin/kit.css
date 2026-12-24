@@ -18,6 +18,32 @@
 .lk-stat.lk-owes>b{background:none;-webkit-text-fill-color:currentColor;color:var(--hl)}
 /* ── end: stats ── */
 
+/* ── part: sky (step 48) ── */
+/* lk-sky: the sky at a minute of a day, drawn by portal-sky.js (its colours come from the clock, public/shared/sun.js),
+   with words on it (lk-sky-w, the time lk-sky-t) in the paper colour, which reads on it all day. lk-sky-edge: today's sky
+   as a strip down the side of another day's picture. lk-job, on an lk-btn: a job as a button, its icon, its name and a
+   line under it. lk-dots: a dot a person, filled (lk-on) or a ring. */
+.lk-sky{--quiet:transparent;--quiet-w:auto;position:relative;height:232px;overflow:hidden;border-radius:var(--r-raised);background:var(--sky-1);box-shadow:var(--depth-raised);color:var(--paper)}
+.lk-sky::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--depth-panel);pointer-events:none}
+.lk-sky>svg{position:absolute;inset:0;width:100%;height:100%}
+.lk-sky text{font:700 var(--fs-label)/1 var(--font-d);letter-spacing:.04em;fill:var(--paper)}
+.lk-sky-arc{fill:none;stroke:var(--paper);stroke-opacity:.5;stroke-width:1.5;stroke-dasharray:2 7;stroke-linecap:round}
+.lk-sky-mark{stroke:var(--paper);stroke-width:2;stroke-linecap:round}
+.lk-sky-sun{fill:var(--sun-1)}
+.lk-sky-w{position:absolute;z-index:1;top:var(--s-3);left:var(--s-4);right:var(--s-4)}
+.lk-sky-w>h2{margin-top:var(--s-1);font:600 var(--fs-label)/1.25 var(--font-b);letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
+.lk-sky-t{font:800 var(--fs-title)/.95 var(--font-d);font-variant-numeric:tabular-nums}
+.lk-sky-edge{position:absolute;top:0;bottom:0;right:0;width:10px}
+.lk-job{justify-content:flex-start;gap:14px;width:100%;min-height:64px;padding:10px var(--s-4);text-align:left}
+.lk-job>svg{flex:none;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lk-job>span{display:grid;gap:2px;min-width:0}
+.lk-job b{font-size:var(--fs-name);line-height:1.05}
+.lk-job small{font:600 var(--fs-label)/1.25 var(--font-b);letter-spacing:0;text-transform:none}
+.lk-dots{display:flex;flex-wrap:wrap;gap:6px}
+.lk-dots>i{width:10px;height:10px;border:2px solid var(--neutral);border-radius:var(--r-pill)}
+.lk-dots>.lk-on{border-color:var(--gold);background:var(--gold)}
+/* ── end: sky ── */
+
 /* ── part: fields (step 28) ── */
 .lk-radio{border-radius:var(--r-pill)}
 .lk-radio:checked{background:var(--tide);box-shadow:var(--ring) var(--tide),inset 0 0 0 6px var(--field)}
@@ -38,11 +64,13 @@
  background:var(--fill-sun);color:var(--on-coral);box-shadow:var(--depth-raised)}
 .lk-pick:has(>input:checked)>.lk-pick-ck{display:grid}
 /* lk-card, on lk-raised: a media card with its words under the picture (lk-media in it goes square, to the card's edge).
-   lk-card-n: its number in a row of places. lk-dash: an empty place, or where one more can go, in a dashed line. */
+   lk-card-n: its number in a row of places. lk-dash: an empty place, or where one more can go, in a dashed line.
+   lk-empty (step 48): what will be there, and the one thing to do. */
 .lk-card{display:grid;align-content:start;border-radius:var(--r-raised);overflow:hidden}
 .lk-card>.lk-media{border-radius:0}
 .lk-tag.lk-card-n{position:absolute;left:8px;top:8px;justify-content:center;min-width:28px;height:24px;padding:0 var(--s-2);background:var(--fill-raised);font-size:var(--fs-kicker)}
 .lk-dash{border:1.5px dashed var(--neutral);border-radius:var(--r-well)}
+.lk-empty{display:grid;justify-items:start;gap:var(--s-2);margin:0;padding:14px var(--s-4);background:var(--quiet);color:var(--ink-2)}
 /* ── end: choices ── */
 
 /* ── part: search (step 44) ── */
@@ -315,6 +343,25 @@ button.lk-row{width:100%;border:0;background:none;color:var(--ink);text-align:le
 .lk-note-i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:var(--r-pill);background:var(--fill-gold);color:var(--on-gold);font:800 var(--fs-small)/1 var(--font-d)}
 .lk-tip-line{display:flex;align-items:flex-start;gap:10px;margin:var(--s-3) 0;padding:var(--s-3) 14px;border:0;border-radius:var(--r-field);background:var(--surface-2);box-shadow:var(--depth-panel);color:var(--ink);font-size:var(--fs-body);line-height:1.45}
 /* ── end: dates and notes ── */
+
+/* ── part: along (step 48) ── */
+/* lk-along: things in time, down a line at the side, a ring at each; the line is lit as far as now. lk-along-now, a
+   heading: where we are, with the sun on the line. lk-along-r: the rows. is-past and is-fold are sunk into wells, what is
+   to come is an outline (is-drafts dashed); what stands on the line itself (the next one) is raised. */
+.lk-along{position:relative;padding-left:var(--s-6)}
+.lk-along::before{content:"";position:absolute;top:var(--s-2);bottom:var(--s-2);left:6px;width:3px;border-radius:var(--r-pill);background:linear-gradient(var(--line),var(--gold) 40%,var(--line))}
+.lk-along-r{list-style:none;display:grid;gap:var(--s-2);margin:0;padding:0}
+.lk-along-r>li,.lk-along>.lk-raised{position:relative}
+.lk-along-r>li::before,.lk-along>.lk-raised::before{content:"";position:absolute;top:calc(50% - 5px);left:-22px;width:11px;height:11px;border:2px solid var(--neutral);border-radius:var(--r-pill);background:var(--bg)}
+.lk-along>.lk-raised::before{top:30px;border-color:var(--gold);background:var(--gold)}
+.lk-along-r .lk-row{border-radius:var(--r-panel);box-shadow:var(--depth-panel)}
+.lk-along-r .lk-row:focus-visible{outline-offset:2px}
+:is(.is-past,.is-fold) .lk-row{background:var(--fill-well);box-shadow:var(--depth-well)}
+:is(.is-later,.is-drafts) .lk-row{background:var(--quiet)}
+.is-drafts .lk-row{box-shadow:none;border:1px dashed var(--neutral)}
+.lk-along-now{position:relative}
+.lk-along-now::before{content:"";position:absolute;top:calc(50% - 11px);left:-27px;width:21px;height:21px;border-radius:var(--r-pill);background:var(--sun-1);box-shadow:0 0 calc(10px * var(--glass-fx)) calc(2px * var(--glass-fx)) var(--gold)}
+/* ── end: along ── */
 
 /* ── part: tables (step 28) ── */
 .lk-table .lk-n{text-align:right}

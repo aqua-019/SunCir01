@@ -2,7 +2,9 @@
 // reader and GET search (lengths, pass codes, accents, the answer's shape, never logged), and GET messages' filters.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { todayOf, nextEventOf, crewNeeded, daysBetween, addDays, ROW_KINDS, UNPAID_DAYS, FLYER_DAYS } from '../lib/admin/today.js';
+import {
+  todayOf, nextEventOf, crewNeeded, daysBetween, addDays, ROW_KINDS, UNPAID_DAYS, FLYER_DAYS, NIGHT_DAYS, nightOf, jobOf, bandOf, tiesOf, venueMinutes,
+} from '../lib/admin/today.js';
 import { today, search, readSearch, searchAnswerOf, SEARCH_HEADER, SEARCH_NOT_READY } from '../lib/admin/handlers/today.js';
 import { listMessages, readMessageFilters, messageCountsOf, FILTERS_NOT_READY, MESSAGES_PAGE } from '../lib/admin/handlers/team.js';
 import { missingFunction } from '../lib/admin/handlers/shared.js';
@@ -137,7 +139,7 @@ test('nextEventOf: the event the home page leads with, how far off, spots left o
     ev('gone', { event_date: '2026-12-01' }),
   ];
   assert.deepEqual(nextEventOf(events, TODAY), {
-    slug: 'open-later', name: 'Event open-later', event_date: '2026-12-19', start_time: '16:00', status: 'open', days: 10,
+    slug: 'open-later', name: 'Event open-later', event_date: '2026-12-19', start_time: '16:00', sunset_time: null, status: 'open', days: 10,
     going: 78, capacity: 80, spots_left: 2, volunteers: 3, venue: null, city: null, crew: null,
   });
   assert.equal(nextEventOf([ev('a', { going: 90, capacity: 80 })], TODAY).spots_left, 0);
@@ -155,6 +157,7 @@ test('nextEventOf (step 37): its place, and its crew only with both numbers', ()
   assert.deepEqual([at({ place }).venue, at({ place }).city], ['Oceanfront Park', 'Jacksonville Beach, FL']);
   assert.deepEqual([at({ place: { venue: null, city: null } }).venue, at({ place: { venue: '', city: null } }).city], [null, 'Jacksonville Beach, FL'], 'no venue yet: the overview\'s city');
   assert.equal(at({ place: null }).venue, null, 'could not be read');
+  assert.equal(at({ place: { ...place, sunset_time: '17:27:00' } }).sunset_time, '17:27:00', 'its own sunset (step 48)');
   assert.equal(at({}, { city: null }).city, null);
   assert.deepEqual(at({ crew: { confirmed: 3, needed: 17 } }).crew, { confirmed: 3, needed: 17 });
   assert.deepEqual(at({ crew: { confirmed: 0, needed: 17 } }).crew, { confirmed: 0, needed: 17 }, 'nobody confirmed yet is a number');
@@ -522,4 +525,156 @@ test('GET today (step 40): asks for 30 days from today; before 0018 quiet; a fai
   const x = await (await today(failed.ctx)).json();
   assert.deepEqual(x.unchecked, ['flyers']);
   assert.ok(failed.lines.some((l) => l.includes('ECONNRESET')) && !failed.lines.join('').includes('@'));
+});
+
+// ---------------------------------------------------------------- Today follows the sun (step 48)
+
+// December Circuit on its own day: check-in from 3:00 pm, the start at 4:00 pm, three going of whom one is in, one unpaid.
+const night = (over = {}) => ({
+  slug: 'dec09', name: 'December Circuit', event_date: TODAY, city: 'Jacksonville Beach, FL', checkin_time: '15:00:00', start_time: '16:00:00', sunset_time: '17:27:00',
+  challenges: ['run', 'pushups'], results_published_at: null, email_log: [],
+  entrants: [{ checked_in_at: '2026-12-09T20:05:00Z' }, { checked_in_at: null }, { checked_in_at: null }],
+  registrations: [
+    { payment_status: 'paid', total_cents: 4000, paid_at: '2026-12-09T20:04:00Z', waiver_signed_at: '2026-12-01T12:00:00Z' },
+    { payment_status: 'unpaid', total_cents: 4000, paid_at: null, waiver_signed_at: null },
+  ],
+  results: [], ...over,
+});
+const at = (clock) => Number(clock.split(':')[0]) * 60 + Number(clock.split(':')[1]);
+const jobAt = (clock, over = {}, { role = 'owner', emailOn = true, today: day = TODAY } = {}) =>
+  jobOf({ role, emailOn, today: day, minutes: at(clock), night: nightOf(night(over), day) });
+const IN = [{ challenge: 'run', value: 70 }, { challenge: 'run', value: 72 }, { challenge: 'pushups', value: 50 }, { challenge: 'pushups', value: 41 }];
+const TIED = [...IN, { challenge: 'pushups', value: 41 }];
+const PUBLISHED = { results: IN, results_published_at: '2026-12-09T23:00:00Z' };
+
+test('jobOf (step 48): before the doors, the door list, to the minute, with how many are not paid; both roles', () => {
+  for (const role of ['owner', 'staff']) {
+    for (const clock of ['00:00', '09:00', '14:59']) assert.deepEqual(jobAt(clock, {}, { role }), { kind: 'doors', count: 1 }, clock);
+    assert.equal(jobAt('15:00', {}, { role }).kind, 'check_in', 'the doors have opened');
+  }
+  assert.deepEqual(jobAt('14:59', { registrations: [] }), { kind: 'doors', count: 0 });
+});
+
+test('jobOf: from the doors to the start, checking people in, with how many are still to come; both roles', () => {
+  for (const role of ['owner', 'staff']) {
+    for (const clock of ['15:00', '15:59']) assert.deepEqual(jobAt(clock, {}, { role }), { kind: 'check_in', count: 2 }, clock);
+    assert.equal(jobAt('16:00', {}, { role }).kind, 'results', 'it has started');
+  }
+});
+
+test('jobOf: from the start, results still missing, with how many challenges have none; both roles', () => {
+  for (const role of ['owner', 'staff']) {
+    for (const clock of ['16:00', '17:27', '23:59']) assert.deepEqual(jobAt(clock, {}, { role }), { kind: 'results', count: 2 }, clock);
+    assert.deepEqual(jobAt('17:00', { results: IN.slice(0, 2) }, { role }), { kind: 'results', count: 1, also: 'publish' }, 'one in: they can go up without the other');
+    assert.equal(jobAt('15:59', { results: IN }, { role }).kind, 'check_in', 'not before the start, whatever is entered');
+  }
+});
+
+test('jobOf: results in and a tie for a prize place, the ties; none, the site; both roles', () => {
+  for (const role of ['owner', 'staff']) {
+    assert.deepEqual(jobAt('16:00', { results: TIED }, { role }), { kind: 'ties', count: 2, challenge: 'pushups', also: 'publish' });
+    assert.deepEqual(jobAt('16:00', { results: IN }, { role }), { kind: 'publish', count: 4 });
+  }
+  // the podium is the first three places: a tie for fourth is not one, and a tie for first counts everyone in it
+  const run = (...v) => v.map((value) => ({ challenge: 'run', value }));
+  assert.deepEqual(tiesOf(['run'], run(60, 61, 62, 63, 63)), { count: 0, challenge: null });
+  assert.deepEqual(tiesOf(['run'], run(60, 61, 62, 62, 62)), { count: 3, challenge: 'run' });
+  assert.deepEqual(tiesOf(['run'], run(60, 60, 61, 61)), { count: 4, challenge: 'run' }, 'two firsts and two thirds');
+  assert.deepEqual(tiesOf(['pushups', 'run'], [...run(60, 60), { challenge: 'pushups', value: 9 }]), { count: 2, challenge: 'run' });
+  assert.deepEqual(tiesOf(null, null), { count: 0, challenge: null });
+});
+
+test('jobOf: results published, the email: owners only, only while email is on, until one has gone since', () => {
+  assert.deepEqual(jobAt('18:00', PUBLISHED), { kind: 'email', count: 3 });
+  assert.equal(jobAt('18:00', PUBLISHED, { role: 'staff' }), null, 'never an owner\'s job for staff');
+  assert.equal(jobAt('18:00', PUBLISHED, { emailOn: false }), null);
+  assert.equal(jobAt('18:00', { ...PUBLISHED, entrants: [] }), null, 'no one to send it to');
+  assert.equal(jobAt('18:00', { ...PUBLISHED, email_log: [{ created_at: '2026-12-09T23:00:00Z' }] }), null, 'sent');
+  assert.equal(jobAt('18:00', { ...PUBLISHED, email_log: [{ created_at: '2026-12-09T22:59:59Z' }] }).kind, 'email', 'the one before the results was another');
+  // published ahead of every other row, a tie or a missing challenge too
+  assert.equal(jobAt('15:30', { ...PUBLISHED, results: TIED }).kind, 'email');
+  assert.equal(jobAt('18:00', { ...PUBLISHED, results: IN.slice(0, 1) }).kind, 'email');
+});
+
+test('jobOf: an event with a time not set yet, and the days after it', () => {
+  assert.equal(jobAt('15:59', { checkin_time: null }).kind, 'doors', 'no check-in time: the doors open at the start');
+  assert.equal(jobAt('16:00', { checkin_time: null }).kind, 'results');
+  assert.equal(jobAt('14:59', { start_time: null }).kind, 'doors');
+  assert.equal(jobAt('23:00', { start_time: null }).kind, 'check_in', 'no start time: people are checked in until the first result');
+  assert.equal(jobAt('15:00', { start_time: null, results: IN.slice(0, 1) }).kind, 'results');
+  assert.equal(jobAt('09:00', { checkin_time: null, start_time: null }).kind, 'check_in');
+  // the next morning: never the door, always what is left of the results
+  const next = { today: '2026-12-10' };
+  assert.deepEqual(jobAt('00:00', {}, next), { kind: 'results', count: 2 });
+  assert.equal(jobAt('09:00', { results: IN }, next).kind, 'publish');
+  assert.equal(jobAt('09:00', PUBLISHED, next).kind, 'email');
+  assert.equal(jobAt('09:00', { challenges: [], results: [] }, next), null, 'an event without challenges has no results to wait for');
+});
+
+test('nightOf: what the band counts, in numbers only', () => {
+  const v = nightOf(night(), TODAY);
+  assert.deepEqual([v.doors, v.start, v.sunset, v.going, v.in, v.unpaid, v.unsigned, v.taken_cents, v.challenges, v.missing, v.results, v.published, v.emailed],
+    ['15:00', '16:00', '17:27', 3, 1, 1, 1, 4000, 2, 2, 0, false, false]);
+  // taken today is New York's day, of what is paid: not yesterday's, not a refund, not an unpaid one
+  const paid = (paid_at, payment_status = 'paid') => ({ payment_status, total_cents: 1000, paid_at, waiver_signed_at: null });
+  const w = nightOf(night({ registrations: [paid('2026-12-09T05:00:00Z'), paid('2026-12-09T04:59:59Z'), paid('2026-12-10T04:59:59Z'), paid('2026-12-09T20:00:00Z', 'refunded'), paid(null, 'unpaid')] }), TODAY);
+  assert.equal(w.taken_cents, 2000);
+  assert.equal(w.unsigned, 4, 'a refunded sign-up has nothing left to sign');
+  const bare = nightOf({ slug: 'x', name: 'X', event_date: TODAY }, TODAY);
+  assert.deepEqual([bare.doors, bare.going, bare.taken_cents, bare.missing, bare.published], [null, 0, 0, 0, false]);
+});
+
+test('bandOf: today\'s own event and its job; on another day the latest event that still has one', () => {
+  const show = (nights, o = {}) => bandOf({ role: 'owner', emailOn: true, today: TODAY, minutes: at('15:30'), nights, ...o });
+  const b = show([night()]);
+  assert.deepEqual(b.event, {
+    slug: 'dec09', name: 'December Circuit', event_date: TODAY, city: 'Jacksonville Beach, FL', doors: '15:00', start: '16:00', sunset: '17:27', going: 3, in: 1, unsigned: 1, taken_cents: 4000,
+  });
+  assert.deepEqual(b.job, { kind: 'check_in', count: 2, event: { slug: 'dec09', name: 'December Circuit', event_date: TODAY } });
+  assert.equal('taken_cents' in show([night()], { role: 'staff' }).event, false, 'what was taken is the owners\'');
+  // no event today
+  const last = night({ slug: 'dec05', name: 'Friday Circuit', event_date: '2026-12-05', results: IN });
+  const older = night({ slug: 'dec03', event_date: '2026-12-03' });
+  const other = show([older, last]);
+  assert.equal(other.event, null);
+  assert.deepEqual([other.job.kind, other.job.event.slug], ['publish', 'dec05']);
+  // today's event first; when it has no job left, an earlier one's
+  assert.equal(show([last, night()]).job.event.slug, 'dec09');
+  const over = show([night(PUBLISHED), last], { role: 'staff', minutes: at('20:00') });
+  assert.deepEqual([over.event.slug, over.job.kind, over.job.event.slug], ['dec09', 'publish', 'dec05']);
+  // two on one day: the earlier start
+  assert.equal(show([night(), night({ slug: 'dec09b', start_time: '10:00:00', checkin_time: '09:00:00' })]).event.slug, 'dec09b');
+  for (const none of [[], null, undefined]) assert.deepEqual(show(none), { event: null, job: null });
+});
+
+test('venueMinutes: New York\'s clocks, in winter and in summer time', () => {
+  assert.equal(venueMinutes(new Date('2026-12-09T20:00:00Z')), at('15:00'));
+  assert.equal(venueMinutes(new Date('2026-12-09T20:00:59Z')), at('15:00'));
+  assert.equal(venueMinutes(new Date('2026-07-09T20:00:00Z')), at('16:00'));
+  assert.equal(venueMinutes(new Date('2026-12-09T05:00:00Z')), 0, 'midnight is 0, not 24:00');
+});
+
+test('GET today (step 48): the minute, the band, one read of the last week; unread, no band and named unchecked', async () => {
+  const asked = [];
+  const over = { nights: async (from, to) => { asked.push([from, to]); return [night()]; } };
+  const { ctx } = ctxFor('owner', todayStore(over), { env: EMAIL_ON });
+  const d = await (await today(ctx)).json();
+  assert.deepEqual(asked, [[addDays(TODAY, -NIGHT_DAYS), TODAY]]);
+  assert.equal(d.now, at('10:00'));
+  assert.equal(d.band.event.slug, 'dec09');
+  assert.deepEqual([d.band.job.kind, d.band.job.count], ['doors', 1]);
+  assert.deepEqual(d.unchecked, []);
+
+  const staff = await (await today(ctxFor('staff', todayStore({ nights: async () => [night(PUBLISHED)] }), { env: EMAIL_ON }).ctx)).json();
+  assert.equal(staff.band.job, null);
+  assert.equal('taken_cents' in staff.band.event, false);
+
+  const boom = async () => { throw Object.assign(new Error('December jo@example.com'), { code: 'ECONNRESET' }); };
+  const bad = ctxFor('staff', todayStore({ nights: boom }));
+  const b = await (await today(bad.ctx)).json();
+  assert.deepEqual(b.band, { event: null, job: null });
+  assert.deepEqual(b.unchecked, ['night']);
+  assert.ok(!bad.lines.join('').includes('@') && !bad.lines.join('').includes('December'));
+  // a store without it (the other tests): nothing unchecked
+  assert.deepEqual((await (await today(ctxFor('staff', todayStore()).ctx)).json()).band, { event: null, job: null });
 });

@@ -101,6 +101,8 @@
    <input id="find-today" class="lk-search" name="q" type="search" data-find autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="80" placeholder="Find a person, pass code or message">
   </form>
   <div class="found" data-bind="found" aria-live="polite" hidden></div>
+  <!-- Step 48: the sky at this hour with the next job, or the next event's own sunset (portal-today.js, portal-sky.js). -->
+  <section class="band" data-bind="band" aria-label="The day" hidden></section>
   <h2 class="sub" id="needs-h">What needs you</h2>
   <ul class="needs lk-rows" data-bind="needs" aria-labelledby="needs-h"></ul>
   <h2 class="sub" id="next-h">Next event</h2>
@@ -108,11 +110,11 @@
   <p class="hint unchecked" data-bind="unchecked" hidden>Some things couldn't be checked. Refresh to try again.</p>
  </section>
 
- <!-- Events (step 23): one row per event, upcoming, then drafts, then the past ones folded. From GET overview. -->
+ <!-- Events (step 23): one row per event, from step 48 along a line in time. From GET overview and GET timeline. -->
  <section class="screen" data-screen="events" hidden aria-labelledby="es-h">
   <div class="screen-h">
    <h1 id="es-h">Events</h1>
-   <span class="h-acts"><a class="help-q" href="#help/event-status" aria-label="Help: open, close or mark an event past">?</a><button type="button" class="lk-btn lk-clear lk-40" data-act="refresh">Refresh</button></span>
+   <span class="h-acts"><a class="help-q" href="#help/events" aria-label="Help: read Events">?</a><button type="button" class="lk-btn lk-clear lk-40" data-act="refresh">Refresh</button></span>
   </div>
   <!-- Step 32: New event is the screen's one Sun (owners); Bookings is Clear glass. -->
   <div class="ev-acts">
@@ -120,7 +122,7 @@
    <!-- Step 26: the booked requests, owners and staff. -->
    <p class="ev-new ev-bk"><a class="lk-btn lk-clear lk-40" href="#bookings">Bookings</a> <span class="hint">Booked requests, soonest first.</span></p>
   </div>
-  <div class="ev-rows" data-bind="events"></div>
+  <div class="ev-rows lk-along" data-bind="events"></div>
  </section>
 
  <!-- Messages -->
@@ -133,7 +135,11 @@
   <!-- Step 23: the filters, each with its count: #messages/new, /bookings, /volunteers, /claims, /contact and /all. -->
   <nav class="lk-filters ms-filters" aria-label="Show messages" data-bind="ms-filters" hidden></nav>
   <p class="hint" data-bind="ms-not-ready" hidden>Filters aren't ready yet.</p>
-  <ul class="msgs lk-rows lk-opens" data-bind="messages"></ul>
+  <!-- Step 48: from 1100 px the open message stands beside the list; until one is, the line says so. -->
+  <div class="ms-two">
+   <ul class="msgs lk-rows lk-opens" data-bind="messages"></ul>
+   <p class="ms-none">Choose a message to read it here, with its answers and its replies.</p>
+  </div>
   <button type="button" class="lk-btn lk-clear lk-48 ms-older" data-act="more-messages" hidden>Show older messages</button>
  </section>
 
@@ -439,6 +445,8 @@
 <script type="module" src="/shared/photos.js"></script>
 <script type="module" src="/shared/social.js"></script>
 <script type="module" src="/shared/podcast.js"></script>
+<script type="module" src="/shared/sun.js"></script>
+<script type="module" src="/shared/sunset.js"></script>
 <script defer src="/api.js"></script>
 <script defer src="/admin/api.js"></script>
 <script defer src="/admin/entrants.js"></script>
@@ -448,6 +456,7 @@
      admin.js the first time one of those screens opens, or once Today is drawn and idle (step 20). -->
 <script defer src="/admin/dom.js"></script>
 <script defer src="/admin/portal.js"></script>
+<script defer src="/admin/portal-sky.js"></script>
 <script defer src="/admin/portal-today.js"></script>
 <!-- Editor Mode's files (/site.js, editor-core, editor-tools, editor-layout, editor-forms, help, editor-help,
      editor-fields, editor-preview, editor-sheets, editor) are loaded by admin.js the first time #editor opens (step 17). -->

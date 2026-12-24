@@ -2,10 +2,14 @@
 // finding entries with the search, offering a spot and signing up through the offer's link, removing with Undo, the
 // owners' export), the team's note on a sign-up (found by the search, shown on the door screen), and a new event made
 // from an earlier one.
-import { test, expect, unique, signIn, sql, homeReady, registerByApi, makeEvent, BASE } from '../support/fixtures.js';
+import { test, expect, unique, signIn, sql, homeReady, registerByApi, makeEvent, dropEvent, BASE } from '../support/fixtures.js';
 import { FAKE_DOMAIN } from '../../scripts/fakes.mjs';
 import { eventCard, regDialog, fillSignUp, submitSignUp } from '../support/site.js';
 import { openSignUp, cancelThenDo } from '../support/portal.js';
+
+// A draft left behind would be on every later journey's Events.
+const drafts = [];
+test.afterEach(() => { for (const slug of drafts.splice(0)) dropEvent(slug); });
 
 const waitDialog = (page) => page.getByRole('dialog', { name: 'Waitlist' });
 /** Today's search box that shows (in the header on a computer), and what it found. */
@@ -302,6 +306,7 @@ test('the team\'s note: saved with who and when, kept through Refresh while type
 test('a new event from an earlier one: filled from it, without its date or sign-ups, saved as a draft', async ({ page }) => {
   const u = unique();
   const slug = `e2e-from-${u}`;
+  drafts.push(slug);
   await signIn(page, 'owner');
   await page.goto('/admin/#event/jun15/details');
   await page.getByRole('button', { name: 'Make a new event from this one' }).click();

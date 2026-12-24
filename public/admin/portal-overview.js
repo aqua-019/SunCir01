@@ -1,10 +1,11 @@
-/* What GET overview draws, from step 23: Events (#events), one row per event; Payments (#payments, owners), the
+/* What GET overview draws, from step 23: Events (#events), from step 48 a line in time with the sun where we are now, one
+   row per event and the next one raised with its own sunset (with GET timeline beside it); Payments (#payments, owners), the
    flagged PayPal payments and how paying online is set up; How the site is set up (#setup, owners and staff); and the
    line on an event's screen with the overview's numbers its parts do not show (volunteers, new messages, the results,
    photos). Today (portal-today.js) took the overview's place at #overview.
 
    Adds to SCPORTAL: loadEvents, loadPayments, loadSetup, drawAlso, clearOverview. Takes from SCPORTAL: what portal.js
-   adds, as listed below; from the other files, loadEvent (portal-event.js).
+   adds, as listed below; from the other files, loadEvent (portal-event.js), and picture and sunOn (portal-sky.js).
 
    A classic script, loaded on demand with the other screens' files (admin.js's SCREEN_FILES). Every call to the server
    goes through window.SCADMIN (api.js), and everything the server sends goes on the page as text, never as HTML. */
@@ -43,73 +44,135 @@
 
   // ---------------------------------------------------------------- Events
   var STATUS = { draft: 'Draft', open: 'Open', closed: 'Closed', past: 'Past' };
-
-  // Step 32: a row is a small date tile, the name with its state as a chip with its word (Draft and Past outlined, Open
-  // with a tide dot, Closed neutral), the date, going and spots, the unpaid as a gold count chip, and a chevron.
   var CHIP = { draft: 'lk-tag', open: 'lk-status', closed: 'lk-status lk-quiet', past: 'lk-tag' };
-  function eventRow(e) {
-    var spots = e.capacity == null ? 'No limit' : plural(Math.max(0, e.capacity - e.going), 'spot left', 'spots left');
+  var PAST_SHOWN = 3;
+
+  // Step 48: Events is a line in time, the sun on it where we are now. The past is sunk into wells above it, the latest
+  // three shown and the rest folded; the next event (the one the home page picks) is raised, with its own sunset and what
+  // is ready; later ones and drafts are outlines. The rows come from GET overview, and what a timeline adds (who won, who
+  // came, what is ready) from GET timeline: without it the rows are whole, and say less.
+  function far(days) { return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'In ' + days + ' days'; }
+  function said(e, more) {
+    var over = e.status === 'past', came = more && (more.came || more.results);
+    return h('span', { class: 'ev-row-nums' }, [
+      came ? h('span', { text: more.came ? more.came + ' came' : plural(more.results, 'person', 'people') }) : null,
+      h('span', { text: e.going + (e.capacity == null ? '' : ' of ' + e.capacity) + ' going' }),
+      over ? null : h('span', { text: e.capacity == null ? 'No limit' : plural(Math.max(0, e.capacity - e.going), 'spot left', 'spots left') }),
+      e.unpaid_registrations ? h('span', { class: 'lk-count lk-22 ev-owe', text: e.unpaid_registrations + ' unpaid' }) : h('span', { text: '0 unpaid' })
+    ]);
+  }
+  function chip(e) { return h('span', { class: (CHIP[e.status] || 'lk-tag') + ' lk-24', text: STATUS[e.status] || e.status }); }
+  function wonBy(more) {
+    var w = more && more.winners;
+    if (!w || !w.length) return null;
+    return (w.length > 2 ? w.length + ' level for first' : w.length === 2 ? w[0] + ' and ' + w[1] + ' level for first' : w[0] + ' won');
+  }
+
+  // A row: a small date tile, the name with its state as a chip with its word (Draft and Past outlined, Open with a tide
+  // dot, Closed neutral), the date (a past event's winner after it), its numbers, and a chevron. The whole row opens it.
+  function eventRow(e, more) {
+    var won = e.status === 'past' ? wonBy(more) : null;
     return h('li', null, [h('a', { class: 'ev-row lk-row st-' + e.status, href: '#event/' + e.slug }, [
       D.dateTile(e.event_date, ' lk-small'),
       h('span', { class: 'ev-row-m' }, [
-        h('span', { class: 'ev-row-h' }, [
-          h('b', { class: 'ev-row-n', text: e.name }),
-          h('span', { class: (CHIP[e.status] || 'lk-tag') + ' lk-24', text: STATUS[e.status] || e.status })
-        ]),
-        h('span', { class: 'ev-row-d', text: day(e.event_date) + (e.date_passed ? ' · its day has passed' : '') }),
-        h('span', { class: 'ev-row-nums' }, [
-          h('span', { text: e.going + ' going' }),
-          h('span', { text: spots }),
-          e.unpaid_registrations ? h('span', { class: 'lk-count lk-22 ev-owe', text: e.unpaid_registrations + ' unpaid' }) : h('span', { text: '0 unpaid' })
-        ])
+        h('span', { class: 'ev-row-h' }, [h('b', { class: 'ev-row-n', text: e.name }), chip(e)]),
+        h('span', { class: 'ev-row-d' }, [day(e.event_date) + (e.date_passed ? ' · its day has passed' : ''), won ? h('b', { class: 'ev-won', text: won }) : null]),
+        said(e, more)
       ]),
       h('span', { class: 'lk-row-go', 'aria-hidden': 'true', text: '\u203a' })
     ])]);
   }
 
+  // What is ready, each a link to where it is done, with a mark and a word: { word, ok, says, href }. r: GET timeline's next.
+  function readyOf(e, r) {
+    var at = '#event/' + e.slug, c = r.crew || {}, list = [{ word: 'Page', ok: r.page, says: r.page ? 'on the site' : 'no time or place', href: at + '/details' }];
+    if (r.flyer != null) list.push({ word: 'Flyer', ok: r.flyer, says: r.flyer ? 'on the site' : 'none yet', href: at + '/photos' });
+    list.push({ word: 'Volunteers', ok: !c.needed || c.confirmed >= c.needed, says: c.needed ? c.confirmed + ' of ' + c.needed : c.confirmed + ' confirmed', href: at + '/volunteers' });
+    if (r.reminder !== undefined) list.push({ word: 'Reminder', ok: !!r.reminder, says: r.reminder ? 'sent ' + when(r.reminder).split(',')[0] : 'not sent', href: at + '?do=email' });
+    return list;
+  }
+  function nextCard(e, r, days) {
+    var pic = h('canvas', { width: '960', height: '320', 'aria-hidden': 'true' }), at = { slug: e.slug, event_date: e.event_date, city: e.city, sunset_time: r && r.sunset_time };
+    P.picture(pic, at, days);
+    return h('div', { class: 'ev-next lk-raised' }, [
+      h('a', { class: 'ev-next-a', href: '#event/' + e.slug }, [
+        h('span', { class: 'lk-media' }, [pic]),
+        h('span', { class: 'ev-next-w' }, [
+          h('span', { class: 'ev-row-h' }, [h('b', { class: 'lk-num ev-far', text: far(days) }), chip(e)]),
+          h('b', { class: 'ev-row-n', text: e.name }),
+          h('span', { class: 'ev-row-d', text: day(e.event_date) + ' · sunset ' + D.clock(clockOf(P.sunOn(at).set)) }),
+          said(e)
+        ])
+      ]),
+      r ? h('ul', { class: 'ev-ready', role: 'list', 'aria-label': 'What is ready' }, readyOf(e, r).map(function (x) {
+        return h('li', null, [h('a', { href: x.href, class: x.ok ? 'is-ok' : null }, [h('i', { 'aria-hidden': 'true', text: x.ok ? '\u2713' : '' }), h('span', null, [h('b', { text: x.word }), h('small', { text: ' ' + x.says })])])]);
+      })) : null
+    ]);
+  }
+  function clockOf(m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
+
   // The rows are kept by event: a row whose event (and the role) is unchanged since the last draw is the same node.
   // The past events' fold is kept too, open or not.
   var rows = { box: null, sig: {}, el: {}, heads: {} };
-  function drawEvents(box, events) {
+  function drawEvents(box, events, today, more) {
     if (rows.box !== box || !box.firstChild) rows = { box: box, sig: {}, el: {}, heads: {} };
-    var role = state.me ? state.me.role : '', sig = {}, el = {};
-    function row(e) {
-      var s = JSON.stringify(e) + '|' + role, n = rows.sig[e.slug] === s ? rows.el[e.slug] : eventRow(e);
+    var role = state.me ? state.me.role : '', sig = {}, el = {}, past = (more && more.past) || {};
+    function keep(e, extra, make) {
+      var s = JSON.stringify([e, extra]) + '|' + role + '|' + document.documentElement.getAttribute('data-portal-set'), n = rows.sig[e.slug] === s ? rows.el[e.slug] : make();
       sig[e.slug] = s; el[e.slug] = n;
       return n;
     }
-    function head(key, text) {
-      var hd = rows.heads[key] || (rows.heads[key] = h('h2', { class: 'sub' }));
+    function row(e) { return keep(e, past[e.slug], function () { return eventRow(e, past[e.slug]); }); }
+    function head(key, text, cls) {
+      var hd = rows.heads[key] || (rows.heads[key] = h('h2', { class: 'sub' + (cls || '') }));
       hd.textContent = text;
       return hd;
     }
     function list(key, items) {
-      var ul = rows.heads[key + ':ul'] || (rows.heads[key + ':ul'] = h('ul', { class: 'ev-list-rows lk-rows' }));
+      var ul = rows.heads[key + ':ul'] || (rows.heads[key + ':ul'] = h('ul', { class: 'lk-along-r is-' + key }));
       place(ul, items.map(row));
       return ul;
     }
     function byDate(a, b) { return a.event_date < b.event_date ? -1 : a.event_date > b.event_date ? 1 : 0; }
-    // Coming up: open and closed events, soonest first (one whose day has passed and is not yet past comes first).
-    var coming = events.filter(function (e) { return e.status === 'open' || e.status === 'closed'; }).sort(byDate);
-    var drafts = events.filter(function (e) { return e.status === 'draft'; }).sort(byDate);
-    var past = events.filter(function (e) { return e.status === 'past'; }).sort(function (a, b) { return byDate(b, a); });
-    var want = [];
-    if (!events.length) want.push(rows.heads.none || (rows.heads.none = h('p', { class: 'hint lk-said', text: 'No events yet.' })));
-    if (coming.length) want.push(head('coming', 'Coming up'), list('coming', coming));
-    if (drafts.length) want.push(head('drafts', 'Drafts · not on the site'), list('drafts', drafts));
-    if (past.length) {
-      var fold = rows.heads.past || (rows.heads.past = h('details', { class: 'ev-past lk-fold' }, [h('summary'), h('div')]));
-      fold.firstChild.textContent = 'Past events (' + past.length + ')';
-      place(fold.lastChild, [list('past', past)]);
-      want.push(fold);
+    function of(test) { return events.filter(test).sort(byDate); }
+    var ahead = function (e) { return e.status === 'open' || e.status === 'closed'; };
+    // Down the line: what is over, oldest first and with the latest beside the sun (one whose day has passed and is not
+    // marked past yet is among them, and never folded), the next event, the later ones, the drafts.
+    var over = of(function (e) { return e.status === 'past'; }), late = of(function (e) { return ahead(e) && e.date_passed; });
+    var next = window.SCRULES.featured(events, today), later = of(function (e) { return ahead(e) && !e.date_passed && e !== next; });
+    var drafts = of(function (e) { return e.status === 'draft'; });
+    var fold = over.length > PAST_SHOWN ? over.slice(0, -PAST_SHOWN) : [], want = [];
+    if (!events.length) want.push(rows.heads.none || (rows.heads.none = D.empty('No events yet. Each one stands on this line, from its first draft to its results.', state.me && state.me.role === 'owner' ? ['Make the first one', '#new-event'] : null)));
+    if (fold.length) {
+      var f = rows.heads.past || (rows.heads.past = h('details', { class: 'ev-past lk-fold' }, [h('summary'), h('div')]));
+      f.firstChild.textContent = 'Earlier events (' + fold.length + ')';
+      place(f.lastChild, [list('fold', fold)]);
+      want.push(f);
     }
+    if (over.length + late.length) want.push(head('over', 'Past', fold.length ? ' sr' : ''), list('past', over.slice(fold.length).concat(late).sort(byDate)));
+    if (events.length) want.push(head('now', 'Today, ' + day(today), ' lk-along-now'));
+    if (next) {
+      var r = more && more.next && more.next.slug === next.slug ? more.next : null, days = Math.round((Date.parse(next.event_date) - Date.parse(today)) / 86400000);
+      want.push(keep(next, [r, days], function () { return nextCard(next, r, days); }));
+    }
+    if (later.length) want.push(head('later', 'Later'), list('later', later));
+    if (drafts.length) want.push(head('drafts', 'Drafts · not on the site'), list('drafts', drafts));
     rows.sig = sig; rows.el = el;
     place(box, want);
   }
 
+  // Both are read at once. A timeline that takes longer than a moment does not hold the rows back: it adds to them when it comes.
   function loadEvents(manual) {
+    var more = A.timeline(), late = new Promise(function (done) { setTimeout(done, 1500); });
     return readOverview('events', manual !== false).then(function (d) {
-      if (d) drawEvents(bound('events')[0], d.events || []);
+      if (!d) return;
+      function draw(m) {
+        if (state.screen === 'events' && state.me && ov.data === d) drawEvents(bound('events')[0], d.events || [], d.today, m && m.ok ? m.data : null);
+      }
+      return Promise.race([more, late]).then(function (m) {
+        draw(m);
+        if (!m) more.then(function (then) { if (then.ok) draw(then); });
+      });
     });
   }
 
@@ -144,7 +207,7 @@
       return;
     }
     if (!list.length) {
-      box.appendChild(h('p', { class: 'hint lk-said', text: 'No PayPal payments to check.' }));
+      box.appendChild(D.empty('No PayPal payments to check. One that does not match a sign-up shows here.', ['See the numbers', '#numbers']));
       return;
     }
     var items = list.map(function (f) {

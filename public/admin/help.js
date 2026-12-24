@@ -174,12 +174,23 @@
   var PORTAL = [
     { id: 'today', title: 'What does Today show?', go: '#today',
       steps: [
+        'On an event\'s day: the sky at this hour, and one button with the next thing to do, from the door list to the results. It changes as the day goes on.',
+        'Beside it: how many are in, the waivers still to sign and, for owners, what was taken today. On other days: how far off the next event is.',
         'What needs you: only the things waiting for you, each with how many. Tap one to go straight to it.',
         'When nothing is waiting, it says Nothing needs you right now.',
         'Next event: the next event on the site, with its day, time and place, who is going, the spots left and the crew: how many volunteers you have confirmed, of how many the crew roles need.',
         'It refreshes by itself every minute, and when you press Refresh.'
       ],
-      keywords: ['today', 'home', 'start', 'what needs you', 'to do', 'next event', 'dashboard', 'overview', 'rows'] },
+      keywords: ['today', 'home', 'start', 'what needs you', 'to do', 'next event', 'dashboard', 'overview', 'rows', 'sky', 'sun', 'event day', 'next job', 'band'] },
+    { id: 'events', title: 'How do I read Events?', go: '#events',
+      steps: [
+        'Events is a line in time. The sun is today: what is over stands above it, what is to come below it. On a wide screen the next event stands beside the line.',
+        'Past events say who won and how many came. The latest three show; open Earlier events for the rest.',
+        'The next event has its own sunset, the days to go, and four marks: Page, Flyer, Volunteers and, for owners, Reminder. A tick is ready; tap one that is not, to do it.',
+        'Later events and drafts are outlined. A draft is not on the site.',
+        'Tap any event to open it.'
+      ],
+      keywords: ['events', 'timeline', 'line', 'past events', 'earlier events', 'who won', 'how many came', 'ready', 'next event', 'later', 'drafts', 'reminder', 'list'] },
     { id: 'find-person', title: 'How do I find someone?', go: '#today',
       steps: [
         'Type in Find a person, pass code or message: at the top of Today on a phone, at the top of the page on a computer.',
@@ -226,7 +237,7 @@
       keywords: ['pass', 'resend', 'again', 'lost', 'qr', 'code', 'email', 'ticket', 'did not get', 'waiting passes'] },
     { id: 'results', title: 'How do I enter results and publish them?', go: '#events',
       steps: [
-        'Open the event in Events (a past one is under Past events, at the end) and choose Results.',
+        'Open the event in Events (a past one is above today’s sun, the older ones folded in Earlier events) and choose Results.',
         'Under each challenge, press Add a result, type the name and the result, and press Save result.',
         'A result with no name shows as Unknown Athlete until someone claims it.',
         'Press Publish results to put them on the site. An owner can take them down again.',
@@ -256,6 +267,7 @@
         'Owners: open Events and press New event.',
         'Give it a name, a date and its kind, and press Save. It starts as a draft, not on the site.',
         'Fill in the rest on its Details: times, the place, the price and the spots.',
+        'With no Sunset time yet, press Use 7:52 pm, worked out for this date (it says the time for yours), or type your own.',
         'When it is ready, set its status to Open.'
       ],
       keywords: ['new event', 'add event', 'create', 'event', 'draft', 'date', 'schedule'] },
@@ -359,7 +371,7 @@
     // step 41: the winners' episode
     { id: 'episode', title: 'How do I add the winners’ podcast episode?', go: '#events',
       steps: [
-        'Open the event in Events (a past one is under Past events, at the end), then Results. The winners’ episode is under the results.',
+        'Open the event in Events (a past one is above today’s sun, the older ones folded in Earlier events), then Results. The winners’ episode is under the results.',
         'Type the episode’s title and paste its link from YouTube, Spotify, Apple Podcasts or Buzzsprout. Press Save episode.',
         'On an Apple Podcasts link the part that names the episode is taken off, so it opens the show. The other three open the episode.',
         'Once the event’s results are published, the board has Listen to the winners and a mark beside each winner’s name, and the home page’s Podcast section lists the episode.',
@@ -405,6 +417,7 @@
       steps: [
         'Open More, then Numbers. It opens on the next event; choose another under Event.',
         'The chart shows people signed up each day and the total so far. Show as a table gives the same numbers.',
+        'Under the chart, the number that changed most since the last event comes first, and says by how much.',
         'Compare with past events lays up to three past events over this one, by days before each event.',
         'Walk-ups are counted apart. Owners also see how people paid, who came back, and Download the numbers, a file for a spreadsheet.'
       ],

@@ -406,10 +406,12 @@ lines of a segmented row that wraps; a dock's own links are 44 px tall and wide.
 | Filter chips that are links or radios, a chosen chip nobody can press, and a row that slides on a phone (step 44) | `<nav class="lk-filters"><a aria-current="page" href="#">All</a>…</nav>`, `<label><input class="sr" type="radio">Paid</label>`, `<span class="lk-on">`, `lk-filters lk-scroll` |
 | A table whose rows are lines of words on a phone (step 44, from 37) | `<table class="lk-table lk-lines"><tr><th scope="row">Dec 19</th><td data-w="going">48</td></tr></table>`; `lk-off-phone` for what a phone leaves out |
 | A stat in a well, and a number alone in one (step 44) | `<div class="lk-well lk-stat"><b>48</b><span>Going</span></div>` (`lk-owes` rings it in gold), `<span class="lk-well lk-figure">24</span>` |
+| The sky at an hour, a job as a button, a dot a person (step 48, `public/admin/kit.css`) | `<div class="lk-sky">` with the picture `portal-sky.js` draws and words on it in `<div class="lk-sky-w">` (the time `lk-sky-t`); `lk-sky-edge`, today's sky as a strip beside another day's picture; `<a class="lk-btn lk-sun lk-job"><svg>…</svg><span><b>Check people in</b><small>19 still to come</small></span></a>`; `<span class="lk-dots" aria-hidden="true"><i class="lk-on"></i><i></i></span>` with the number beside it |
+| Things in time down a line, and an empty place that says what will be there (step 48, `public/admin/kit.css`) | `<div class="lk-along"><ul class="lk-along-r is-past"><li><a class="lk-row" href="#">…</a></li></ul><h2 class="lk-along-now">Today, Tue, Nov 24</h2><div class="lk-raised">…</div><ul class="lk-along-r is-later">…</ul></div>` (`is-fold` as `is-past`, `is-drafts` dashed; `lk-along-now` holds the sun); `<div class="lk-empty lk-dash"><p>No sign-ups yet. Each one shows here.</p><p><a class="lk-link" href="#">Check its Details</a></p></div>` |
 | An error under its field, and at the top of a form (step 44) | `<input class="lk-field" aria-invalid="true"><p class="lk-error"><svg…/>Check the email address.</p>` (`lk-bad` on what holds a row of fields), `<p class="lk-form-error">…</p>`, `lk-form-error lk-wait` for too many tries |
 | A choice as a raised card, and a photo to pick (step 44) | `<label class="lk-raised lk-choice"><input type="radio" class="lk-radio">…</label>`, `<div class="lk-picks"><label class="lk-pick"><input type="radio"><span class="lk-media">…</span><span class="lk-pick-ck">✓</span>…</label></div>` |
 | The one card that is glass, and a glass pill with no blur of its own (step 44) | `<div class="lk-glass">…</div>` on the hero's sky; `<span class="lk-caption lk-flat">`. Glass inside a dock, a window, a toast, an alert, a sheet or that card never blurs again |
-| Rows on a panel, a row with a chevron, a row alone, a folded group, one line in a list's place (step 44) | `<ul class="lk-rows"><li><a class="lk-row lk-go" href="#">…</a></li></ul>`, `<button class="lk-row lk-alone lk-go">`, `<details class="lk-fold"><summary>Past events (4)</summary>…</details>`, `<p class="lk-said">` |
+| Rows on a panel, a row with a chevron, a row alone, a folded group, one line in a list's place (step 44) | `<ul class="lk-rows"><li><a class="lk-row lk-go" href="#">…</a></li></ul>`, `<button class="lk-row lk-alone lk-go">`, `<details class="lk-fold"><summary>Earlier events (4)</summary>…</details>`, `<p class="lk-said">` |
 | Window, opaque window with a glass header, and the scrim behind them (step 44) | `<dialog class="lk-window"><header class="lk-window-h">…</header><div class="lk-window-b">…</div><footer class="lk-window-f">…</footer></dialog>`; `lk-window lk-solid` with `lk-head`; `lk-scrim` under a sheet that is no dialog |
 | Viewer, dark in every set, and the phone menu's curtain (step 44) | `<div class="lk-viewer">` or `<dialog class="lk-window lk-viewer">` with `lk-viewer-l`; `<dialog class="lk-curtain"><div class="lk-curtain-in"><nav>…</nav></div></dialog>` |
 | What floats at a screen's foot, an app's places, a menu above its button, a sheet in its page, a panel that fills a phone (step 44) | `lk-dock lk-bottom` or `lk-toast lk-bottom` (`--side`, `--foot`), `<nav class="lk-tabbar lk-places"><div class="lk-places-in">…</div></nav>`, `lk-menu`, `lk-page-sheet`, `lk-full` |
@@ -469,6 +471,7 @@ other part, and everything both layers share, is in `public/look.css`. What the 
 | The ground | The page's, `lk-eve` with `lk-band` | `lk-ground` |
 | Buttons, kickers, display type, segmented rows, media and captions, toasts, panels, the podium, steps | All of it | |
 | Wells and stats | `lk-well`, `lk-stat`, `lk-figure` | `lk-owes` |
+| The sky (step 48) | | `lk-sky`, `lk-sky-w`, `lk-sky-t`, `lk-sky-edge`, `lk-job`, `lk-dots` |
 | Fields and errors | `lk-field`, `lk-line`, `lk-search`, `lk-find`, `lk-select`, `lk-check`, `lk-error` | `lk-radio`, `lk-find-x`, `lk-reveal`, `lk-form-error` |
 | Choices | `lk-choice` | `lk-picks`, `lk-pick`, `lk-card`, `lk-dash` |
 | Chips and counts | `lk-word`, `lk-status`, `lk-count`, `lk-tag` | `lk-gold`, `lk-22`, `lk-24`, `lk-20`, `lk-tally`, `lk-filters` |
@@ -476,7 +479,7 @@ other part, and everything both layers share, is in `public/look.css`. What the 
 | Switch, slide to confirm, hold, stamp | | `lk-switch`, `lk-confirm`, `lk-hold`, `lk-stamp` |
 | Bars | `lk-dock` | `lk-tabbar`, `lk-places`, `lk-topbar` |
 | Windows | `lk-window`, `lk-viewer`, `lk-curtain` | `lk-solid` and `lk-head`, `lk-menu`, `lk-page-sheet`, `lk-full`, `lk-alert`, `lk-sheet` |
-| Rows, dates, notes | `lk-date`, `lk-timeline` | `lk-rows`, `lk-row`, `lk-fold`, `lk-said`, `lk-small`, `lk-note`, `lk-tip-line` |
+| Rows, dates, notes | `lk-date`, `lk-timeline` | `lk-rows`, `lk-row`, `lk-fold`, `lk-said`, `lk-small`, `lk-note`, `lk-tip-line`, `lk-along`, `lk-along-r`, `lk-along-now`, `lk-empty` |
 | Tables and meters | `lk-table`, `lk-meter`, `lk-bar` | `lk-n`, `lk-lines`, `lk-off-phone`, `lk-meter-row` |
 
 A list of selectors that shares one recipe (the glass, its two fallbacks, the press) stays whole in `look.css`, so a

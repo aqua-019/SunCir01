@@ -447,7 +447,7 @@
       h('div', { class: 'md-meter-h' }, [h('h2', { id: 'md-fly-h', text: 'Flyers (up to 3)' }), h('a', { class: 'help-q', href: '#help/flyer', 'aria-label': 'Help: put a flyer on an event', text: '?' })]),
       h('p', { class: 'hint', text: 'The event\'s card on the site shows the first one, and See the flyer opens them all, to download or share. A flyer is a picture: a PDF is not taken.' }),
       list.length ? h('ol', { class: 'md-fly-list' }, list.map(function (m, i) { return flyerCard(m, i, list); }))
-        : h('p', { class: 'md-fly-none lk-dash', text: 'No flyer yet.' }),
+        : h('p', { class: 'lk-empty lk-dash', text: 'No flyer yet. It shows here, and on the event\'s card on the site.' }),
       h('label', { class: 'lk-btn lk-ledge lk-48 md-choose' + (md.flyerInput.disabled ? ' disabled' : '') }, ['Upload a flyer', md.flyerInput]),
       off ? h('p', { class: 'hint', text: 'Uploading is off on this deployment: use a photo already on this event.' })
         : full ? h('p', { class: 'hint', text: 'That is all three. Take one off the flyers, or delete it, to add another.' }) : null,
@@ -679,7 +679,7 @@
       // the event's order first, then uploads still on their way
       list = order.concat(d.items.filter(function (m) { return order.indexOf(m) < 0 && !isFlyer(m); }));
     }
-    if (!list.length) host.appendChild(h('p', { class: 'hint', text: md.scope === null && md.filter ? 'Nothing matches.' : 'No photos or videos yet.' }));
+    if (!list.length) host.appendChild(md.scope === null && md.filter ? h('p', { class: 'hint', text: 'Nothing matches.' }) : h('p', { class: 'lk-empty lk-dash', text: 'No photos or videos yet. They show here once you choose some with the button above.' }));
     else host.appendChild(h('ul', { class: 'md-list' }, list.map(function (m) { return itemCard(m, d, order.indexOf(m), order); })));
     host.appendChild(h('p', { class: 'hint' + (md.stale ? ' stale' : ''), 'data-bind': 'media-updated' }));
     writeMediaUpdated();

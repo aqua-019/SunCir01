@@ -312,7 +312,7 @@
       var d = res.data;
       box.textContent = '';
       box.appendChild(h('h2', { class: 'sub', text: 'Coming up' }));
-      if (!d.upcoming.length) box.appendChild(h('p', { class: 'hint lk-said', text: 'No bookings coming up. Move a booking request to Booked in Messages.' }));
+      if (!d.upcoming.length) box.appendChild(D.empty('No bookings coming up. A request shows here once it is moved to Booked.', ['See the booking requests', '#messages/bookings']));
       else box.appendChild(h('ul', { class: 'msgs lk-rows lk-opens' }, d.upcoming.map(function (m) { return messageItem(m); })));
       if (d.past.length) {
         box.appendChild(h('details', { class: 'bk-past lk-fold' }, [

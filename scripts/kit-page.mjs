@@ -49,6 +49,7 @@ export function kitCss() {
 .kit-tip>.lk-tip{display:block;left:0;transform:none}
 .kit-70>i{width:70%}
 .kit-40>i{width:40%}
+.kit-edge{background:linear-gradient(#33407E 50%,#F8A55E 75%,#16365C 76%)}
 .kit .kit-still{position:relative;inset:auto;z-index:auto;width:100%;min-width:0;height:auto;max-height:none;margin:0;animation:none}
 .kit dialog.kit-still[open]{animation:none}
 .kit-still>.lk-curtain-in{min-height:0;padding:20px;animation:none}
@@ -238,6 +239,14 @@ export function kitPage(setId, { motion = true } = {}) {
 
 <h2 class="lk-h2">Stats in wells</h2>
 <div class="kit-grid"><div class="lk-well lk-stat"><b>48</b><span>Going</span></div><div class="lk-well lk-stat"><b>12</b><span>Spots left</span></div><div class="lk-well lk-stat lk-owes"><b>$75</b><span>Owes</span></div><div><span class="lk-well lk-figure">24</span></div></div>
+
+<h2 class="lk-h2">The sky, a job and who is in</h2>
+<div class="kit-two"><div class="lk-sky"><svg viewBox="0 0 360 232" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><linearGradient id="kit-sky" x2="0" y2="1"><stop offset=".5" stop-color="#33407E"/><stop offset=".8" stop-color="#B8607C"/><stop offset="1" stop-color="#F8A55E"/></linearGradient></defs><rect width="360" height="176" fill="url(#kit-sky)"/><path class="lk-sky-arc" d="M14 176Q172 -7 324 176"/><circle class="lk-sky-sun" cx="318" cy="166" r="19"/><rect y="176" width="360" height="56" fill="#16365C"/><line class="lk-sky-mark" x1="324" x2="324" y1="170" y2="184"/><text x="324" y="201" text-anchor="middle">Sunset</text></svg><div class="lk-sky-w"><p class="lk-sky-t">5:40 PM</p><h2>January Circuit</h2></div></div>
+<div class="kit-cell"><a class="lk-btn lk-sun lk-job" href="#k4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 4h5v16h-5M4 12h10M10.5 8.5 14 12l-3.5 3.5"/></svg><span><b>Check people in</b><small>19 still to come</small></span></a><span class="lk-dots" aria-hidden="true">${'<i class="lk-on"></i>'.repeat(7)}${'<i></i>'.repeat(5)}</span><div class="lk-media kit-media"><img src="/media/s7-ocean.jpg" alt="The ocean, today's sky at its edge"><i class="lk-sky-edge kit-edge" aria-hidden="true"></i></div></div></div>
+
+<h2 class="lk-h2" id="k-along">Things in time, and an empty place</h2>
+<div class="kit-two"><div class="lk-along"><ul class="lk-along-r is-past"><li><a class="lk-row" href="#k-along"><span class="lk-date lk-small"><span>Oct</span><span>14</span></span><b>October</b><span class="lk-tag lk-24">Past</span></a></li></ul><h3 class="lk-label lk-along-now">Today, Tue, Nov 24</h3><div class="lk-raised kit-card"><b>December</b><p class="kit-text">In 25 days</p></div><ul class="lk-along-r is-later"><li><a class="lk-row" href="#k-along"><span class="lk-date lk-small"><span>Jan</span><span>16</span></span><b>January</b><span class="lk-status lk-24">Open</span></a></li></ul><ul class="lk-along-r is-drafts"><li><a class="lk-row" href="#k-along"><span class="lk-date lk-small"><span>Feb</span><span>20</span></span><b>February</b><span class="lk-tag lk-24">Draft</span></a></li></ul></div>
+<div class="kit-cell"><div class="lk-empty lk-dash"><p>No sign-ups yet. Each one shows here with its people and its pass.</p><p><a class="lk-link" href="#k-along">Check its Details</a></p></div></div></div>
 
 <h2 class="lk-h2">Errors</h2>
 <div class="kit-two"><div class="kit-cell"><label class="kit-cap" for="k-er">Email</label><input id="k-er" class="lk-field" type="text" value="avery@" aria-invalid="true" aria-describedby="k-er-e"><p class="lk-error" id="k-er-e"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>Check the email address.</p></div>

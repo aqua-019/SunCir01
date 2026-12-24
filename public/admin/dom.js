@@ -219,6 +219,8 @@
     return [s, ' ' + when(p.checked_in_at) + (p.checked_in_by ? ' · ' + p.checked_in_by : '')];
   }
 
+  /** An empty place (step 48): what will be there, and the one thing to do, a link: [its words, its address]. */
+  function empty(text, to, tag) { return h(tag || 'div', { class: 'lk-empty lk-dash' }, [h('p', { text: text }), to ? h('p', null, [h('a', { class: 'lk-link', href: to[1], text: to[0] })]) : null]); }
   function held() { return !!$('[data-lk-held]'); }
   /** The ways of paying by hand, in the order they are asked, and each one's word. */
   var METHODS = [['cash', 'Cash'], ['card', 'Card'], ['paypal', 'PayPal'], ['venmo', 'Venmo'], ['zelle', 'Zelle'], ['bitcoin', 'Bitcoin'], ['other', 'Other']];
@@ -229,6 +231,6 @@
 
   window.SCDOM = { $: $, $all: $all, h: h, when: when, day: day, clock: clock, dollars: dollars, plural: plural,
     fmtClock: fmtClock, keepPlace: keepPlace, putBack: putBack, oneLine: oneLine, stop: stop, lower: lower,
-    mailto: mailto, num: num, row: row, place: place, field: field, choices: choices, dateTile: dateTile, dialog: dialog, ask: ask, hold: hold, held: held, paidWords: paidWords, putIn: putIn, inLine: inLine, photo: photo,
+    mailto: mailto, num: num, row: row, place: place, field: field, choices: choices, dateTile: dateTile, empty: empty, dialog: dialog, ask: ask, hold: hold, held: held, paidWords: paidWords, putIn: putIn, inLine: inLine, photo: photo,
     METHODS: METHODS, METHOD_WORD: Object.fromEntries(METHODS) };
 })();
