@@ -2851,7 +2851,7 @@ const card50 = (name, paypal, word, check = true) => ({ name: `portal-paypal-${n
     await route.fulfill({ response, json: { ...await response.json(), checked_at: '2030-01-10T16:58:00.000Z' } });
   });
   await places(page, '#payments');
-  const card = page.locator('details.pr');
+  const card = page.locator('details.pr').filter({ hasText: 'Is PayPal ready?' });
   if (!await card.evaluate((d) => d.open)) await card.locator('summary').click();
   if (check) {
     await card.getByRole('button', { name: 'Check now' }).click();
