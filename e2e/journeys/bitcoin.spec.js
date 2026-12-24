@@ -123,6 +123,13 @@ test('paid too little: what came, what is missing, the rest to the same address;
   const other = await owes(request);
   await page.goto('/');
   await openInvoice(page, other.token);
+  // The site was told, and then the service could not be read: the code for the whole amount is not offered for the rest.
+  await wallet(request, 'short', { cents: 1250 });
+  await serviceDown(request, true);
+  await expect(invoice(page).getByText('Paid too little', { exact: true })).toBeVisible();
+  await expect(invoice(page).getByRole('link', { name: 'Open my wallet' })).toHaveCount(0);
+  await serviceDown(request, false);
+  await expect(invoice(page).getByRole('link', { name: 'Open my wallet' })).toHaveAttribute('href', /\?amount=0\.00007500$/);
   await wallet(request, 'short', { cents: 500, rest: false });
   await expect(invoice(page).getByText('Show this to the team at check-in.', { exact: true })).toBeVisible();
   await expect(invoice(page).getByRole('img')).toHaveCount(0);
@@ -218,6 +225,17 @@ test('one way to pay at a time: PayPal closes the code, and a bitcoin payment th
   await expect(page.getByText('This sign-up was already paid another way when your bitcoin came in.', { exact: false })).toBeVisible();
 });
 
+test('PayPal pressed while bitcoin is on its way: back to the invoice, which says so', async ({ page, request, settings }) => {
+  await settings({ bitcoin: true });
+  const who = await owes(request);
+  await openInvoice(page, who.token);
+  await invoice(page).getByRole('button', { name: 'Pay another way' }).click();
+  await expect(page.getByRole('button', { name: 'Pay $20 with PayPal' })).toBeVisible();
+  await wallet(request, 'seen');
+  await page.getByRole('button', { name: 'Pay $20 with PayPal' }).click();
+  await expect(invoice(page).getByText('We can see it. It is final after one confirmation, about 10 minutes.', { exact: true })).toBeVisible();
+});
+
 test('the service cannot be reached: nothing is taken, and the button tries again', async ({ page, request, settings }) => {
   await settings({ bitcoin: true });
   const who = await owes(request);
@@ -246,6 +264,16 @@ test('with no key the pay page says nothing of bitcoin', PHONE, async ({ page, r
   await page.goto(`/pay#${who.token}`);
   await expect(page.getByRole('button', { name: 'Pay $20 with PayPal' })).toBeVisible();
   expect(await page.content()).not.toMatch(/bitcoin|lightning/i);
+});
+
+test('the sample left open until its price runs out: one press gets a new one', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/pay?sample=bitcoin');
+  await expect(invoice(page).getByText('Invoice SC-0142')).toBeVisible();
+  await page.clock.runFor(902_000);
+  await expect(invoice(page).getByText('The price ran out. Nothing was taken.').first()).toBeVisible();
+  await invoice(page).getByRole('button', { name: 'Get a new code' }).click();
+  await expect(invoice(page).getByText('Invoice SC-0143')).toBeVisible();
 });
 
 test('the sample: marked, each outcome pressed as on the board, its code holds only its words, and nothing is asked or kept', PHONE, async ({ page }) => {

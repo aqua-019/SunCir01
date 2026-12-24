@@ -27,7 +27,8 @@
       status: s.status === 'paid' ? 'paid' : 'unpaid', paid_online: false, pending: false, event_over: false };
   }
   function answer() {
-    if (s.status === 'waiting') s.left_s = Math.max(0, Math.round((ends - Date.now()) / 1000));
+    if (s.status === 'waiting' && Date.now() >= ends) s = state('expired');
+    if (s.status === 'waiting') s.left_s = Math.round((ends - Date.now()) / 1000);
     return Promise.resolve({ ok: true, status: 200, data: JSON.parse(JSON.stringify({ online: false, sandbox: false, bitcoin: true, invoice: s, signup: signup() })) });
   }
   function to(next) { clearTimeout(wait); s = next; var on = window.SCBTCPAY.current(); if (on) on.ask(); }
@@ -50,7 +51,7 @@
 
   window.SCBTCSAMPLE = {
     payInfo: answer, payBitcoinStatus: answer, errorOf: window.SCAPI.errorOf,
-    payBitcoinStart: function () { if (s.status !== 'waiting') { number += 1; begin(); } return answer(); }
+    payBitcoinStart: function () { if (s.status !== 'waiting' || Date.now() >= ends) { number += 1; begin(); } return answer(); }
   };
   begin();
 

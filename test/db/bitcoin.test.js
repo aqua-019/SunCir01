@@ -10,7 +10,7 @@ import { skip, rows, value, run, lit, uid, actors, makeEvent, makeSignup, cleanu
 const { db } = skip ? {} : await import('../../lib/db.js');
 const { supabaseStore } = skip ? {} : await import('../../lib/admin/store.js');
 
-const NEW = ['bitcoin_invoice_json', 'bitcoin_signup', 'bitcoin_invoice_made', 'bitcoin_close', 'bitcoin_close_paypal', 'bitcoin_change', 'admin_bitcoin_resolve'];
+const NEW = ['bitcoin_invoice_json', 'bitcoin_signup', 'bitcoin_invoice_made', 'bitcoin_close', 'bitcoin_close_paypal', 'bitcoin_change', 'bitcoin_entry_back', 'admin_bitcoin_resolve'];
 const REPLACED = ['pay_start', 'pay_order_created', 'admin_set_payment', 'admin_numbers_payments'];
 const PAID_AT = '2026-12-20T18:30:00+00:00';
 
@@ -171,6 +171,19 @@ test('what does not fit is recorded and flagged: another amount, other satoshis,
   const r = await g.says('paid');
   assert.deepEqual([r.flag, r.info, entriesOf(goneCode)], ['signup_removed', null, ['payment bitcoin 2000 bitcoin']], 'the money is in the record');
   assert.deepEqual(auditOf(g.id), ['bitcoin_started', 'bitcoin_flagged']);
+  // Sent back from the wallet and marked here, the record has it as gone; and once only.
+  for (let n = 0; n < 2; n++) await rpc('admin_bitcoin_resolve', { p_actor: owner, p_invoice_id: g.id });
+  await g.says('refunded');
+  assert.deepEqual(entriesOf(goneCode), ['payment bitcoin 2000 bitcoin', 'refund bitcoin 2000 team']);
+});
+
+test('the service gives back the money of a sign-up that was removed: the record has it as gone', { skip }, async () => {
+  const { owner } = actors(), ev = makeEvent(), s = makeSignup(ev), i = await invoice(s.id), code = (await signup(s.id)).pass_code;
+  await i.says('paid');
+  await supabaseStore().removeRegistration(owner, { registrationId: s.id, reason: 'A test', expected: 'paid' });
+  assert.equal((await i.says('refunded')).outcome, 'refunded');
+  await i.says('refunded');
+  assert.deepEqual(entriesOf(code), ['payment bitcoin 2000 bitcoin', 'refund bitcoin 2000 bitcoin']);
 });
 
 test('dev pays only a test sign-up, and never writes in the record; Numbers counts it as a test', { skip }, async () => {

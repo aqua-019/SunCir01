@@ -103,7 +103,8 @@
 
     function take(n) {
       if (n.number !== s.number) { told = {}; net = null; since = Date.now(); }
-      if (!n.codes && s.codes && n.number === s.number) n.codes = s.codes;
+      // The same as before keeps its codes; what ran out keeps them too, to be drawn as over. Anything else has codes of its own.
+      if (!n.codes && s.codes && (n.at === s.at || n.number === s.number && n.status === 'expired')) n.codes = s.codes;
       s = n;
       ends = Date.now() + s.left_s * 1000;
       if (left() <= 300) told.m5 = 1;
@@ -166,7 +167,7 @@
 
     function draw() {
       var st = status(), have = s.codes ? Object.keys(NET).filter(function (k) { return s.codes[k]; }) : [], put = [], M = window.SCPAY.message;
-      if (have.length && have.indexOf(net) < 0) net = have[0];
+      if (s.codes && have.indexOf(net) < 0) net = have[0] || null;
       name.textContent = T('pay.btc.invoice', { number: s.number });
       el.setAttribute('data-status', st);
       held.hidden = st !== 'waiting' && st !== 'expired';
@@ -175,8 +176,8 @@
         if (have.length > 1) put.push(ways(have));
         // The Lightning invoice can end before the price does.
         if (s.lightning_out) { put.push(line(T('pay.btc.lightning.out'), 'btc-big'), fresh('lk-ledge')); }
-        if (net) put.push(line(T(NET[net].line)));
-        put = put.concat(net ? pay(net) : [h('p', { class: 'btc-code btc-none', 'aria-hidden': 'true' })]);
+        if (have.length) put.push(line(T(NET[net].line)));
+        put = put.concat(have.length ? pay(net) : [h('p', { class: 'btc-code btc-none', 'aria-hidden': 'true' })]);
         put.push(stages(0));
         if (s.test) put.push(h('p', { class: 'pay-also pay-test lk-tag', text: T('pay.btc.testing') }));
         once('waiting', T('pay.btc.say.waiting'));
@@ -189,11 +190,11 @@
         put.push(M('bad', 'bad', T('pay.btc.short.title'), text));
         if (rest) { net = 'onchain'; put.push(line(T('pay.btc.short.rest'), 'btc-big'), amount(s.missing_cents, s.missing_sats)); put = put.concat(pay('onchain')); }
         else put.push(line(T('pay.btc.short.desk'), 'btc-big'));
-        once('short' + s.missing_sats, text + ' ' + T(rest ? 'pay.btc.short.rest' : 'pay.btc.short.desk'));
+        once('short' + s.missing_sats + Boolean(rest), text + ' ' + T(rest ? 'pay.btc.short.rest' : 'pay.btc.short.desk'));
       } else {
         var out = st === 'expired', closed = st === 'closed', head = T(out ? 'pay.btc.out.title' : closed ? 'pay.btc.closed.title' : 'pay.error.title'), why = T(out ? 'pay.btc.out' : closed ? 'pay.btc.closed' : 'pay.btc.failed');
         if (out) put.push(amount(s.amount_cents, s.amount_sats));
-        if (out && net) put.push(code(s.codes[net], net, true));
+        if (out && have.length) put.push(code(s.codes[net], net, true));
         put.push(M(out || closed ? 'info' : 'bad', out || closed ? '' : 'bad', head, why));
         put.push(fresh('lk-sun'));
         once('out', why);

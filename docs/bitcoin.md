@@ -66,7 +66,8 @@ A walk-up is added with Pays later first, and then shows here like anybody else.
   and calls no service. Its code holds "SAMPLE ONLY. NOT A PAYMENT ADDRESS" and nothing else.
 - **A receipt** of a bitcoin payment says the satoshis, the rate, the network and the invoice's number.
 - **A refund is recorded, not sent.** Send it from the wallet first, then hold to write it down.
-- **Payments to check** has the bitcoin payments that did not fit, beside PayPal's.
+- **Payments to check** has the bitcoin payments that did not fit, beside PayPal's. Money that came after its sign-up was removed is in the
+  record: send it back from the wallet, and marking it as dealt with writes that refund down.
 
 ## What is kept
 

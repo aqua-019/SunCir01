@@ -61,7 +61,7 @@
     function status() { return !s ? 'none' : s.status === 'waiting' && !left() ? 'expired' : s.status; }
     function take(n) {
       if (!n || !s || n.number !== s.number) net = null;
-      else if (!n.codes) n.codes = s.codes;
+      else if (!n.codes && n.at === s.at) n.codes = s.codes;
       s = n;
       if (s) ends = Date.now() + s.left_s * 1000;
     }
@@ -91,7 +91,7 @@
       if (/^(expired|closed|failed)$/.test(st) || (st === 'waiting' && s.lightning_out)) kids.push(button('Get a new code', 'lk-sun', function () { start(this); }));
       if (st === 'paid' && o.out) kids.push(button(o.out > 1 ? 'Check in everyone (' + o.out + ')' : 'Check in', 'lk-sun', function () { d.close(); o.checkIn(); }));
       fill(true, short(rest ? s.missing_cents : o.cents) + ' in bitcoin', kids);
-      if (word !== st) { word = st; said.textContent = ''; setTimeout(function () { said.textContent = words(st); }, 60); }
+      if (word !== words(st)) { word = words(st); said.textContent = ''; setTimeout(function () { said.textContent = word; }, 60); }
       if (/^(seen|underpaid|paid|flagged|none)$/.test(st)) moved = true;
       count();
     }

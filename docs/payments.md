@@ -49,7 +49,8 @@ Each in the same transaction that changes the sign-up, under its row lock, so tw
 - **A sandbox payment is never in the record**, nor what is done to it later. The same holds for bitcoin's `dev` (step 51).
 - **PayPal or bitcoin money a sign-up did not owe** (it had already paid another way, or the amount was not the sign-up's) waits for an
   owner under "Payments to check", and is not in the record or in any total. Refunded in full in PayPal, both the
-  payment and its refund go in. Money for a sign-up that was removed is in it from the start: it was paid and is still held.
+  payment and its refund go in. Money for a sign-up that was removed is in it from the start: it was paid and is still held. Bitcoin's
+  goes out again when an owner marks it as dealt with.
 - **Refund a sign-up before you remove it.** Once it is gone, nobody can mark a payment by hand on it; PayPal's own refunds
   still arrive.
 - **Part payments** are not possible: a payment is always the sign-up's whole amount. A bitcoin payment that came short is not in the

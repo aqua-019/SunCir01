@@ -20,7 +20,7 @@
 --   * anything that does not fit is recorded and flagged for an owner:
 --       amount_mismatch    the sign-up's total, or the satoshis, are not what the invoice was made for
 --       already_paid       the sign-up was paid another way first, or twice
---       signup_removed     the sign-up is gone
+--       signup_removed     the sign-up is gone. Dealt with by an owner means that it was sent back, and writes that down
 --       dev_real_signup    a payment in the dev environment for a sign-up that is not a test one. It changes nothing
 --       underpaid          less came than was asked for. Dealt with by itself when the rest arrives
 --   * PayPal and Bitcoin are never both open: starting one closes the other's (pay_order_created, bitcoin_invoice_made). A
@@ -37,6 +37,7 @@
 --   bitcoin_invoice_made(...)                     the service made an invoice for a sign-up
 --   bitcoin_change(...)                           how the service says an invoice stands now
 --   bitcoin_close, bitcoin_close_paypal           the two that close what else is open, for the three above and pay_order_created
+--   bitcoin_entry_back(invoice, actor)            the money of a sign-up that is gone went back: its refund in the record
 --   admin_bitcoin_resolve(actor, invoice)         owner: marks a flag as dealt with
 -- Replaced:
 --   pay_start                a bitcoin payment on its way: not payable, reason bitcoin
@@ -314,6 +315,30 @@ $$;
 comment on function public.bitcoin_close_paypal(uuid, text) is
   'Closes a sign-up''s open PayPal orders, which are then never captured, because a Bitcoin invoice takes their place. dev goes with the sandbox. Called with the sign-up''s row locked.';
 
+-- ---------------------------------------------------------------- bitcoin_entry_back
+-- The money of a sign-up that is gone, sent back: the entry the invoice wrote has its time, its pass code and its amount, and
+-- no sign-up any more. Once it is back there is nothing left of it, so a second time does nothing.
+create function public.bitcoin_entry_back(p_invoice_id uuid, p_actor uuid)
+returns void
+language sql
+volatile
+security invoker
+set search_path = ''
+as $$
+  select public.payment_entry_back('refund', x.id, x.left_cents, now(), p_actor, case when p_actor is null then 'bitcoin' else 'team' end, null)
+    from (select e.id, public.payment_entry_left(e.id) as left_cents
+            from public.bitcoin_invoices as b
+            join public.payment_entries as e
+              on e.kind = 'payment' and e.source = 'bitcoin' and e.registration_id is null
+             and e.happened_at = b.paid_at and e.amount_cents = b.amount_cents and e.pass_code is not distinct from b.pass_code
+           where b.id = p_invoice_id and b.environment = 'live' and b.registration_id is null
+           order by e.created_at desc
+           limit 1) as x
+   where x.left_cents > 0;
+$$;
+comment on function public.bitcoin_entry_back(uuid, uuid) is
+  'Writes down that a Bitcoin payment for a sign-up that was removed went back, by an owner (p_actor) or by the service (null). Called by bitcoin_change and admin_bitcoin_resolve with the invoice''s row locked.';
+
 -- ---------------------------------------------------------------- bitcoin_change
 -- What the service says of an invoice now, as the server read it from the service. What cannot follow from where the
 -- invoice stands changes nothing: a paid one can only be refunded, and one that is on its way does not run out.
@@ -442,8 +467,11 @@ begin
     perform public.payment_entry_in('bitcoin', v_inv.amount_cents, v_reg.id, v_inv.event_id, v_inv.pass_code, v_at, null, 'bitcoin', null, null);
   end if;
 
-  -- The service gave a payment back: the sign-up it paid is refunded, as an owner's refund makes it.
-  if p_status = 'refunded' and v_reg.payment_status = 'paid' and v_reg.payment_ref = v_inv.service_id then
+  -- The service gave a payment back: the sign-up it paid is refunded, as an owner's refund makes it. Where the sign-up is gone,
+  -- the record alone.
+  if p_status = 'refunded' and v_reg.id is null then
+    perform public.bitcoin_entry_back(v_inv.id, null);
+  elsif p_status = 'refunded' and v_reg.payment_status = 'paid' and v_reg.payment_ref = v_inv.service_id then
     update public.registrations set payment_status = 'refunded' where id = v_reg.id;
     select * into v_entry from public.payment_entry_standing(v_reg.id);
     if v_entry.id is not null and v_entry.method = 'bitcoin' then
@@ -498,6 +526,10 @@ begin
          status = case when status = 'underpaid' then 'closed' else status end,
          missing_sats = null
    where id = v_inv.id;
+  -- Money for a sign-up that is gone is in the record since it came, and nothing but this can take it out again.
+  if v_inv.flag_reason = 'signup_removed' then
+    perform public.bitcoin_entry_back(v_inv.id, p_actor);
+  end if;
   insert into public.audit_log (staff_id, action, target_type, target_id, details)
   values (p_actor, 'bitcoin_flag_resolved', 'bitcoin_invoice', v_inv.id,
           jsonb_build_object('registration_id', v_inv.registration_id, 'event_id', v_inv.event_id, 'pass_code', v_inv.pass_code,
@@ -506,7 +538,7 @@ begin
 end;
 $$;
 comment on function public.admin_bitcoin_resolve(uuid, uuid) is
-  'Owner only: marks a flagged Bitcoin payment as dealt with (sent back from the wallet, or settled with the person). Called by /api/admin only.';
+  'Owner only: marks a flagged Bitcoin payment as dealt with (sent back from the wallet, or settled with the person). One for a sign-up that was removed is written down as sent back. Called by /api/admin only.';
 
 -- ---------------------------------------------------------------- the four replaced
 -- Each as it was, with the lines marked 0021 added or changed.
@@ -853,6 +885,7 @@ revoke all on function public.bitcoin_signup(text, uuid, text) from public, anon
 revoke all on function public.bitcoin_invoice_made(uuid, uuid, text, integer, text, integer, bigint, timestamptz) from public, anon, authenticated;
 revoke all on function public.bitcoin_close(uuid, text) from public, anon, authenticated;
 revoke all on function public.bitcoin_close_paypal(uuid, text) from public, anon, authenticated;
+revoke all on function public.bitcoin_entry_back(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.bitcoin_change(text, uuid, text, text, bigint, bigint, text, timestamptz, text) from public, anon, authenticated;
 revoke all on function public.admin_bitcoin_resolve(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.pay_start(text, text) from public, anon, authenticated;
@@ -865,6 +898,7 @@ grant execute on function public.bitcoin_signup(text, uuid, text) to service_rol
 grant execute on function public.bitcoin_invoice_made(uuid, uuid, text, integer, text, integer, bigint, timestamptz) to service_role;
 grant execute on function public.bitcoin_close(uuid, text) to service_role;
 grant execute on function public.bitcoin_close_paypal(uuid, text) to service_role;
+grant execute on function public.bitcoin_entry_back(uuid, uuid) to service_role;
 grant execute on function public.bitcoin_change(text, uuid, text, text, bigint, bigint, text, timestamptz, text) to service_role;
 grant execute on function public.admin_bitcoin_resolve(uuid, uuid) to service_role;
 grant execute on function public.pay_start(text, text) to service_role;

@@ -186,6 +186,30 @@ test('paid another way meanwhile: nobody is asked for it again, and what came al
   assert.deepEqual([f.status, f.flag, f.pass_code], ['flagged', 'already_paid', null]);
 });
 
+test('a part came and the rest was paid at the door: nobody is asked for the rest', async () => {
+  const w = world();
+  await w.start();
+  w.fakes.pay({ how: 'short', cents: 2500 });
+  const at = (await w.status('')).body.invoice.at;
+  w.reg.status = 'paid';
+  assert.deepEqual([(await w.status(at)).body.invoice, (await w.status(at)).body.signup.status], [null, 'paid']);
+  assert.equal((await w.post('info', { token: w.reg.token })).body.invoice, null);
+  w.fakes.state.bitcoin.down = true;
+  assert.equal((await w.status(at)).body.invoice, null, 'nor while the service cannot be asked');
+});
+
+test('a part came and the service could not be read since: no code, rather than one for the whole', async () => {
+  const w = world();
+  const at = (await w.start()).body.invoice.at;
+  const [form] = w.fakes.pay({ how: 'short', cents: 2500 }).notices;
+  await w.notice(form);
+  w.fakes.state.bitcoin.down = true;
+  const s = (await w.status(at)).body.invoice;
+  assert.deepEqual([s.status, s.missing_cents, 'codes' in s, s.at === at], ['underpaid', 1500, false, false]);
+  w.fakes.state.bitcoin.down = false;
+  assert.match((await w.status('')).body.invoice.codes.onchain.link, /amount=0\.00015000$/);
+});
+
 test('a notification is a nudge: its hash proves the id, and what is believed is what the service then says', async () => {
   const w = world();
   await w.start();

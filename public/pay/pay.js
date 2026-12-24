@@ -368,6 +368,8 @@
       }
       busy(btn, false);
       if (res.ok && d.outcome) { store(null); return show(d, d.outcome); } // the order was already approved: captured now
+      // Bitcoin is on its way: its invoice is what there is to see.
+      if (d.reason === 'bitcoin') return page.coin ? loadInfo() : drawError(API.errorOf(res).message);
       if (res.status === 409 && d.signup) return show({ online: true, sandbox: page.sandbox, bitcoin: page.coin, signup: d.signup }, null);
       if (res.status === 0) return drawError(T('pay.error.offline_start'), { act: 'pay', label: T('pay.again') });
       if (res.status === 503 && API.errorOf(res).code === 'paypal_off') return show({ bitcoin: page.coin });

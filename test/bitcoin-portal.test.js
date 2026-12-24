@@ -143,14 +143,16 @@ test('Check now: owners only, six an hour, and a payment whose notification was 
   let r = await w.call('bitcoin/check', {}, 'owner');
   assert.deepEqual([r.data.state, codes(r.data.lines), r.data.caught, w.openAt], ['ready', { key: 'accepted', mode: 'fits', settle: 'bitcoin', service: 'answers' }, 0, 'dev']);
   assert.equal(w.openSince, new Date(NOW - 86_400_000).toISOString(), 'for as long as the service looks for a payment');
-  w.fakes.pay({ how: 'pay' });
-  assert.equal((await w.call('bitcoin/check', {}, 'owner')).data.caught, 1);
-  assert.deepEqual([w.changes.length, w.changes[0].status], [1, 'paid']);
+  for (const how of [{ how: 'short', cents: 2500 }, { how: 'short', cents: 3000 }, { how: 'pay' }]) {
+    w.fakes.pay(how);
+    assert.equal((await w.call('bitcoin/check', {}, 'owner')).data.caught, 1, 'a second part is news too');
+  }
+  assert.deepEqual(w.changes.map((c) => [c.status, c.missingSats]), [['underpaid', 15000], ['underpaid', 10000], ['paid', null]]);
+  assert.equal((await w.call('bitcoin/check', {}, 'owner')).data.caught, 0, 'and nothing twice');
   w.fakes.state.bitcoin.down = true;
   r = await w.call('bitcoin/check', {}, 'owner');
   assert.deepEqual([r.data.state, codes(r.data.lines).service], ['off', 'silent']);
   assert.ok(!JSON.stringify(r.data).includes(w.env.OPENNODE_API_KEY));
-  for (let n = 3; n < 6; n++) await w.call('bitcoin/check', {}, 'owner');
   assert.equal((await w.call('bitcoin/check', {}, 'owner')).status, 429);
   assert.deepEqual(w.limits[0], ['bitcoin_check', 'bitcoin:preview']);
 });
