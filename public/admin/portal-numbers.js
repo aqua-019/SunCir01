@@ -24,8 +24,8 @@
   var nb = { data: null, event: null, compare: [], tables: false, model: null, seq: 0, pay: {}, refocus: null };
 
   var KIND_WORD = {
-    at_checkin: 'Paid at check-in', online: 'Paid online with PayPal', comp: 'Comp', free: 'Free', refunded: 'Refunded',
-    unpaid: 'Still unpaid'
+    at_checkin: 'Paid at check-in', online: 'Paid online with PayPal', part_refunded: 'Given back in part', removed: 'From sign-ups removed since',
+    comp: 'Comp', free: 'Free', refunded: 'Refunded', unpaid: 'Still unpaid', test: 'Test payments'
   };
   var METHOD_WORD = { cash: 'cash', card: 'card', paypal: 'PayPal', venmo: 'Venmo', zelle: 'Zelle', bitcoin: 'Bitcoin', other: 'other', none: 'not recorded' };
 
@@ -379,7 +379,7 @@
       rows.map(function (r, i) {
         var how = KIND_WORD[r.kind] || r.kind;
         if (r.method) how += ': ' + (METHOD_WORD[r.method] || r.method);
-        return [h('span', { class: 'nb-how' }, [h('span', { class: 'nb-sw-at', 'data-bind': 'nb-sw', 'data-kind': r.kind, 'data-id': n + '-' + i }), how]),
+        return [h('span', { class: 'nb-how' }, [h('span', { class: 'nb-sw-at', 'data-bind': r.share == null ? null : 'nb-sw', 'data-kind': r.kind, 'data-id': n + '-' + i }), how]),
           [String(r.count), wordFor(r.count, 'sign-up', 'sign-ups')], [r.share != null ? r.share + '%' : ''], [dollars(r.cents)]];
       }));
   }
@@ -392,7 +392,8 @@
     }
     return h('section', { class: 'lk-panel nb-paid', 'aria-labelledby': 'nb-paid-h' }, [
       h('h2', { id: 'nb-paid-h', text: 'How people paid' }),
-      h('p', { class: 'hint', text: 'Each sign-up once, as it stands now. Owners only. Still unpaid is striped.' }),
+      h('p', { class: 'hint', text: 'Each sign-up once, as it stands now. Owners only. Still unpaid is striped.' + (d.payments.all.some(function (r) { return r.share == null; })
+        ? ' What was given back in part, and money from sign-ups removed since, are rows without a share.' : '') }),
       block(0, chosen.name),
       block(1, 'All events')
     ]);

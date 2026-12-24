@@ -98,6 +98,7 @@
     waitlist_export: function (s) { return s.who + ' downloaded the waitlist' + s.for; },
     export: function (s) { return s.who + ' downloaded the sign-ups' + s.for; },
     numbers_export: function (s) { return s.who + ' downloaded the numbers'; },
+    payments_export: function (s) { return s.who + ' downloaded the payments' + s.for; },
     // emails
     email_queued: function (s) { return s.who + ' sent an email to ' + s.n(s.d.recipients, 'person', 'people') + s.for; },
     email_batch: function (s) { return s.who + ' sent ' + s.n(s.d.taken, 'more email', 'more emails') + s.for; },

@@ -347,6 +347,10 @@
     ['before', 'staff', 'event', 'kind'].forEach(function (k) { if (f && f[k]) q.push(k + '=' + encodeURIComponent(f[k])); });
     return request('GET', 'activity' + (q.length ? '?' + q.join('&') : ''));
   }
+  /* The payments record (owners, step 49). q: '?method=&event=&when=&before=' for the list, or '?unpaid=1' for who still
+     owes; '/entry?id=' for one sign-up's receipt; '/export?…' with file for the CSV. */
+  function payments(q, file) { return request('GET', 'payments' + q, null, file); }
+  window.SCADMIN.payments = payments;
   window.SCADMIN.numbers = numbers;
   window.SCADMIN.numbersExport = numbersExport;
   window.SCADMIN.activity = activity;

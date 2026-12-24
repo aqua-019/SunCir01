@@ -319,6 +319,31 @@ test('payment: if its payments cannot be read afterwards, the change still answe
 
 // ---------------------------------------------------------------- dealing with a flag
 
+test('event and payment: each sign-up’s own entries of the payments record (step 49), for staff too; absent, and no error, before 0020', async () => {
+  const w = world();
+  const plain = (await w.call('GET', 'event?slug=dec19')).data.registrations;
+  assert.ok(plain.every((r) => !('entries' in r)), 'a store without the record');
+  const mine = plain[1];
+  const entry = { id: uuid(), kind: 'payment', method: 'cash', amount_cents: 3000, happened_at: '2026-12-09T18:10:00+00:00', source: 'team', by: 'Sasha', contact_email: 'family@mail.net' };
+  w.store.registrationEntries = async (slug, id) => { w.asked = [slug, id]; return [{ registration_id: mine.id, entries: [entry] }]; };
+  const list = (await w.call('GET', 'event?slug=dec19', { as: 'staff' })).data.registrations;
+  assert.deepEqual(w.asked, ['dec19', null]);
+  assert.deepEqual(list.map((r) => r.entries.length), [0, 1, 0]);
+  assert.deepEqual([list[1].entries[0].by, list[1].entries[0].amount_cents, 'contact_email' in list[1].entries[0]], ['Sasha', 3000, false]);
+  const paid = await w.call('POST', 'payment', { body: { registration_id: mine.id, status: 'paid', method: 'cash' }, as: 'staff' });
+  assert.deepEqual(w.asked, [null, mine.id]);
+  assert.equal(paid.data.registration.entries[0].id, entry.id);
+
+  for (const [err, logs] of [[{ code: 'PGRST202' }, 0], [{ code: 'ECONNRESET' }, 1]]) {
+    w.lines.length = 0;
+    w.store.registrationEntries = async () => { throw Object.assign(new Error('x'), err); };
+    const r = await w.call('GET', 'event?slug=dec19');
+    assert.equal(r.status, 200);
+    assert.ok(r.data.registrations.every((x) => !('entries' in x)));
+    assert.equal(w.lines.filter((l) => /payments record failed/.test(l)).length, logs, `${err.code}: ${w.lines.join()}`);
+  }
+});
+
 test('payments/resolve: an owner marks a flag as dealt with, once; the answer is the flags still open', async () => {
   const w = world();
   const flagId = w.store.payments[1].id;

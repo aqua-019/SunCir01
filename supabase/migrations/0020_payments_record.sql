@@ -708,6 +708,7 @@ as $$
     'by',              s.display_name,
     'note',            e.note,
     'corrects',        e.corrects,
+    'of_cents',        (select b.amount_cents from public.payment_entries as b where b.id = e.corrects),
     'pass_code',       e.pass_code,
     'registration_id', e.registration_id,
     'paypal',          e.payment_id is not null,
@@ -715,7 +716,7 @@ as $$
     'corrected_cents', coalesce((select sum(b.amount_cents) from public.payment_entries as b where b.corrects = e.id and b.kind = 'correction'), 0),
     'name',            (select n.full_name from public.entrants as n where n.registration_id = e.registration_id order by n.seq, n.id limit 1),
     'people',          (select count(*)::integer from public.entrants as n where n.registration_id = e.registration_id),
-    'event',           case when v.id is null then null else jsonb_build_object('slug', v.slug, 'name', v.name) end
+    'event',           case when v.id is null then null else jsonb_build_object('slug', v.slug, 'name', v.name, 'event_date', v.event_date) end
   )
     from public.payment_entries as e
     left join public.staff as s on s.id = e.recorded_by
