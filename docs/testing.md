@@ -27,7 +27,7 @@ Every commit message and every pull request description ends with the attributio
 | `unit` | `node --test` on `test/*.test.js` (the database tests skip), as `npm test` | Unit tests (Node 22 and 24) |
 | `db` | The local stack (started, or found running), the seed, then the database tests, as `npm run test:db` | Database tests |
 | `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, inside Playwright's image, as `npm run test:e2e`. The image has both, so WebKit runs on every machine with Docker (before step 24 it ran on the host, and only where WebKit was installed) | Journeys (1 of 2, 2 of 2; one job with the database tests before step 49) |
-| `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 2, 2 of 2) |
+| `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 3 to 3 of 3; two shards before step 52) |
 | `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 6 to 6 of 6; two shards before step 28, three before step 32, four before step 36) |
 | `look` | The look's ASSERT checks on every view axe opens, inside Playwright's image, as `npm run test:look` (from step 36: "The ASSERT checks", below) | ASSERT checks (1 of 10 to 10 of 10) |
 
@@ -35,7 +35,7 @@ Every commit message and every pull request description ends with the attributio
 npm ci
 npm run check                            # every part, in CI's order
 npm run check -- db                      # one part
-npm run check -- visual --shard=1/2      # one part, with arguments for Playwright (journeys, visual, a11y, look)
+npm run check -- visual --shard=1/3      # one part, with arguments for Playwright (journeys, visual, a11y, look)
 ```
 
 Each part starts the stack itself (`scripts/local-stack.mjs`, which also writes `.env.test`), so nothing needs to run
@@ -898,7 +898,7 @@ runners' speed (the same 93 journeys took 4.6 minutes in one and 6.8 in the othe
 
 From step 28 axe runs as three shards (Accessibility (1 of 3) to (3 of 3), `check -- a11y --shard=N/3`): it checks
 every view in each of the four colour sets, 538 checks where there were 286, which in two shards would come close to
-the job's 20 minutes. The screenshots stay in two. From step 32 it runs as four (`--shard=N/4`): 816 checks, since step
+the job's 20 minutes. The screenshots stay in two until step 52. From step 32 it runs as four (`--shard=N/4`): 816 checks, since step
 32's portal views are checked at 1440 as well as 390 in each set, and the first of three shards, which had taken 19
 minutes of its 20 on main, ran out of time at 260 of its 272 checks, none failing. From step 36 it runs as six
 (Accessibility (1 of 6) to (6 of 6), `--shard=N/6`), and the job's limit is 25 minutes where it was 20, for a slow
@@ -922,10 +922,14 @@ shards are equal in tests, not in minutes, and nothing else changes). At 55 of a
 14 min 35 s; the same times split 63 to 37 come to about 13 minutes each. The database tests take 2 minutes, and the whole run
 19 where main's last was 24. The longest job is now Accessibility (1 of 6), at 19.
 
+From step 52 the screenshots are three shards: Screenshots (1 of 3) to (3 of 3), `check -- visual --shard=N/3`. There are 760 pictures now, and the
+first of two shards, which had taken up to 19.8 minutes, was cut off at the job's 20 (run 51682806672) with 379 of its 380 passed and none
+failing. A shard of three holds 253 or 254.
+
 - Every job keeps one worker (`workers: 1`): one database and one server. The screenshots, axe and ASSERT projects
   are `fullyParallel`, so `--shard` can split each one's file by test; with one worker they still run one at a time.
 - npm and Playwright's image are cached; from step 24 no browser is installed or cached on a runner. The image is kept
-  with `docker save` under its tag, restored with `docker load` by every job that runs browsers (the journeys, both
+  with `docker save` under its tag, restored with `docker load` by every job that runs browsers (the journeys, the three
   screenshot shards, the six axe shards and the ten of the ASSERT checks: about 10 seconds to restore and 30 to 45 to
   load), and saved as soon as it is
   built, whatever the tests then do, by the first screenshot shard only (on a miss each of those jobs builds it, and a
@@ -934,7 +938,7 @@ shards are equal in tests, not in minutes, and nothing else changes). At 55 of a
   pull request's first run, and in every pull request's first run until main has run with it.
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
   WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
-  it came from: `journeys-shard1of2-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of6-…`, `look-shard3of10-…`.
+  it came from: `journeys-shard1of2-run<id>-attempt<n>`, `visual-shard1of3-…`, `a11y-shard2of6-…`, `look-shard3of10-…`.
 - A job whose part fails stops there; the others run to their end.
 
 **One run per commit.** A pull request's commits run through `pull_request`, and main's through `push` (no other
