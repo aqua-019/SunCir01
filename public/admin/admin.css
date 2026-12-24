@@ -394,10 +394,7 @@ body[data-now="event"] main.wrap{width:min(80rem,100% - 3rem)}
 .pp-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s-2)}
 .pp-who b{font-size:var(--fs-body);font-weight:600;overflow-wrap:anywhere}
 .pp-who small{font:700 var(--fs-micro)/1 var(--font-d);color:var(--ink-3);text-transform:uppercase;letter-spacing:.1em}
-/* Payments' "Paying online is on…" line (.pp-state) keeps these two rules from this block, as before */
-.pp-state{grid-column:1;font-size:var(--fs-label);color:var(--ink-2)}
-.pp-state{margin:-.25rem 0 1rem}
-.pp .pp-state{grid-column:1;display:flex;align-items:center;gap:6px;font-size:var(--fs-small);color:var(--ink-2)}
+.pp .pp-state{grid-column:1;margin:0 0 1.125rem;display:flex;align-items:center;gap:6px;font-size:var(--fs-small);color:var(--ink-2)}
 .pp-sign{font-weight:800;color:var(--ink-3)}
 .pp.in .pp-state,.th-sort:hover,th[aria-sort] .th-sort{color:var(--ink)}
 .pp .lk-btn{grid-column:2;grid-row:1/span 2;min-width:6.5rem}
@@ -503,6 +500,7 @@ body[data-now="event"] main.wrap{width:min(80rem,100% - 3rem)}
 .rm-dlg .adm-dlg-h{justify-content:center;text-align:center}
 .rm-dlg .adm-dlg-b{padding-top:14px}
 .rm-acts{margin-top:18px}
+.rm-dlg .fld+p{margin-top:var(--s-4)}
 @media (max-width:640px){
 .lk-window.rm-dlg{width:100%}
 }
@@ -626,7 +624,6 @@ section.mail::before{content:none}
 /* ── part: payments (step 32) ── */
 /* Payments (owners): the state line, then the PayPal payments to check as a panel of flagged rows, each with Open the
    event (Clear glass) and Mark as dealt with (a Ledge). */
-.pp-state{margin:0 0 1.125rem;color:var(--ink-3)}
 .flags:empty{display:none}
 .flags-card{margin:0 0 1.25rem}
 .flags-card .sub{margin:0 0 var(--s-1);font:700 var(--fs-small)/1.2 var(--font-d);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}

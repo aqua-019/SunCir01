@@ -24,7 +24,7 @@ below says so; everything else in [../0.6/README.md](../0.6/README.md) holds.
 | 47 | Presses and page changes |
 | 48 | The portal: Today follows the sun, Events is a timeline |
 | 49 | The payments record: one list for every way of paying (migration 0020) |
-| 50 | PayPal, finished except for the keys |
+| 50 | PayPal, ready for its keys: refunds, "Is PayPal ready?", the pay page |
 | 51 | Bitcoin invoices (migration 0021) |
 | 52 | The checks that close 0.8 |
 

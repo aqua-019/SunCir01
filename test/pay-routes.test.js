@@ -213,6 +213,13 @@ function fakeStore(today = '2026-12-10') {
     }
     return { payment_id: p.id, payable, status: p.status, info: info(r) };
   };
+  // Step 50: which event's sunset a receipt is drawn with.
+  s.sunsetOf = async ({ token, orderId }) => {
+    log('sunsetOf', { by: token ? 'token' : 'order' });
+    if (s.noSunset) throw dbError('gone');
+    const r = token ? [...s.regs.values()].find((x) => x.pay_token === token) : s.regs.get(byOrder(orderId)?.registration_id);
+    return r ? { slug: 'dec19', sunset_time: '17:28:00' } : null;
+  };
   s.orderStatus = async (orderId, status) => {
     log('orderStatus', { orderId, status });
     const p = byOrder(orderId);
@@ -296,6 +303,10 @@ function fakeStore(today = '2026-12-10') {
     }
     return { changed: true, outcome: full ? 'refunded' : 'flagged', payment_id: p.id };
   };
+  // Step 50: the payment as the portal's refunds read it, and the notes about them (test/paypal-refund.test.js has their rules).
+  s.paypalCapture = async (captureId) => s.payments.find((x) => x.capture_id === captureId) || null;
+  s.refundNotes = async () => [];
+  s.refundNote = async (action, id, details) => { log('refundNote', { action, id, details }); };
   s.flagRecord = async (a) => {
     log('flagRecord', a);
     const p = s.payments.find((x) => x.environment === a.env && ((a.captureId && x.capture_id === a.captureId) || (a.orderId && x.order_id === a.orderId)));
@@ -474,6 +485,7 @@ test('start: the amount is the sign-up\'s own total in USD, whatever the browser
   assert.equal(ctx.cancel_url, `${SITE}/pay?paypal=cancel`);
   assert.equal(ctx.shipping_preference, 'NO_SHIPPING');
   assert.equal(ctx.user_action, 'PAY_NOW');
+  assert.equal(ctx.landing_page, 'GUEST_CHECKOUT', 'paying by card is offered first, for people without an account (step 50)');
   assert.equal(createCalls(w.pp)[0].requestId, requestIdFor('order', 'live', r.id, 1));
   assert.ok(createCalls(w.pp)[0].requestId.length <= 108);
   assert.equal(w.store.audit.filter((x) => x.action === 'payment_started').length, 1);
@@ -543,6 +555,29 @@ test('return capture marks paid: paypal, at the capture time, by nobody, the cap
   assert.equal(cc[0].requestId, requestIdFor('capture', 'live', orderId));
   assert.equal(cc[0].prefer, 'return=representation');
   assert.deepEqual(w.store.audit.map((x) => x.action), ['payment_started', 'payment_captured']);
+});
+
+test('a paid sign-up’s answer says which event’s sunset its receipt has (step 50); no other does, and paying never waits for it', async () => {
+  const w = world();
+  const r = w.store.addSignup();
+  const face = (a) => [a.data.signup.event.slug, a.data.signup.event.sunset_time];
+  assert.deepEqual(face(await w.call('info', { token: r.pay_token })), [undefined, undefined]);
+  await w.call('start', { token: r.pay_token });
+  const orderId = w.store.payments[0].order_id;
+  w.pp.approve(orderId);
+  const paid = await w.call('capture', { order_id: orderId });
+  assert.deepEqual([paid.data.outcome, ...face(paid)], ['paid', 'dec19', '17:28:00']);
+  assert.deepEqual(face(await w.call('info', { token: r.pay_token })), ['dec19', '17:28:00']);
+  assert.deepEqual(w.store.calls.filter((c) => (c.name || c[0]) === 'sunsetOf').length, 2);
+  // Approved, the tab closed and the link opened again: pressing Pay captures it, and the receipt is the same one.
+  const v = world(), q = v.store.addSignup();
+  await v.call('start', { token: q.pay_token });
+  v.pp.approve(v.store.payments[0].order_id);
+  const later = await v.call('start', { token: q.pay_token });
+  assert.deepEqual([later.data.outcome, ...face(later)], ['paid', 'dec19', '17:28:00']);
+  w.store.noSunset = true;
+  const without = await w.call('info', { token: r.pay_token });
+  assert.deepEqual([without.status, without.data.signup.status, ...face(without)], [200, 'paid', undefined, undefined]);
 });
 
 test('return twice, or pay twice: charged and recorded once', async () => {

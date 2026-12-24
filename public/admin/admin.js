@@ -232,9 +232,18 @@
   function loadEditorFiles() { return editorFiles.load(); }
   // Step 23: the help screen (#help) needs help.js, Editor Mode's topics and the portal's, and nothing else of Editor Mode.
   var helpFiles = fileGroup(EDITOR_FILES.filter(function (f) { return f[1] === 'SCHELP'; }), false);
-  // Step 49: Payments has files of its own, for owners, which no other screen loads.
-  var PAY_FILES = [['/admin/payments.css'], ['/admin/payments.js', 'loadPayments']];
+  // Step 49: Payments has files of its own, for owners, which no other screen loads. Step 50: but paypal.js, which a
+  // sign-up paid online loads too, for its refund.
+  var PAY_FILES = [['/admin/payments.css'], ['/admin/paypal.js', 'drawRefunds'], ['/admin/payments.js', 'loadPayments']];
   var OWN = { help: helpFiles, payments: fileGroup(PAY_FILES, false) };
+  var paypalFiles = fileGroup(PAY_FILES.slice(1, 2), false);
+  /** A sign-up's PayPal payments: what went back, what is on its way, and the button that sends the rest. */
+  P.refunds = function (list, o) {
+    var box = h('div', { class: 'row' });
+    function draw() { if (paypalFiles.ready()) P.drawRefunds(box, list, o); else box.textContent = 'The refund could not open. Refresh to try again.'; }
+    if (paypalFiles.ready()) draw(); else paypalFiles.load().then(draw);
+    return box;
+  };
   function openEditorFiles() {
     var host = $('[data-bind="editor"]');
     function line(kids) {

@@ -15,7 +15,7 @@ checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `12` from step 46 (`11` from step 43, `10` from step 41, `9` from step 40, `8` from step 39, `7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "Schema 9 (step 40)", "Schema 10 (step 41)", "Schema 11 (step 43)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
+| `schema` | `13` from step 50 (`12` from step 46, `11` from step 43, `10` from step 41, `9` from step 40, `8` from step 39, `7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "Schema 9 (step 40)", "Schema 10 (step 41)", "Schema 11 (step 43)", "Schema 12 (step 46)", "Schema 13 (step 50)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
 | `theme` | From step 14 `{ id, motion, water, sound }`: from step 28 the colour set (`dusk`, `graphite`, `sunrise` or `high-contrast`; before it the theme, `start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see [themes.md](themes.md) and [look.md](look.md)). Schemas 1 and 2 had the string `"start-line"` |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
 | `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
@@ -260,6 +260,20 @@ anything the team wrote is kept as it is.
 
 `test/site-evening-words.test.js` holds the step, and that no default word a visitor reads speaks of the build. No migration: the
 same jsonb column.
+
+## Schema 13 (step 50)
+
+Schema 13 names the pay page's states. `lib/site/upgrade.js`'s step 12 → 13 (`from12`) adds sixteen words with their default
+text (`WORDS_50`) and changes none, so a page the team wrote keeps every word of theirs.
+
+- **Fourteen names** (`pay.<state>.title`), one on each state's chip: confirming "One moment", declined "Declined", unfinished
+  "Not finished", cancel "Not paid yet", pending "Clearing", flagged "Being checked", test "A test payment", nothing "Nothing
+  to pay", refunded "Refunded", over "It has taken place", off "Pay at check-in", not_found "Not found", error "That did not
+  work", and receipt "Your receipt", the page's title once it is paid. Paid's was there before.
+- **Two for the receipt's total**: `pay.receipt.paypal` "Paid with PayPal" and `pay.receipt.paid` "Paid".
+
+They are in Editor Mode under Pages, Pay page, with the rest of its words. The state of every one:
+[paypal.md](paypal.md), "How a payment goes".
 
 ## How a page is drawn
 

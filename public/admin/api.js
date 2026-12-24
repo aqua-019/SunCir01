@@ -350,7 +350,13 @@
   /* The payments record (owners, step 49). q: '?method=&event=&when=&before=' for the list, or '?unpaid=1' for who still
      owes; '/entry?id=' for one sign-up's receipt; '/export?…' with file for the CSV. */
   function payments(q, file) { return request('GET', 'payments' + q, null, file); }
-  window.SCADMIN.payments = payments;
+  /* POST payments/refund (owners, step 50): through PayPal, all that is left of the payment or a part (cents, or null).
+     refunded: what had gone back when they looked. ask: only how the one on its way stands. Answers { outcome: 'refunded',
+     'part' or 'pending', amount_cents, refunded_cents, of_cents }. */
+  function refund(id, refunded, cents, ask) {
+    return request('POST', 'payments/refund', Object.assign({ id: id, refunded_cents: refunded }, cents == null ? {} : { amount_cents: cents }, ask ? { only_ask: true } : {}));
+  }
+  Object.assign(window.SCADMIN, { payments: payments, refund: refund, checkPayPal: function () { return request('POST', 'payments/check', {}); } });
   window.SCADMIN.numbers = numbers;
   window.SCADMIN.numbersExport = numbersExport;
   window.SCADMIN.activity = activity;

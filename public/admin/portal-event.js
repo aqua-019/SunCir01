@@ -489,7 +489,7 @@
           (notIn ? payAndCheckIn : markPaid)(r, m[0], note(), r.id + ':owes:' + m[0]);
         });
       })),
-      textBox(r, 'owes-note', { type: 'text', maxlength: '200' }, 'Note, optional', null),
+      textBox(r, 'owes-note', { type: 'text', maxlength: '200' }, 'Note, optional', D.NOTE_KEPT),
       notIn ? button(notIn < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes', 'lk-btn lk-ledge lk-48 still-owes', r.id + ':still-owes', function () {
         checkin(r, null, true, r.id + ':still-owes');
       }) : null
@@ -562,6 +562,8 @@
       r.payment_note ? h('p', { class: 'reg-note', text: 'Note: ' + r.payment_note }) : null,
       r.entries && r.entries.length ? panel(r, 'how', 'How this was paid', [D.entryLines(r.entries)]) : null];
     if (online && r.paypal.paid_online.capture_id) head.push(h('p', { class: 'reg-note reg-cap', text: 'PayPal capture ' + r.paypal.paid_online.capture_id }));
+    // Step 50: what went back through PayPal, and the button that sends it.
+    if (owner && r.paypal) head.push(P.refunds(r.paypal.payments, { who: r.people[0].name, done: function (said) { state.note = said; loadEvent(true); } }));
     if (!owner && (s === 'comp' || s === 'refunded')) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Only an owner can change a comp or refunded sign-up.' })));
     if (!owner && s === 'unpaid') return h('section', { class: 'reg-paybox' }, head);
     if (!owner && online) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Paid online. Only an owner can change it.' })));
@@ -571,7 +573,7 @@
     if (owner && (s === 'paid' || s === 'refunded')) options.push(['refunded', 'Refunded']);
     var picked = draft(r.id + ':pay-status', s);
     var methodBox = choice(r, 'pay-method', METHODS, r.payment_method, 'How they paid');
-    var noteBox = textBox(r, 'pay-note', { type: 'text', maxlength: '200', value: r.payment_note || '' }, 'Note, optional', null);
+    var noteBox = textBox(r, 'pay-note', { type: 'text', maxlength: '200', value: r.payment_note || '' }, 'Note, optional', D.NOTE_KEPT);
     // Marking money taken or given back by hand is held (step 47); the rest is pressed.
     var holds = function (to) { return to !== s && (to === 'paid' || to === 'refunded'); };
     var saveBtn = h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', 'data-k': r.id + ':pay-save', text: 'Save payment' });
@@ -602,8 +604,7 @@
     // A sign-up paid online asks about PayPal too.
     function payPalToo(b, next) {
       if (!online) return next();
-      ask({ title: 'Save the change anyway?', text: 'This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money, ' +
-        'and a refund happens in PayPal.', yes: 'Save it anyway', from: b }, next);
+      ask({ title: 'Save the change anyway?', text: 'This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money.', yes: 'Save it anyway', from: b }, next);
     }
     hold(holdBtn, function () { var c = change(); return c && words(c); }, function () { var c = change(); payPalToo(holdBtn, function () { save(c, holdBtn); }); });
     var statusBox = choice(r, 'pay-status', options, s, 'Status', shape);
@@ -617,7 +618,7 @@
         if (c.to === s) return save(c, saveBtn);
         ask(Object.assign(words(c), { from: saveBtn }), function () { save(c, saveBtn); });
       });
-    } }, [online ? h('p', { class: 'lk-note', text: 'Paid online with PayPal. The money is in PayPal: changing this here does not refund it. Refund in PayPal first; a full refund there marks this sign-up refunded by itself.' }) : null,
+    } }, [online ? h('p', { class: 'lk-note', text: 'Paid online with PayPal, and the money is there: changing this here moves none of it. Refund it instead, and the sign-up is marked refunded by itself.' }) : null,
       statusBox, methodBox, noteBox, saveBtn, holdBtn]);
     return h('section', { class: 'reg-paybox' }, head.concat(panel(r, 'pay', s === 'unpaid' ? 'Other payment changes' : 'Change payment', [form])));
   }
@@ -742,7 +743,7 @@
     if (r.payment_status !== 'paid') return null;
     return paidOnline(r)
       ? onlineLine(r) + (r.paypal.paid_online.capture_id ? ' (capture ' + r.paypal.paid_online.capture_id + ')' : '') +
-        '. Refund it in PayPal first: removing the sign-up does not give the money back, and a refund cannot be made from here.'
+        '. Refund it first: removing the sign-up does not give the money back.'
       : 'This sign-up is marked paid: ' + dollars(r.total_cents) + (paidLine(r) ? ' ' + paidLine(r) : '') +
         '. Removing it does not give any money back. Settle that with them first.';
   }

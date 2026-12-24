@@ -5,7 +5,7 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 ## Where things stand
 
 - 0.3 to 0.7 are complete (steps 1 to 42). What each step did, and what comes next: [docs/roadmap.md](docs/roadmap.md).
-- 0.8 is under way (steps 43 to 52, done to 49): lighter files, one kit, colour depth and motion, the portal, and payments. Its steps
+- 0.8 is under way (steps 43 to 52, done to 50): lighter files, one kit, colour depth and motion, the portal, and payments. Its steps
   and the rules each one keeps: [docs/design/0.8/README.md](docs/design/0.8/README.md).
 - Migrations 0012 to 0020 are applied to production: [docs/database.md](docs/database.md).
 
@@ -103,6 +103,7 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 | Running it locally, the seeds, the waiting passes | [docs/running.md](docs/running.md) |
 | The payments record, Payments, every payment and refund | [docs/payments.md](docs/payments.md) |
 | Paying online, PayPal | [docs/paypal.md](docs/paypal.md) |
+| Turning PayPal on, on the call with Sasha | [docs/paypal-turn-on.md](docs/paypal-turn-on.md) |
 | Photos, video and flyers, Vercel Blob | [docs/media.md](docs/media.md) |
 | The site document, drawing and caching the pages, versions | [docs/site-document.md](docs/site-document.md) |
 | Editor Mode, help, the publish checklist, two editors | [docs/editor.md](docs/editor.md) |

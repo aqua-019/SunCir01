@@ -253,6 +253,9 @@ would.
   file name, content id and the base64 content) and answers the same key with the first id.
 - **PayPal** makes orders and captures; an order waits for approval, which says how its capture goes: approved,
   pending or declined. The same `PayPal-Request-Id` answers the first result, so nothing is captured twice.
+  From step 50 it takes refunds, whole or in part, and `POST /__fakes/paypal/refunds` says how the next ones go: sent at once,
+  on their way, failed, refused with one of PayPal's codes, or answered late. `POST /__fakes/paypal/webhook` changes what it
+  says of the webhook: another address, events missing, or none with that ID.
 - **Blob** signs uploads, keeps the bytes sent to the presigned URL and answers `head()` truthfully.
 - **The clock** (step 48): `POST /__test/settings {"clock":"15:30"}` makes that hour of today the time `GET today` works with, and
   `{"clock":null}` gives it back (`settings({ clock })` in a journey, given back after each). Only that route takes it: the event
@@ -267,6 +270,8 @@ would.
   public host and PayPal's approval page (which sends the browser back to `/pay?paypal=return&token=<order id>`).
 - **On or off per test.** `/__test/settings` turns email, PayPal and Blob on or off by setting or removing the same
   environment variables the code reads (fake values). Each is tested both ways; after every test all three are on.
+  From step 50 `paypal` can also be `'half'` (no webhook ID, no `SITE_URL`), `'refused'` (keys PayPal does not take) or
+  `'live'` (`PAYPAL_ENV=live` against the same stand-in, so that payments are in the record).
   From step 12 `{ preview: true }` sets `VERCEL_ENV=preview`, so publishing is refused as on a preview deployment;
   after every test it is off again.
   `{ database: false }` makes every request from the server to Supabase fail as with the database stopped (the stack

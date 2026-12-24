@@ -85,7 +85,7 @@ export function assetsOf(html, base = '') {
 }
 
 /** Payments' own files (PAY_FILES in admin.js, step 49), which nobody else loads: weighed apart, for they have a budget of their own. */
-const PAYMENTS = ['admin/payments.css', 'admin/payments.js'];
+const PAYMENTS = ['admin/payments.css', 'admin/paypal.js', 'admin/payments.js'];
 
 /** What `/` and the portal send, compressed one file at a time: [[what, bytes from public/, bytes from dist/]]. */
 async function sizes() {

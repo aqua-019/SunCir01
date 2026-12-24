@@ -114,11 +114,11 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
   assert.deepEqual(THEMES, ['dusk', 'graphite', 'sunrise', 'high-contrast']);
   assert.deepEqual(SWITCHES.map((w) => w.id), ['motion', 'water', 'sound']);
   assert.deepEqual({ ...THEME_DEFAULT }, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.equal(SCHEMA, 12);
+  assert.equal(SCHEMA, 13);
   assert.deepEqual(defaultDocument().theme, { id: 'dusk', motion: true, water: true, sound: true });
-  assert.equal(defaultDocument().schema, 12);
+  assert.equal(defaultDocument().schema, 13);
   const spec = specJson();
-  assert.equal(spec.schema, 12);
+  assert.equal(spec.schema, 13);
   assert.deepEqual(spec.themes.map((t) => t.name), ['Dusk', 'Graphite', 'Sunrise', 'High contrast']);
   assert.deepEqual(spec.themes.map((t) => t.id), THEMES);
   assert.ok(spec.themes.every((t) => t.name && t.line && t.swatches.length === 5));
@@ -132,7 +132,7 @@ test('the spec: four colour sets, three switches, Dusk with every switch on by d
 test('a schema 2 document (any step 13 version) upgrades to Dusk with every switch on, and draws as the default', () => {
   const two = asSchema2(defaultDocument());
   const up = upgrade(two);
-  assert.equal(up.schema, 12);
+  assert.equal(up.schema, 13);
   assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(two.theme, 'start-line', 'the upgrade leaves its argument alone');
   assert.deepEqual(up, defaultDocument());
@@ -145,7 +145,7 @@ test('a schema 2 document (any step 13 version) upgrades to Dusk with every swit
 
 test('production\'s version 1 (schema 1) comes up through every step, in Dusk, and draws exactly as the default', () => {
   const up = upgrade(clone(V1));
-  assert.equal(up.schema, 12);
+  assert.equal(up.schema, 13);
   assert.deepEqual(up.theme, { id: 'dusk', motion: true, water: true, sound: true });
   assert.equal(up.words['hero.board.see'], 'See the board');
   assert.ok(!('hero.board.register' in up.words), 'the card\'s own Register words are gone');
@@ -167,7 +167,7 @@ test('every schema from 2 to 9 comes up to the default document, and draws as it
     assert.equal(old.schema, n);
     assert.equal(validate(old).ok, false, `schema ${n} is not the current schema`);
     const up = upgrade(old);
-    assert.equal(up.schema, 12, `schema ${n}`);
+    assert.equal(up.schema, 13, `schema ${n}`);
     assert.deepEqual(up, def, `schema ${n}`);
     assert.equal(validate(up).ok, true, `schema ${n}`);
     for (const page of PAGES) assert.equal(draw(old, page), draw(def, page), `schema ${n} ${page}`);

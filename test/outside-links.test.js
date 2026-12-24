@@ -21,6 +21,9 @@ const OLD_SITE = [OLD_SPONSORS_PAGE];
 // Addresses that are not links: a name for a kind of XML, an XMP block's mark, and the example in a field's hint.
 const NOT_LINKS = [/^http:\/\/www\.w3\.org\/(2000\/svg|1999\/xlink)$/, /^http:\/\/ns\.adobe\.com\/xap\//, /^https:\/\/example\.com\b/];
 
+// The guide the portal's "Is PayPal ready?" opens (step 50): this repository's own page, for owners.
+const OUR_DOCS = 'https://github.com/aqua-019/SunCir01/blob/main/docs/';
+
 // What is wrong with an address on another site, or null.
 function wrong(url) {
   if (!/^https:\/\//.test(url)) return 'not https';
@@ -73,10 +76,13 @@ test('the default document: every link to another site is https, on a named host
   for (const url of OLD_SITE) assert.ok(roadmap.includes(`\`${url}\``), `${url} is in docs/roadmap.md's 1.0 list`);
 });
 
-test('the templates, public/ and the seeds have no other link to another site', () => {
+test('the templates, public/ and the seeds have no other link to another site, but one to our own guide, which is there', () => {
   const files = [...filesUnder('site/templates'), ...filesUnder('public'), ...readdirSync(join(ROOT, 'scripts')).filter((f) => /seed.*\.mjs$/.test(f)).map((f) => `scripts/${f}`)];
   assert.ok(files.length > 60, `${files.length} files read`);
-  const bad = files.flatMap((f) => addressesIn(read(f)).filter((url) => !NOT_LINKS.some((n) => n.test(url)))
+  const guides = files.flatMap((f) => addressesIn(read(f)).filter((url) => url.startsWith(OUR_DOCS)).map((url) => [f, url]));
+  assert.deepEqual(guides, [['public/admin/paypal.js', `${OUR_DOCS}paypal-turn-on.md`]]);
+  assert.match(read('docs/paypal-turn-on.md'), /^# Turning PayPal on$/m);
+  const bad = files.flatMap((f) => addressesIn(read(f)).filter((url) => !NOT_LINKS.some((n) => n.test(url)) && !url.startsWith(OUR_DOCS))
     .map((url) => [f, url, wrong(url)]).filter(([, , w]) => w));
   assert.deepEqual(bad, []);
 });

@@ -10,6 +10,7 @@ import { skip, rows, value, run, lit, uid, actors, makeEvent, makeSignup, cleanu
 
 const { db } = skip ? {} : await import('../../lib/db.js');
 const { supabaseStore } = skip ? {} : await import('../../lib/admin/store.js');
+const { payStore } = skip ? {} : await import('../../lib/pay/store.js');
 
 const MIGRATION = readFileSync(new URL('../../supabase/migrations/0020_payments_record.sql', import.meta.url), 'utf8');
 const START = MIGRATION.slice(MIGRATION.indexOf('-- start rows: begin'), MIGRATION.indexOf('-- start rows: end'));
@@ -228,6 +229,49 @@ test('PayPal money a sign-up did not owe waits outside the record until it is gi
   await l.captured({ p_capture_status: 'REFUNDED' });
   assert.deepEqual(entriesOf(late.id), ['payment paypal 2000', 'refund paypal 2000']);
   assert.equal(value(`select payment_status from public.registrations where id = ${lit(late.id)}`), 'unpaid');
+});
+
+test('a refund from the portal reads its payment and its notes, and writes PayPal’s word as nobody’s (step 50)', { skip }, async () => {
+  const { owner } = actors();
+  const ev = makeEvent(), s = makeSignup(ev), store = supabaseStore();
+  const o = await order(s.id);
+  await o.captured();
+  const p = await store.paypalPayment(o.id);
+  assert.deepEqual([p.id, p.capture_id, p.captured_cents, p.refunded_cents, p.environment, p.status, p.captured_currency], [o.id, o.capture, 2000, 0, 'live', 'completed', 'USD']);
+  assert.deepEqual(p.registrations, { payment_status: 'paid', payment_ref: o.capture });
+  assert.deepEqual([(await store.paypalCapture(o.capture)).id, await store.paypalCapture('NOPE'), await store.paypalPayment(ev.id)], [o.id, null, null]);
+
+  // An owner's press is theirs; what PayPal says about it is nobody's. Newest first.
+  await store.audit(owner, 'payment_refund_asked', 'payment', o.id, { before_cents: 0 });
+  await store.refundNote('payment_refund_pending', o.id, { before_cents: 0, amount_cents: 500, try: 0, refund_id: 'R1' });
+  await store.refundNote('payment_refund_failed', o.id, { before_cents: 0, amount_cents: 500, try: 0, refund_id: 'R1', reason: 'failed' });
+  await store.refundNote('payment_refund_arrived', o.id, { before_cents: 0, amount_cents: 500, try: 1, refund_id: 'R2', asked_by: owner });
+  const notes = await store.refundNotes(o.id);
+  assert.deepEqual(notes.map((n) => [n.action, n.target_id, n.details.refund_id ?? null, n.staff_id]), [
+    ['payment_refund_arrived', o.id, 'R2', null], ['payment_refund_failed', o.id, 'R1', null], ['payment_refund_pending', o.id, 'R1', null], ['payment_refund_asked', o.id, null, owner]]);
+  assert.ok((await store.refundNotes()).some((n) => n.target_id === o.id));
+  assert.deepEqual(rows(`select action, coalesce(staff_id::text, '-') from public.audit_log where target_id = ${lit(o.id)} and action like 'payment_refund_%' order by created_at`),
+    [['payment_refund_asked', owner], ['payment_refund_pending', '-'], ['payment_refund_failed', '-'], ['payment_refund_arrived', '-']]);
+
+  assert.equal((await store.refundRecord({ captureId: o.capture, refundCents: 500, totalRefundedCents: 500, currency: 'USD', env: 'live' })).outcome, 'flagged');
+  assert.deepEqual(entriesOf(s.id), ['payment paypal 2000', 'refund paypal 500']);
+  // The webhook clears the flag of a part an owner asked for here, as that owner.
+  assert.equal((await store.resolvePayment(owner, o.id)).changed, true);
+  assert.equal(value(`select flag_resolved_by from public.payments where id = ${lit(o.id)}`), owner);
+  // The sign-up removed: its payment is still found by the pass code, and stands with no sign-up.
+  await rpc('admin_remove_registration', { p_actor: owner, p_registration_id: s.id }).catch(() => run(`delete from public.registrations where id = ${lit(s.id)}`));
+  const left = await store.paypalPaymentsOf(o.passCode);
+  assert.deepEqual(left.map((x) => [x.id, x.registrations, x.refunded_cents]), [[o.id, null, 500]]);
+});
+
+test('the pay page’s receipt: its event’s address and sunset, by the pay token and by PayPal’s order (step 50)', { skip }, async () => {
+  const ev = makeEvent(), s = makeSignup(ev), store = payStore();
+  run(`update public.events set sunset_time = '20:28' where id = ${lit(ev.id)}`);
+  const o = await order(s.id), slug = value(`select slug from public.events where id = ${lit(ev.id)}`);
+  const token = value(`select pay_token from public.registrations where id = ${lit(s.id)}`), orderId = value(`select order_id from public.payments where id = ${lit(o.id)}`);
+  assert.deepEqual(await store.sunsetOf({ token }), { slug, sunset_time: '20:28:00' });
+  assert.deepEqual(await store.sunsetOf({ orderId }), { slug, sunset_time: '20:28:00' });
+  assert.equal(await store.sunsetOf({ token: '0'.repeat(64) }), null);
 });
 
 test('a sandbox payment is never in the record, nor its refund, nor what the team does to it', { skip }, async () => {

@@ -82,66 +82,73 @@
   // Which message a sign-up gets. s: the sign-up as the server answers it (or null); online, sandbox: from the answer;
   // outcome: what just happened ('paid', 'already', 'not_needed', 'pending', 'declined', 'expired', 'not_approved',
   // 'test', 'flagged', 'refunded', or 'cancel' when the person left PayPal), or null on a plain visit.
-  // Answers { tone: 'ok' | 'bad' | '', mark, title, text, also: [], button: null | { act: 'pay' | 'check', label } }.
+  // Answers { tone: 'ok' | 'bad' | '', mark, title, text, also: [], button: null | { act: 'pay' | 'check', label }, receipt }.
+  // title: the state's name, on its chip (step 50). receipt: it is paid, so the box is its receipt.
   // mark (step 31) is the state's status chip: 'ok' (paid), 'bad' (declined, not finished, a test or flagged payment,
   // a broken link), 'wait' (PayPal still clearing), 'info' (nothing to pay online, left PayPal, online off), or '' when
   // the sign-up can be paid and the button says it all.
   function view(s, online, sandbox, outcome, flag) {
-    var v = { tone: '', mark: '', title: '', text: '', also: [], button: null };
-    if (!online) { v.mark = 'info'; v.text = OFF; return v; }
-    if (!s) { v.tone = 'bad'; v.mark = 'bad'; v.text = BAD_LINK; return v; }
+    var v = { tone: '', mark: '', title: '', text: '', also: [], button: null, receipt: false };
+    if (!online) { v.mark = 'info'; v.title = T('pay.off.title'); v.text = OFF; return v; }
+    if (!s) { v.tone = 'bad'; v.mark = 'bad'; v.title = T('pay.not_found.title'); v.text = BAD_LINK; return v; }
     var payBtn = { act: 'pay', label: T('pay.button', { total: dollars(s.total_cents) }) };
     var again = { act: 'pay', label: T('pay.again') };
     var unpaid = s.status === 'unpaid', open = unpaid && !s.event_over && !s.pending;
 
     if (outcome === 'test') {
       v.tone = 'bad'; v.mark = 'bad';
+      v.title = T('pay.test.title');
       v.text = T('pay.test.message');
       return v;
     }
     if (outcome === 'flagged') {
       v.tone = 'bad'; v.mark = 'bad';
+      v.title = T('pay.flagged.title');
       v.text = flag === 'already_paid' ? T('pay.flagged.already') : T('pay.flagged.mismatch');
       return v;
     }
     if (outcome === 'declined' && open) {
       v.tone = 'bad'; v.mark = 'bad';
+      v.title = T('pay.declined.title');
       v.text = T('pay.declined.message');
       v.button = again;
       return v;
     }
     if ((outcome === 'expired' || outcome === 'not_approved') && open) {
       v.tone = 'bad'; v.mark = 'bad';
+      v.title = T('pay.unfinished.title');
       v.text = T('pay.unfinished.message');
       v.button = again;
       return v;
     }
     if (outcome === 'cancel' && open) {
       v.mark = 'info';
+      v.title = T('pay.cancel.title');
       v.text = T('pay.cancel.message');
       v.button = again;
       return v;
     }
 
     if (s.status === 'paid') {
-      v.tone = 'ok'; v.mark = 'ok';
+      v.tone = 'ok'; v.mark = 'ok'; v.receipt = true;
       v.title = T('pay.paid.title');
       v.text = s.paid_online || outcome === 'paid' || outcome === 'already' ? seeYou(s) : T('pay.paid.message', { see_you: seeYou(s) });
       return v;
     }
-    v.mark = 'info';
+    v.mark = 'info'; v.title = T('pay.nothing.title');
     if (s.status === 'comp') { v.text = T('pay.comp.message', { see_you: seeYou(s) }); return v; }
     if (s.status === 'free') { v.text = T('pay.free.message', { see_you: seeYou(s) }); return v; }
-    if (s.status === 'refunded') { v.text = T('pay.refunded.message'); return v; }
+    if (s.status === 'refunded') { v.title = T('pay.refunded.title'); v.text = T('pay.refunded.message'); return v; }
     if (!unpaid) { v.text = T('pay.not_unpaid.message'); return v; }
     if (s.pending || outcome === 'pending') {
       v.mark = 'wait';
+      v.title = T('pay.pending.title');
       v.text = T('pay.pending.message');
       return v;
     }
-    if (s.event_over) { v.text = T('pay.over.message'); return v; }
+    if (s.event_over) { v.title = T('pay.over.title'); v.text = T('pay.over.message'); return v; }
     if (!(s.total_cents > 0)) { v.text = T('pay.zero.message'); return v; }
-    v.mark = '';
+    v.mark = ''; v.title = '';
     v.button = payBtn;
     v.also.push(T('pay.also.checkin'));
     v.also.push(T('pay.also.paypal'));
@@ -150,7 +157,7 @@
   }
 
   window.SCPAY = { dateLong: dateLong, clock: clock, dollars: dollars, whoText: whoText, tokenOf: tokenOf, returnOf: returnOf,
-    safeApproveUrl: safeApproveUrl, view: view, BAD_LINK: BAD_LINK, OFF: OFF };
+    safeApproveUrl: safeApproveUrl, view: view, sunOf: sunOf, BAD_LINK: BAD_LINK, OFF: OFF };
 
   // ---------------------------------------------------------------- the page
   var stateBox = document.querySelector('[data-bind="state"]');
@@ -194,9 +201,42 @@
     box.hidden = false;
   }
 
-  // Step 31: a state is a status chip (its tone's colour at 22% and its sign: a tick, the alert sign, a clock or the
-  // information sign; the site document has no one-word names for the states, so the chip carries the title where
-  // there is one) and its line under it. The button is the page's one Sun, 48 px.
+  // Step 50: once it is paid the box is its receipt: the event's own sunset over it, the one its card has on the home page
+  // (public/shared/sunset.js), and what was paid. The colours are the set's, as ui.js's art() reads them.
+  var SUN = { night: '--sky-1', dusk: '--sky-2', rose: '--mauve', teal: '--tide', coral: '--water-coral', gold: '--water-gold', sun: '--sun-1', deep: '--water-deep', sea: '--water-sea', foam: '--water-foam' };
+  function dayOf(ymd) { var p = String(ymd || '').split('-'); return Date.UTC(+p[0], p[1] - 1, +p[2]) / 864e5; }
+  // What it is drawn from: today is the venue's own day.
+  function sunOf(e, today) {
+    var m = /^(\d{2}):(\d{2})/.exec(e.sunset_time || '');
+    return { month: +String(e.date || '').split('-')[1] || 1, minutes: m ? m[1] * 60 + +m[2] : null, days: dayOf(e.date) - dayOf(today) || 0, seed: e.slug || [e.name, e.date].join(' ') };
+  }
+  function drawSunset(e) {
+    var c = h('canvas', { class: 'pay-sun', 'data-bind': 'sunset', width: 800, height: 260, 'aria-hidden': 'true' }), x = c.getContext('2d', { willReadFrequently: true }), look = getComputedStyle(document.documentElement), set = {}, of, p, sky;
+    if (!window.SCSUNSET || !x) return;
+    Object.keys(SUN).forEach(function (k) {
+      x.fillStyle = look.getPropertyValue(SUN[k]).trim(); x.fillRect(0, 0, 1, 1);
+      set[k] = [].slice.call(x.getImageData(0, 0, 1, 1).data, 0, 3);
+    });
+    of = sunOf(e, new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }));
+    of.w = c.width; of.h = c.height;
+    p = window.SCSUNSET.sunset(of, set);
+    sky = x.createLinearGradient(0, 0, 0, p.horizon);
+    function dot(d) { x.fillStyle = d.colour; x.beginPath(); x.arc(d.x, d.y, d.r, 0, 6.2832); x.fill(); }
+    p.sky.forEach(function (s) { sky.addColorStop(s.at, s.colour); });
+    x.fillStyle = sky; x.fillRect(0, 0, of.w, p.horizon); dot(p.sun);
+    x.fillStyle = p.water; x.fillRect(0, p.horizon, of.w, of.h - p.horizon); p.dots.forEach(dot);
+    bound('title').before(c);
+  }
+  function drawReceipt(on) {
+    var s = on && page.signup, old = bound('sunset');
+    if (old) old.remove();
+    bound('title').textContent = T(s ? 'pay.receipt.title' : 'pay.title');
+    bound('total-label').textContent = T(!s ? 'pay.total' : s.paid_online ? 'pay.receipt.paypal' : 'pay.receipt.paid');
+    if (s) drawSunset(s.event || {});
+  }
+
+  // Step 31: a state is a status chip (its tone's colour at 22%, its sign: a tick, the alert sign, a clock or the
+  // information sign, and from step 50 its name) and its line under it. The button is the page's one Sun, 48 px.
   var MARKS = {
     ok: '<path d="M4 12.5l5 5L20 6.5"/>', bad: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
     wait: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/>'
@@ -215,6 +255,7 @@
     // Back from PayPal in a tab that does not know the pay link: a new payment starts from the link itself.
     if (v.button && v.button.act === 'pay' && !page.token) { v.button = null; v.also = [T('pay.also.reopen')]; }
     stateBox.textContent = '';
+    drawReceipt(v.receipt);
     if (v.title || v.text) stateBox.appendChild(message(v.mark, v.tone, v.title, v.text));
     if (v.button) stateBox.appendChild(payButton(v.button));
     var sandboxNote = T('pay.also.sandbox');
@@ -222,12 +263,15 @@
   }
 
   // A refusal or a lost connection, in plain words. retry: a button that does the same again.
-  function drawError(text, retry) {
+  function drawError(text, retry, title) {
     loaded();
     stateBox.textContent = '';
-    stateBox.appendChild(message('bad', 'bad', '', text, 'alert'));
+    stateBox.appendChild(message('bad', 'bad', T(title || 'pay.error.title'), text, 'alert'));
     if (retry) stateBox.appendChild(payButton(retry));
   }
+
+  // The answers that say there is no such sign-up or payment; anything else is a hitch.
+  function gone(res) { return /^(400|404|409)$/.test(res.status) ? 'pay.not_found.title' : null; }
 
   function show(d, outcome) {
     page.online = d.online === true;
@@ -250,13 +294,13 @@
     API.payInfo(page.token).then(function (res) {
       if (res.ok && res.data) return show(res.data, outcome);
       if (res.status === 0) return drawError(T('pay.error.offline_info'));
-      drawError(API.errorOf(res).message || BAD_LINK);
+      drawError(API.errorOf(res).message || BAD_LINK, null, gone(res));
     });
   }
 
   function onPay(e) {
     var btn = e && e.currentTarget;
-    if (!page.token) return drawError(BAD_LINK);
+    if (!page.token) return drawError(BAD_LINK, null, 'pay.not_found.title');
     busy(btn, true, T('pay.busy.start'));
     store(page.token);
     API.payStart(page.token).then(function (res) {
@@ -293,7 +337,7 @@
         return drawError(API.errorOf(res).message || T('pay.error.capture'), { act: 'check', label: T('pay.check_again') });
       }
       store(null);
-      drawError(API.errorOf(res).message || T('pay.error.not_found'));
+      drawError(API.errorOf(res).message || T('pay.error.not_found'), null, gone(res));
     });
   }
   function onCheck(e) { capture(e && e.currentTarget); }
@@ -303,10 +347,10 @@
     page.token = tokenOf(location.hash) || (back ? stored() : null);
     if (back) cleanAddress();
     if (back && back.kind === 'return') {
-      if (!back.orderId) return drawError(T('pay.error.not_found'));
+      if (!back.orderId) return drawError(T('pay.error.not_found'), null, 'pay.not_found.title');
       page.orderId = back.orderId;
       // Show the sign-up while the payment is captured, if this tab knows it.
-      stateBox.appendChild(message('wait', '', '', T('pay.confirming')));
+      stateBox.appendChild(message('wait', '', T('pay.confirming.title'), T('pay.confirming')));
       return capture(null);
     }
     if (back && back.kind === 'cancel') { store(null); return loadInfo('cancel'); }
@@ -315,7 +359,7 @@
 
   window.addEventListener('hashchange', function () {
     var t = tokenOf(location.hash);
-    if (t && t !== page.token) { page.token = t; page.signup = null; loadInfo(null); }
+    if (t && t !== page.token) { page.token = t; page.signup = null; drawSignup(null); drawReceipt(false); stateBox.textContent = ''; loadInfo(null); }
   });
   start();
 })();

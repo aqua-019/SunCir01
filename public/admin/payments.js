@@ -45,7 +45,7 @@
       state.flags = Array.isArray(d.payment_flags) ? d.payment_flags : null;
       pm.paypal = d.paypal;
       drawFlags();
-      drawState(d.paypal);
+      P.drawReady(bound('paypal-state')[0], d.paypal);
     });
     return loadRecord();
   }
@@ -82,13 +82,7 @@
     });
   }
 
-  // ---------------------------------------------------------------- PayPal: the payments to check, and how it is set up
-  function drawState(p) {
-    var el = bound('paypal-state')[0], w = P.paypalWords(p);
-    el.textContent = '';
-    el.hidden = !w;
-    if (w) { el.appendChild(h('b', { text: w.head })); el.appendChild(document.createTextNode(w.more.length ? ' ' + w.more.join(' ') : '')); }
-  }
+  // ---------------------------------------------------------------- the PayPal payments to check
   function drawFlags() {
     var box = bound('flags')[0], list = state.flags;
     box.textContent = '';
@@ -96,7 +90,7 @@
     if (!list.length) return;
     box.appendChild(h('div', { class: 'flags-card' }, [
       h('h2', { class: 'sub', text: 'PayPal payments to check' }),
-      h('p', { class: 'hint', text: 'Refunds happen in PayPal, not here. Once one is dealt with there, mark it here.' }),
+      h('p', { class: 'hint', text: 'Give the money back where they are owed it, or settle it with them. Then mark it here.' }),
       h('ul', { class: 'flag-list lk-rows' }, list.map(function (f) {
         var where = f.event ? f.event.name + (f.event.event_date ? ' · ' + day(f.event.event_date) : '') : 'An event';
         var outside = f.reason === 'already_paid' || f.reason === 'amount_mismatch';   // 0020: it waits for an owner
@@ -104,6 +98,7 @@
           h('p', null, [h('b', { text: where + ' · ' + (f.pass_code ? ending(f.pass_code) : 'a sign-up') + (f.removed ? ' (removed)' : '') })]),
           h('p', { text: P.flagText(f) + (outside ? ' It is not in the total below.' : '') }),
           h('p', { class: 'hint', text: [P.captureLine(f), f.at ? 'flagged ' + when(f.at) : null].filter(Boolean).join(' · ') }),
+          P.refunds([f], { who: whose(f.pass_code), k: 'flag', done: function (said) { state.note = said; loadPayments(); } }),
           h('div', { class: 'row' }, [
             f.event && f.event.slug && !f.removed ? h('a', { class: 'lk-btn lk-clear lk-40', href: '#event/' + f.event.slug, text: 'Open the event' }) : null,
             h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Mark as dealt with', onclick: function () { resolve(f, this); } })
@@ -126,6 +121,7 @@
   }
 
   // ---------------------------------------------------------------- words
+  function whose(code) { return 'the sign-up with the ' + ending(code || ''); }
   function ending(code) { return 'pass ending ' + E.normCode(code).slice(-4); }
   function by(m) { return m === 'other' ? 'another way' : 'by ' + (m === 'cash' || m === 'card' ? m : WORD[m]); }
   function minus(c) { return '\u2212' + dollars(c); }
@@ -242,16 +238,18 @@
   function receipt() {
     var d = pm.receipt, r = d && d.registration;
     if (!d) return [h('p', pm.wrong ? { class: 'msg-err', role: 'alert', text: pm.wrong } : { class: 'hint', 'aria-busy': 'true', text: 'Reading the receipt…' })];
+    var pays = d.paypal ? d.paypal.payments : [];
     var link = r && d.event ? h('a', { class: 'lk-btn lk-clear lk-40', href: '#event/' + d.event.slug + '/signup/' + r.id, text: 'Open the sign-up' }) : null;
     return [
       h('h3', { text: (r ? r.names.join(', ') : 'A sign-up removed since') }),
       h('p', { class: 'hint', text: (d.event ? d.event.name + ' · ' + day(d.event.event_date) + ' · ' : '') + ending(d.pass_code) }),
       D.entryLines(d.entries),
+      pays.length ? P.refunds(pays, { who: r ? r.names[0] : whose(d.pass_code), done: function (said) { state.note = said; written(d.pass_code); } }) : null,
       pm.wrong ? h('p', { class: 'msg-err', role: 'alert', text: pm.wrong }) : null
-    ].concat(next(d, r, link));
+    ].concat(next(d, r, link, pays.some(function (p) { return p.can_refund_cents || p.on_its_way_cents; })));
   }
   /** What can be done next, by how the sign-up stands now. */
-  function next(d, r, link) {
+  function next(d, r, link, here) {
     function said(text, acts) { return [h('p', { class: 'pm-next', text: text }), h('div', { class: 'pm-acts' }, (acts || []).concat(link))]; }
     if (!r) return [h('p', { class: 'pm-next', text: 'The sign-up was removed. What was paid stays in the record.' })];
     if (r.payment_status === 'unpaid') return said(dollars(r.total_cents) + ' is owed now.', [h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-k': 'pm:owed', text: 'Record a payment', onclick: function () {
@@ -259,7 +257,7 @@
     } })]);
     if (r.payment_status !== 'paid') return said(r.payment_status === 'comp' ? 'Comp now: nothing is owed.' : 'Refunded: nothing more to give back.');
     if (r.online) {
-      return said('To give it back, refund it in PayPal. ' + (pm.paypal && pm.paypal.configured && pm.paypal.webhook === false
+      return said(here ? 'A refund goes back the way they paid, and shows here by itself.' : 'To give it back, refund it in PayPal. ' + (pm.paypal && pm.paypal.configured && pm.paypal.webhook === false
         ? 'Then mark it refunded on the sign-up: PayPal\'s notifications are not set up, so it does not show here by itself.' : 'It shows here by itself once PayPal has.'));
     }
     var b = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', 'data-k': 'pm:refund', text: 'Hold to record the refund' }), where = giveBack(r.payment_method, r.total_cents);
@@ -326,7 +324,7 @@
       fill([
         h('p', { class: 'pm-for' }, [h('b', { text: names(r.people) }), h('span', { text: (r.event ? r.event.name + ' · ' : '') + ending(r.pass_code) }), h('span', { class: 'pm-n', text: dollars(r.total_cents) })]),
         h('fieldset', { class: 'fld' }, [h('legend', { class: 'lbl', text: 'How did they pay?' }), D.choices('pm-method', D.METHODS, method, function (m) { method = m; err(); })]),
-        D.field('pm-note', 'Note, optional', textK), wrong,
+        D.field('pm-note', 'Note, optional', textK, D.NOTE_KEPT), wrong,
         h('div', { class: 'pm-acts' }, [b, one ? null : h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Someone else', onclick: find })])
       ]);
       D.$('input', d).focus();

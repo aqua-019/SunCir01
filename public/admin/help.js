@@ -290,7 +290,7 @@
       steps: [
         'Owners: open Payments, under More, and press Record a payment. Anyone on the team can do it on the sign-up instead: Mark paid.',
         'Type a few letters of their name, or the end of their pass code. Only sign-ups that still owe are there.',
-        'Choose how they paid. A note can say anything the books need.',
+        'Choose how they paid. A note is kept with the payment for good, and nobody can change it: leave out phone numbers and anything private.',
         'Press and hold until the gold has crossed the button. It is always for the whole amount they owe.',
         'Its receipt opens. What was recorded is never changed or deleted: a mistake is put right on the sign-up, and both stay.'
       ],
@@ -306,13 +306,13 @@
       keywords: ['payment', 'payments', 'find', 'receipt', 'who paid', 'how much', 'total', 'taken', 'history', 'cash', 'venmo', 'when', 'proof'] },
     { id: 'refund', title: 'How do I refund someone?', go: '#payments',
       steps: [
-        'Owners: give the money back first, the way it came. This only writes it down.',
-        'Open Payments, under More, find the payment and tap it.',
-        'Press and hold Hold to record the refund. It is for the whole amount.',
-        'Paid online? Refund it in PayPal. It shows here by itself, a part of it too.',
+        'Owners: open Payments, under More, find the payment and tap it. Or open the sign-up itself.',
+        'Paid online? Press Refund through PayPal. Choose all of it or a part, then press and hold. It goes back to the account or card that paid, and cannot be undone.',
+        'On its way means PayPal has it and has not sent it yet. It changes by itself. Ask PayPal again looks now.',
+        'Paid another way? Give the money back first, the way it came. Then press and hold Hold to record the refund: it only writes it down, for the whole amount.',
         'Refund a sign-up before you remove it: once it is gone, a refund by hand cannot be recorded.'
       ],
-      keywords: ['refund', 'give back', 'money back', 'return', 'cancel', 'cash', 'paypal', 'venmo', 'payment'] },
+      keywords: ['refund', 'give back', 'money back', 'send back', 'part', 'on its way', 'return', 'cancel', 'cash', 'paypal', 'venmo', 'payment'] },
     { id: 'payments-file', title: 'How do I download the payments for the books?', go: '#payments',
       steps: [
         'Owners: open Payments, under More, and choose what you want: an event, this year, or everything.',
@@ -324,14 +324,22 @@
     { id: 'payments', title: 'How do I deal with a PayPal payment to check?', go: '#payments',
       steps: [
         'Owners: open Payments, under More. Each one says what happened.',
-        'Refunds and disputes are dealt with in PayPal, not here.',
-        'Once it is dealt with there, press Mark as dealt with. Nothing changes in PayPal or on the sign-up.'
+        'Is the money theirs? Press Refund through PayPal beside it. A dispute is answered in PayPal, not here.',
+        'Once it is dealt with, press Mark as dealt with. That moves no money and changes nothing on the sign-up.'
       ],
       keywords: ['paypal', 'payment', 'refund', 'dispute', 'flag', 'check', 'twice', 'reversed', 'sandbox', 'online'] },
+    { id: 'paypal-ready', title: 'Is PayPal ready?', go: '#payments',
+      steps: [
+        'Owners: open Payments, under More. Is PayPal ready? has a line for each part. ✓ is ready, ! is missing or wrong, ? is not known yet.',
+        'With something missing it lists what it waits for: where in PayPal each one is, and where in Vercel it goes. The guide says it step by step.',
+        'Press Check now to ask PayPal: whether it takes the site\'s keys, and where it sends its notifications. Six times an hour at most.',
+        'A key is never typed into the portal and never shown by it. If anybody asks you to, it is not us.'
+      ],
+      keywords: ['paypal', 'ready', 'keys', 'client id', 'secret', 'sandbox', 'live', 'webhook', 'notifications', 'check now', 'turn on', 'vercel', 'online'] },
     { id: 'setup', title: 'How is the site set up?', go: '#setup',
       steps: [
         'Open How the site is set up, under More.',
-        'It says whether email is on, whether paying online is on (sandbox or live) and whether uploads work.',
+        'It says whether email is on, whether paying online is on and whether uploads work. For owners, Payments says how each part of PayPal stands.',
         'These are set where the site is hosted, not here. Ask an owner if one should change.'
       ],
       keywords: ['setup', 'set up', 'settings', 'email', 'off', 'on', 'paypal', 'sandbox', 'live', 'uploads', 'webhook'] },

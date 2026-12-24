@@ -147,9 +147,9 @@
 
   // A flag in plain words. amount is the payment's amount in cents; refunded what PayPal has refunded of it.
   var FLAG_WORDS = {
-    amount_mismatch: function () { return 'PayPal took a different amount from what this sign-up owes, so it was not marked paid. Check the payment in PayPal: refund it there, or settle the difference.'; },
-    already_paid: function (f) { return 'Paid twice: this sign-up was already paid another way when ' + dollars(f.amount_cents) + ' came in through PayPal. Refund the PayPal payment in PayPal.'; },
-    signup_removed: function (f) { return dollars(f.amount_cents) + ' came in through PayPal after this sign-up was removed. Refund it in PayPal.'; },
+    amount_mismatch: function () { return 'PayPal took a different amount from what this sign-up owes, so it was not marked paid. Refund the payment, or settle the difference.'; },
+    already_paid: function (f) { return 'Paid twice: this sign-up was already paid another way when ' + dollars(f.amount_cents) + ' came in through PayPal. Refund the PayPal payment.'; },
+    signup_removed: function (f) { return dollars(f.amount_cents) + ' came in through PayPal after this sign-up was removed. Refund it.'; },
     sandbox_real_signup: function () { return 'A sandbox (test) payment was made on a real sign-up. No money moved and nothing was changed.'; },
     partial_refund: function (f) { return dollars(f.refunded_cents) + ' of the ' + dollars(f.amount_cents) + ' PayPal payment was refunded in PayPal. The sign-up still shows paid: change it here if it should not.'; },
     reversed: function () { return 'PayPal reversed this payment: the money was taken back. The sign-up still shows paid: check in PayPal and change it here.'; },
