@@ -91,6 +91,7 @@ export function cleanup() {
     ${entriesGoneSql(`e.registration_id in (select id from dbt_regs) or e.event_id in (select id from dbt_events)
       or e.payment_id in (select id from public.payments where registration_id in (select id from dbt_regs) or event_id in (select id from dbt_events))`)}
     delete from public.payments where registration_id in (select id from dbt_regs) or event_id in (select id from dbt_events);
+    delete from public.bitcoin_invoices where registration_id in (select id from dbt_regs) or event_id in (select id from dbt_events);
     delete from public.messages where event_id in (select id from dbt_events) or registration_id in (select id from dbt_regs);
     delete from public.media where event_id in (select id from dbt_events);
     delete from public.records where event_id in (select id from dbt_events);
