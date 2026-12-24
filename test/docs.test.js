@@ -55,3 +55,11 @@ test('every relative link in docs/ and CLAUDE.md resolves', () => {
   assert.ok(links > 0);
   assert.deepEqual(broken, []);
 });
+
+test('emptying the payments record: docs/demo.md and docs/payments.md give the same two queries, and both say never again', () => {
+  const read = (f) => readFileSync(new URL(`../docs/${f}`, import.meta.url), 'utf8');
+  const queries = (f) => [...read(f).matchAll(/```sql\n([\s\S]*?)```/g)].map((m) => m[1]);
+  assert.equal(queries('demo.md').length, 2);
+  assert.deepEqual(queries('demo.md'), queries('payments.md').slice(0, 2));
+  for (const f of ['demo.md', 'payments.md']) assert.match(read(f), /\*\*Never again after launch\.\*\*/, f);
+});
