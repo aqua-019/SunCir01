@@ -2748,6 +2748,7 @@ const NONE_48 = { name: 'portal-day-none', kind: 'portal-places', known: 'portal
   await today36(page, (body) => { Object.assign(body, { next: null, band: { event: null, job: null } }); });
   await expect(page.getByRole('heading', { name: 'Nothing planned yet' })).toBeVisible();
   await settle(page);
+  await relayTabs(page);
   return {};
 } };
 const OPEN_48 = { name: 'portal-messages-open', kind: 'portal-places', known: 'portal-messages', open: async ({ page }) => {
@@ -2770,11 +2771,16 @@ owns(48, [...DAYS_48, NONE_48, OPEN_48,
 // with nothing yet and before the record is there; and a sign-up's "How this was paid". portal-payments-record is the
 // window that records a payment, someone found and a way chosen (390, its picture in Dusk).
 const BOOKS_49 = 'view49';
+/** The bar and the screen laid out afresh once everything is in: a letter in a glass button could keep its first paint's edge pixels. */
+const relay49 = async (page) => {
+  await settle(page);
+  await relayTabs(page);
+  await relayScreen33(page);
+};
 const with49 = (hash, open) => with37(() => { const done = () => dropBooks(BOOKS_49); done(); makeBooks(BOOKS_49, { many: 12 }); return done; }, async (page, done) => {
   await places(page, hash);
   const shown = await open(page);
-  await settle(page);
-  await relayTabs(page);
+  await relay49(page);
   return { ...shown, done };
 });
 const entries49 = (page) => page.locator('.pm-list > li');
@@ -2800,15 +2806,13 @@ const STEP49 = [
       await route.fulfill({ response, json: { ...await response.json(), events: [], total_cents: 0, count: 0, parts: [], entries: [], next: null } });
     });
     await expect(page.getByText(/^No payments yet\./)).toBeVisible();
-    await settle(page);
-    await relayTabs(page);
+    await relay49(page);
     return {};
   } },
   { name: 'portal-payments-not-ready', kind: 'portal-places', known: 'portal-payments', open: async ({ page }) => {
     await answer49(page, (route) => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'payments_not_ready', message: RECORD_NOT_READY } }) }));
     await expect(page.getByRole('link', { name: 'See the numbers' })).toBeVisible();
-    await settle(page);
-    await relayTabs(page);
+    await relay49(page);
     return {};
   } },
   { name: 'portal-signup-paid', kind: 'portal-places', known: 'portal-event-signups', open: with49(`#event/wl-${BOOKS_49}-d`, async (page) => {

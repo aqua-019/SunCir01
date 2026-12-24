@@ -902,7 +902,8 @@ From step 49 the database tests are a job of their own, and the journeys two: Jo
 `check -- journeys --shard=N/2`, each with its own stack and seed. A shard is whole files in order: the first holds most of
 Chromium's, the second the rest and every `@phone` journey in WebKit, which take longer each. So the first is given 55 tests
 of a hundred (`PWTEST_SHARD_WEIGHTS`, set in `ci.yml`, a variable of Playwright's own that its docs leave out; without it the
-shards are equal, 2 minutes apart, and nothing else changes).
+shards are equal, 2 minutes apart, and nothing else changes). Run 51486116711: 10 min 29 s and 12 min 29 s, the database tests
+1 min 58 s, and the whole run 19 minutes where main's last was 24. The longest job is now Accessibility (1 of 6), at 19.
 
 - Every job keeps one worker (`workers: 1`): one database and one server. The screenshots, axe and ASSERT projects
   are `fullyParallel`, so `--shard` can split each one's file by test; with one worker they still run one at a time.
