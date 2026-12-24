@@ -1,4 +1,4 @@
-The plan: 0.4, 0.5, 0.6 and 0.7 step by step, as each closed, 0.8, under way, and the versions after it to 1.0.
+The plan: 0.4 to 0.8 step by step, as each closed, and the versions after it to 1.0.
 
 0.3 closed with step 16: the site document, Editor Mode, arranging the home page, themes, forms and help.
 
@@ -275,9 +275,9 @@ notes in `docs/design/0.7/step-NN.md`.
 Still to do from 0.7: nothing. Migrations 0018 and 0019 are applied to production. What each step left out is below, under
 the version it belongs to or under "Not in a version yet".
 
-# 0.8, under way
+# 0.8
 
-Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it is and the rules every step keeps are in
+Lighter, deeper, and ready to take money. Planned on December 22, 2026, and complete on December 24, 2026: what it is and the rules every step keeps are in
 [design/0.8/README.md](design/0.8/README.md). Each step keeps its notes in `docs/design/0.8/step-NN.md`.
 
 - 43, lighter files: a build step that only strips and shortens, the design notes gone (schema 11), dead rules and dead
@@ -305,22 +305,39 @@ Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it 
 - 51, Bitcoin invoices: a page to pay on by Lightning or on-chain, a code to show at the door, a receipt with a sunset of its own
   number, a sample to show people, and its place in the payments record ([bitcoin.md](bitcoin.md),
   [design/0.8/step-51.md](design/0.8/step-51.md)). Migration 0021, applied before it merged. Off until its key is set.
-- 52, the checks that close 0.8.
+- 52, the checks that close 0.8: every rule of 0.8 held by a check, the team's nine tasks walked, the speed beside the site before
+  0.8, the money read as somebody trying to cheat it, the two guides inside the portal, and [demo.md](demo.md), for showing it
+  ([design/0.8/step-52.md](design/0.8/step-52.md)). No migration, and no new schema number.
 
-What the earlier versions left for it:
+**0.8 is done.** What was built that differs from its plan is in [design/0.8/README.md](design/0.8/README.md).
+
+What the earlier versions left, and nobody has done yet, for it needs a phone or a computer of the team's:
 
 - slide to confirm with a real screen reader, VoiceOver and TalkBack (step 34's last item, a check and not a class: it
-  needs a phone in the hand);
+  needs a phone in the hand), and step 47's hold with it: still to do;
 - the largest paint and the bytes with the photos' WebP and AVIF copies, measured on the live site from a computer of
   the team's (step 38: Vercel's firewall turns the container away; "The largest paint and the total bytes" in
-  [perf.md](perf.md)).
+  [perf.md](perf.md)): still to do, with 0.8's numbers in "Step 52" there.
 
 # After 0.8
 
-- **0.9**: the merch shop, through Printful; the team's comments; and PayPal's live keys, four values in Vercel on the
-  call with Sasha, with the first real payment and its refund ([paypal-turn-on.md](paypal-turn-on.md)). And bitcoin's
-  ([bitcoin.md](bitcoin.md)): Sasha's choice of keeping the bitcoin or turning it into dollars, the live key, and a first real
-  payment.
+- **0.9**:
+  - the merch shop, through Printful;
+  - the team's comments, on what they were shown ([demo.md](demo.md));
+  - **PayPal's live keys**, four values in Vercel on the call with Sasha ([paypal-turn-on.md](paypal-turn-on.md), in the portal under
+    Payments, "Is PayPal ready?"), then a first real payment and its refund;
+  - **Bitcoin** ([bitcoin.md](bitcoin.md)): Sasha's choice of keeping the bitcoin or turning it into dollars, the `dev` key on a preview, then
+    the live key, and a first real payment and its refund;
+  - before the first of those payments, Aqua empties the payments record, once ([payments.md](payments.md), "Emptying it, once,
+    before launch").
+
+  **With the first OpenNode `dev` key, look at** (its documentation does not say; [bitcoin.md](bitcoin.md), "What was read, and what
+  was not"): how it answers a wrong key; whether it sends a notification again when the site did not answer; whether an amount with cents
+  may be a number; how a payment that was too much is said when a charge is read; and **what it calls an on-chain payment that was
+  seen and then dropped**. Unless it calls that `failed`, the sign-up says "on its way" for good, and neither PayPal nor a new code can be
+  started beside it. Until that is known, an owner frees it in one of two ways: the person pays another way and is **marked paid by
+  hand**, which bitcoin never stops; or, to pay online after all, they **sign up again and the owner removes the first sign-up**. Should the
+  dropped payment come after that, it is under Payments to check, and nobody is charged twice without it showing.
 - **1.0**: the handover to Sasha's own accounts, and the domain moves to this site. The old site's pages go with it, so
   every link of ours to one has to lead somewhere else by then. One is left (`test/outside-links.test.js` fails on any
   other, and on this one once it is gone from the site and not from here):
@@ -351,3 +368,15 @@ What the earlier versions left for it:
     - flyers (40): a flyer on a past event or on the featured board, a PDF, a flyer in the page's share image, and one for
       the site rather than an event;
     - the podcast (41): a player, a feed, and an episode with no event.
+  - from 0.8, the same:
+    - the home page (46): the photos' own credits, which still say "from the current Sunset Circuit gallery" in the viewer: they
+      are in the database, and changed in Photos and video;
+    - page changes (47): the sun's disc between pages, and an event's card growing into its sheet;
+    - the portal and the sun (48): a sunset for any place but Jacksonville Beach and Tampa;
+    - the payments record (49): part payments, and a search by name in its list;
+    - PayPal (50): refunding more than one payment at a time or a whole event, making the webhook from the portal, and the
+      payer's name on a receipt, which the site never keeps;
+    - Bitcoin (51): a refund sent from the site, a payment part in bitcoin and part in cash, and Monero, Litecoin or a wallet of our own;
+    - the checks (52): "Last month" on Payments, which needs a migration (the choice is made in the database); a phone's Preview in
+      Editor Mode, which opens at the top of the page and at a computer's width; Bitcoin's own line in "How the site is set up"; and the last event's
+      line, which stays over "There is no event with that name".

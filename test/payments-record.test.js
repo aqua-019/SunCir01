@@ -163,7 +163,7 @@ function world({ ready = true } = {}) {
   }
   return { call, calls, auditRows, lines };
 }
-const ROUTES = ['payments', 'payments?unpaid=1', `payments/entry?id=${id(1)}`, 'payments/export'];
+const ROUTES = ['payments', 'payments?unpaid=1', `payments/entry?id=${id(1)}`, 'payments/export', 'payments/guide?name=paypal'];
 
 test('GET payments, its receipt and its CSV: owners only, and the database is not even asked for anybody else', async () => {
   const w = world();
@@ -194,9 +194,11 @@ test('GET payments/export: the audit row first, with codes and counts only, then
 
 test('before 0020 is applied each of the three answers 503 payments_not_ready, and nothing is written', async () => {
   const w = world({ ready: false });
-  for (const r of ROUTES) {
+  for (const r of ROUTES.filter((x) => !x.startsWith('payments/guide'))) {
     const a = await w.call(r);
     assert.deepEqual([a.status, a.data.error.code], [503, 'payments_not_ready'], r);
   }
+  assert.equal((await w.call('payments/guide?name=paypal')).data.title, 'Turning PayPal on', 'a guide needs no table');
+  assert.equal((await w.call('payments/guide?name=nope')).status, 404);
   assert.deepEqual(w.auditRows, []);
 });

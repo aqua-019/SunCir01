@@ -162,11 +162,29 @@
     ];
   }
 
+  /** "The guide", which opens under the card's buttons, and is still open when Check now has drawn the card again. */
+  var guides = {};
+  function guideOf(name, box) {
+    var b = h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', 'aria-controls': box.id, text: 'The guide', onclick: function () { guides[name] = !guides[name]; show(); } });
+    function show() {
+      b.setAttribute('aria-expanded', String(!!guides[name]));
+      box.hidden = !guides[name];
+      if (box.hidden || box.firstChild) return;
+      box.textContent = 'Opening…';
+      P.guideFiles.load().then(function (ok) {
+        if (!ok) P.note('The guide could not open. Refresh to try again.');
+        return ok && P.drawGuide(box, name);
+      }).then(function (ok) { if (!ok) { box.textContent = ''; guides[name] = false; show(); } });
+    }
+    show();
+    return b;
+  }
+
   /** A way of paying's card on Payments: open while something is missing, until it is closed here for that. o: { title, key:
    *  what its being closed is kept under, state, ok, ready, head, more, rows: [name, line, words], after: what follows them,
-   *  acts: more buttons, guide: its doc, asked, check(): a promise of an answer, then(d): draws it, and answers what to say }. */
+   *  acts: more buttons, guide: its name, asked, check(): a promise of an answer, then(d): draws it, and answers what to say }. */
   function readyCard(box, o) {
-    var shut = false;
+    var shut = false, guide = h('div', { class: 'gd', id: 'gd-' + o.guide, role: 'region', hidden: true });
     box.hidden = false;
     box.textContent = '';
     try { shut = localStorage.getItem(o.key) === o.state; } catch (e) { /* not kept */ }
@@ -195,8 +213,8 @@
             h('dd', { text: r[2] })
           ]);
         }))
-      ].concat(o.after || [], h('div', { class: 'pm-acts' }, [check].concat(o.acts || [], h('a', { class: 'lk-btn lk-clear lk-48', href: o.guide, target: '_blank', rel: 'noopener', text: 'The guide' }))),
-        h('p', { class: 'hint', text: o.asked })))
+      ].concat(o.after || [], h('div', { class: 'pm-acts' }, [check].concat(o.acts || [], guideOf(o.guide, guide))),
+        h('p', { class: 'hint', text: o.asked }), guide))
     ]);
     fold.open = !o.ok && !shut;
     box.appendChild(fold);
@@ -208,7 +226,7 @@
     if (!r || !r.lines) { box.hidden = true; return; }
     readyCard(box, {
       title: 'Is PayPal ready?', key: 'sc-pp-closed', state: r.state, ok: w.ok, ready: w.ok && r.state === 'ready', head: w.head, more: w.more,
-      rows: r.lines.map(function (l) { return [PART[l.part], l, says(l, r)]; }), after: values(r), guide: 'https://github.com/aqua-019/SunCir01/blob/main/docs/paypal-turn-on.md',
+      rows: r.lines.map(function (l) { return [PART[l.part], l, says(l, r)]; }), after: values(r), guide: 'paypal',
       asked: r.checked_at ? 'Asked PayPal ' + D.when(r.checked_at) + '.' : 'PayPal has not been asked since this page was opened.',
       check: A.checkPayPal, then: function (d) { P.state.ready = d; drawReady(box, p); return P.paypalWords(p).head; }
     });

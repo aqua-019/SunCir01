@@ -62,7 +62,7 @@ waitlist, if the spot has gone again), and the address goes back to the plain pa
 waitlist is a table of its own and not a message: "Sign-ups: the waitlist, the team's notes and a new event from an
 earlier one" in [portal.md](portal.md).
 
-Step 28 starts 0.6 and changes every page on purpose: every colour, the ground with its tide pattern, the type, focus
+Step 28 starts 0.6 and changes every page on purpose: every colour, the ground with its tide pattern (the particles, from step 45), the type, focus
 and motion tokens are the new look's, in the colour set the document chooses (a Start Line, Blue Hour or Low Tide
 document comes up as Dusk, [themes.md](themes.md)). No section changed its shape or layout: steps 29 to 31 restyle them
 with the kit ([look.md](look.md)). The site document goes to schema 6 with five word changes, and the four new words are

@@ -65,4 +65,6 @@ Payments, "Is PayPal ready?", **Check now**. It should say:
 check-in. What was paid stays in the record; a refund then has to be made in PayPal.
 
 **When the site's address changes**: change the webhook's address in PayPal and `SITE_URL` in Vercel. Check now says so
-until it is done. More, and the sandbox for trying it on a preview: [paypal.md](paypal.md).
+until it is done.
+
+More, and the sandbox for trying it on a preview: [paypal.md](paypal.md).

@@ -198,4 +198,5 @@ test('the weights 0.8 agreed: the home page, what every portal screen loads, and
   assert.ok(home <= 72.9 + 12, `the home page is ${home.toFixed(1)} KB, of 84.9`);
   assert.ok(portal <= 220.3 + 20, `the portal is ${portal.toFixed(1)} KB, of 240.3`);
   assert.ok(of('Payments, its own files') <= 15, `Payments' own files are ${kb['Payments, its own files'].toFixed(1)} KB, of 15`);
+  assert.ok(of('Payments, an open guide') <= 5, `an open guide is ${kb['Payments, an open guide'].toFixed(1)} KB, of 5: it comes only when somebody opens one`);
 });

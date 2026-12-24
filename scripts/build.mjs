@@ -86,6 +86,8 @@ export function assetsOf(html, base = '') {
 
 /** Payments' and Bitcoin's own files (PAY_FILES in admin.js, steps 49 to 51), which come only when they are needed: weighed apart, for they have a budget of their own. */
 const PAYMENTS = ['admin/payments.css', 'admin/paypal.js', 'admin/payments.js', 'admin/bitcoin.css', 'admin/bitcoin.js'];
+/** What a guide on Payments loads (step 52), only when somebody opens one: weighed apart, with the longer guide's words. */
+const GUIDE = 'admin/guide.js';
 
 /** What `/` and the portal send, compressed one file at a time: [[what, bytes from public/, bytes from dist/]]. */
 export async function sizes() {
@@ -95,9 +97,11 @@ export async function sizes() {
   const page = (templates) => render(defaultDocument(), 'home', { templates });
   const now = page(loadTemplates()), was = page(readTemplates());
   const weigh = (paths, dir) => paths.reduce((n, p) => n + sent(readFileSync(join(dir, p))), 0);
+  const { guideOf } = await import('../lib/admin/guides.js');
+  const words = Math.max(...['paypal', 'bitcoin'].map((g) => sent(Buffer.from(JSON.stringify(guideOf(g))))));
   const row = (what, paths) => [what, weigh(paths, SOURCE), weigh(paths, OUT)];
   const of = (html, ext) => assetsOf(html).filter((p) => p.endsWith(ext));
-  const admin = readTemplates().admin, all = filesIn(SOURCE).filter((p) => p.startsWith('admin/') && kindOf(p) === 'js' && !PAYMENTS.includes(p));
+  const admin = readTemplates().admin, all = filesIn(SOURCE).filter((p) => p.startsWith('admin/') && kindOf(p) === 'js' && !PAYMENTS.includes(p) && p !== GUIDE);
   return [
     ['Home page, the document', sent(Buffer.from(was)), sent(Buffer.from(now))],
     row('Home page, stylesheets', of(now, '.css')),
@@ -105,6 +109,7 @@ export async function sizes() {
     row('Portal, stylesheets', of(admin, '.css')),
     row('Portal, all scripts', [...new Set([...of(admin, '.js'), ...all])]),
     row('Payments, its own files', PAYMENTS),
+    ['Payments, an open guide', ...row('', [GUIDE]).slice(1).map((n) => n + words)],
   ];
 }
 

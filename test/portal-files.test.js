@@ -52,7 +52,9 @@ test('every file in SCREEN_FILES exists, and every portal script is loaded one w
   for (const file of screens) assert.equal(file.length, 2, String(file));
   assert.deepEqual(screens.map((f) => f[0]).filter((src) => !existsSync(path.join(ROOT, fileOf(src)))), []);
   const page = [...read('site/templates/admin.html').matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((x) => x[1]);
-  const all = page.concat(screens.map((f) => f[0]), editor.map((f) => f[0]), pay.map((f) => f[0]));
+  // step 52: the guide's, only when one is opened
+  const guide = admin.match(/P\.guideFiles = fileGroup\(\[\['([^']+)', 'drawGuide'\]\]/)[1];
+  const all = page.concat(screens.map((f) => f[0]), editor.map((f) => f[0]), pay.map((f) => f[0]), guide);
   assert.equal(new Set(all).size, all.length, 'no file twice');
   const portal = ADMIN.map((f) => '/admin/' + f);
   assert.deepEqual(portal.filter((f) => !all.includes(f)), [], 'every portal script is loaded');

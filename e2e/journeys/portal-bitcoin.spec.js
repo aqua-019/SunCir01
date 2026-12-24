@@ -172,9 +172,16 @@ test('Payments: is Bitcoin ready, Check now, and the sample, which is there with
   await expect(card).toContainText('Paying in bitcoin is on.');
   await expect(card).toContainText('Dev, away from the live site: test money.');
   await expect(card).toContainText('Kept as bitcoin');
+  // The guide (step 52) opens in the card, and stays open when Check now has drawn the card again.
+  await card.getByRole('button', { name: 'The guide' }).click();
+  const guide = card.getByRole('region', { name: 'Paying in bitcoin' });
+  await expect(guide.getByRole('heading', { name: 'Turning it on' })).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'app.opennode.com' })).toHaveAttribute('href', 'https://app.opennode.com');
   await card.getByRole('button', { name: 'Check now' }).click();
   await expect(card).toContainText('Bitcoin is ready.');
   await expect(card).toContainText('It answers.');
+  await expect(guide.getByRole('heading', { name: 'Turning it on' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'The guide' })).toHaveAttribute('aria-expanded', 'true');
 
   await settings({ bitcoin: false });
   await page.reload();

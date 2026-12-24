@@ -145,7 +145,7 @@ person", and pass the temporary password on in person or by message. They choose
 
 ### Add an event and open it (owners)
 
-1. On the overview, press **New event**. Give it a name, the date, and check the web address it suggests from the
+1. On **Events**, press **New event**, or start from an earlier event. Give it a name, the date, and check the web address it suggests from the
    date (`jan16`): the address can never change once the event is saved. Choose free, paid (with the adult and youth
    fees in dollars) or hosted, and a capacity if there is one. Press Save the draft. It is saved as a **draft**: nobody outside
    the team sees it.
@@ -156,8 +156,8 @@ person", and pass the temporary password on in person or by message. They choose
    order, and sign-up opens. **Closed** lists it with "Sign-up opens soon". An event can only be opened on or before
    its date.
 4. The page leads with the featured event: the earliest open event still to come, or, with none open, the earliest
-   closed one. After an event's day (midnight in New York) it leaves the page and sign-up to it stops by itself. Its
-   card on the overview then says "Date passed: mark it past", with a button that does it.
+   closed one. After an event's day (midnight in New York) it leaves the page and sign-up to it stops by itself. Today
+   then says that its day has passed, with **Mark it past**, a button that does it.
 
 Fees, capacity and the date can be changed after people have signed up, with a warning before saving: new fees apply
 to new sign-ups only, and a new date offers "Email entrants" so you can tell them. An event that has sign-ups cannot
@@ -170,8 +170,8 @@ Staff see every event's details but cannot change them.
 
 ### The event screen
 
-Tap an event's card on the overview to open it. It has three parts: **Sign-ups**, **Results** and **Details**, and the
-address carries both (`/admin/#event/dec19`, `/admin/#event/dec19/results`, `/admin/#event/dec19/details`), so a
+Tap an event on Events to open it. Its parts are **Sign-ups**, **Results**, **Details**, **Photos** and **Volunteers**, and the
+address carries the event and the part (`/admin/#event/dec19`, `/admin/#event/dec19/results`, `/admin/#event/dec19/details`), so a
 reload or a bookmark stays where you were.
 
 ### Results on the night
@@ -222,10 +222,10 @@ they owe, and how many places are left.
   the total by way of paying, a receipt for each sign-up, recording a payment or a refund (hold), and a download for the
   books.
 - **Paid online**: a sign-up paid through the pay page shows "Paid online with PayPal" with the amount, the time and
-  PayPal's capture id. Nobody needs to mark it. Only an owner can change it, and the screen first warns that the
-  money is still in PayPal: a refund is made in PayPal, not here.
+  PayPal's capture id. Nobody needs to mark it. Only an owner can change it. **Refund through PayPal** sends all of it or
+  a part back, from the sign-up or its receipt.
 - **Owners** can also correct the contact email, the phone and each person's name; remove a sign-up (they type the
-  last four characters of its pass code, and are told first if it is marked paid, or to refund it in PayPal first if
+  last four characters of its pass code, and are told first if it is marked paid, or to refund it first if
   it was paid online), which frees its places at once;
   and download the entrants as a CSV that opens in Excel or Google Sheets.
 
@@ -252,9 +252,9 @@ still previews a message, and the screens say plainly that nothing can be sent a
 - **The Email tab** (owners) lists every email the site and the portal sent: passes, messages to entrants, team
   notices and tests, newest first, with who sent each or "Automatic". Open one to see who it went to and how it went,
   and "Try the 2 that failed again" when a failure might work on a second try.
-- **Waiting passes** (owners): the overview shows how many pass emails are waiting (for example sign-ups made while
+- **Waiting passes** (owners): Today shows how many pass emails are waiting (for example sign-ups made while
   email was off) and "Send the waiting pass emails", with a count that follows as they go. Passes Resend refused for
-  good (a mistyped address, for example) are not counted as waiting: the overview says "N could not be delivered".
+  good (a mistyped address, for example) are not counted as waiting: their row says "N could not be delivered".
   Correct the address on the sign-up and use "Send the pass to the new address".
 - **Email the pass again** (everyone on the team): open a sign-up to see how its pass email went, and press "Email the
   pass again" if someone cannot find it. After an address correction it offers "Send the pass to the new address". A
@@ -276,12 +276,12 @@ Paying at check-in stays the normal way, and nothing about it changed. When PayP
   team. How they pay at PayPal (their account, or a card where PayPal offers it) is up to PayPal.
 - Nobody is charged twice: pressing again, coming back twice, or PayPal's own notice arriving as well all end in one
   payment.
-- The overview says whether paying online is on, and whether it is the sandbox (test money) or live. Owners also see
-  "Payments to check" when something needs a person: a payment for a sign-up that was already paid another
+- "How the site is set up" says whether paying online is on, and Payments has "Is PayPal ready?" with each part, what is missing
+  and the guide. Owners also see "Payments to check" when something needs a person: a payment for a sign-up that was already paid another
   way, a sign-up removed after paying, an amount that did not match, a partial refund, a reversal or a dispute.
-  Each says what to do in plain words. Refund in PayPal, then press "Mark as dealt with".
-- Refunds happen in PayPal only. Once PayPal's webhook is set up, a full refund there marks the sign-up refunded here
-  by itself; without it, mark it refunded in the portal.
+  Each says what to do in plain words, then press "Mark as dealt with".
+- Owners refund through PayPal from the portal. A refund made on PayPal's own site arrives by itself once the webhook is set up.
+- Bitcoin, by Lightning or on-chain, is built and off until its key is set (`docs/bitcoin.md`).
 - The site keeps the money trail only: PayPal's order and capture ids, the amount, PayPal's fee and the times. It
   keeps nothing about who paid (no PayPal name, email or address).
 
@@ -424,14 +424,15 @@ above (a new address), sign in as them, and reset the first owner from the Team 
   gets its pass by email, and each saved message, booking, volunteer offer or privacy note is emailed to the team
   inbox. With no settings everything still saves, and each email is recorded as skipped.
 - Both public POST routes are rate limited per connection.
-- The team portal at `/admin` (linked as "Team portal" in the footer's "More" column): email and password sign-in, an overview of
-  every event with its numbers, each event's entrants with payments marked by hand and check-in, the messages from
+- The team portal at `/admin` (linked as "Team portal" in the footer's "More" column): email and password sign-in, Today with what needs
+  somebody, every event with its numbers, each event's entrants with payments marked by hand and check-in, the messages from
   the site with read and done, and for owners corrections, removals, the CSV export and the team: add a person,
   reset a password, change a role, deactivate and re-activate. See "The team portal" below.
 - From the portal, owners email an event's entrants, send the waiting pass emails and read the email history, and
   anyone on the team can email one sign-up its pass again. See "Emailing entrants" above.
 - Paying online with PayPal, from the confirmation, the pass email and messages with the pass, once its settings
-  are in Vercel. A payment marks the sign-up paid by itself; refunds, reversals and disputes come back from PayPal.
+  are in Vercel. A payment marks the sign-up paid by itself, an owner refunds it from the portal, and reversals and
+  disputes come back from PayPal. Every payment, by any way of paying, is in one record that nobody can quietly change.
   See "Paying online" above.
 - Owners add and edit events in the portal; the team enters, publishes and corrects results on the night, keeps the
   records and deals with claims. See "Add an event and open it" and "Results on the night" above.
@@ -441,12 +442,11 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 - Every word on the three public pages is in the site document. The portal's API saves drafts, publishes them and
   restores old versions (owners and staff); a publish clears the pages from Vercel's CDN, so the next visit shows it.
   With nothing published, or the database unreachable, the pages show the default document, 0.2's words.
-- Migrations `0001` to `0017` have to be applied, in order, before any of this works on a deployment.
+- Migrations `0001` to `0021` have to be applied, in order, before any of this works on a deployment.
 
 ## Not built yet
 
-- Refunds from the portal: refunds are made in PayPal. There are no saved cards, part payments or discounts, and
-  bookings and volunteers are not paid online.
+- Saved cards, part payments and discounts. Bookings and volunteers are not paid online.
 - The portal cannot take part payments, change who is adult or youth, or cancel an event with refunds. There are no
   newsletters, scheduled sends or attachments, and an answer to one of the team's emails goes to `EMAIL_REPLY_TO`,
   not into the portal.
@@ -455,9 +455,7 @@ above (a new address), sign in as them, and reset the first owner from the Team 
 - The board has no divisions, times have no tenths, and there are four challenges only.
 - The waiver, the photography advisory, the message to parents and the privacy policy are bracketed
   placeholders. Sunset Circuit supplies the wording.
-- For 0.8, under way (see `docs/design/0.8/README.md`): lighter files, one kit, colour depth and motion, the portal's Today
-  and Events, one record of payments, PayPal but for its keys, and Bitcoin invoices.
-- For 0.9: the merch shop, the team's comments, and PayPal's live keys.
+- For 0.9 (see `docs/roadmap.md`): the merch shop, the team's comments, PayPal's live keys, and Bitcoin's choice and key.
 - For 1.0: the handover to Sasha's own accounts.
 - In no version yet: the team's session in Editor Mode.
 

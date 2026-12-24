@@ -3054,6 +3054,23 @@ owns(51, [...PAY_51, ...PAY_51_DUSK, ...PORTAL_51, RECEIPT_51,
   ...THEMES_14.flatMap((id) => [...PAY_51.map((v) => boxOnly(themed(v, id))), ...PORTAL_51.map((v) => ({ ...inPortalSet(v, id), only: undefined }))])]);
 // ── end: step 51 ──
 
+// ── views: step 52 (0.8 checked) ──
+// New, at 390 and 1440 in the four sets: "The guide" open on a card of Payments (portal-guide), Bitcoin's, which has every
+// part one can have: headings, steps, lists, links and tables. The rest of step 52 adds no view.
+const GUIDE_52 = { name: 'portal-guide', kind: 'portal-places', known: 'portal-payments', open: async ({ page, settings }) => {
+  await settings({ bitcoin: true });
+  await places(page, '#payments');
+  const card = page.locator('details.pr').filter({ hasText: 'Is Bitcoin ready?' });
+  if (!await card.evaluate((d) => d.open)) await card.locator('summary').click();
+  await card.getByRole('button', { name: 'The guide' }).click();
+  await expect(card.getByRole('heading', { name: 'The choice still open' })).toBeVisible();
+  await page.mouse.move(0, 0);
+  await relay49(page);
+  return { target: card.locator('.gd'), scope: '.gd' };
+} };
+owns(52, [GUIDE_52, ...THEMES_14.map((id) => ({ ...inPortalSet(GUIDE_52, id), only: undefined }))]);
+// ── end: step 52 ──
+
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);
   const ordered = [];

@@ -60,6 +60,16 @@ All nine can be done, and every one was done on the first try but where the tabl
 - "How the site is set up" has a line for email, for paying online and for uploads, and none for Bitcoin. Payments has its card.
 - An address of an event that does not exist says so, over the strip of the event looked at before it.
 
+## What was decided
+
+- **The guides come from the server, and there is one copy.** `GET payments/guide` reads `docs/paypal-turn-on.md`, or the parts of
+  `docs/bitcoin.md` that are for the team, and the browser draws them as text. A file in `public/` could not hold PayPal's guide: no
+  browser file may name the two keys (step 50), and it would be a second copy to keep right.
+- **They open inside the card**, not in a window: the guide says what to look at in the card, and Check now is a step of it.
+- **2.5 KB when one is opened**, and nothing before: 0.1 KB in Payments' own files is the button.
+- **Emptying the payments record refuses by itself** while a sign-up with entries is still there, or live money is in it. A test runs the very
+  lines that stand in [payments.md](../../payments.md).
+
 ## The money, read as somebody trying to cheat it
 
 Steps 49 to 51's routes, and what stops each. Nothing got through.

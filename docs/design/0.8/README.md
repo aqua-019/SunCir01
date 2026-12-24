@@ -1,6 +1,6 @@
 # 0.8: lighter, deeper, and ready to take money
 
-What 0.8 is, the ten steps, the rules every step keeps, and where the values are. Approved by Aqua on December 22, 2026,
+What 0.8 is, the ten steps, what was built that differs, the rules every step keeps, and where the values are. Approved by Aqua on December 22, 2026,
 from five working boards: [boards.html](boards.html) (download it and open it in a browser; it is not part of the site).
 
 | File | What it holds |
@@ -41,6 +41,27 @@ Not in 0.8, by Aqua's decision: the merch shop and the team's comments. Both are
 - **Two more things may move**: a page change, and what is tied to the scroll ([motion.md](motion.md)).
 - **The spinner and the radio's bars are allowed**, by name: a constant turn is how "working" looks, and the bars are
   drawn from the sound.
+
+## What was built that differs from the plan
+
+0.8 is complete (step 52, December 24, 2026). Where what was built is not what the boards, the files here or a prompt said:
+
+| Step | The plan | What was built, and why |
+|---|---|---|
+| 45 | Ten colours with a lit and a shaded side | Eleven: a big number is not the gold in Sunrise, so it has a pair of its own |
+| 45 | The particles at .3 near words | A quiet patch of the ground under every bare word, and .55 elsewhere. A field faint enough to pass by itself could not be seen |
+| 46 | Each section goes from one evening colour to the next | One flat colour a section, and the change in the space between two: on a ground that changes, every quiet patch would show |
+| 46 | A line under each record | Only from three events that end on the record, so none shows yet. It comes by itself as results are published |
+| 47 | The sun's disc goes from the home page to the gallery, and an event's card grows into its sheet | Neither. Measured on a slow phone they added 17 to 288 ms to changes that take over 150 already |
+| 47 | The start-line cut lives on in the page change | It went altogether: see the row above |
+| 48 | The sunset checked against a published table | Checked against two other programs: the table's sites could not be reached |
+| 49 | 20 KB for the portal, all steps together | Payments has files of its own, 15 KB, loaded when it opens. What every screen loads kept its 20 |
+| 50 | The guide to turning PayPal on is a page on GitHub | It is inside the portal (step 52): nobody on the team can read the repository once it is private. The same for Bitcoin's |
+| 51 | An invoice lives for 15 minutes | Its price does; the service goes on looking for the money for a day, so bitcoin sent a little late is still found |
+
+**Weight, of what was allowed after step 43**: the home page 8.1 of 12 KB more (81.0 KB in all, 115.1 before 0.8), every portal screen 19.4 of 20,
+Payments' own files 13.1 of 15. The numbers and the paint times: [../../perf.md](../../perf.md), "Step 52". What holds each rule, the team's nine tasks
+and the money review: [step-52.md](step-52.md).
 
 ## Ground rules for every step
 
