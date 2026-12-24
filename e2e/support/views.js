@@ -832,6 +832,7 @@ const STEP23 = [
   { name: 'portal-payments', kind: 'portal-places', open: async ({ page }) => {
     await places(page, '#payments');
     await expect(page.getByRole('heading', { name: 'Payments', level: 1 })).toBeVisible();
+    await relay49(page);
     return {};
   } },
   // A search with people and a message in its answer: in the header's box at 1440, Today's own at 390. The seed's pass
@@ -1478,6 +1479,9 @@ const STEP31 = [
     const d = page.getByRole('dialog', { name: 'Privacy concerns' });
     await expect(d).toBeVisible();
     await settle(page);
+    // The sign-up shows through this window's glass, scrolled wherever Playwright left it to tick the box (273 px, or now
+    // and then 23): always at its end.
+    await reg.locator('.dlg-b').evaluate((el) => { el.scrollTop = el.scrollHeight; });
     return { target: d, scope: '#sc-photo' };
   } },
   { name: 'pay-pending', kind: 'public', open: async ({ page, request }) => {
@@ -2270,6 +2274,7 @@ const STEP36 = [
       await places(page, '#payments');
       await expect(page.getByRole('heading', { name: 'PayPal payments to check', level: 2 })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Mark as dealt with' })).toBeVisible();
+      await relay49(page);
       return { done };
     } catch (err) { done(); throw err; }
   } },

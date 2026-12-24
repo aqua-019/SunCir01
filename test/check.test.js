@@ -82,7 +82,7 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
     assert.match(body, /fail-fast: false/, `${job}'s shards all finish`);
   }
   // The journeys' shards are whole files, and an iPhone's journey takes longer than a computer's: weighed, and handed on.
-  assert.match(jobBody(CI, 'journeys'), /env:\n {10}PWTEST_SHARD_WEIGHTS: '55:45'\n {8}run: npm run check -- journeys /);
+  assert.match(jobBody(CI, 'journeys'), /env:\n {10}PWTEST_SHARD_WEIGHTS: '63:37'\n {8}run: npm run check -- journeys /);
   assert.match(read('scripts/in-image.mjs'), /const PASSED = [^\n]*PWTEST_SHARD_WEIGHTS/);
   // On a miss both screenshot shards build the image; only the first writes and saves it, so neither finds the key taken.
   const visual = jobBody(CI, 'visual');

@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-24.04
     # Two jobs from step 49, each with its own database: about 13 minutes each. One job took 18 to 25 (266 journeys, one at
     # a time). A shard is whole files: the first holds most of Chromium's, the second the rest and the iPhone's (WebKit),
-    # which take longer each, so the first is given 55 tests of a hundred. Without the weights Playwright splits in half.
+    # which take longer each, so the first is given 63 tests of a hundred. Without the weights Playwright splits in half.
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -116,7 +116,7 @@ jobs:
       # Starts the local stack (every migration in supabase/migrations); every Playwright run seeds in its global set-up.
       - name: Browser journeys, in Playwright's image (Chromium at 1440, WebKit as an iPhone)
         env:
-          PWTEST_SHARD_WEIGHTS: '55:45'
+          PWTEST_SHARD_WEIGHTS: '63:37'
         run: npm run check -- journeys --shard=${{ matrix.shard }}/2
 
       # On failure, or when a test passed only on its retry (flaky.json, from e2e/support/flaky-reporter.js), the reports
