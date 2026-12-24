@@ -8,7 +8,8 @@ owner's). A preview shows the same, but refuses to publish.
 ## Before
 
 1. **Open one event for sign-up.** Portal, Events, the event, Details, Status **Open**, Save changes. With none open, every Register button
-   only says "Sign-up opens soon". A free event is quickest; one with a price shows more.
+   only says "Sign-up opens soon". On December 24, 2026 the live site lists one, Tampa Circuit: Closed, free, and
+   its venue to confirm. A free event has no Cash or Venmo, so minutes 4 to 6 want one with a price: New event, for the demo alone.
 2. **Sign up two made-up people**, as a visitor would: *Sample Harbor*, `harbor@example.com`, and *Sample Dune*, `dune@example.com`. No email
    reaches an `@example.com` address. Never use a real person's sign-up: their name would be on the big screen. For the same reason stay out of
    Messages, and of the Sign-ups of events people really came to.
@@ -57,7 +58,8 @@ Don't press Publish in the demo: on the live site it is real.
 
 1. **Remove the four sample sign-ups.** Portal, Events, the event, Sign-ups, open each one, **Remove this sign-up**: the last four of its pass code, and "Demo". Owners
    only. Their names, addresses and check-ins are gone, and their places are free.
-2. **Then set the event back** to Draft, if it was only open for the demo. It refuses while a sign-up is there.
+2. **Then set the event back** to what it was: Tampa to Closed, an event made for the demo to Draft, which takes it off the site. Draft is refused while a
+   sign-up is there.
 3. **Discard the draft** in Editor Mode: More, Discard the draft. Undo puts the colours back, but the draft it saved is still there.
 4. **What was paid in the demo stays in the payments record**, without a name, whatever is removed. That is on purpose
    ([payments.md](payments.md)). It is cleared once, before the first real payment:

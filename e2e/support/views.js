@@ -3066,6 +3066,9 @@ const GUIDE_52 = { name: 'portal-guide', kind: 'portal-places', known: 'portal-p
   await expect(card.getByRole('heading', { name: 'The choice still open' })).toBeVisible();
   await page.mouse.move(0, 0);
   await relay49(page);
+  // It starts .14 px short of a whole one, and the picture is three screens tall: on a busy machine a third of its lines then stood
+  // a pixel lower than on a free one. From a whole pixel they always stand the same.
+  await card.locator('.gd').evaluate((el) => { const y = el.getBoundingClientRect().top + scrollY; el.style.setProperty('margin-top', `${Math.ceil(y) - y}px`); });
   return { target: card.locator('.gd'), scope: '.gd' };
 } };
 owns(52, [GUIDE_52, ...THEMES_14.map((id) => ({ ...inPortalSet(GUIDE_52, id), only: undefined }))]);

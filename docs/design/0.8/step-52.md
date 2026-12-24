@@ -83,3 +83,8 @@ Steps 49 to 51's routes, and what stops each. Nothing got through.
 | Staff asking for an owner's route | 403 before the database is asked, for all eight of them | `payments-record`, `paypal-refund`, `paypal-ready`, `bitcoin-portal`, `admin-payments` |
 | A refund larger than the payment | Refused before PayPal is asked. Should PayPal say so itself, no more leaves the record than came in | `paypal-refund`; **new** in `db/payments` |
 | A sandbox payment on a real sign-up | Flagged as a test, the sign-up still owes, nothing in the record | `pay-routes`, `db/bitcoin`; **new** in `db/payments` for PayPal's |
+
+Then every built file (88), every answer of one whole journeys run (22,001, of them 4,346 from `/api`) and that run's log (28,697 lines) were searched
+for this server's own keys and passwords by value, and for anything shaped like a key: Supabase's, Resend's, OpenNode's and PayPal's fakes, a
+private key, a signed token, a database's address. The log was searched for an email address, a pass code, a phone number, a
+cookie and any long token too. **Nothing was found.** A key planted in an answer, and an address in a log, were.
