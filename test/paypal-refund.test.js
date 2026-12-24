@@ -29,7 +29,8 @@ async function world({ setup = 'live', cents = 4000 } = {}) {
   const fetch = async (url, init) => {
     const u = new URL(url);
     if (init.method === 'POST' && u.pathname.endsWith('/refund')) requests.push({ id: init.headers['paypal-request-id'], body: init.body, prefer: init.headers.prefer });
-    if (down.answer) { const a = down.answer; down.answer = null; return a(() => fakes.fakeFetch(url, init)); }
+    if (down.get && init.method !== 'POST' && u.pathname.includes('/refunds/')) return new Response(JSON.stringify({ name: 'RESOURCE_NOT_FOUND', details: [{ issue: 'INVALID_RESOURCE_ID' }] }), { status: down.get });
+    if (down.answer && u.pathname.endsWith('/refund')) { const a = down.answer; down.answer = null; return a(() => fakes.fakeFetch(url, init)); }
     return fakes.fakeFetch(url, init);
   };
   const cache = new Map();
@@ -53,7 +54,7 @@ async function world({ setup = 'live', cents = 4000 } = {}) {
     audit: async (who, action, type, target, details) => { if (down.audit) throw Object.assign(new Error('x'), { code: 'ECONNRESET' }); audit.push({ who, action, target_id: target, details }); },
     paypalPayment: async (id) => (id === p.id ? row() : null),
     paypalCapture: async (id) => (id === p.capture_id ? row() : null),
-    refundNotes: async () => audit.filter((a) => /_(pending|failed)$/.test(a.action)).reverse(),
+    refundNotes: async () => audit.filter((a) => /^payment_refund_/.test(a.action)).map((a) => ({ target_id: a.target_id, action: a.action, staff_id: a.who, details: a.details })).reverse(),
     refundNote: async (action, id, details) => { audit.push({ who: null, action, target_id: id, details }); },
     // pay_refund_record(): a total that is not more than what is written changes nothing.
     refundRecord: async (a) => {
@@ -145,7 +146,7 @@ test('COMPLETED, all of it: recorded at once, and the sign-up is refunded; asked
   const r = await w.refund();
   assert.deepEqual([r.status, r.data], [200, { ok: true, outcome: 'refunded', amount_cents: 4000, refunded_cents: 4000, of_cents: 4000 }]);
   assert.deepEqual([w.reg.payment_status, w.record], ['refunded', [4000]]);
-  assert.deepEqual(w.actions(), ['payment_refund_asked']);
+  assert.deepEqual(w.actions(), ['payment_refund_asked', 'payment_refund_arrived']);
   const again = await w.refund();
   assert.deepEqual([again.status, w.requests.length, w.made().length], [409, 1, 1]);
 });
@@ -160,9 +161,25 @@ test('COMPLETED, a part and then the rest: the sign-up stays paid until all of i
   assert.deepEqual([w.reg.payment_status, w.record], ['refunded', [1000, 3000]]);
 });
 
-test('a part refund leaves a flag that was open before for a person to look at', async () => {
+test('a part of a payment to check is not sent: its flag would be lost. All of it is, and a part once it is dealt with', async () => {
+  for (const reason of ['already_paid', 'signup_removed', 'amount_mismatch', 'dispute']) {
+    const w = await world();
+    const part = () => paypalOf({ payments: [rowOf(w.row())] }, { env: 'live', notes: [] }, 'paid').payments[0].whole_only;
+    Object.assign(w.p, { flag_reason: reason, flagged_at: 'before', flag_resolved_at: null });
+    const r = await w.refund({ amount_cents: 1000 });
+    assert.deepEqual([r.status, r.field, w.requests.length, w.p.flag_reason, part()], [400, 'amount_cents', 0, reason, true]);
+    w.p.flag_resolved_at = 'now';
+    assert.equal(part(), false);
+    assert.equal((await w.refund({ amount_cents: 1000 })).data.outcome, 'part');
+  }
   const w = await world();
-  Object.assign(w.p, { flag_reason: 'dispute', flagged_at: 'before', flag_resolved_at: null });
+  Object.assign(w.p, { flag_reason: 'already_paid', flagged_at: 'before', flag_resolved_at: null });
+  assert.equal((await w.refund()).data.outcome, 'refunded');
+});
+
+test('a part made in PayPal leaves its flag for a person to look at, also when a part is then sent from here', async () => {
+  const w = await world();
+  Object.assign(w.p, { flag_reason: 'partial_refund', flagged_at: 'before', flag_resolved_at: null });
   await w.refund({ amount_cents: 1000 });
   assert.equal(w.p.flag_resolved_at, null);
   assert.ok(!w.actions().includes('payment_flag_resolved'));
@@ -184,6 +201,8 @@ test('PENDING: on its way, nothing in the record; asked again nothing is sent; t
   assert.equal((await w.hook('PAYMENT.CAPTURE.REFUNDED', done)).outcome, 'flagged');
   assert.equal((await w.hook('PAYMENT.CAPTURE.REFUNDED', done)).outcome, 'no_change');
   assert.deepEqual([w.record, w.p.refunded_cents], [[1000], 1000]);
+  // Asked for here, so it is nothing for PayPal payments to check, and the owner who asked is who dealt with it.
+  assert.deepEqual(w.audit.filter((a) => a.action === 'payment_flag_resolved').map((a) => a.who), ['s-owner']);
   assert.deepEqual([view(w.audit).on_its_way_cents, view(w.audit).can_refund_cents], [0, 3000]);
   assert.deepEqual([(await w.refund({ only_ask: true })).code, w.requests.length], ['refund_changed', 1], 'only asking never sends the rest');
 });
@@ -256,6 +275,52 @@ test('the webhook first, second or twice makes one entry', async () => {
   assert.match(late.message, /\$10 of \$40 has gone back/);
   await w.hook('PAYMENT.CAPTURE.REFUNDED', res);
   assert.deepEqual(w.record, [1000]);
+});
+
+test('one on its way whose answer was lost, and PayPal cannot say how it stands: still on its way, never refused, never sent again', async () => {
+  const w = await world();
+  w.fakes.refunds({ next: ['pending'] });
+  w.down.answer = async (go) => { await go(); throw Object.assign(new Error('t'), { name: 'TimeoutError' }); };
+  assert.equal((await w.refund({ amount_cents: 1000 })).code, 'paypal_unavailable');
+  w.down.get = 404;
+  assert.equal((await w.refund({ amount_cents: 1000 })).data.outcome, 'pending');
+  w.down.get = 0;
+  assert.equal((await w.refund({ amount_cents: 1000 })).data.outcome, 'pending');
+  assert.deepEqual([w.made().length, new Set(w.requests.map((x) => x.id)).size, w.record], [1, 1, []]);
+});
+
+test('one on its way stays on its way when another goes back in PayPal meanwhile; however PayPal counts, $15 is in the record at the end', async () => {
+  // Whether PayPal's total has a refund in it before it has arrived is not written anywhere, so both.
+  for (const counted of [true, false]) {
+    for (const finish of ['webhook', 'portal']) {
+      const w = await world(), say = `${counted} ${finish}`;
+      const total = (r, cents) => ({ ...r, seller_payable_breakdown: { ...r.seller_payable_breakdown, total_refunded_amount: { currency_code: 'USD', value: (cents / 100).toFixed(2) } } });
+      w.fakes.refunds({ next: ['pending'] });
+      await w.refund({ amount_cents: 1000 });
+      const [mine] = w.made();
+      const c = paypalClient(paypalConfig(w.env), { fetch: w.fakes.fakeFetch, log: console, cache: new Map() });
+      const { refund: there } = await c.refundCapture(w.p.capture_id, 500, 'made-there');
+      assert.equal((await w.hook('PAYMENT.CAPTURE.REFUNDED', total(w.resource(there.id), counted ? 1500 : 500))).outcome, 'flagged', say);
+      assert.equal(w.p.flag_resolved_at, null, 'the one made in PayPal is for an owner to look at');
+      const p = () => paypalOf({ payments: [rowOf(w.row())] }, { env: 'live', notes: [...w.audit].reverse() }, 'paid').payments[0];
+      assert.deepEqual([p().on_its_way_cents, p().can_refund_cents], [1000, 0], say);
+      assert.equal((await w.refund({ amount_cents: 1000 })).data.outcome, 'pending', say);
+      assert.equal(w.requests.length, 1, 'nothing more is sent');
+      w.fakes.refunds({ id: mine.id, status: 'COMPLETED' });
+      if (finish === 'portal') assert.equal((await w.refund({ only_ask: true })).data.outcome, 'part', say);
+      for (let n = 0; n < 2; n++) await w.hook('PAYMENT.CAPTURE.REFUNDED', total(w.resource(mine.id), 1000));
+      assert.deepEqual([p().on_its_way_cents, p().can_refund_cents, w.p.refunded_cents, w.record.reduce((a, b) => a + b)], [0, 2500, 1500, 1500], say);
+    }
+  }
+});
+
+test('an event with no running total, after the portal wrote the refund down: not added a second time', async () => {
+  const w = await world();
+  await w.refund({ amount_cents: 1000 });
+  const { seller_payable_breakdown: _, ...bare } = w.resource(w.made()[0].id);
+  w.down.get = 404; // nor can it be read there
+  assert.equal((await w.hook('PAYMENT.CAPTURE.REFUNDED', bare)).outcome, 'no_change');
+  assert.deepEqual([w.record, w.p.refunded_cents], [[1000], 1000]);
 });
 
 test('a refund made in PayPal itself: on its way is shown here, and one that fails there stops showing', async () => {

@@ -111,13 +111,29 @@ test('all of it set, and PayPal takes it: ready, with a new token each time', as
   const w = world();
   const r = await w.check();
   assert.deepEqual([r.data.state, r.data.address, r.data.checked_at], ['ready', `${SITE}/api/pay/webhook`, '2026-12-20T14:00:00.000Z']);
-  assert.deepEqual(codes(r.data.lines), { built: 'ready', keys: 'accepted', mode: 'fits', webhook: 'ready', links: 'preview' });
+  assert.deepEqual(codes(r.data.lines), { built: 'ready', keys: 'accepted', mode: 'fits', webhook: 'ready_preview', links: 'preview' });
   await w.check();
   assert.equal(w.asked.filter((a) => a.endsWith('/oauth2/token')).length, 2);
   const live = world({ PAYPAL_ENV: 'live', VERCEL_ENV: 'production', SITE_URL: 'https://sunset-circuit.com', VERCEL_PROJECT_PRODUCTION_URL: 'sunset-circuit.com' });
   live.fakes.webhookAt({ url: 'https://sunset-circuit.com/api/pay/webhook' });
   const l = await live.check();
-  assert.deepEqual([l.data.state, yes(l.data.lines)], ['ready', 'yyyyy']);
+  assert.deepEqual([l.data.state, yes(l.data.lines), codes(l.data.lines).webhook], ['ready', 'yyyyy', 'ready']);
+});
+
+test('on the live site, one deployment’s address or the branch’s is not ours: it stays with that deployment', async () => {
+  const LIVE = { PAYPAL_ENV: 'live', VERCEL_ENV: 'production', SITE_URL: 'https://sunset-circuit.com', VERCEL_PROJECT_PRODUCTION_URL: 'suncirc.example', VERCEL_URL: 'suncirc-abc123.example', VERCEL_BRANCH_URL: new URL(SITE).host };
+  const at = async (origin, over = {}) => {
+    const w = world({ ...LIVE, ...over });
+    w.fakes.webhookAt({ url: `${origin}/api/pay/webhook` });
+    const { data } = await w.check();
+    return [codes(data.lines).webhook, data.address];
+  };
+  const address = 'https://sunset-circuit.com/api/pay/webhook';
+  assert.deepEqual(await at('https://sunset-circuit.com'), ['ready', address]);
+  assert.deepEqual(await at('https://suncirc.example'), ['ready', address]);
+  assert.deepEqual(await at('https://suncirc-abc123.example'), ['other_address', address]);
+  assert.deepEqual(await at(SITE), ['other_address', address], 'even when that is where the owner is looking');
+  assert.deepEqual(await at('https://suncirc.example', { SITE_URL: '' }), ['ready', 'https://suncirc.example/api/pay/webhook']);
 });
 
 test('nothing set: PayPal is not asked, and the four names are what the answer has', async () => {

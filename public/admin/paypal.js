@@ -63,13 +63,14 @@
       hold.textContent = 'Hold to refund' + (cents ? ' ' + short(cents) : '');
       hold.setAttribute('data-lk-words', hold.textContent);
       words.textContent = (cents ? short(cents) : 'It') + ' goes back to the PayPal account or card that paid for ' + o.who + '. This cannot be undone.' +
+        (p.whole_only ? ' To send only a part, mark the payment as dealt with first.' : '') +
         (!p.paid_this || !cents ? '' : cents === left ? ' The sign-up is then marked refunded.' : ' The sign-up stays paid.') + (p.environment === 'sandbox' ? ' It is test money.' : '');
     }
     d.textContent = '';
     d.appendChild(h('div', { class: 'adm-dlg-in' }, [
       h('header', { class: 'adm-dlg-h lk-head' }, [h('h2', { id: 'rf-h', text: 'Refund through PayPal?' })]),
       h('div', { class: 'adm-dlg-b' }, [
-        h('fieldset', { class: 'fld' }, [h('legend', { class: 'lbl', text: 'How much?' }),
+        p.whole_only ? null : h('fieldset', { class: 'fld' }, [h('legend', { class: 'lbl', text: 'How much?' }),
           D.choices('rf-all', [['all', (p.refunded_cents ? 'All that is left, ' : 'All of it, ') + short(left)], ['part', 'A part']], 'all', function (to) {
             part.hidden = to === 'all';
             say(to === 'all' ? left : centsOf(input.value));
@@ -124,6 +125,7 @@
       set: 'Set. Check now asks PayPal where they go.',
       waiting: 'Set. It is checked once PayPal takes the client ID and secret.',
       ready: 'They come here, and every event is there.',
+      ready_preview: 'They are sent here, and every event is there. A preview can be behind Vercel\'s sign-in, which keeps PayPal out: docs/paypal.md says how to let it in. Paying and refunds work without.',
       not_found: 'PayPal has no webhook with this ID in this app. Copy PAYPAL_WEBHOOK_ID again.',
       other_address: function (l, r) { return 'They go to another address. In PayPal it must be ' + r.address + '.' + (l.missing ? ' Events missing there: ' + l.missing.join(', ') + '.' : ''); },
       events: function (l) { return 'Events missing in PayPal: ' + l.missing.join(', ') + '.'; }

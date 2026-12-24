@@ -303,6 +303,10 @@ function fakeStore(today = '2026-12-10') {
     }
     return { changed: true, outcome: full ? 'refunded' : 'flagged', payment_id: p.id };
   };
+  // Step 50: the payment as the portal's refunds read it, and the notes about them (test/paypal-refund.test.js has their rules).
+  s.paypalCapture = async (captureId) => s.payments.find((x) => x.capture_id === captureId) || null;
+  s.refundNotes = async () => [];
+  s.refundNote = async (action, id, details) => { log('refundNote', { action, id, details }); };
   s.flagRecord = async (a) => {
     log('flagRecord', a);
     const p = s.payments.find((x) => x.environment === a.env && ((a.captureId && x.capture_id === a.captureId) || (a.orderId && x.order_id === a.orderId)));
@@ -565,6 +569,12 @@ test('a paid sign-up’s answer says which event’s sunset its receipt has (ste
   assert.deepEqual([paid.data.outcome, ...face(paid)], ['paid', 'dec19', '17:28:00']);
   assert.deepEqual(face(await w.call('info', { token: r.pay_token })), ['dec19', '17:28:00']);
   assert.deepEqual(w.store.calls.filter((c) => (c.name || c[0]) === 'sunsetOf').length, 2);
+  // Approved, the tab closed and the link opened again: pressing Pay captures it, and the receipt is the same one.
+  const v = world(), q = v.store.addSignup();
+  await v.call('start', { token: q.pay_token });
+  v.pp.approve(v.store.payments[0].order_id);
+  const later = await v.call('start', { token: q.pay_token });
+  assert.deepEqual([later.data.outcome, ...face(later)], ['paid', 'dec19', '17:28:00']);
   w.store.noSunset = true;
   const without = await w.call('info', { token: r.pay_token });
   assert.deepEqual([without.status, without.data.signup.status, ...face(without)], [200, 'paid', undefined, undefined]);

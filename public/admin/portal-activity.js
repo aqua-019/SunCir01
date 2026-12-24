@@ -82,6 +82,7 @@
     payment_refund_asked: function (s) { return s.who + ' asked PayPal to send ' + money(s.d.amount_cents) + ' back' + s.for; },
     payment_refund_pending: function (s) { return 'PayPal is sending ' + money(s.d.amount_cents) + ' back' + s.for; },
     payment_refund_failed: function (s) { return 'PayPal did not send ' + money(s.d.amount_cents) + ' back' + s.for; },
+    payment_refund_arrived: function (s) { return 'PayPal sent the ' + money(s.d.amount_cents) + ' back' + s.for; },
     payment_refunded: function (s) { return 'PayPal refunded a payment' + s.for; },
     payment_reversed: function (s) { return 'PayPal reversed a payment' + s.for; },
     payment_flag_resolved: function (s) { return s.who + ' dealt with a flagged PayPal payment' + s.for; },

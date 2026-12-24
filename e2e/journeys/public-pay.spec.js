@@ -60,6 +60,13 @@ test('declined at PayPal: the page says nothing was charged and offers to try ag
   await page.goto(`/pay#${reg.pay_token}`);
   await expect(page.getByText('You’re paid.')).toBeVisible();
   await expect(page.getByRole('button', { name: /with PayPal|Try again/ })).toHaveCount(0);
+  // Another link in the same tab, one that is not there: the receipt before it is gone, not left over the message.
+  await expect(page.locator('canvas.pay-sun')).toHaveCount(1);
+  await page.evaluate(() => { location.hash = '0'.repeat(64); });
+  await expect(page.getByRole('status')).toContainText('Not found');
+  await expect(page.getByRole('heading', { name: 'Pay for your sign-up', level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your sign-up' })).toHaveCount(0);
+  await expect(page.locator('canvas.pay-sun')).toHaveCount(0);
 });
 
 test('with PayPal off there is no pay link, and the pay page says to pay at check-in', async ({ page, request, settings }) => {

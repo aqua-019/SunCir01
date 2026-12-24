@@ -359,7 +359,7 @@
 
   window.addEventListener('hashchange', function () {
     var t = tokenOf(location.hash);
-    if (t && t !== page.token) { page.token = t; page.signup = null; loadInfo(null); }
+    if (t && t !== page.token) { page.token = t; page.signup = null; drawSignup(null); drawReceipt(false); stateBox.textContent = ''; loadInfo(null); }
   });
   start();
 })();

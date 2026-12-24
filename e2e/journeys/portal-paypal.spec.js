@@ -160,6 +160,23 @@ test('on its way until PayPal says it went; one PayPal could not send says so, a
   expect(entries(w)).toEqual(['payment 4000', 'refund 4000']);
 });
 
+test('a payment to check goes back whole: no part is offered, and none is sent', async ({ page, request, fakes }) => {
+  const w = await paidOnline(request);
+  sql.run(`update public.payments set flag_reason = 'already_paid', flagged_at = now(), flag_resolved_at = null where capture_id = ${lit(w.capture)}`);
+  const [[id]] = sql.rows(`select id from public.payments where capture_id = ${lit(w.capture)}`);
+  await signIn(page, 'owner');
+  await openIt(page, w);
+  await refundButton(page, '$40').click();
+  await expect(box(page)).toHaveAccessibleDescription(/To send only a part, mark the payment as dealt with first\./);
+  await expect(box(page).getByRole('radio')).toHaveCount(0);
+  expect((await adminCall(page, 'payments/refund', { id, refunded_cents: 0, amount_cents: 1000 })).status).toBe(400);
+  expect((await fakes.state()).paypal.refunds).toHaveLength(0);
+  await holdOn(page, box(page).getByRole('button', { name: 'Hold to refund $40' }));
+  await expect(page.locator('.reg-pay')).toContainText(/Refunded/);
+  expect(entries(w)).toEqual(['payment 4000', 'refund 4000']);
+  expect(sql.rows(`select count(*) from public.payments where id = ${lit(id)} and flag_resolved_at is null`)).toEqual([['0']]);
+});
+
 test('staff see no refund, and cannot send one; with PayPal off nobody can', async ({ page, request, settings, fakes }) => {
   const w = await paidOnline(request);
   const [[id]] = sql.rows(`select id from public.payments where capture_id = ${lit(w.capture)}`);
