@@ -60,7 +60,8 @@
     function left() { return Math.max(0, Math.ceil((ends - Date.now()) / 1000)); }
     function status() { return !s ? 'none' : s.status === 'waiting' && !left() ? 'expired' : s.status; }
     function take(n) {
-      if (n && s && !n.codes && n.number === s.number) n.codes = s.codes;
+      if (!n || !s || n.number !== s.number) net = null;
+      else if (!n.codes) n.codes = s.codes;
       s = n;
       if (s) ends = Date.now() + s.left_s * 1000;
     }

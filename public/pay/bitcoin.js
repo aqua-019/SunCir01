@@ -174,12 +174,13 @@
         put.push(amount(s.amount_cents, s.amount_sats));
         if (have.length > 1) put.push(ways(have));
         // The Lightning invoice can end before the price does.
-        if (s.lightning_out) { put.push(line(T('pay.btc.lightning.out'), 'btc-big'), fresh('lk-ledge')); once('lightning', T('pay.btc.lightning.out')); }
+        if (s.lightning_out) { put.push(line(T('pay.btc.lightning.out'), 'btc-big'), fresh('lk-ledge')); }
         if (net) put.push(line(T(NET[net].line)));
         put = put.concat(net ? pay(net) : [h('p', { class: 'btc-code btc-none', 'aria-hidden': 'true' })]);
         put.push(stages(0));
         if (s.test) put.push(h('p', { class: 'pay-also pay-test lk-tag', text: T('pay.btc.testing') }));
         once('waiting', T('pay.btc.say.waiting'));
+        if (s.lightning_out) once('lightning', T('pay.btc.lightning.out'));
       } else if (st === 'seen') {
         put.push(amount(s.amount_cents, s.amount_sats), stages(1), line(T('pay.btc.seen'), 'btc-big'), line(T('pay.btc.seen.close')));
         once('seen', T('pay.btc.seen') + ' ' + T('pay.btc.seen.close'));
