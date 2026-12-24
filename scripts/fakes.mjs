@@ -4,11 +4,18 @@
 // The process's fetch is wrapped. Requests to these hosts are answered here, in the shapes the real services use:
 //   api.resend.com                 POST /emails: kept (from, to, subject, text, html, attachments, the idempotency
 //                                  key), answered with an id. The same idempotency key answers the first id again, as Resend does.
-//   api-m.sandbox.paypal.com       the token, orders, capture, captures and webhook verification. An order waits for
+//   api-m.sandbox.paypal.com       (and api-m.paypal.com, for a site set up as live: no money moves in either.)
+//                                  The token, orders, capture, captures and webhook verification. An order waits for
 //                                  "approval" (POST /__fakes/paypal/approve, which the browser tests call from their
 //                                  stand-in for PayPal's approval page), which also says how its capture goes:
 //                                  approve (COMPLETED), pending (PENDING) or decline (422 INSTRUMENT_DECLINED). The
 //                                  same PayPal-Request-Id answers the first result again, so nothing is captured twice.
+//                                  Step 50: refunds, whole and in part, and one refund by its id. POST
+//                                  /__fakes/paypal/refunds says how the next ones go ({ next: ['pending', 'failed',
+//                                  'cancelled', 'hold' or an error code] }), settles one ({ id, status }) or lets a held
+//                                  answer go ({ release: true }). The webhook as it is set up at PayPal, which POST
+//                                  /__fakes/paypal/webhook changes ({ url, without: [event names], gone }). A client
+//                                  secret of the "refused" setup is refused a token.
 //   vercel.com/api/blob            signed-token, head and delete, for the store named in BLOB_READ_WRITE_TOKEN. Files
 //                                  arrive through POST /__fakes/blob/put (the browser tests forward the presigned PUT
 //                                  there) and are kept in memory, so head() tells the truth.
@@ -17,7 +24,7 @@
 // TypeError, as a network failure would be, so no test can reach a real service.
 //
 // /__fakes/* (what the fakes saw, PayPal's approval, Blob's files) and /__test/settings (email, PayPal and Blob on or
-// off, the database reachable or not, VERCEL_ENV=preview or not, and from step 34 MEDIA_STORAGE_MB) and /__test/kit?set=<id>[&motion=off] (step 28:
+// off, PayPal set up in part ('half'), with a key PayPal refuses ('refused') or as live ('live'), the database reachable or not, VERCEL_ENV=preview or not, and from step 34 MEDIA_STORAGE_MB) and /__test/kit?set=<id>[&motion=off] (step 28:
 // the kit page, scripts/kit-page.mjs) are added to the dev server. Settings are the environment variables the code
 // already reads, set to fake values: nothing about them is secret, and none of them works anywhere real.
 
@@ -29,9 +36,18 @@ import { sendBytes } from './serve-bytes.mjs';
 export const FAKE_HOSTS = Object.freeze({
   resend: 'api.resend.com',
   paypal: 'api-m.sandbox.paypal.com',
+  paypalLive: 'api-m.paypal.com',
   blob: 'vercel.com',
 });
 export const PAYPAL_APPROVAL_HOST = 'www.sandbox.paypal.com';
+// The setups of /__test/settings { paypal }: true is all of it, for the sandbox.
+export const PAYPAL_SETUPS = Object.freeze(['half', 'refused', 'live']);
+export const PAYPAL_EVENTS = Object.freeze([
+  'CHECKOUT.ORDER.APPROVED', 'CHECKOUT.ORDER.COMPLETED', 'CHECKOUT.PAYMENT-APPROVAL.REVERSED',
+  'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.CAPTURE.PENDING', 'PAYMENT.CAPTURE.DENIED', 'PAYMENT.CAPTURE.DECLINED', 'PAYMENT.CAPTURE.REFUNDED',
+  'PAYMENT.CAPTURE.REVERSED', 'PAYMENT.REFUND.PENDING', 'PAYMENT.REFUND.FAILED',
+  'CUSTOMER.DISPUTE.CREATED', 'CUSTOMER.DISPUTE.UPDATED', 'CUSTOMER.DISPUTE.RESOLVED',
+]);
 export const FAKE_STORE_ID = 'fakestore';
 export const FAKE_BLOB_ORIGIN = `https://${FAKE_STORE_ID}.public.blob.vercel-storage.com`;
 
@@ -43,7 +59,7 @@ const alnum = (n) => Array.from(randomBytes(n), (b) => 'ABCDEFGHJKLMNPQRSTUVWXYZ
 const lower = (n) => Array.from(randomBytes(n), (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
 
 // What /__test/settings turns on and off. Values are fake; turning a service off deletes its variables.
-export function settingValues(name, siteOrigin) {
+export function settingValues(name, siteOrigin, setup = true) {
   switch (name) {
     case 'email':
       return {
@@ -55,10 +71,9 @@ export function settingValues(name, siteOrigin) {
     case 'paypal':
       return {
         PAYPAL_CLIENT_ID: `fake-client-${lower(12)}`,
-        PAYPAL_CLIENT_SECRET: `fake-secret-${lower(24)}`,
-        PAYPAL_ENV: 'sandbox',
-        PAYPAL_WEBHOOK_ID: `FAKEWEBHOOK${alnum(8)}`,
-        SITE_URL: siteOrigin,
+        PAYPAL_CLIENT_SECRET: `${setup === 'refused' ? 'fake-refused' : 'fake-secret'}-${lower(24)}`,
+        PAYPAL_ENV: setup === 'live' ? 'live' : 'sandbox',
+        ...(setup === 'half' ? {} : { PAYPAL_WEBHOOK_ID: `FAKEWEBHOOK${alnum(8)}`, SITE_URL: siteOrigin }),
       };
     case 'blob':
       return { BLOB_READ_WRITE_TOKEN: `vercel_blob_rw_${FAKE_STORE_ID}_${lower(24)}` };
@@ -108,7 +123,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     emails: [],
     resendKeys: new Map(), // idempotency key -> response body
     resendFailures: [], // error names to answer next, one per email
-    paypal: { tokens: new Set(), orders: new Map(), captures: new Map(), requests: new Map(), charges: 0 },
+    paypal: { tokens: new Set(), orders: new Map(), captures: new Map(), requests: new Map(), charges: 0, refunds: new Map(), next: [], held: [], webhook: {} },
     blob: { files: new Map() },
   };
 
@@ -143,17 +158,18 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
 
   // ------------------------------------------------------------ PayPal
 
-  const PAYPAL_API = `https://${FAKE_HOSTS.paypal}`;
+  const live = () => env.PAYPAL_ENV === 'live';
+  const API = () => `https://${live() ? FAKE_HOSTS.paypalLive : FAKE_HOSTS.paypal}`;
   const pp = state.paypal;
 
   function orderBody(o, full = true) {
     const links = [
-      { href: `${PAYPAL_API}/v2/checkout/orders/${o.id}`, rel: 'self', method: 'GET' },
+      { href: `${API()}/v2/checkout/orders/${o.id}`, rel: 'self', method: 'GET' },
     ];
     if (o.status === 'PAYER_ACTION_REQUIRED') {
-      links.push({ href: `https://${PAYPAL_APPROVAL_HOST}/checkoutnow?token=${o.id}`, rel: 'payer-action', method: 'GET' });
+      links.push({ href: `https://${live() ? 'www.paypal.com' : PAYPAL_APPROVAL_HOST}/checkoutnow?token=${o.id}`, rel: 'payer-action', method: 'GET' });
     }
-    if (o.status === 'APPROVED') links.push({ href: `${PAYPAL_API}/v2/checkout/orders/${o.id}/capture`, rel: 'capture', method: 'POST' });
+    if (o.status === 'APPROVED') links.push({ href: `${API()}/v2/checkout/orders/${o.id}/capture`, rel: 'capture', method: 'POST' });
     if (!full) return { id: o.id, status: o.status, links };
     const unit = { reference_id: 'default', custom_id: o.customId, description: o.description, amount: o.amount };
     if (o.captureIds.length) unit.payments = { captures: o.captureIds.map((id) => pp.captures.get(id)) };
@@ -179,8 +195,8 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
       update_time: now,
       supplementary_data: { related_ids: { order_id: o.id } },
       links: [
-        { href: `${PAYPAL_API}/v2/payments/captures/${id}`, rel: 'self', method: 'GET' },
-        { href: `${PAYPAL_API}/v2/checkout/orders/${o.id}`, rel: 'up', method: 'GET' },
+        { href: `${API()}/v2/payments/captures/${id}`, rel: 'self', method: 'GET' },
+        { href: `${API()}/v2/checkout/orders/${o.id}`, rel: 'up', method: 'GET' },
       ],
     };
     if (status === 'PENDING') c.status_details = { reason: 'PENDING_REVIEW' };
@@ -188,6 +204,37 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     o.captureIds.push(id);
     if (status === 'COMPLETED' || status === 'PENDING') pp.charges++;
     return c;
+  }
+
+  // A refund (step 50), as PayPal's v2 payments answer one, and what of its capture has gone back.
+  const usd = (cents) => ({ currency_code: 'USD', value: (cents / 100).toFixed(2) });
+  const centsOf = (m) => Math.round(Number(m?.value) * 100);
+  const sentOf = (captureId) => [...pp.refunds.values()].filter((r) => r.captureId === captureId && ['COMPLETED', 'PENDING'].includes(r.status)).reduce((n, r) => n + r.cents, 0);
+  const refundBody = (r) => ({
+    id: r.id, status: r.status, amount: usd(r.cents), ...(r.status === 'PENDING' ? { status_details: { reason: 'ECHECK' } } : {}),
+    seller_payable_breakdown: { gross_amount: usd(r.cents), paypal_fee: usd(0), net_amount: usd(r.cents), total_refunded_amount: usd(r.total) },
+    create_time: r.at, update_time: r.at,
+    links: [
+      { href: `${API()}/v2/payments/refunds/${r.id}`, rel: 'self', method: 'GET' },
+      { href: `${API()}/v2/payments/captures/${r.captureId}`, rel: 'up', method: 'GET' },
+    ],
+  });
+  function settleRefund(r, status) {
+    r.status = status;
+    const c = pp.captures.get(r.captureId), sent = sentOf(r.captureId);
+    c.status = !sent ? 'COMPLETED' : sent >= centsOf(c.amount) ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
+  }
+  // body: {} for everything that is left, or { amount } for a part.
+  function makeRefund(c, body, next) {
+    const left = centsOf(c.amount) - sentOf(c.id), cents = body.amount ? centsOf(body.amount) : left;
+    if (/^[A-Z_]+$/.test(next || '')) return issue(next === 'INTERNAL_SERVER_ERROR' ? 500 : 422, 'UNPROCESSABLE_ENTITY', next);
+    if (!left) return issue(422, 'UNPROCESSABLE_ENTITY', 'CAPTURE_FULLY_REFUNDED');
+    if (cents > left) return issue(422, 'UNPROCESSABLE_ENTITY', 'REFUND_AMOUNT_EXCEEDED');
+    const r = { id: alnum(17), captureId: c.id, cents, at: new Date().toISOString(), total: 0, keys: Object.keys(body) };
+    pp.refunds.set(r.id, r);
+    settleRefund(r, { pending: 'PENDING', failed: 'FAILED', cancelled: 'CANCELLED' }[next] || 'COMPLETED');
+    r.total = sentOf(c.id);
+    return answer(201, refundBody(r));
   }
 
   // The same PayPal-Request-Id answers the first answer again, as PayPal does for six hours.
@@ -204,7 +251,8 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
   async function paypal(url, method, headers, body) {
     const path = url.pathname;
     if (method === 'POST' && path === '/v1/oauth2/token') {
-      if (!/^Basic /.test(headers.get('authorization') || '')) return json(401, { error: 'invalid_client' });
+      const basic = /^Basic (.+)$/.exec(headers.get('authorization') || '');
+      if (!basic || Buffer.from(basic[1], 'base64').toString().includes(':fake-refused-')) return json(401, { error: 'invalid_client', error_description: 'Client Authentication failed' });
       const token = `FAKE-ACCESS-${alnum(24)}`;
       pp.tokens.add(token);
       return json(200, { access_token: token, token_type: 'Bearer', expires_in: 32400, app_id: 'APP-FAKE' });
@@ -256,6 +304,30 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     if (method === 'GET' && m) {
       const c = pp.captures.get(m[1]);
       return c ? json(200, c) : json(404, { name: 'RESOURCE_NOT_FOUND', details: [{ issue: 'INVALID_RESOURCE_ID' }] });
+    }
+
+    // Step 50: a refund. A repeated request id gets the refund as it was made, whatever has become of it since, and 200.
+    m = /^\/v2\/payments\/captures\/([A-Z0-9]+)\/refund$/.exec(path);
+    if (method === 'POST' && m) {
+      const k = `refund\n${requestId}`, again = Boolean(requestId) && pp.requests.has(k), next = again ? null : pp.next.shift();
+      const c = pp.captures.get(m[1]);
+      const r = again ? pp.requests.get(k) : c ? makeRefund(c, JSON.parse(body || '{}'), next) : issue(404, 'RESOURCE_NOT_FOUND', 'INVALID_RESOURCE_ID');
+      if (requestId && r.status < 500) pp.requests.set(k, r);
+      if (next === 'hold') await new Promise((go) => { pp.held.push(go); });
+      return json(again && r.status === 201 ? 200 : r.status, r.body);
+    }
+    m = /^\/v2\/payments\/refunds\/([A-Z0-9]+)$/.exec(path);
+    if (method === 'GET' && m) {
+      const r = pp.refunds.get(m[1]);
+      return r ? json(200, refundBody(r)) : json(404, { name: 'RESOURCE_NOT_FOUND', details: [{ issue: 'INVALID_RESOURCE_ID' }] });
+    }
+
+    // Step 50: the webhook as it is set up at PayPal, for Check now.
+    m = /^\/v1\/notifications\/webhooks\/([A-Za-z0-9_-]+)$/.exec(path);
+    if (method === 'GET' && m) {
+      const w = pp.webhook;
+      if (w.gone || m[1] !== env.PAYPAL_WEBHOOK_ID) return json(404, { name: 'INVALID_RESOURCE_ID', message: 'Invalid webhook id' });
+      return json(200, { id: m[1], url: w.url || `${siteOrigin()}/api/pay/webhook`, event_types: PAYPAL_EVENTS.filter((e) => !(w.without || []).includes(e)).map((name) => ({ name, status: 'ENABLED' })) });
     }
 
     if (method === 'POST' && path === '/v1/notifications/verify-webhook-signature') {
@@ -384,7 +456,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     const method = String(init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
     const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
     if (url.hostname === FAKE_HOSTS.resend) return resend(url, method, headers, await readBody(input, init));
-    if (url.hostname === FAKE_HOSTS.paypal) return paypal(url, method, headers, await readBody(input, init));
+    if (url.hostname === FAKE_HOSTS.paypal || url.hostname === FAKE_HOSTS.paypalLive) return paypal(url, method, headers, await readBody(input, init));
     if (url.hostname === FAKE_HOSTS.blob && url.pathname.startsWith('/api/blob')) return blob(url, method, headers, await readBody(input, init));
     // Editor Mode's link check (step 16): one host that answers and one whose pages are gone. No body is ever read.
     if (url.hostname === 'ok.links.example') return new Response(null, { status: 200 });
@@ -405,7 +477,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
       return;
     }
     for (const k of SETTING_VARS[name]) delete env[k];
-    if (on) Object.assign(env, settingValues(name, siteOrigin()));
+    if (on) Object.assign(env, settingValues(name, siteOrigin(), on));
   }
   // Step 34: the photo store's size (MEDIA_STORAGE_MB, read on every call), so a test can show the storage meter's three
   // states. null puts back what it was when the fakes started.
@@ -459,6 +531,10 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     pp.captures.clear();
     pp.requests.clear();
     pp.charges = 0;
+    pp.refunds.clear();
+    pp.next.length = 0;
+    pp.webhook = {};
+    pp.held.splice(0).forEach((go) => go());
     state.blob.files.clear();
   }
 
@@ -470,12 +546,27 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
       paypal: {
         charges: pp.charges,
         orders: [...pp.orders.values()].map((o) => ({ id: o.id, status: o.status, amount: o.amount, custom_id: o.customId, captures: o.captureIds.map((id) => ({ id, status: pp.captures.get(id).status })) })),
+        // keys: what the request's body held: nothing, or the amount
+        refunds: [...pp.refunds.values()].map((r) => ({ id: r.id, capture: r.captureId, status: r.status, cents: r.cents, total: r.total, keys: r.keys })),
       },
       blob: { files: [...state.blob.files.entries()].map(([pathname, f]) => ({ pathname, url: blobUrl(pathname), size: f.bytes.length, type: f.type })) },
     };
   }
 
-  return { state, fakeFetch, realFetch, approve, putFile, setting, storageLimit, setClock, atClock, settings, reset, snapshot, blobFile: (p) => state.blob.files.get(p) };
+  // /__fakes/paypal/refunds and /__fakes/paypal/webhook (step 50). Answers the refund it settled, as PayPal would send it.
+  function refunds(b) {
+    if (Array.isArray(b.next)) pp.next.push(...b.next.map(String));
+    if (b.release) pp.held.splice(0).forEach((go) => go());
+    const r = pp.refunds.get(String(b.id || ''));
+    if (r && b.status) settleRefund(r, String(b.status));
+    return { ok: true, refund: r ? refundBody(r) : null };
+  }
+  function webhookAt(b) {
+    pp.webhook = b;
+    return { ok: true };
+  }
+
+  return { state, refunds, webhookAt, fakeFetch, realFetch, approve, putFile, setting, storageLimit, setClock, atClock, settings, reset, snapshot, blobFile: (p) => state.blob.files.get(p) };
 }
 
 // ---------------------------------------------------------------- the dev server's side
@@ -514,6 +605,7 @@ export function installFakes({ log = console, siteOrigin } = {}) {
         if (req.method === 'POST') {
           const b = JSON.parse((await bodyOf(req, 10_000)).toString('utf8') || '{}');
           for (const name of ['email', 'paypal', 'blob', 'database', 'preview']) if (typeof b[name] === 'boolean') fakes.setting(name, b[name]);
+          if (PAYPAL_SETUPS.includes(b.paypal)) fakes.setting('paypal', b.paypal);
           if (Object.hasOwn(b, 'media_storage_mb')) fakes.storageLimit(b.media_storage_mb);
           if (Object.hasOwn(b, 'clock')) fakes.setClock(b.clock);
         }
@@ -551,6 +643,11 @@ export function installFakes({ log = console, siteOrigin } = {}) {
         const b = JSON.parse((await bodyOf(req, 10_000)).toString('utf8') || '{}');
         const r = fakes.approve(b.token, b.outcome);
         sendJson(res, r ? 200 : 404, r || { error: 'no such order' });
+        return true;
+      }
+      if ((p === '/__fakes/paypal/refunds' || p === '/__fakes/paypal/webhook') && req.method === 'POST') {
+        const b = JSON.parse((await bodyOf(req, 10_000)).toString('utf8') || '{}');
+        sendJson(res, 200, p.endsWith('refunds') ? fakes.refunds(b) : fakes.webhookAt(b));
         return true;
       }
       if (p === '/__fakes/blob/put' && (req.method === 'PUT' || req.method === 'POST')) {

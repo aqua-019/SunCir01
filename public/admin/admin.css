@@ -503,6 +503,7 @@ body[data-now="event"] main.wrap{width:min(80rem,100% - 3rem)}
 .rm-dlg .adm-dlg-h{justify-content:center;text-align:center}
 .rm-dlg .adm-dlg-b{padding-top:14px}
 .rm-acts{margin-top:18px}
+.rm-dlg .fld+p{margin-top:var(--s-4)}
 @media (max-width:640px){
 .lk-window.rm-dlg{width:100%}
 }

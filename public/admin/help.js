@@ -306,13 +306,13 @@
       keywords: ['payment', 'payments', 'find', 'receipt', 'who paid', 'how much', 'total', 'taken', 'history', 'cash', 'venmo', 'when', 'proof'] },
     { id: 'refund', title: 'How do I refund someone?', go: '#payments',
       steps: [
-        'Owners: give the money back first, the way it came. This only writes it down.',
-        'Open Payments, under More, find the payment and tap it.',
-        'Press and hold Hold to record the refund. It is for the whole amount.',
-        'Paid online? Refund it in PayPal. It shows here by itself, a part of it too.',
+        'Owners: open Payments, under More, find the payment and tap it. Or open the sign-up itself.',
+        'Paid online? Press Refund through PayPal. Choose all of it or a part, then press and hold. It goes back to the account or card that paid, and cannot be undone.',
+        'On its way means PayPal has it and has not sent it yet. It changes by itself. Ask PayPal again looks now.',
+        'Paid another way? Give the money back first, the way it came. Then press and hold Hold to record the refund: it only writes it down, for the whole amount.',
         'Refund a sign-up before you remove it: once it is gone, a refund by hand cannot be recorded.'
       ],
-      keywords: ['refund', 'give back', 'money back', 'return', 'cancel', 'cash', 'paypal', 'venmo', 'payment'] },
+      keywords: ['refund', 'give back', 'money back', 'send back', 'part', 'on its way', 'return', 'cancel', 'cash', 'paypal', 'venmo', 'payment'] },
     { id: 'payments-file', title: 'How do I download the payments for the books?', go: '#payments',
       steps: [
         'Owners: open Payments, under More, and choose what you want: an event, this year, or everything.',
@@ -324,8 +324,8 @@
     { id: 'payments', title: 'How do I deal with a PayPal payment to check?', go: '#payments',
       steps: [
         'Owners: open Payments, under More. Each one says what happened.',
-        'Refunds and disputes are dealt with in PayPal, not here.',
-        'Once it is dealt with there, press Mark as dealt with. Nothing changes in PayPal or on the sign-up.'
+        'Is the money theirs? Press Refund through PayPal beside it. A dispute is answered in PayPal, not here.',
+        'Once it is dealt with, press Mark as dealt with. That moves no money and changes nothing on the sign-up.'
       ],
       keywords: ['paypal', 'payment', 'refund', 'dispute', 'flag', 'check', 'twice', 'reversed', 'sandbox', 'online'] },
     { id: 'setup', title: 'How is the site set up?', go: '#setup',

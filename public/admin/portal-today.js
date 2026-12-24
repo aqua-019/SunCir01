@@ -89,7 +89,7 @@
       return { title: 'No flyer yet', sub: eventLine(r.event), href: partHref(r.event.slug, 'photos') };
     },
     payments: function (r) {
-      return { title: plural(r.count, 'PayPal payment', 'PayPal payments') + ' to check', sub: 'Refunds happen in PayPal. Then mark each one dealt with.', href: '#payments' };
+      return { title: plural(r.count, 'PayPal payment', 'PayPal payments') + ' to check', sub: 'Refund it if they are owed the money, then mark it dealt with.', href: '#payments' };
     },
     emails: function (r) {
       return { title: plural(r.count, 'email to entrants', 'emails to entrants') + ' not finished', sub: 'Continue or stop each one.', href: '#email/unfinished' };

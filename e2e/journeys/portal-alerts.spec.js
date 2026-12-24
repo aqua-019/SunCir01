@@ -54,7 +54,7 @@ test('a payment paid online asks about PayPal once the refund is held; unpaid an
 
   // A refund by hand is held (step 47), and asks about PayPal; Escape is Cancel too, and leaves the payment as it was.
   const paypal = { title: 'Save the change anyway?', yes: 'Save it anyway',
-    line: 'This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money, and a refund happens in PayPal.' };
+    line: 'This sign-up was paid online with PayPal. The money is still in PayPal: changing it here moves no money.' };
   await pick('Refunded');
   const refund = page.getByRole('button', { name: 'Hold to mark refunded' });
   await holdOn(page, refund);

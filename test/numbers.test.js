@@ -70,6 +70,8 @@ function writtenActions() {
     for (const m of js.matchAll(/\.audit\(\s*[^,]+,\s*'([a-z][a-z0-9_]*)'/g)) found.set(m[1], file);
     assert.ok(!/\.audit\(\s*[^,]+,\s*[^'\s]/.test(js), `${file}: an audit action that is not a literal`);
   }
+  // PayPal's word on a refund (step 50): written by the portal and by the webhook, under the names lib/pay/refunds.js gives.
+  for (const m of read('lib/pay/refunds.js').matchAll(/^export const REFUND_[A-Z]+ = '([a-z_]+)';$/gm)) found.set(m[1], 'refunds.js');
   return found;
 }
 
