@@ -168,12 +168,12 @@ step 23 made it, with no Waitlist group and no notes, and until 0016 is applied 
   yet."
 - **More** (`#more`): Photos and video; Email, Team and Payments (owners); How the site is set up; How do I…; Portal
   colours (step 28); Change password; Sign out.
-- **Payments** (`#payments`, owners): how paying online is set up; the PayPal payments to check, with Open the event and
-  Mark as dealt with, whenever there is one; and from step 49 the payments record: the total by way of paying, filters
+- **Payments** (`#payments`, owners): "Is PayPal ready?" with Check now (step 50); the PayPal payments to check, with Open
+  the event, the refund and Mark as dealt with, whenever there is one; and from step 49 the payments record: the total by way of paying, filters
   kept in the address, the list with each sign-up's receipt, Record a payment, Record a refund and Download. What it is
   and how it adds up: [payments.md](payments.md).
-- **How the site is set up** (`#setup`, owners and staff): Email, Paying online, PayPal's notifications, Pay links in
-  emails and Uploads, each on or off with a line on what that means.
+- **How the site is set up** (`#setup`, owners and staff): Email, Paying online and Uploads, each on or off with a line on
+  what that means. From step 50 Paying online is one line, the answer of the card on Payments.
 - **Help** (`#help`, How do I… under More): every topic of the portal and of Editor Mode, grouped, with one search
   over them all (`SCHELP.search(q, 'all')`). `#help/<id>` opens one topic with its steps and "Take me there". Today,
   Events, Messages, an event, Photos and video, New event, Email, Team, Payments and How the site is set up each have
@@ -345,6 +345,7 @@ now go through too. `test/portal-files.test.js` fails on any `confirm(`, `alert(
 | A sign-up's payment, paid online | Save the change anyway? (then the change's own question) | Save it anyway |
 | A sign-up's payment | Mark this sign-up unpaid? · Mark $40.00 as refunded? · Mark this sign-up comp? | Mark unpaid · Mark refunded · Mark comp |
 | A sign-up, and Payments | Mark this PayPal payment as dealt with? | Mark as dealt with |
+| A sign-up, its receipt and a payment to check, paid online (step 50) | Refund through PayPal? (all of it or a part, who it goes to, that it cannot be undone) | Hold to refund $40: the one place with an alert and a hold |
 | Payments, held (a screen reader's click asks) | Mark $40.00 paid by Cash? · Record a refund of $40.00? | Mark paid · Record the refund |
 | Today | Email 3 waiting passes now? | Email now |
 | Waitlist | Email 2 people a link to sign up for …? | Offer a spot |
@@ -499,6 +500,8 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `GET payments/entry?id=` | owner | Step 49: one sign-up's receipt, by any of its entries |
 | `GET payments/export` | owner | Step 49: the CSV of what the same filters leave, with an audit row `payments_export` first |
 | `POST payments/resolve` | owner | `{ id }` of a flagged PayPal payment: it has been dealt with in PayPal. Answers `{ changed, payment_flags }` |
+| `POST payments/refund` | owner | Step 50: `{ id, refunded_cents, amount_cents, only_ask }`: sends money back through PayPal. `refunded_cents` is how much had gone back when the owner looked; `amount_cents` only for a part; `only_ask` asks how the one on its way stands and sends nothing. `{ outcome, amount_cents, refunded_cents, of_cents }`, `outcome` being `refunded`, `part` or `pending`. 400 `invalid`, 404 `not_found`, 409 `refund_changed`, `refund_refused`, `refund_failed`, `refund_by_hand`, `not_refundable` or `other_environment`, 502 `paypal_unavailable` or `paypal_keys`, 503 `paypal_off` or `refund_not_saved` ([paypal.md](paypal.md), "Refunds") |
+| `POST payments/check` | owner | Step 50: asks PayPal whether it takes the keys and how its webhook is set up. `{ checked_at, state, address, lines }`: a code for each line, never a value. 429 after 6 in an hour ([paypal.md](paypal.md), "Is PayPal ready?") |
 | `GET walkup?event=` | owner, staff | Step 24: what Add a walk-up asks, as the public sign-up asks it: `{ ready, today, event, site_version, questions, waiver, consent }`: the event's name, fees and status, the live site version's number, its sign-up questions for the event, its waiver word for word with its sha256 (the public form's `waiverOf`), and the consent lines' words. `ready` is false until 0014 is applied |
 | `POST walkup` | owner, staff | Step 24: one walk-up, `{ request_id, event, site_version, people: [{ name, division, answers }], email, phone, news_opt_in, answers, waiver_agreed, guardian_confirmed, waiver_name, photo_permission, paid, check_in }`, read by the public form's own rules (`lib/admin/walkups.js`, `validateSignup`) against the questions of the site version it names, and saved by `admin_add_walk_up` (0014): 201 `{ ok, replayed: false, pass_code, registration, totals, email }`, 200 the same with `replayed: true` for a repeated `request_id`. The price comes from the event row, never the body. 409 `event_full`, `event_not_open`, `form_changed`, `request_conflict`; 503 `walkups_not_ready` until 0014 is applied. A body of up to 32 KB |
 | `GET waitlist?event=` | owner, staff | Step 25: an event's waitlist, first joined first: `{ event, counts, entries, email: { configured } }`. `counts` is `{ entries, waiting, offered, signed_up, people_waiting, capacity, going, spots_free }`; each entry has its name, email, phone, adults and youth, the news opt-in, when it joined, its `state` (`waiting`, `offered`, `signed_up`), when and by whom a spot was offered and how many times, when it signed up with its pass code, and how its latest offer email went. 503 `waitlist_not_ready` until 0015 is applied |
@@ -583,7 +586,7 @@ event's card on the overview before), so a reload stays on it.
   (409 `not_paid`) and keeps the method and the time.
 - From step 7 a sign-up can also be paid online, and PayPal marks it: `paid`, method `paypal`, `paid_at` the capture
   time, `paid_by` null, the capture id in `payment_ref`. Only an owner can change such a sign-up's payment (403
-  `payment_online` for staff), after the screen warns that the money stays in PayPal. Marking `paypal` by hand, for a
+  `payment_online` for staff), after the screen warns that this moves no money: "Refund $40 through PayPal" does (step 50). Marking `paypal` by hand, for a
   payment taken outside the site, stays open to staff. See "Paying online" in [paypal.md](paypal.md).
 - **How this was paid** (step 49), under a sign-up's payment, for staff too: its entries in the payments record, in words
   and in order ("Taken at the door by Dana, 3:38 PM"), its refunds and what was undone included. `GET event` and

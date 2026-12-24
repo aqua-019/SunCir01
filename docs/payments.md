@@ -20,7 +20,7 @@ is [paypal.md](paypal.md)'s; what the team can press, and who may, is [portal.md
 | `source` | `team`, `paypal`, `bitcoin` or `start` (the rows 0020 made) |
 | `payment_id` | the `payments` row, for a payment through PayPal |
 | `corrects` | the payment a correction takes back or a refund gives back |
-| `note` | the payment's note, at most 200 characters |
+| `note` | the payment's note, at most 200 characters. It stays for good, so under every field for one stands "Kept with the payment. Leave out phone numbers and anything private." (step 50, `NOTE_KEPT` in `dom.js`) |
 
 No name, email or phone: a name is read from the sign-up when the list is shown.
 
@@ -60,9 +60,11 @@ select skips whatever has an entry already, so running it again adds nothing.
 ## The screen
 
 `#payments`, owners. Its files load the first time it opens (`PAY_FILES` in `admin.js`): `public/admin/payments.js` and
-`payments.css`.
+`payments.css`, and from step 50 `paypal.js`, which a sign-up paid online loads on its own the first time one opens.
 
 - **PayPal payments to check**, first, whenever there is one.
+- **Is PayPal ready?** (step 50): a card with a line for each part of paying online, and Check now
+  ([paypal.md](paypal.md)).
 - **The total** of what is shown, with a bar of its parts by method. Each part is a button in words, with its amount: press
   one to see only that way of paying. The bar and the parts stay whole while one is chosen.
 - **The filters** are in the address: `#payments?method=cash&event=dec19&when=month`. `when` is `month` or `year`, in New
@@ -72,8 +74,10 @@ select skips whatever has an entry already, so running it again adds nothing.
 - **A row opens into its receipt**: every entry of that sign-up in order, in words, a link to the sign-up, and what can be
   done next.
 - **Record a payment**: find who paid, choose how, hold. It is `admin_set_payment`, for the sign-up's whole amount.
-- **Record a refund**: hold, after a line that says where the money has to be given back. Paid online, it says to refund
-  in PayPal, whose refund then arrives by itself.
+- **Refund $40 through PayPal** (step 50), on the receipt of a sign-up paid online: an alert, all of it or a part, then a
+  hold. The refund is in the record at once, and a part shows "$10 of $40 sent back" ([paypal.md](paypal.md), "Refunds").
+- **Record a refund**: hold, after a line that says where the money has to be given back, for every other way of paying.
+  Paid online with paying online off, it says to refund in PayPal, whose refund then arrives by itself.
 - **Download**: a CSV of what is shown. In and Out are columns of their own: In added up, less Out added up, is the total.
 
 A sign-up's own entries are on the sign-up, under "How this was paid", for staff too.
@@ -90,7 +94,7 @@ ready yet.", and everything else works as it did.
 | `GET payments/entry?id=` | `{ pass_code, event, registration, entries }`: the receipt, by any of its entries. `registration` is null once the sign-up is removed. 404 `not_found` |
 | `GET payments/export?method=&event=&when=` | the CSV, with an audit row `payments_export` first (codes and counts only) |
 
-Recording goes through `POST payment`, as on the sign-up. `GET event` and `POST payment` give each sign-up its `entries`,
+`POST payments/refund` and `POST payments/check` (step 50) are [paypal.md](paypal.md)'s. Recording goes through `POST payment`, as on the sign-up. `GET event` and `POST payment` give each sign-up its `entries`,
 left out before 0020 or when they cannot be read.
 
 ## The numbers agree

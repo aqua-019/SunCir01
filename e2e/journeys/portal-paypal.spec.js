@@ -222,6 +222,7 @@ test('the card with nothing set: it waits for keys, says where each goes, takes 
   await expect(card(page).getByRole('link', { name: 'The guide' })).toHaveAttribute('href', /\/docs\/paypal-turn-on\.md$/);
   await expect(card(page).locator('input, textarea, select')).toHaveCount(0);
   await card(page).locator('summary').click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sc-pp-closed'))).toBe('waiting'); // the browser says it closed a moment after
   await page.reload();
   await expect(card(page)).toBeVisible();
   await expect(card(page)).not.toHaveAttribute('open');

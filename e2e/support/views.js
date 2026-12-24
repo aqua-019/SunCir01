@@ -2837,6 +2837,97 @@ const RECORD_49 = { name: 'portal-payments-record', kind: 'portal', known: 'port
 owns(49, [...STEP49, RECORD_49, ...THEMES_14.flatMap((id) => [...STEP49.map((v) => ({ ...inPortalSet(v, id), only: undefined })), inPortalSet(RECORD_49, id)])]);
 // ── end: step 49 ──
 
+// ── views: step 50 (PayPal, ready for its keys) ──
+// New, at 390 and 1440 in the four sets: "Is PayPal ready?" on Payments with nothing set, half set, a refused key and all of
+// it set (portal-paypal-waiting, -half, -refused, -ready), and the refund's alert (portal-paypal-refund). The pay page's other
+// states (pay-returning, pay-receipt, pay-cancelled, pay-expired, pay-refunded, pay-over), whole in Dusk. In the other sets its
+// states are the box alone, with step 31's three and the two of step 7 that are not photographed there: pay-payable shows
+// each set's ground. portal-paypal-part is a sign-up with a part sent back (390, Dusk).
+const card50 = (name, paypal, word, check = true) => ({ name: `portal-paypal-${name}`, kind: 'portal-places', known: 'portal-payments', open: async ({ page, settings }) => {
+  await settings({ paypal });
+  await page.route('**/api/admin/payments/check', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), checked_at: '2030-01-10T16:58:00.000Z' } });
+  });
+  await places(page, '#payments');
+  const card = page.locator('details.pr');
+  if (!await card.evaluate((d) => d.open)) await card.locator('summary').click();
+  if (check) {
+    await card.getByRole('button', { name: 'Check now' }).click();
+    await expect(card).toContainText('Asked PayPal');
+    // The note of what it says stands over the card for a few seconds.
+    await page.evaluate(() => { document.activeElement.blur(); document.querySelector('[data-bind="status"]').textContent = ''; });
+  }
+  await expect(card.locator('summary')).toContainText(word);
+  await page.mouse.move(0, 0);
+  await relay49(page);
+  return { target: card, scope: 'details.pr' };
+} });
+/** The Delgado sign-up, paid online for real money, as the live site has it. */
+const live50 = (then) => async ({ page, settings }) => {
+  const done = paidOnline37();
+  try {
+    sql.run(`update public.payments set environment = 'live' where order_id = 'VIEW37ORDER'`);
+    await settings({ paypal: 'live' });
+    return { ...await then(page), done };
+  } catch (err) { done(); throw err; }
+};
+const REFUND_50 = { name: 'portal-paypal-refund', kind: 'portal-places', known: 'portal-event-signups', open: live50(async (page) => {
+  await delgadoOpen(page);
+  await page.getByRole('button', { name: 'Refund $40 through PayPal' }).click();
+  const box = page.getByRole('alertdialog', { name: 'Refund through PayPal?' });
+  await expect(box.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.mouse.move(0, 0);
+  await settle(page);
+  return { target: box, scope: '#rf-dlg' };
+}) };
+const PART_50 = { name: 'portal-paypal-part', kind: 'portal', known: 'portal-event-signups', open: live50(async (page) => {
+  sql.run(`update public.payments set refunded_cents = 1000 where order_id = 'VIEW37ORDER'`);
+  await delgadoOpen(page);
+  await expect(page.getByText('$10 of $40 sent back', { exact: true })).toBeVisible();
+  await relay49(page);
+  return { target: page.locator('.reg-paybox'), scope: '.reg-paybox' };
+}) };
+const PORTAL_50 = [card50('waiting', false, 'Not yet', false), card50('half', 'half', 'Not yet'), card50('refused', 'refused', 'Not yet'), card50('ready', true, 'Ready'), REFUND_50];
+
+/** The pay page with the answer about its sign-up changed on the way, or back from PayPal: see returning50. */
+const pay50 = (name, words, { signup = {}, address = '', capture = null } = {}) => ({ name: `pay-${name}`, kind: 'public', open: async ({ page, request }) => {
+  const reg = await registerByApi(request, { event: 'jun15', email: 'pay.page@example.com', people: [{ name: 'Sky Paywell', division: 'adult' }, { name: 'Bay Paywell', division: 'youth' }] });
+  const done = () => sql.run(`delete from public.registrations where pass_code = ${sql.literal(reg.pass_code)}`);
+  try {
+    let body = null;
+    await page.route('**/api/pay/info', async (route) => {
+      const response = await route.fetch();
+      body = await response.json();
+      body.signup = { ...body.signup, ...signup, event: { ...body.signup.event, ...signup.event } };
+      await route.fulfill({ response, json: body });
+    });
+    // An order of PayPal's that nobody made: 'wait' is never answered, as while PayPal is being asked.
+    if (capture) await page.route('**/api/pay/capture', (route) => (capture === 'wait' ? null : route.fulfill({ json: { ...body, ok: true, online: true, sandbox: true, outcome: capture, signup: { event: { name: 'June Circuit', date: '2030-06-15', checkin_time: '15:30:00', start_time: '16:00:00' }, adults: 1, youth: 1, total_cents: 3000, status: 'unpaid', paid_online: false, pending: false, event_over: false } } })));
+    await page.clock.setFixedTime(NOW);
+    await page.goto(`/pay${address}#${reg.pay_token}`);
+    await expect(page.getByRole('status')).toContainText(words);
+    // Settling waits for every answer, and this one never comes.
+    if (capture === 'wait') await page.evaluate(() => document.fonts.ready);
+    else await settle(page);
+    return { done };
+  } catch (err) { done(); throw err; }
+} });
+const PAY_50 = [
+  pay50('returning', 'Confirming your payment with PayPal…', { address: '?paypal=return&token=VIEW50ORDER', capture: 'wait' }),
+  pay50('receipt', 'You’re paid.', { signup: { status: 'paid', paid_online: true, event: { slug: 'jun15', sunset_time: '20:28:00' } } }),
+  pay50('cancelled', 'You left PayPal before paying', { address: '?paypal=cancel&token=VIEW50ORDER' }),
+  pay50('expired', 'The payment was not finished at PayPal', { address: '?paypal=return&token=VIEW50ORDER', capture: 'expired' }),
+  pay50('refunded', 'This sign-up was refunded', { signup: { status: 'refunded' } }),
+  pay50('over', 'This event has already taken place', { signup: { event_over: true } }),
+];
+const boxOnly = (v) => ({ ...v, only: undefined, open: async (args) => ({ ...await v.open(args), target: args.page.locator('.pay-box') }) });
+const SETS_50 = /-pay-(paid|online-off|pending|declined|not-found)$/;
+for (const v of [...VIEWS, ...BY_STEP.flatMap((b) => b.views)].filter((v) => v.theme && SETS_50.test(v.name))) Object.assign(v, boxOnly({ ...v }));
+owns(50, [...PORTAL_50, PART_50, ...PAY_50,
+  ...THEMES_14.flatMap((id) => [...PORTAL_50.map((v) => ({ ...inPortalSet(v, id), only: undefined })), ...PAY_50.map((v) => boxOnly(themed(v, id)))])]);
+// ── end: step 50 ──
+
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);
   const ordered = [];

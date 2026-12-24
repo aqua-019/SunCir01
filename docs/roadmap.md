@@ -215,7 +215,7 @@ so. The rest are in no version yet. One line each, with its step:
 - 30, the offers' prices as "from $950" in the static list: the list keeps its own words (`book.offers.*`).
 - 30, the crew's window and its toast: step 31's, which made the toast; Take a spot still opens the form in its row.
 - 31, "Required" on a question: no such word; the optional ones say "optional".
-- 31, one-word names for the pay page's states: there are none in the site document.
+- 31, one-word names for the pay page's states: there are none in the site document. **Made in step 50.**
 - 31, a toast's action and a queue of toasts (D0386): one toast at a time, and none has an action.
 - 31, swipe in the viewer: it never had it; back, next and the arrow keys are kept.
 - 31, a stepper for the waitlist's counts (D0330): they stay selects from 0 to 8.
@@ -299,7 +299,9 @@ Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it 
 - 49, the payments record: every payment and refund, by every way of paying, in one list nobody can quietly change; Payments,
   the screen, with a receipt for each sign-up, and the file for the books; the journeys in two CI jobs
   ([payments.md](payments.md), [design/0.8/step-49.md](design/0.8/step-49.md)). Migration 0020, applied before it merged.
-- 50, PayPal, finished except for the keys.
+- 50, PayPal, ready for its keys: refunds from the portal, "Is PayPal ready?", turning it on on one page, and the pay page's
+  states with their names and its receipt ([paypal.md](paypal.md), [paypal-turn-on.md](paypal-turn-on.md),
+  [design/0.8/step-50.md](design/0.8/step-50.md)). No migration.
 - 51, Bitcoin invoices (migration 0021).
 - 52, the checks that close 0.8.
 
@@ -313,7 +315,8 @@ What the earlier versions left for it:
 
 # After 0.8
 
-- **0.9**: the merch shop, through Printful; the team's comments; and PayPal's live keys.
+- **0.9**: the merch shop, through Printful; the team's comments; and PayPal's live keys, four values in Vercel on the
+  call with Sasha, with the first real payment and its refund ([paypal-turn-on.md](paypal-turn-on.md)).
 - **1.0**: the handover to Sasha's own accounts, and the domain moves to this site. The old site's pages go with it, so
   every link of ours to one has to lead somewhere else by then. One is left (`test/outside-links.test.js` fails on any
   other, and on this one once it is gone from the site and not from here):
