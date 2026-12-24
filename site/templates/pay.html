@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="/look.css">
 <link rel="stylesheet" href="/ui.css">
 <link rel="stylesheet" href="/pay/pay.css">
-{{x theme}}</head>
+{{x bitcoin_styles}}{{x theme}}</head>
 <body>
 <!-- The pay page. The pay token comes after # in the link and only ever leaves this page in a POST body. Paying
      happens on PayPal's own page: there is no PayPal script here. -->
@@ -49,7 +49,7 @@
 
 {{x site_data}}<script defer src="/api.js"></script>
 <script defer src="/look.js"></script>
-<script defer src="/pay/pay.js"></script>
+{{x bitcoin}}<script defer src="/pay/pay.js"></script>
 <!--sc:water-->
 <script defer src="/shore.js"></script>
 <!--/sc:water-->

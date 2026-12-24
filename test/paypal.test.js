@@ -4,9 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  paypalConfig, paypalHealth, siteUrl, payLink, centsToValue, valueToCents, requestIdFor, captureOf, orderOf, refundOf,
+  paypalConfig, paypalHealth, siteUrl, centsToValue, valueToCents, requestIdFor, captureOf, orderOf, refundOf,
   linkedId, paypalClient, PAYPAL_BASE,
 } from '../lib/paypal.js';
+import { payLink } from '../lib/pay/online.js';
 
 const ON = { PAYPAL_CLIENT_ID: 'id', PAYPAL_CLIENT_SECRET: 'secret-value', PAYPAL_ENV: 'live' };
 const TOKEN = 'ab'.repeat(32);
@@ -45,7 +46,7 @@ test('siteUrl and payLink: https (or http on localhost), the token after #, noth
   assert.equal(siteUrl({ SITE_URL: 'not a url' }), null);
   const env = { ...ON, SITE_URL: 'https://sunset-circuit.com' };
   assert.equal(payLink(TOKEN, env), `https://sunset-circuit.com/pay#${TOKEN}`);
-  assert.equal(payLink(TOKEN, { SITE_URL: 'https://sunset-circuit.com' }), null, 'PayPal off: no link');
+  assert.equal(payLink(TOKEN, { SITE_URL: 'https://sunset-circuit.com' }), null, 'PayPal off, and bitcoin: no link');
   assert.equal(payLink(TOKEN, ON), null, 'no SITE_URL: no link');
   assert.equal(payLink('short', env), null);
   assert.equal(payLink(TOKEN.toUpperCase(), env), null);

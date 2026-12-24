@@ -44,9 +44,10 @@ test('every file in SCREEN_FILES exists, and every portal script is loaded one w
   assert.ok(m, 'admin.js has SCREEN_FILES');
   const screens = JSON.parse(m[1].replace(/'/g, '"'));
   const editor = JSON.parse(admin.match(/var EDITOR_FILES = (\[[\s\S]*?\]\]);/)[1].replace(/'/g, '"'));
-  // step 49: Payments' own, a stylesheet with it (no name: it adds nothing to window); step 50: PayPal's, which a sign-up loads too
+  // step 49: Payments' own, a stylesheet with it (no name: it adds nothing to window); step 50: PayPal's, which a sign-up loads too; step 51: Bitcoin's, for the door's code
   const pay = JSON.parse(admin.match(/var PAY_FILES = (\[[\s\S]*?\]\]);/)[1].replace(/'/g, '"'));
-  assert.deepEqual(pay, [['/admin/payments.css'], ['/admin/paypal.js', 'drawRefunds'], ['/admin/payments.js', 'loadPayments']]);
+  assert.deepEqual(pay, [['/admin/payments.css'], ['/admin/paypal.js', 'drawRefunds'], ['/admin/payments.js', 'loadPayments'],
+    ['/admin/bitcoin.css'], ['/admin/bitcoin.js', 'openBitcoin']]);
   assert.ok(pay.every((f) => existsSync(path.join(ROOT, fileOf(f[0])))));
   for (const file of screens) assert.equal(file.length, 2, String(file));
   assert.deepEqual(screens.map((f) => f[0]).filter((src) => !existsSync(path.join(ROOT, fileOf(src)))), []);

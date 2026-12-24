@@ -215,7 +215,7 @@
     });
     // Its pass email line, and its PayPal payments and its entries unless they changed, are not in the answer: the ones on screen stay.
     data.registrations = was.id ? list.map(function (x) { return x === was ? is : x; }) : list.concat(is);
-    ['pass_email', 'paypal', 'entries'].forEach(function (k) { if (!(k in is) && k in was) is[k] = was[k]; });
+    ['pass_email', 'paypal', 'entries', 'bitcoin'].forEach(function (k) { if (!(k in is) && k in was) is[k] = was[k]; });
   }
   /** "In", stamped, and when and by whom: what a checked-in person's row says. */
   function inLine(p) {

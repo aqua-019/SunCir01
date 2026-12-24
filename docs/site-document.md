@@ -15,7 +15,7 @@ checks one. A document is:
 
 | Part | What |
 |---|---|
-| `schema` | `13` from step 50 (`12` from step 46, `11` from step 43, `10` from step 41, `9` from step 40, `8` from step 39, `7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "Schema 9 (step 40)", "Schema 10 (step 41)", "Schema 11 (step 43)", "Schema 12 (step 46)", "Schema 13 (step 50)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
+| `schema` | `14` from step 51 (`13` from step 50, `12` from step 46, `11` from step 43, `10` from step 41, `9` from step 40, `8` from step 39, `7` from step 37, `6` from step 28, `5` from step 25, `4` from step 15, `3` from step 14, `2` from step 13, `1` before). A later schema gets a step in `lib/site/upgrade.js`, which runs before every check and every drawing (see "Schema 2", "Schema 5 (step 25)", "Schema 6 (step 28)", "Schema 7 (step 37)", "Schema 8 (step 39)", "Schema 9 (step 40)", "Schema 10 (step 41)", "Schema 11 (step 43)", "Schema 12 (step 46)", "Schema 13 (step 50)", "The document (schema 6)" in [themes.md](themes.md) and "Forms and the waiver (step 15)" in [forms.md](forms.md)) |
 | `theme` | From step 14 `{ id, motion, water, sound }`: from step 28 the colour set (`dusk`, `graphite`, `sunrise` or `high-contrast`; before it the theme, `start-line`, `blue-hour`, `low-tide` or `high-contrast`) and the three switches, each `true` or `false` (see [themes.md](themes.md) and [look.md](look.md)). Schemas 1 and 2 had the string `"start-line"` |
 | `meta` | `pages: { home, gallery, pay }`, each `{ title, description }`; `share_image`, a media id (a ready, visible photo) or null; `robots`, `"noindex, nofollow"` until launch or `""` (the home page's robots meta; the header rules in `vercel.json` are apart from it) |
 | `nav` | The header's `links` (`{ id, label, target }`), the Register button's words and, from step 13, `banner`, the announcement banner: `{ on, words, tone, starts, ends }` |
@@ -274,6 +274,16 @@ text (`WORDS_50`) and changes none, so a page the team wrote keeps every word of
 
 They are in Editor Mode under Pages, Pay page, with the rest of its words. The state of every one:
 [paypal.md](paypal.md), "How a payment goes".
+
+## Schema 14 (step 51)
+
+Schema 14 adds the words of paying in bitcoin. `lib/site/upgrade.js`'s step 13 → 14 (`from13`) adds sixty-one (`WORDS_51`, every
+one a `pay.btc.` key) with their default text and changes none, so a page the team wrote keeps every word of theirs. They are
+in Editor Mode under Pages, Pay page: the button and the invoice, the receipt's lines, and the team's sample.
+
+**The page has them only while bitcoin is on.** They are a bundle of their own (`browser: ['bitcoin']` in `spec.js`), which
+`render.js` adds to the pay page's words when the settings are whole, or for `/pay?sample=bitcoin`. With no key neither the
+words nor the files that use them are in the page (`test/bitcoin-page.test.js`). [bitcoin.md](bitcoin.md).
 
 ## How a page is drawn
 

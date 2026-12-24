@@ -105,7 +105,7 @@ test('pay page: each state\'s status chip (step 31)', () => {
   assert.equal(v(signup(), null, { online: false }).mark, 'info', 'online off');
   assert.equal(v(null).mark, 'bad', 'not found');
   const js = read('public/pay/pay.js');
-  assert.match(js, /class: 'lk-btn lk-sun lk-48 pay-go'/, 'the button is the Sun at 48 px');
+  assert.match(js, /'lk-btn lk-sun lk-48 pay-go'/, 'the button is the Sun at 48 px');
   assert.match(js, /'pay-also pay-test lk-tag'/, 'the sandbox note is an outline tag');
 });
 

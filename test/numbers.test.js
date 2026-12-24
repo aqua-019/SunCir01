@@ -38,6 +38,9 @@ function parts(text, from) {
 const KNOWN = {
   // 0007 pay_record_status: p_status is checked to be approved, voided or declined, and approved writes no row
   "'payment_' || p_status": ['payment_voided', 'payment_declined'],
+  // 0021 bitcoin_change: p_status is checked to be one of the six
+  "case when v_flag is not null and v_flag <> 'underpaid' then 'bitcoin_flagged' else 'bitcoin_' || p_status end":
+    ['bitcoin_flagged', 'bitcoin_seen', 'bitcoin_underpaid', 'bitcoin_paid', 'bitcoin_expired', 'bitcoin_failed', 'bitcoin_refunded'],
 };
 function actionsOf(expr, file, sql) {
   const e = expr.replace(/\s+/g, ' ').trim();
@@ -63,6 +66,8 @@ function writtenActions() {
       const vals = parts(sql, m.index + m[0].length);
       for (const a of actionsOf(vals[cols.indexOf('action')], file, sql)) found.set(a, file);
     }
+    // a row for each of a query's (0021, closing what is open)
+    for (const m of sql.matchAll(/insert into public\.audit_log\s*\([^)]*\)\s*select\s+null,\s*'([a-z_]+)'/g)) found.set(m[1], file);
   }
   const handlers = new URL('lib/admin/handlers/', ROOT);
   for (const file of readdirSync(handlers).filter((f) => f.endsWith('.js'))) {

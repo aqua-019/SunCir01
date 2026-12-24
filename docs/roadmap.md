@@ -302,7 +302,9 @@ Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it 
 - 50, PayPal, ready for its keys: refunds from the portal, "Is PayPal ready?", turning it on on one page, and the pay page's
   states with their names and its receipt ([paypal.md](paypal.md), [paypal-turn-on.md](paypal-turn-on.md),
   [design/0.8/step-50.md](design/0.8/step-50.md)). No migration.
-- 51, Bitcoin invoices (migration 0021).
+- 51, Bitcoin invoices: a page to pay on by Lightning or on-chain, a code to show at the door, a receipt with a sunset of its own
+  number, a sample to show people, and its place in the payments record ([bitcoin.md](bitcoin.md),
+  [design/0.8/step-51.md](design/0.8/step-51.md)). Migration 0021, applied before it merged. Off until its key is set.
 - 52, the checks that close 0.8.
 
 What the earlier versions left for it:
@@ -316,7 +318,9 @@ What the earlier versions left for it:
 # After 0.8
 
 - **0.9**: the merch shop, through Printful; the team's comments; and PayPal's live keys, four values in Vercel on the
-  call with Sasha, with the first real payment and its refund ([paypal-turn-on.md](paypal-turn-on.md)).
+  call with Sasha, with the first real payment and its refund ([paypal-turn-on.md](paypal-turn-on.md)). And bitcoin's
+  ([bitcoin.md](bitcoin.md)): Sasha's choice of keeping the bitcoin or turning it into dollars, the live key, and a first real
+  payment.
 - **1.0**: the handover to Sasha's own accounts, and the domain moves to this site. The old site's pages go with it, so
   every link of ours to one has to lead somewhere else by then. One is left (`test/outside-links.test.js` fails on any
   other, and on this one once it is gone from the site and not from here):

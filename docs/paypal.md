@@ -229,7 +229,7 @@ Any other event (`CUSTOMER.DISPUTE.RESOLVED` included) is verified, recorded and
 
 ## In the portal
 
-- Payments and How the site is set up say whether PayPal is ready ("Is PayPal ready?", above). Owners also see "PayPal payments to check": every flagged payment nobody has dealt with, in plain words,
+- Payments and How the site is set up say whether PayPal is ready ("Is PayPal ready?", above). Owners also see "Payments to check": every flagged payment nobody has dealt with, in plain words,
   with "Refund $30 through PayPal" (step 50) and "Mark as dealt with" (on Payments, from step 23) once it has been checked (`POST payments/resolve`). A full refund
   clears a flag that asked for one by itself; a reversal or a dispute stays until an owner marks it.
 - From step 49 every live payment through PayPal, and every refund of one, a part of it too, is also an entry in the

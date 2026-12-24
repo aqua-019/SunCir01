@@ -281,7 +281,7 @@ const HOUR = 3600 * 1000;
 
 // ---------------------------------------------------------------- the routes
 
-test('the route table: eighty-four routes, login the only public one', () => {
+test('the route table: eighty-six routes, login the only public one', () => {
   assert.deepEqual(Object.keys(ROUTES).sort(), [
     'GET email', 'GET emails', 'GET event', 'GET export', 'GET me', 'GET media', 'GET messages', 'GET overview', 'GET pass',
     'GET results', 'GET search', 'GET site', 'GET site/media', 'GET site/state', 'GET site/version', 'GET staff', 'GET today', 'GET waitlist', 'GET waitlist/export', 'GET waiver', 'GET walkup', 'POST checkin', 'POST claims/assign', 'POST claims/dismiss', 'POST email/continue',
@@ -293,6 +293,8 @@ test('the route table: eighty-four routes, login the only public one', () => {
     'POST registration/update', 'POST results/episode', 'POST results/publish', 'POST results/remove', 'POST results/save', 'POST site/check-links', 'POST site/discard',
     'POST site/draft', 'POST site/preview-link', 'POST site/publish', 'POST site/restore', 'POST staff', 'POST staff/reset', 'POST staff/update',
     'POST waitlist/offer', 'POST waitlist/remove', 'POST waitlist/restore', 'POST walkup',
+    // step 51
+    'POST bitcoin/check', 'POST bitcoin/code',
     // step 26
     'GET bookings', 'GET teammates', 'GET volunteers', 'POST message/assign', 'POST message/reply', 'POST message/stage',
     'POST message/volunteer',
@@ -308,7 +310,7 @@ test('the route table: eighty-four routes, login the only public one', () => {
   for (const [k, r] of Object.entries(ROUTES)) assert.equal(r.access === 'public', k === 'POST login', k);
   const ownerOnly = Object.entries(ROUTES).filter(([, r]) => r.roles && !r.roles.includes('staff')).map(([k]) => k).sort();
   assert.deepEqual(ownerOnly, [
-    'GET activity', 'GET email', 'GET emails', 'GET export', 'GET numbers/export', 'GET payments', 'GET payments/entry', 'GET payments/export', 'GET staff', 'GET waitlist/export', 'POST email/continue', 'POST email/preview', 'POST email/retry',
+    'GET activity', 'GET email', 'GET emails', 'GET export', 'GET numbers/export', 'GET payments', 'GET payments/entry', 'GET payments/export', 'GET staff', 'GET waitlist/export', 'POST bitcoin/check', 'POST email/continue', 'POST email/preview', 'POST email/retry',
     'POST email/send', 'POST email/stop', 'POST email/test', 'POST event/create', 'POST event/delete', 'POST event/update',
     'POST media/clear', 'POST passes/send', 'POST payments/check', 'POST payments/refund', 'POST payments/resolve', 'POST registration/remove',
     'POST registration/update', 'POST staff', 'POST staff/reset', 'POST staff/update',

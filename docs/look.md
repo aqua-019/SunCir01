@@ -607,6 +607,7 @@ stylesheets against new.
 | `public/admin/admin.css` (the portal) | tokens, shared, frame (32), sign-in (32), passwords (32), messages (32), team (32), event (33), sign-ups (33), email (34), payments (32), details (33), results (33), photos (33), media (34), search (32), today (32), portal-events (32), more (32), setup (32), help (32), door (33), portal-waitlist (33), bookings (32), volunteers (33), numbers (34), activity (34) |
 | `public/admin/editor.css` (Editor Mode) | editor (35) |
 | `public/admin/payments.css` (Payments, loaded with its screen) | payments (49) |
+| `public/pay/bitcoin.css` (the invoice, in the pay page while bitcoin is on) and `public/admin/bitcoin.css` (the door's code) | bitcoin (51) |
 
 The parts and their owners, from coverage.md:
 
@@ -626,6 +627,7 @@ The parts and their owners, from coverage.md:
 | 47 | hold and stamp in `public/admin/kit.css`, change in `public/look.css` and `public/admin/admin.css`; the press grew in the part step 37 made. The Ink and start-line cut rules went, and in `ui.css`, `sections.css` and the home page's style the kicker's own distances (one rule in the kit's type part) |
 | 49 | payments, a file of its own, `public/admin/payments.css`: the total's bar, the list and a receipt. Each way of paying has one colour, named there only (`--way`): cash `--ok`, bitcoin `--gold`, PayPal `--tide`, Venmo `--coral`, card `--mauve`, Zelle `--ink-2`, other `--neutral`. The bar keeps that order, in which any two that touch are told apart in every set, by a colour-blind eye too, and its parts are also buttons with their name and amount. A receipt's lines (`.pe`) are in `public/admin/admin.css`, for a sign-up shows them too |
 | 50 | No part of its own: the card "Is PayPal ready?" (`.pr`) and the refund's buttons are the kit's fold, status chips and Ledge, placed in `public/admin/payments.css`; the receipt's sunset (`.pay-sun`) is in `public/pay/pay.css` |
+| 51 | bitcoin, two files of its own. `public/pay/bitcoin.css`: the invoice's sky, in which the sun goes down as the price runs out, the amount, the code, the text under it and the stages. `public/admin/bitcoin.css`: the two ways as a window, and the code on the whole screen. **A code keeps its own two colours in every set** (dark on cream, `lib/bitcoin/code.js`), for a camera reads dark on light |
 | 44 | No part of its own. In `public/look.css` (some of them in `public/admin/kit.css` since step 45): the kit's new classes, each in the block of the kind it belongs to and marked "step 44". In every other file: the parts' own copies of them went, and with them the rules that only answered those copies |
 
 A part with no rules of its own yet (new-event leans on shared rules; sign-in got its block in step 32) gets its block when its step first

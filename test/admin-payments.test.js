@@ -286,7 +286,7 @@ test('payment: staff cannot change a sign-up PayPal marked paid; an owner can, a
   const s = await w.call('POST', 'payment', { as: 'staff', body: { registration_id: id, status: 'unpaid' } });
   assert.equal(s.status, 403);
   assert.equal(s.code, 'payment_online');
-  assert.match(s.message, /paid online with PayPal\. Only an owner can change its payment/);
+  assert.match(s.message, /paid online\. Only an owner can change its payment/);
   assert.equal(w.store.online.payment_status, 'paid', 'nothing changed');
   assert.equal(w.store.auditRows.length, 0);
 

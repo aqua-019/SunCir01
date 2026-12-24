@@ -348,7 +348,7 @@
    <li><a class="lk-row" href="#media"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8"/></svg><span class="mo-t"><b>Photos and video</b><span>Every photo and video: upload, describe and place them on the site.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
    <li data-owner hidden><a class="lk-row" href="#email"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg><span class="mo-t"><b>Email</b><span>Every email sent: passes, messages to entrants and team notices.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
    <li data-owner hidden><a class="lk-row" href="#team"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M16 14.4c2.3 0 4 1.3 4.5 3.8"/></svg><span class="mo-t"><b>Team</b><span>Who can sign in: add someone, or reset a password.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
-   <li data-owner hidden><a class="lk-row" href="#payments"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="mo-t"><b>Payments</b><span>PayPal payments to check, and how paying online is set up.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
+   <li data-owner hidden><a class="lk-row" href="#payments"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span class="mo-t"><b>Payments</b><span>What was paid, the payments to check, and how paying online is set up.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
    <li><a class="lk-row" href="#numbers"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span class="mo-t"><b>Numbers</b><span>Sign-ups over time, and each event&rsquo;s people, check-ins and helpers.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
    <li data-owner hidden><a class="lk-row" href="#activity"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="mo-t"><b>Activity</b><span>What the team did, newest first.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
    <li><a class="lk-row" href="#setup"><svg class="mo-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="mo-t"><b>How the site is set up</b><span>Email, paying online and uploads: on or off.</span></span><span class="mo-go" aria-hidden="true">&rsaquo;</span></a></li>
@@ -361,7 +361,7 @@
   </div>
  </section>
 
- <!-- Payments (owners, step 49): the PayPal payments to check, and the record of every payment and refund. -->
+ <!-- Payments (owners, step 49): the payments to check, and the record of every payment and refund. -->
  <section class="screen" data-screen="payments" hidden aria-labelledby="pm-h">
   <p class="ev-back"><a href="#more">&larr; More</a></p>
   <div class="screen-h">
@@ -369,6 +369,7 @@
    <span class="h-acts"><a class="help-q" href="#help/find-payment" aria-label="Help: payments">?</a><button type="button" class="lk-btn lk-clear lk-40" data-act="refresh">Refresh</button></span>
   </div>
   <div data-bind="paypal-state" hidden></div>
+  <div data-bind="bitcoin-state" hidden></div>
   <div class="flags" data-bind="flags"></div>
   <div class="pm" data-bind="pm"></div>
  </section>

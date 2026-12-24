@@ -24,7 +24,7 @@
   var nb = { data: null, event: null, compare: [], tables: false, model: null, seq: 0, pay: {}, refocus: null };
 
   var KIND_WORD = {
-    at_checkin: 'Paid at check-in', online: 'Paid online with PayPal', part_refunded: 'Given back in part', removed: 'From sign-ups removed since',
+    at_checkin: 'Paid at check-in', online: 'Paid online', part_refunded: 'Given back in part', removed: 'From sign-ups removed since',
     comp: 'Comp', free: 'Free', refunded: 'Refunded', unpaid: 'Still unpaid', test: 'Test payments'
   };
   var METHOD_WORD = { cash: 'cash', card: 'card', paypal: 'PayPal', venmo: 'Venmo', zelle: 'Zelle', bitcoin: 'Bitcoin', other: 'other', none: 'not recorded' };

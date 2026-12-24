@@ -18,8 +18,8 @@ after(cleanup);
 
 const SIGNUPS = 200, CHANGES = 1000, EVERY = 50;
 const WAYS = ['cash', 'card', 'paypal', 'venmo', 'zelle', 'bitcoin', 'other'];
-// How often each change is drawn, of 100.
-const DRAW = { pay: 25, method: 16, undo: 10, comp: 4, refund: 10, note: 2, capture: 14, part: 8, whole: 4, walkup: 4, remove: 3 };
+// How often each change is drawn, beside the others.
+const DRAW = { pay: 25, method: 16, undo: 10, comp: 4, refund: 10, note: 2, capture: 14, bitcoin: 8, part: 8, whole: 4, walkup: 4, remove: 3 };
 
 async function rpc(name, args) {
   const r = await db().rpc(name, args);
@@ -36,18 +36,21 @@ test('200 sign-ups, 1,000 changes at random: the record, the totals, Numbers and
   const store = supabaseStore();
   const code = (n) => `SC-${uid().slice(0, 4).toUpperCase()}-${uid().slice(0, 4).toUpperCase()}-${String(n).padStart(4, '0')}`;
 
-  // The sign-ups, each with two PayPal orders nobody has paid yet, as the pay page makes them.
+  // The sign-ups, each with two PayPal orders and a Bitcoin invoice nobody has paid yet, as the pay page makes them.
   const events = [makeEvent({ capacity: 900 }), makeEvent({ capacity: 900 }), makeEvent({ capacity: 900 }), makeEvent({ capacity: 900 })];
   const signups = Array.from({ length: SIGNUPS }, (_, n) => ({
     id: randomUUID(), code: code(n), event: events[n % 4], total: one([1000, 2000, 3000, 4000]), status: 'unpaid', method: null, ref: null, net: 0, gone: false,
   }));
   const orders = signups.flatMap((r) => [1, 2].map((attempt) => ({ signup: r, attempt, order: `O${uid()}${uid()}`.toUpperCase(), capture: `C${uid()}${uid()}`.toUpperCase(), captured: false, back: 0 })));
+  const invoices = signups.map((r) => ({ signup: r, id: randomUUID(), service: randomUUID(), paid: false }));
   run(`insert into public.registrations (id, event_id, pass_code, contact_email, waiver_signed_name, waiver_signed_at, total_cents)
          values ${signups.map((r) => `(${lit(r.id)}, ${lit(r.event.id)}, ${lit(r.code)}, 'agree@example.com', 'Test Signer', now(), ${r.total})`).join(', ')};
        insert into public.entrants (registration_id, event_id, full_name, division)
          values ${signups.map((r, n) => `(${lit(r.id)}, ${lit(r.event.id)}, 'Agree ${n}', 'adult')`).join(', ')};
        insert into public.payments (registration_id, event_id, pass_code, environment, attempt, order_id, amount_cents)
-         values ${orders.map((o) => `(${lit(o.signup.id)}, ${lit(o.signup.event.id)}, ${lit(o.signup.code)}, 'live', ${o.attempt}, ${lit(o.order)}, ${o.signup.total})`).join(', ')};`);
+         values ${orders.map((o) => `(${lit(o.signup.id)}, ${lit(o.signup.event.id)}, ${lit(o.signup.code)}, 'live', ${o.attempt}, ${lit(o.order)}, ${o.signup.total})`).join(', ')};
+       insert into public.bitcoin_invoices (id, registration_id, event_id, pass_code, environment, attempt, service_id, amount_cents, amount_sats, status, expires_at)
+         values ${invoices.map((i) => `(${lit(i.id)}, ${lit(i.signup.id)}, ${lit(i.signup.event.id)}, ${lit(i.signup.code)}, 'live', 1, ${lit(i.service)}, ${i.signup.total}, ${i.signup.total * 10}, 'expired', now())`).join(', ')};`);
 
   // What each change should do to a sign-up here: net is the money of it that is kept.
   const set = async (who, r, status, method = null, note = null) => {
@@ -76,6 +79,18 @@ test('200 sign-ups, 1,000 changes at random: the record, the totals, Numbers and
         assert.equal(r.status, 'unpaid');
         Object.assign(r, { status: 'paid', method: 'paypal', ref: o.capture, net: r.total });
       } else assert.equal(a.flag, 'already_paid');   // it waits for an owner, outside the record
+      return r;
+    },
+    bitcoin: async () => {
+      const i = one(invoices.filter((x) => !x.paid));
+      if (!i) return null;
+      const r = i.signup, a = await rpc('bitcoin_change', { p_service_id: i.service, p_invoice_id: i.id, p_environment: 'live', p_status: 'paid', p_amount_sats: r.total * 10,
+        p_missing_sats: null, p_network: one(['lightning', 'onchain']), p_paid_at: new Date(Date.now() - Math.floor(random() * 9e9)).toISOString(), p_source: 'notice' });
+      i.paid = true;
+      if (r.gone) { assert.equal(a.flag, 'signup_removed'); r.net += r.total; } else if (a.outcome === 'paid') {
+        assert.equal(r.status, 'unpaid');
+        Object.assign(r, { status: 'paid', method: 'bitcoin', ref: i.service, net: r.total });
+      } else assert.equal(a.flag, 'already_paid');
       return r;
     },
     part: () => paypalBack(false),

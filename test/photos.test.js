@@ -206,7 +206,7 @@ test('no photo is drawn around the helper', () => {
   }
   const scripts = ['public/ui.js', 'lib/site/render.js'].map(read).join('\n');
   for (const [tag] of scripts.matchAll(/<img [^\n]*?>/g)) assert.match(tag, /srcset\(|photos\.html\(|PH\.html\(/, tag.slice(0, 120));
-  // the portal: only the upload queue's preview, a file still on the person's own computer
+  // the portal: only the upload queue's preview, a file still on the person's own computer, and a Bitcoin code (step 51), no photo
   const portal = readdirSync(new URL('../public/admin', import.meta.url)).filter((f) => f.endsWith('.js') && f !== 'dom.js').map((f) => read('public/admin/' + f)).join('\n');
-  assert.deepEqual([...portal.matchAll(/h\('img', \{ src: ([^,]+),/g)].map((m) => m[1]), ['u.preview']);
+  assert.deepEqual([...portal.matchAll(/h\('img', \{ src: ([^,]+),/g)].map((m) => m[1]), ["'data:image/svg+xml", 'u.preview']);
 });

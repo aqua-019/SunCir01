@@ -162,8 +162,8 @@
     return request('POST', 'pass/resend', { registration_id: registrationId, request_id: requestId }, false, BATCH_TIMEOUT_MS);
   }
 
-  /* POST payments/resolve (owners): a flagged PayPal payment has been dealt with in PayPal. { changed, payment_flags }. */
-  function resolvePayment(paymentId) { return request('POST', 'payments/resolve', { id: paymentId }); }
+  /* POST payments/resolve (owners): a flagged payment has been dealt with. service: 'bitcoin', or none for PayPal's. { changed, payment_flags }. */
+  function resolvePayment(paymentId, service) { return request('POST', 'payments/resolve', { id: paymentId, service: service }); }
 
   /* Events (owners). fields: name, event_date, checkin_time, start_time, sunset_time, venue, address, city, kind,
      fee_adult_cents, fee_youth_cents, capacity, host_fee_cents, host_up_to, challenges, schedule. A new event is a
@@ -356,7 +356,9 @@
   function refund(id, refunded, cents, ask) {
     return request('POST', 'payments/refund', Object.assign({ id: id, refunded_cents: refunded }, cents == null ? {} : { amount_cents: cents }, ask ? { only_ask: true } : {}));
   }
-  Object.assign(window.SCADMIN, { payments: payments, refund: refund, checkPayPal: function () { return request('POST', 'payments/check', {}); } });
+  Object.assign(window.SCADMIN, { payments: payments, refund: refund, checkPayPal: function () { return request('POST', 'payments/check', {}); },
+    /* Step 51. bitcoin/code { registration_id, make, have }: a sign-up's invoice, to show its code; bitcoin/check (owners). */
+    bitcoin: function (what, body) { return request('POST', 'bitcoin/' + what, body); } });
   window.SCADMIN.numbers = numbers;
   window.SCADMIN.numbersExport = numbersExport;
   window.SCADMIN.activity = activity;

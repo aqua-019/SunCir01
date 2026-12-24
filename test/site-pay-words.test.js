@@ -24,7 +24,7 @@ test('schema 13: the team’s own words are kept, the pay page’s too', () => {
   const up = upgrade(own);
   for (const k of Object.keys(own.words)) assert.equal(up.words[k], own.words[k], k);
   assert.equal(up.words['pay.receipt.title'], 'Your receipt');
-  for (const broken of [{ schema: 12 }, { schema: 12, words: null }, { schema: 12, words: 7 }]) assert.equal(upgrade(broken).schema, 13);
+  for (const broken of [{ schema: 12 }, { schema: 12, words: null }, { schema: 12, words: 7 }]) assert.equal(upgrade(broken).schema, 14);
 });
 
 test('every word pay.js reads goes to the pay page', () => {

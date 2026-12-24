@@ -374,6 +374,7 @@
     ];
     // Step 25: the team's note on this sign-up, so the door sees it before checking anyone in. Never kept offline.
     if (r.team_note) kids.push(h('p', { class: 'door-note lk-note' }, [h('b', { text: 'Team note: ' }), r.team_note]));
+    if (r.bitcoin) kids.push(h('p', { class: 'door-sub', text: r.bitcoin }));
     if (owes) kids.push(owesBox(r, busy, waitingOut));
     else if (r.payment_status === 'paid' || r.payment_status === 'comp' || r.payment_status === 'free') {
       kids.push(h('p', { class: 'door-paid', text: r.payment_status === 'paid' ? 'Paid' + (r.payment_method ? ' · ' + METHOD_WORD[r.payment_method] : '') : r.payment_status === 'comp' ? 'Comp: nothing to pay' : 'Free: nothing to pay' }));
@@ -419,14 +420,20 @@
       h('p', { class: 'owes-h' }, [h('b', { class: 'lk-count owes-n', text: 'Owes ' + dollars(r.total_cents) }), h('span', { text: 'not paid yet' })]),
       h('p', { class: 'owes-lbl', text: lead + (out.length ? ': how did they pay?' : ': press and hold how they paid') }),
       h('div', { class: 'methods door-methods' }, METHODS.map(function (m) {
-        var b = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', 'data-k': 'pay:' + m[0], disabled: busy, text: m[1], 'aria-label': lead + ', paid by ' + m[1],
-          onclick: out.length ? function () { payIn(r, m[0]); } : null });
-        return out.length ? b : D.hold(b, function () { return D.paidWords(r.total_cents, m[1]); }, function () { payIn(r, m[0]); });
+        var btc = m[0] === 'bitcoin' && dr.data.bitcoin; // step 51: a code to show, or already paid
+        var b = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', 'data-k': 'pay:' + m[0], disabled: busy, text: m[1], 'aria-label': btc ? null : lead + ', paid by ' + m[1],
+          onclick: btc ? function () { showCode(r, out); } : out.length ? function () { payIn(r, m[0]); } : null });
+        return out.length || btc ? b : D.hold(b, function () { return D.paidWords(r.total_cents, m[1]); }, function () { payIn(r, m[0]); });
       })),
       out.length ? h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48 still-owes', 'data-k': 'owes-in:' + r.id, disabled: busy,
         text: out.length < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes',
         onclick: function () { checkIn(r, out.length === r.people.length ? null : ids(out)); } }) : null
     ]);
+  }
+
+  function showCode(r, out) {
+    P.payBitcoin({ id: r.id, who: namesOf(r), cents: r.total_cents, k: 'pay:bitcoin', out: out.length, paid: function () { payIn(r, 'bitcoin'); },
+      checkIn: function () { checkIn(r, out.length === r.people.length ? null : ids(out)); }, done: function () { load(false); } });
   }
 
   // ---------------------------------------------------------------- changes

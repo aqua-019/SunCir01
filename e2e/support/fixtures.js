@@ -73,18 +73,20 @@ export const test = base.extend({
     // The payments record (0020) keeps an entry when its sign-up goes: a journey's own entries go with it here.
     const kept = journey ? rows('select id from public.payment_entries').map(([id]) => literal(id)) : [];
     await request.post('/__fakes/reset');
+    await request.post('/__test/settings', { data: { bitcoin: false } }); // on when the server starts, for dev:local
     await use();
-    await request.post('/__test/settings', { data: { email: true, paypal: true, blob: true, database: true, preview: false, media_storage_mb: null, clock: null } });
+    await request.post('/__test/settings', { data: { email: true, paypal: true, bitcoin: false, blob: true, database: true, preview: false, media_storage_mb: null, clock: null } });
     if (journey) {
       const made = `${june} and g.id <> all (array[${before.join(', ')}]::uuid[])`;
       runSql(`begin; ${entriesGoneSql(`e.id <> all (array[${kept.join(', ')}]::uuid[])`)} commit;
-        delete from public.payments where registration_id in (${made}); delete from public.registrations where id in (${made});`);
+        delete from public.payments where registration_id in (${made}); delete from public.bitcoin_invoices where registration_id in (${made}); delete from public.registrations where id in (${made});`);
     }
   }, { auto: true }],
 
   /**
    * settings({ email: false }): turns a fake service off (or on) through the variables the code already reads.
    * settings({ database: false }): every request from the server to Supabase fails, as with the database stopped.
+   * settings({ bitcoin: true }): Bitcoin on, in the dev environment, with the stand-in service (step 51). Off without it.
    * settings({ preview: true }): VERCEL_ENV=preview, as on a preview deployment.
    * settings({ media_storage_mb: 2 }): the photo store's size in MB (step 34); null puts back the one it started with.
    * settings({ clock: '15:30' }): the time in New York that GET today answers for, today (step 48); null for the real one.

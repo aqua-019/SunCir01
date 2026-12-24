@@ -622,7 +622,7 @@ section.mail::before{content:none}
 /* ── end: email ── */
 
 /* ── part: payments (step 32) ── */
-/* Payments (owners): the state line, then the PayPal payments to check as a panel of flagged rows, each with Open the
+/* Payments (owners): the state line, then the payments to check as a panel of flagged rows, each with Open the
    event (Clear glass) and Mark as dealt with (a Ledge). */
 .flags:empty{display:none}
 .flags-card{margin:0 0 1.25rem}

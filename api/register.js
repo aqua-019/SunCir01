@@ -39,7 +39,7 @@ import { priceSignup } from '../lib/fees.js';
 import { newPassCode } from '../lib/passcode.js';
 import { checkRateLimit, rateLimitedResponse } from '../lib/ratelimit.js';
 import { sendPassEmail, sendTeamNotices } from '../lib/notify.js';
-import { paypalConfig, payLink } from '../lib/paypal.js';
+import { payingOnline, payLink } from '../lib/pay/online.js';
 import { readSiteVersion, resolveFormVersion, waiverOf, formQuestions } from '../lib/forms.js';
 import { readFormVersion, versionExists } from '../lib/form-store.js';
 
@@ -104,7 +104,7 @@ export default {
 
 // The sign-up's pay token, when paying online is on and it owes something; otherwise null. Never throws.
 async function payTokenFor(r) {
-  if (!paypalConfig().configured || r.payment_status !== 'unpaid' || !(r.total_cents > 0)) return null;
+  if (!payingOnline() || r.payment_status !== 'unpaid' || !(r.total_cents > 0)) return null;
   try {
     const { data, error } = await db()
       .rpc('pay_tokens', { p_registration_ids: [r.registration_id] })

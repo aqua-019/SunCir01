@@ -76,11 +76,12 @@ test('the default document: every link to another site is https, on a named host
   for (const url of OLD_SITE) assert.ok(roadmap.includes(`\`${url}\``), `${url} is in docs/roadmap.md's 1.0 list`);
 });
 
-test('the templates, public/ and the seeds have no other link to another site, but one to our own guide, which is there', () => {
+test('the templates, public/ and the seeds have no other link to another site, but two to our own guides, which are there', () => {
   const files = [...filesUnder('site/templates'), ...filesUnder('public'), ...readdirSync(join(ROOT, 'scripts')).filter((f) => /seed.*\.mjs$/.test(f)).map((f) => `scripts/${f}`)];
   assert.ok(files.length > 60, `${files.length} files read`);
   const guides = files.flatMap((f) => addressesIn(read(f)).filter((url) => url.startsWith(OUR_DOCS)).map((url) => [f, url]));
-  assert.deepEqual(guides, [['public/admin/paypal.js', `${OUR_DOCS}paypal-turn-on.md`]]);
+  assert.deepEqual(guides, [['public/admin/bitcoin.js', `${OUR_DOCS}bitcoin.md`], ['public/admin/paypal.js', `${OUR_DOCS}paypal-turn-on.md`]]);
+  assert.match(read('docs/bitcoin.md'), /^# Paying in bitcoin$/m);
   assert.match(read('docs/paypal-turn-on.md'), /^# Turning PayPal on$/m);
   const bad = files.flatMap((f) => addressesIn(read(f)).filter((url) => !NOT_LINKS.some((n) => n.test(url)) && !url.startsWith(OUR_DOCS))
     .map((url) => [f, url, wrong(url)]).filter(([, , w]) => w));
