@@ -2778,10 +2778,22 @@ owns(48, [...DAYS_48, NONE_48, OPEN_48,
 // window that records a payment, someone found and a way chosen (390, its picture in Dusk).
 const BOOKS_49 = 'view49';
 /** The bar and the screen laid out afresh once everything is in: a letter in a glass button could keep its first paint's edge pixels. */
+// Its glass buttons again as the page is made as tall as it is for its picture (step 51): on a busy machine they could keep
+// what was painted before that, without the fraction of a pixel they stand at ("Refresh" and Download a pixel narrower, 810
+// pixels at 1440), as the segmented rows did in step 42 (relaySegs in e2e/visual/screens.spec.js).
+const relayGlass51 = (page) => page.evaluate(() => addEventListener('resize', () => {
+  const glass = [...document.querySelectorAll('.screen:not([hidden]) :is(.lk-clear, .help-q)')];
+  const was = glass.map((el) => [el.style.getPropertyValue('display'), el.style.getPropertyPriority('display')]);
+  for (const el of glass) el.style.setProperty('display', 'none', 'important');
+  void document.body.offsetHeight;
+  glass.forEach((el, i) => (was[i][0] ? el.style.setProperty('display', ...was[i]) : el.style.removeProperty('display')));
+  void document.body.offsetHeight;
+}));
 const relay49 = async (page) => {
   await settle(page);
   await relayTabs(page);
   await relayScreen33(page);
+  await relayGlass51(page);
 };
 const with49 = (hash, open) => with37(() => { const done = () => dropBooks(BOOKS_49); done(); makeBooks(BOOKS_49, { many: 12 }); return done; }, async (page, done) => {
   await places(page, hash);
