@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readEnvFile } from '../../scripts/env-file.mjs';
-import { runSql, rows, value, literal } from '../../scripts/sql.mjs';
+import { runSql, rows, value, literal, entriesGoneSql } from '../../scripts/sql.mjs';
 
 export { expect };
 export const BASE = `https://localhost:${Number(process.env.SC_PORT || 3443)}`;
@@ -70,12 +70,15 @@ export const test = base.extend({
     const journey = ['chromium', 'webkit'].includes(info.project.name);
     const june = "select g.id from public.registrations g join public.events e on e.id = g.event_id where e.slug = 'jun15'";
     const before = rows(`truncate table public.rate_limit_hits; ${june};`).map(([id]) => literal(id));
+    // The payments record (0020) keeps an entry when its sign-up goes: a journey's own entries go with it here.
+    const kept = journey ? rows('select id from public.payment_entries').map(([id]) => literal(id)) : [];
     await request.post('/__fakes/reset');
     await use();
     await request.post('/__test/settings', { data: { email: true, paypal: true, blob: true, database: true, preview: false, media_storage_mb: null, clock: null } });
     if (journey) {
       const made = `${june} and g.id <> all (array[${before.join(', ')}]::uuid[])`;
-      runSql(`delete from public.payments where registration_id in (${made}); delete from public.registrations where id in (${made});`);
+      runSql(`begin; ${entriesGoneSql(`e.id <> all (array[${kept.join(', ')}]::uuid[])`)} commit;
+        delete from public.payments where registration_id in (${made}); delete from public.registrations where id in (${made});`);
     }
   }, { auto: true }],
 
@@ -155,7 +158,8 @@ export function makeEvent(u, fields = {}) {
   return e;
 }
 export function dropEvent(slug) {
-  runSql(`delete from public.registrations where event_id = (select id from public.events where slug = ${literal(slug)});
+  runSql(`begin; ${entriesGoneSql(`e.event_id = (select v.id from public.events as v where v.slug = ${literal(slug)})`)} commit;
+    delete from public.registrations where event_id = (select id from public.events where slug = ${literal(slug)});
     delete from public.events where slug = ${literal(slug)};`);
 }
 

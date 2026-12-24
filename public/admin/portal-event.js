@@ -559,7 +559,8 @@
     var paid = payTag(r);
     paid.classList.remove('lk-24');   // a phone shows it at its full size
     var head = [h('p', { class: 'reg-pay-h' }, [paid]), h('p', { class: 'reg-pay' }, [h('b', { text: 'Payment: ' }), line]),
-      r.payment_note ? h('p', { class: 'reg-note', text: 'Note: ' + r.payment_note }) : null];
+      r.payment_note ? h('p', { class: 'reg-note', text: 'Note: ' + r.payment_note }) : null,
+      r.entries && r.entries.length ? panel(r, 'how', 'How this was paid', [D.entryLines(r.entries)]) : null];
     if (online && r.paypal.paid_online.capture_id) head.push(h('p', { class: 'reg-note reg-cap', text: 'PayPal capture ' + r.paypal.paid_online.capture_id }));
     if (!owner && (s === 'comp' || s === 'refunded')) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Only an owner can change a comp or refunded sign-up.' })));
     if (!owner && s === 'unpaid') return h('section', { class: 'reg-paybox' }, head);
@@ -830,7 +831,8 @@
         if (!res.ok || !res.data) return res;
         paid = res.data;
         return A.checkin(r.id, null, true).then(function (res2) {
-          if (res2.ok && res2.data) return res2;
+          // how it was paid is in the first answer only
+          if (res2.ok && res2.data) { if (paid.registration.entries) res2.data.registration.entries = paid.registration.entries; return res2; }
           if (handled(res2)) return res2;
           return { ok: true, status: 200, data: paid, partial: 'Marked paid by ' + METHOD_WORD[method] + ', but the check-in was ' +
             (res2.status === 0 ? 'not confirmed: the portal could not be reached' : 'not saved: ' + (A.errorOf(res2).message || 'something went wrong')) +

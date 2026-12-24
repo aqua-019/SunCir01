@@ -296,7 +296,9 @@ Lighter, deeper, and ready to take money. Planned on December 22, 2026: what it 
 - 48, the portal follows the sun: the sunset worked out for a date and a place, Today's sky with the next job through an event's
   day, Events as a line in time, and a computer's whole width
   ([design/0.8/step-48.md](design/0.8/step-48.md)). No migration, and no new schema number.
-- 49, the payments record: one list for every way of paying (migration 0020).
+- 49, the payments record: every payment and refund, by every way of paying, in one list nobody can quietly change; Payments,
+  the screen, with a receipt for each sign-up, and the file for the books; the journeys in two CI jobs
+  ([payments.md](payments.md), [design/0.8/step-49.md](design/0.8/step-49.md)). Migration 0020, applied before it merged.
 - 50, PayPal, finished except for the keys.
 - 51, Bitcoin invoices (migration 0021).
 - 52, the checks that close 0.8.

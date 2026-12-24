@@ -69,4 +69,14 @@ export function value(sql, opts) {
   return runSql(sql, opts).trim();
 }
 
+/**
+ * SQL that changes rows of the payments record (0020), which refuses every change and delete by a trigger: only to pin the
+ * seed's times and to take away what a test made, on the local stack. It must run inside begin and commit: the setting
+ * that leaves the trigger out lasts for these statements alone.
+ */
+export const entriesSql = (sql) => `set local session_replication_role = replica; ${sql.trim().replace(/;$/, '')}; set local session_replication_role = origin;`;
+/** Takes away the entries of the payments record that match (the local stack only): where, on public.payment_entries as e. */
+export const entriesGoneSql = (where) => entriesSql(`with gone as (select e.id from public.payment_entries as e where ${where})
+  delete from public.payment_entries as x where x.id in (select id from gone) or x.corrects in (select id from gone)`);
+
 export const literal = (v) => (v == null ? 'null' : `'${String(v).replace(/'/g, "''")}'`);

@@ -347,6 +347,7 @@ test('help: the portal\'s topics, and one search over them and Editor Mode\'s', 
   asked.push('numbers', 'activity'); // step 27
   asked.push('flyer'); // step 40
   asked.push('episode'); // step 41
+  asked.push('record-payment', 'find-payment', 'refund', 'payments-file'); // step 49
   const ids = plain(H.portal.map((t) => t.id));
   for (const id of asked) assert.ok(ids.includes(id), `${id} is a portal topic`);
   assert.equal(H.all.length, H.portal.length + H.topics.length);
@@ -395,6 +396,12 @@ test('help: the words the team would type find the topic that says how', () => {
   const first = (q) => H.search(q, 'all')[0]?.id;
   for (const [id, asked] of Object.entries({
     flyer: ['add a flyer', 'How do I add a flyer?', 'upload a flyer', 'delete flyer', 'remove a flyer', 'poster'],
+    'record-payment': ['record a payment', 'record payment', 'record cash'],
+    'find-payment': ['find a payment', 'receipt', 'How do I find a payment?'],
+    refund: ['refund someone', 'refund', 'money back', 'give back'],
+    'payments-file': ['download for the books', 'download the payments', 'accountant', 'bookkeeping'],
+    paid: ['mark paid', 'mark a sign-up paid'],
+    payments: ['dispute', 'payment to check'],
     episode: ['add the winners\u2019 episode', "add the winners' episode", "winners' podcast", 'podcast episode', 'remove the episode'],
     sponsors: ['add a sponsor', 'give a sponsor months', 'sponsor months', 'sponsor dates', 'sponsor draft', 'remove a sponsor'],
     social: ['change a social link', 'remove a social link', 'facebook group', 'instagram'],
@@ -407,7 +414,7 @@ test('help: the words the team would type find the topic that says how', () => {
     'event-status': ['delete a draft event'],
     'email-entrants': ['stop a message', 'stop an email'],
     'pass-again': ['waiting passes'],
-    payments: ['refund', 'dealt with'],
+    payments: ['dealt with', 'paypal payment to check'],
     teammate: ['deactivate', 'reset password'],
     elsewhere: ['what can\u2019t I change'],
   })) for (const q of asked) assert.equal(first(q), id, q);

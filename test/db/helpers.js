@@ -7,7 +7,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
-import { runSql } from '../../scripts/sql.mjs';
+import { runSql, entriesGoneSql } from '../../scripts/sql.mjs';
 
 export const DB_URL = process.env.SC_TEST_DB_URL || '';
 /** node:test's skip option: a reason when there is no local database, false when there is. */
@@ -88,6 +88,8 @@ export function cleanup() {
     create temporary table dbt_regs on commit drop as select id from public.registrations where event_id in (select id from dbt_events);
     delete from public.email_log where event_id in (select id from dbt_events) or registration_id in (select id from dbt_regs);
     delete from public.email_log_recipients where registration_id in (select id from dbt_regs);
+    ${entriesGoneSql(`e.registration_id in (select id from dbt_regs) or e.event_id in (select id from dbt_events)
+      or e.payment_id in (select id from public.payments where registration_id in (select id from dbt_regs) or event_id in (select id from dbt_events))`)}
     delete from public.payments where registration_id in (select id from dbt_regs) or event_id in (select id from dbt_events);
     delete from public.messages where event_id in (select id from dbt_events) or registration_id in (select id from dbt_regs);
     delete from public.media where event_id in (select id from dbt_events);

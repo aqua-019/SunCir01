@@ -48,11 +48,15 @@
   var fmtDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
-  function when(iso) {
+  /** year: with its year too when that is not this one, for the payments record, which goes back (step 49). */
+  var fmtYear = new Intl.DateTimeFormat('en-US', { timeZone: NY, year: 'numeric' });
+  function when(iso, year) {
     if (!iso) return '';
     // Postgres may write "2026-12-09 15:04:05.123456+00": read by the shared rule (public/shared/rules.js, step 22).
     var d = new Date(window.SCRULES.momentOf(iso));
-    return isNaN(d.getTime()) ? '' : fmtWhen.format(d);
+    if (isNaN(d.getTime())) return '';
+    var y = year ? fmtYear.format(d) : '', s = fmtWhen.format(d);
+    return y && y !== fmtYear.format(new Date()) ? s.replace(',', ', ' + y + ',') : s;
   }
   function day(ymd) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
@@ -208,9 +212,9 @@
     is.people.forEach(function (p) {
       if (p.checked_in_at && !was.people.some(function (o) { return o.id === p.id && o.checked_in_at; })) cameIn[p.id] = Date.now();
     });
-    // Its pass email line, and its PayPal payments unless they changed, are not in the answer: the ones on screen stay.
+    // Its pass email line, and its PayPal payments and its entries unless they changed, are not in the answer: the ones on screen stay.
     data.registrations = was.id ? list.map(function (x) { return x === was ? is : x; }) : list.concat(is);
-    ['pass_email', 'paypal'].forEach(function (k) { if (!(k in is) && k in was) is[k] = was[k]; });
+    ['pass_email', 'paypal', 'entries'].forEach(function (k) { if (!(k in is) && k in was) is[k] = was[k]; });
   }
   /** "In", stamped, and when and by whom: what a checked-in person's row says. */
   function inLine(p) {
@@ -229,8 +233,31 @@
     return { title: 'Mark ' + dollars(cents) + ' paid by ' + method + '?', text: 'Do this once you have the money.' + (also ? ' ' + also : ''), yes: 'Mark paid' };
   }
 
+  /** An entry of the payments record (step 49) in words: what moved, who did it and when. Money taken by hand on the
+   *  event's own day was taken at the door. */
+  function entryWords(e) {
+    var by = e.by ? ' by ' + e.by : '', at = when(e.happened_at, true), said = 'Recorded' + by;
+    if (e.kind === 'correction') said = 'Undone' + by;
+    else if (e.kind === 'refund') said = (e.of_cents > e.amount_cents ? 'Refunded in part' : 'Refunded') + (by || (e.online ? ' in PayPal' : ''));
+    else if (!by && e.online) said = 'Paid online with PayPal';
+    else if (!by && e.source === 'bitcoin') said = 'Paid in bitcoin';
+    else if (by && e.event && at && window.SCRULES.venueToday(new Date(window.SCRULES.momentOf(e.happened_at))) === e.event.event_date) {
+      said = 'Taken at the door' + by; at = fmtClock.format(new Date(window.SCRULES.momentOf(e.happened_at)));
+    }
+    return said + (at ? ', ' + at : '');
+  }
+  /** Entries as lines, in the order given: how, how much (less than nothing when it went back), its words and its note. */
+  function entryLines(list) {
+    return h('ol', { class: 'pe' }, list.map(function (e) {
+      return h('li', { class: e.kind === 'payment' ? null : 'back' }, [h('b', { text: METHOD_WORD[e.method] }),
+        h('span', { class: 'pe-n', text: (e.kind === 'payment' ? '' : '\u2212') + dollars(e.amount_cents) }), h('span', { class: 'pe-w', text: entryWords(e) }),
+        e.note ? h('span', { class: 'pe-w', text: 'Note: ' + e.note }) : null]);
+    }));
+  }
+
+  var METHOD_WORD = Object.fromEntries(METHODS);
   window.SCDOM = { $: $, $all: $all, h: h, when: when, day: day, clock: clock, dollars: dollars, plural: plural,
     fmtClock: fmtClock, keepPlace: keepPlace, putBack: putBack, oneLine: oneLine, stop: stop, lower: lower,
     mailto: mailto, num: num, row: row, place: place, field: field, choices: choices, dateTile: dateTile, empty: empty, dialog: dialog, ask: ask, hold: hold, held: held, paidWords: paidWords, putIn: putIn, inLine: inLine, photo: photo,
-    METHODS: METHODS, METHOD_WORD: Object.fromEntries(METHODS) };
+    METHODS: METHODS, METHOD_WORD: METHOD_WORD, entryWords: entryWords, entryLines: entryLines };
 })();

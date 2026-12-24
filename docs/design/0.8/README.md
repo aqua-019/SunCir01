@@ -57,6 +57,9 @@ Not in 0.8, by Aqua's decision: the merch shop and the team's comments. Both are
   drifting. With Particle water off: no particles anywhere. The page is whole without either.
 - **Weight is a budget.** After step 43 each step says what it added to `/` and `/admin`, compressed. Steps 44 to 51
   together add at most 12 KB to the home page and 20 KB to the portal. `npm run perf` before and after, in the pull request.
+  From step 49 the portal's 20 KB are for what every screen loads (steps 44 to 48 used 17.1 of them, which left 2.9), and
+  Payments, whose needs nobody knew when that was set, has files of its own, loaded the first time it opens: up to 15 KB for
+  steps 49 to 51 together. `npm run build -- --sizes` weighs them apart ("Payments, its own files").
 - **No new library in the browser**, and no new font. A tool that runs when the site is built is fine (step 43).
 - **The team does it themselves**, from the portal or Editor Mode, on a phone and a computer, with a help topic.
 - **`CLAUDE.md`'s rules hold**: nine functions, no Supabase in the browser, logs with codes and counts only.

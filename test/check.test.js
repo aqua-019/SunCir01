@@ -58,7 +58,7 @@ test('the parts are in CI\'s order: unit, db, journeys, visual, a11y, look', () 
 
 test('CI runs every part of npm run check, each once, in the parts\' order, and nothing else that tests', () => {
   const jobs = runsByJob(CI);
-  assert.deepEqual(Object.keys(jobs), ['unit', 'journeys', 'visual', 'a11y', 'look']);
+  assert.deepEqual(Object.keys(jobs), ['unit', 'db', 'journeys', 'visual', 'a11y', 'look']);
   const ran = [];
   for (const [job, runs] of Object.entries(jobs)) {
     for (const cmd of runs) {
@@ -69,10 +69,10 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
     }
   }
   assert.deepEqual(ran.map((r) => r.part), PART_NAMES, 'the parts CI runs, in order');
-  assert.deepEqual(ran.map((r) => r.job), ['unit', 'journeys', 'journeys', 'visual', 'a11y', 'look']);
-  // The screenshots are split in two and, from step 28, the accessibility checks in three (every view in each of the four
-  // colour sets), by matrix; the others are not split.
-  const SHARDS = { visual: 2, a11y: 6, look: 10 }; // axe in four from step 32 and in six from step 36; the ASSERT checks in ten
+  assert.deepEqual(ran.map((r) => r.job), ['unit', 'db', 'journeys', 'visual', 'a11y', 'look']);
+  // The screenshots are split in two, from step 28 the accessibility checks in three (every view in each of the four
+  // colour sets) and from step 49 the journeys in two, by matrix; the others are not split.
+  const SHARDS = { journeys: 2, visual: 2, a11y: 6, look: 10 }; // axe in four from step 32 and in six from step 36; the ASSERT checks in ten
   for (const r of ran) assert.equal(r.args, SHARDS[r.part] ? `--shard=\${{ matrix.shard }}/${SHARDS[r.part]}` : '', `${r.part}'s arguments`);
   for (const [job, n] of Object.entries(SHARDS)) {
     const body = jobBody(CI, job);
@@ -81,6 +81,9 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
     assert.ok(body.includes(`of ${n})`), `${job}'s name says ${n}`);
     assert.match(body, /fail-fast: false/, `${job}'s shards all finish`);
   }
+  // The journeys' shards are whole files, and an iPhone's journey takes longer than a computer's: weighed, and handed on.
+  assert.match(jobBody(CI, 'journeys'), /env:\n {10}PWTEST_SHARD_WEIGHTS: '63:37'\n {8}run: npm run check -- journeys /);
+  assert.match(read('scripts/in-image.mjs'), /const PASSED = [^\n]*PWTEST_SHARD_WEIGHTS/);
   // On a miss both screenshot shards build the image; only the first writes and saves it, so neither finds the key taken.
   const visual = jobBody(CI, 'visual');
   for (const step of ['docker save', 'actions/cache/save@']) {
@@ -94,6 +97,7 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
 
 test('no job installs a browser or system libraries: each that runs browsers restores Playwright\'s image (step 24)', () => {
   assert.doesNotMatch(CI, /playwright install|install-deps|--with-deps|apt-get|apt install|ms-playwright/, 'nothing is installed on a runner');
+  assert.doesNotMatch(jobBody(CI, 'db'), /image/i, 'the database tests run no browser, so they need no image');
   for (const job of ['journeys', 'visual', 'a11y', 'look']) {
     const body = jobBody(CI, job);
     assert.match(body, /echo "image=\$\(node scripts\/in-image\.mjs --tag\)" >> "\$GITHUB_OUTPUT"/, `${job} names the image's tag`);
@@ -172,7 +176,7 @@ test('one CI run per commit: the bot\'s commit says [skip ci] and starts CI once
 test('every job that runs browsers uploads its reports on failure or after a flaky test, scrubbed first, named by job and shard', () => {
   const names = [...CI.matchAll(/name: ([^\n]+-run\$\{\{ github\.run_id \}\}-attempt\$\{\{ github\.run_attempt \}\})/g)].map((m) => m[1]);
   // The ASSERT checks' job has a second artifact, the greyscale pictures, which goes up on every run (the test below).
-  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys', 'visual-shard${{ matrix.shard }}of2', 'a11y-shard${{ matrix.shard }}of6',
+  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys-shard${{ matrix.shard }}of2', 'visual-shard${{ matrix.shard }}of2', 'a11y-shard${{ matrix.shard }}of6',
     'look-grey-shard${{ matrix.shard }}of10', 'look-shard${{ matrix.shard }}of10']);
   assert.equal((CI.match(/uses: actions\/upload-artifact@v4/g) || []).length, 5, 'four reports and the pictures: nothing else goes up');
   const scrubs = CI.match(/if: failure\(\) \|\| hashFiles\('test-results\/\*\/flaky\.json'\) != ''\n {8}run: node scripts\/scrub-artifacts\.mjs/g) || [];
@@ -194,7 +198,7 @@ test('the ASSERT checks\' job sets the three switches the checks read, and its g
     assert.ok(read('scripts/check.mjs').includes(name), `scripts/check.mjs names ${name}`);
     assert.ok(body.includes(`${name}: '1'`), `${name} is set in the look job, and nowhere else`);
   }
-  for (const job of ['unit', 'journeys', 'visual', 'a11y']) assert.doesNotMatch(jobBody(CI, job), /SC_LOOK_/, job);
+  for (const job of ['unit', 'db', 'journeys', 'visual', 'a11y']) assert.doesNotMatch(jobBody(CI, job), /SC_LOOK_/, job);
   // They reach the tests: scripts/in-image.mjs hands every SC_ variable to the container.
   assert.match(read('scripts/in-image.mjs'), /const PASSED = \/\^\(CI\|[^\n]*\|SC_\[A-Z0-9_\]\+\|/);
   // The pictures: written to one folder, which goes up whole and alone, whatever the tests did, from the shard that

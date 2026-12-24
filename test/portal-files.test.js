@@ -44,10 +44,14 @@ test('every file in SCREEN_FILES exists, and every portal script is loaded one w
   assert.ok(m, 'admin.js has SCREEN_FILES');
   const screens = JSON.parse(m[1].replace(/'/g, '"'));
   const editor = JSON.parse(admin.match(/var EDITOR_FILES = (\[[\s\S]*?\]\]);/)[1].replace(/'/g, '"'));
+  // step 49: Payments' own, a stylesheet with it (no name: it adds nothing to window)
+  const pay = JSON.parse(admin.match(/var PAY_FILES = (\[[\s\S]*?\]\]);/)[1].replace(/'/g, '"'));
+  assert.deepEqual(pay, [['/admin/payments.css'], ['/admin/payments.js', 'loadPayments']]);
+  assert.ok(pay.every((f) => existsSync(path.join(ROOT, fileOf(f[0])))));
   for (const file of screens) assert.equal(file.length, 2, String(file));
   assert.deepEqual(screens.map((f) => f[0]).filter((src) => !existsSync(path.join(ROOT, fileOf(src)))), []);
   const page = [...read('site/templates/admin.html').matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((x) => x[1]);
-  const all = page.concat(screens.map((f) => f[0]), editor.map((f) => f[0]));
+  const all = page.concat(screens.map((f) => f[0]), editor.map((f) => f[0]), pay.map((f) => f[0]));
   assert.equal(new Set(all).size, all.length, 'no file twice');
   const portal = ADMIN.map((f) => '/admin/' + f);
   assert.deepEqual(portal.filter((f) => !all.includes(f)), [], 'every portal script is loaded');

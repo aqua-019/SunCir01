@@ -206,6 +206,15 @@ test('sharesOf: whole percents that add up to 100, the points left to the larges
   for (const c of [[7, 5, 3, 1], [1, 1, 1, 1, 1, 1, 1], [97, 2, 1]]) assert.equal(sharesOf(c).reduce((a, b) => a + b, 0), 100);
 });
 
+test('how people paid (step 49): money given back in part, and a removed sign-up’s, are rows with no share; the shares of the rest still add up to 100', () => {
+  const rows = [['at_checkin', 'cash', 2, 4000], ['online', null, 1, 2000], ['part_refunded', null, 1, -500], ['removed', null, 1, 2000], ['unpaid', null, 1, 2000]]
+    .map(([kind, method, count, cents]) => ({ kind, method, count, cents }));
+  const p = numbersOf({ events: EVENTS, signups: SIGNUPS, payments: { all: rows, events: [] }, returning: RETURNING }, true);
+  assert.deepEqual(p.payments.all.map((r) => r.share), [50, 25, null, null, 25]);
+  const csv = numbersCsvRows(p, new Date('2026-12-15T17:00:00Z'));
+  assert.ok(csv.some((r) => r[0] === 'Given back in part' && r[3] === '-5.00') && csv.some((r) => r[0] === 'From sign-ups removed since' && r[3] === '20.00'));
+});
+
 test('the CSV rows: the numbers shown, never a returning athlete’s name', () => {
   const answer = numbersOf({ events: EVENTS, signups: SIGNUPS, payments: PAYMENTS, returning: RETURNING }, true);
   const rows = numbersCsvRows(answer, new Date('2026-12-15T17:00:00Z'));

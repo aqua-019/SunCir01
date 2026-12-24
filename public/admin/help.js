@@ -286,6 +286,41 @@
         'Press Mark read, or Mark done once it is dealt with. Mark new puts it back.'
       ],
       keywords: ['message', 'messages', 'contact', 'booking', 'volunteer', 'reply', 'answer', 'read', 'done', 'new', 'inbox'] },
+    { id: 'record-payment', title: 'How do I record a payment?', go: '#payments',
+      steps: [
+        'Owners: open Payments, under More, and press Record a payment. Anyone on the team can do it on the sign-up instead: Mark paid.',
+        'Type a few letters of their name, or the end of their pass code. Only sign-ups that still owe are there.',
+        'Choose how they paid. A note can say anything the books need.',
+        'Press and hold until the gold has crossed the button. It is always for the whole amount they owe.',
+        'Its receipt opens. What was recorded is never changed or deleted: a mistake is put right on the sign-up, and both stay.'
+      ],
+      keywords: ['record', 'take', 'payment', 'money', 'cash', 'card', 'venmo', 'zelle', 'bitcoin', 'paid', 'add', 'hold', 'part'] },
+    { id: 'find-payment', title: 'How do I find a payment?', go: '#payments',
+      steps: [
+        'Owners: open Payments, under More. The newest is first, and the total is what was taken, less what went back.',
+        'Press a way of paying, such as Cash $220.00, to see only those. Choose an event, or this month or this year.',
+        'Tap one to open its receipt: everything paid, changed and given back on that sign-up, with who did it and when.',
+        'Anyone on the team sees the same on the sign-up itself, under How this was paid.',
+        'A sign-up removed since has no name there any more. Its money stays, with the end of its pass code.'
+      ],
+      keywords: ['payment', 'payments', 'find', 'receipt', 'who paid', 'how much', 'total', 'taken', 'history', 'cash', 'venmo', 'when', 'proof'] },
+    { id: 'refund', title: 'How do I refund someone?', go: '#payments',
+      steps: [
+        'Owners: give the money back first, the way it came. This only writes it down.',
+        'Open Payments, under More, find the payment and tap it.',
+        'Press and hold Hold to record the refund. It is for the whole amount.',
+        'Paid online? Refund it in PayPal. It shows here by itself, a part of it too.',
+        'Refund a sign-up before you remove it: once it is gone, a refund by hand cannot be recorded.'
+      ],
+      keywords: ['refund', 'give back', 'money back', 'return', 'cancel', 'cash', 'paypal', 'venmo', 'payment'] },
+    { id: 'payments-file', title: 'How do I download the payments for the books?', go: '#payments',
+      steps: [
+        'Owners: open Payments, under More, and choose what you want: an event, this year, or everything.',
+        'Press Download. The file opens in any spreadsheet, one line for each payment, refund and correction.',
+        'Money in and money out are columns of their own. In, less Out, is the total on the screen.',
+        'It holds names and pass codes, so keep it with the books. Each download is written to Activity.'
+      ],
+      keywords: ['download', 'csv', 'spreadsheet', 'books', 'accountant', 'tax', 'bookkeeping', 'export', 'payments', 'file'] },
     { id: 'payments', title: 'How do I deal with a PayPal payment to check?', go: '#payments',
       steps: [
         'Owners: open Payments, under More. Each one says what happened.',

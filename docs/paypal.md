@@ -143,8 +143,11 @@ in PayPal only: the portal has no refund button.
 
 - The overview says whether paying online is on, and sandbox or live, and notes a missing webhook or missing email
   links. Owners also see "PayPal payments to check": every flagged payment nobody has dealt with, in plain words,
-  with "Mark as dealt with" once it has been refunded or checked in PayPal (`POST payments/resolve`). A full refund
+  with "Mark as dealt with" (on Payments, from step 23) once it has been refunded or checked in PayPal (`POST payments/resolve`). A full refund
   clears a flag that asked for one by itself; a reversal or a dispute stays until an owner marks it.
+- From step 49 every live payment through PayPal, and every refund of one, a part of it too, is also an entry in the
+  payments record, written in the same transaction, at PayPal's own time: [payments.md](payments.md). Money a sign-up did
+  not owe waits outside the record until it is refunded; sandbox payments are never in it.
 - On the event screen a sign-up paid online shows "Paid online with PayPal", the amount, the time and the capture id
   (and "sandbox" for a test). A flag shows on its sign-up in plain words.
 - Staff cannot change the payment of a sign-up PayPal marked paid (403 `payment_online`). An owner can, after a warning

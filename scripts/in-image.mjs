@@ -52,7 +52,7 @@ export function imageTag(version, dockerfile = readFileSync(DOCKERFILE)) {
   return `suncir01-playwright:${version}-${createHash('sha256').update(dockerfile).digest('hex').slice(0, 12)}`;
 }
 
-const PASSED = /^(CI|GITHUB_ACTIONS|GITHUB_STEP_SUMMARY|FORCE_COLOR|NO_COLOR|SC_[A-Z0-9_]+|PW_[A-Z0-9_]+)$/;
+const PASSED = /^(CI|GITHUB_ACTIONS|GITHUB_STEP_SUMMARY|FORCE_COLOR|NO_COLOR|SC_[A-Z0-9_]+|PW_[A-Z0-9_]+|PWTEST_SHARD_WEIGHTS)$/;
 
 /** The `docker run` arguments for one run of `args` inside the image. */
 export function runArgs({ tag, args, root = ROOT, env = process.env, uid = process.getuid?.(), gid = process.getgid?.(), tty = false }) {
