@@ -131,7 +131,7 @@ const RETIRED = ['--sea', '--deep', '--navy', '--on-navy', '--tag-bg', '--tag-in
   '--on-paper-2', '--sky-hold', '--sky-hold-from', '--sky-hold-to', '--sun-2', '--sun-3', '--sun-glow', '--r', '--r-btn',
   '--seg-narrow-flow', '--seg-narrow-cols'];
 const STYLES = [['home', homeStyle], ...['public/ui.css', 'public/sections.css', 'public/look.css', 'public/admin/kit.css', 'public/gallery/gallery.css', 'public/pay/pay.css',
-  'public/admin/admin.css', 'public/admin/editor.css', 'public/admin/payments.css', 'public/themes/graphite.css', 'public/themes/sunrise.css', 'public/themes/high-contrast.css'].map((f) => [f, read(f)])];
+  'public/admin/admin.css', 'public/admin/editor.css', 'public/admin/payments.css', 'public/admin/bitcoin.css', 'public/pay/bitcoin.css', 'public/themes/graphite.css', 'public/themes/sunrise.css', 'public/themes/high-contrast.css'].map((f) => [f, read(f)])];
 
 test('look.css\'s :root holds the springs, radii, depths and type, and no set token; no name kept from Start Line is left', () => {
   for (const k of Object.keys(KIT)) assert.ok(!(k in DUSK), `${k} is the kit's, not a set's`);
@@ -331,6 +331,14 @@ export const PAIRS = [
   // A status chip's words, on 22% of each side of its colour (step 45), over the grounds a chip lies on and their sides.
   ...['--tide', '--ok', '--coral', '--gold'].flatMap((tone) => ['-lit', '-shade'].flatMap((side) => ['--bg', '--surface', '--surface-2', '--surface-2-lit', '--surface-2-shade', '--well-lit', '--well-shade']
     .map((bg) => ['--ink', `${tone}${side}@22|${bg}`, TEXT, `a status chip (${tone}), ${side.slice(1)} side`]))),
+  // Step 52 (ASSERT 18, below): the words and signs whose colour is no token of its own, each on every ground it may lie on.
+  ...[...GROUNDS, '--surface-2-lit', '--surface-2-shade'].flatMap((bg) => [
+    ['color-mix(in oklab,var(--err) 92%,var(--ink))', `--err@10|${bg}`, TEXT, 'the portal\'s line of an error'],
+    ['color-mix(in oklab,var(--err) 85%,var(--ink))', `--err@14|${bg}`, TEXT, 'an error at the top of a form'],
+    ['--bg', `--ink@92|${bg}`, TEXT, 'the chosen segment, and the portal\'s chosen place on a computer']]),
+  ['--bg', '--ink-3', TEXT, 'a step of the form that is behind'],
+  ...['--err', '--ok', '--tide', '--neutral', '--coral-text'].map((fill) => ['--bg', fill, UI, 'a sign on a fill: ticks, and the pay page\'s mark']),
+  ['#22110B', '#FFFFFF', TEXT, 'the arrow on the slide\'s knob'],
   // Not held: the sun (--coral) on a ground. It is the same in every set (D3373), and on Sunrise's light grounds it is
   // about 2.1 to 2.5:1; nothing depends on it: --coral is for fills with their own words on them (the Sun button is
   // known by its words, --on-coral on --coral, above), and the kicker's dash is decoration beside its words.
@@ -362,7 +370,7 @@ function report() {
     const tokens = tokensOf(t.id);
     for (const [fg, bg, min, what] of pairsOf(tokens)) {
       const back = colorOfPair(tokens, bg);
-      const r = contrast(over(colorOf(tokens, fg), back), back);
+      const r = contrast(over(fg.startsWith('--') ? colorOf(tokens, fg) : valueOf(tokens, fg, 0), back), back);
       const pair = `${fg} on ${bg}`, least = LARGE_ONLY[t.id]?.includes(pair) ? LARGE : min;
       rows.push({ set: t.id, pair, what, ratio: Math.floor(r * 100) / 100, min: least, ok: r >= least });
     }
@@ -380,6 +388,37 @@ for (const theme of THEME_LIST) {
     assert.deepEqual(below.map((r) => `${r.pair} (${r.what}): ${r.ratio} < ${r.min}`), []);
   });
 }
+
+// ASSERT 18 (step 52): depth.md's rule is about every colour a word has, so the list above has to hold every one a stylesheet
+// gives. A colour that is new to `color:` fails here until its pairs are in PAIRS, or it says below why it needs none.
+const NO_PAIR = {
+  inherit: 'its parent\'s, which is held', currentColor: 'the same', transparent: 'the words of a placeholder, which nobody reads',
+  'var(--paper)': 'words on the portal\'s sky: test/sun.test.js holds them at every minute of the day',
+  '#FFFFFF': 'another site\'s glyph on a dark set, 44 px and named beside or in its tooltip', 'light-dark(#000000,#FFFFFF)': 'the same, black in Sunrise',
+  'color-mix(in oklab,var(--ink) 55%,var(--bg))': 'a control that is off', 'color-mix(in oklab,var(--on-coral) 70%,var(--coral))': 'a Sun button that is off',
+  'var(--coral)': 'a meter\'s part, not a word', 'var(--gold)': 'a meter\'s part, not a word',
+};
+test('ASSERT 18: every colour a stylesheet gives a word is held on every ground, on both sides of each', () => {
+  const held = new Set(PAIRS.map(([fg]) => (fg.startsWith('--') ? `var(${fg})` : fg)));
+  const found = [], seen = new Set();
+  for (const [file, css] of STYLES) {
+    if (file.startsWith('public/themes/')) continue;
+    for (const [, sel, body] of stripComments(css).matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+      for (const [, raw] of body.matchAll(/(?:^|[;\s])color:([^;}]+)/g)) {
+        // --on-ok is no set's: what is drawn is the colour after it.
+        const v = raw.trim().replace(/\s*!important$/, '').replace(/^var\(--on-ok,(.+)\)$/, '$1');
+        seen.add(v);
+        if (!held.has(v) && !(v in NO_PAIR)) found.push(`${file}: ${sel.trim().replace(/\s+/g, ' ')}: color: ${v}`);
+      }
+    }
+  }
+  assert.deepEqual(found, []);
+  assert.ok(seen.has('var(--ink-2)') && seen.size > 15, `the stylesheets' colours are read: ${seen.size}`);
+  assert.deepEqual(Object.keys(NO_PAIR).filter((v) => !seen.has(v)), [], 'a reason goes with its colour');
+  // The words that stand on any ground are held on both sides of all five, and on the seven stops of the evening.
+  const onSides = (fg) => [...SIDES, ...EVENING].filter((bg) => !PAIRS.some(([f, b]) => f === fg && b === bg));
+  for (const fg of ['--ink', '--ink-2', '--ink-3', '--hl', '--coral-text', '--err', '--ok', '--num']) assert.deepEqual(onSides(fg), [], fg);
+});
 
 test('the lit and the shaded side: two colours in three sets, the colour itself in High contrast; the one exception is still one', () => {
   const sided = TOKENS.filter((k) => k.endsWith('-lit')).map((k) => k.slice(0, -4));

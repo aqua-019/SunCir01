@@ -14,7 +14,7 @@ import { THEME_LIST } from '../lib/site/themes.js';
 import { VIEWS, WIDTHS } from '../e2e/support/views.js';
 import * as inPage from '../e2e/look/in-page.js';
 import {
-  SETS, GLASS, OPAQUE, RANKS, TARGET, GAP, LAYERS, CHROMA, PRESS_MS, FROM_FILES, ON_VIEWS, setOf, namesOf, cfgFor, colourOf, contrastOf, messageOf, knownLine, readingLine,
+  SETS, ON_THEIR_OWN, ASSERTS, oneField, wordsStayRead, GLASS, OPAQUE, RANKS, TARGET, GAP, LAYERS, CHROMA, PRESS_MS, FROM_FILES, ON_VIEWS, setOf, namesOf, cfgFor, colourOf, contrastOf, messageOf, knownLine, readingLine,
   glassOnControls, oneSun, stateBeyondColour, glassAtOnce, springsOnly, nothingMoves, stillWater, pressedInTime, navStaysNeutral, targets44, shapeByRank,
   glassApart, nothingEndless, onlyTheWater, sharedSets, findingsOf, maximaOf, excuse, knownProblems, layersOf, PASSING, everyPress,
 } from '../e2e/look/verdicts.js';
@@ -524,6 +524,25 @@ test('ASSERT 14: nothing runs for ever but the sheen and what works or plays, an
 });
 
 // ---------------------------------------------------------------- ASSERT 15
+test('ASSERT 19: one particle field draws at a time, the one whose turn it is, and none where none should (step 52)', () => {
+  const at = (sea, drift) => [{ el: 'canvas#sea', n: 1, draws: sea }, { el: 'canvas#drift', n: 2, draws: drift }, { el: 'canvas.ev-art', n: 3, draws: 40 }, { el: 'canvas.ev-art', n: 4, draws: 1 }];
+  assert.deepEqual(oneField(at(4, 0), at(9, 0), 'sea'), []);
+  assert.deepEqual(oneField(at(9, 2), at(9, 8), 'drift'), []);
+  assert.deepEqual(oneField(at(9, 8), at(9, 8), ''), []);
+  assert.deepEqual(oneField(at(4, 2), at(9, 3), 'sea').map((f) => [f.element, f.measured]), [['canvas#drift', 'it draws while the hero\'s field has its turn']]);
+  assert.deepEqual(oneField(at(4, 2), at(5, 3), '').map((f) => f.element), ['canvas#sea', 'canvas#drift']);
+  assert.deepEqual(oneField([], [], 'drift').map((f) => f.measured), ['it stands still in its own turn']);
+  assert.deepEqual(oneField([], [{ el: 'canvas#pass', n: 1, draws: 1 }], '').map((f) => f.element), ['canvas#pass'], 'a canvas nobody knew of counts too');
+});
+
+test('ASSERT 21: a word over the field keeps 4.5:1, or 3:1 when it is large, and loses no more than .3 (step 52)', () => {
+  const row = (on, off, px = 15, weight = 400) => ({ words: 'Pick a lane', on, off, lost: off - on, px, weight });
+  assert.deepEqual(wordsStayRead([row(4.5, 4.6), row(3, 3.2, 24), row(3.1, 3.3, 20, 800), row(12.8, 13)], .3), []);
+  assert.deepEqual(said(wordsStayRead([row(4.4, 4.6)], .3)), ['4.40:1 on the ground as drawn (4.5 needed at 15 px)']);
+  assert.deepEqual(said(wordsStayRead([row(3.1, 3.3, 20)], .3)), ['3.10:1 on the ground as drawn (4.5 needed at 20 px)']);
+  assert.deepEqual(said(wordsStayRead([row(12.6, 13)], .3)), ['0.40 of its 13.00:1 lost to the field (0.3 at most)']);
+});
+
 test('ASSERT 15: no two colour sets share both their ground and their accent', () => {
   assert.deepEqual(sharedSets([{ id: 'a', ground: '#000000', accent: '#F28058' }, { id: 'b', ground: '#111111', accent: '#F28058' }, { id: 'c', ground: '#000000', accent: '#FFFFFF' }]), []);
   assert.deepEqual(sharedSets([{ id: 'a', ground: '#000000', accent: '#F28058' }, { id: 'b', ground: '#111111', accent: '#F28058' }, { id: 'c', ground: '#000000', accent: '#F28058' }]), [['a', 'c']]);
@@ -577,8 +596,8 @@ test('the known list: what it is, and every entry an ASSERT, a real view or a fi
   assert.deepEqual(problems({ ...good, view: 'no-such-view' }), ['entry 1: "no-such-view" names no view']);
   assert.deepEqual(problems({ ...good, view: 'nothing-*' }), ['entry 1: "nothing-*" names no view']);
   assert.deepEqual(problems({ ...good, view: undefined }), ['entry 1: a view, by name or as a pattern with * (or, for ASSERT 3, 7, 9 and 16, a file)']);
-  assert.deepEqual(problems({ ...good, assert: 18 }), ['entry 1: an ASSERT from 1 to 17']);
-  assert.deepEqual(problems({ ...good, assert: '11' }), ['entry 1: an ASSERT from 1 to 17']);
+  assert.deepEqual(problems({ ...good, assert: 22 }), ['entry 1: an ASSERT from 1 to 21']);
+  assert.deepEqual(problems({ ...good, assert: '11' }), ['entry 1: an ASSERT from 1 to 21']);
   assert.deepEqual(problems({ ...good, reason: 'Later.' }), ['entry 1: a reason of a sentence or more']);
   assert.deepEqual(problems({ ...good, reason: 'it is fine as it is' }), ['entry 1: a reason of a sentence or more'], 'a sentence ends');
   assert.deepEqual(problems({ ...good, reason: undefined }), ['entry 1: a reason of a sentence or more']);
@@ -605,9 +624,9 @@ test('the known list: what it is, and every entry an ASSERT, a real view or a fi
   // A finding of a unit test that reads the stylesheets names its file in place of a view (ASSERT 3 and 16 whole, 7
   // and 9 in part). The file is one of the repository's, written from its root.
   assert.deepEqual(FROM_FILES, [3, 7, 9, 16]);
-  assert.deepEqual([...new Set([...ON_VIEWS, ...FROM_FILES, 5, 15])].sort((a, b) => a - b), Array.from({ length: 17 }, (_, i) => i + 1), 'every ASSERT is read on a view, from files, or by its own unit test (5 and 15)');
+  assert.deepEqual([...new Set([...ON_VIEWS, ...FROM_FILES, ...ON_THEIR_OWN])].sort((a, b) => a - b), Array.from({ length: ASSERTS }, (_, i) => i + 1), 'every ASSERT is read on a view, from files, or by its own unit test');
   const loop = /const LOOP = \[([\d, ]+)\];/.exec(SPEC)[1].split(',').map(Number);
-  assert.deepEqual(ON_VIEWS, [...loop, 9].sort((a, b) => a - b), 'the ASSERTs the spec reads: its loop, and 9 beside it');
+  assert.deepEqual(ON_VIEWS, [...loop, 9, 19, 21].sort((a, b) => a - b), 'the ASSERTs the specs read: the loop, and 9, 19 and 21 beside it');
   const inFile = { assert: 16, file: 'public/look.css', element: '.lk-sun:hover', measured: 'the literal white in a color-mix()', reason: 'The hover would move by an amount no one can see.' };
   assert.deepEqual(problems(inFile), []);
   for (const n of FROM_FILES) assert.deepEqual(problems({ ...inFile, assert: n }), [], `ASSERT ${n}`);
@@ -631,7 +650,7 @@ test('the known list: what it is, and every entry an ASSERT, a real view or a fi
   assert.deepEqual(problems({ ...good, assert: 16 }), ['entry 1: no view is read for ASSERT 16: it is read from the stylesheets, so name a file']);
   assert.deepEqual(problems({ ...good, assert: 3 }), ['entry 1: no view is read for ASSERT 3: it is read from the stylesheets, so name a file']);
   assert.deepEqual(problems({ ...good, assert: 5 }), ['entry 1: no view is read for ASSERT 5, and no known list answers for it']);
-  assert.deepEqual(problems({ ...good, assert: 15 }), ['entry 1: no view is read for ASSERT 15, and no known list answers for it']);
+  for (const n of [15, 18, 20]) assert.deepEqual(problems({ ...good, assert: n }), [`entry 1: no view is read for ASSERT ${n}, and no known list answers for it`]);
   assert.deepEqual(problems({ ...inFile, assert: 15 }), ['entry 1: a file is for an ASSERT a unit test reads from the stylesheets (3, 7, 9 and 16)']);
 });
 

@@ -88,7 +88,7 @@ export function assetsOf(html, base = '') {
 const PAYMENTS = ['admin/payments.css', 'admin/paypal.js', 'admin/payments.js', 'admin/bitcoin.css', 'admin/bitcoin.js'];
 
 /** What `/` and the portal send, compressed one file at a time: [[what, bytes from public/, bytes from dist/]]. */
-async function sizes() {
+export async function sizes() {
   const { render } = await import('../lib/site/render.js');
   const { loadTemplates, readTemplates } = await import('../lib/site/templates.js');
   const { defaultDocument } = await import('../lib/site/default.js');

@@ -1,4 +1,4 @@
-// Step 45: the words over the particles, on the drawn page (docs/design/0.8/depth.md, "The particles"): the field may
+// Step 45, and ASSERT 21 from step 52: the words over the particles, on the drawn page (docs/design/0.8/depth.md, "The particles"): the field may
 // lower no word's contrast by more than .3. words-over-field.js reads it: each line of words on the bare ground, with the
 // field behind it and without. The three public pages in the three sets that have particles, on a phone and a computer,
 // a screen at a time: over the still picture everywhere, and over the moving field on the home page, held on one frame
@@ -8,6 +8,7 @@
 import { test, expect } from '../support/fixtures.js';
 import { VIEWS } from '../support/views.js';
 import { wordsOverField } from './words-over-field.js';
+import { wordsStayRead } from './verdicts.js';
 
 const MOST = .3;
 const PAGES = ['home', 'gallery', 'pay-payable'];
@@ -34,7 +35,9 @@ function judge(info, what, rows) {
   console.log(`words over the field: ${what}: ${rows.length} lines, the most lost ${rows.length ? line(rows[0]) : 'none'}`);
   info.annotations.push({ type: 'field', description: `${what}: ${rows.slice(0, 3).map(line).join(' | ')}` });
   expect(rows.length, 'words on the bare ground were read').toBeGreaterThan(what.includes('home') ? 20 : 0);
-  expect(rows.filter((r) => r.lost > MOST).map(line), `no word loses more than ${MOST}`).toEqual([]);
+  // Step 52, ASSERT 21: and with the field, on the ground as it is drawn (the evening's seven stops on the home page), every
+  // word still has what it needs: nothing behind it is brighter, or in Sunrise darker, than that allows.
+  expect(wordsStayRead(rows, MOST).map((f) => `ASSERT 21 · ${what} · ${f.element} · ${f.measured}`)).toEqual([]);
 }
 
 for (const set of SETS) {

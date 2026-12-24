@@ -29,9 +29,10 @@ function lines() {
     const range = document.createRange(); range.selectNodeContents(node);
     for (const r of range.getClientRects()) {
       if (r.width < 8 || r.height < 8 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) continue;
-      const over = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      if (!over || !(over === el || el.contains(over) || over.contains(el))) continue; // under the dock, say
-      out.push({ words: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 40), color: getComputedStyle(el).color, box: [r.left, r.top, r.width, r.height].map(Math.round) });
+      // Under the dock, say, or half under it (step 52): then the dock would be read as its ground.
+      const seen = [r.top + 1, r.top + r.height / 2, r.bottom - 1].every((y) => { const over = document.elementFromPoint(r.left + r.width / 2, y); return over && (over === el || el.contains(over) || over.contains(el)); });
+      if (!seen) continue;
+      out.push({ words: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 40), color: getComputedStyle(el).color, px: parseFloat(getComputedStyle(el).fontSize), weight: Number(getComputedStyle(el).fontWeight), box: [r.left, r.top, r.width, r.height].map(Math.round) });
     }
   }
   return out;

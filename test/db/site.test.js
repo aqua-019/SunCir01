@@ -207,11 +207,11 @@ test('audit rows hold version numbers, counts and flags, never words, and agree 
   clear();
   const { owner } = actors();
   const store = supabaseStore();
-  const since = value('select now()');
   const doc = withHero('Secret hero words');
   const d = await store.siteSave(owner, { doc, updatedAt: null, note: 'A private note' });
   await store.sitePublish(owner, { id: d.draft.id, updatedAt: d.draft.updated_at });
-  const audit = rows(`select action, details::text from public.audit_log where action like 'site_%' and created_at >= ${lit(since)} order by created_at`);
+  // The rows about this version only: a screenshot run leaves rows of its own behind, dated 2030, after any "since".
+  const audit = rows(`select action, details::text from public.audit_log where target_type = 'site_version' and target_id = ${lit(d.draft.id)} order by created_at`);
   assert.deepEqual(audit.map((r) => r[0]), ['site_draft_saved', 'site_published']);
   for (const [action, details] of audit) {
     assert.ok(!/Secret|private|hero/i.test(details), `${action}: ${details}`);

@@ -22,8 +22,8 @@
 //   SC_LOOK_COVERAGE=1   also records which CSS rules the visit used, to test-results/look-coverage/<view>-<width>.json
 //                        (scripts/look-coverage.mjs merges a folder of these and lists the rules no view used)
 //   SC_LOOK_GREY=1       also runs the greyscale pictures (ASSERT 4), to test-results/look-grey/
-// Beside the loop: ASSERT 8's water and Motion off, ASSERT 9's presses, ASSERT 14's canvases, and one canary an
-// ASSERT, which makes the fault on purpose and expects the check to find it (canaries.js).
+// Beside the loop: ASSERT 8's water and Motion off, ASSERT 9's presses, ASSERT 14's canvases, ASSERT 19's fields (step 52),
+// and one canary an ASSERT, which makes the fault on purpose and expects the check to find it (canaries.js).
 //
 // No screenshot is compared here, and nothing stills the page: these read the page as a visitor's browser draws it.
 
@@ -32,7 +32,7 @@ import { createHash } from 'node:crypto';
 import { test, expect, sql, signIn, adminCall, homeReady } from '../support/fixtures.js';
 import { VIEWS, WIDTHS } from '../support/views.js';
 import { look, countDraws, drawsAfter, armPress, pressSeen, pressEach } from './in-page.js';
-import { cfgFor, findingsOf, maximaOf, excuse, messageOf, knownLine, readingLine, setOf, nothingMoves, stillWater, onlyTheWater, pressedInTime, SETS, PRESS_MS, EVERY_VARIANT } from './verdicts.js';
+import { cfgFor, findingsOf, maximaOf, excuse, messageOf, knownLine, readingLine, setOf, nothingMoves, stillWater, onlyTheWater, oneField, pressedInTime, SETS, PRESS_MS, EVERY_VARIANT } from './verdicts.js';
 import { canaries } from './canaries.js';
 import { quietGround } from './words-over-field.js';
 
@@ -249,6 +249,54 @@ function beside() {
         const later = await page.evaluate(drawsAfter, 8);
         await info.attach('canvases.json', { body: JSON.stringify({ first, later }, null, 1), contentType: 'application/json' });
         expect(judge(info, onlyTheWater(first, later, 'canvas#drift'), viewOf(path === '/pay' ? 'pay-payable' : 'gallery'), 390).lines).toEqual([]);
+      });
+    }
+
+    // -------------------------------------------------------------- ASSERT 19: one particle field at a time (step 52)
+    // By its turn, on the page a visitor scrolls: the hero's field, then the drift, and neither when it should be still. An
+    // open window, Pause and twenty seconds of stillness are e2e/journeys/drift.spec.js's; Motion off is ASSERT 8's, above.
+    const fields = async (page, info, want, view = 'home') => {
+      await page.evaluate(drawsAfter, 4); // the frame a change of turn was already on its way
+      const first = await page.evaluate(drawsAfter, 2), later = await page.evaluate(drawsAfter, 8);
+      return judge(info, oneField(first, later, want), viewOf(view), 390).lines;
+    };
+    const hide = (page, hidden) => page.evaluate((hidden) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+    const below = (page) => page.evaluate(() => scrollTo({ top: document.querySelector('.hero').offsetHeight + 300, behavior: 'instant' }));
+    test('ASSERT 19: one field draws at a time, and none in a hidden tab: home', async ({ page }, info) => {
+      await page.addInitScript(countDraws);
+      await sized(page, 390);
+      expect(await hasWebGL(page), NO_WEBGL).toBe(true);
+      await page.goto('/');
+      await homeReady(page);
+      await expect.poll(() => fields(page, info, 'sea')).toEqual([]);
+      await hide(page, true);
+      await expect.poll(() => fields(page, info, '')).toEqual([]);
+      await hide(page, false);
+      await below(page);
+      await expect(page.locator('html')).toHaveAttribute('data-drift', '');
+      await expect.poll(() => fields(page, info, 'drift')).toEqual([]);
+      await hide(page, true);
+      await expect.poll(() => fields(page, info, '')).toEqual([]);
+      await hide(page, false);
+      await expect.poll(() => fields(page, info, 'drift')).toEqual([]);
+    });
+    for (const [what, look, picture] of [['High contrast', { id: 'high-contrast' }, false], ['Particle water off', { water: false }, false]]) {
+      test(`ASSERT 19: no field behind the page, and no still picture of one: ${what}`, async ({ page }, info) => {
+        await page.addInitScript(countDraws);
+        await sized(page, 390);
+        expect(await hasWebGL(page), NO_WEBGL).toBe(true);
+        clearSite();
+        await publish(page, (doc) => { Object.assign(doc.theme, look); });
+        try {
+          for (const path of ['/', '/gallery', '/pay']) {
+            await page.goto(path);
+            await page.waitForFunction(() => document.readyState === 'complete' && !document.querySelector('.ld'));
+            if (path === '/') await below(page);
+            await page.evaluate(drawsAfter, 60); // long enough for the drift to have been made
+            expect(await fields(page, info, '', path === '/' ? 'home' : path === '/pay' ? 'pay-payable' : 'gallery'), path).toEqual([]);
+            expect(await page.evaluate(stillGround), path).toEqual({ canvas: 0, picture });
+          }
+        } finally { clearSite(); }
       });
     }
     for (const name of ['portal-today', 'kit-dusk']) {

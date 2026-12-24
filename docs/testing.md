@@ -678,7 +678,7 @@ Chromium ("Reduced transparency" in the list of journeys, above).
 ## The ASSERT checks (step 36)
 
 The design pack's contract for the look is sixteen ASSERT lines ([design/0.6/SP-06.md](design/0.6/SP-06.md)); step 47
-added a seventeenth. From
+added a seventeenth, and step 52 four more, which hold what 0.8 promised ([design/0.8/step-52.md](design/0.8/step-52.md)). From
 step 36 each is a check. Most are read in a browser on every view, by the part `look`. The rest are held by unit
 tests: ASSERT 3, 15 and 16 from the stylesheets' own text, which no page shows, and ASSERT 5, contrast, by holding
 axe's gate in place. The verdicts are in SP-06's MEASURE block.
@@ -727,13 +727,17 @@ one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict 
 | 15 | No two sets share both ground and accent | A unit test in `test/look-asserts.test.js`, from the sets' own stylesheets |
 | 16 | Hover and pressed tints mixed from the base with `color-mix()` | A unit test, `test/look-motion.test.js` |
 | 17 | Every control changes something visible while it is pressed (step 47) | The loop: each control of the view is pressed and lost again, as a scroll would take it, and what it draws is read before, during and after ([look.md](look.md), "The press"). One that is disabled or busy may not go down |
+| 18 | Every colour a word has is held on both sides of every ground, in every set (step 52) | A unit test, `test/site-themes.test.js`: it reads each `color:` of each stylesheet, and each has its pairs (a fill's lighter top and its foot, the glass over the lightest thing behind it) or a line in `NO_PAIR` saying why it needs none |
+| 19 | One particle field draws at a time, and none when it should be still (step 52) | Beside the loop, with motion on: the hero's field, then the drift, and neither in a hidden tab, in High contrast (the hero's too) or with Particle water off, whose ground has no still picture either. An open window, Pause and twenty seconds of stillness are `e2e/journeys/drift.spec.js`'s; Motion off and reduced motion are ASSERT 8's |
+| 20 | One page change at a time, and none with motion off (step 52) | A unit test, `test/look-motion.test.js`: one function starts them, it ends the one under way first and asks whether anything may move, and none is over 460 ms. That it happens so is `e2e/journeys/portal-places.spec.js`'s |
+| 21 | Nothing behind a word is brighter than it can be read on (step 52) | `e2e/look/field.spec.js`, on the drawn page: with the field and the evening's grounds behind it, every word on the bare ground has 4.5:1, or 3:1 from 24 px, and loses no more than .3 to the field |
 
 **The words over the particles** (step 45) are checked twice. The loop asks of every view, in the page
 (`e2e/look/words-over-field.js`), that a word on the bare ground has a quiet patch under it, that no part with a fill has
 one or keeps its edge, that no patch's edge is painted over the words before it, and that a big number clipped to its digits
 has the fill and no colour of its own under it; a canary makes each fault on the home page. `e2e/look/field.spec.js` reads the drawn page: the home page,
 the gallery and the pay page in Dusk, Graphite and Sunrise, once with the ground's picture and once without, and fails where a
-word loses more than .3 of its contrast. The still picture is read at 390 and 1440, the moving field at 390 only: in software
+word loses more than .3 of its contrast or has too little left (ASSERT 21). The still picture is read at 390 and 1440, the moving field at 390 only: in software
 a window of 1440 draws too slowly to read.
 
 **Reading a failure.** A test holds one soft expectation an ASSERT, so one failure names every ASSERT that found
