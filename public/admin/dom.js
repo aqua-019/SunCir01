@@ -160,7 +160,8 @@
 
   /** A field with its label over it and its hint under it. */
   function field(id, label, input, hint, bad) {
-    return h('div', { class: 'fld' + (bad ? ' lk-bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', text: hint }) : null]);
+    if (hint && !input.hasAttribute('aria-describedby')) input.setAttribute('aria-describedby', id + '-hint');
+    return h('div', { class: 'fld' + (bad ? ' lk-bad' : '') }, [h('label', { for: id, text: label }), input, hint ? h('p', { class: 'hint', id: id + '-hint', text: hint }) : null]);
   }
   /** A segmented row of radios: options as [value, words], the one picked, and what a choice does. k: their data-k. */
   function choices(k, options, picked, onpick, disabled) {
@@ -259,5 +260,6 @@
   window.SCDOM = { $: $, $all: $all, h: h, when: when, day: day, clock: clock, dollars: dollars, plural: plural,
     fmtClock: fmtClock, keepPlace: keepPlace, putBack: putBack, oneLine: oneLine, stop: stop, lower: lower,
     mailto: mailto, num: num, row: row, place: place, field: field, choices: choices, dateTile: dateTile, empty: empty, dialog: dialog, ask: ask, hold: hold, held: held, paidWords: paidWords, putIn: putIn, inLine: inLine, photo: photo,
-    METHODS: METHODS, METHOD_WORD: METHOD_WORD, entryWords: entryWords, entryLines: entryLines };
+    /** Under every payment's note: it is copied into the record, which nobody can change (steps 49 and 50). */
+    NOTE_KEPT: 'Kept with the payment. Leave out phone numbers and anything private.', METHODS: METHODS, METHOD_WORD: METHOD_WORD, entryWords: entryWords, entryLines: entryLines };
 })();

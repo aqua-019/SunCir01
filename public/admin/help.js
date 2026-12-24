@@ -290,7 +290,7 @@
       steps: [
         'Owners: open Payments, under More, and press Record a payment. Anyone on the team can do it on the sign-up instead: Mark paid.',
         'Type a few letters of their name, or the end of their pass code. Only sign-ups that still owe are there.',
-        'Choose how they paid. A note can say anything the books need.',
+        'Choose how they paid. A note is kept with the payment for good, and nobody can change it: leave out phone numbers and anything private.',
         'Press and hold until the gold has crossed the button. It is always for the whole amount they owe.',
         'Its receipt opens. What was recorded is never changed or deleted: a mistake is put right on the sign-up, and both stay.'
       ],

@@ -489,7 +489,7 @@
           (notIn ? payAndCheckIn : markPaid)(r, m[0], note(), r.id + ':owes:' + m[0]);
         });
       })),
-      textBox(r, 'owes-note', { type: 'text', maxlength: '200' }, 'Note, optional', null),
+      textBox(r, 'owes-note', { type: 'text', maxlength: '200' }, 'Note, optional', D.NOTE_KEPT),
       notIn ? button(notIn < r.people.length ? 'Check in the rest, still owes' : 'Check in, still owes', 'lk-btn lk-ledge lk-48 still-owes', r.id + ':still-owes', function () {
         checkin(r, null, true, r.id + ':still-owes');
       }) : null
@@ -573,7 +573,7 @@
     if (owner && (s === 'paid' || s === 'refunded')) options.push(['refunded', 'Refunded']);
     var picked = draft(r.id + ':pay-status', s);
     var methodBox = choice(r, 'pay-method', METHODS, r.payment_method, 'How they paid');
-    var noteBox = textBox(r, 'pay-note', { type: 'text', maxlength: '200', value: r.payment_note || '' }, 'Note, optional', null);
+    var noteBox = textBox(r, 'pay-note', { type: 'text', maxlength: '200', value: r.payment_note || '' }, 'Note, optional', D.NOTE_KEPT);
     // Marking money taken or given back by hand is held (step 47); the rest is pressed.
     var holds = function (to) { return to !== s && (to === 'paid' || to === 'refunded'); };
     var saveBtn = h('button', { type: 'submit', class: 'lk-btn lk-ledge lk-40', 'data-k': r.id + ':pay-save', text: 'Save payment' });

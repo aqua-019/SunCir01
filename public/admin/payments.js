@@ -324,7 +324,7 @@
       fill([
         h('p', { class: 'pm-for' }, [h('b', { text: names(r.people) }), h('span', { text: (r.event ? r.event.name + ' · ' : '') + ending(r.pass_code) }), h('span', { class: 'pm-n', text: dollars(r.total_cents) })]),
         h('fieldset', { class: 'fld' }, [h('legend', { class: 'lbl', text: 'How did they pay?' }), D.choices('pm-method', D.METHODS, method, function (m) { method = m; err(); })]),
-        D.field('pm-note', 'Note, optional', textK), wrong,
+        D.field('pm-note', 'Note, optional', textK, D.NOTE_KEPT), wrong,
         h('div', { class: 'pm-acts' }, [b, one ? null : h('button', { type: 'button', class: 'lk-btn lk-clear lk-48', text: 'Someone else', onclick: find })])
       ]);
       D.$('input', d).focus();
