@@ -25,8 +25,8 @@ Every commit message and every pull request description ends with the attributio
 | Part | What it runs | CI's job |
 |---|---|---|
 | `unit` | `node --test` on `test/*.test.js` (the database tests skip), as `npm test` | Unit tests (Node 22 and 24) |
-| `db` | The local stack (started, or found running), the seed, then the database tests, as `npm run test:db` | Database tests and journeys |
-| `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, inside Playwright's image, as `npm run test:e2e`. The image has both, so WebKit runs on every machine with Docker (before step 24 it ran on the host, and only where WebKit was installed) | Database tests and journeys |
+| `db` | The local stack (started, or found running), the seed, then the database tests, as `npm run test:db` | Database tests |
+| `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, inside Playwright's image, as `npm run test:e2e`. The image has both, so WebKit runs on every machine with Docker (before step 24 it ran on the host, and only where WebKit was installed) | Journeys (1 of 2, 2 of 2; one job with the database tests before step 49) |
 | `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 2, 2 of 2) |
 | `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 6 to 6 of 6; two shards before step 28, three before step 32, four before step 36) |
 | `look` | The look's ASSERT checks on every view axe opens, inside Playwright's image, as `npm run test:look` (from step 36: "The ASSERT checks", below) | ASSERT checks (1 of 10 to 10 of 10) |
@@ -90,8 +90,13 @@ around by hand; the two accounts' addresses and passwords are in `.env.test`.
   keeps them. Whatever sign-ups a journey makes there, by the API, the page or the door, go again when it ends, with their
   payments (`resetEach` in `e2e/support/fixtures.js`; nothing to add to a journey). One that makes several has an event of
   its own: `makeEvent(u, fields)`, and `dropEvent(slug)` after it, as in `portal-hold.spec.js`.
-- **The journeys' job has 40 minutes** (step 47; 25 before): 254 journeys on one database, one at a time, take 18 to 24, and
-  a slow runner was cut off at 25 on test 247 (run 51425492725).
+- **The journeys are two jobs** from step 49, each with its own database ("CI", below). In one they took 18 to 25 minutes,
+  one at a time, and a slow runner was cut off at its 25 on test 247 (run 51425492725, step 47).
+- **The payments record** (`e2e/journeys/portal-payments.spec.js`, step 49), all but the last `@phone`: a payment by each
+  way of paying, found on Payments by how, by event and after a reload; one changed, undone, taken again and refunded,
+  read back as its receipt and on the sign-up; the download, whose sums are the screen's and which is in the audit log;
+  staff, who have no Payments, get 403 from its routes and load none of its files; a list longer than 50, a sign-up paid
+  on another phone meanwhile, and the record not ready.
 - **Speed** (`e2e/journeys/speed.spec.js`, steps 17 and 20): the reel's `src` only when near; Editor Mode's files on
   demand and Try again; from step 20 the portal's other screens' files only after the first screen is drawn (Today from
   step 23, the overview before; each once, and no `GET overview` for Today),
@@ -886,6 +891,12 @@ is an equal count of tests in the file's order, and the first holds the home pag
 tests beside the loop (the water, Motion off, the presses, the canvases and the canaries) are declared half-way down
 the list, among the views that are quickest to open ("The ASSERT checks", above).
 
+From step 49 the database tests are a job of their own, and the journeys two: Journeys (1 of 2, 2 of 2),
+`check -- journeys --shard=N/2`, each with its own stack and seed. A shard is whole files in order: the first holds most of
+Chromium's, the second the rest and every `@phone` journey in WebKit, which take longer each. So the first is given 55 tests
+of a hundred (`PWTEST_SHARD_WEIGHTS`, set in `ci.yml`, a variable of Playwright's own that its docs leave out; without it the
+shards are equal, 2 minutes apart, and nothing else changes).
+
 - Every job keeps one worker (`workers: 1`): one database and one server. The screenshots, axe and ASSERT projects
   are `fullyParallel`, so `--shard` can split each one's file by test; with one worker they still run one at a time.
 - npm and Playwright's image are cached; from step 24 no browser is installed or cached on a runner. The image is kept
@@ -898,9 +909,8 @@ the list, among the views that are quickest to open ("The ASSERT checks", above)
   pull request's first run, and in every pull request's first run until main has run with it.
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
   WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
-  it came from: `journeys-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of6-…`, `look-shard3of10-…`.
-- A job whose part fails stops there; the database tests and the journeys share a job, and the journeys still run when
-  the database tests fail, as before.
+  it came from: `journeys-shard1of2-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of6-…`, `look-shard3of10-…`.
+- A job whose part fails stops there; the others run to their end.
 
 **One run per commit.** A pull request's commits run through `pull_request`, and main's through `push` (no other
 branch runs on push, so a pull request's commit is not run twice). The "Update screenshots" workflow's commit says

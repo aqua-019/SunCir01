@@ -205,7 +205,7 @@ test('nothing bright passes behind words: words on the bare ground lay a patch o
   const off = rules(css).filter((r) => r.body.includes('--quiet:transparent')).map((r) => r.sel).join(',').split(',');
   for (const part of ['dialog', '.lk-panel', '.lk-raised', '.lk-well', '.lk-glass', '.lk-window-b']) assert.ok(off.includes(part), part);
   // What turns the patch off gives a heading its column back, or a centred title in a window would stand at the left.
-  for (const f of ['public/look.css', 'public/ui.css', 'public/sections.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'public/admin/kit.css', 'public/admin/admin.css', 'public/admin/editor.css', 'site/templates/home.html']) {
+  for (const f of ['public/look.css', 'public/ui.css', 'public/sections.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'public/admin/kit.css', 'public/admin/admin.css', 'public/admin/editor.css', 'public/admin/payments.css', 'site/templates/home.html']) {
     assert.doesNotMatch(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), /--quiet:transparent(?!;--quiet-w:auto)/, f);
   }
 });

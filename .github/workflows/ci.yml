@@ -49,11 +49,39 @@ jobs:
       - run: npm ci
       - run: npm run check -- unit
 
-  journeys:
-    name: Database tests and journeys
+  # A job of their own from step 49 (they ran before the journeys, in one job of 18 to 25 minutes). No browser, so no image.
+  db:
+    name: Database tests
     runs-on: ubuntu-24.04
-    # 18 to 24 minutes since step 47 (254 journeys on one database, one at a time), and a retry adds up to one more.
-    timeout-minutes: 40
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Versions pinned in package.json
+        id: pins
+        run: echo "supabase=$(node -p "require('./package.json').config.supabase_cli")" >> "$GITHUB_OUTPUT"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ steps.pins.outputs.supabase }}
+      # Starts the local stack (every migration in supabase/migrations) and seeds it.
+      - name: Database tests
+        run: npm run check -- db
+
+  journeys:
+    name: Journeys (${{ matrix.shard }} of 2)
+    runs-on: ubuntu-24.04
+    # Two jobs from step 49, each with its own database: about 13 minutes each. One job took 18 to 25 (266 journeys, one at
+    # a time). A shard is whole files: the first holds most of Chromium's, the second the rest and the iPhone's (WebKit),
+    # which take longer each, so the first is given 55 tests of a hundred. Without the weights Playwright splits in half.
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -85,13 +113,11 @@ jobs:
         if: steps.image.outputs.cache-hit != 'true'
         run: node scripts/in-image.mjs --prepare
 
-      # Each part starts the local stack (every migration in supabase/migrations) or finds it running; db seeds, and
-      # every Playwright run seeds afresh in its global set-up.
-      - name: Database tests
-        run: npm run check -- db
+      # Starts the local stack (every migration in supabase/migrations); every Playwright run seeds in its global set-up.
       - name: Browser journeys, in Playwright's image (Chromium at 1440, WebKit as an iPhone)
-        if: ${{ !cancelled() }}
-        run: npm run check -- journeys
+        env:
+          PWTEST_SHARD_WEIGHTS: '55:45'
+        run: npm run check -- journeys --shard=${{ matrix.shard }}/2
 
       # On failure, or when a test passed only on its retry (flaky.json, from e2e/support/flaky-reporter.js), the reports
       # go up. Traces keep what a test typed and sent: take every password and key out first. If that fails, nothing goes up.
@@ -103,7 +129,7 @@ jobs:
         if: (failure() || hashFiles('test-results/*/flaky.json') != '') && steps.scrub.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: journeys-run${{ github.run_id }}-attempt${{ github.run_attempt }}
+          name: journeys-shard${{ matrix.shard }}of2-run${{ github.run_id }}-attempt${{ github.run_attempt }}
           path: |
             playwright-report/
             test-results/

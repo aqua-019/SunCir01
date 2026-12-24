@@ -22,7 +22,7 @@ export function makeBooks(u, { many = 6 } = {}) {
     const id = randomUUID(), code = `S49-${u}-${String(++n).padStart(4, '0')}`, ev = `(select id from public.events where slug = ${literal(event.slug)})`;
     if (!gone) {
       const paid = moves.filter((m) => m[0] === 'payment').at(-1);
-      regs.push(`(${literal(id)}, ${ev}, ${literal(code)}, ${literal(`${u}-${n}@example.com`)}, ${literal(status)}, ${literal(method)}, ${paid ? literal(paid[3]) : 'null'}, ${total}, ${online ? literal(`CAP-${u}-${n}`) : 'null'}, ${literal(names[0])}, now())`);
+      regs.push(`(${literal(id)}, ${literal(at('2026-10-01', n))}, ${ev}, ${literal(code)}, ${literal(`${u}-${n}@example.com`)}, ${literal(status)}, ${literal(method)}, ${paid ? literal(paid[3]) : 'null'}, ${total}, ${online ? literal(`CAP-${u}-${n}`) : 'null'}, ${literal(names[0])}, ${literal(at('2026-10-01', n))})`);
       names.forEach((name) => people.push(`(${literal(id)}, ${ev}, ${literal(name)}, 'adult')`));
     }
     let first = null;
@@ -50,7 +50,7 @@ export function makeBooks(u, { many = 6 } = {}) {
     signUp(ev, who, { method: how, total, online, moves: [['payment', how, total, at(late ? d : b, online ? -9000 - i * 97 : 66 - i), online ? paypal : {}]] });
   }
   runSql(`begin;
-    insert into public.registrations (id, event_id, pass_code, contact_email, payment_status, payment_method, paid_at, total_cents, payment_ref, waiver_signed_name, waiver_signed_at) values ${regs.join(',\n')};
+    insert into public.registrations (id, created_at, event_id, pass_code, contact_email, payment_status, payment_method, paid_at, total_cents, payment_ref, waiver_signed_name, waiver_signed_at) values ${regs.join(',\n')};
     insert into public.entrants (registration_id, event_id, full_name, division) values ${people.join(',\n')};
     insert into public.payment_entries (id, created_at, happened_at, kind, method, amount_cents, registration_id, event_id, pass_code, recorded_by, source, corrects, note) values ${entries.join(',\n')};
     commit;`);

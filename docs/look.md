@@ -606,6 +606,7 @@ stylesheets against new.
 | `public/sections.css` (the home page's sections and layouts) | tokens, shared, banner (29), hero (29), intro (29), records (29), lanes (29), columns (30), reel (30), faq (30), library (30) |
 | `public/admin/admin.css` (the portal) | tokens, shared, frame (32), sign-in (32), passwords (32), messages (32), team (32), event (33), sign-ups (33), email (34), payments (32), details (33), results (33), photos (33), media (34), search (32), today (32), portal-events (32), more (32), setup (32), help (32), door (33), portal-waitlist (33), bookings (32), volunteers (33), numbers (34), activity (34) |
 | `public/admin/editor.css` (Editor Mode) | editor (35) |
+| `public/admin/payments.css` (Payments, loaded with its screen) | payments (49) |
 
 The parts and their owners, from coverage.md:
 
@@ -623,6 +624,7 @@ The parts and their owners, from coverage.md:
 | 37 | press, in `public/look.css` (the pressed look of the controls that are no button). It also changed a few rules inside other steps' blocks: the chosen place's line (bars, in the kit), 44 px for the footer's links and buttons, the board's challenge tabs, the header's search field and Editor Mode's page list, and Refresh is the kit's Clear glass button, so the frame's small header button rules are gone |
 | 41 | podcast (the home page's section, in `public/ui.css`). The icon links gain `lk-worded`, the board the winners' headphones and Listen to the winners, and results the winners' episode, each in its own part's block |
 | 47 | hold and stamp in `public/admin/kit.css`, change in `public/look.css` and `public/admin/admin.css`; the press grew in the part step 37 made. The Ink and start-line cut rules went, and in `ui.css`, `sections.css` and the home page's style the kicker's own distances (one rule in the kit's type part) |
+| 49 | payments, a file of its own, `public/admin/payments.css`: the total's bar, the list and a receipt. Each way of paying has one colour, named there only (`--way`): cash `--ok`, bitcoin `--gold`, PayPal `--tide`, Venmo `--coral`, card `--mauve`, Zelle `--ink-2`, other `--neutral`. The bar keeps that order, in which any two that touch are told apart in every set, by a colour-blind eye too, and its parts are also buttons with their name and amount. A receipt's lines (`.pe`) are in `public/admin/admin.css`, for a sign-up shows them too |
 | 44 | No part of its own. In `public/look.css` (some of them in `public/admin/kit.css` since step 45): the kit's new classes, each in the block of the kind it belongs to and marked "step 44". In every other file: the parts' own copies of them went, and with them the rules that only answered those copies |
 
 A part with no rules of its own yet (new-event leans on shared rules; sign-in got its block in step 32) gets its block when its step first

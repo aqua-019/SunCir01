@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const FILES = ['public/look.css', 'public/admin/kit.css', 'public/ui.css', 'public/sections.css', 'public/admin/admin.css', 'public/admin/editor.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'site/templates/home.html'];
+const FILES = ['public/look.css', 'public/admin/kit.css', 'public/ui.css', 'public/sections.css', 'public/admin/admin.css', 'public/admin/editor.css', 'public/admin/payments.css', 'public/gallery/gallery.css', 'public/pay/pay.css', 'site/templates/home.html'];
 const css = (f) => { const t = read(f); return (f.endsWith('.html') ? [...t.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n') : t).replace(/\/\*[\s\S]*?\*\//g, ''); };
 
 /** Splits at a separator outside brackets. */
@@ -53,6 +53,7 @@ const MOST = {
   'public/sections.css': [5, 3, 3, 3, 11],
   'public/admin/admin.css': [13, 2, 8, 9, 28],
   'public/admin/editor.css': [9, 0, 8, 7, 17],
+  'public/admin/payments.css': [5, 0, 1, 0, 6], // step 49: Payments, a file of its own; every one is a step of the kit's
   'public/gallery/gallery.css': [3, 2, 4, 2, 13],
   'public/pay/pay.css': [5, 1, 4, 0, 13],
   'site/templates/home.html': [11, 5, 4, 0, 22],

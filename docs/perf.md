@@ -881,3 +881,18 @@ What the server answers in, on the local stack (the seed's 12 events):
 
 `GET today` makes one read more, at the same time as its other reads: 1 to 2 ms here, where the database and the server share the
 machine's processors.
+
+## Step 49: the payments record
+
+What the step added, as sent (Brotli, `npm run build -- --sizes`), against `main` at `c78d7c3`:
+
+| | Before | After |
+|---|---|---|
+| Home page: document, stylesheets, scripts | 15.5 + 14.6 + 50.9 KB | the same |
+| The portal: stylesheets, scripts | 38.1 + 199.4 KB | 38.2 + 200.0 KB (+0.8) |
+| Payments' own files, `payments.js` and `payments.css`, the first time it opens | | 6.4 KB (5.6 + 0.8) |
+
+The portal's 0.8 KB is what is left when Payments' old box went (0.8 off `portal-overview.js`): four help topics 0.8, which load with
+Help, and a receipt's lines and words 0.5, for a sign-up shows them too. **Steps 44 to 49 have added 17.9 of the portal's 20 KB.**
+From this step the 20 KB are for what every screen loads, and Payments has a budget of its own: **6.4 of the 15 KB that steps 49 to 51
+have between them.**

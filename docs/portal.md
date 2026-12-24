@@ -168,8 +168,10 @@ step 23 made it, with no Waitlist group and no notes, and until 0016 is applied 
   yet."
 - **More** (`#more`): Photos and video; Email, Team and Payments (owners); How the site is set up; How do I…; Portal
   colours (step 28); Change password; Sign out.
-- **Payments** (`#payments`, owners): the PayPal payments to check, with Open the event and Mark as dealt with, as the
-  overview had them, and how paying online is set up.
+- **Payments** (`#payments`, owners): how paying online is set up; the PayPal payments to check, with Open the event and
+  Mark as dealt with, whenever there is one; and from step 49 the payments record: the total by way of paying, filters
+  kept in the address, the list with each sign-up's receipt, Record a payment, Record a refund and Download. What it is
+  and how it adds up: [payments.md](payments.md).
 - **How the site is set up** (`#setup`, owners and staff): Email, Paying online, PayPal's notifications, Pay links in
   emails and Uploads, each on or off with a line on what that means.
 - **Help** (`#help`, How do I… under More): every topic of the portal and of Editor Mode, grouped, with one search
@@ -343,6 +345,7 @@ now go through too. `test/portal-files.test.js` fails on any `confirm(`, `alert(
 | A sign-up's payment, paid online | Save the change anyway? (then the change's own question) | Save it anyway |
 | A sign-up's payment | Mark this sign-up unpaid? · Mark $40.00 as refunded? · Mark this sign-up comp? | Mark unpaid · Mark refunded · Mark comp |
 | A sign-up, and Payments | Mark this PayPal payment as dealt with? | Mark as dealt with |
+| Payments, held (a screen reader's click asks) | Mark $40.00 paid by Cash? · Record a refund of $40.00? | Mark paid · Record the refund |
 | Today | Email 3 waiting passes now? | Email now |
 | Waitlist | Email 2 people a link to sign up for …? | Offer a spot |
 | Results | Put 12 results of … on the site? · Take the results of … off the site? | Publish · Take them down |
@@ -426,6 +429,8 @@ else works. Aqua applied it before step 41 merged.
     on an event usually finds them there;
   - at once when the address names another screen (a deep link, a reload on `#event/jun15`, a bookmark), without
     drawing Today first;
+  - Payments' own two, `payments.js` and `payments.css` (step 49, `PAY_FILES`), are not among them: they load the first
+    time an owner opens Payments, and never for staff;
   - otherwise the first time a screen needs them. Until they have run, the screen says "Opening…"; if one fails, "This
     screen could not open. Check the connection and try again." with **Try again**, which gets the focus. Try again
     fetches only the files that failed. A file is never fetched twice once it has run, and two taps share one load.
@@ -490,6 +495,9 @@ status or challenges changed (both tags). A clear that fails is logged as a code
 | `POST claims/dismiss` | owner, staff | `{ id }`: marks the claim done and changes nothing else |
 | `POST checkin` | owner, staff | `{ registration_id, entrant_ids, checked_in }`. Leave `entrant_ids` out for everyone on the sign-up. `checked_in: false` undoes |
 | `POST payment` | owner, staff | `{ registration_id, status, method, note }`. `comp` and `refunded`, and any change to a comp or refunded sign-up, are owner only, and so is any change to a sign-up PayPal marked paid (403 `payment_online`) |
+| `GET payments` | owner | Step 49: `?method=&event=&when=&before=`, the payments record 50 at a time with its total and its parts by way of paying, or `?unpaid=1`, who a payment can be recorded for. 503 `payments_not_ready` until 0020 is applied. The shapes of these three are in [payments.md](payments.md), "The routes" |
+| `GET payments/entry?id=` | owner | Step 49: one sign-up's receipt, by any of its entries |
+| `GET payments/export` | owner | Step 49: the CSV of what the same filters leave, with an audit row `payments_export` first |
 | `POST payments/resolve` | owner | `{ id }` of a flagged PayPal payment: it has been dealt with in PayPal. Answers `{ changed, payment_flags }` |
 | `GET walkup?event=` | owner, staff | Step 24: what Add a walk-up asks, as the public sign-up asks it: `{ ready, today, event, site_version, questions, waiver, consent }`: the event's name, fees and status, the live site version's number, its sign-up questions for the event, its waiver word for word with its sha256 (the public form's `waiverOf`), and the consent lines' words. `ready` is false until 0014 is applied |
 | `POST walkup` | owner, staff | Step 24: one walk-up, `{ request_id, event, site_version, people: [{ name, division, answers }], email, phone, news_opt_in, answers, waiver_agreed, guardian_confirmed, waiver_name, photo_permission, paid, check_in }`, read by the public form's own rules (`lib/admin/walkups.js`, `validateSignup`) against the questions of the site version it names, and saved by `admin_add_walk_up` (0014): 201 `{ ok, replayed: false, pass_code, registration, totals, email }`, 200 the same with `replayed: true` for a repeated `request_id`. The price comes from the event row, never the body. 409 `event_full`, `event_not_open`, `form_changed`, `request_conflict`; 503 `walkups_not_ready` until 0014 is applied. A body of up to 32 KB |
@@ -577,6 +585,10 @@ event's card on the overview before), so a reload stays on it.
   time, `paid_by` null, the capture id in `payment_ref`. Only an owner can change such a sign-up's payment (403
   `payment_online` for staff), after the screen warns that the money stays in PayPal. Marking `paypal` by hand, for a
   payment taken outside the site, stays open to staff. See "Paying online" in [paypal.md](paypal.md).
+- **How this was paid** (step 49), under a sign-up's payment, for staff too: its entries in the payments record, in words
+  and in order ("Taken at the door by Dana, 3:38 PM"), its refunds and what was undone included. `GET event` and
+  `POST payment` give each sign-up its `entries`; without 0020 there are none, and nothing else changes. Every payment
+  change writes the record in the same transaction ([payments.md](payments.md)).
 - Check-in: `entrant_ids` left out means everyone on the sign-up; otherwise 1 to 8 of its people (409
   `people_changed` for anyone not on it). Checking in sets the time and who only for people not already in, so the
   first time stays; undoing clears both. It works whatever the payment status; the screen shows an unpaid sign-up's

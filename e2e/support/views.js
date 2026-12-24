@@ -29,6 +29,8 @@ import { daysBetween } from '../../lib/admin/today.js';
 import { numbersSql, numbersGoneSql } from '../../test/fixtures/numbers.mjs';
 import { JUNE, addFlyers, dropFlyers } from './flyers.js';
 import { EPISODES, addEpisodes, dropEpisodes } from './podcast.js';
+import { makeBooks, dropBooks } from './books.js';
+import { RECORD_NOT_READY } from '../../lib/admin/record.js';
 
 export const NOW = new Date('2030-01-10T17:00:00Z'); // noon in New York, five months before the first test event
 const AFTER_ALL = new Date('2031-01-10T17:00:00Z'); // no test event ahead: "Coming soon"
@@ -2761,6 +2763,66 @@ owns(48, [...DAYS_48, NONE_48, OPEN_48,
   ...THEMES_14.flatMap((id) => [...DAYS_48.slice(0, 3), OPEN_48].map((v) => inPortalSet(v, id))),
   ...THEMES_14.flatMap((id) => [shotInSet(OPEN_48, id, 'portal-places'), shotInSet(events48, id, 'portal-places'), shotInSet(DAYS_48[1], id, 'portal')])]);
 // ── end: step 48 ──
+
+// ── views: step 49 (the payments record) ──
+// New, at 390 and 1440 in the four sets: Payments with a list (portal-payments-list: payments by every way, one changed, one
+// refunded, one refunded in part, one undone, one whose sign-up was removed), with one way of paying, with a receipt open,
+// with nothing yet and before the record is there; and a sign-up's "How this was paid". portal-payments-record is the
+// window that records a payment, someone found and a way chosen (390, its picture in Dusk).
+const BOOKS_49 = 'view49';
+const with49 = (hash, open) => with37(() => { const done = () => dropBooks(BOOKS_49); done(); makeBooks(BOOKS_49, { many: 12 }); return done; }, async (page, done) => {
+  await places(page, hash);
+  const shown = await open(page);
+  await settle(page);
+  await relayTabs(page);
+  return { ...shown, done };
+});
+const entries49 = (page) => page.locator('.pm-list > li');
+/** Payments, its record's answer changed on the way to the page. */
+async function answer49(page, answer) {
+  await page.route(/\/api\/admin\/payments(\?|$)/, answer);
+  await places(page, '#payments');
+}
+const STEP49 = [
+  { name: 'portal-payments-list', kind: 'portal-places', known: 'portal-payments', open: with49('#payments', async (page) => {
+    await expect(entries49(page).filter({ hasText: 'A sign-up removed since' })).toHaveCount(1);
+  }) },
+  { name: 'portal-payments-one', kind: 'portal-places', known: 'portal-payments', open: with49(`#payments?method=cash&event=wl-${BOOKS_49}-d`, async (page) => {
+    await expect(page.getByRole('button', { name: /^Cash / })).toHaveAttribute('aria-pressed', 'true');
+  }) },
+  { name: 'portal-payments-receipt', kind: 'portal-places', known: 'portal-payments', open: with49(`#payments?event=wl-${BOOKS_49}-d`, async (page) => {
+    await entries49(page).filter({ hasText: 'Dina Vale' }).first().getByRole('button').click();
+    await expect(page.getByRole('button', { name: 'Hold to record the refund' })).toBeVisible();
+  }) },
+  { name: 'portal-payments-empty', kind: 'portal-places', known: 'portal-payments', open: async ({ page }) => {
+    await answer49(page, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...await response.json(), events: [], total_cents: 0, count: 0, parts: [], entries: [], next: null } });
+    });
+    await expect(page.getByText(/^No payments yet\./)).toBeVisible();
+    return {};
+  } },
+  { name: 'portal-payments-not-ready', kind: 'portal-places', known: 'portal-payments', open: async ({ page }) => {
+    await answer49(page, (route) => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'payments_not_ready', message: RECORD_NOT_READY } }) }));
+    await expect(page.getByRole('link', { name: 'See the numbers' })).toBeVisible();
+    return {};
+  } },
+  { name: 'portal-signup-paid', kind: 'portal-places', known: 'portal-event-signups', open: with49(`#event/wl-${BOOKS_49}-d`, async (page) => {
+    await page.getByRole('searchbox', { name: 'Find a sign-up' }).fill('Dina Vale');
+    await page.getByText('How this was paid', { exact: true }).click();
+    await expect(page.locator('.pe').getByRole('listitem')).toHaveCount(3);
+  }) },
+];
+const RECORD_49 = { name: 'portal-payments-record', kind: 'portal', known: 'portal-payments', open: with49('#payments', async (page) => {
+  await page.getByRole('button', { name: 'Record a payment' }).click();
+  const box = page.getByRole('dialog', { name: 'Record a payment' });
+  await box.getByRole('searchbox', { name: 'Who paid?' }).fill('Castillo');
+  await box.getByRole('button', { name: /^Wren Castillo/ }).click();
+  await box.getByRole('radio', { name: 'Venmo', exact: true }).check();
+  return { target: box, scope: '#pm-dlg' };
+}) };
+owns(49, [...STEP49, RECORD_49, ...THEMES_14.flatMap((id) => [...STEP49.map((v) => ({ ...inPortalSet(v, id), only: undefined })), inPortalSet(RECORD_49, id)])]);
+// ── end: step 49 ──
 
 {
   const base = (v) => (v.theme || v.portalSet ? v.name.slice((v.theme || v.portalSet).length + 1) : v.name);
