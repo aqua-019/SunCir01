@@ -161,6 +161,7 @@
         return h('button', { type: 'button', 'data-net': k, 'aria-pressed': String(k === net), text: T(NET[k].name), onclick: function () { choose(k); } });
       }));
     }
+    function fresh(rank) { return h('button', { type: 'button', class: 'lk-btn ' + rank + ' lk-48 pay-go', 'data-act': 'new', text: T('pay.btc.new'), onclick: again }); }
     function link(act, text, on) { return h('button', { type: 'button', class: 'lk-link lk-back btc-other', 'data-act': act, text: text, onclick: on }); }
 
     function draw() {
@@ -172,6 +173,8 @@
       if (st === 'waiting') {
         put.push(amount(s.amount_cents, s.amount_sats));
         if (have.length > 1) put.push(ways(have));
+        // The Lightning invoice can end before the price does.
+        if (s.lightning_out) { put.push(line(T('pay.btc.lightning.out'), 'btc-big'), fresh('lk-ledge')); once('lightning', T('pay.btc.lightning.out')); }
         if (net) put.push(line(T(NET[net].line)));
         put = put.concat(net ? pay(net) : [h('p', { class: 'btc-code btc-none', 'aria-hidden': 'true' })]);
         put.push(stages(0));
@@ -191,7 +194,7 @@
         if (out) put.push(amount(s.amount_cents, s.amount_sats));
         if (out && net) put.push(code(s.codes[net], net, true));
         put.push(M(out || closed ? 'info' : 'bad', out || closed ? '' : 'bad', head, why));
-        put.push(h('button', { type: 'button', class: 'lk-btn lk-sun lk-48 pay-go', 'data-act': 'new', text: T('pay.btc.new'), onclick: again }));
+        put.push(fresh('lk-sun'));
         once('out', why);
       }
       if (lost > 1) put.push(line(T('pay.error.offline_info'), 'btc-fail'));

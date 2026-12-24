@@ -52,12 +52,12 @@ test('with a key the pay page has its words, its stylesheet and its scripts, and
   for (const path of ['/', '/gallery']) assert.ok(!(await page(path, env)).html.includes('pay.btc.'), path);
 });
 
-test('schema 14: a schema 13 document comes up to the default with sixty words more, and the team’s own are kept', () => {
+test('schema 14: a schema 13 document comes up to the default with sixty-one words more, and the team’s own are kept', () => {
   const old = asSchema13(), before = JSON.stringify(old);
   assert.equal(validate(old).ok, false, 'not the current schema');
   assert.deepEqual(upgrade(old), defaultDocument());
   assert.equal(JSON.stringify(old), before);
-  assert.equal(WORDS_51.length, 60);
+  assert.equal(WORDS_51.length, 61);
   assert.deepEqual([...WORDS_51].sort(), Object.keys(WORDS).filter((k) => k.startsWith('pay.btc.')).sort());
   for (const k of WORDS_51) { assert.deepEqual(WORDS[k].browser, ['bitcoin'], k); assert.ok(DEFAULT_WORDS[k], k); }
   const own = asSchema13();

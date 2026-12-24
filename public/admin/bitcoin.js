@@ -86,7 +86,8 @@
       } else kids.push(h('p', { class: 'btc-mark btc-' + st, 'aria-hidden': 'true', text: st === 'paid' ? '✓' : st === 'seen' ? '…' : '!' }));
       kids.push(said);
       if (s && s.test && st === 'waiting') kids.push(h('p', { class: 'hint', text: 'Test mode: no real bitcoin moves.' }));
-      if (/^(expired|closed|failed)$/.test(st)) kids.push(button('Get a new code', 'lk-sun', function () { start(this); }));
+      if (st === 'waiting' && s.lightning_out) kids.push(h('p', { class: 'hint', text: 'The Lightning code ran out. This one is on-chain.' }));
+      if (/^(expired|closed|failed)$/.test(st) || (st === 'waiting' && s.lightning_out)) kids.push(button('Get a new code', 'lk-sun', function () { start(this); }));
       if (st === 'paid' && o.out) kids.push(button(o.out > 1 ? 'Check in everyone (' + o.out + ')' : 'Check in', 'lk-sun', function () { d.close(); o.checkIn(); }));
       fill(true, short(rest ? s.missing_cents : o.cents) + ' in bitcoin', kids);
       if (word !== st) { word = st; said.textContent = ''; setTimeout(function () { said.textContent = words(st); }, 60); }
@@ -142,7 +143,7 @@
     unknown: 'It must say dev or live. It says something else.', dev_on_live: 'Dev, on the live site: nobody can really pay. It must say live, with the live key.',
     live_on_preview: 'Live, but this is not the live site: a test here would take real bitcoin. It must say dev, with the dev key.',
     bitcoin: 'Kept as bitcoin, with the service, until it is sent to a wallet.', dollars: 'Turned into dollars. The service needs a bank account for that.',
-    absent: 'The site is not connected to it yet: the guide says what is left.', waiting: 'Asked once the key and the mode are right.',
+    waiting: 'Asked once the key and the mode are right.',
     not_asked: 'Check now asks it.', answers: 'It answers.', silent: 'It did not answer. Check again in a minute.'
   };
   function says(l) {

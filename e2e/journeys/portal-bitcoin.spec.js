@@ -66,6 +66,11 @@ test('the door: too little, the rest to the same code, and the code that ran out
   await atTheDoor(page, who.name);
   await window_(page).getByRole('button', { name: 'Show a code' }).click();
   await expect(code(page)).toBeVisible();
+  await wallet(request, 'dark');
+  await expect(window_(page).getByText('The Lightning code ran out. This one is on-chain.')).toBeVisible();
+  await expect(code(page, 'On-chain')).toBeVisible();
+  await window_(page).getByRole('button', { name: 'Get a new code' }).click();
+  await expect(code(page)).toBeVisible();
   await wallet(request, 'expire', { notify: 'never' });
   await expect(said(page)).toHaveText('The price ran out. Nothing was taken.');
   await expect(window_(page).getByRole('img')).toHaveCount(0);

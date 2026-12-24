@@ -68,7 +68,7 @@ function world({ setup = true, total = 4000, dbMissing = false } = {}) {
   w.charge = () => [...fakes.state.bitcoin.charges.values()].at(-1);
   return w;
 }
-const FIELDS = ['amount_cents', 'amount_sats', 'at', 'codes', 'flag', 'hold_s', 'left_s', 'missing_cents', 'missing_sats', 'network', 'number', 'paid_at', 'pass_code', 'status', 'test'];
+const FIELDS = ['amount_cents', 'amount_sats', 'at', 'codes', 'flag', 'hold_s', 'left_s', 'lightning_out', 'missing_cents', 'missing_sats', 'network', 'number', 'paid_at', 'pass_code', 'status', 'test'];
 
 test('start makes one invoice for what the sign-up owes, and tells the service nothing about the person', async () => {
   const w = world();
@@ -89,6 +89,44 @@ test('start makes one invoice for what the sign-up owes, and tells the service n
   // A second press goes on with the same one.
   assert.equal((await w.start()).body.invoice.number, 'SC-0142');
   assert.equal(w.fakes.state.bitcoin.charges.size, 1);
+});
+
+test('a Lightning invoice that ends before the price does: the code goes, on-chain stays, and one press makes another', async () => {
+  const w = world();
+  const first = (await w.start()).body.invoice;
+  assert.equal(first.lightning_out, false);
+  w.fakes.pay({ how: 'dark' });
+  const s = (await w.status(first.at)).body.invoice;
+  assert.deepEqual([s.status, s.lightning_out, Object.keys(s.codes), s.number], ['waiting', true, ['onchain'], 'SC-0142']);
+  const again = (await w.status(s.at)).body.invoice;
+  assert.deepEqual([again.lightning_out, 'codes' in again], [true, false]);
+  w.fakes.state.bitcoin.down = true;
+  const lost = (await w.status(s.at)).body.invoice;
+  assert.deepEqual([lost.at, lost.lightning_out], [s.at, true], 'an answer that did not come changes nothing on the page');
+  w.fakes.state.bitcoin.down = false;
+  const next = (await w.start()).body.invoice;
+  assert.deepEqual([next.number, next.lightning_out, w.fakes.state.bitcoin.charges.size], ['SC-0143', false, 2]);
+  assert.ok(next.codes.lightning);
+  // The service gives another of its own: the code is changed for it, and nothing else.
+  const c = w.charge();
+  Object.assign(c, { lightning: c.lightning + 'q', lightningUntil: new Date(Date.parse(c.lightningUntil) + 600_000).toISOString() });
+  const other = (await w.status(next.at)).body.invoice;
+  assert.deepEqual([other.number, other.codes.lightning.text], ['SC-0143', c.lightning]);
+});
+
+test('bitcoin that comes just after the price ran out is found by the page, and a new code is not made for it', async () => {
+  const w = world();
+  const first = (await w.start()).body.invoice;
+  w.now += 16 * 60_000;
+  assert.equal((await w.status(first.at)).body.invoice.status, 'expired');
+  w.fakes.state.bitcoin.down = true;
+  assert.equal((await w.start()).status, 502, 'not known whether it came: no second code');
+  w.fakes.state.bitcoin.down = false;
+  w.fakes.pay({ how: 'seen', notify: 'never' });
+  const s = (await w.start()).body.invoice;
+  assert.deepEqual([s.number, s.status, w.fakes.state.bitcoin.charges.size], ['SC-0142', 'seen', 1]);
+  w.fakes.pay({ how: 'pay', notify: 'never' });
+  assert.equal((await w.status(s.at)).body.invoice.status, 'paid');
 });
 
 test('status: every state, on both networks, and a code only when there is a new one to show', async () => {

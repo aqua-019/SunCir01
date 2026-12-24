@@ -145,6 +145,25 @@ test('the price runs out: the code goes, nothing was taken, and one press gets a
   await expect(invoice(page).getByText('The payment did not go through. Nothing was taken.').first()).toBeVisible();
 });
 
+test('a Lightning code that ends before the price does: on-chain stays, and one press gets a new one', PHONE, async ({ page, request, settings }) => {
+  await settings({ bitcoin: true });
+  const who = await owes(request);
+  await openInvoice(page, who.token);
+  await wallet(request, 'dark');
+  const words = 'This Lightning code ran out. Get a new one, or pay on-chain.';
+  await expect(invoice(page).getByText(words, { exact: true })).toBeVisible();
+  await expect(said(page)).toHaveText(words);
+  await expect(code(page, 'lightning')).toHaveCount(0);
+  await expect(code(page, 'onchain')).toBeVisible();
+  const number = await invoice(page).getByText(/^Invoice SC-\d+$/).textContent();
+  await page.getByRole('button', { name: 'Get a new code' }).click();
+  await expect(code(page, 'lightning')).toBeVisible();
+  await expect(invoice(page).getByText(words, { exact: true })).toHaveCount(0);
+  await expect(invoice(page).getByText(number, { exact: true })).toHaveCount(0);
+  expect(await wallet(request, 'pay')).toEqual(['paid']);
+  await expect(receipt(page)).toContainText('Paid with Bitcoin');
+});
+
 test('the time: heard at 5 minutes and at 1, and at the end the page says so by itself', async ({ page, request, settings }) => {
   await settings({ bitcoin: true });
   const who = await owes(request);

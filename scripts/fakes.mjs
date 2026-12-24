@@ -400,6 +400,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
         const c = {
           id: randomUUID(), orderId: asked.invoiceId, status: 'unpaid', amountCents: asked.amountCents, amountSats: satsFor(asked.amountCents, BITCOIN_RATE_CENTS),
           missingSats: null, network: null, expiresAt: isoIn(asked.minutes * 60_000), paidAt: null,
+          lightningUntil: isoIn(600_000), // as OpenNode's: ten minutes, however long the charge itself is
           // as long as a real one, and nobody's: "standin" is in both, and neither has a checksum
           lightning: `lntb${asked.amountCents}standin${bech(270)}`, address: `tb1qstandin${bech(31)}`,
           asked: Object.keys(asked).sort(), minutes: asked.minutes, settle: config.settle, callbackUrl: asked.callbackUrl, key: config.key, held: null,
@@ -423,7 +424,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
 
   // What a person, or time, does to a charge. how: pay (Lightning: paid; on-chain: seen, then paid at the next 'pay'), seen,
   // short (cents of it came; rest: false when the service gives no way to send the rest), late (paid after it ran out),
-  // expire, fail or refund. notify: last (the default: it has happened, and here is the notification), first (the service
+  // expire, fail or refund, or dark (its Lightning invoice has ended, and nothing else). notify: last (the default: it has happened, and here is the notification), first (the service
   // says so before a read shows it: the change waits for the read after next), twice, or never.
   function pay({ id, how = 'pay', network, cents = 0, rest = true, notify = 'last' }) {
     const c = bc.charges.get(String(id || '')) || [...bc.charges.values()].at(-1);
@@ -435,6 +436,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
       seen: { status: 'processing', network: 'onchain' },
       short: { status: 'underpaid', network: 'onchain', missingSats: c.amountSats - satsFor(cents, BITCOIN_RATE_CENTS), ...(rest ? {} : { address: null }) },
       expire: { status: 'expired', expiresAt: isoIn(-1000) },
+      dark: { status: c.status, lightningUntil: isoIn(-1000) },
       fail: { status: 'failed' },
       refund: { status: 'refunded' },
     }[how];
@@ -443,7 +445,7 @@ export function createFakes({ siteOrigin = () => 'https://localhost:3443', env =
     else Object.assign(c, to);
     const form = new URLSearchParams({ id: c.id, callback_url: c.callbackUrl, status: to.status, order_id: c.orderId, price: String(c.amountSats),
       ...(to.missingSats ? { missing_amt: String(to.missingSats) } : {}), hashed_order: noticeHash(c.key, c.id) }).toString();
-    return { id: c.id, notices: { never: [], twice: [form, form] }[notify] || [form] };
+    return { id: c.id, notices: how === 'dark' ? [] : { never: [], twice: [form, form] }[notify] || [form] };
   }
 
   // ------------------------------------------------------------ Vercel Blob

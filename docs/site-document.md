@@ -277,7 +277,7 @@ They are in Editor Mode under Pages, Pay page, with the rest of its words. The s
 
 ## Schema 14 (step 51)
 
-Schema 14 adds the words of paying in bitcoin. `lib/site/upgrade.js`'s step 13 → 14 (`from13`) adds sixty (`WORDS_51`, every
+Schema 14 adds the words of paying in bitcoin. `lib/site/upgrade.js`'s step 13 → 14 (`from13`) adds sixty-one (`WORDS_51`, every
 one a `pay.btc.` key) with their default text and changes none, so a page the team wrote keeps every word of theirs. They are
 in Editor Mode under Pages, Pay page: the button and the invoice, the receipt's lines, and the team's sample.
 

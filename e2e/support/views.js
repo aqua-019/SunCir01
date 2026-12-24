@@ -2931,7 +2931,8 @@ owns(50, [...PORTAL_50, PART_50, ...PAY_50,
 
 // ── views: step 51 (Bitcoin invoices) ──
 // New, at 390 and 1440, whole in Dusk and the box alone in the other sets: the pay page with both ways to pay (pay-btc-choice)
-// and each state of an invoice: pay-btc-lightning, -onchain, -seen, -short, -short-desk (no way to send the rest), -expired,
+// and each state of an invoice: pay-btc-lightning, -onchain, -dark
+// (the Lightning code ended before the price did), -seen, -short, -short-desk (no way to send the rest), -expired,
 // -receipt, and the team's sample (-sample). In Dusk alone: a test payment on a real sign-up (-test), and the receipt for two
 // more numbers (-receipt-143 and -144), for each number has a sunset of its own. The portal's, in the four sets: the two ways
 // at the door and the code (portal-btc-ways, -code), and "Is Bitcoin ready?" off and ready (portal-btc-off, -ready). In Dusk:
@@ -2939,9 +2940,9 @@ owns(50, [...PORTAL_50, PART_50, ...PAY_50,
 //
 // The answers are made here with the server's own stateOf(), for an invoice of the stand-in's has another text each time.
 const NOW_51 = NOW.getTime(), BTC_51 = { lightning: `lnbc300u1p${'5vj3k9x0q8wz7r2ydgtmn4s6fhcae'.repeat(9)}`, address: 'bc1q5vj3k9x0q8wz7r2ydgtmn4s6fhcaelpu3t7m0' };
-const invoice51 = (status, { number = 142, network = null, missing = null, rest = true, flag = null, env = 'live', cents = 3000, sats = 31250 } = {}) => ({
+const invoice51 = (status, { dark = false, number = 142, network = null, missing = null, rest = true, flag = null, env = 'live', cents = 3000, sats = 31250 } = {}) => ({
   ...stateOf({ number, status, environment: env, amount_cents: cents, amount_sats: sats, missing_sats: missing, network, expires_at: new Date(NOW_51 + 612000).toISOString(), paid_at: '2030-01-10T16:58:00Z', paid_this: !flag, flag },
-    { now: NOW_51, passCode: 'SC-SKYP-AYWE-LL51', said: { lightning: status === 'waiting' ? BTC_51.lightning : null, address: rest ? BTC_51.address : null } }),
+    { now: NOW_51, passCode: 'SC-SKYP-AYWE-LL51', said: { lightning: status === 'waiting' ? BTC_51.lightning : null, lightningUntil: new Date(NOW_51 + (dark ? -1000 : 312000)).toISOString(), address: rest ? BTC_51.address : null } }),
 });
 /** The pay page of a sign-up of $30: what the press answers first, and what the page finds when it asks again. */
 const pay51 = (name, { then = null, first = invoice51('waiting'), press = null, words, sign = {} } = {}) => ({ name: `pay-btc-${name}`, kind: 'public', open: async ({ page, request, settings }) => {
@@ -2971,6 +2972,7 @@ const short51 = (rest) => invoice51('underpaid', { network: 'onchain', missing: 
 const receipt51 = (name, number, network) => pay51(name, { then: invoice51('paid', { number, network }), words: 'Paid with Bitcoin' });
 const PAY_51 = [
   pay51('choice'), pay51('lightning', { words: '10:12' }), pay51('onchain', { press: 'On-chain', words: 'On-chain takes about ten minutes' }),
+  pay51('dark', { then: invoice51('waiting', { dark: true }), words: 'This Lightning code ran out.' }),
   pay51('seen', { then: invoice51('seen', { network: 'onchain' }), words: 'It is final after one confirmation' }),
   pay51('short', { then: short51(true), words: 'Send the rest to this code.' }), pay51('short-desk', { then: short51(false), words: 'Show this to the team at check-in.' }),
   pay51('expired', { then: invoice51('expired'), words: 'The price ran out.' }), receipt51('receipt', 142, 'lightning'),

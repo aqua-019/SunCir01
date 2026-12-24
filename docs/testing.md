@@ -258,7 +258,7 @@ would.
   says of the webhook: another address, events missing, or none with that ID.
 - **The Bitcoin service** (step 51) is a stand-in for the four things `lib/bitcoin/` asks of one, at $100,000 a bitcoin. `POST
   /__fakes/bitcoin` does to an invoice what a person or time would: pay it, pay too little of it, pay late, be seen on its way,
-  run out, fail or go back; `{ down: true }` takes the service away. It answers with the notifications to send on, none, one or
+  run out, fail, go back, or have its Lightning code end before its price does; `{ down: true }` takes the service away. It answers with the notifications to send on, none, one or
   two, so that a journey (`wallet()` in `e2e/support/bitcoin.js`) can have one come first, last or twice.
 - **Blob** signs uploads, keeps the bytes sent to the presigned URL and answers `head()` truthfully.
 - **The clock** (step 48): `POST /__test/settings {"clock":"15:30"}` makes that hour of today the time `GET today` works with, and

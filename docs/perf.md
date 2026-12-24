@@ -951,7 +951,7 @@ What the step added, as sent (Brotli, `npm run build -- --sizes`), against `main
 | The portal: stylesheets, scripts | 38.2 + 200.5 KB | 38.2 + 201.3 KB (+0.8) |
 | Payments' and Bitcoin's own files, the first time they are needed | 9.4 KB | 12.9 KB: `payments.js` 5.2, `paypal.js` 3.5, `bitcoin.js` 3.0, `payments.css` 0.8, `bitcoin.css` 0.4 |
 | The pay page with no key: `pay.js`, `pay.css` | 4.0 + 1.6 KB | 4.6 + 1.6 KB |
-| The pay page with bitcoin on, on top of that | | 5.1 KB: `bitcoin.js` 3.6, `bitcoin.css` 1.1, `shared/bitcoin.js` 0.4 |
+| The pay page with bitcoin on, on top of that | | 5.2 KB: `bitcoin.js` 3.7, `bitcoin.css` 1.1, `shared/bitcoin.js` 0.4 |
 
 **Steps 44 to 51 have added 19.2 of the portal's 20 KB, and the files of its own are 12.9 of the 15 KB.** What every screen loads grew by
 the lines that ask for the code, Activity's words and the two help topics. A sign-up that owes loads only `bitcoin.js` and

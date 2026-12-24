@@ -86,7 +86,7 @@ function world({ setup = true, missing = false, signup = {} } = {}) {
         return { payable: true, info: { status: 'unpaid', event: {} }, invoice: shown() };
       },
       bitcoinChange: async (a) => { w.changes.push(a); Object.assign(w.invoice, { status: a.status, network: a.network, missing_sats: a.missingSats, paid_at: a.paidAt }); return { changed: true, outcome: a.status, flag: null, invoice: shown(), info: { status: a.status === 'paid' ? 'paid' : 'unpaid', event: {} } }; },
-      bitcoinOpen: async (at) => { w.openAt = at; return w.invoice ? [w.invoice] : []; },
+      bitcoinOpen: async (at, since) => { w.openAt = at; w.openSince = since; return w.invoice ? [w.invoice] : []; },
     },
     auth: {
       config: () => ({ url: 'https://example.supabase.co', key: 'pk', missing: [] }), getUser: async (t) => ({ ok: true, user: { id: readClaims(t).sub, email: 'x@example.com' } }),
@@ -142,6 +142,7 @@ test('Check now: owners only, six an hour, and a payment whose notification was 
   await w.code({ make: true });
   let r = await w.call('bitcoin/check', {}, 'owner');
   assert.deepEqual([r.data.state, codes(r.data.lines), r.data.caught, w.openAt], ['ready', { key: 'accepted', mode: 'fits', settle: 'bitcoin', service: 'answers' }, 0, 'dev']);
+  assert.equal(w.openSince, new Date(NOW - 86_400_000).toISOString(), 'for as long as the service looks for a payment');
   w.fakes.pay({ how: 'pay' });
   assert.equal((await w.call('bitcoin/check', {}, 'owner')).data.caught, 1);
   assert.deepEqual([w.changes.length, w.changes[0].status], [1, 'paid']);

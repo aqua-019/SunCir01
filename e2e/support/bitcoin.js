@@ -12,7 +12,7 @@ export async function owes(request, { event = 'jun15', name = `Bea Coin ${unique
 const post = async (request, data) => { const r = await request.post('/__fakes/bitcoin', { data }); expect(r.ok()).toBeTruthy(); return r.json(); };
 /**
  * What happens to the last invoice made (or to id): how is 'pay', 'seen', 'short' (cents of it came; rest: false when there
- * is no way to send the rest), 'late', 'expire', 'fail' or 'refund'. notify: 'last' (it has happened, and the service says
+ * is no way to send the rest), 'late', 'expire', 'fail', 'refund' or 'dark' (its Lightning invoice has ended). notify: 'last' (it has happened, and the service says
  * so), 'first' (it says so before it can be read), 'twice', or 'never' (the page finds it by itself). Answers the outcome of
  * each notification the site was sent.
  */

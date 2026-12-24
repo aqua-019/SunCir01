@@ -16,6 +16,9 @@ What the step decided and why. How paying in bitcoin works, what is kept and how
 | The rest of a payment that was too little | To the same address, by an on-chain code for what is missing | A Lightning invoice is paid whole or not at all |
 | A short payment's flag | Clears itself when the rest arrives | Nothing is left for an owner to do |
 | PayPal and bitcoin | Starting one closes the other's open order, under the sign-up's lock | A bitcoin payment on its way cannot be closed, so PayPal then waits for it |
+| How long the service looks for a payment | A day, while our price is held 15 minutes | OpenNode stops looking once a charge expires, and never tells us of what comes after. Bitcoin sent at minute 16 would be gone. A day is its own default |
+| A Lightning code that ends before the price | It goes, on-chain stays, and "Get a new code" makes a new invoice | OpenNode's Lightning invoices last 10 minutes, whatever the charge's time. Holding every price for 10 would be the other way: the prompt says 15 |
+| What a wallet shows beside the amount | "Sunset Circuit sign-up" | Without a description OpenNode shows "N/A" |
 | `refunded`, said by the service | Marks the invoice, and the sign-up if this invoice paid it | It is the one way a refund arrives without an owner |
 
 ## The page
@@ -40,6 +43,8 @@ What the step decided and why. How paying in bitcoin works, what is kept and how
 
 ## What differs from the prompt
 
+- **`ttl` is a day, not 15 minutes**, and Lightning's code can end after 10: both above.
+- **Reading a charge is `GET /v2/charge/{id}`**, whose amount is `price`. An id it does not know is a 400, "Invalid ID", not a 404.
 - **"Seen" is the service's `processing`**, which only an on-chain payment goes through.
 - **The status is asked for by `POST`**, as every pay route is: the pay token is in the body, never in an address.
 - **The two ways hold for sign-ups on the list.** Adding a walk-up asks how they paid before there is a sign-up, so it has no code.
@@ -56,9 +61,9 @@ What the step decided and why. How paying in bitcoin works, what is kept and how
 
 - **Database** (`test/db/bitcoin.test.js`): both services paid at once, the same change twice, another site's charge, `dev` on a real sign-up,
   every flag, late and short payments, and who may call what. `payments-agree.test.js` pays in bitcoin too, among its 1,000 changes.
-- **Unit**: the hash, every status, cents and satoshis in whole numbers, each code read back at 200 px, and that no key, invoice, address
+- **Unit**: OpenNode's adapter against the answers in its documentation (`test/opennode.test.js`), the hash, every status, cents and satoshis in whole numbers, each code read back at 200 px, and that no key, invoice, address
   or id is logged.
 - **Journeys**: every state on both networks, a code read from the screen with a decoder, the page closed and opened again, the sample's three
   outcomes, the door and Payments. All `@phone`.
-- **Views**: nine of the pay page and four of the portal at 390 and 1440 in the four sets, whole in Dusk and the box alone in the others; in Dusk
+- **Views**: ten of the pay page and four of the portal at 390 and 1440 in the four sets, whole in Dusk and the box alone in the others; in Dusk
   also the receipt for two more numbers and a test payment.

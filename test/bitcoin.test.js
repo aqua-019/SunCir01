@@ -4,7 +4,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac, randomUUID } from 'node:crypto';
-import { bitcoinConfig, bitcoinHealth, bitcoinClient, useStandIn, noticeId, noticeHash, invoiceOf, STATUS_OF, HOLD_MINUTES } from '../lib/bitcoin/index.js';
+import { bitcoinConfig, bitcoinHealth, bitcoinClient, useStandIn, noticeId, noticeHash, invoiceOf, STATUS_OF, WATCH_MINUTES } from '../lib/bitcoin/index.js';
 import { satsFor, centsFor, rateOf, grouped, btc, dollars, fours } from '../public/shared/bitcoin.js';
 import { createFakes, settingValues, BITCOIN_RATE_CENTS } from '../scripts/fakes.mjs';
 
@@ -20,12 +20,10 @@ function world(setup = true) {
   const config = bitcoinConfig(env);
   return { env, fakes, config, client: bitcoinClient(config) };
 }
-const asked = () => ({ invoiceId: randomUUID(), amountCents: 4000, minutes: HOLD_MINUTES, callbackUrl: `${SITE}/api/pay/bitcoin/webhook` });
+const asked = () => ({ invoiceId: randomUUID(), amountCents: 4000, minutes: WATCH_MINUTES, callbackUrl: `${SITE}/api/pay/bitcoin/webhook` });
 
-test('the settings: off without a key, an environment or an adapter, and off the wrong way round', () => {
-  assert.equal(bitcoinConfig(ON).configured, false, 'no adapter: off, whatever the settings say');
-  assert.equal(bitcoinClient(bitcoinConfig(ON)), null);
-  world();
+test('the settings: off without a key or an environment, and off the wrong way round', () => {
+  assert.equal(bitcoinClient(bitcoinConfig({})), null);
   assert.equal(bitcoinConfig(ON).configured, true);
   assert.equal(bitcoinConfig(ON).env, 'dev');
   for (const env of [{}, { ...ON, OPENNODE_API_KEY: ' ' }, { ...ON, OPENNODE_ENV: '' }, { ...ON, OPENNODE_ENV: 'test' }]) {
@@ -89,7 +87,7 @@ test('an invoice: only what is known, whole and in shape is let through', () => 
     id: 'charge-0001', orderId: randomUUID(), status: 'unpaid', amountSats: 40000.5, network: 'carrier', expiresAt: 'soon', paidAt: 12,
     lightning: 'lnbc1"><script>', address: 'bc1 q', customerEmail: 'a@example.com', payer: 'Ana',
   });
-  assert.deepEqual(Object.keys(i).sort(), ['address', 'amountSats', 'expiresAt', 'id', 'invoiceId', 'lightning', 'missingSats', 'network', 'paidAt', 'status']);
+  assert.deepEqual(Object.keys(i).sort(), ['address', 'amountSats', 'expiresAt', 'id', 'invoiceId', 'lightning', 'lightningUntil', 'missingSats', 'network', 'paidAt', 'status']);
   for (const k of ['amountSats', 'network', 'expiresAt', 'paidAt', 'lightning', 'address']) assert.equal(i[k], null, k);
   assert.equal(invoiceOf({ id: 'x' }), null);
   assert.equal(invoiceOf(null), null);
@@ -134,7 +132,7 @@ test('the stand-in makes an invoice, sent our own id and nothing about a person'
   assert.ok(r.invoice.lightning && r.invoice.address);
   const [c] = fakes.snapshot().bitcoin.charges;
   assert.deepEqual(c.asked, ['amountCents', 'callbackUrl', 'invoiceId', 'minutes']);
-  assert.equal(c.minutes, 15);
+  assert.equal(c.minutes, 1440, 'the service looks for it for a day; the price is held for less');
   assert.deepEqual((await client.read(r.invoice.id)).invoice, r.invoice);
   assert.equal((await client.read(randomUUID())).status, 404);
 });
