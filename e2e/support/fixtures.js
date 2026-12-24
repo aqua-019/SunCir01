@@ -73,6 +73,7 @@ export const test = base.extend({
     // The payments record (0020) keeps an entry when its sign-up goes: a journey's own entries go with it here.
     const kept = journey ? rows('select id from public.payment_entries').map(([id]) => literal(id)) : [];
     await request.post('/__fakes/reset');
+    await request.post('/__test/settings', { data: { bitcoin: false } }); // on when the server starts, for dev:local
     await use();
     await request.post('/__test/settings', { data: { email: true, paypal: true, bitcoin: false, blob: true, database: true, preview: false, media_storage_mb: null, clock: null } });
     if (journey) {

@@ -8,8 +8,12 @@
    here the address goes straight back to /pay#<pay token>, the order is captured, and the token leaves
    sessionStorage. Capturing again, by a reload or a second tab, never charges or records twice.
 
-   window.SCPAY holds the pure parts (dates, words, which message a sign-up gets) for the tests. Every word comes
-   from the site document through window.SCSITE (public/site.js, loaded first). */
+   window.SCPAY holds the pure parts (dates, words, which message a sign-up gets) for the tests, and the few drawing parts
+   bitcoin.js uses. Every word comes from the site document through window.SCSITE (public/site.js, loaded first).
+
+   Step 51: while paying in bitcoin is on the server puts bitcoin.js (window.SCBTCPAY) in the page before this file, and
+   for the sample invoice sample.js (window.SCBTCSAMPLE), which answers in the API's place. Without them there is no
+   second button. */
 (function () {
   'use strict';
   var KEY = 'sc-pay-token';
@@ -83,16 +87,16 @@
   // outcome: what just happened ('paid', 'already', 'not_needed', 'pending', 'declined', 'expired', 'not_approved',
   // 'test', 'flagged', 'refunded', or 'cancel' when the person left PayPal), or null on a plain visit.
   // Answers { tone: 'ok' | 'bad' | '', mark, title, text, also: [], button: null | { act: 'pay' | 'check', label }, receipt }.
+  // coin: paying in bitcoin is on; then a sign-up that can be paid has coin: true too, for the second button.
   // title: the state's name, on its chip (step 50). receipt: it is paid, so the box is its receipt.
   // mark (step 31) is the state's status chip: 'ok' (paid), 'bad' (declined, not finished, a test or flagged payment,
   // a broken link), 'wait' (PayPal still clearing), 'info' (nothing to pay online, left PayPal, online off), or '' when
   // the sign-up can be paid and the button says it all.
-  function view(s, online, sandbox, outcome, flag) {
+  function view(s, online, sandbox, outcome, flag, coin) {
     var v = { tone: '', mark: '', title: '', text: '', also: [], button: null, receipt: false };
-    if (!online) { v.mark = 'info'; v.title = T('pay.off.title'); v.text = OFF; return v; }
+    if (!online && !coin) { v.mark = 'info'; v.title = T('pay.off.title'); v.text = OFF; return v; }
     if (!s) { v.tone = 'bad'; v.mark = 'bad'; v.title = T('pay.not_found.title'); v.text = BAD_LINK; return v; }
-    var payBtn = { act: 'pay', label: T('pay.button', { total: dollars(s.total_cents) }) };
-    var again = { act: 'pay', label: T('pay.again') };
+    function offer(label) { if (online) v.button = { act: 'pay', label: label }; if (coin) v.coin = true; }
     var unpaid = s.status === 'unpaid', open = unpaid && !s.event_over && !s.pending;
 
     if (outcome === 'test') {
@@ -111,21 +115,21 @@
       v.tone = 'bad'; v.mark = 'bad';
       v.title = T('pay.declined.title');
       v.text = T('pay.declined.message');
-      v.button = again;
+      offer(T('pay.again'));
       return v;
     }
     if ((outcome === 'expired' || outcome === 'not_approved') && open) {
       v.tone = 'bad'; v.mark = 'bad';
       v.title = T('pay.unfinished.title');
       v.text = T('pay.unfinished.message');
-      v.button = again;
+      offer(T('pay.again'));
       return v;
     }
     if (outcome === 'cancel' && open) {
       v.mark = 'info';
       v.title = T('pay.cancel.title');
       v.text = T('pay.cancel.message');
-      v.button = again;
+      offer(T('pay.again'));
       return v;
     }
 
@@ -149,21 +153,21 @@
     if (s.event_over) { v.title = T('pay.over.title'); v.text = T('pay.over.message'); return v; }
     if (!(s.total_cents > 0)) { v.text = T('pay.zero.message'); return v; }
     v.mark = ''; v.title = '';
-    v.button = payBtn;
+    offer(T('pay.button', { total: dollars(s.total_cents) }));
     v.also.push(T('pay.also.checkin'));
-    v.also.push(T('pay.also.paypal'));
-    if (sandbox) v.also.push(T('pay.also.sandbox'));
+    if (online) v.also.push(T('pay.also.paypal'));
+    if (online && sandbox) v.also.push(T('pay.also.sandbox'));
     return v;
   }
 
   window.SCPAY = { dateLong: dateLong, clock: clock, dollars: dollars, whoText: whoText, tokenOf: tokenOf, returnOf: returnOf,
-    safeApproveUrl: safeApproveUrl, view: view, sunOf: sunOf, BAD_LINK: BAD_LINK, OFF: OFF };
+    safeApproveUrl: safeApproveUrl, view: view, sunOf: sunOf, BAD_LINK: BAD_LINK, OFF: OFF, h: h, message: message };
 
   // ---------------------------------------------------------------- the page
   var stateBox = document.querySelector('[data-bind="state"]');
   if (!stateBox || !window.SCAPI) return; // loaded by the tests, or api.js is missing
-  var API = window.SCAPI;
-  var page = { token: null, orderId: null, online: false, sandbox: false, signup: null };
+  var COIN = window.SCBTCPAY, API = window.SCBTCSAMPLE || window.SCAPI;
+  var page = { token: null, orderId: null, online: false, sandbox: false, coin: false, signup: null, receipt: null };
 
   function bound(name) { return document.querySelector('[data-bind="' + name + '"]'); }
   function h(tag, attrs, kids) {
@@ -192,7 +196,7 @@
 
   function drawSignup(s) {
     var box = bound('signup');
-    if (!s || !page.online) { box.hidden = true; return; }
+    if (!s || !(page.online || page.coin)) { box.hidden = true; return; }
     var e = s.event || {};
     bound('ev-name').textContent = e.name || T('site.name');
     bound('ev-when').textContent = [dateLong(e.date), e.checkin_time ? T('pay.checkin_from', { time: clock(e.checkin_time) }) : ''].filter(Boolean).join(' · ');
@@ -210,14 +214,13 @@
     var m = /^(\d{2}):(\d{2})/.exec(e.sunset_time || '');
     return { month: +String(e.date || '').split('-')[1] || 1, minutes: m ? m[1] * 60 + +m[2] : null, days: dayOf(e.date) - dayOf(today) || 0, seed: e.slug || [e.name, e.date].join(' ') };
   }
-  function drawSunset(e) {
-    var c = h('canvas', { class: 'pay-sun', 'data-bind': 'sunset', width: 800, height: 260, 'aria-hidden': 'true' }), x = c.getContext('2d', { willReadFrequently: true }), look = getComputedStyle(document.documentElement), set = {}, of, p, sky;
+  function drawSunset(of) {
+    var c = h('canvas', { class: 'pay-sun', 'data-bind': 'sunset', width: 800, height: 260, 'aria-hidden': 'true' }), x = c.getContext('2d', { willReadFrequently: true }), look = getComputedStyle(document.documentElement), set = {}, p, sky;
     if (!window.SCSUNSET || !x) return;
     Object.keys(SUN).forEach(function (k) {
       x.fillStyle = look.getPropertyValue(SUN[k]).trim(); x.fillRect(0, 0, 1, 1);
       set[k] = [].slice.call(x.getImageData(0, 0, 1, 1).data, 0, 3);
     });
-    of = sunOf(e, new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }));
     of.w = c.width; of.h = c.height;
     p = window.SCSUNSET.sunset(of, set);
     sky = x.createLinearGradient(0, 0, 0, p.horizon);
@@ -227,12 +230,14 @@
     x.fillStyle = p.water; x.fillRect(0, p.horizon, of.w, of.h - p.horizon); p.dots.forEach(dot);
     bound('title').before(c);
   }
+  // Paid in bitcoin (step 51), its sunset is drawn from its own number, and what it was, both ways, is under the total.
   function drawReceipt(on) {
-    var s = on && page.signup, old = bound('sunset');
-    if (old) old.remove();
+    var s = on && page.signup, coin = s && page.receipt, list = bound('total').closest('dl');
+    document.querySelectorAll('[data-bind="sunset"],.pay-more').forEach(function (x) { x.remove(); });
     bound('title').textContent = T(s ? 'pay.receipt.title' : 'pay.title');
-    bound('total-label').textContent = T(!s ? 'pay.total' : s.paid_online ? 'pay.receipt.paypal' : 'pay.receipt.paid');
-    if (s) drawSunset(s.event || {});
+    bound('total-label').textContent = coin ? COIN.label() : T(!s ? 'pay.total' : s.paid_online ? 'pay.receipt.paypal' : 'pay.receipt.paid');
+    if (s) drawSunset(coin ? COIN.sunset(coin.number) : sunOf(s.event || {}, new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })));
+    if (coin) COIN.rows(coin).forEach(function (r) { list.appendChild(h('div', { class: 'pay-more' }, [h('dt', { text: r[0] }), h('dd', { text: r[1] })])); });
   }
 
   // Step 31: a state is a status chip (its tone's colour at 22%, its sign: a tick, the alert sign, a clock or the
@@ -248,16 +253,17 @@
     return h('div', { class: 'pay-msg m-' + (mark || 'info') + (tone ? ' ' + tone : ''), role: role || null },
       [h('p', { class: 'lk-status ' + (TONES[mark] || 'lk-quiet') + ' pay-chip' }, [sign, title ? h('b', { text: title }) : null]), h('p', { class: 'pay-line', text: text })]);
   }
-  function payButton(b) {
-    return h('button', { type: 'button', class: 'lk-btn lk-sun lk-48 pay-go', 'data-act': b.act, text: b.label, onclick: b.act === 'check' ? onCheck : onPay });
+  function payButton(b, second) {
+    return h('button', { type: 'button', class: second ? 'lk-btn lk-ledge lk-48 pay-go' : 'lk-btn lk-sun lk-48 pay-go', 'data-act': b.act, text: b.label, onclick: b.act === 'check' ? onCheck : b.act === 'coin' ? onCoin : onPay });
   }
   function drawView(v) {
     // Back from PayPal in a tab that does not know the pay link: a new payment starts from the link itself.
-    if (v.button && v.button.act === 'pay' && !page.token) { v.button = null; v.also = [T('pay.also.reopen')]; }
+    if ((v.button || v.coin) && !page.token) { v.button = null; v.coin = false; v.also = [T('pay.also.reopen')]; }
     stateBox.textContent = '';
     drawReceipt(v.receipt);
     if (v.title || v.text) stateBox.appendChild(message(v.mark, v.tone, v.title, v.text));
     if (v.button) stateBox.appendChild(payButton(v.button));
+    if (v.coin) { stateBox.appendChild(payButton({ act: 'coin', label: COIN.offer().label }, v.button)); v.also.push(COIN.offer().line); }
     var sandboxNote = T('pay.also.sandbox');
     v.also.forEach(function (t) { stateBox.appendChild(h('p', { class: t === sandboxNote ? 'pay-also pay-test lk-tag' : 'pay-also', text: t })); });
   }
@@ -274,12 +280,61 @@
   function gone(res) { return /^(400|404|409)$/.test(res.status) ? 'pay.not_found.title' : null; }
 
   function show(d, outcome) {
+    var i = COIN && d.invoice;
     page.online = d.online === true;
     page.sandbox = d.sandbox === true;
+    page.coin = !!COIN && d.bitcoin !== false;
+    page.receipt = i && i.status === 'paid' ? i : null;
     if (d.signup) page.signup = d.signup;
     loaded();
+    if (i && OPEN.test(i.status)) return drawInvoice(i);
     drawSignup(page.signup);
-    drawView(view(page.signup, page.online, page.sandbox, outcome || null, d.flag || null));
+    if (i && i.status === 'flagged') { i = COIN.message(i); return drawView({ tone: 'bad', mark: 'bad', title: i.title, text: i.text, also: [], button: null }); }
+    drawView(view(page.signup, page.online, page.sandbox, page.receipt ? 'paid' : outcome || null, d.flag || null, page.coin));
+  }
+
+  // ---------------------------------------------------------------- paying in bitcoin (step 51)
+  // The invoice takes the box: its own heading is the event, so the page's own and the sign-up are put away meanwhile. An
+  // open one is gone back to when the link is opened again, so nobody pays twice.
+  var OPEN = /^(waiting|seen|underpaid)$/;
+  function drawInvoice(i, pressed) {
+    var e = page.signup && page.signup.event || {};
+    function asked(res) {
+      var d = res.data || {};
+      if (res.ok) return { d: d };
+      if (res.status === 409 && d.signup) return { d: { invoice: null, signup: d.signup } };
+      return { error: res.status ? API.errorOf(res).message || T('pay.error.start') : T('pay.error.offline_start') };
+    }
+    stateBox.textContent = '';
+    drawReceipt(false);
+    bound('title').hidden = bound('signup').hidden = true;
+    COIN.open(i, { event: e.name || T('site.name'), box: stateBox, focus: pressed,
+      ask: function (have) { return API.payBitcoinStatus(page.token, have).then(asked); },
+      start: function () { return API.payBitcoinStart(page.token).then(asked); },
+      done: back, leave: function () { back({}); } });
+  }
+  // Out of it again, to what an answer says: its receipt, or the ways to pay.
+  function back(d) {
+    var had = putAway();
+    show({ online: page.online, sandbox: page.sandbox, invoice: d.invoice, signup: d.signup });
+    if (had) bound('title').focus({ preventScroll: true });
+  }
+  function putAway() {
+    var v = COIN && COIN.current(), had = v && v.close();
+    bound('title').hidden = false;
+    return had;
+  }
+  function onCoin(e) {
+    var btn = e.currentTarget, retry = { act: 'coin', label: T('pay.again') };
+    busy(btn, true, COIN.offer().busy);
+    API.payBitcoinStart(page.token).then(function (res) {
+      var d = res.data || {};
+      if (res.ok && d.invoice && OPEN.test(d.invoice.status)) { page.signup = d.signup || page.signup; return drawInvoice(d.invoice, true); }
+      if (res.ok || res.status === 409 && d.signup) return show({ online: page.online, sandbox: page.sandbox, invoice: d.invoice, signup: d.signup });
+      busy(btn, false);
+      if (res.status === 0) return drawError(T('pay.error.offline_start'), retry);
+      drawError(API.errorOf(res).message || T('pay.error.start'), res.status >= 500 ? retry : null);
+    });
   }
 
   function busy(btn, on, text) {
@@ -313,9 +368,9 @@
       }
       busy(btn, false);
       if (res.ok && d.outcome) { store(null); return show(d, d.outcome); } // the order was already approved: captured now
-      if (res.status === 409 && d.signup) { page.signup = d.signup; return show({ online: true, sandbox: page.sandbox, signup: d.signup }, null); }
+      if (res.status === 409 && d.signup) return show({ online: true, sandbox: page.sandbox, bitcoin: page.coin, signup: d.signup }, null);
       if (res.status === 0) return drawError(T('pay.error.offline_start'), { act: 'pay', label: T('pay.again') });
-      if (res.status === 503 && API.errorOf(res).code === 'paypal_off') { page.online = false; drawSignup(null); return drawView(view(null, false)); }
+      if (res.status === 503 && API.errorOf(res).code === 'paypal_off') return show({ bitcoin: page.coin });
       drawError(API.errorOf(res).message || T('pay.error.start'), res.status >= 500 ? { act: 'pay', label: T('pay.again') } : null);
     });
   }
@@ -332,7 +387,7 @@
       if (res.status === 0) {
         return drawError(T('pay.error.offline_capture'), { act: 'check', label: T('pay.check_again') });
       }
-      if (res.status === 503 && API.errorOf(res).code === 'paypal_off') { store(null); page.online = false; loaded(); drawSignup(null); return drawView(view(null, false)); }
+      if (res.status === 503 && API.errorOf(res).code === 'paypal_off') { store(null); return show({ bitcoin: page.coin }); }
       if (res.status >= 500) {
         return drawError(API.errorOf(res).message || T('pay.error.capture'), { act: 'check', label: T('pay.check_again') });
       }
@@ -344,7 +399,7 @@
 
   function start() {
     var back = returnOf(location.search);
-    page.token = tokenOf(location.hash) || (back ? stored() : null);
+    page.token = window.SCBTCSAMPLE ? 'sample' : tokenOf(location.hash) || (back ? stored() : null);
     if (back) cleanAddress();
     if (back && back.kind === 'return') {
       if (!back.orderId) return drawError(T('pay.error.not_found'), null, 'pay.not_found.title');
@@ -359,7 +414,8 @@
 
   window.addEventListener('hashchange', function () {
     var t = tokenOf(location.hash);
-    if (t && t !== page.token) { page.token = t; page.signup = null; drawSignup(null); drawReceipt(false); stateBox.textContent = ''; loadInfo(null); }
+    if (t && t !== page.token && !window.SCBTCSAMPLE) { putAway(); page.token = t; page.signup = page.receipt = null; drawSignup(null); drawReceipt(false); stateBox.textContent = ''; loadInfo(null); }
   });
+  window.SCPAY.load = function () { putAway(); loadInfo(null); }; // the sample starts again
   start();
 })();

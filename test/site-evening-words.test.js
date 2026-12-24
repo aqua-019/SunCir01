@@ -56,12 +56,12 @@ test('schema 12: the words it adds are in the spec, and the words of the parts t
   for (const k of Object.keys(WORDS_46_WAS)) { assert.ok(WORDS[k], k); assert.notEqual(DEFAULT_WORDS[k], WORDS_46_WAS[k], k); }
   for (const id of Object.keys(FAQ_46_WAS)) assert.notEqual(faq(defaultDocument())[id].a, FAQ_46_WAS[id], id);
   assert.notEqual(defaultDocument().meta.pages.home.title, HOME_META_46_WAS.title);
-  assert.equal(validate({ ...asSchema11(), schema: 13 }).ok, false, 'a removed word in a current document is refused');
+  assert.equal(validate({ ...asSchema11(), schema: 14 }).ok, false, 'a removed word in a current document is refused');
 });
 
 test('schema 12: a document that cannot be read is left to the validator', () => {
   for (const broken of [{ schema: 11 }, { schema: 11, words: null, lists: { faq: 'no' }, meta: 3 }, { schema: 11, lists: { faq: [null, { items: [null, 7] }] }, meta: { pages: { home: null } } }]) {
-    assert.equal(upgrade(broken).schema, 13);
+    assert.equal(upgrade(broken).schema, 14);
     assert.equal(validate(upgrade(broken)).ok, false);
   }
 });

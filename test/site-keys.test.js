@@ -18,6 +18,8 @@ const BROWSER = {
   'public/shore.js': ['home'],
   'public/gallery/gallery.js': ['gallery'],
   'public/pay/pay.js': ['pay'],
+  'public/pay/bitcoin.js': ['bitcoin'], // step 51: in the page only while paying in bitcoin is on, and for the sample
+  'public/pay/sample.js': ['bitcoin'],
 };
 // ui.js runs whole on the home page; on the gallery page only its tiles and viewer run (window.SCUI.media).
 const GALLERY_UI = /function (itemFromApi|photoOf|videoOf|itemOf|tile|vtile|tiles|waiting|mediaOf|lightOpen)\b/;
@@ -74,6 +76,7 @@ test('every key the templates, the renderer and the browser code use exists, and
 
 test('a word the browser code uses is sent to that page in #sc-site', () => {
   const sent = Object.fromEntries(PAGES.map((p) => [p, new Set(browserWords(p))]));
+  sent.bitcoin = new Set([...browserWords('pay'), ...browserWords('bitcoin')]); // beside the pay page's own
   const need = (k, page, f) => {
     const keys = k in WORDS ? [k] : [k + '.one', k + '.other'];
     for (const x of keys) assert.ok(sent[page].has(x), `${f} uses ${x} on the ${page} page, but it is not sent there`);
@@ -109,6 +112,7 @@ const ALLOWED = new Set([
   'Unknown Athlete',             // data.js's past results mark an unclaimed result by this name (data)
   'ArrowRight', 'ArrowLeft',     // key names
   'America/New_York',            // the venue's time zone (pay.js, step 50)
+  'SAMPLE ONLY. NOT A PAYMENT ADDRESS', // what the sample invoice's code holds, not the page's own words (step 51)
   'AbortError',                  // what the browser calls a share sheet closed without sharing (step 40)
 ]);
 

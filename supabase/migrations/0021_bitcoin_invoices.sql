@@ -137,7 +137,8 @@ as $$
   select jsonb_build_object(
     'id', b.id, 'number', b.number, 'service_id', b.service_id, 'environment', b.environment, 'attempt', b.attempt,
     'status', b.status, 'amount_cents', b.amount_cents, 'amount_sats', b.amount_sats, 'missing_sats', b.missing_sats,
-    'network', b.network, 'expires_at', b.expires_at, 'paid_at', b.paid_at, 'flag', b.flag_reason,
+    'network', b.network, 'expires_at', b.expires_at, 'paid_at', b.paid_at,
+    'flag', case when b.flag_resolved_at is null then b.flag_reason end,
     'paid_this', coalesce(r.payment_status in ('paid', 'refunded') and r.payment_ref = b.service_id, false)
   )
     from public.bitcoin_invoices as b
@@ -145,7 +146,7 @@ as $$
    where b.id = p_id;
 $$;
 comment on function public.bitcoin_invoice_json(uuid) is
-  'One Bitcoin invoice as the server reads it. paid_this: the sign-up is paid by it. Called by the functions of 0021.';
+  'One Bitcoin invoice as the server reads it. flag: why an owner should look at it, until one has. paid_this: the sign-up is paid by it. Called by the functions of 0021.';
 
 -- ---------------------------------------------------------------- bitcoin_signup
 -- By the pay token (the pay page) or by its id (the door), one of the two. invoice: the one the sign-up is paid by, or the

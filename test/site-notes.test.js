@@ -51,7 +51,7 @@ test('schema 11 keeps the team\'s own words, lists, links and headings', () => {
     last.links.push({ id: 'press', label: 'Press', target: 'https://example.com/press' });
     d.sections.push({ id: 'cta-1', type: 'cta', show: 'all', layout: 'band', content: { heading: 'See how', words: 'Our words', button: 'Open it', target: NOTES_WINDOW } });
   }));
-  assert.equal(up.schema, 13);
+  assert.equal(up.schema, 14);
   assert.equal(up.words['hero.title'], 'Race the sunset');
   assert.ok(!Object.keys(up.words).some((k) => k.startsWith('notes.')));
   assert.deepEqual(up.lists.short_cities.map((c) => c.short), ['Jax Beach', 'ATL']);
@@ -67,7 +67,7 @@ test('schema 11: a column the team emptied itself stays, and a document that can
   const up = upgrade(ten((d) => { d.footer.columns = [{ id: 'mine', title: 'Mine', links: [] }]; }));
   assert.deepEqual(up.footer.columns, [{ id: 'mine', title: 'Mine', links: [] }]);
   for (const broken of [{ schema: 10 }, { schema: 10, words: 1, lists: null, nav: { links: 'x' }, footer: { columns: [null, { links: 4 }, { links: [null] }] }, sections: [null, { content: 7 }] }]) {
-    assert.equal(upgrade(broken).schema, 13);
+    assert.equal(upgrade(broken).schema, 14);
     assert.equal(validate(upgrade(broken)).ok, false);
   }
 });

@@ -94,6 +94,11 @@
      payment is never taken or recorded twice. */
   function payCapture(orderId) { return request('/api/pay/capture', { order_id: orderId }, PAY_TIMEOUT_MS); }
 
+  /* Paying in bitcoin (step 51). Start answers { invoice, signup }: the open invoice, or a new one. Status answers the same
+     for what there is; have is the invoice's `at`, and its codes come only when they are not what the page has. */
+  function payBitcoinStart(token) { return request('/api/pay/bitcoin/start', { token: token }, PAY_TIMEOUT_MS); }
+  function payBitcoinStatus(token, have) { return request('/api/pay/bitcoin/status', { token: token, have: have || '' }); }
+
   /* What an answer to a POST means for the attempt:
      'done'     saved: the answer carries data[key]
      'dropped'  the server answered ok with nothing saved: the hidden field was filled
@@ -109,5 +114,5 @@
   function errorOf(res) { return (res && res.data && res.data.error) || {}; }
 
   window.SCAPI = { send: send, request: request, newId: newId, getEvents: getEvents, getResults: getResults, getMedia: getMedia, picture: picture, register: register, sendMessage: sendMessage, outcome: outcome, errorOf: errorOf,
-    payInfo: payInfo, payStart: payStart, payCapture: payCapture };
+    payInfo: payInfo, payStart: payStart, payCapture: payCapture, payBitcoinStart: payBitcoinStart, payBitcoinStatus: payBitcoinStatus };
 })();

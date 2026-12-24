@@ -76,9 +76,10 @@ test('a notification: the hash proves the id, and nothing else in it is read', (
 test('every status of the service has our word, and a word we do not know has none', () => {
   const id = randomUUID();
   const said = (status, more) => invoiceOf({ id, status, ...more });
-  assert.deepEqual(Object.keys(STATUS_OF).map((s) => said(s).status), ['waiting', 'seen', 'underpaid', 'paid', 'expired', 'failed', 'refunded']);
+  assert.deepEqual(Object.keys(STATUS_OF).map((s) => said(s, { missingSats: 1 }).status), ['waiting', 'seen', 'underpaid', 'paid', 'expired', 'failed', 'refunded']);
   assert.equal(said('constructor').status, null);
   assert.equal(said('settled').status, null);
+  assert.equal(said('underpaid').status, null, 'too little, by how much is not said: not believed');
   assert.equal(said('underpaid', { missingSats: 15000 }).missingSats, 15000);
   assert.equal(said('paid', { missingSats: 15000 }).missingSats, null, 'only what is missing now');
 });

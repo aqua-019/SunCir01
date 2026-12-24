@@ -385,10 +385,10 @@ const createCalls = (pp) => pp.calls.filter((c) => c.method === 'POST' && c.path
 
 // ---------------------------------------------------------------- routes and refusals
 
-test('the route table: info, start and capture from the pay page, the webhook from PayPal', () => {
-  assert.deepEqual(Object.keys(PAY_ROUTES).sort(), ['POST capture', 'POST info', 'POST start', 'POST webhook']);
+test('the route table: info, start and capture from the pay page, the webhook from PayPal, and Bitcoin’s three', () => {
+  assert.deepEqual(Object.keys(PAY_ROUTES).sort(), ['POST bitcoin/start', 'POST bitcoin/status', 'POST bitcoin/webhook', 'POST capture', 'POST info', 'POST start', 'POST webhook']);
   assert.deepEqual(Object.entries(PAY_ROUTES).filter(([, r]) => r.kind === 'page').map(([k, r]) => [k, r.limit]),
-    [['POST info', 'pay_info'], ['POST start', 'pay_start'], ['POST capture', 'pay_capture']]);
+    [['POST info', 'pay_info'], ['POST start', 'pay_start'], ['POST capture', 'pay_capture'], ['POST bitcoin/start', 'pay_start'], ['POST bitcoin/status', 'pay_status']]);
   assert.equal(routeName(new URL(`${SITE}/api/pay?route=capture`)), 'capture');
   assert.equal(routeName(new URL(`${SITE}/api/pay/Start/`)), 'start');
   assert.equal(routeName(new URL(`${SITE}/api/payments`)), '');
@@ -457,7 +457,7 @@ test('info shows the event, the numbers, the total and the status, never a name,
   const a = await w.call('info', { token: r.pay_token });
   assert.equal(a.status, 200);
   assert.deepEqual(a.data, {
-    ok: true, online: true, sandbox: false,
+    ok: true, online: true, sandbox: false, bitcoin: false, invoice: null,
     signup: { event: { name: 'December Circuit', date: '2026-12-19', checkin_time: '15:30:00', start_time: '16:00:00' }, adults: 1, youth: 1, total_cents: 3000, status: 'unpaid', paid_online: false, pending: false, event_over: false },
   });
   assert.ok(!JSON.stringify(a.data).includes('sunsetfamily'));
