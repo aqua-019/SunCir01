@@ -6,12 +6,12 @@
    the top on a computer and in a bar at the bottom on a phone. Every screen is in one of them (PLACE), which is marked
    aria-current="page". The addresses: #today (and the old #overview), #events, #event/<slug>[/results|/details|
    /photos], #event/<slug>/signup/<id>, #event/<slug>?show=<filter>, #new-event, #messages[/<filter>[/<id>]], #editor/...,
-   #more, #media[/<place>], #email[/unfinished], #team, #payments, #setup, #help[/<topic>], and from step 27
+   #more, #media[/<place>], #email[/unfinished], #team, #payments[?method=&event=&when=], #setup, #help[/<topic>], and from step 27
    #numbers[/<slug>][?compare=<slug>,...] and #activity (owners).
 
    Adds to SCPORTAL: show. Takes from SCPORTAL: what portal.js adds, as listed below; from the other files, openToday,
-   loadToday, stopTodayTimer, clearToday (portal-today.js); loadEvents, loadPayments, loadSetup, clearOverview
-   (portal-overview.js); stopEventTimer, clearEvent, openEvent, bindEvent, refreshPart (portal-event.js); drawNewEvent
+   loadToday, stopTodayTimer, clearToday (portal-today.js); loadEvents, loadSetup, clearOverview
+   (portal-overview.js); loadPayments, clearPayments (payments.js); stopEventTimer, clearEvent, openEvent, bindEvent, refreshPart (portal-event.js); drawNewEvent
    (portal-details.js); cancelRuns, freshMailList, loadEmails (portal-email.js); openMedia, stopMediaTimer, loadMedia,
    clearMedia (portal-media.js); loadMessages, clearMessages, closeTemp, onCopy, loadTeam, onAdd (portal-team.js);
    openHelp, clearHelp (portal-help.js); loadNumbers (portal-numbers.js); loadActivity (portal-activity.js). Shares:
@@ -33,7 +33,7 @@
   function soft(name) { return function () { if (P[name]) return P[name].apply(null, arguments); }; }
   var openToday = P.late('openToday'), loadToday = P.late('loadToday'), stopTodayTimer = P.late('stopTodayTimer'),
     clearToday = P.late('clearToday'), loadEvents = P.late('loadEvents'), loadPayments = P.late('loadPayments'),
-    loadSetup = P.late('loadSetup'), clearOverview = soft('clearOverview'), openHelp = P.late('openHelp'),
+    loadSetup = P.late('loadSetup'), clearOverview = soft('clearOverview'), clearPayments = soft('clearPayments'), openHelp = P.late('openHelp'),
     clearHelp = soft('clearHelp'), clearMessages = soft('clearMessages'), stopEventTimer = soft('stopEventTimer'),
     clearEvent = soft('clearEvent'), openEvent = P.late('openEvent'), bindEvent = P.late('bindEvent'),
     refreshPart = P.late('refreshPart'), drawNewEvent = P.late('drawNewEvent'), cancelRuns = soft('cancelRuns'),
@@ -100,7 +100,7 @@
   function route() {
     var tab = (location.hash || '#today').slice(1);
     var target = screenOf(tab);
-    if (NEEDS_FILES.indexOf(target) >= 0 && (!screenFiles.ready() || (target === 'help' && !helpFiles.ready()))) return openScreens(target);
+    if (NEEDS_FILES.indexOf(target) >= 0 && !(screenFiles.ready() && (!OWN[target] || OWN[target].ready()))) return openScreens(target);
     unopening();
     // Step 24: the door screen, #event/<slug>/door (in Events, as an event's screens are).
     var door = /^event\/([a-z0-9][a-z0-9-]{0,63})\/door$/.exec(tab);
@@ -157,6 +157,11 @@
       show('activity');
       return loadActivity(false);
     }
+    // Step 49: #payments?method=<way>&event=<slug>&when=<month|year> (owners).
+    if (target === 'payments') {
+      show('payments');
+      return loadPayments(tab.slice(9));
+    }
     // #overview (before step 23) is Today now.
     if (tab === 'overview' && window.history && history.replaceState) history.replaceState(null, '', '#today');
     if (SCREENS.indexOf(tab) < 0 || (OWNERS.indexOf(tab) >= 0 && !owner)) tab = 'today';
@@ -180,14 +185,15 @@
 
   // A group of files loaded in order, once, by load() (one load at a time: a second call gets the first's promise).
   // Each file is [address, name]: it ran when window[name] or SCPORTAL[name] is there, however it came (help.js comes
-  // with the help screen or with Editor Mode, whichever opens first). load() settles true once all ran.
+  // with the help screen or with Editor Mode, whichever opens first). A stylesheet (step 49) has no name. load() settles
+  // true once all ran.
   // inOrder: each file takes the ones before it as it runs, so a file that fails, and every file after it (which ran
   // without it), is loaded again next time; the files before it stay. Otherwise only the files that failed are loaded
   // again (a portal file adds to SCPORTAL, and must not run twice).
   function fileGroup(files, inOrder) {
     var ran = files.map(function () { return false; });
     var g = { loading: null };
-    function here(f) { return !!(window[f[1]] || P[f[1]]); }
+    function here(f) { return !!(f[1] && (window[f[1]] || P[f[1]])); }
     g.ready = function () { return ran.every(function (done, i) { return done || (ran[i] = here(files[i])); }); };
     g.load = function () {
       if (g.ready()) return Promise.resolve(true);
@@ -196,10 +202,9 @@
       ran.forEach(function (done, i) { if (!done && !(ran[i] = here(files[i]))) todo.push(i); });
       g.loading = Promise.all(todo.map(function (i) {
         return new Promise(function (settle) {
-          var el = document.createElement('script');
-          el.src = tagged(files[i][0]);
+          var f = files[i], el = f[1] ? h('script', { src: tagged(f[0]) }) : h('link', { rel: 'stylesheet', href: tagged(f[0]) });
           el.async = false;
-          el.onload = function () { settle({ i: i, el: el, ok: !!(window[files[i][1]] || P[files[i][1]]) }); };
+          el.onload = function () { settle({ i: i, el: el, ok: !f[1] || here(f) }); };
           el.onerror = function () { settle({ i: i, el: el, ok: false }); };
           document.body.appendChild(el);
         });
@@ -227,6 +232,9 @@
   function loadEditorFiles() { return editorFiles.load(); }
   // Step 23: the help screen (#help) needs help.js, Editor Mode's topics and the portal's, and nothing else of Editor Mode.
   var helpFiles = fileGroup(EDITOR_FILES.filter(function (f) { return f[1] === 'SCHELP'; }), false);
+  // Step 49: Payments has files of its own, for owners, which no other screen loads.
+  var PAY_FILES = [['/admin/payments.css'], ['/admin/payments.js', 'loadPayments']];
+  var OWN = { help: helpFiles, payments: fileGroup(PAY_FILES, false) };
   function openEditorFiles() {
     var host = $('[data-bind="editor"]');
     function line(kids) {
@@ -279,7 +287,7 @@
     var first = tab.split(/[/?]/)[0];
     if (first === 'event' || first === 'editor') return first;
     if (tab === 'new-event' && state.me && state.me.role === 'owner') return 'new-event';
-    return SCREENS.indexOf(first) >= 0 ? first : 'today';
+    return SCREENS.indexOf(first) >= 0 && (first !== 'payments' || (state.me && state.me.role === 'owner')) ? first : 'today';
   }
   // While the files come, the tab shows as chosen and no screen shows (none works without its file): "Opening…" under
   // the status line, or the failure and Try again.
@@ -301,8 +309,8 @@
     // Busy while the files load (as a screen's own loading is, for whatever waits on it); the failure is not.
     line([h('p', { class: 'hint', role: 'status', text: 'Opening…' })]);
     opening.setAttribute('aria-busy', 'true');
-    var files = target === 'help' ? Promise.all([loadScreenFiles(), helpFiles.load()]).then(function (r) { return r[0] && r[1]; }) : loadScreenFiles();
-    return files.then(function (ok) {
+    return Promise.all([loadScreenFiles(), !OWN[target] || OWN[target].load()]).then(function (r) {
+      var ok = r[0] && r[1];
       // only the latest address asked for goes on, and nothing if it no longer needs the files or nobody is signed in
       if (mine !== openTry || !state.me || !opening) return;
       if (ok) return route();
@@ -325,7 +333,7 @@
     if (tab === 'today') { var drawn = again ? loadToday(true) : openToday(); if (drawn && drawn.then) drawn.then(prefetchScreens); }
     else if (tab === 'more') loaded();
     else if (tab === 'events') loadEvents(true);
-    else if (tab === 'payments') loadPayments(true);
+    else if (tab === 'payments') loadPayments();
     else if (tab === 'setup') loadSetup(true);
     else if (tab === 'help') loaded();
     else if (tab === 'messages') loadMessages(false);
@@ -365,6 +373,7 @@
     $all('.pw-show').forEach(function (b) { b.textContent = 'Show'; b.setAttribute('aria-pressed', 'false'); });
     clearToday();
     clearOverview();
+    clearPayments();
     clearHelp();
     clearMessages();
     ['messages', 'people', 'mails', 'unfinished', 'bookings', 'vol', 'vol-counts', 'vol-mail'].forEach(function (n) { bound(n).forEach(function (el) { el.textContent = ''; }); });

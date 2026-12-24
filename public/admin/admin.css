@@ -487,6 +487,16 @@ body[data-now="event"] main.wrap{width:min(80rem,100% - 3rem)}
 .reg-teamnote .hint{margin:var(--s-1) 0;color:var(--ink-3)}
 .note-acts{justify-content:flex-start;align-items:center;gap:6px var(--s-3);margin-top:var(--s-2)}
 .g-names .has-note{margin-top:var(--s-1)}
+/* Step 49: the entries of the payments record, on the sign-up ("How this was paid") and in Payments' receipt: down a
+   line, how and how much, then who and when; what went back is quieter */
+.pe{display:grid;gap:var(--s-3);margin:var(--s-2) 0;padding:0 0 0 var(--s-5);list-style:none}
+.pe>li{position:relative;display:grid;grid-template-columns:1fr auto;gap:2px var(--s-3)}
+.pe>li::before{content:"";position:absolute;left:calc(-1 * var(--s-5));top:5px;width:10px;height:10px;border-radius:var(--r-pill);background:var(--ok)}
+.pe>.back::before{border:2px solid var(--ink-3);background:none}
+.pe>li:not(:last-child)::after{content:"";position:absolute;left:calc(4px - var(--s-5));top:19px;bottom:-14px;width:2px;background:var(--line)}
+.pe-n{font-weight:700;font-variant-numeric:tabular-nums}
+.pe-w{grid-column:1/-1;color:var(--ink-2);font-size:var(--fs-small);overflow-wrap:anywhere}
+.pe>.back>:is(b,.pe-n){color:var(--ink-2)}
 /* Remove (owners): the row's Ledge, and the alert it opens with its pass-code check, Cancel first */
 .rm-row{margin-top:14px;padding-top:var(--s-3);border-top:1px solid var(--line)}
 .lk-window.rm-dlg{width:min(28rem,100% - 1.5rem)}

@@ -361,15 +361,16 @@
   </div>
  </section>
 
- <!-- Payments (owners, step 23): the PayPal payments to check, moved from the overview, and how paying online is set up. -->
+ <!-- Payments (owners, step 49): the PayPal payments to check, and the record of every payment and refund. -->
  <section class="screen" data-screen="payments" hidden aria-labelledby="pm-h">
   <p class="ev-back"><a href="#more">&larr; More</a></p>
   <div class="screen-h">
    <h1 id="pm-h">Payments</h1>
-   <span class="h-acts"><a class="help-q" href="#help/payments" aria-label="Help: deal with a PayPal payment to check">?</a><button type="button" class="lk-btn lk-clear lk-40" data-act="refresh">Refresh</button></span>
+   <span class="h-acts"><a class="help-q" href="#help/payments" aria-label="Help: payments">?</a><button type="button" class="lk-btn lk-clear lk-40" data-act="refresh">Refresh</button></span>
   </div>
   <p class="hint pp-state" data-bind="paypal-state" hidden></p>
   <div class="flags" data-bind="flags"></div>
+  <div class="pm" data-bind="pm"></div>
  </section>
 
  <!-- How the site is set up (owners and staff, step 23): the notes the overview showed, each on or off. -->

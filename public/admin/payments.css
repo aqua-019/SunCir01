@@ -1,0 +1,59 @@
+/* Payments (step 49), owners: what only #payments draws, loaded with payments.js the first time it opens. The parts it
+   shares are the kit's (look.css, kit.css); the entries of a receipt (.pe) are admin.css's, for a sign-up shows them too.
+   docs/look.md says how a rule is written. */
+
+/* Each way of paying has one colour, here only: the dot beside its name, and its part of the bar. */
+.pm-cash{--way:var(--ok)}
+.pm-bitcoin{--way:var(--gold)}
+.pm-paypal{--way:var(--tide)}
+.pm-venmo{--way:var(--coral)}
+.pm-card{--way:var(--mauve)}
+.pm-zelle{--way:var(--ink-2)}
+.pm-other{--way:var(--neutral)}
+.pm-dot{flex:none;width:10px;height:10px;border-radius:var(--r-pill);background:var(--way)}
+
+.pm,.pm-side,.pm-main{display:grid;gap:var(--s-4);align-content:start;min-width:0}
+.pm[aria-busy="true"]{opacity:.6}
+
+/* The total, and its parts as a bar (over its words, which say the same) and as chips to choose by */
+.pm-sum{display:grid;gap:var(--s-3);padding:var(--s-4)}
+.pm-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s-3);margin:0;color:var(--ink-2);font-size:var(--fs-small)}
+.pm-total>b{font-size:var(--fs-title);line-height:1}
+.pm-bar{display:flex;gap:2px;height:14px;border-radius:var(--r-pill);overflow:hidden}
+.pm-bar>i{flex:1 1 0;min-width:3px;background:var(--way);transition:flex-grow var(--spring-t) var(--spring),opacity var(--spring-fx-t) var(--spring-fx)}
+.pm-bar>.off{opacity:.25}
+.pm-filters{display:grid;gap:var(--s-3)}
+.pm-filters>.fld{margin:0}
+@media (max-width:480px){
+.pm-filters .lk-seg>label{flex:1 1 auto;padding:0 var(--s-2)}
+}
+.pm-acts{display:flex;flex-wrap:wrap;gap:var(--s-2)}
+.pm-side>.pm-acts>.lk-sun{flex:1 1 auto}
+
+/* The list: a row opens into its receipt */
+.pm-count{margin:0;color:var(--ink-3);font-size:var(--fs-small)}
+.pm-more{justify-self:start}
+.pm-top{gap:var(--s-3)}
+.pm-who{display:grid;gap:2px;flex:1;min-width:0;justify-items:start;overflow-wrap:anywhere}
+.pm-who b{font-size:var(--fs-body);font-weight:600}
+.pm-who small{color:var(--ink-2);font-size:var(--fs-small)}
+.pm-n{margin-left:auto;font:800 var(--fs-name)/1 var(--font-d);font-variant-numeric:tabular-nums}
+.pm-row.back .pm-n{color:var(--ink-2)}
+.pm-row.open{background:var(--surface-2)}
+.pm-receipt{padding:var(--s-1) var(--s-4) var(--s-4)}
+.pm-receipt>h3{margin:0;font-size:var(--fs-lead)}
+.pm-receipt>.hint{margin:0 0 var(--s-3)}
+.pm-next{margin:var(--s-3) 0;color:var(--ink-2);font-size:var(--fs-small)}
+
+/* Record a payment */
+.pm-found{margin-top:var(--s-2)}
+.pm-for{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s-3);margin:0 0 var(--s-4)}
+.pm-for>span{color:var(--ink-2);font-size:var(--fs-small)}
+.pm-for>.pm-n{color:var(--ink);font-size:var(--fs-name)}
+.adm-dlg-b>.pm-acts{margin-top:var(--s-4)}
+
+@media (min-width:1100px){
+.pm{grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:var(--s-6);align-items:start}
+.pm>.lk-empty{grid-column:1/-1}
+.pm-side{position:sticky;top:16px}
+}

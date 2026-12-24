@@ -48,11 +48,15 @@
   var fmtDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
-  function when(iso) {
+  /** year: with its year too when that is not this one, for the payments record, which goes back (step 49). */
+  var fmtYear = new Intl.DateTimeFormat('en-US', { timeZone: NY, year: 'numeric' });
+  function when(iso, year) {
     if (!iso) return '';
     // Postgres may write "2026-12-09 15:04:05.123456+00": read by the shared rule (public/shared/rules.js, step 22).
     var d = new Date(window.SCRULES.momentOf(iso));
-    return isNaN(d.getTime()) ? '' : fmtWhen.format(d);
+    if (isNaN(d.getTime())) return '';
+    var y = year ? fmtYear.format(d) : '', s = fmtWhen.format(d);
+    return y && y !== fmtYear.format(new Date()) ? s.replace(',', ', ' + y + ',') : s;
   }
   function day(ymd) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
@@ -232,7 +236,7 @@
   /** An entry of the payments record (step 49) in words: what moved, who did it and when. Money taken by hand on the
    *  event's own day was taken at the door. */
   function entryWords(e) {
-    var by = e.by ? ' by ' + e.by : '', at = when(e.happened_at), said = 'Recorded' + by;
+    var by = e.by ? ' by ' + e.by : '', at = when(e.happened_at, true), said = 'Recorded' + by;
     if (e.kind === 'correction') said = 'Undone' + by;
     else if (e.kind === 'refund') said = (e.of_cents > e.amount_cents ? 'Refunded in part' : 'Refunded') + (by || (e.online ? ' in PayPal' : ''));
     else if (!by && e.online) said = 'Paid online with PayPal';

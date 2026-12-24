@@ -68,7 +68,8 @@ test('the shapes: nobody’s address or phone, whatever the database answers, an
 
 const words = (() => {
   const window = { SCRULES: rules };
-  vm.runInNewContext(readFileSync(new URL('../public/admin/dom.js', import.meta.url), 'utf8'), { window, document: {}, Intl, Date }, { filename: 'dom.js' });
+  class At extends Date { constructor(...a) { super(...(a.length ? a : [NOW])); } }   // the browser's clock, on December 20, 2026
+  vm.runInNewContext(readFileSync(new URL('../public/admin/dom.js', import.meta.url), 'utf8'), { window, document: {}, Intl, Date: At }, { filename: 'dom.js' });
   return (over) => window.SCDOM.entryWords(entryOf(row(over))).replace(/ /g, ' ');
 })();
 
@@ -89,6 +90,8 @@ test('the words of each entry: what moved, who did it and when', () => {
   assert.equal(words({ ...back, kind: 'refund', method: 'paypal', source: 'paypal', by: null, paypal: true }), 'Refunded in PayPal, Dec 20, 9:12 AM');
   assert.equal(words({ ...back, kind: 'refund', method: 'paypal', source: 'paypal', by: null, paypal: true, amount_cents: 500 }), 'Refunded in part in PayPal, Dec 20, 9:12 AM');
   assert.equal(words({ ...back, kind: 'correction' }), 'Undone by Dana, Dec 20, 9:12 AM');
+  // a year that is not this one is said
+  assert.equal(words({ happened_at: '2025-05-03T19:38:00+00:00' }), 'Recorded by Dana, May 3, 2025, 3:38 PM');
   // the rows the migration made: the same words, with the person when one is known
   assert.equal(words({ source: 'start', happened_at: '2026-10-03T19:38:00+00:00' }), 'Recorded by Dana, Oct 3, 3:38 PM');
   assert.equal(words({ source: 'start', by: null, happened_at: '2026-10-03T19:38:00+00:00' }), 'Recorded, Oct 3, 3:38 PM');

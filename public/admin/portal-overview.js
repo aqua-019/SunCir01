@@ -1,24 +1,21 @@
 /* What GET overview draws, from step 23: Events (#events), from step 48 a line in time with the sun where we are now, one
-   row per event and the next one raised with its own sunset (with GET timeline beside it); Payments (#payments, owners), the
-   flagged PayPal payments and how paying online is set up; How the site is set up (#setup, owners and staff); and the
-   line on an event's screen with the overview's numbers its parts do not show (volunteers, new messages, the results,
-   photos). Today (portal-today.js) took the overview's place at #overview.
+   row per event and the next one raised with its own sunset (with GET timeline beside it); How the site is set up
+   (#setup, owners and staff); and the line on an event's screen with the overview's numbers its parts do not show
+   (volunteers, new messages, the results, photos). Today (portal-today.js) took the overview's place at #overview, and
+   Payments has a file of its own from step 49 (payments.js), which reads GET overview through here too.
 
-   Adds to SCPORTAL: loadEvents, loadPayments, loadSetup, drawAlso, clearOverview. Takes from SCPORTAL: what portal.js
-   adds, as listed below; from the other files, loadEvent (portal-event.js), and picture and sunOn (portal-sky.js).
+   Adds to SCPORTAL: loadEvents, loadSetup, drawAlso, clearOverview, readOverview and paypalWords. Takes from SCPORTAL: what portal.js
+   adds, as listed below; from the other files, picture and sunOn (portal-sky.js).
 
    A classic script, loaded on demand with the other screens' files (admin.js's SCREEN_FILES). Every call to the server
    goes through window.SCADMIN (api.js), and everything the server sends goes on the page as text, never as HTML. */
 (function () {
   'use strict';
-  var A = window.SCADMIN, E = window.SCENTRANTS;
+  var A = window.SCADMIN;
   var D = window.SCDOM, P = window.SCPORTAL;
-  var h = D.h, when = D.when, day = D.day, plural = D.plural, place = D.place, ask = D.ask;
-  var state = P.state, bound = P.bound, note = P.note, loading = P.loading, loaded = P.loaded, failed = P.failed,
-    busy = P.busy, setEmailNotice = P.setEmailNotice, setNewCount = P.setNewCount, flagText = P.flagText,
-    captureLine = P.captureLine, partHref = P.partHref, REFRESH_MS = P.REFRESH_MS;
-  // From the other files, found in SCPORTAL when called (a file may load after this one).
-  var loadEvent = P.late('loadEvent');
+  var h = D.h, when = D.when, day = D.day, plural = D.plural, place = D.place;
+  var state = P.state, bound = P.bound, loading = P.loading, loaded = P.loaded, failed = P.failed,
+    setEmailNotice = P.setEmailNotice, setNewCount = P.setNewCount, partHref = P.partHref, REFRESH_MS = P.REFRESH_MS;
 
   // The last overview read, for the event screen's line (ov.at: when).
   var ov = { data: null, at: 0, gen: 0 };
@@ -176,7 +173,6 @@
     });
   }
 
-  // ---------------------------------------------------------------- Payments (owners)
   // Whether paying online is on, and in which PayPal environment. Never a key or an id.
   function paypalWords(p) {
     if (!p) return null;
@@ -186,73 +182,6 @@
     if (p.webhook === false) more.push('PayPal\'s notifications are not set up, so a payment is marked paid only when the payer comes back to the pay page, and refunds made in PayPal are not seen here.');
     if (p.links_in_email === false) more.push('Emails carry no pay link until SITE_URL is set.');
     return { head: p.env === 'sandbox' ? 'Paying online is on, in PayPal sandbox (test) mode.' : 'Paying online with PayPal is on (live).', more: more };
-  }
-  function setPaypalState(p) {
-    var el = bound('paypal-state')[0], w = paypalWords(p);
-    if (!el) return;
-    el.textContent = '';
-    el.hidden = !w;
-    if (!w) return;
-    el.appendChild(h('b', { text: w.head }));
-    if (w.more.length) el.appendChild(document.createTextNode(' ' + w.more.join(' ')));
-  }
-
-  function drawFlags() {
-    var box = bound('flags')[0], list = state.flags;
-    if (!box) return;
-    box.textContent = '';
-    if (!state.me || state.me.role !== 'owner') return;
-    if (!list) {
-      box.appendChild(h('p', { class: 'hint lk-said', text: 'The PayPal payments to check couldn\'t be read. Refresh to try again.' }));
-      return;
-    }
-    if (!list.length) {
-      box.appendChild(D.empty('No PayPal payments to check. One that does not match a sign-up shows here.', ['See the numbers', '#numbers']));
-      return;
-    }
-    var items = list.map(function (f) {
-      var where = f.event ? f.event.name + (f.event.event_date ? ' · ' + day(f.event.event_date) : '') : 'An event';
-      var who = f.pass_code ? 'pass ending ' + E.normCode(f.pass_code).slice(-4) : 'a sign-up';
-      return h('li', { class: 'flag' }, [
-        h('p', null, [h('b', { text: where + ' · ' + who + (f.removed ? ' (removed)' : '') })]),
-        h('p', { text: flagText(f) }),
-        h('p', { class: 'hint', text: [captureLine(f), f.at ? 'flagged ' + when(f.at) : null].filter(Boolean).join(' · ') }),
-        h('div', { class: 'row' }, [
-          f.event && f.event.slug && !f.removed ? h('a', { class: 'lk-btn lk-clear lk-40', href: '#event/' + f.event.slug, text: 'Open the event' }) : null,
-          h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Mark as dealt with', onclick: function (e) { resolveFlag(f, e.currentTarget); } })
-        ])
-      ]);
-    });
-    box.appendChild(h('div', { class: 'flags-card' }, [
-      h('h2', { class: 'sub', text: 'PayPal payments to check' }),
-      h('p', { class: 'hint', text: 'Refunds happen in PayPal, not here. Once one is dealt with there, mark it here.' }),
-      h('ul', { class: 'flag-list lk-rows' }, items)
-    ]));
-  }
-
-  function resolveFlag(f, btn) {
-    ask({ title: 'Mark this PayPal payment as dealt with?', text: 'It leaves this list. Nothing changes in PayPal or on the sign-up.',
-      yes: 'Mark as dealt with', from: btn }, function () { reallyResolve(f, btn); });
-  }
-  function reallyResolve(f, btn) {
-    busy(btn, true);
-    A.resolvePayment(f.id).then(function (res) {
-      busy(btn, false);
-      if (!res.ok || !res.data) return failed(res);
-      note(res.data.changed ? 'Marked as dealt with.' : 'Already dealt with.');
-      if (Array.isArray(res.data.payment_flags)) state.flags = res.data.payment_flags;
-      if (state.screen === 'payments') loadPayments(false);
-      else if (state.screen === 'event') loadEvent(false);
-    });
-  }
-
-  function loadPayments(manual) {
-    return readOverview('payments', manual !== false).then(function (d) {
-      if (!d) return;
-      setPaypalState(d.paypal);
-      state.flags = Array.isArray(d.payment_flags) ? d.payment_flags : null;
-      drawFlags();
-    });
   }
 
   // ---------------------------------------------------------------- How the site is set up (owners and staff)
@@ -329,10 +258,10 @@
   function clearOverview() {
     ov = { data: null, at: 0, gen: ov.gen + 1 };
     rows = { box: null, sig: {}, el: {}, heads: {} };
-    ['events', 'flags', 'setup', 'paypal-state', 'ev-also'].forEach(function (n) {
+    ['events', 'setup', 'ev-also'].forEach(function (n) {
       bound(n).forEach(function (el) { el.textContent = ''; el.removeAttribute('data-slug'); });
     });
   }
 
-  P.add({ loadEvents: loadEvents, loadPayments: loadPayments, loadSetup: loadSetup, drawAlso: drawAlso, clearOverview: clearOverview });
+  P.add({ loadEvents: loadEvents, loadSetup: loadSetup, drawAlso: drawAlso, clearOverview: clearOverview, readOverview: readOverview, paypalWords: paypalWords });
 })();
