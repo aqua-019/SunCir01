@@ -180,6 +180,54 @@ test('PayPal: a capture and its refunds, in part and whole, with PayPal’s time
   assert.deepEqual(entriesOf(s.id), ['payment paypal 2000', 'refund paypal 500', 'refund paypal 1500']);
 });
 
+// Step 52: read as someone trying to cheat it.
+test('a refund larger than the payment: no more goes out of the record than came in, from PayPal and by hand', { skip }, async () => {
+  const { owner } = actors();
+  const ev = makeEvent();
+  const s = makeSignup(ev);
+  const o = await order(s.id);
+  await o.captured();
+  assert.equal((await o.refunded(500, 500)).outcome, 'flagged');
+  assert.equal((await o.refunded(99999, 99999)).signup_refunded, true);
+  assert.equal((await o.refunded(99999, 199998)).changed, true, 'PayPal may say so again');
+  assert.deepEqual(entriesOf(s.id), ['payment paypal 2000', 'refund paypal 500', 'refund paypal 1500']);
+  await assert.rejects(pay(owner, s.id, 'refunded', 'cash'), 'nothing is left to refund by hand');
+  assert.equal(value(`select count(*) from public.payment_entries where registration_id = ${lit(s.id)}`), '3');
+});
+
+test('a sandbox payment on a real sign-up: flagged as a test, the sign-up still owes, and the record has nothing', { skip }, async () => {
+  const ev = makeEvent();
+  const s = makeSignup(ev, { email: `t.${uid()}@personal-mail.net` });
+  const o = await order(s.id, { env: 'sandbox' });
+  const d = await o.captured();
+  assert.deepEqual([d.outcome, d.flag], ['test', 'sandbox_real_signup']);
+  assert.equal((await o.refunded(2000, 2000)).signup_refunded, false);
+  assert.equal(value(`select payment_status from public.registrations where id = ${lit(s.id)}`), 'unpaid');
+  assert.deepEqual(entriesOf(s.id), []);
+});
+
+// docs/payments.md's own words (step 52), run as Aqua would in Supabase, and put back.
+test('emptying the record before launch: refused while a sign-up has entries, and one line for each event shows what is in it', { skip }, async () => {
+  const { owner } = actors();
+  const name = `Demo ${uid()}`;
+  const ev = makeEvent({ name });
+  const s = makeSignup(ev);
+  await pay(owner, s.id, 'paid', 'venmo');
+  const code = value(`select pass_code from public.registrations where id = ${lit(s.id)}`);
+  const [look, empty] = [...readFileSync(new URL('../../docs/payments.md', import.meta.url), 'utf8').matchAll(/```sql\n([\s\S]*?)```/g)].map((m) => m[1]);
+  assert.match(look, /^select/);
+  assert.ok(rows(look).some((r) => r[0] === name && r[1] === 'venmo' && r[5] === '20.00' && r.at(-1) === '1'));
+  const gone = 'delete from public.registrations where id in (select registration_id from public.payment_entries);';
+  const left = (first) => value(`begin; ${first} ${empty} select count(*) from public.payment_entries; rollback;`);
+  assert.throws(() => left(''), /Not emptied/, 'a sign-up that is still there');
+  // In this transaction every entry is the team's own, or one live payment.
+  const by = (source) => `${gone} alter table public.payment_entries disable trigger payment_entries_keep; update public.payment_entries set source = 'team'; ${source}
+    alter table public.payment_entries enable trigger payment_entries_keep;`;
+  assert.throws(() => left(by(`update public.payment_entries set source = 'paypal', recorded_by = null where pass_code = ${lit(code)};`)), /Not emptied/, 'live money');
+  assert.equal(left(by('')), '0');
+  assert.deepEqual(entriesOf(s.id), ['payment venmo 2000'], 'put back');
+});
+
 test('PayPal and the team at once: what one took back, the other does not take back again', { skip }, async () => {
   const { owner } = actors();
   const ev = makeEvent();

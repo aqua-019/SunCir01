@@ -57,4 +57,19 @@ All nine can be done, and every one was done on the first try but where the tabl
 - **"Last month" on Payments.** The choice is made in the database (`admin_payment_entries`), so it needs a migration.
 - Editor Mode's Preview, on a phone, opens at the top of the page and at a computer's width, not at the part being edited. "Show it in the
   preview", in a part of the page, is there for that.
+- "How the site is set up" has a line for email, for paying online and for uploads, and none for Bitcoin. Payments has its card.
 - An address of an event that does not exist says so, over the strip of the event looked at before it.
+
+## The money, read as somebody trying to cheat it
+
+Steps 49 to 51's routes, and what stops each. Nothing got through.
+
+| Tried | What stops it | Its test |
+|---|---|---|
+| Another amount | The amount is the sign-up's own, read from the database. PayPal, the pay page's bitcoin and the door's code | `pay-routes`, `bitcoin-portal`; **new** in `bitcoin-routes` |
+| Another person's token, or order | A token is 64 characters by chance, and shows an event and numbers, never a name. An order pays only the sign-up it was made for | **new** in `pay-routes`; `bitcoin-routes` |
+| A made-up notification | PayPal's is checked with PayPal before anything is read from it. Bitcoin's proves an id alone, and the service is then asked | `pay-routes`, `bitcoin-routes` |
+| A repeated one | An event is handled once, and the same news twice changes nothing | `pay-routes`, `db/payments`, `db/bitcoin` |
+| Staff asking for an owner's route | 403 before the database is asked, for all eight of them | `payments-record`, `paypal-refund`, `paypal-ready`, `bitcoin-portal`, `admin-payments` |
+| A refund larger than the payment | Refused before PayPal is asked. Should PayPal say so itself, no more leaves the record than came in | `paypal-refund`; **new** in `db/payments` |
+| A sandbox payment on a real sign-up | Flagged as a test, the sign-up still owes, nothing in the record | `pay-routes`, `db/bitcoin`; **new** in `db/payments` for PayPal's |
