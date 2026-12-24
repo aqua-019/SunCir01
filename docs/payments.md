@@ -47,7 +47,7 @@ Each in the same transaction that changes the sign-up, under its row lock, so tw
 
 - **A sandbox payment is never in the record**, nor what is done to it later.
 - **PayPal money a sign-up did not owe** (it had already paid another way, or the amount was not the sign-up's) waits for an
-  owner under "PayPal payments to check", and is not in the record or in any total. Refunded in full in PayPal, both the
+  owner under "Payments to check", and is not in the record or in any total. Refunded in full in PayPal, both the
   payment and its refund go in. Money for a sign-up that was removed is in it from the start: it was paid and is still held.
 - **Refund a sign-up before you remove it.** Once it is gone, nobody can mark a payment by hand on it; PayPal's own refunds
   still arrive.
@@ -62,7 +62,7 @@ select skips whatever has an entry already, so running it again adds nothing.
 `#payments`, owners. Its files load the first time it opens (`PAY_FILES` in `admin.js`): `public/admin/payments.js` and
 `payments.css`, and from step 50 `paypal.js`, which a sign-up paid online loads on its own the first time one opens.
 
-- **PayPal payments to check**, first, whenever there is one.
+- **Payments to check**, first, whenever there is one.
 - **Is PayPal ready?** (step 50): a card with a line for each part of paying online, and Check now
   ([paypal.md](paypal.md)).
 - **The total** of what is shown, with a bar of its parts by method. Each part is a button in words, with its amount: press

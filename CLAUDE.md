@@ -104,6 +104,7 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 | The payments record, Payments, every payment and refund | [docs/payments.md](docs/payments.md) |
 | Paying online, PayPal | [docs/paypal.md](docs/paypal.md) |
 | Turning PayPal on, on the call with Sasha | [docs/paypal-turn-on.md](docs/paypal-turn-on.md) |
+| Paying in bitcoin, OpenNode, the door's code | [docs/bitcoin.md](docs/bitcoin.md) |
 | Photos, video and flyers, Vercel Blob | [docs/media.md](docs/media.md) |
 | The site document, drawing and caching the pages, versions | [docs/site-document.md](docs/site-document.md) |
 | Editor Mode, help, the publish checklist, two editors | [docs/editor.md](docs/editor.md) |

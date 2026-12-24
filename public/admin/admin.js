@@ -232,11 +232,12 @@
   function loadEditorFiles() { return editorFiles.load(); }
   // Step 23: the help screen (#help) needs help.js, Editor Mode's topics and the portal's, and nothing else of Editor Mode.
   var helpFiles = fileGroup(EDITOR_FILES.filter(function (f) { return f[1] === 'SCHELP'; }), false);
-  // Step 49: Payments has files of its own, for owners, which no other screen loads. Step 50: but paypal.js, which a
-  // sign-up paid online loads too, for its refund.
-  var PAY_FILES = [['/admin/payments.css'], ['/admin/paypal.js', 'drawRefunds'], ['/admin/payments.js', 'loadPayments']];
+  // Step 49: Payments has files of its own, for owners, which no other screen loads. But paypal.js (step 50), which a sign-up
+  // paid online loads too, for its refund, and bitcoin's (step 51), which one that owes loads for its code.
+  var PAY_FILES = [['/admin/payments.css'], ['/admin/paypal.js', 'drawRefunds'], ['/admin/payments.js', 'loadPayments'],
+    ['/admin/bitcoin.css'], ['/admin/bitcoin.js', 'openBitcoin']];
   var OWN = { help: helpFiles, payments: fileGroup(PAY_FILES, false) };
-  var paypalFiles = fileGroup(PAY_FILES.slice(1, 2), false);
+  var paypalFiles = fileGroup(PAY_FILES.slice(1, 2), false), btcFiles = fileGroup(PAY_FILES.slice(3), false);
   /** A sign-up's PayPal payments: what went back, what is on its way, and the button that sends the rest. */
   P.refunds = function (list, o) {
     var box = h('div', { class: 'row' });
@@ -244,6 +245,8 @@
     if (paypalFiles.ready()) draw(); else paypalFiles.load().then(draw);
     return box;
   };
+  /** Step 51: Bitcoin, for a sign-up that owes: a code to show, or already paid (bitcoin.js, openBitcoin). */
+  P.payBitcoin = function (o) { btcFiles.load().then(function (ok) { if (ok) P.openBitcoin(o); else P.note('That could not open. Refresh to try again.'); }); };
   function openEditorFiles() {
     var host = $('[data-bind="editor"]');
     function line(kids) {

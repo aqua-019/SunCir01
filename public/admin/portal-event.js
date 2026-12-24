@@ -482,6 +482,11 @@
       h('p', { class: 'owes-lbl', text: lead + ': press and hold how they paid' }),
       h('div', { class: 'methods' }, METHODS.map(function (m) {
         var note = function () { return String(draft(noteK, '')).trim(); };
+        if (m[0] === 'bitcoin' && ev.data.bitcoin) return button(m[1], 'lk-btn lk-ledge lk-48', r.id + ':owes:bitcoin', function () { // step 51
+          P.payBitcoin({ id: r.id, who: r.people.map(function (p) { return p.name; }).join(', '), cents: r.total_cents, k: r.id + ':owes:bitcoin', out: notIn,
+            paid: function () { (notIn ? payAndCheckIn : markPaid)(r, 'bitcoin', note(), r.id + ':owes:bitcoin'); },
+            checkIn: function () { checkin(r, null, true, r.id + ':owes:bitcoin'); }, done: function () { loadEvent(true); } });
+        });
         return hold(button(m[1], 'lk-btn lk-ledge lk-48', r.id + ':owes:' + m[0], null, lead + ', paid by ' + m[1]), function () {
           if (note().length > 200) return rowError(r, 'The note is over 200 characters. Shorten it.');
           return D.paidWords(r.total_cents, m[1], notIn ? 'Everyone not in yet is checked in.' : null);
@@ -560,13 +565,14 @@
     paid.classList.remove('lk-24');   // a phone shows it at its full size
     var head = [h('p', { class: 'reg-pay-h' }, [paid]), h('p', { class: 'reg-pay' }, [h('b', { text: 'Payment: ' }), line]),
       r.payment_note ? h('p', { class: 'reg-note', text: 'Note: ' + r.payment_note }) : null,
+      r.bitcoin ? h('p', { class: 'reg-note', text: r.bitcoin }) : null,
       r.entries && r.entries.length ? panel(r, 'how', 'How this was paid', [D.entryLines(r.entries)]) : null];
     if (online && r.paypal.paid_online.capture_id) head.push(h('p', { class: 'reg-note reg-cap', text: 'PayPal capture ' + r.paypal.paid_online.capture_id }));
     // Step 50: what went back through PayPal, and the button that sends it.
     if (owner && r.paypal) head.push(P.refunds(r.paypal.payments, { who: r.people[0].name, done: function (said) { state.note = said; loadEvent(true); } }));
     if (!owner && (s === 'comp' || s === 'refunded')) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Only an owner can change a comp or refunded sign-up.' })));
     if (!owner && s === 'unpaid') return h('section', { class: 'reg-paybox' }, head);
-    if (!owner && online) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Paid online. Only an owner can change it.' })));
+    if (!owner && (online || /^In bitcoin/.test(r.bitcoin || ''))) return h('section', { class: 'reg-paybox' }, head.concat(h('p', { class: 'hint', text: 'Paid online. Only an owner can change it.' })));
 
     var options = [['unpaid', 'Unpaid'], ['paid', 'Paid']];
     if (owner) options.push(['comp', 'Comp']);
@@ -596,7 +602,7 @@
     // What each change asks first. A hold is its own answer, and a screen reader's click asks the same words.
     function words(c) {
       return c.to === 'unpaid' ? { title: 'Mark this sign-up unpaid?', text: 'How it was paid, the note and the time are cleared.', yes: 'Mark unpaid' }
-        : c.to === 'refunded' ? { title: 'Mark ' + dollars(r.total_cents) + ' as refunded?', text: 'Do this once the money is back with them.', yes: 'Mark refunded' }
+        : c.to === 'refunded' ? { title: 'Mark ' + dollars(r.total_cents) + ' as refunded?', text: r.payment_method === 'bitcoin' ? 'Send it back from the wallet first: this only writes it down.' : 'Do this once the money is back with them.', yes: 'Mark refunded' }
         : c.to === 'comp' ? { title: 'Mark this sign-up comp?', text: 'They owe nothing.', yes: 'Mark comp' }
         : D.paidWords(r.total_cents, METHOD_WORD[c.method]);
     }

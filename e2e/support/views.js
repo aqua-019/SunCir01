@@ -2272,7 +2272,7 @@ const STEP36 = [
     const done = flag36();
     try {
       await places(page, '#payments');
-      await expect(page.getByRole('heading', { name: 'PayPal payments to check', level: 2 })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Payments to check', level: 2 })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Mark as dealt with' })).toBeVisible();
       await relay49(page);
       return { done };

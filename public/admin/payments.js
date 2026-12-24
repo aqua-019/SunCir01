@@ -46,6 +46,7 @@
       pm.paypal = d.paypal;
       drawFlags();
       P.drawReady(bound('paypal-state')[0], d.paypal);
+      P.drawBitcoin(bound('bitcoin-state')[0], d.bitcoin);
     });
     return loadRecord();
   }
@@ -82,23 +83,23 @@
     });
   }
 
-  // ---------------------------------------------------------------- the PayPal payments to check
+  // ---------------------------------------------------------------- the payments to check, PayPal's and in bitcoin
   function drawFlags() {
     var box = bound('flags')[0], list = state.flags;
     box.textContent = '';
-    if (!list) return box.appendChild(h('p', { class: 'hint lk-said', text: 'The PayPal payments to check couldn\'t be read. Refresh to try again.' }));
+    if (!list) return box.appendChild(h('p', { class: 'hint lk-said', text: 'The payments to check couldn\'t be read. Refresh to try again.' }));
     if (!list.length) return;
     box.appendChild(h('div', { class: 'flags-card' }, [
-      h('h2', { class: 'sub', text: 'PayPal payments to check' }),
+      h('h2', { class: 'sub', text: 'Payments to check' }),
       h('p', { class: 'hint', text: 'Give the money back where they are owed it, or settle it with them. Then mark it here.' }),
       h('ul', { class: 'flag-list lk-rows' }, list.map(function (f) {
         var where = f.event ? f.event.name + (f.event.event_date ? ' · ' + day(f.event.event_date) : '') : 'An event';
         var outside = f.reason === 'already_paid' || f.reason === 'amount_mismatch';   // 0020: it waits for an owner
         return h('li', { class: 'flag' }, [
           h('p', null, [h('b', { text: where + ' · ' + (f.pass_code ? ending(f.pass_code) : 'a sign-up') + (f.removed ? ' (removed)' : '') })]),
-          h('p', { text: P.flagText(f) + (outside ? ' It is not in the total below.' : '') }),
-          h('p', { class: 'hint', text: [P.captureLine(f), f.at ? 'flagged ' + when(f.at) : null].filter(Boolean).join(' · ') }),
-          P.refunds([f], { who: whose(f.pass_code), k: 'flag', done: function (said) { state.note = said; loadPayments(); } }),
+          h('p', { text: (f.text || P.flagText(f)) + (outside ? ' It is not in the total below.' : '') }),
+          h('p', { class: 'hint', text: [f.line || P.captureLine(f), f.at ? 'flagged ' + when(f.at) : null].filter(Boolean).join(' · ') }),
+          f.service ? null : P.refunds([f], { who: whose(f.pass_code), k: 'flag', done: function (said) { state.note = said; loadPayments(); } }),
           h('div', { class: 'row' }, [
             f.event && f.event.slug && !f.removed ? h('a', { class: 'lk-btn lk-clear lk-40', href: '#event/' + f.event.slug, text: 'Open the event' }) : null,
             h('button', { type: 'button', class: 'lk-btn lk-ledge lk-40', text: 'Mark as dealt with', onclick: function () { resolve(f, this); } })
@@ -108,10 +109,10 @@
     ]));
   }
   function resolve(f, btn) {
-    D.ask({ title: 'Mark this PayPal payment as dealt with?', text: 'It leaves this list. Nothing changes in PayPal or on the sign-up.',
+    D.ask({ title: 'Mark this ' + (f.service ? 'bitcoin' : 'PayPal') + ' payment as dealt with?', text: 'It leaves this list. Nothing changes ' + (f.service ? 'in the wallet' : 'in PayPal') + ' or on the sign-up.',
       yes: 'Mark as dealt with', from: btn }, function () {
       busy(btn, true);
-      A.resolvePayment(f.id).then(function (res) {
+      A.resolvePayment(f.id, f.service).then(function (res) {
         busy(btn, false);
         if (!res.ok) return P.failed(res);
         state.note = res.data.changed ? 'Marked as dealt with.' : 'Already dealt with.';
@@ -140,7 +141,7 @@
   function giveBack(m, cents) {
     var it = ' the ' + dollars(cents);
     return m === 'cash' ? 'give' + it + ' back in cash' : m === 'card' ? 'refund' + it + ' on the card reader' : m === 'paypal' ? 'refund' + it + ' in PayPal'
-      : m === 'other' ? 'give' + it + ' back the way it came' : 'send' + it + ' back in ' + WORD[m];
+      : m === 'bitcoin' ? 'send' + it + ' back from the wallet' : m === 'other' ? 'give' + it + ' back the way it came' : 'send' + it + ' back in ' + WORD[m];
   }
 
   // ---------------------------------------------------------------- the screen
@@ -244,6 +245,7 @@
       h('h3', { text: (r ? r.names.join(', ') : 'A sign-up removed since') }),
       h('p', { class: 'hint', text: (d.event ? d.event.name + ' · ' + day(d.event.event_date) + ' · ' : '') + ending(d.pass_code) }),
       D.entryLines(d.entries),
+      d.bitcoin ? h('div', null, d.bitcoin.map(function (line) { return h('p', { class: 'hint', text: 'In bitcoin: ' + line }); })) : null,
       pays.length ? P.refunds(pays, { who: r ? r.names[0] : whose(d.pass_code), done: function (said) { state.note = said; written(d.pass_code); } }) : null,
       pm.wrong ? h('p', { class: 'msg-err', role: 'alert', text: pm.wrong }) : null
     ].concat(next(d, r, link, pays.some(function (p) { return p.can_refund_cents || p.on_its_way_cents; })));
@@ -365,7 +367,7 @@
     pm = fresh();
     pm.seq = seq + 1;
     if (d) d.remove();
-    ['pm', 'flags', 'paypal-state'].forEach(function (n) { bound(n)[0].textContent = ''; });
+    ['pm', 'flags', 'paypal-state', 'bitcoin-state'].forEach(function (n) { bound(n)[0].textContent = ''; });
   }
 
   P.add({ loadPayments: loadPayments, clearPayments: clearPayments });

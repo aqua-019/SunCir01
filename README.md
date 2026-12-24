@@ -277,7 +277,7 @@ Paying at check-in stays the normal way, and nothing about it changed. When PayP
 - Nobody is charged twice: pressing again, coming back twice, or PayPal's own notice arriving as well all end in one
   payment.
 - The overview says whether paying online is on, and whether it is the sandbox (test money) or live. Owners also see
-  "PayPal payments to check" when something needs a person: a payment for a sign-up that was already paid another
+  "Payments to check" when something needs a person: a payment for a sign-up that was already paid another
   way, a sign-up removed after paying, an amount that did not match, a partial refund, a reversal or a dispute.
   Each says what to do in plain words. Refund in PayPal, then press "Mark as dealt with".
 - Refunds happen in PayPal only. Once PayPal's webhook is set up, a full refund there marks the sign-up refunded here

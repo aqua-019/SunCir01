@@ -309,7 +309,7 @@
         'Owners: open Payments, under More, find the payment and tap it. Or open the sign-up itself.',
         'Paid online? Press Refund through PayPal. Choose all of it or a part, then press and hold. It goes back to the account or card that paid, and cannot be undone.',
         'On its way means PayPal has it and has not sent it yet. It changes by itself. Ask PayPal again looks now.',
-        'Paid another way? Give the money back first, the way it came. Then press and hold Hold to record the refund: it only writes it down, for the whole amount.',
+        'Paid another way? Give the money back first, the way it came: bitcoin goes back from the wallet. Then press and hold Hold to record the refund: it only writes it down, for the whole amount.',
         'Refund a sign-up before you remove it: once it is gone, a refund by hand cannot be recorded.'
       ],
       keywords: ['refund', 'give back', 'money back', 'send back', 'part', 'on its way', 'return', 'cancel', 'cash', 'paypal', 'venmo', 'payment'] },
@@ -321,13 +321,13 @@
         'It holds names and pass codes, so keep it with the books. Each download is written to Activity.'
       ],
       keywords: ['download', 'csv', 'spreadsheet', 'books', 'accountant', 'tax', 'bookkeeping', 'export', 'payments', 'file'] },
-    { id: 'payments', title: 'How do I deal with a PayPal payment to check?', go: '#payments',
+    { id: 'payments', title: 'How do I deal with a payment to check?', go: '#payments',
       steps: [
         'Owners: open Payments, under More. Each one says what happened.',
-        'Is the money theirs? Press Refund through PayPal beside it. A dispute is answered in PayPal, not here.',
+        'Is the money theirs? Press Refund through PayPal beside it, or send bitcoin back from the wallet. A dispute is answered in PayPal, not here.',
         'Once it is dealt with, press Mark as dealt with. That moves no money and changes nothing on the sign-up.'
       ],
-      keywords: ['paypal', 'payment', 'refund', 'dispute', 'flag', 'check', 'twice', 'reversed', 'sandbox', 'online'] },
+      keywords: ['paypal', 'bitcoin', 'payment', 'refund', 'dispute', 'flag', 'check', 'twice', 'short', 'reversed', 'sandbox', 'online'] },
     { id: 'paypal-ready', title: 'Is PayPal ready?', go: '#payments',
       steps: [
         'Owners: open Payments, under More. Is PayPal ready? has a line for each part. ✓ is ready, ! is missing or wrong, ? is not known yet.',
@@ -336,6 +336,22 @@
         'A key is never typed into the portal and never shown by it. If anybody asks you to, it is not us.'
       ],
       keywords: ['paypal', 'ready', 'keys', 'client id', 'secret', 'sandbox', 'live', 'webhook', 'notifications', 'check now', 'turn on', 'vercel', 'online'] },
+    { id: 'bitcoin', title: 'How do I take bitcoin?', go: '#today',
+      steps: [
+        'On the door screen or in Sign-ups, press Bitcoin on a sign-up that owes. For a walk-up, add them with Pays later first.',
+        'Show a code fills the screen: they scan it with their wallet and pay. Lightning is instant, On-chain takes about ten minutes. It marks them paid by itself.',
+        'The price is held for 15 minutes. If it runs out nothing was taken: press Get a new code.',
+        'They paid you already, wallet to wallet? Press and hold Already paid me.',
+        'Too little came? The code asks for the rest, and an owner sees it on Payments.'
+      ],
+      keywords: ['bitcoin', 'btc', 'lightning', 'on-chain', 'wallet', 'sats', 'satoshis', 'code', 'invoice', 'door', 'scan', 'crypto', 'pay'] },
+    { id: 'bitcoin-ready', title: 'Is Bitcoin ready?', go: '#payments',
+      steps: [
+        'Owners: open Payments, under More. Is Bitcoin ready? has a line for each part, and Check now asks the service. Until each is right, nobody is offered it.',
+        'It also says whether the bitcoin is kept or turned into dollars.',
+        'See a sample invoice opens one to show people, with made-up numbers. It is not a payment, and nothing is recorded.'
+      ],
+      keywords: ['bitcoin', 'ready', 'sample', 'demo', 'show', 'invoice', 'service', 'key', 'dollars', 'keep', 'turn on', 'check now'] },
     { id: 'setup', title: 'How is the site set up?', go: '#setup',
       steps: [
         'Open How the site is set up, under More.',

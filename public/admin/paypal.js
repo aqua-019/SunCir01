@@ -4,7 +4,7 @@
    Payments: a line for each part, and Check now, which asks PayPal. docs/paypal.md, "Refunds" and "Is PayPal ready?".
 
    Loaded with Payments' own files, or the first time a sign-up paid online opens (admin.js's refunds()). A classic
-   script: it adds drawRefunds and drawReady to SCPORTAL. Every call goes through window.SCADMIN (api.js), and everything
+   script: it adds drawRefunds, drawReady and readyCard (Bitcoin's card is drawn with it too) to SCPORTAL. Every call goes through window.SCADMIN (api.js), and everything
    the server sends goes on the page as text, never as HTML. No key is ever asked for, sent or shown here. */
 (function () {
   'use strict';
@@ -105,7 +105,6 @@
   }
 
   // ---------------------------------------------------------------- is PayPal ready?
-  var GUIDE = 'https://github.com/aqua-019/SunCir01/blob/main/docs/paypal-turn-on.md';
   var PART = { built: 'Checkout, receipts and refunds', keys: 'Client ID and secret', mode: 'Sandbox or live', webhook: 'Notifications from PayPal', links: 'Links in emails' };
   /** What a line says, by its code. l: the line; r: the whole answer. */
   var SAYS = {
@@ -163,44 +162,57 @@
     ];
   }
 
-  /** p: the overview's paypal. The card is open while something is missing, until it is closed here for that. */
-  function drawReady(box, p) {
-    var r = P.state.ready || p, w = P.paypalWords(p), KEY = 'sc-pp-closed', shut = false;
-    box.hidden = !r || !r.lines;
+  /** A way of paying's card on Payments: open while something is missing, until it is closed here for that. o: { title, key:
+   *  what its being closed is kept under, state, ok, ready, head, more, rows: [name, line, words], after: what follows them,
+   *  acts: more buttons, guide: its doc, asked, check(): a promise of an answer, then(d): draws it, and answers what to say }. */
+  function readyCard(box, o) {
+    var shut = false;
+    box.hidden = false;
     box.textContent = '';
-    if (box.hidden) return;
-    try { shut = localStorage.getItem(KEY) === r.state; } catch (e) { /* not kept */ }
+    try { shut = localStorage.getItem(o.key) === o.state; } catch (e) { /* not kept */ }
     var check = h('button', { type: 'button', class: 'lk-btn lk-ledge lk-48', text: 'Check now', onclick: function () {
       P.busy(check, true);
-      A.checkPayPal().then(function (res) {
+      o.check().then(function (res) {
         P.busy(check, false);
         if (!res.ok) return P.failed(res);
-        P.state.ready = res.data;
         if (P.state.screen !== 'payments') return;
-        drawReady(box, p);
+        var words = o.then(res.data);
         box.querySelector('.lk-fold').open = true;
         box.querySelector('button').focus();
-        P.note(P.paypalWords(p).head);
+        P.note(words);
       });
     } });
     var fold = h('details', { class: 'pr lk-fold', ontoggle: function () {
-      try { if (fold.open) localStorage.removeItem(KEY); else localStorage.setItem(KEY, r.state); } catch (e) { /* not kept */ }
+      try { if (fold.open) localStorage.removeItem(o.key); else localStorage.setItem(o.key, o.state); } catch (e) { /* not kept */ }
     } }, [
-      h('summary', null, ['Is PayPal ready?', mark(w.ok ? r.state === 'ready' || null : false, w.ok && r.state !== 'ready' ? 'Not checked' : r.state === 'ready' ? 'Ready' : 'Not yet')]),
+      h('summary', null, [o.title, mark(o.ok ? o.ready || null : false, o.ok && !o.ready ? 'Not checked' : o.ready ? 'Ready' : 'Not yet')]),
       h('div', { class: 'pr-in lk-panel' }, [
-        h('p', { class: 'pr-head' }, [h('b', { text: w.head }), w.more]),
-        h('dl', { class: 'setup' }, r.lines.map(function (l) {
+        h('p', { class: 'pr-head' }, [h('b', { text: o.head }), o.more]),
+        h('dl', { class: 'setup' }, o.rows.map(function (r) {
+          var l = r[1];
           return h('div', { class: 'su-row' }, [
-            h('dt', null, [h('b', { text: PART[l.part] }), mark(l.ok, l.ok ? 'Ready' : l.ok === false ? 'Not yet' : l.code === 'preview' ? 'Not here' : 'Not known')]),
-            h('dd', { text: says(l, r) })
+            h('dt', null, [h('b', { text: r[0] }), mark(l.ok, l.ok ? 'Ready' : l.ok === false ? 'Not yet' : l.code === 'preview' ? 'Not here' : 'Not known')]),
+            h('dd', { text: r[2] })
           ]);
         }))
-      ].concat(values(r), h('div', { class: 'pm-acts' }, [check, h('a', { class: 'lk-btn lk-clear lk-48', href: GUIDE, target: '_blank', rel: 'noopener', text: 'The guide' })]),
-        h('p', { class: 'hint', text: r.checked_at ? 'Asked PayPal ' + D.when(r.checked_at) + '.' : 'PayPal has not been asked since this page was opened.' })))
+      ].concat(o.after || [], h('div', { class: 'pm-acts' }, [check].concat(o.acts || [], h('a', { class: 'lk-btn lk-clear lk-48', href: o.guide, target: '_blank', rel: 'noopener', text: 'The guide' }))),
+        h('p', { class: 'hint', text: o.asked })))
     ]);
-    fold.open = !w.ok && !shut;
+    fold.open = !o.ok && !shut;
     box.appendChild(fold);
   }
 
-  P.add({ drawRefunds: drawRefunds, drawReady: drawReady });
+  /** p: the overview's paypal. */
+  function drawReady(box, p) {
+    var r = P.state.ready || p, w = P.paypalWords(p);
+    if (!r || !r.lines) { box.hidden = true; return; }
+    readyCard(box, {
+      title: 'Is PayPal ready?', key: 'sc-pp-closed', state: r.state, ok: w.ok, ready: w.ok && r.state === 'ready', head: w.head, more: w.more,
+      rows: r.lines.map(function (l) { return [PART[l.part], l, says(l, r)]; }), after: values(r), guide: 'https://github.com/aqua-019/SunCir01/blob/main/docs/paypal-turn-on.md',
+      asked: r.checked_at ? 'Asked PayPal ' + D.when(r.checked_at) + '.' : 'PayPal has not been asked since this page was opened.',
+      check: A.checkPayPal, then: function (d) { P.state.ready = d; drawReady(box, p); return P.paypalWords(p).head; }
+    });
+  }
+
+  P.add({ drawRefunds: drawRefunds, drawReady: drawReady, readyCard: readyCard });
 })();

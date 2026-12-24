@@ -1,0 +1,16 @@
+/* The Bitcoin code at the door (step 51), loaded with bitcoin.js: the two ways as a small window, and the code on the whole
+   screen, as large as the screen lets it be, for the person across the table to scan. The code keeps its own two colours
+   in every set (lib/bitcoin/code.js draws it), for a camera reads dark on light. */
+.btc-dlg .adm-dlg-b{display:grid;gap:var(--s-2)}
+.btc-dlg .adm-dlg-b>p{margin:0 0 var(--s-2)}
+.btc-dlg .lk-head .hint{margin:var(--s-1) 0 0}
+.btc-dlg.full{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0}
+.btc-dlg.full .adm-dlg-b{flex:1;align-content:center;justify-items:center;gap:var(--s-3);text-align:center}
+.btc-dlg.full .adm-dlg-b>p{margin:0;max-width:34rem}
+.btc-code{width:min(100%,34rem,62dvh);overflow:hidden;border-radius:var(--r-raised)}
+.btc-code img{display:block;width:100%;height:auto}
+.btc-n{color:var(--ink-2);font-variant-numeric:tabular-nums}
+.btc-n b{color:var(--ink);font-size:var(--fs-name)}
+.btc-said{min-height:1.5em;color:var(--ink);font-size:var(--fs-lead);font-weight:600}
+.btc-mark{display:grid;place-items:center;width:112px;height:112px;border-radius:var(--r-pill);background:var(--fill-well);box-shadow:var(--ring) var(--neutral);font:800 var(--fs-title)/1 var(--font-d)}
+.btc-mark.btc-paid{color:var(--ok);box-shadow:var(--ring) var(--ok)}

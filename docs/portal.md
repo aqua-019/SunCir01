@@ -103,7 +103,7 @@ them. A row a role may not act on is never in that role's answer.
 | "N volunteers to confirm" (step 26) | owners, staff | the next event (as below) has volunteer offers still Offered | the event's Volunteers |
 | "No flyer yet", with the event and its date (step 40) | owners, staff | an open event in the next 30 days with no flyer on the site (none, or only hidden ones) | the event's Photos |
 | Pass emails waiting, with the batch-by-batch send | owners | email on and passes waiting | sends them there |
-| "N PayPal payments to check" | owners | flagged payments nobody dealt with | `#payments` |
+| "N payments to check" | owners | flagged payments nobody dealt with | `#payments` |
 | "N emails to entrants not finished" | owners | unfinished messages to entrants | `#email/unfinished` |
 | "N uploads not finished" | owners | uploads unfinished for more than 24 hours | `#media/unfinished` |
 | "Changes to the site not published", by whom and when | owners, staff | a site draft | `#editor` |
@@ -168,7 +168,7 @@ step 23 made it, with no Waitlist group and no notes, and until 0016 is applied 
   yet."
 - **More** (`#more`): Photos and video; Email, Team and Payments (owners); How the site is set up; How do I…; Portal
   colours (step 28); Change password; Sign out.
-- **Payments** (`#payments`, owners): "Is PayPal ready?" with Check now (step 50); the PayPal payments to check, with Open
+- **Payments** (`#payments`, owners): "Is PayPal ready?" with Check now (step 50); the payments to check, with Open
   the event, the refund and Mark as dealt with, whenever there is one; and from step 49 the payments record: the total by way of paying, filters
   kept in the address, the list with each sign-up's receipt, Record a payment, Record a refund and Download. What it is
   and how it adds up: [payments.md](payments.md).
@@ -209,7 +209,7 @@ the number on Messages and Messages' "Email is off" when the portal opens on ano
 - "Email is off": Messages, as before, and How the site is set up.
 - PayPal's state line: Payments and How the site is set up.
 - The new messages tile: Today's row, and the number on Messages.
-- The PayPal payments to check, tile and list: Today's row (owners), and Payments.
+- The payments to check, tile and list: Today's row (owners), and Payments.
 - The waiting pass emails, tile and send: Today's row (owners), the same send moved whole.
 - New event: Events, and Today when no event is coming up.
 - Each event's card: its name, status and date, going, spots and unpaid on its row in Events; going (adults and

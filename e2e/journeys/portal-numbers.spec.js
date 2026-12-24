@@ -59,7 +59,7 @@ test('the owner\'s Numbers: the chart, the same numbers as a table, and a downlo
     // Owners: how people paid, and who came back (by email and name).
     await expect(page.getByRole('heading', { name: 'How people paid' })).toBeVisible();
     const paid = page.getByRole('table', { name: FALL.name, exact: true });
-    await expect(paid.getByRole('row', { name: /^Paid online with PayPal/ })).toContainText('$20.00');
+    await expect(paid.getByRole('row', { name: /^Paid online/ })).toContainText('$20.00');
     await expect(paid.getByRole('row', { name: /^Comp/ })).toContainText('$40.00');
     await expect(page.getByRole('heading', { name: 'Returning athletes' })).toBeVisible();
     await expect(page.getByText('matched by email and name')).toBeVisible();
