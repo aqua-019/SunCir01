@@ -2800,11 +2800,15 @@ const STEP49 = [
       await route.fulfill({ response, json: { ...await response.json(), events: [], total_cents: 0, count: 0, parts: [], entries: [], next: null } });
     });
     await expect(page.getByText(/^No payments yet\./)).toBeVisible();
+    await settle(page);
+    await relayTabs(page);
     return {};
   } },
   { name: 'portal-payments-not-ready', kind: 'portal-places', known: 'portal-payments', open: async ({ page }) => {
     await answer49(page, (route) => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'payments_not_ready', message: RECORD_NOT_READY } }) }));
     await expect(page.getByRole('link', { name: 'See the numbers' })).toBeVisible();
+    await settle(page);
+    await relayTabs(page);
     return {};
   } },
   { name: 'portal-signup-paid', kind: 'portal-places', known: 'portal-event-signups', open: with49(`#event/wl-${BOOKS_49}-d`, async (page) => {
