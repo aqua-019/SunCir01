@@ -33,6 +33,8 @@ test('from the settings alone: nothing, half and all of it, sandbox and live whe
   const all = { ...KEYS, ...EMAIL, PAYPAL_ENV: 'live', VERCEL_ENV: 'production', SITE_URL: 'https://sunset-circuit.com' };
   assert.deepEqual([yes(readyLines(all)), readyState(readyLines(all))], ['y-y-y', 'set']);
 
+  assert.equal(readyState(readyLines({ ...all, RESEND_API_KEY: '' })), 'set', 'the links in emails can wait');
+
   const mode = (PAYPAL_ENV, VERCEL_ENV) => { const { ok, code, want } = readyLines({ PAYPAL_ENV, VERCEL_ENV })[2]; return [ok, code, want]; };
   assert.deepEqual(mode('live', 'production'), [true, 'fits', 'live']);
   assert.deepEqual(mode('sandbox', 'production'), [false, 'sandbox_on_live', 'live']);
@@ -55,10 +57,11 @@ test('the webhook’s address: the live site’s own, and a preview’s branch a
   assert.equal(at({ VERCEL_ENV: 'preview', VERCEL_BRANCH_URL: 'suncirc-git-step-50-aquatic.vercel.app', SITE_URL: 'https://sunset-circuit.com' }, 'https://suncirc-abc123.vercel.app/x'), `${SITE}/api/pay/webhook`);
 });
 
-test('the events: docs/paypal.md’s table, the check and the stand-in PayPal have the same ones', () => {
-  const doc = readFileSync(new URL('../docs/paypal.md', import.meta.url), 'utf8');
-  const table = doc.slice(doc.indexOf('Subscribe the webhook to:'), doc.indexOf('Any other event'));
-  assert.deepEqual([...table.matchAll(/`([A-Z-]+(?:\.[A-Z-]+)+)`/g)].map((m) => m[1]).sort(), [...WEBHOOK_EVENTS].sort());
+test('the events: docs/paypal.md’s table, the page for the call, the check and the stand-in PayPal have the same ones', () => {
+  const read = (name) => readFileSync(new URL(`../docs/${name}.md`, import.meta.url), 'utf8'), doc = read('paypal');
+  const named = (s) => [...s.matchAll(/`([A-Z-]+(?:\.[A-Z-]+)+)`/g)].map((m) => m[1]).sort();
+  assert.deepEqual(named(doc.slice(doc.indexOf('Subscribe the webhook to:'), doc.indexOf('Any other event'))), [...WEBHOOK_EVENTS].sort());
+  assert.deepEqual(named(read('paypal-turn-on')), [...WEBHOOK_EVENTS].sort());
   for (const e of WEBHOOK_EVENTS) assert.ok(PAYPAL_EVENTS.includes(e), e);
 });
 

@@ -176,10 +176,10 @@
   /** Paying online in one word and one line, from the server's one-word answer (step 50: lib/pay/ready.js). Never a key or an
    *  id. state.ready: what PayPal itself said, when an owner asked it on Payments since the page was opened. */
   function paypalWords(p) {
-    var now = (state.ready || p).state, on = p.configured, test = on && p.env === 'sandbox' ? ' In sandbox: no real money moves, and only sign-ups on test addresses are marked paid.' : '';
+    var now = (state.ready || p).state, on = p.configured, test = on && p.env === 'sandbox' ? ' In sandbox: no real money moves, and only sign-ups on test addresses are marked paid.' : '', mail = p.links_in_email ? '' : ' Emails carry no link to pay.';
     return now === 'waiting' ? { word: 'Off', head: 'PayPal is built. It waits for keys.', more: ' Until then everyone pays at check-in.' }
       : now === 'not_yet' ? { word: on ? 'Not ready' : 'Off', head: on ? 'Paying online is on, but something is missing or wrong.' : 'PayPal is not ready yet.', more: on ? test : ' Until then everyone pays at check-in.' }
-        : { word: now === 'ready' ? 'Ready' : 'On', ok: true, head: now === 'ready' ? 'PayPal is ready.' : 'Paying online with PayPal is on.', more: test };
+        : { word: now === 'ready' ? 'Ready' : 'On', ok: true, head: now === 'ready' ? 'PayPal is ready.' : 'Paying online with PayPal is on.', more: test + mail };
   }
 
   // ---------------------------------------------------------------- How the site is set up (owners and staff)

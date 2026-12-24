@@ -202,7 +202,7 @@ test('the card with nothing set: it waits for keys, says where each goes, takes 
   await expect(card(page).getByRole('heading', { name: 'The four values it waits for' })).toBeVisible();
   await expect(card(page).locator('.pr-vals > li > b')).toHaveText(['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_ENV', 'PAYPAL_WEBHOOK_ID']);
   await expect(card(page).locator('.pr-vals')).toContainText('/api/pay/webhook');
-  await expect(card(page).getByRole('link', { name: 'The guide' })).toHaveAttribute('href', /\/docs\/paypal\.md#turn-paying-online-on$/);
+  await expect(card(page).getByRole('link', { name: 'The guide' })).toHaveAttribute('href', /\/docs\/paypal-turn-on\.md$/);
   await expect(card(page).locator('input, textarea, select')).toHaveCount(0);
   await card(page).locator('summary').click();
   await page.reload();

@@ -80,8 +80,8 @@ test('the templates, public/ and the seeds have no other link to another site, b
   const files = [...filesUnder('site/templates'), ...filesUnder('public'), ...readdirSync(join(ROOT, 'scripts')).filter((f) => /seed.*\.mjs$/.test(f)).map((f) => `scripts/${f}`)];
   assert.ok(files.length > 60, `${files.length} files read`);
   const guides = files.flatMap((f) => addressesIn(read(f)).filter((url) => url.startsWith(OUR_DOCS)).map((url) => [f, url]));
-  assert.deepEqual(guides, [['public/admin/paypal.js', `${OUR_DOCS}paypal.md#turn-paying-online-on`]]);
-  assert.match(read('docs/paypal.md'), /^## Turn paying online on$/m);
+  assert.deepEqual(guides, [['public/admin/paypal.js', `${OUR_DOCS}paypal-turn-on.md`]]);
+  assert.match(read('docs/paypal-turn-on.md'), /^# Turning PayPal on$/m);
   const bad = files.flatMap((f) => addressesIn(read(f)).filter((url) => !NOT_LINKS.some((n) => n.test(url)) && !url.startsWith(OUR_DOCS))
     .map((url) => [f, url, wrong(url)]).filter(([, , w]) => w));
   assert.deepEqual(bad, []);

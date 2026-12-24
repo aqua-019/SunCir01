@@ -104,7 +104,7 @@
   }
 
   // ---------------------------------------------------------------- is PayPal ready?
-  var GUIDE = 'https://github.com/aqua-019/SunCir01/blob/main/docs/paypal.md#turn-paying-online-on';
+  var GUIDE = 'https://github.com/aqua-019/SunCir01/blob/main/docs/paypal-turn-on.md';
   var PART = { built: 'Checkout, receipts and refunds', keys: 'Client ID and secret', mode: 'Sandbox or live', webhook: 'Notifications from PayPal', links: 'Links in emails' };
   /** What a line says, by its code. l: the line; r: the whole answer. */
   var SAYS = {
