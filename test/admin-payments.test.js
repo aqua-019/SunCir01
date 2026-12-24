@@ -183,7 +183,8 @@ test('overview: whether paying online is on, sandbox or live, and the webhook an
   const w = world();
   const r = await w.call('GET', 'overview');
   assert.equal(r.status, 200);
-  assert.deepEqual(r.data.paypal, { configured: true, env: 'sandbox', webhook: true, links_in_email: true });
+  const four = ({ configured, env, webhook, links_in_email }) => ({ configured, env, webhook, links_in_email }); // the rest (step 50): test/paypal-ready.test.js
+  assert.deepEqual(four(r.data.paypal), { configured: true, env: 'sandbox', webhook: true, links_in_email: true });
   const text = JSON.stringify(r.data);
   for (const secret of ['AXid', 'ELsecret', 'WH-1']) assert.ok(!text.includes(secret), `${secret} is never answered`);
 
@@ -194,7 +195,7 @@ test('overview: whether paying online is on, sandbox or live, and the webhook an
     [{ ...PAYPAL, PAYPAL_WEBHOOK_ID: '', SITE_URL: '' }, { configured: true, env: 'sandbox', webhook: false, links_in_email: false }],
   ]) {
     const o = await world({ env }).call('GET', 'overview');
-    assert.deepEqual(o.data.paypal, want, JSON.stringify(env));
+    assert.deepEqual(four(o.data.paypal), want, JSON.stringify(env));
   }
 });
 

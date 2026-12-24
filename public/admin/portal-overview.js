@@ -173,15 +173,13 @@
     });
   }
 
-  // Whether paying online is on, and in which PayPal environment. Never a key or an id.
+  /** Paying online in one word and one line, from the server's one-word answer (step 50: lib/pay/ready.js). Never a key or an
+   *  id. state.ready: what PayPal itself said, when an owner asked it on Payments since the page was opened. */
   function paypalWords(p) {
-    if (!p) return null;
-    if (!p.configured) return { head: 'Paying online is off.', more: ['Nobody is offered PayPal: everyone pays at check-in.'] };
-    var more = [];
-    if (p.env === 'sandbox') more.push('No real money moves, and only sign-ups on test addresses are marked paid.');
-    if (p.webhook === false) more.push('PayPal\'s notifications are not set up, so a payment is marked paid only when the payer comes back to the pay page, and refunds made in PayPal are not seen here.');
-    if (p.links_in_email === false) more.push('Emails carry no pay link until SITE_URL is set.');
-    return { head: p.env === 'sandbox' ? 'Paying online is on, in PayPal sandbox (test) mode.' : 'Paying online with PayPal is on (live).', more: more };
+    var now = (state.ready || p).state, on = p.configured, test = on && p.env === 'sandbox' ? ' In sandbox: no real money moves, and only sign-ups on test addresses are marked paid.' : '';
+    return now === 'waiting' ? { word: 'Off', head: 'PayPal is built. It waits for keys.', more: ' Until then everyone pays at check-in.' }
+      : now === 'not_yet' ? { word: on ? 'Not ready' : 'Off', head: on ? 'Paying online is on, but something is missing or wrong.' : 'PayPal is not ready yet.', more: on ? test : ' Until then everyone pays at check-in.' }
+        : { word: now === 'ready' ? 'Ready' : 'On', ok: true, head: now === 'ready' ? 'PayPal is ready.' : 'Paying online with PayPal is on.', more: test };
   }
 
   // ---------------------------------------------------------------- How the site is set up (owners and staff)
@@ -201,15 +199,7 @@
       : 'Nothing is emailed: messages from the site are saved in Messages, and every email the site would have sent is listed in Email as not sent.'));
     if (p) {
       var w = paypalWords(p);
-      kids = kids.concat(setting('Paying online', !!p.configured, !p.configured ? 'Off' : p.env === 'sandbox' ? 'Sandbox (test)' : 'Live', w.head + (w.more.length && !p.configured ? ' ' + w.more.join(' ') : '')));
-      if (p.configured) {
-        kids = kids.concat(setting('PayPal\'s notifications', p.webhook !== false, p.webhook !== false ? 'Set up' : 'Not set up', p.webhook !== false
-          ? 'Payments and refunds made in PayPal are seen here.'
-          : 'A payment is marked paid only when the payer comes back to the pay page, and refunds made in PayPal are not seen here.'));
-        kids = kids.concat(setting('Pay links in emails', p.links_in_email !== false, p.links_in_email !== false ? 'On' : 'Off', p.links_in_email !== false
-          ? 'Passes and reminders to unpaid sign-ups carry a link to pay online.'
-          : 'Emails carry no pay link until SITE_URL is set.'));
-      }
+      kids = kids.concat(setting('Paying online', w.ok, w.word, w.head + w.more + (state.me && state.me.role === 'owner' ? ' Payments says how each part stands.' : '')));
     }
     kids = kids.concat(setting('Uploads', !!media.configured, media.configured ? 'On' : 'Off', media.configured
       ? 'Photos and videos can be uploaded from Photos and video, and from an event\'s Photos.'
@@ -257,6 +247,7 @@
   // Sign-out: nothing read is kept.
   function clearOverview() {
     ov = { data: null, at: 0, gen: ov.gen + 1 };
+    state.ready = null;
     rows = { box: null, sig: {}, el: {}, heads: {} };
     ['events', 'setup', 'ev-also'].forEach(function (n) {
       bound(n).forEach(function (el) { el.textContent = ''; el.removeAttribute('data-slug'); });

@@ -45,7 +45,7 @@
       state.flags = Array.isArray(d.payment_flags) ? d.payment_flags : null;
       pm.paypal = d.paypal;
       drawFlags();
-      drawState(d.paypal);
+      P.drawReady(bound('paypal-state')[0], d.paypal);
     });
     return loadRecord();
   }
@@ -82,13 +82,7 @@
     });
   }
 
-  // ---------------------------------------------------------------- PayPal: the payments to check, and how it is set up
-  function drawState(p) {
-    var el = bound('paypal-state')[0], w = P.paypalWords(p);
-    el.textContent = '';
-    el.hidden = !w;
-    if (w) { el.appendChild(h('b', { text: w.head })); el.appendChild(document.createTextNode(w.more.length ? ' ' + w.more.join(' ') : '')); }
-  }
+  // ---------------------------------------------------------------- the PayPal payments to check
   function drawFlags() {
     var box = bound('flags')[0], list = state.flags;
     box.textContent = '';

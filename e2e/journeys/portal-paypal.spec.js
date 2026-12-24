@@ -177,3 +177,91 @@ test('staff see no refund, and cannot send one; with PayPal off nobody can', asy
   expect((await adminCall(page, 'payments/refund', { id, refunded_cents: 0 })).status).toBe(503);
   expect((await fakes.state()).paypal.refunds).toHaveLength(0);
 });
+
+// ---------------------------------------------------------------- is PayPal ready?
+const card = (page) => page.locator('details').filter({ has: page.locator('summary', { hasText: 'Is PayPal ready?' }) });
+const line = (page, part) => card(page).locator('.su-row').filter({ has: page.getByText(part, { exact: true }) });
+async function openPayments(page) {
+  await page.goto('/admin/#payments');
+  await expect(card(page)).toBeVisible();
+}
+async function says(page, lines) {
+  for (const [part, word, text] of lines) { await expect(line(page, part)).toContainText(word); await expect(line(page, part)).toContainText(text); }
+}
+
+test('the card with nothing set: it waits for keys, says where each goes, takes none, and stays closed once closed', { tag: '@phone' }, async ({ page, settings }) => {
+  await settings({ paypal: false });
+  await signIn(page, 'owner');
+  await openPayments(page);
+  await expect(card(page)).toHaveAttribute('open', '');
+  await expect(card(page)).toContainText('PayPal is built. It waits for keys.');
+  await says(page, [
+    ['Checkout, receipts and refunds', 'Ready', 'Built, and always ready.'], ['Client ID and secret', 'Not yet', 'Not set: PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET.'],
+    ['Sandbox or live', 'Not yet', 'Not set: PAYPAL_ENV.'], ['Notifications from PayPal', 'Not yet', 'Not set: PAYPAL_WEBHOOK_ID.'],
+  ]);
+  await expect(card(page).getByRole('heading', { name: 'The four values it waits for' })).toBeVisible();
+  await expect(card(page).locator('.pr-vals > li > b')).toHaveText(['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_ENV', 'PAYPAL_WEBHOOK_ID']);
+  await expect(card(page).locator('.pr-vals')).toContainText('/api/pay/webhook');
+  await expect(card(page).getByRole('link', { name: 'The guide' })).toHaveAttribute('href', /\/docs\/paypal\.md#turn-paying-online-on$/);
+  await expect(card(page).locator('input, textarea, select')).toHaveCount(0);
+  await card(page).locator('summary').click();
+  await page.reload();
+  await expect(card(page)).toBeVisible();
+  await expect(card(page)).not.toHaveAttribute('open');
+  // How the site is set up has the same answer, in one line.
+  await page.goto('/admin/#setup');
+  await expect(page.locator('.su-row').filter({ hasText: 'Paying online' })).toContainText('PayPal is built. It waits for keys.');
+});
+
+test('the card half set: what is missing alone, before and after PayPal is asked', async ({ page, settings }) => {
+  await settings({ paypal: 'half' });
+  await signIn(page, 'owner');
+  await openPayments(page);
+  await expect(card(page)).toContainText('Paying online is on, but something is missing or wrong.');
+  await expect(card(page).locator('.pr-vals > li > b')).toHaveText(['PAYPAL_WEBHOOK_ID']);
+  await card(page).getByRole('button', { name: 'Check now' }).click();
+  await says(page, [['Client ID and secret', 'Ready', 'PayPal takes them.'], ['Notifications from PayPal', 'Not yet', 'Not set: PAYPAL_WEBHOOK_ID.'], ['Links in emails', 'Not yet', 'Not set: SITE_URL.']]);
+});
+
+test('the card with all of it set: ready once PayPal is asked; events missing there are named; six checks an hour', { tag: '@phone' }, async ({ page, request, settings }) => {
+  await settings({ paypal: true });
+  await signIn(page, 'owner');
+  await openPayments(page);
+  await expect(card(page)).not.toHaveAttribute('open');
+  await expect(card(page).locator('summary')).toContainText('Not checked');
+  await card(page).locator('summary').click();
+  const check = card(page).getByRole('button', { name: 'Check now' });
+  await check.click();
+  await expect(card(page).locator('summary')).toContainText(/Ready$/);
+  await says(page, [['Client ID and secret', 'Ready', 'PayPal takes them.'], ['Sandbox or live', 'Ready', 'Sandbox, away from the live site'], ['Notifications from PayPal', 'Ready', 'every event is there'], ['Links in emails', 'Ready', 'carry the link to pay']]);
+  await expect(check).toBeFocused();
+  await expect(card(page)).toContainText('Asked PayPal');
+
+  await request.post('/__fakes/paypal/webhook', { data: { without: ['PAYMENT.REFUND.FAILED'] } });
+  await check.click();
+  await says(page, [['Notifications from PayPal', 'Not yet', 'Events missing in PayPal: PAYMENT.REFUND.FAILED.']]);
+  await request.post('/__fakes/paypal/webhook', { data: { url: 'https://elsewhere.example/hook' } });
+  await check.click();
+  await says(page, [['Notifications from PayPal', 'Not yet', 'They go to another address. In PayPal it must be https://']]);
+  await expect(card(page)).not.toContainText('elsewhere');
+  for (let n = 0; n < 3; n++) expect((await adminCall(page, 'payments/check', {})).status).toBe(200);
+  await check.click();
+  await expect(page.getByText('PayPal has been asked six times in the last hour. Wait a while, then check again.')).toBeVisible();
+});
+
+test('the card with a key PayPal refuses; staff see one line and cannot check', async ({ page, settings }) => {
+  await settings({ paypal: 'refused' });
+  await signIn(page, 'owner');
+  await openPayments(page);
+  await card(page).locator('summary').click();
+  await card(page).getByRole('button', { name: 'Check now' }).click();
+  await says(page, [['Client ID and secret', 'Not yet', 'PayPal does not take them.'], ['Notifications from PayPal', 'Not known', 'once PayPal takes the client ID and secret']]);
+  // A page an owner left open says it on How the site is set up too.
+  await page.goto('/admin/#setup');
+  await expect(page.locator('.su-row').filter({ hasText: 'Paying online' })).toContainText('something is missing or wrong');
+  await page.context().clearCookies();
+  await signIn(page, 'staff');
+  await page.reload();
+  await expect(page.locator('.su-row').filter({ hasText: 'Paying online' })).toContainText('Paying online with PayPal is on.');
+  expect((await adminCall(page, 'payments/check', {})).status).toBe(403);
+});

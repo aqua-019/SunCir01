@@ -15,6 +15,16 @@
 .pm,.pm-side,.pm-main{display:grid;gap:var(--s-4);align-content:start;min-width:0}
 .pm[aria-busy="true"]{opacity:.6}
 
+/* Is PayPal ready? (step 50): a line for each part, in the rows of "How the site is set up", and the values it waits for */
+.pr{margin-bottom:var(--s-4)}
+.pr>summary{gap:var(--s-3)}
+.pr-in{display:grid;gap:var(--s-3);margin-top:var(--s-2);padding:var(--s-4)}
+.pr-in>*{margin:0}
+.pr .su-row{padding-inline:0}
+.pr dd,.pr-vals{overflow-wrap:anywhere}
+.pr-vals{list-style:decimal;display:grid;gap:var(--s-2);padding-left:var(--s-4);font-size:var(--fs-small);color:var(--ink-2)}
+.pr-vals b{display:block;color:var(--ink)}
+
 /* The total, and its parts as a bar (over its words, which say the same) and as chips to choose by */
 .pm-sum{display:grid;gap:var(--s-3);padding:var(--s-4)}
 .pm-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s-3);margin:0;color:var(--ink-2);font-size:var(--fs-small)}

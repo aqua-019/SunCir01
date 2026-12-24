@@ -132,6 +132,7 @@ Subscribe the webhook to:
 | `PAYMENT.CAPTURE.COMPLETED` | Records the capture and marks the sign-up paid, as the return does. Whichever comes second changes nothing |
 | `PAYMENT.CAPTURE.PENDING`, `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED` | A capture still clearing, or one that failed. Nothing is marked paid |
 | `PAYMENT.CAPTURE.REFUNDED` | A full refund makes the sign-up `refunded` (the method and the time stay). A partial refund is flagged and the status stays |
+| `PAYMENT.REFUND.PENDING`, `PAYMENT.REFUND.FAILED` | A refund PayPal has taken and not sent yet, or could not send. The portal shows it as on its way, or stops showing it; nothing else changes |
 | `PAYMENT.CAPTURE.REVERSED` | Flagged (`reversed`); the status stays |
 | `CUSTOMER.DISPUTE.CREATED`, `CUSTOMER.DISPUTE.UPDATED` | The disputed capture is flagged (`dispute`); the status stays |
 | `CHECKOUT.PAYMENT-APPROVAL.REVERSED` | The order is closed; nothing was charged |

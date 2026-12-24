@@ -356,7 +356,7 @@
   function refund(id, refunded, cents, ask) {
     return request('POST', 'payments/refund', Object.assign({ id: id, refunded_cents: refunded }, cents == null ? {} : { amount_cents: cents }, ask ? { only_ask: true } : {}));
   }
-  Object.assign(window.SCADMIN, { payments: payments, refund: refund });
+  Object.assign(window.SCADMIN, { payments: payments, refund: refund, checkPayPal: function () { return request('POST', 'payments/check', {}); } });
   window.SCADMIN.numbers = numbers;
   window.SCADMIN.numbersExport = numbersExport;
   window.SCADMIN.activity = activity;

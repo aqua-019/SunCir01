@@ -328,10 +328,18 @@
         'Once it is dealt with, press Mark as dealt with. That moves no money and changes nothing on the sign-up.'
       ],
       keywords: ['paypal', 'payment', 'refund', 'dispute', 'flag', 'check', 'twice', 'reversed', 'sandbox', 'online'] },
+    { id: 'paypal-ready', title: 'Is PayPal ready?', go: '#payments',
+      steps: [
+        'Owners: open Payments, under More. Is PayPal ready? has a line for each part. ✓ is ready, ! is missing or wrong, ? is not known yet.',
+        'With something missing it lists what it waits for: where in PayPal each one is, and where in Vercel it goes. The guide says it step by step.',
+        'Press Check now to ask PayPal: whether it takes the site\'s keys, and where it sends its notifications. Six times an hour at most.',
+        'A key is never typed into the portal and never shown by it. If anybody asks you to, it is not us.'
+      ],
+      keywords: ['paypal', 'ready', 'keys', 'client id', 'secret', 'sandbox', 'live', 'webhook', 'notifications', 'check now', 'turn on', 'vercel', 'online'] },
     { id: 'setup', title: 'How is the site set up?', go: '#setup',
       steps: [
         'Open How the site is set up, under More.',
-        'It says whether email is on, whether paying online is on (sandbox or live) and whether uploads work.',
+        'It says whether email is on, whether paying online is on and whether uploads work. For owners, Payments says how each part of PayPal stands.',
         'These are set where the site is hosted, not here. Ask an owner if one should change.'
       ],
       keywords: ['setup', 'set up', 'settings', 'email', 'off', 'on', 'paypal', 'sandbox', 'live', 'uploads', 'webhook'] },
