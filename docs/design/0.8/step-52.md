@@ -26,3 +26,35 @@ speed in [../../perf.md](../../perf.md) ("Step 52"). It adds nothing new.
 - **Nothing else.** The rest passed as it was.
 - **"Audit rows hold version numbers, counts and flags"** (a database test) counted a `site_published` row a screenshot run had left,
   dated 2030. It reads the rows of its own version.
+
+## The nine tasks
+
+Walked on a phone (390) and a computer (1440), as staff and as an owner, on the local stack with the same code and its made-up people.
+All nine can be done, and every one was done on the first try but where the table says otherwise.
+
+| Task | How it went |
+|---|---|
+| 1. Next month's event from the last one | First try. "Or start from an earlier event", the date, and "Use 5:48 PM, worked out for this date". Owners only |
+| 2. A flyer, and a word on the home page | The flyer took two tries: turned on before its words were written, it asked for "alt text", and the box is called "What the flyer says". Fixed |
+| 3. Sign up, and find that person | First try, by name, in Today's search |
+| 4. Cash at the door, check in, a walk-up | First try. Paid and in is one tap; a walk-up is three steps |
+| 5. Undo a payment, refund another | First try. The question before undoing said that the note and the time "are cleared", which stopped being true with the payments record. Fixed |
+| 6. Who paid by Venmo last month, and the list | Venmo and the download on the first try. **Last month cannot be chosen**: only this month, this year or all. The help says how to get there; the choice itself is left (below) |
+| 7. Results, a tie, publish, the episode | First try. Enter saves a heat's row; a level result is settled by pressing the row and correcting its time. After publishing, the strip under the event's name still said "No results yet". Fixed |
+| 8. What is ready for PayPal and Bitcoin, the sample | First try. "The guide" went to a page only this repository's owner can open. It is inside the portal now |
+| 9. The site's colours, and the portal's own | First try |
+
+**Fixed**, all small:
+
+- "Not shown. Write what the flyer says first, for people who cannot see it."
+- "They owe it again. The payments record keeps the payment, and that it was undone."
+- The strip under an event's name follows what was just read or saved: results, claims and photos.
+- Eleven messages sent people "back to the overview", a screen that went in step 23. They say Events, Today or the page.
+- The help on finding a payment says how to see last month's.
+
+**Left**, for Aqua to choose from:
+
+- **"Last month" on Payments.** The choice is made in the database (`admin_payment_entries`), so it needs a migration.
+- Editor Mode's Preview, on a phone, opens at the top of the page and at a computer's width, not at the part being edited. "Show it in the
+  preview", in a part of the page, is there for that.
+- An address of an event that does not exist says so, over the strip of the event looked at before it.

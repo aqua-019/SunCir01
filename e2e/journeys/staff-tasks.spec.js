@@ -138,7 +138,7 @@ test('@phone staff answer the alerts of a sign-up and of the waitlist', async ({
     await page.getByText('Change payment', { exact: true }).click();
     await page.getByRole('group', { name: 'Status' }).getByRole('radio', { name: 'Unpaid', exact: true }).check();
     await cancelThenDo(page, page.getByRole('button', { name: 'Save payment' }), { title: 'Mark this sign-up unpaid?',
-      line: 'How it was paid, the note and the time are cleared.', yes: 'Mark unpaid', by: 'Escape' });
+      line: 'They owe it again. The payments record keeps the payment, and that it was undone.', yes: 'Mark unpaid', by: 'Escape' });
     await expect.poll(row).toEqual(['unpaid', '0']);
 
     await askHelp(page, 'offer a spot', 'How do I offer a spot to someone on the waitlist?', 'press Offer a spot');

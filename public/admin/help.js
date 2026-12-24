@@ -298,7 +298,7 @@
     { id: 'find-payment', title: 'How do I find a payment?', go: '#payments',
       steps: [
         'Owners: open Payments, under More. The newest is first, and the total is what was taken, less what went back.',
-        'Press a way of paying, such as Cash $220.00, to see only those. Choose an event, or this month or this year.',
+        'Press a way of paying, such as Cash $220.00, to see only those. Choose an event, or this month or this year. For last month, choose All: each has its day.',
         'Tap one to open its receipt: everything paid, changed and given back on that sign-up, with who did it and when.',
         'Anyone on the team sees the same on the sign-up itself, under How this was paid.',
         'A sign-up removed since has no name there any more. Its money stays, with the end of its pass code.'

@@ -46,6 +46,8 @@ test('results: times as 1:18 and 78, reps, publish to the board, make a record; 
   await cancelThenDo(page, page.getByRole('button', { name: /^Publish results \(\d+\)$/ }), { title: /^Put \d+ results of .+ on the site\?$/,
     line: 'They show on the site at its next load, and so does every change you save here after that.', yes: 'Publish' });
   await expect(page.getByText('Live on the site', { exact: true })).toBeVisible();
+  // The strip under the event's name says so at once (step 52).
+  await expect(page.getByRole('link', { name: 'Results live', exact: true })).toBeVisible();
   // Staff have no way to take them down.
   await expect(page.getByRole('button', { name: 'Take results down' })).toHaveCount(0);
 

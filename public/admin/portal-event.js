@@ -601,7 +601,7 @@
     }
     // What each change asks first. A hold is its own answer, and a screen reader's click asks the same words.
     function words(c) {
-      return c.to === 'unpaid' ? { title: 'Mark this sign-up unpaid?', text: 'How it was paid, the note and the time are cleared.', yes: 'Mark unpaid' }
+      return c.to === 'unpaid' ? { title: 'Mark this sign-up unpaid?', text: 'They owe it again.' + (s === 'paid' ? ' The payments record keeps the payment, and that it was undone.' : ''), yes: 'Mark unpaid' }
         : c.to === 'refunded' ? { title: 'Mark ' + dollars(r.total_cents) + ' as refunded?', text: r.payment_method === 'bitcoin' ? 'Send it back from the wallet first: this only writes it down.' : 'Do this once the money is back with them.', yes: 'Mark refunded' }
         : c.to === 'comp' ? { title: 'Mark this sign-up comp?', text: 'They owe nothing.', yes: 'Mark comp' }
         : D.paidWords(r.total_cents, METHOD_WORD[c.method]);

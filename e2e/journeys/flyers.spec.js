@@ -58,7 +58,9 @@ test('a flyer goes up from a phone, says what it says, shows on the event\'s car
 
   // It needs its words before it can show.
   await card.getByRole('switch', { name: 'Show on the site' }).click();
-  await expect(card.getByRole('alert')).toBeVisible();
+  await expect(card.getByRole('alert')).toHaveText('Not shown. Write what the flyer says first, for people who cannot see it.');
+  // The strip under the event's name counts it at once (step 52).
+  await expect(page.getByRole('link', { name: '1 photo or video' })).toBeVisible();
   await card.getByRole('textbox', { name: 'What the flyer says' }).fill(says);
   await card.getByRole('switch', { name: 'Show on the site' }).click();
   await expect(card.getByText('On the site', { exact: true })).toBeVisible();
