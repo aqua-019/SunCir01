@@ -60,6 +60,47 @@ Each in the same transaction that changes the sign-up, under its row lock, so tw
 payment whose sign-up had been removed, with its own time and person, and beside it a refund for what had gone back. Its
 select skips whatever has an entry already, so running it again adds nothing.
 
+## Emptying it, once, before launch
+
+A payment marked while the site is shown or tried stays in the record, whatever is removed afterwards. So Aqua empties it **once**: after the last
+demo ([demo.md](demo.md)) and **before the first real payment**, by any way of paying. In Supabase, the project "Sunset Circuit Supabase", SQL
+Editor, a new query.
+
+**1. Look first.** It changes nothing. One line for each event, way of paying and kind:
+
+```sql
+select coalesce(e.name, '(event removed)') as event, p.method, p.kind, p.source, count(*) as entries,
+       round(sum(p.amount_cents) / 100.0, 2) as dollars, min(p.happened_at) as first, max(p.happened_at) as last,
+       count(p.registration_id) as sign_ups_still_there
+  from public.payment_entries as p
+  left join public.events as e on e.id = p.event_id
+ group by 1, 2, 3, 4
+ order by last desc;
+```
+
+Go on only if every line is a demo or a test. **If one is money somebody really paid, stop**: the record is in use, and stays as it is. Where
+`sign_ups_still_there` is above 0, remove those sample sign-ups in the portal first, or they would say Paid with nothing in the record.
+
+**2. Empty it.** It does nothing, and says why, while an entry belongs to a sign-up that is still there or came from PayPal's or Bitcoin's live
+account:
+
+```sql
+do $$
+begin
+  lock table public.payment_entries in access exclusive mode;
+  if exists (select 1 from public.payment_entries where registration_id is not null or source in ('paypal', 'bitcoin')) then
+    raise exception 'Not emptied: a sign-up that is still there has entries, or live money is in the record.';
+  end if;
+  truncate table public.payment_entries;
+end $$;
+```
+
+**3. Run the first query again**: no lines. Payments in the portal says there are none yet.
+
+**Never again after launch.** From the first real payment on, this is the only list of what people paid. There is no way back: nothing keeps a copy,
+and the sign-ups would say Paid with nothing to show for it. A mistake after that is put right by a new row, as above. Nothing in the site can do
+this: the server's own key may only read and add.
+
 ## The screen
 
 `#payments`, owners. Its files load the first time it opens (`PAY_FILES` in `admin.js`): `public/admin/payments.js` and

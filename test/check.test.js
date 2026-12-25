@@ -70,9 +70,9 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
   }
   assert.deepEqual(ran.map((r) => r.part), PART_NAMES, 'the parts CI runs, in order');
   assert.deepEqual(ran.map((r) => r.job), ['unit', 'db', 'journeys', 'visual', 'a11y', 'look']);
-  // The screenshots are split in two, from step 28 the accessibility checks in three (every view in each of the four
+  // The screenshots are split in three (in two before step 52), from step 28 the accessibility checks in three (every view in each of the four
   // colour sets) and from step 49 the journeys in two, by matrix; the others are not split.
-  const SHARDS = { journeys: 2, visual: 2, a11y: 6, look: 10 }; // axe in four from step 32 and in six from step 36; the ASSERT checks in ten
+  const SHARDS = { journeys: 2, visual: 3, a11y: 6, look: 10 }; // axe in four from step 32 and in six from step 36; the ASSERT checks in ten
   for (const r of ran) assert.equal(r.args, SHARDS[r.part] ? `--shard=\${{ matrix.shard }}/${SHARDS[r.part]}` : '', `${r.part}'s arguments`);
   for (const [job, n] of Object.entries(SHARDS)) {
     const body = jobBody(CI, job);
@@ -84,7 +84,7 @@ test('CI runs every part of npm run check, each once, in the parts\' order, and 
   // The journeys' shards are whole files, and an iPhone's journey takes longer than a computer's: weighed, and handed on.
   assert.match(jobBody(CI, 'journeys'), /env:\n {10}PWTEST_SHARD_WEIGHTS: '63:37'\n {8}run: npm run check -- journeys /);
   assert.match(read('scripts/in-image.mjs'), /const PASSED = [^\n]*PWTEST_SHARD_WEIGHTS/);
-  // On a miss both screenshot shards build the image; only the first writes and saves it, so neither finds the key taken.
+  // On a miss every screenshot shard builds the image; only the first writes and saves it, so none finds the key taken.
   const visual = jobBody(CI, 'visual');
   for (const step of ['docker save', 'actions/cache/save@']) {
     const at = visual.indexOf(step);
@@ -176,7 +176,7 @@ test('one CI run per commit: the bot\'s commit says [skip ci] and starts CI once
 test('every job that runs browsers uploads its reports on failure or after a flaky test, scrubbed first, named by job and shard', () => {
   const names = [...CI.matchAll(/name: ([^\n]+-run\$\{\{ github\.run_id \}\}-attempt\$\{\{ github\.run_attempt \}\})/g)].map((m) => m[1]);
   // The ASSERT checks' job has a second artifact, the greyscale pictures, which goes up on every run (the test below).
-  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys-shard${{ matrix.shard }}of2', 'visual-shard${{ matrix.shard }}of2', 'a11y-shard${{ matrix.shard }}of6',
+  assert.deepEqual(names.map((n) => n.split('-run')[0]), ['journeys-shard${{ matrix.shard }}of2', 'visual-shard${{ matrix.shard }}of3', 'a11y-shard${{ matrix.shard }}of6',
     'look-grey-shard${{ matrix.shard }}of10', 'look-shard${{ matrix.shard }}of10']);
   assert.equal((CI.match(/uses: actions\/upload-artifact@v4/g) || []).length, 5, 'four reports and the pictures: nothing else goes up');
   const scrubs = CI.match(/if: failure\(\) \|\| hashFiles\('test-results\/\*\/flaky\.json'\) != ''\n {8}run: node scripts\/scrub-artifacts\.mjs/g) || [];

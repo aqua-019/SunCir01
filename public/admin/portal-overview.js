@@ -225,9 +225,11 @@
       h('a', { class: 'lk-tag', href: partHref(e.slug, 'photos'), text: plural(e.media, 'photo or video', 'photos and videos') })
     ].filter(Boolean);
   }
-  function drawAlso(slug) {
+  // now (step 52): what a part of the screen has just read or saved of it, which is newer than the overview: { results, … }.
+  function drawAlso(slug, now) {
     var el = bound('ev-also')[0];
     if (!el) return;
+    if (now) return ((ov.data && ov.data.events) || []).forEach(function (e) { if (e.slug === slug) { Object.assign(e, now); draw(); } });
     function draw() {
       var e = ov.data && (ov.data.events || []).filter(function (x) { return x.slug === slug; })[0];
       if (state.screen !== 'event' || el.getAttribute('data-slug') !== slug) return;

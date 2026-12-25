@@ -124,7 +124,7 @@ The server never takes the questions from the browser. It reads the version the 
 - **Add a question** opens a picker of the seven types, each with its name and one line. A question's fields: the
   label, help, Required, the options (add, remove, up and down), the least and the most or the earliest and the latest
   day, and on sign-up "Asked" (once per sign-up or for each person), "Who" (everyone, adults only, youth only) and
-  "Events" (every event, or the events chosen from the overview's list, newest first). A question the live version asks
+  "Events" (every event, or the events chosen from a list, newest first). A question the live version asks
   says "Answers already given stay with their sign-ups, as they were asked."
 - **Phones** (under 768 px) edit the words only: "Adding and arranging questions is on a tablet or computer."
 - **Saving**: adding, moving, deleting and changing a type or a choice are structural, saved one second after the last

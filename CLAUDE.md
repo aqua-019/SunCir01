@@ -4,9 +4,9 @@ Deployed by the Vercel project "suncirc" (team "aquatic") from `main`. Every pul
 
 ## Where things stand
 
-- 0.3 to 0.7 are complete (steps 1 to 42). What each step did, and what comes next: [docs/roadmap.md](docs/roadmap.md).
-- 0.8 is under way (steps 43 to 52, done to 51): lighter files, one kit, colour depth and motion, the portal, and payments. Its steps
-  and the rules each one keeps: [docs/design/0.8/README.md](docs/design/0.8/README.md).
+- 0.3 to 0.8 are complete (steps 1 to 52). What each step did, and what comes next: [docs/roadmap.md](docs/roadmap.md).
+- 0.8, the newest: lighter files, one kit, colour depth and motion, the portal, and payments. The rules it added, and what differs
+  from its plan: [docs/design/0.8/README.md](docs/design/0.8/README.md). Showing it to people: [docs/demo.md](docs/demo.md).
 - Migrations 0012 to 0021 are applied to production: [docs/database.md](docs/database.md).
 
 ## ARCHITECTURE (holds for every later step)
@@ -103,7 +103,7 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 | Running it locally, the seeds, the waiting passes | [docs/running.md](docs/running.md) |
 | The payments record, Payments, every payment and refund | [docs/payments.md](docs/payments.md) |
 | Paying online, PayPal | [docs/paypal.md](docs/paypal.md) |
-| Turning PayPal on, on the call with Sasha | [docs/paypal-turn-on.md](docs/paypal-turn-on.md) |
+| Turning PayPal on, on the call with Sasha (the portal shows it too) | [docs/paypal-turn-on.md](docs/paypal-turn-on.md) |
 | Paying in bitcoin, OpenNode, the door's code | [docs/bitcoin.md](docs/bitcoin.md) |
 | Photos, video and flyers, Vercel Blob | [docs/media.md](docs/media.md) |
 | The site document, drawing and caching the pages, versions | [docs/site-document.md](docs/site-document.md) |
@@ -115,6 +115,7 @@ Every file, and what it holds: [docs/folders.md](docs/folders.md).
 | Tests, the fakes, screenshots, axe, the ASSERT checks, CI | [docs/testing.md](docs/testing.md) |
 | The database and its migrations | [docs/database.md](docs/database.md) |
 | What was done, and what comes next | [docs/roadmap.md](docs/roadmap.md) |
+| Showing the site to somebody, and clearing up after | [docs/demo.md](docs/demo.md) |
 | Page speed and measuring it | [docs/perf.md](docs/perf.md) |
 | Caching and Skew Protection | [docs/caching.md](docs/caching.md) |
 | The seed photos' thumbnails | [docs/thumbnails.md](docs/thumbnails.md) |

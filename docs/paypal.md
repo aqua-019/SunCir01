@@ -9,7 +9,8 @@ on any page and no PayPal key in `public/`.
 
 ## Turn paying online on
 
-On the call with Sasha, follow [paypal-turn-on.md](paypal-turn-on.md): one page, live keys only. This section has the sandbox too.
+On the call with Sasha, follow [paypal-turn-on.md](paypal-turn-on.md): one page, live keys only. The portal shows the same page (step 52): Payments, "Is PayPal ready?",
+**The guide**. This section has the sandbox too.
 
 Everything works with no PayPal settings, as it did before step 7: no pay link shows anywhere (the sign-up
 confirmation, the pass email, a message with the pass), `POST /api/register` answers no `pay_token`, `start` and

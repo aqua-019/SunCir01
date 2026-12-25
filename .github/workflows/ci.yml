@@ -137,13 +137,13 @@ jobs:
           if-no-files-found: ignore
 
   visual:
-    name: Screenshots (${{ matrix.shard }} of 2)
+    name: Screenshots (${{ matrix.shard }} of 3)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -189,7 +189,7 @@ jobs:
       - name: Screenshots, in Playwright's image
         run: |
           rm -f ~/image.tar
-          npm run check -- visual --shard=${{ matrix.shard }}/2
+          npm run check -- visual --shard=${{ matrix.shard }}/3
 
       - name: Take the passwords and keys out of the reports
         id: scrub
@@ -199,7 +199,7 @@ jobs:
         if: (failure() || hashFiles('test-results/*/flaky.json') != '') && steps.scrub.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: visual-shard${{ matrix.shard }}of2-run${{ github.run_id }}-attempt${{ github.run_attempt }}
+          name: visual-shard${{ matrix.shard }}of3-run${{ github.run_id }}-attempt${{ github.run_attempt }}
           path: |
             playwright-report/
             test-results/

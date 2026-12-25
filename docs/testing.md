@@ -27,7 +27,7 @@ Every commit message and every pull request description ends with the attributio
 | `unit` | `node --test` on `test/*.test.js` (the database tests skip), as `npm test` | Unit tests (Node 22 and 24) |
 | `db` | The local stack (started, or found running), the seed, then the database tests, as `npm run test:db` | Database tests |
 | `journeys` | Chromium at 1440, and WebKit as an iPhone for `@phone`, inside Playwright's image, as `npm run test:e2e`. The image has both, so WebKit runs on every machine with Docker (before step 24 it ran on the host, and only where WebKit was installed) | Journeys (1 of 2, 2 of 2; one job with the database tests before step 49) |
-| `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 2, 2 of 2) |
+| `visual` | The screenshots, inside Playwright's image, as `npm run test:visual` | Screenshots (1 of 3 to 3 of 3; two shards before step 52) |
 | `a11y` | axe on every page and window, inside Playwright's image, as `npm run test:a11y` | Accessibility (1 of 6 to 6 of 6; two shards before step 28, three before step 32, four before step 36) |
 | `look` | The look's ASSERT checks on every view axe opens, inside Playwright's image, as `npm run test:look` (from step 36: "The ASSERT checks", below) | ASSERT checks (1 of 10 to 10 of 10) |
 
@@ -35,7 +35,7 @@ Every commit message and every pull request description ends with the attributio
 npm ci
 npm run check                            # every part, in CI's order
 npm run check -- db                      # one part
-npm run check -- visual --shard=1/2      # one part, with arguments for Playwright (journeys, visual, a11y, look)
+npm run check -- visual --shard=1/3      # one part, with arguments for Playwright (journeys, visual, a11y, look)
 ```
 
 Each part starts the stack itself (`scripts/local-stack.mjs`, which also writes `.env.test`), so nothing needs to run
@@ -678,7 +678,7 @@ Chromium ("Reduced transparency" in the list of journeys, above).
 ## The ASSERT checks (step 36)
 
 The design pack's contract for the look is sixteen ASSERT lines ([design/0.6/SP-06.md](design/0.6/SP-06.md)); step 47
-added a seventeenth. From
+added a seventeenth, and step 52 four more, which hold what 0.8 promised ([design/0.8/step-52.md](design/0.8/step-52.md)). From
 step 36 each is a check. Most are read in a browser on every view, by the part `look`. The rest are held by unit
 tests: ASSERT 3, 15 and 16 from the stylesheets' own text, which no page shows, and ASSERT 5, contrast, by holding
 axe's gate in place. The verdicts are in SP-06's MEASURE block.
@@ -727,13 +727,17 @@ one pure function an ASSERT, so `test/look-asserts.test.js` holds every verdict 
 | 15 | No two sets share both ground and accent | A unit test in `test/look-asserts.test.js`, from the sets' own stylesheets |
 | 16 | Hover and pressed tints mixed from the base with `color-mix()` | A unit test, `test/look-motion.test.js` |
 | 17 | Every control changes something visible while it is pressed (step 47) | The loop: each control of the view is pressed and lost again, as a scroll would take it, and what it draws is read before, during and after ([look.md](look.md), "The press"). One that is disabled or busy may not go down |
+| 18 | Every colour a word has is held on both sides of every ground, in every set (step 52) | A unit test, `test/site-themes.test.js`: it reads each `color:` of each stylesheet, and each has its pairs (a fill's lighter top and its foot, the glass over the lightest thing behind it) or a line in `NO_PAIR` saying why it needs none |
+| 19 | One particle field draws at a time, and none when it should be still (step 52) | Beside the loop, with motion on: the hero's field, then the drift, and neither in a hidden tab, in High contrast (the hero's too) or with Particle water off, whose ground has no still picture either. An open window, Pause and twenty seconds of stillness are `e2e/journeys/drift.spec.js`'s; Motion off and reduced motion are ASSERT 8's |
+| 20 | One page change at a time, and none with motion off (step 52) | A unit test, `test/look-motion.test.js`: one function starts them, it ends the one under way first and asks whether anything may move, and none is over 460 ms. That it happens so is `e2e/journeys/portal-places.spec.js`'s |
+| 21 | Nothing behind a word is brighter than it can be read on (step 52) | `e2e/look/field.spec.js`, on the drawn page: with the field and the evening's grounds behind it, every word on the bare ground has 4.5:1, or 3:1 from 24 px, and loses no more than .3 to the field |
 
 **The words over the particles** (step 45) are checked twice. The loop asks of every view, in the page
 (`e2e/look/words-over-field.js`), that a word on the bare ground has a quiet patch under it, that no part with a fill has
 one or keeps its edge, that no patch's edge is painted over the words before it, and that a big number clipped to its digits
 has the fill and no colour of its own under it; a canary makes each fault on the home page. `e2e/look/field.spec.js` reads the drawn page: the home page,
 the gallery and the pay page in Dusk, Graphite and Sunrise, once with the ground's picture and once without, and fails where a
-word loses more than .3 of its contrast. The still picture is read at 390 and 1440, the moving field at 390 only: in software
+word loses more than .3 of its contrast or has too little left (ASSERT 21). The still picture is read at 390 and 1440, the moving field at 390 only: in software
 a window of 1440 draws too slowly to read.
 
 **Reading a failure.** A test holds one soft expectation an ASSERT, so one failure names every ASSERT that found
@@ -894,7 +898,7 @@ runners' speed (the same 93 journeys took 4.6 minutes in one and 6.8 in the othe
 
 From step 28 axe runs as three shards (Accessibility (1 of 3) to (3 of 3), `check -- a11y --shard=N/3`): it checks
 every view in each of the four colour sets, 538 checks where there were 286, which in two shards would come close to
-the job's 20 minutes. The screenshots stay in two. From step 32 it runs as four (`--shard=N/4`): 816 checks, since step
+the job's 20 minutes. The screenshots stay in two until step 52. From step 32 it runs as four (`--shard=N/4`): 816 checks, since step
 32's portal views are checked at 1440 as well as 390 in each set, and the first of three shards, which had taken 19
 minutes of its 20 on main, ran out of time at 260 of its 272 checks, none failing. From step 36 it runs as six
 (Accessibility (1 of 6) to (6 of 6), `--shard=N/6`), and the job's limit is 25 minutes where it was 20, for a slow
@@ -918,10 +922,14 @@ shards are equal in tests, not in minutes, and nothing else changes). At 55 of a
 14 min 35 s; the same times split 63 to 37 come to about 13 minutes each. The database tests take 2 minutes, and the whole run
 19 where main's last was 24. The longest job is now Accessibility (1 of 6), at 19.
 
+From step 52 the screenshots are three shards: Screenshots (1 of 3) to (3 of 3), `check -- visual --shard=N/3`. There are 760 pictures now, and the
+first of two shards, which had taken up to 19.8 minutes, was cut off at the job's 20 (run 51682806672) with 379 of its 380 passed and none
+failing. A shard of three holds 253 or 254.
+
 - Every job keeps one worker (`workers: 1`): one database and one server. The screenshots, axe and ASSERT projects
   are `fullyParallel`, so `--shard` can split each one's file by test; with one worker they still run one at a time.
 - npm and Playwright's image are cached; from step 24 no browser is installed or cached on a runner. The image is kept
-  with `docker save` under its tag, restored with `docker load` by every job that runs browsers (the journeys, both
+  with `docker save` under its tag, restored with `docker load` by every job that runs browsers (the journeys, the three
   screenshot shards, the six axe shards and the ten of the ASSERT checks: about 10 seconds to restore and 30 to 45 to
   load), and saved as soon as it is
   built, whatever the tests then do, by the first screenshot shard only (on a miss each of those jobs builds it, and a
@@ -930,7 +938,7 @@ shards are equal in tests, not in minutes, and nothing else changes). At 55 of a
   pull request's first run, and in every pull request's first run until main has run with it.
 - A failed job, or one where a test passed only on its retry, uploads its reports, traces (of a test's retry, and in
   WebKit of a failed first attempt) and screenshot diffs, scrubbed first, under a name that says which job and shard
-  it came from: `journeys-shard1of2-run<id>-attempt<n>`, `visual-shard1of2-…`, `a11y-shard2of6-…`, `look-shard3of10-…`.
+  it came from: `journeys-shard1of2-run<id>-attempt<n>`, `visual-shard1of3-…`, `a11y-shard2of6-…`, `look-shard3of10-…`.
 - A job whose part fails stops there; the others run to their end.
 
 **One run per commit.** A pull request's commits run through `pull_request`, and main's through `push` (no other

@@ -492,6 +492,21 @@ test('start: the amount is the sign-up\'s own total in USD, whatever the browser
   assert.equal(w.store.audit[0].staff_id, null, 'rows PayPal causes have no staff member');
 });
 
+// Step 52: read as someone trying to cheat it.
+test('another person’s order: it pays the sign-up it was made for and no other, and says nobody’s name, address or pass code', async () => {
+  const w = world();
+  const theirs = w.store.addSignup({ total: 3000 });
+  const mine = w.store.addSignup({ total: 6000 });
+  const order = await w.startAndApprove(theirs);
+  const c = await w.call('capture', { order_id: order, token: mine.pay_token, registration_id: mine.id, amount: 6000 });
+  assert.deepEqual([c.status, c.data.outcome, c.data.signup.total_cents], [200, 'paid', 3000]);
+  assert.deepEqual([theirs.payment_status, mine.payment_status], ['paid', 'unpaid']);
+  const said = JSON.stringify(c.data);
+  for (const r of [theirs, mine]) for (const v of [r.pass_code, r.contact_email, r.pay_token, r.id]) assert.ok(v && !said.includes(v), 'nothing of either sign-up');
+  assert.equal((await w.call('capture', { order_id: 'ORD999999TN36471' })).status, 404, 'a made-up order');
+  assert.equal(captureCalls(w.pp).length, 1, 'and PayPal is not asked for it');
+});
+
 test('start again reuses the open order: one order at PayPal, the same link', async () => {
   const w = world();
   const r = w.store.addSignup();

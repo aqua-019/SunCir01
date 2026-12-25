@@ -153,6 +153,21 @@ test('both services paid at once: the first pays the sign-up, the second is flag
   }
 });
 
+test('a payment seen on-chain and then dropped: the sign-up waits for good, and marking it by hand or removing it is the way out', { skip }, async () => {
+  const { owner } = actors();
+  const s = makeSignup(makeEvent()), i = await invoice(s.id);
+  await i.says('seen');
+  assert.equal(orderStatus(await order(s.id)), 'voided', 'PayPal cannot be started beside it');
+  assert.equal((await invoice(s.id, { attempt: 2 })).made.payable, false, 'nor another invoice');
+  await pay(owner, s.id, 'paid', 'cash');
+  assert.deepEqual(reg(s.id).slice(0, 2), ['paid', 'cash']);
+  assert.equal(row(i.id).status, 'seen', 'what the service says of it is as it was');
+  // Should it come after all, an owner sees it under Payments to check.
+  await i.says('paid');
+  assert.deepEqual(reg(s.id).slice(0, 2), ['paid', 'cash']);
+  assert.ok(row(i.id).flag_reason);
+});
+
 test('what does not fit is recorded and flagged: another amount, other satoshis, paid by hand first, a sign-up that is gone', { skip }, async () => {
   const { owner } = actors(), ev = makeEvent();
   const other = makeSignup(ev), a = await invoice(other.id);

@@ -93,6 +93,8 @@
 .pay-chip b{font:800 var(--fs-lead)/1 var(--font-d);letter-spacing:.06em;text-transform:uppercase}
 .pay-mark{display:grid;place-items:center;width:26px;height:26px;border-radius:var(--r-pill);background:var(--tone);color:var(--bg)}
 .pay-mark svg{width:16px;height:16px}
+/* Step 52: on the sun its sign is the sun's own dark, as every word there. In Sunrise the ground's cream on it was 2.3:1. */
+.lk-sun>.pay-mark{color:var(--on-coral)}
 .pay-line{color:var(--ink-2);font-weight:500}
 .pay-go{width:100%;white-space:normal;text-align:center;line-height:1.2}
 .pay-also{color:var(--ink-2);font-size:var(--fs-small)}

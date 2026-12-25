@@ -161,7 +161,7 @@
       more: r.state === 'off' ? ' Until every line is right the pay page does not speak of it.' : '',
       rows: r.lines.map(function (l) { return [PART[l.part], l, says(l)]; }),
       acts: [h('a', { class: 'lk-btn lk-ledge lk-48', href: '/pay?sample=bitcoin', target: '_blank', rel: 'noopener', text: 'See a sample invoice' })],
-      guide: 'https://github.com/aqua-019/SunCir01/blob/main/docs/bitcoin.md', asked: r.checked_at ? 'Asked the service ' + D.when(r.checked_at) + '.' : 'The service has not been asked since this page was opened.',
+      guide: 'bitcoin', asked: r.checked_at ? 'Asked the service ' + D.when(r.checked_at) + '.' : 'The service has not been asked since this page was opened.',
       check: function () { return A.bitcoin('check', {}); },
       then: function (d) {
         P.state.btcReady = d;

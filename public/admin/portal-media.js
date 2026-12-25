@@ -100,7 +100,7 @@
   }
   function applyPlaces(p) { if (md.data && p) { md.data.places = p; md.sig = null; } }
 
-  // Sends one change. key marks what is busy; done(data) returns the note to show.
+  // Sends one change. key marks what is busy; done(data) returns the note to show; o.alt what a flyer without its words says.
   // Where the site document uses an item (step 13: GET media's on_site, live and in the draft), in words, or null.
   function usedOn(m) {
     var o = m && m.on_site, live = o && Array.isArray(o.published) ? o.published : [], draft = o && Array.isArray(o.draft) ? o.draft : [];
@@ -122,7 +122,7 @@
       no: hide ? 'Keep it shown' : 'Keep it', yes: hide ? 'Hide it anyway' : 'Delete it anyway', from: from }, yes);
   }
 
-  function mrun(key, call, done) {
+  function mrun(key, call, done, o) {
     var mine = md;
     if (mine.busy[key]) return;
     mine.busy[key] = true;
@@ -138,7 +138,7 @@
         var text = done(res.data);
         if (text) note(text);
       } else if (!handled(res)) {
-        var why = P.unsaved(res);
+        var why = o && o.alt && A.errorOf(res).code === 'alt_required' ? o.alt : P.unsaved(res);
         mine.err[key] = why;
         status(why);
       }
@@ -290,7 +290,7 @@
         dropMediaDrafts(m, Object.keys(ch));
         applyItem(r.media);
         return r.media.visible ? 'It is on the site now.' : 'Hidden. It keeps its places and comes back to them when shown.';
-      });
+      }, isFlyer(m) ? { alt: 'Not shown. Write what the flyer says first, for people who cannot see it.' } : null);
     };
     return h('label', { class: 'md-vis' }, [h('input', { type: 'checkbox', role: 'switch', class: 'lk-switch', checked: !!m.visible, disabled: !!md.busy[m.id + ':vis'],
       'data-k': 'md:' + m.id + ':vis', onchange: function () {
@@ -657,6 +657,7 @@
     if (back) host.appendChild(h('p', { class: 'md-back' }, [h('a', { href: back, class: 'lk-btn lk-clear', text: 'Back to Editor Mode' })]));
     host.appendChild(meterBox(d.storage));
     if (md.scope) {
+      P.drawAlso(md.scope, { media: d.items.filter(function (m) { return m.status === 'ready' && m.event === md.scope; }).length });
       host.appendChild(flyersBox(d));
       var perm = permissionBox(d.permission);
       if (perm) host.appendChild(perm);

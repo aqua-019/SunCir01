@@ -711,6 +711,7 @@
       [ev.rbox.top, ev.rbox.tabs, ev.rbox.add, ev.rbox.pending, ev.rbox.list, ev.rbox.episode, ev.rbox.foot, ev.rbox.names].forEach(function (el) { host.appendChild(el); });
     }
     var b = ev.rbox, e = d.event;
+    P.drawAlso(ev.slug, { results: d.count, results_published_at: e.published_at, open_claims: d.claims.filter(function (m) { return m.status !== 'done'; }).length });
     if (!ev.tab || e.challenges.indexOf(ev.tab) < 0) ev.tab = e.challenges[0] || null;
     var tie = ev.at === 'ties' ? d.challenges.filter(function (x) { return tied(x).length; })[0] : null;
     if (tie) ev.tab = tie.id;

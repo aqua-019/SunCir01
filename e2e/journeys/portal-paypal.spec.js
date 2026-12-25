@@ -219,7 +219,16 @@ test('the card with nothing set: it waits for keys, says where each goes, takes 
   await expect(card(page).getByRole('heading', { name: 'The four values it waits for' })).toBeVisible();
   await expect(card(page).locator('.pr-vals > li > b')).toHaveText(['PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_ENV', 'PAYPAL_WEBHOOK_ID']);
   await expect(card(page).locator('.pr-vals')).toContainText('/api/pay/webhook');
-  await expect(card(page).getByRole('link', { name: 'The guide' })).toHaveAttribute('href', /\/docs\/paypal-turn-on\.md$/);
+  // The guide opens in the card (step 52), from a file of its own, and goes nowhere else.
+  const guide = card(page).getByRole('button', { name: 'The guide' });
+  await expect(page.locator('script[src*="/admin/guide.js"]')).toHaveCount(0);
+  await guide.click();
+  const words = card(page).getByRole('region', { name: 'Turning PayPal on' });
+  await expect(words.getByRole('heading', { name: '4. The first real payment' })).toBeVisible();
+  await expect(words).toContainText('PAYPAL_CLIENT_SECRET');
+  await expect(words.locator('a')).toHaveCount(0);
+  await guide.click();
+  await expect(words).toBeHidden();
   await expect(card(page).locator('input, textarea, select')).toHaveCount(0);
   await card(page).locator('summary').click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sc-pp-closed'))).toBe('waiting'); // the browser says it closed a moment after

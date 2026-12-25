@@ -91,6 +91,17 @@ test('start makes one invoice for what the sign-up owes, and tells the service n
   assert.equal(w.fakes.state.bitcoin.charges.size, 1);
 });
 
+// Step 52: read as someone trying to cheat it.
+test('an amount the browser sends is not read: the invoice is for what the sign-up owes, in cents and in satoshis', async () => {
+  const w = world();
+  const cheap = { token: w.reg.token, amount: 1, amount_cents: 1, amount_sats: 1, total_cents: 1, settle: 'dollars', status: 'paid' };
+  const { invoice } = (await w.post('bitcoin/start', cheap)).body;
+  assert.deepEqual([invoice.amount_cents, invoice.amount_sats, invoice.status], [4000, 40000, 'waiting']);
+  assert.equal(w.charge().amountCents, 4000, 'and that is what the service was asked for');
+  assert.equal((await w.post('bitcoin/status', cheap)).body.invoice.status, 'waiting');
+  assert.equal(w.reg.status, 'unpaid');
+});
+
 test('a Lightning invoice that ends before the price does: the code goes, on-chain stays, and one press makes another', async () => {
   const w = world();
   const first = (await w.start()).body.invoice;

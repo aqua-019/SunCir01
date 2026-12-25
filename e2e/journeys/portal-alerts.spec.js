@@ -71,7 +71,7 @@ test('a payment paid online asks about PayPal once the refund is held; unpaid an
 
   // Not paid online any more: only the change is asked about.
   await pick('Unpaid');
-  await cancelThenDo(page, save, { title: 'Mark this sign-up unpaid?', line: 'How it was paid, the note and the time are cleared.', yes: 'Mark unpaid', by: 'Escape' });
+  await cancelThenDo(page, save, { title: 'Mark this sign-up unpaid?', line: 'They owe it again.', yes: 'Mark unpaid', by: 'Escape' });
   await expect.poll(payment).toBe('unpaid');
   await pick('Comp');
   await cancelThenDo(page, save, { title: 'Mark this sign-up comp?', line: 'They owe nothing.', yes: 'Mark comp' });

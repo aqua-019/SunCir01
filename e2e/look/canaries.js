@@ -7,7 +7,8 @@
 // asserts.spec.js declares these among its own tests, so they run with them.
 
 import { drawsAfter, countDraws } from './in-page.js';
-import { findingsOf, layersOf, onlyTheWater, pressedInTime } from './verdicts.js';
+import { findingsOf, layersOf, oneField, onlyTheWater, pressedInTime, wordsStayRead } from './verdicts.js';
+import { wordsOverField } from './words-over-field.js';
 
 export function canaries({ test, expect, readLook, pressOnce, pressAll, sized }) {
   const kit = async (page, width = 390) => {
@@ -236,6 +237,29 @@ export function canaries({ test, expect, readLook, pressOnce, pressAll, sized })
     expect(onlyTheWater(first, later, 'canvas#canary-drawing'), 'as the water, it is the one set-piece').toEqual([]);
     expect(onlyTheWater(first, later, 'canvas#canary-resting').map((f) => f.measured), 'a water that stands still, and another canvas that moves').toEqual(
       [expect.stringContaining('a canvas that keeps drawing'), expect.stringContaining('the water does not move')]);
+  });
+
+  test('canary: ASSERT 19 finds two fields drawing at once, and one where none should', async ({ page }) => {
+    await page.addInitScript(countDraws);
+    await kit(page);
+    await page.evaluate(() => {
+      const each = ['sea', 'drift'].map((id) => { const c = document.createElement('canvas'); c.id = id; c.width = c.height = 2; document.body.appendChild(c); return c.getContext('2d'); });
+      const step = () => { for (const ctx of each) ctx.fillRect(0, 0, 1, 1); requestAnimationFrame(step); };
+      step();
+    });
+    const first = await page.evaluate(drawsAfter, 3), later = await page.evaluate(drawsAfter, 20);
+    expect(oneField(first, later, 'sea').map((f) => f.element)).toEqual(['canvas#drift']);
+    expect(oneField(first, later, '').map((f) => f.element)).toEqual(['canvas#sea', 'canvas#drift']);
+  });
+
+  test('canary: ASSERT 21 finds a ground too bright behind its words', async ({ page }) => {
+    await sized(page, 390);
+    await page.goto('/gallery');
+    await page.waitForFunction(() => !document.querySelector('.ld'));
+    expect(wordsStayRead(await wordsOverField(page), .3)).toEqual([]);
+    // The page's own ground, made as light as a noon sky, with the quiet patches of it.
+    await page.evaluate(() => { document.body.style.setProperty('--bg', '#9FB4C8'); document.body.style.setProperty('background', '#9FB4C8'); });
+    expect(wordsStayRead(await wordsOverField(page), .3).map((f) => f.measured)).toContainEqual(expect.stringMatching(/:1 on the ground as drawn \(4\.5 needed/));
   });
 
   test('canary: ASSERT 17 finds a control nothing of which changes, a busy one that goes down, and one that stays down', async ({ page }) => {

@@ -453,6 +453,29 @@ export function everyPress(pressed) {
     ...tell(pressed.left, 'it stays down after the press was lost to a scroll')];
 }
 
+// ---------------------------------------------------------------- ASSERT 19 (step 52)
+/** One particle field draws at a time: `want` ('sea', 'drift' or '' for none) and no other canvas, from the draws of each at
+ *  two looks. A field's name is its canvas's id; a canvas is told from another by its number (`n`), for several may share a
+ *  name. */
+export function oneField(first, later, want) {
+  const before = new Map(first.map((r) => [r.n, r.draws]));
+  const drawing = later.filter((r) => r.draws > (before.get(r.n) || 0)).map((r) => r.el);
+  const out = drawing.filter((el) => el !== `canvas#${want}`).map((element) => ({ assert: 19, element, measured: want ? `it draws while ${want === 'sea' ? 'the hero\'s field' : 'the drift'} has its turn` : 'it draws where no field should' }));
+  if (want && !drawing.includes(`canvas#${want}`)) out.push({ assert: 19, element: `canvas#${want}`, measured: 'it stands still in its own turn' });
+  return out;
+}
+
+// ---------------------------------------------------------------- ASSERT 21 (step 52)
+/** What every word on the bare ground keeps over the field, as drawn (words-over-field.js): 4.5:1, or 3:1 from 24 px (18.66
+ *  in bold), and no more than `most` of its contrast lost to the particles. One line a word, the ones that lose most first. */
+export function wordsStayRead(rows, most) {
+  const least = (r) => (r.px >= 24 || (r.px >= 18.66 && r.weight >= 700) ? 3 : 4.5);
+  return [
+    ...rows.filter((r) => r.lost > most).map((r) => ({ assert: 21, element: `"${r.words}"`, measured: `${r.lost.toFixed(2)} of its ${r.off.toFixed(2)}:1 lost to the field (${most} at most)` })),
+    ...rows.filter((r) => r.on < least(r)).map((r) => ({ assert: 21, element: `"${r.words}"`, measured: `${r.on.toFixed(2)}:1 on the ground as drawn (${least(r)} needed at ${r.px} px)` })),
+  ];
+}
+
 // ---------------------------------------------------------------- a view's findings, its maxima, and the known list
 /** Every finding of one visit: `still` read as the test opened the page, `motion` read after motion was put back. */
 export function findingsOf({ still, motion, pressed }) {
@@ -495,7 +518,12 @@ export const namesOf = (view) => {
  *  of one of these may name the file it is about, in place of a view. */
 export const FROM_FILES = [3, 7, 9, 16];
 /** The ASSERTs a browser reads on a view (9 on the kit page): a known entry of one of these may name a view. */
-export const ON_VIEWS = [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17];
+export const ON_VIEWS = [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 19, 21];
+/** The ASSERTs a unit test holds whole, with no known list to answer for them: 5 and 15 (step 36), 18 (a word's colours,
+ *  test/site-themes.test.js) and 20 (page changes, test/look-motion.test.js). */
+export const ON_THEIR_OWN = [5, 15, 18, 20];
+/** How many there are. */
+export const ASSERTS = 21;
 /**
  * Sorts a visit's findings by the known list: { failing, excused: [{ finding, entry }] }. An entry excuses a finding
  * of its ASSERT, on a view its `view` names (a name, or a pattern with *), in one of its `sets` and at one of its
@@ -532,7 +560,7 @@ export function knownProblems(list, views, isFile = () => false) {
   list.known.forEach((k, i) => {
     const at = `entry ${i + 1}`;
     for (const key of Object.keys(k)) if (!['assert', 'view', 'file', 'sets', 'widths', 'element', 'most', 'measured', 'reason'].includes(key)) out.push(`${at}: "${key}" is not a field`);
-    if (!Number.isInteger(k.assert) || k.assert < 1 || k.assert > 17) out.push(`${at}: an ASSERT from 1 to 17`);
+    if (!Number.isInteger(k.assert) || k.assert < 1 || k.assert > ASSERTS) out.push(`${at}: an ASSERT from 1 to ${ASSERTS}`);
     if (k.view !== undefined && k.file !== undefined) out.push(`${at}: a view or a file, not both`);
     else if (k.file !== undefined) {
       // A unit test's entry: the file its finding is in, as the test names it.
@@ -542,7 +570,7 @@ export function knownProblems(list, views, isFile = () => false) {
     } else {
       if (typeof k.view !== 'string' || !k.view) out.push(`${at}: a view, by name or as a pattern with * (or, for ASSERT ${numbers(FROM_FILES)}, a file)`);
       else if (!names.some((n) => glob(k.view).test(n))) out.push(`${at}: "${k.view}" names no view`);
-      if (Number.isInteger(k.assert) && k.assert >= 1 && k.assert <= 17 && !ON_VIEWS.includes(k.assert)) {
+      if (Number.isInteger(k.assert) && k.assert >= 1 && k.assert <= ASSERTS && !ON_VIEWS.includes(k.assert)) {
         out.push(`${at}: no view is read for ASSERT ${k.assert}${FROM_FILES.includes(k.assert) ? ': it is read from the stylesheets, so name a file' : ', and no known list answers for it'}`);
       }
       if (k.sets !== undefined && !(Array.isArray(k.sets) && k.sets.length && k.sets.every((s) => SETS.includes(s)))) out.push(`${at}: sets is a list of colour sets`);

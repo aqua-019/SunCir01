@@ -32,9 +32,6 @@ payment and says how it stands. The site keeps the ids, the amounts and the time
 | `failed` | "The payment did not go through. Nothing was taken." | Nothing |
 | `refunded` | The pay page as the sign-up is | Refunded, with its entry in the record, when this invoice is what paid it |
 
-**A notification is a nudge.** Its `hashed_order` proves the charge's id and nothing else, not the status. It is compared in
-constant time, and then the charge is read.
-
 ## The rules
 
 They are 0021's ([database.md](database.md)), under the same locks as PayPal's:
@@ -45,6 +42,8 @@ They are 0021's ([database.md](database.md)), under the same locks as PayPal's:
 - **Paid only from `unpaid`.** What does not fit is recorded and flagged for an owner: paid twice, another amount, the sign-up gone,
   a test payment for a real sign-up.
 - **Late money still counts.** An invoice that ran out and is paid after all, within a day, pays the sign-up, if it still owes.
+- **A notification is a nudge.** Its `hashed_order` proves the charge's id and nothing else, not the status. It is compared in
+  constant time, and then the charge is read.
 - **`dev` in Preview, `live` in Production, never the other way round.** The other way round, bitcoin is off. A `dev` payment marks only
   a test sign-up paid (an address no email can reach, such as `@example.com`).
 
@@ -128,4 +127,6 @@ Two things in it changed what the site does:
 - whether it sends a notification again when the site did not answer. Nothing depends on it: the page asks, and so does Check now;
 - whether an amount with cents may be a number. Its reference says a whole number, its guide sends "4.13". The answer is compared
   with what was asked, so another amount is never shown;
-- how a payment that was too much is said when a charge is read. The site shows it as paid.
+- how a payment that was too much is said when a charge is read. The site shows it as paid;
+- what it calls an on-chain payment that was seen and then dropped. If not `failed`, the sign-up stays "on its way": how an owner frees it is in
+  [roadmap.md](roadmap.md), under 0.9.

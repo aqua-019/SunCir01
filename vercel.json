@@ -3,7 +3,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/admin.js": { "maxDuration": 60 },
+    "api/admin.js": { "maxDuration": 60, "includeFiles": "docs/{bitcoin,paypal-turn-on}.md" },
     "api/pay.js": { "maxDuration": 60 },
     "api/page.js": { "includeFiles": "site/templates/**" }
   },

@@ -237,6 +237,7 @@
   var PAY_FILES = [['/admin/payments.css'], ['/admin/paypal.js', 'drawRefunds'], ['/admin/payments.js', 'loadPayments'],
     ['/admin/bitcoin.css'], ['/admin/bitcoin.js', 'openBitcoin']];
   var OWN = { help: helpFiles, payments: fileGroup(PAY_FILES, false) };
+  P.guideFiles = fileGroup([['/admin/guide.js', 'drawGuide']], false); // step 52: only when one is opened
   var paypalFiles = fileGroup(PAY_FILES.slice(1, 2), false), btcFiles = fileGroup(PAY_FILES.slice(3), false);
   /** A sign-up's PayPal payments: what went back, what is on its way, and the button that sends the rest. */
   P.refunds = function (list, o) {

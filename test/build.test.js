@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build, lighten, filesIn, kindOf, assetsOf, SOURCE } from '../scripts/build.mjs';
+import { build, lighten, filesIn, kindOf, assetsOf, sizes, SOURCE } from '../scripts/build.mjs';
 import { servedFolder } from '../scripts/dev-server.mjs';
 import { loadTemplates, readTemplates, withoutComments } from '../lib/site/templates.js';
 import { render } from '../lib/site/render.js';
@@ -184,4 +184,19 @@ test('what a page asks for: its own stylesheets and scripts, by their paths in p
   const home = assetsOf(render(defaultDocument(), 'home', { templates: loadTemplates() }));
   for (const path of home) assert.ok(existsSync(join(SOURCE, path)), path);
   assert.ok(home.includes('look.css') && home.includes('shared/rules.js') && home.includes('ui.js'));
+});
+
+// Step 52: the version's promise, "+12 KB for the home page and +20 KB for the portal at most, after the build step has taken
+// out what it can" (docs/design/0.8/README.md), and what steps 49 to 51 agreed for Payments' own files (docs/perf.md). Weighed
+// from dist/ as the build that is there now left it, so this builds first.
+test('the weights 0.8 agreed: the home page, what every portal screen loads, and Payments\' own files', async () => {
+  await build();
+  const kb = Object.fromEntries((await sizes()).map(([what, , now]) => [what, now / 1024]));
+  const of = (...names) => names.reduce((n, name) => { assert.ok(kb[name] > 0, name); return n + kb[name]; }, 0);
+  const home = of('Home page, the document', 'Home page, stylesheets', 'Home page, scripts');
+  const portal = of('Portal, stylesheets', 'Portal, all scripts');
+  assert.ok(home <= 72.9 + 12, `the home page is ${home.toFixed(1)} KB, of 84.9`);
+  assert.ok(portal <= 220.3 + 20, `the portal is ${portal.toFixed(1)} KB, of 240.3`);
+  assert.ok(of('Payments, its own files') <= 15, `Payments' own files are ${kb['Payments, its own files'].toFixed(1)} KB, of 15`);
+  assert.ok(of('Payments, an open guide') <= 5, `an open guide is ${kb['Payments, an open guide'].toFixed(1)} KB, of 5: it comes only when somebody opens one`);
 });

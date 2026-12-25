@@ -15,6 +15,18 @@
 .pm,.pm-side,.pm-main{display:grid;gap:var(--s-4);align-content:start;min-width:0}
 .pm[aria-busy="true"]{opacity:.6}
 
+/* The guide (step 52), under the buttons of the two cards: the repository's own page, in the portal's type. */
+.gd{display:grid;gap:var(--s-3);padding-top:var(--s-3);border-top:1px solid var(--line);font-size:var(--fs-small);color:var(--ink-2);overflow-wrap:anywhere}
+.gd[hidden]{display:none}
+.gd>*,.gd>p{max-width:68ch}
+.gd :where(p,h3){margin:0}
+.gd h3{margin-top:var(--s-2);font-size:var(--fs-body);color:var(--ink)}
+.gd b,.gd code{color:var(--ink)}
+.gd :where(ol,ul){display:grid;gap:var(--s-2);margin:0;padding-left:var(--s-6)}
+.gd ol{list-style:decimal}
+.gd ul{list-style:disc}
+.gd li ul{margin-top:var(--s-2)}
+
 /* Is PayPal ready? (step 50): a line for each part, in the rows of "How the site is set up", and the values it waits for */
 .pr{margin-bottom:var(--s-4)}
 .pr>summary{gap:var(--s-3)}

@@ -141,3 +141,31 @@ test('ASSERT 9, the cause: each pressing kind has a rule for lk-down, at once, a
   }
   settle(9, found);
 });
+
+// ---------------------------------------------------------------- ASSERT 20 (step 52)
+// "Never two at once", "none with motion off" (docs/design/0.8/motion.md, "A change of place"). The journeys see it happen
+// (e2e/journeys/portal-places.spec.js); this holds why it can only happen one way: one function starts a page change, it
+// ends the one under way first, and draws none where nothing may move.
+test('ASSERT 20: page changes start in one place, which ends the last one first and starts none with motion off', () => {
+  const scripts = [...under('public/', '.js').filter((f) => !f.includes('/vendor/')).map((f) => [f, read(f)]), ...under('site/templates/', '.html').map((f) => [f, read(f)])];
+  const starts = scripts.flatMap(([f, text]) => Array(text.split('document.startViewTransition(').length - 1).fill(f));
+  assert.deepEqual(starts, ['public/look.js'], 'the one call');
+  const change = /function change\(kind, update\) \{([\s\S]*?)\n  \}/.exec(read('public/look.js'))[1];
+  const at = (what) => { const i = change.indexOf(what); assert.ok(i >= 0, `change() has ${what}`); return i; };
+  assert.ok(at('settle();') < at('still()'), 'the one under way ends before anything else');
+  assert.match(change, /if \([^\n]*still\(\)[^\n]*\) \{ update\(\); return; \}/, 'motion off or reduced: the page changes, and nothing is drawn');
+  assert.ok(at('still()') < at('document.startViewTransition(update)'), 'and it asks before it starts one');
+  // A stylesheet may not start one between two pages, and none is longer than the design's 460 ms.
+  let seen = 0;
+  for (const [file, css] of CSS) {
+    assert.ok(!css.replace(/\/\*[\s\S]*?\*\//g, '').includes('@view-transition'), `${file} starts none by itself`);
+    for (const r of rules(css).filter((r) => r.sel.includes('::view-transition'))) {
+      for (const d of decls(r.body).filter((d) => d.prop === 'animation' && d.value !== 'none')) {
+        const [ms] = [/([\d.]+)(m?s)\b/.exec(d.value)].map((m) => Number(m[1]) * (m[2] === 's' ? 1000 : 1));
+        seen++;
+        assert.ok(ms <= 460, `${file}: ${r.sel}: ${ms} ms`);
+      }
+    }
+  }
+  assert.equal(seen, 4, 'the four that move: on, back, and a part out and in');
+});
